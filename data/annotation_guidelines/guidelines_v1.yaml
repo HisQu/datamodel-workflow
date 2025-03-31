@@ -1,0 +1,140 @@
+# Metadaten zur Richtlinie
+version: "1.0"
+date: "2025-03-31" # Datum der Erstellung/letzten Änderung dieser Version
+description: "Erste Version der Annotationsrichtlinien für historische Regesten."
+
+# Allgemeine Regeln (als mehrzeiliger String, Markdown kann hier verwendet werden)
+general_rules: |
+  Annotiere nur Entitäten, die explizit in der untenstehenden Liste aufgeführt sind.
+  Erfinde keine neuen Kategorien.
+  Verwende für die annotierten Werte (den Textausschnitt) möglichst die im Text vorkommende Form.
+  Wenn eine Zuordnung unsicher ist oder eine Entität nicht in die Kategorien passt, aber dennoch relevant erscheint, kann sie als `Event` markiert werden.
+
+# Definition der Entitätstypen als Liste von Objekten
+entity_types:
+  - name: Person
+    description: |
+      Ganzer Name, ggf. mit Herkunftsangaben.
+    examples:
+      - "Henricus de Bocholdia"
+
+  - name: Alias
+    description: |
+      Alternative Namensformen oder Beinamen.
+    examples:
+      - "d. Foet"
+
+  - name: SozialerStand
+    description: |
+      Adelige Abstammung oder sozialer Status.
+    examples:
+      - "de nob. gen."
+
+  - name: KirchlicherStand
+    description: |
+      Status als Kleriker oder Laie.
+    examples:
+      - "cler."
+      - "laicus"
+
+  - name: Studienabschluss
+    description: |
+      Akademische Grade.
+    examples:
+      - "Mag. in art."
+
+  - name: WeltlichesAmt
+    description: |
+      Weltliche Ämter.
+    examples:
+      - "com." # comes = Graf
+
+  - name: KirchlichesAmt
+    description: |
+      Kirchliche Ämter oder Würden.
+    examples:
+      - "Decan." # Dekan
+
+  - name: Institution
+    description: |
+      Kirchen, Klöster, Universitäten, Spitäler etc.
+    examples:
+      - "eccl. s. Saluatoris"
+
+  - name: Verwaltungseinheit
+    description: |
+      Bistümer, Herzogtümer, Grafschaften, Regionen etc.
+    examples:
+      - "Traiect. dioc."
+
+  - name: Patrozinium
+    description: |
+      Schutzheilige von Institutionen (oft Teil des Institutionsnamens).
+    examples:
+      - "s. Jacobi"
+
+  - name: Ort
+    description: |
+      Geographische Orte (Städte, Dörfer, Flüsse etc.).
+    examples:
+      - "Bodegrauen"
+
+  - name: OrtImplizit
+    description: |
+      Implizit genannte Orte, die sich aus dem Kontext ergeben.
+    examples:
+      - "apud cur." # bei der Kurie -> Rom
+
+  - name: Orden
+    description: |
+      Religiöse Orden.
+    examples:
+      - "o. cist."
+
+  - name: Währung
+    description: |
+      Geldbeträge und Währungseinheiten.
+    examples:
+      - "9 fl."
+
+  - name: Dauer
+    description: |
+      Zeitliche Dauer, oft bei Dispensen.
+    examples:
+      - "3 an."
+
+  - name: Datum
+    description: |
+      Exakte oder ungefähre Datumsangaben.
+    examples:
+      - "9 apr. 1410"
+
+  - name: Quelle
+    description: |
+      Verweise auf Dokumente, Akten oder Handschriften.
+    examples:
+      - "L 138 254v."
+
+  - name: Event
+    description: |
+      Unklare oder nicht anders kategorisierbare Ereignisse oder Sachverhalte.
+    examples:
+      - "m. prov."
+
+# Spezifische Fälle oder komplexere Regeln
+special_cases:
+  - case: "Handhabung von 'eccl.'"
+    description: |
+      `eccl.` (Ecclesia) kann je nach Kontext `Institution` (Kirche als Gebäude/Organisation) oder eine `Pfründe` (Kirchliches Amt/Einkommen verbunden mit einer Kirche) sein. Die Unterscheidung muss aus dem Kontext getroffen werden.
+      *Beispiel Pfründe:* "archidiac. eccl. Sleswic." (Hier als Pfründe interpretieren)
+      *Beispiel Institution:* "eccl. Sleswic." (Hier als Institution interpretieren)
+    relevant_types: [Institution, KirchlichesAmt] # Verweis auf betroffene Typen
+
+  - case: "Kombinationen"
+    description: |
+      Textteile können mehrere Entitäten umfassen, die einzeln annotiert werden sollten.
+      *Beispiel:* "can. et preb. eccl. Sleswic." sollte aufgeteilt werden in:
+        * `KirchlichesAmt`: "can. et preb."
+        * `Institution`: "eccl. Sleswic."
+        * `Verwaltungseinheit`: "Sleswic."
+    relevant_types: [KirchlichesAmt, Institution, Verwaltungseinheit]

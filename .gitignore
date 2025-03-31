@@ -1,0 +1,35 @@
+# Python Bytecode und Caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtuelle Umgebungen
+venv/
+env/
+.venv/
+.env/
+ENV/
+env.bak/
+venv.bak/
+
+# IDE/Editor spezifische Dateien
+.vscode/
+.idea/
+*.swp
+*~
+
+# Betriebssystem spezifische Dateien
+.DS_Store
+Thumbs.db
+
+# Build/Distribution Artefakte
+build/
+dist/
+*.egg-info/
+*.egg
+
+# Log-Dateien
+*.log
+
+# Konfigurationsdateien (falls sensible Daten enthalten)
+.env

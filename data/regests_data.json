@@ -1,0 +1,49 @@
+{
+  "regest_001": {
+    "raw_text": "Exemplo primo textus regesti de persona A in loco X.",
+    "annotated_entities": [
+      {
+        "value": "Persona A",
+        "text_part": "persona A"
+      },
+      {
+        "value": "Locus X",
+        "text_part": "loco X"
+      }
+    ],
+    "annotation_guideline_delta": {
+      "version": "1.0",
+      "changes_summary": "Erstannotation nach Richtlinie v1.0."
+    },
+    "ontology_tbox_delta": {
+      "version": "1.0",
+      "changes_summary": "Initial TBox v1.0 verwendet.",
+      "affected_classes_properties": [
+        "Person",
+        "Ort",
+        "hatWohnsitzIn"
+      ]
+    },
+    "competency_questions": [
+      "Quae persona in regesto nominatur?",
+      "Ubi habitabat persona A?"
+    ],
+    "spo_triples": [
+      {
+        "subject": "ex:PersonaA_Instance",
+        "predicate": "rdf:type",
+        "object": "onto:Person"
+      },
+      {
+        "subject": "ex:LocusX_Instance",
+        "predicate": "rdf:type",
+        "object": "onto:Ort"
+      },
+      {
+        "subject": "ex:PersonaA_Instance",
+        "predicate": "onto:hatWohnsitzIn",
+        "object": "ex:LocusX_Instance"
+      }
+    ]
+  }
+}

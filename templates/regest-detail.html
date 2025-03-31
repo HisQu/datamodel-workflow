@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Regest: {{ regest_id }}{% endblock %}
+
+{% block content %}
+    <h1>Regest: {{ regest_id }}</h1>
+    <hr>
+
+    <form method="post" action="{{ url_for('update_regest', regest_id=regest_id) }}">
+
+        <h2>Rohtext</h2>
+        <div class="mb-3">
+             <textarea class="form-control" name="raw_text" rows="8">{{ regest_data.raw_text or '' }}</textarea>
+        </div>
+
+        <hr>
+        <h2>Ontologie TBox Delta</h2>
+        {% set tbox_delta = regest_data.ontology_tbox_delta or {} %}
+        <div class="row g-3 align-items-center mb-3">
+             <div class="col-auto">
+                 <label for="ontology_version" class="col-form-label">Version:</label>
+             </div>
+             <div class="col-auto">
+                 <input type="text" id="ontology_version" name="ontology_version" class="form-control" value="{{ tbox_delta.version or '' }}">
+                 {% if tbox_delta.version %}
+                 <a href="{{ url_for('serve_ontology', filename=tbox_delta.version+'.owl') }}" target="_blank">(Vollansicht {{tbox_delta.version}})</a>
+                 {% endif %}
+             </div>
+             </div>
+        <div class="mb-3">
+             <label for="ontology_changes_summary" class="form-label">Änderungsbeschreibung:</label>
+             <textarea class="form-control" id="ontology_changes_summary" name="ontology_changes_summary" rows="2">{{ tbox_delta.changes_summary or '' }}</textarea>
+        </div>
+         <div class="mb-3">
+             <label for="ontology_affected_elements" class="form-label">Betroffene Klassen/Properties (komma-getrennt):</label>
+             <input type="text" class="form-control" id="ontology_affected_elements" name="ontology_affected_elements" value="{{ (tbox_delta.affected_classes_properties or []) | join(', ') }}">
+         </div>
+
+        <hr>
+        <h2>Competency Questions</h2>
+        <ul>
+            {% for cq in regest_data.competency_questions or [] %}
+                <li>{{ cq }}</li>
+            {% else %}
+                <li>Keine CQs vorhanden.</li>
+            {% endfor %}
+        </ul>
+         <div class="input-group mb-3">
+             <input type="text" class="form-control" placeholder="Neue CQ hinzufügen" name="new_cq">
+             <button class="btn btn-outline-secondary" type="submit">Hinzufügen</button>
+         </div>
+
+         <hr>
+        <button type="submit" class="btn btn-primary">Änderungen speichern</button>
+        <a href="{{ url_for('index') }}" class="btn btn-secondary">Zurück zur Übersicht</a>
+
+    </form>
+{% endblock %}
