@@ -5,53 +5,153 @@
     <h1>Regest: {{ regest_id }}</h1>
     <hr>
 
-    <form method="post" action="{{ url_for('update_regest', regest_id=regest_id) }}">
+    {# Formular für allgemeine Updates (Rohtext, TBox Delta, CQs, SPOs) #}
+    <form method="post" action="{{ url_for('update_regest', regest_id=regest_id) }}" id="main-update-form">
 
-        <h2>Rohtext</h2>
-        <div class="mb-3">
-             <textarea class="form-control" name="raw_text" rows="8">{{ regest_data.raw_text or '' }}</textarea>
+        {# --- Rohtext --- #}
+        <div class="data-section">
+            <h2>Rohtext</h2>
+            <div class="mb-3">
+                 <textarea class="form-control" name="raw_text" rows="8">{{ regest_data.raw_text or '' }}</textarea>
+            </div>
         </div>
 
-        <hr>
-        <h2>Ontologie TBox Delta</h2>
-        {% set tbox_delta = regest_data.ontology_tbox_delta or {} %}
-        <div class="row g-3 align-items-center mb-3">
-             <div class="col-auto">
-                 <label for="ontology_version" class="col-form-label">Version:</label>
-             </div>
-             <div class="col-auto">
-                 <input type="text" id="ontology_version" name="ontology_version" class="form-control" value="{{ tbox_delta.version or '' }}">
-                 {% if tbox_delta.version %}
-                 <a href="{{ url_for('serve_ontology', filename=tbox_delta.version+'.owl') }}" target="_blank">(Vollansicht {{tbox_delta.version}})</a>
-                 {% endif %}
-             </div>
-             </div>
-        <div class="mb-3">
-             <label for="ontology_changes_summary" class="form-label">Änderungsbeschreibung:</label>
-             <textarea class="form-control" id="ontology_changes_summary" name="ontology_changes_summary" rows="2">{{ tbox_delta.changes_summary or '' }}</textarea>
+        {# --- Annotationen --- #}
+        <div class="data-section">
+            <h2>Annotationen</h2>
+            <p>Aktuell gespeicherte Annotationen:</p>
+            <div style="max-height: 200px; overflow-y: auto; border: 1px solid #ccc; padding: 10px; margin-bottom: 15px;">
+                <ul>
+                    {% for entity in regest_data.annotated_entities or [] %}
+                        <li>
+                           <span title="Gefundener Text: {{ entity.text_part | e }}">[<strong>{{ entity.type | e }}</strong>]: "{{ entity.value | e }}"</span>
+                        </li>
+                    {% else %}
+                        <li>Keine Annotationen vorhanden.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            {# Formular zum Aktualisieren des Guideline-Deltas für dieses Regest #}
+            {# WICHTIG: Dieses Formular muss eigene Submit-Logik haben oder Teil des Hauptformulars sein #}
+            {# Hier als Teil des Hauptformulars #}
+            <h5>Verwendete Annotationsrichtlinie (Delta)</h5>
+             <div class="row g-2 align-items-center mb-2">
+                 <div class="col-auto">
+                     <label for="annotation_version" class="col-form-label">Version:</label>
+                 </div>
+                 <div class="col-auto">
+                     <input type="text" id="annotation_version" name="annotation_version" class="form-control form-control-sm" value="{{ regest_data.get('annotation_guideline_delta', {}).get('version', '') }}">
+                 </div>
+                 <div class="col-auto">
+                     {% set current_version = regest_data.get('annotation_guideline_delta', {}).get('version', '') %}
+                     {% if current_version %}
+                         {% set guideline_filename = 'annotation_guideline_' + current_version + '.yaml' %}
+                         <a href="{{ url_for('serve_guideline', filename=guideline_filename) }}" target="_blank">(Vollansicht YAML)</a>
+                     {% endif %}
+                 </div>
+            </div>
+            <div class="mb-3">
+                 <label for="annotation_changes_summary" class="form-label">Änderungsbeschreibung (Delta):</label>
+                 <textarea class="form-control form-control-sm" id="annotation_changes_summary" name="annotation_changes_summary" rows="1">{{ regest_data.get('annotation_guideline_delta', {}).get('changes_summary', '') }}</textarea>
+            </div>
+            {# Speichern erfolgt über den Haupt-Submit-Button unten #}
+
+            {# --- NEU: Upload Formular für NER Ergebnisse --- #}
+            <hr>
+            <h5>NER-Ergebnis importieren (JSON)</h5>
+            <form method="post" action="{{ url_for('import_ner_results', regest_id=regest_id) }}" enctype="multipart/form-data">
+                <div class="input-group mb-3">
+                    <input type="file" class="form-control" name="ner_file" accept=".json" required>
+                    <button class="btn btn-success" type="submit">Annotationen importieren</button>
+                </div>
+                 <small class="form-text text-muted">Lädt Annotationen aus einer JSON-Datei (Format wie von NER-assi erzeugt) und überschreibt die oben angezeigten Annotationen.</small>
+            </form>
         </div>
-         <div class="mb-3">
-             <label for="ontology_affected_elements" class="form-label">Betroffene Klassen/Properties (komma-getrennt):</label>
-             <input type="text" class="form-control" id="ontology_affected_elements" name="ontology_affected_elements" value="{{ (tbox_delta.affected_classes_properties or []) | join(', ') }}">
+
+
+        {# --- Ontologie TBox Delta --- #}
+        <div class="data-section">
+            <h2>Ontologie TBox Delta</h2>
+            {% set tbox_delta = regest_data.ontology_tbox_delta or {} %}
+            {# ... (Felder für Version, Summary, Affected Elements wie vorher) ... #}
+            <div class="row g-3 align-items-center mb-3">
+                 <div class="col-auto"><label for="ontology_version" class="col-form-label">Version:</label></div>
+                 <div class="col-auto"><input type="text" id="ontology_version" name="ontology_version" class="form-control form-control-sm" value="{{ tbox_delta.version or '' }}"></div>
+                 <div class="col-auto">
+                     {% if tbox_delta.version %}
+                         {% set ontology_filename = 'ontology_' + tbox_delta.version + '.owl' %} {# Annahme: Dateiname passt zur Version #}
+                         <a href="{{ url_for('serve_ontology', filename=ontology_filename) }}" target="_blank">(Vollansicht OWL)</a>
+                     {% endif %}
+                 </div>
+            </div>
+            <div class="mb-3">
+                 <label for="ontology_changes_summary" class="form-label">Änderungsbeschreibung:</label>
+                 <textarea class="form-control form-control-sm" id="ontology_changes_summary" name="ontology_changes_summary" rows="2">{{ tbox_delta.changes_summary or '' }}</textarea>
+            </div>
+             <div class="mb-3">
+                 <label for="ontology_affected_elements" class="form-label">Betroffene Klassen/Properties (komma-getrennt):</label>
+                 <input type="text" class="form-control form-control-sm" id="ontology_affected_elements" name="ontology_affected_elements" value="{{ (tbox_delta.affected_classes_properties or []) | join(', ') }}">
+             </div>
+        </div>
+
+        {# --- Competency Questions --- #}
+         <div class="data-section">
+            <h2>Competency Questions</h2>
+            <ul style="max-height: 150px; overflow-y: auto; border: 1px solid #ccc; padding: 10px 10px 10px 30px; margin-bottom: 10px;">
+                {% for cq in regest_data.competency_questions or [] %}
+                    <li>{{ cq }}</li>
+                {% else %}
+                    <li>Keine CQs vorhanden.</li>
+                {% endfor %}
+            </ul>
+             <div class="input-group mb-3">
+                 <input type="text" class="form-control" placeholder="Neue CQ hinzufügen" name="new_cq">
+                 <button class="btn btn-outline-secondary" type="submit" form="main-update-form">Hinzufügen (und Speichern)</button>
+             </div>
+        </div>
+
+        {# --- SPO Triples --- #}
+         <div class="data-section">
+             <h2>SPO Triples</h2>
+             <div style="max-height: 200px; overflow-y: auto; border: 1px solid #ccc; padding: 10px; margin-bottom: 10px;">
+                <table class="table table-sm table-striped">
+                    <thead><tr><th>Subject</th><th>Predicate</th><th>Object</th></tr></thead>
+                    <tbody>
+                    {% for triple in regest_data.spo_triples or [] %}
+                        <tr>
+                            <td><code>{{ triple.subject | e }}</code></td>
+                            <td><code>{{ triple.predicate | e }}</code></td>
+                            <td><code>{{ triple.object | e }}</code></td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="3"><em>Keine SPO Triples vorhanden.</em></td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+             </div>
+             <h5>Neues Triple hinzufügen</h5>
+              <div class="row g-2 mb-3">
+                  <div class="col-md">
+                      <input type="text" class="form-control form-control-sm" placeholder="Subject (URI/Prefixed)" name="spo_subject">
+                  </div>
+                   <div class="col-md">
+                      <input type="text" class="form-control form-control-sm" placeholder="Predicate (URI/Prefixed)" name="spo_predicate">
+                  </div>
+                   <div class="col-md">
+                      <input type="text" class="form-control form-control-sm" placeholder="Object (URI/Prefixed/Literal)" name="spo_object">
+                  </div>
+                  <div class="col-auto">
+                      <button class="btn btn-outline-secondary btn-sm" type="submit" form="main-update-form">Hinzufügen (und Speichern)</button>
+                  </div>
+              </div>
          </div>
 
+        {# --- Haupt-Speichern-Button für das gesamte Formular --- #}
         <hr>
-        <h2>Competency Questions</h2>
-        <ul>
-            {% for cq in regest_data.competency_questions or [] %}
-                <li>{{ cq }}</li>
-            {% else %}
-                <li>Keine CQs vorhanden.</li>
-            {% endfor %}
-        </ul>
-         <div class="input-group mb-3">
-             <input type="text" class="form-control" placeholder="Neue CQ hinzufügen" name="new_cq">
-             <button class="btn btn-outline-secondary" type="submit">Hinzufügen</button>
-         </div>
-
-         <hr>
-        <button type="submit" class="btn btn-primary">Änderungen speichern</button>
+        <button type="submit" form="main-update-form" class="btn btn-primary">Alle Änderungen Speichern</button>
         <a href="{{ url_for('index') }}" class="btn btn-secondary">Zurück zur Übersicht</a>
 
-    </form>
+    </form> {# Ende des Hauptformulars #}
+
 {% endblock %}

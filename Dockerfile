@@ -21,7 +21,8 @@ EXPOSE 5000
 
 # Definiere Umgebungsvariablen (optional, aber nützlich)
 ENV FLASK_APP=app.py
-ENV FLASK_ENV=production # Setze auf 'development' für Debug-Modus
+# Setze auf 'development' für Debug-Modus
+ENV FLASK_ENV=production
 
 # Kommando zum Starten der Flask-Anwendung, wenn der Container startet
 # Gunicorn ist ein robusterer WSGI-Server für Produktion als der eingebaute Flask-Server

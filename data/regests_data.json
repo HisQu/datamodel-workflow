@@ -1,49 +1,101 @@
 {
-  "regest_001": {
-    "raw_text": "Exemplo primo textus regesti de persona A in loco X.",
-    "annotated_entities": [
-      {
-        "value": "Persona A",
-        "text_part": "persona A"
-      },
-      {
-        "value": "Locus X",
-        "text_part": "loco X"
-      }
-    ],
-    "annotation_guideline_delta": {
-      "version": "1.0",
-      "changes_summary": "Erstannotation nach Richtlinie v1.0."
-    },
-    "ontology_tbox_delta": {
-      "version": "1.0",
-      "changes_summary": "Initial TBox v1.0 verwendet.",
-      "affected_classes_properties": [
-        "Person",
-        "Ort",
-        "hatWohnsitzIn"
+    "regest_001": {
+      "raw_text": "Exemplo primo textus regesti de persona A in loco X.",
+      "annotated_entities": [
+        {"value": "Persona A", "text_part": "persona A", "type": "Person"},
+        {"value": "Locus X", "text_part": "loco X", "type": "Ort"}
+      ],
+      "annotation_guideline_delta": {"version": "1.0", "changes_summary": "Erstannotation nach Richtlinie v1.0."},
+      "ontology_tbox_delta": {"version": "1.0", "changes_summary": "Initial TBox v1.0 verwendet.", "affected_classes_properties": ["Person", "Ort", "hatWohnsitzIn"]},
+      "competency_questions": ["Quae persona in regesto nominatur?", "Ubi habitabat persona A?"],
+      "spo_triples": [
+        {"subject": "ex:PersonaA_Instance", "predicate": "rdf:type", "object": "onto:Person"},
+        {"subject": "ex:LocusX_Instance", "predicate": "rdf:type", "object": "onto:Ort"},
+        {"subject": "ex:PersonaA_Instance", "predicate": "onto:hatWohnsitzIn", "object": "ex:LocusX_Instance"}
       ]
     },
-    "competency_questions": [
-      "Quae persona in regesto nominatur?",
-      "Ubi habitabat persona A?"
-    ],
-    "spo_triples": [
-      {
-        "subject": "ex:PersonaA_Instance",
-        "predicate": "rdf:type",
-        "object": "onto:Person"
+    "10300057": {
+      "raw_text": "Henricus de Bocholdia al. d. Foet cler. Traiect., mag. in art. bac. in decr. \nm. prov. super par. eccl. in Bodegrauen Traiect. dioc. vacat. per transgr. Ghiselberti de Lochorst ad decan. eccl. s. Saluatoris Traiect. 9 apr. 1410. L 138 254v.",
+      "annotated_entities": [
+        {"value": "Henricus de Bocholdia", "text_part": "Henricus de Bocholdia", "type": "Person"},
+        {"value": "d. Foet", "text_part": "d. Foet", "type": "Alias"},
+        {"value": "clericus", "text_part": "cler.", "type": "KirchlicherStand"},
+        {"value": "Traiectum", "text_part": "Traiect.", "type": "Ort"},
+        {"value": "Magister in artibus", "text_part": "mag. in art.", "type": "Studienabschluss"},
+        {"value": "Baccalaureus in decretis", "text_part": "bac. in decr.", "type": "Studienabschluss"},
+        {"value": "mandatum de providendo", "text_part": "m. prov.", "type": "Event"},
+        {"value": "ecclesia parochialis Bodegraven", "text_part": "par. eccl. in Bodegrauen", "type": "Institution"},
+        {"value": "Bodegraven", "text_part": "Bodegrauen", "type": "Ort"},
+        {"value": "Dioecesis Traiectensis", "text_part": "Traiect. dioc.", "type": "Verwaltungseinheit"},
+        {"value": "Ghiselbertus de Lochorst", "text_part": "Ghiselberti de Lochorst", "type": "Person"},
+        {"value": "decanatus", "text_part": "decan.", "type": "KirchlichesAmt"},
+        {"value": "ecclesia sancti Salvatoris Traiectensis", "text_part": "eccl. s. Saluatoris Traiect.", "type": "Institution"},
+        {"value": "sanctus Salvator", "text_part": "s. Saluatoris", "type": "Patrozinium"},
+        {"value": "Traiectum", "text_part": "Traiect.", "type": "Ort"},
+        {"value": "1410-04-09", "text_part": "9 apr. 1410", "type": "Datum"},
+        {"value": "L 138 254v.", "text_part": "L 138 254v.", "type": "Quelle"}
+      ],
+      "annotation_guideline_delta": {
+        "version": "1.0",
+        "changes_summary": "Annotation für Regest 10300057 gemäß Richtlinie v1.0."
       },
-      {
-        "subject": "ex:LocusX_Instance",
-        "predicate": "rdf:type",
-        "object": "onto:Ort"
+      "ontology_tbox_delta": {
+        "version": "1.0",
+        "changes_summary": "Modellierung für Regest 10300057 gemäß Ontologie v1.0.",
+        "affected_classes_properties": [
+          "onto:Person", "onto:Kleriker", "onto:Studienabschluss", "onto:Ort", "onto:Dioezese", "onto:Pfarrei", "onto:Kirche", "onto:Dekanat", "onto:MandatumProvidendo", "onto:Datum", "onto:Quelle",
+          "onto:hatAlias", "onto:hatStand", "onto:hatAkadGrad", "onto:istKlerikerVon", "onto:liegtIn", "onto:hatPatrozinium", "onto:hatAmt", "onto:istAmtVon", "onto:hatDatum", "onto:hatQuelle", "onto:beguenstigt", "onto:beziehtSichAufPfarrei", "onto:wurdeVakantDurchAmtswechsel"
+        ]
       },
-      {
-        "subject": "ex:PersonaA_Instance",
-        "predicate": "onto:hatWohnsitzIn",
-        "object": "ex:LocusX_Instance"
-      }
-    ]
+      "competency_questions": [
+        "Welche akademischen Grade und kirchlichen Stand hatte Henricus de Bocholdia?",
+        "Für welche Pfarrei erhielt Henricus de Bocholdia ein Mandat?",
+        "Durch wessen Amtswechsel wurde die Pfarrei Bodegraven vakant?",
+        "Welches Amt trat Ghiselbertus de Lochorst an?",
+        "Wann wurde das Mandat ausgestellt und was ist die Quelle?",
+        "Zu welcher Diözese gehören Bodegraven und Utrecht (Traiect.)?"
+      ],
+      "spo_triples": [
+        {"subject": "ex:Regest_10300057", "predicate": "rdf:type", "object": "onto:Regest"},
+        {"subject": "ex:Regest_10300057", "predicate": "dcterms:source", "object": "ex:Quelle_L138_254v"},
+        {"subject": "ex:Regest_10300057", "predicate": "dcterms:date", "object": "\"1410-04-09\"^^xsd:date"},
+  
+        {"subject": "ex:HenricusDeBocholdia", "predicate": "rdf:type", "object": "onto:Person"},
+        {"subject": "ex:HenricusDeBocholdia", "predicate": "skos:altLabel", "object": "\"d. Foet\""},
+        {"subject": "ex:HenricusDeBocholdia", "predicate": "onto:hatStand", "object": "onto:Kleriker"},
+        {"subject": "ex:HenricusDeBocholdia", "predicate": "onto:hatAkadGrad", "object": "onto:MagisterArtium"},
+        {"subject": "ex:HenricusDeBocholdia", "predicate": "onto:hatAkadGrad", "object": "onto:BaccalaureusDecretorum"},
+        {"subject": "ex:HenricusDeBocholdia", "predicate": "onto:istKlerikerVon", "object": "ex:DioezeseTraiectensis"},
+  
+        {"subject": "ex:GhiselbertusDeLochorst", "predicate": "rdf:type", "object": "onto:Person"},
+  
+        {"subject": "ex:Mandatum_10300057", "predicate": "rdf:type", "object": "onto:MandatumProvidendo"},
+        {"subject": "ex:Mandatum_10300057", "predicate": "onto:hatDatum", "object": "\"1410-04-09\"^^xsd:date"},
+        {"subject": "ex:Mandatum_10300057", "predicate": "onto:hatQuelle", "object": "ex:Quelle_L138_254v"},
+        {"subject": "ex:Mandatum_10300057", "predicate": "onto:beguenstigt", "object": "ex:HenricusDeBocholdia"},
+        {"subject": "ex:Mandatum_10300057", "predicate": "onto:beziehtSichAufPfarrei", "object": "ex:PfarreiBodegraven"},
+  
+        {"subject": "ex:PfarreiBodegraven", "predicate": "rdf:type", "object": "onto:Pfarrei"},
+        {"subject": "ex:PfarreiBodegraven", "predicate": "geo:locatedIn", "object": "ex:OrtBodegraven"},
+        {"subject": "ex:PfarreiBodegraven", "predicate": "onto:wurdeVakantDurchAmtswechsel", "object": "ex:Amtswechsel_Ghiselbertus_1410"},
+  
+        {"subject": "ex:Amtswechsel_Ghiselbertus_1410", "predicate": "rdf:type", "object": "onto:Amtswechsel"},
+        {"subject": "ex:Amtswechsel_Ghiselbertus_1410", "predicate": "prov:agent", "object": "ex:GhiselbertusDeLochorst"},
+        {"subject": "ex:Amtswechsel_Ghiselbertus_1410", "predicate": "onto:neuesAmt", "object": "ex:DekanatStSalvator"},
+  
+        {"subject": "ex:DekanatStSalvator", "predicate": "rdf:type", "object": "onto:Dekanat"},
+        {"subject": "ex:DekanatStSalvator", "predicate": "onto:istAmtVon", "object": "ex:KircheStSalvator"},
+  
+        {"subject": "ex:KircheStSalvator", "predicate": "rdf:type", "object": "onto:Kirche"},
+        {"subject": "ex:KircheStSalvator", "predicate": "onto:hatPatrozinium", "object": "ex:PatroziniumStSalvator"},
+        {"subject": "ex:KircheStSalvator", "predicate": "geo:locatedIn", "object": "ex:OrtTraiectum"},
+  
+        {"subject": "ex:OrtBodegraven", "predicate": "rdf:type", "object": "onto:Ort"},
+        {"subject": "ex:OrtBodegraven", "predicate": "onto:liegtIn", "object": "ex:DioezeseTraiectensis"},
+        {"subject": "ex:OrtTraiectum", "predicate": "rdf:type", "object": "onto:Ort"},
+        {"subject": "ex:OrtTraiectum", "predicate": "onto:istSitzVon", "object": "ex:DioezeseTraiectensis"},
+  
+        {"subject": "ex:DioezeseTraiectensis", "predicate": "rdf:type", "object": "onto:Dioezese"}
+      ]
+    }
   }
-}

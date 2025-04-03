@@ -31,7 +31,6 @@ regest_projekt/
     ├── index.html
     ├── add_regest.html
     ├── regest_detail.html
-    └── view_file.html
 ```
 
 ## Kernfunktionalität
