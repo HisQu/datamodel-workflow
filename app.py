@@ -2,6 +2,7 @@
 
 import os
 import json
+import sys
 import yaml # Beibehalten für Guideline-Parsing, falls benötigt
 from flask import Flask, render_template, request, redirect, url_for, flash, abort, send_from_directory, Response
 # sys import für Pfad-Manipulation erstmal nicht mehr nötig für NER-assi
@@ -39,7 +40,7 @@ def get_available_files(directory):
     return [f for f in os.listdir(directory) if os.path.isfile(os.path.join(directory, f)) and (f.endswith('.yaml') or f.endswith('.owl'))]
 
 # --- NEUE Hilfsfunktion zum Finden von Offsets (inspiriert von export_to_inception) ---
-def find_entity_offsets(full_text: str, entities: list) -> List[Dict]:
+def find_entity_offsets(full_text: str, entities: list) -> list[dict]:
     """
     Versucht, die 'text_part' (exakten Textausschnitt) und Offsets für Entitäten zu finden.
 
