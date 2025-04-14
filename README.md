@@ -59,7 +59,7 @@ Nicht vorhandene Daten werden als `null` oder leere Listen/Objekte repräsentier
 
 **Voraussetzungen:**
 
-* Python 3.7+
+* Python 3.10+
 * Docker (empfohlen für den Betrieb in einer VM / Deployment)
 * Git (zum Klonen des Repositories)
 
