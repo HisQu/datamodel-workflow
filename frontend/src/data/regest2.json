@@ -1,0 +1,58 @@
+[
+    {
+      "id": "10400512",
+      "full_text": "Gerhardus de Monte, clericus Moguntinensis diocesis et magister in artibus, petit provisionem super canonicatu et prebenda ecclesie sancti Severi Erfordensis. Post litem cum Conrado Molitoris et resignatione eiusdem, providetur Gerhardus. Testes fuerunt Hermannus Scriptor et Decanus maior. Actum 15 augusti 1425, ut in Libro Supplicationum 210 folio 45 recto continetur.",
+      "header": {
+        "text": "Gerhardus de Monte, cler. Mogunt. dioc., mag. art., pro can. et preb. eccl. s. Severi Erford.",
+        "entities": [
+          {"type": "Person", "value": "Gerhardus de Monte"},
+          {"type": "GeistlicherStand", "value": "cler."},
+          {"type": "Diözese", "value": "Mogunt. dioc."},
+          {"type": "Studienabschluss", "value": "mag. art."},
+          {"type": "KirchlichesAmt", "value": "can. et preb."},
+          {"type": "Institution", "value": "eccl. s. Severi Erford."},
+          {"type": "Patrozinium", "value": "s. Severi"},
+          {"type": "Ort", "value": "Erford."}
+        ],
+        "embedding": [
+          0.21, 0.22, 0.23, 0.24, 0.25, 0.26, 0.27, 0.28, 0.29, 0.30
+        ]
+      },
+      "subentries": [
+        {
+          "id": 1,
+          "text": "Post litem cum Conrado Molitoris, resign. idem, providetur Gerhardus. Testes: Hermannus Scriptor, Decanus maior. 15 aug. 1425. Lib. Supp. 210 f. 45r.",
+          "entities": [
+              {"type": "Rechtsvorgang", "value": "litem"},
+              {"type": "Person", "value": "Conrado Molitoris"},
+              {"type": "Rechtsvorgang", "value": "resign."},
+              {"type": "Person", "value": "Gerhardus"},
+              {"type": "Person", "value": "Hermannus Scriptor"},
+              {"type": "Amt", "value": "Decanus maior"},
+              {"type": "Datum", "value": "15 aug. 1425"},
+              {"type": "Quelle", "value": "Lib. Supp. 210 f. 45r."}
+          ],
+          "embedding": [
+            0.31, 0.32, 0.33, 0.34, 0.35, 0.36, 0.37, 0.38, 0.39, 0.40
+          ]
+        }
+      ],
+      "ontology": {
+        "explanation": "# Modeling Decision Process:\nAnalyzed the entry for Gerhardus de Monte:\n1. **Core Entities**: Gerhardus de Monte (Person), Konrad Molitoris (Person), Hermannus Scriptor (Person), St. Severus Church Erfurt (Institution), Diocese of Mainz (Diocese).\n2. **Roles/Status**: Gerhardus (Cleric, Magister Artium, Canon, Prebendary), Konrad Molitoris (implied previous holder), Hermannus Scriptor (Witness), Decanus maior (Witness, Office).\n3. **Events**: Legal dispute (lis), Resignation, Provision of benefice.\n4. **Relationships**: Gerhardus seeks/receives benefice at St. Severus, dispute between Gerhardus and Konrad, Hermannus and Dean as witnesses.\n5. **Location**: Erfurt, Mainz (Diocese).\n6. **Time/Source**: Date and Source Reference noted.",
+        "tbox": "# TBOX:\nClass: Person\nClass: Cleric SubClassOf Person\nClass: MagisterArtium SubClassOf Person\nClass: Canon SubClassOf Cleric\nClass: Prebendary SubClassOf Canon\nClass: Witness SubClassOf Person\nClass: Dean SubClassOf Cleric\nClass: Institution\nClass: Church SubClassOf Institution\nClass: Diocese SubClassOf Institution\nClass: Benefice\nClass: Canonry SubClassOf Benefice\nClass: Prebend SubClassOf Benefice\nClass: LegalAction\nClass: Dispute SubClassOf LegalAction\nClass: Resignation SubClassOf LegalAction\nClass: Provision SubClassOf LegalAction\nObjectProperty: holdsOffice Domain Person Range (Canon or Prebendary or Dean)\nObjectProperty: hasDegree Domain Person Range MagisterArtium\nObjectProperty: belongsToDiocese Domain Person Range Diocese\nObjectProperty: seeksBenefice Domain Person Range Benefice\nObjectProperty: receivesBenefice Domain Person Range Benefice\nObjectProperty: locatedIn Domain Institution Range Place\nObjectProperty: hasPatronSaint Domain Church Range Saint\nObjectProperty: involvedInDispute Domain Person Range Dispute\nObjectProperty: witnessTo Domain Person Range LegalAction\nDataProperty: eventDate Domain LegalAction Range xsd:date\nDataProperty: sourceRef Domain LegalAction Range xsd:string",
+        "abox": "# ABOX:\nIndividual: Gerhardus_de_Monte\n  Types: Person, Cleric, MagisterArtium\n  Facts: belongsToDiocese Diocese_Mainz, hasDegree MagisterArtium, seeksBenefice Canonry_StSeverus, seeksBenefice Prebend_StSeverus, receivesBenefice Canonry_StSeverus, receivesBenefice Prebend_StSeverus, involvedInDispute Dispute_001\n\nIndividual: Konrad_Molitoris\n  Types: Person\n  Facts: involvedInDispute Dispute_001\n\nIndividual: Hermannus_Scriptor\n  Types: Person, Witness\n  Facts: witnessTo Provision_Gerhardus\n\nIndividual: Decanus_Maior\n  Types: Person, Witness, Dean\n  Facts: holdsOffice Dean, witnessTo Provision_Gerhardus\n\nIndividual: StSeverus_Erfurt\n  Types: Church\n  Facts: locatedIn Erfurt, hasPatronSaint St_Severus\n\nIndividual: Diocese_Mainz\n  Types: Diocese\n\nIndividual: Canonry_StSeverus\n  Types: Canonry\n\nIndividual: Prebend_StSeverus\n  Types: Prebend\n\nIndividual: Dispute_001\n  Types: Dispute\n\nIndividual: Resignation_Konrad\n  Types: Resignation\n\nIndividual: Provision_Gerhardus\n  Types: Provision\n  Facts: eventDate \"1425-08-15\"^^xsd:date, sourceRef \"Lib. Supp. 210 f. 45r.\""
+      },
+      "competency_questions": [
+        "Wer ist Gerhardus de Monte und welchen akademischen Grad hatte er?",
+        "Für welche Pfründe an welcher Kirche bewarb sich Gerhardus?",
+        "In welcher Diözese war Gerhardus Kleriker?",
+        "Mit wem hatte Gerhardus einen Rechtsstreit ('lis')?",
+        "Wer bezeugte die Provision für Gerhardus?",
+        "Wann fand die Provision statt und wo ist sie dokumentiert?"
+      ],
+      "annotation_guideline_delta": {
+        "version": "2.1.1",
+        "changes_summary": "Klarstellung der Annotation von Rechtsvorgängen wie 'lis' und 'resignatio'."
+      }
+    }
+  ]
