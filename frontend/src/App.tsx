@@ -2,8 +2,8 @@
 
 import React, { useState } from "react";
 import { IRegesta } from "./types/regestTypes";
-import Sidebar from "./components/Sidebar";
 import MainContent from "./components/MainContent";
+import NavigationDrawer from "./components/Drawer";
 import "./App.css";
 
 const App: React.FC = () => {
@@ -21,13 +21,12 @@ const App: React.FC = () => {
   };
 
   return (
-    <div style={{ display: "flex", height: "100vh" }}>
-      <Sidebar 
-        regestaList={typedData} 
-        onSelectRegesta={handleSelectRegesta} 
-      />
+    <NavigationDrawer 
+      regestaList={typedData} 
+      onSelectRegesta={handleSelectRegesta}
+    >
       <MainContent regesta={selectedRegesta} />
-    </div>
+    </NavigationDrawer>
   );
 };
 

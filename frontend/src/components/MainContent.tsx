@@ -10,30 +10,35 @@ interface MainContentProps {
 
 const MainContent: React.FC<MainContentProps> = ({ regesta }) => {
   if (!regesta) {
-    return <div style={{ flex: 1, padding: "16px" }}>Keine Regesta ausgewählt</div>;
+    return (
+      <div className="flex-1 p-4">
+        <p className="text-sm text-gray-500">Kein Regest ausgewählt</p>
+      </div>
+    );
   }
 
   return (
-    <div style={{ flex: 1, padding: "16px", display: "flex", flexDirection: "column" }}>
-      <h2>Regesta {regesta.id}</h2>
+    <div className="flex-1 p-4 space-y-8">
+      <div className="px-4 sm:px-0">
+        <h2 className="text-xl font-bold text-gray-900">Regest {regesta.id}</h2>
+      </div>
 
-      {/* Beispielhaft drei Sektionen */}
-      <div style={{ marginBottom: "16px" }}>
+      <div>
         <TextField text={regesta.full_text ?? "Kein Fulltext vorhanden"} />
       </div>
 
-      <div style={{ marginBottom: "16px" }}>
+      <div>
         <AnnotationField 
           header={regesta.header} 
           subentries={regesta.subentries ?? []} 
         />
       </div>
 
-      <div>
-        {regesta.ontology && (
+      {regesta.ontology && (
+        <div>
           <OntologyField ontology={regesta.ontology} />
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

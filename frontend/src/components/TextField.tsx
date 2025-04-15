@@ -7,8 +7,15 @@ interface TextFieldProps {
 const TextField: React.FC<TextFieldProps> = ({ text }) => {
   return (
     <div>
-      <h3>Textfeld</h3>
-      <div>{text}</div>
+      <div className="px-4 sm:px-0">
+        <h3 className="text-base font-semibold text-gray-900">Volltext</h3>
+      </div>
+      
+      <div className="mt-6 border-t border-gray-100">
+        <div className="px-4 py-6 sm:px-0">
+          <p className="text-sm text-gray-500">{text}</p>
+        </div>
+      </div>
     </div>
   );
 };
