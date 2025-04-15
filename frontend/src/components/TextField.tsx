@@ -8,7 +8,7 @@ const TextField: React.FC<TextFieldProps> = ({ text }) => {
   return (
     <div>
       <div className="px-4 sm:px-0">
-        <h3 className="text-base font-semibold text-gray-900">Volltext</h3>
+        <h3 className="text-base font-semibold text-gray-900">Full text</h3>
       </div>
       
       <div className="mt-6 border-t border-gray-100">

@@ -12,7 +12,7 @@ const MainContent: React.FC<MainContentProps> = ({ regesta }) => {
   if (!regesta) {
     return (
       <div className="flex-1 p-4">
-        <p className="text-sm text-gray-500">Kein Regest ausgewählt</p>
+        <p className="text-sm text-gray-500">Kein Regest ausgewählt. Über die Schaltfläche oben kann eine Auswahl getroffen werden.</p>
       </div>
     );
   }
