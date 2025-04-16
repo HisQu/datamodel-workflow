@@ -2,6 +2,7 @@ import * as React from 'react';
 import MenuIcon from '@mui/icons-material/Menu';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import { IRegesta } from '../types/regestTypes';
+import { PlusIcon } from '@heroicons/react/20/solid'
 
 const drawerWidth = 240;
 
@@ -91,9 +92,18 @@ export default function NavigationDrawer({ regestaList, onSelectRegesta, childre
                 </button>
               </li>
             ))}
+            <div className="flex justify-center">
+              <button
+                type="button"
+                className="rounded-full bg-indigo-600 p-2.5 text-white shadow-xs hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              >
+                <PlusIcon aria-hidden="true" className="h-5 w-5" />
+              </button>
+            </div>
           </ul>
         </nav>
       </div>
+      
 
       {/* Main Content */}
       <main 

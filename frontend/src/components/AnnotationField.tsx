@@ -10,8 +10,10 @@ interface AnnotationFieldProps {
   subentries: ISubentry[];
   annotation_guideline_delta?: IAnnotationGuidelineDelta;
 }
-
+// [./guidelines_v1.yaml, ./guidelines_v2.yaml, ...]
 const guidelineContext = require.context('../data/annotation', false, /guidelines_v.*\.yaml$/);
+//DEBUG
+console.log("Guidelines", guidelineContext.keys());
 
 const AnnotationField: React.FC<AnnotationFieldProps> = ({
   header,
@@ -43,7 +45,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
 
   // Wird ausgeführt wenn immer sich ein Wert im Array ändert (guidelineDialogOpen oder annotation_guideline_delta)
   useEffect(() => {
-    if (guidelineDialogOpen && annotation_guideline_delta?.version) {
+    if (annotation_guideline_delta?.version) {
       try {
         //Find fitting annotation file
         const fileName = `guidelines_v${annotation_guideline_delta.version}.yaml`;
@@ -53,45 +55,26 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
         
         if (matchingFile) {
           const content = guidelineContext(matchingFile);
+          console.log("Matching file content:", content);
           
-          // If content is a URL (starts with /static/ or http)
-          if (typeof content === 'string' && (content.startsWith('/static/') || content.startsWith('http'))) {
-            fetch(content)
-              .then(response => {
-                if (!response.ok) {
-                  throw new Error(`Failed to fetch: ${response.status}`);
-                }
-                return response.text();
-              })
-              // set guildelinecontent to extracted text
-              .then(yamlContent => {
-                setGuidelineContent(yamlContent);
-              })
-              .catch(error => {
-                console.error("Error fetching YAML file:", error);
-                setGuidelineContent(`# Error loading guideline file: ${error.message}`);
-              });
-          } 
-          // If content is an object with default export (ES modules)
-          else if (content && typeof content === 'object' && 'default' in content) {
-            if (typeof content.default === 'string') {
-              setGuidelineContent(content.default);
-            } else {
-              setGuidelineContent(yaml.dump(content.default));
-            }
-          }
-          // If content is a regular object
-          else if (typeof content === 'object') {
-            setGuidelineContent(yaml.dump(content));
-          }
-          // If content is already a string and not a URL
-          else if (typeof content === 'string') {
-            setGuidelineContent(content);
-          }
-          else {
-            setGuidelineContent(`# Unable to parse content format: ${typeof content}`);
-          }
-        } else {
+          fetch(content)
+            .then(response => {
+              if (!response.ok) {
+                throw new Error(`Failed to fetch: ${response.status}`);
+              }
+              return response.text();
+            })
+            // set guildelinecontent to extracted text
+            .then(yamlContent => {
+              setGuidelineContent(yamlContent);
+            })
+            .catch(error => {
+              console.error("Error fetching YAML file:", error);
+              setGuidelineContent(`# Error loading guideline file: ${error.message}`);
+            });
+        }
+        else {
+          console.log("No fitting file found");
           setGuidelineContent(`# No guideline file found for version ${annotation_guideline_delta.version}`);
         }
       } catch (error) {
@@ -99,7 +82,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
         setGuidelineContent(`# Error loading guideline file: ${error instanceof Error ? error.message : String(error)}`);
       }
     }
-  }, [guidelineDialogOpen]);
+  }, [guidelineDialogOpen, annotation_guideline_delta]);
 
   const handleOpenGuidelineDialog = () => {
     setGuidelineDialogOpen(true);
