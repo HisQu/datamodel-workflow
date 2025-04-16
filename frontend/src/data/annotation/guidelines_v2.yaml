@@ -1,0 +1,382 @@
+# Metadaten zur Richtlinie
+version: "2.0" # Angepasst an die Version der Eingaberichtlinie
+date: "2025-04-14" # Aktuelles Datum
+description: "Zweite Version der Annotationsrichtlinien für historische Regesten, konvertiert in YAML Format v1 Struktur."
+
+# Allgemeine Regeln (als mehrzeiliger String, Markdown kann hier verwendet werden)
+general_rules: |
+  Die Annotation von Regesten dient der strukturierten Erfassung relevanter Entitäten zur besseren Analyse und maschinellen Verarbeitung.
+  Die Annotation umfasst vier konzeptionelle Oberbegriffe: Person, Vita, Event und Varia, die in spezifische Entitätstypen unterteilt sind.
+  Annotiere Entitäten gemäß der untenstehenden Liste.
+  Verwende für die annotierten Werte (den Textausschnitt) möglichst die im Text vorkommende Form.
+  Halte dich an die definierten Kategorien und erfinde keine neuen.
+
+# Definition der Entitätstypen als Liste von Objekten
+entity_types:
+  - name: Person # Kombiniert Vorname und Teile des Namenszusatzes (Nachname/Herkunft)
+    description: |
+      Ganzer Name einer Person, ggf. mit Herkunftsangaben oder Nachnamen/Beinamen.
+      *Explizit nicht:* Kirchliche/weltliche Ämter oder Identifikation über andere Personen als Teil des Namens.
+    examples:
+      - "Henricus de Bocholdia"
+      - "Achacius Berolczhaimer"
+
+  - name: Alias # Entspricht "Alternative Namensformen" aus Namenszusatz
+    description: |
+      Alternative Namensformen oder explizit als solche gekennzeichnete Beinamen.
+    examples:
+      - "Bertholdus Schomaker al. dictus Dives"
+      - "Bertholdus Denen (Deynen) de Wildunghen"
+
+  - name: PersonImplizit
+    description: |
+      Implizit erwähnte Personen (genaue Definition aus Quelle unklar, Beispiel fehlt).
+    examples:
+      - "?" # Beispiel aus Quelle übernommen
+
+  - name: Papst # Eigene Kategorie wie in Quelle V2
+    description: |
+      Nennung des Papstes, oft in Verbindung mit einem Ereignis oder als Handelnder.
+    examples:
+      - "Bonifatius IX."
+      - "papa"
+
+  - name: Verwandtschaft
+    description: |
+      Bezeichnungen für Verwandtschaftsverhältnisse.
+    examples:
+      - "nepos aep. Gneznen."
+      - "uxor"
+      - "genitor"
+      - "filius"
+      - "filia"
+      - "pater"
+      - "frater"
+      - "relicta"
+      - "natus" # Wenn Teil einer Verwandtschaftsangabe, nicht Geburtsadel
+
+  - name: Familiar # Aus VITA
+    description: |
+      Bezeichnungen für Zugehörigkeit zum Haushalt oder Dienst einer Person (oft des Papstes).
+    examples:
+      - "fam. Antonii ep. Portuen. card."
+      - "acolit. pape"
+      - "parafrenarius pape"
+      - "XXX (pape)"
+
+  - name: SozialerStand # Aus VITA
+    description: |
+      Adelige Abstammung, sozialer Status oder Stand (außer klerikal).
+    examples:
+      - "de nob. gen."
+      - "nob. viri"
+      - "de bar. / baron. gen."
+      - "de com. gen."
+      - "mil." # miles = Ritter
+      - "armig." # armiger = Waffenträger, Knappe
+      - "civ." # civis = Bürger
+      - "domic." # domicellus/domicella = Junker/Stiftsdame (siehe special_cases)
+      - "mul./mulier" # mulier = Frau
+      - "opid." # oppidanus = Städter
+      - "bar." # Baron (ohne Herrschaftsgebiet)
+      - "com." # Comes = Graf (ohne Herrschaftsgebiet)
+      - "dux" # Dux = Herzog (ohne Herrschaftsgebiet)
+
+  - name: KirchlicherStand # Aus VITA
+    description: |
+      Status als Kleriker, Laie oder Zugehörigkeit zu Weihegraden (sofern nicht als Amt).
+    examples:
+      - "laic."
+      - "cler."
+      - "in minore ord. constit."
+      - "acol." # Akolyth
+      - "lect." # Lektor (selten, siehe special_cases)
+      - "subdiac." # Subdiakon
+      - "diac." # Diakon (wenn nicht als Amt)
+      - "presb." # Presbyter/Priester (wenn nicht als Amt)
+
+  - name: KirchlichesAmt # Aus VITA
+    description: |
+      Kirchliche Ämter oder Würden; Positionen, die an eine Institution gebunden sind und Einnahmen bringen können.
+    examples:
+      - "patr." # Patron? Plebanus? (Kontext nötig)
+      - "aep." # Archiepiscopus = Erzbischof
+      - "ep./epp./episc." # Episcopus = Bischof
+      - "ordin." # Ordinarius
+      - "decan." # Dekan
+      - "vic." # Vikar (kirchlich)
+      - "abb./abbat." # Abbas/Abbatissa = Abt/Äbtissin
+      - "cant." # Kantor
+      - "cust. / custod." # Kustos
+      - "prepos." # Präpositus = Propst
+      - "prep." # Präpositus = Propst
+      - "rect." # Rektor
+      - "capel." # Kaplan
+      - "thesaur." # Thesaurar
+      - "monach. / monialis" # Mönch / Nonne (kann auch Stand sein, hier als Amt/Rolle in Institution)
+      - "can." # Kanoniker
+      - "preb." # Präbende (Pfründe)
+      - "can. sub expect. preb."
+      - "can. et preb." # Siehe special_cases zu Kombinationen
+      - "card." # Kardinal
+      - "presb. card." # Presbyterkardinal
+      - "diac. card." # Diakonkardinal
+      - "ep. card." # Bischofskardinal
+      - "vic. generalis" # Generalvikar
+
+  - name: WeltlichesAmt # Aus VITA
+    description: |
+      Weltliche Herrschaftstitel oder Ämter (außer Verwaltungsämter).
+    examples:
+      - "imp." # Imperator = Kaiser
+      - "rex" # König
+      - "bar." # Baron (mit Herrschaftsgebiet)
+      - "dux" # Herzog (mit Herrschaftsgebiet)
+      - "comes" # Graf (mit Herrschaftsgebiet)
+      - "patron." # Patron (weltlich)
+      - "vic." # Vikar (weltlich, z.B. Reichsvikar)
+      - "cons." # Konsul
+      - "consilarius" # Ratgeber
+      - "cubic." # Kämmerer (weltlich)
+      - "scult." # Schultheiß
+
+  - name: Verwaltungsamt # Aus VITA
+    description: |
+      Ämter in der Verwaltung (päpstliche Kurie, Kanzleien etc.).
+    examples:
+      - "abbr." # Abbreviator
+      - "administr." # Administrator
+      - "aud." # Auditor
+      - "collect." # Kollektor
+      - "not." # Notar
+      - "offic." # Offizial
+      - "proc." # Prokurator
+      - "refer." # Referendar
+      - "script." # Skriptor
+      - "secret. / secr." # Sekretär
+      - "nunt." # Nuntius
+      - "cancell." # Kanzler
+      - "prothonot." # Protonotar
+      - "cursor" # Kurier
+
+  - name: Studienabschluss # Aus VITA (ersetzt "Bildung")
+    description: |
+      Akademische Grade oder Status als Studierender.
+    examples:
+      - "studens"
+      - "scol." # Scholaris
+      - "bac. in decr." # Bakkalaureus der Dekretalien (Kirchenrecht)
+      - "lic." # Lizentiat (oft mit Fachrichtung)
+      - "licent."
+      - "lic. in decr."
+      - "lic. in leg." # Lizentiat der Leges (römisches Recht)
+      - "lic. in iure can." # Lizentiat im kanonischen Recht
+      - "mag. in art." # Magister der freien Künste
+      # Permutationen wie "art. mag.", "utriusque iuris", "theol." gehören auch hierher.
+
+  - name: Orden # Aus VITA
+    description: |
+      Religiöse Ordensgemeinschaften.
+    examples:
+      - "o. s. A." # Augustiner
+      - "o. s. B." # Benediktiner
+      - "o. cist." # Zisterzienser
+      - "o. fr. herem. s. Aug." # Augustiner-Eremiten
+      - "o. s. Ant." # Antoniter
+      - "o. s. Clare" # Klarissen
+      - "o. Carm." # Karmeliten
+      - "o. Cartus." # Kartäuser
+      - "o. Clun." # Cluniazenser
+      - "o. fr. min." # Minoriten (Franziskaner)
+      - "o. pred." # Predigerorden (Dominikaner)
+      - "o. Prem." # Prämonstratenser
+
+  - name: Event # Kombiniert viele spezifische Event-Typen aus V2
+    description: |
+      Aktionen, Ereignisse, päpstliche Gnadenerweise oder rechtliche Vorgänge. Umfasst Abolitionen, Provisionen, Dispense, Deklarationen, Absolutionen, Lizenzen, Konfirmationen, Kommissionen, Indulte, etc. sowie nicht vom Papst ausgehende Ereignisse (Vakanzgründe etc.) und unklare Fälle.
+    examples:
+      - "Abolitio"
+      - "m. abol. inhabil." # Mandatum de abolitione inhabilitatis
+      - "prov." # Provision = Verleihung (einer Pfründe)
+      - "m. prov." # Mandatum de providendo
+      - "nova prov."
+      - "surrog. ad ius" # Surrogation = Einsetzung in Rechte
+      - "gr. expect." # Gratia expectativa = Anwartschaft
+      - "disp." # Dispens
+      - "disp. sup. def. nat." # Dispens wegen Defekt der Geburt (Unehelichkeit)
+      - "disp. super def. etat." # Dispens wegen Altersdefekt
+      - "decl." # Declaratio = Erklärung
+      - "prorog." # Prorogatio = Verlängerung
+      - "reval." # Revalidatio = Wiederinkraftsetzung
+      - "absol." # Absolution
+      - "m. absol. a sent. excom." # Mandat zur Absolution von Exkommunikation
+      - "conc. transgr." # Concessio transgressionis = Erlaubnis zum Übertritt
+      - "conf." # Confirmatio = Bestätigung
+      - "lic." # Lizenz, Erlaubnis
+      - "lic. de ante diem"
+      - "facult. resign." # Fakultät zur Resignation (Amtsniederlegung)
+      - "facult. absol." # Fakultät zur Absolution
+      - "monitorium penale" # Strafandrohung
+      - "de cass. pensionis" # Kassation einer Pension
+      - "committ." # Commissio = Auftrag, Kommission
+      - "de moratorio" # Zahlungsaufschub
+      - "indult." # Indult = Privileg, Ausnahmeerlaubnis
+      - "indulg." # Indulgenz = Ablass
+      - "de conserv." # Schutzbrief (Littera conservatoria)
+      - "exempt." # Exemtion (von Jurisdiktion)
+      - "erectio" / "erig." # Errichtung
+      - "instuere" / "instit." # Einsetzung
+      - "inkorp." # Inkorporation
+      - "unio" # Vereinigung
+      - "rehab." # Rehabilitatio = Wiederherstellung
+      - "habil." # Habilitatio = Befähigung
+      - "prerog." # Prärogative = Vorrecht
+      - "antelatio" # Vorrangstellung
+      - "[gratia] de ..." # Undefinierte Gnade
+      - "alt. port." # Altare portabile = Tragaltar (Erlaubnis)
+      - "confess. elig." # Confessionale eligere = Beichtvaterwahl
+      - "rem. plen." # Remissio plenaria = Vollkommener Ablass
+      - "vac." / "vacat." # Vakanz / ist vakant
+      - "per ob." / "p. o." # per obitum = durch Tod (Vakanzgrund)
+      - "p. prom." # per promotionem = durch Beförderung
+      - "p. resign." # per resignationem = durch Amtsverzicht
+      - "p. assec." # per assecutionem = durch Erlangung (eines anderen Benefiziums)
+      - "p. ingress. relig." # per ingressum religionis = durch Eintritt in einen Orden
+      - "litig." # Streitigkeit
+
+  - name: Verwaltungseinheit # Aus VARIA (exkl. Diözesen)
+    description: |
+      Kirchliche oder weltliche Verwaltungseinheiten unterhalb der Diözesanebene bzw. weltliche Territorien.
+    examples:
+      - "ducat." # Herzogtum
+      - "baron." # Baronie
+      - "civit." # Civitas (als Verwaltungseinheit/Territorium, nicht nur Stadt)
+      - "op." # Oppidum (als Verwaltungseinheit/Territorium)
+      - "Slesia" # Schlesien (Region/Herzogtum)
+      - "archidiac." # Archidiakonat
+
+  - name: Diözese # Aus VARIA (explizit getrennt in V2)
+    description: |
+      Bistümer (Diözesen) als Verwaltungseinheit. Auch Städte nach Weiheangaben.
+    examples:
+      - "Traiect. dioc."
+      - "Wladislav. dioc."
+      - "Gneznen." # (nach aep.)
+      - "Traiect." # (nach cler.) Siehe special_cases
+
+  - name: Institution # Aus VARIA
+    description: |
+      Kirchen, Klöster, Universitäten, Kapitel, Spitäler etc.
+    examples:
+      - "eccl." # Ecclesia = Kirche
+      - "par. eccl." # Parochialis ecclesia = Pfarrkirche
+      - "capit. eccl." # Capitulum ecclesiae = Dom-/Stiftskapitel
+      - "vic." # Vikarie (als Institution/Pfründe)
+      - "capel." # Kapelle
+      - "cathedr." # Kathedrale
+      - "conv." # Konvent
+      - "ord." # Orden (als Institution, z.B. "im Orden von...")
+      - "mon." # Monasterium = Kloster
+      - "cam." # Camera = Kammer (z.B. päpstliche)
+      - "pen." # Poenitentiaria = Pönitentiarie
+      - "abbatia" # Abtei
+
+  - name: Patrozinium # Aus VARIA
+    description: |
+      Schutzheilige von Institutionen (oft Teil des Institutionsnamens).
+    examples:
+      - "s. Jacobi"
+      - "b. Marie" # Beatae Mariae = der seligen Maria
+      - "s. Nicolai"
+      - "s. Saluatoris"
+      - "s. Martini"
+
+  - name: Ort # Aus VARIA
+    description: |
+      Geographische Orte (Städte, Dörfer, Flüsse etc.), die nicht als Diözese oder Verwaltungseinheit fungieren.
+    examples:
+      - "Bodegrauen"
+      - "Sleswic." # Wenn als Stadt/Ort gemeint, nicht Diözese/Verwaltungseinheit (Kontext!)
+      - "Wildunghen" # (aus Namenszusatz)
+      - "Bocholdia" # (aus Namenszusatz)
+
+  - name: OrtImplizit # Aus VARIA
+    description: |
+      Implizit genannte Orte, die sich aus dem Kontext ergeben.
+    examples:
+      - "apud cur." # bei der Kurie -> Rom
+      - "in Runa" # Name eines Klosters/Orts? (Kontext nötig)
+
+  - name: Währung # Aus VARIA (ersetzt "Geldsumme")
+    description: |
+      Geldbeträge und Währungseinheiten.
+    examples:
+      - "9 fl." # 9 Florentiner Gulden
+
+  - name: Dauer # Aus VARIA
+    description: |
+      Zeitliche Dauer, oft bei Dispensen oder Indulten.
+    examples:
+      - "3 an." # 3 Jahre
+
+  - name: NonObstantien # Aus VARIA
+    description: |
+      Klauseln, die entgegenstehende Bestimmungen oder Tatsachen außer Kraft setzen.
+    examples:
+      - "n. o. alt. s. Nicolai" # non obstante altari sancti Nicolai
+      - "n. o. def. nat." # non obstante defectu natalium
+      - "n.o. statut." # non obstantibus statutis
+
+  - name: Datum # Aus VARIA
+    description: |
+      Exakte oder ungefähre Datumsangaben.
+    examples:
+      - "9 apr. 1410"
+
+  - name: Quelle # Aus VARIA
+    description: |
+      Verweise auf Dokumente, Akten, Register oder Handschriften.
+    examples:
+      - "L 138 254v"
+
+  - name: Kollatur # Aus VARIA
+    description: |
+      Angaben zum Kollaturrecht (Recht zur Verleihung eines Kirchenamtes).
+    examples:
+      - "ad coll. epp." # ad collationem episcopi = zur Verleihung durch den Bischof
+      - "mutatio coll." # Änderung der Kollatur
+
+# Spezifische Fälle oder komplexere Regeln (aus "Unklare Fälle..." in V2)
+special_cases:
+  - case: "Doppeldeutige Begriffe (z.B. 'alt.')"
+    description: |
+      Begriffe wie "alt." (Altar als Institution vs. Altarist/Pfründe bei Provision) sind mehrdeutig.
+      **Regel:** Solche doppeldeutigen Begriffe aktuell **NICHT** auszeichnen.
+    relevant_types: [Institution, KirchlichesAmt, Objekt] # Objekt wurde weggelassen, aber relevant für die Ambiguität
+
+  - case: "Kombinationen (z.B. 'can. et preb. eccl. Sleswic.')"
+    description: |
+      Textteile können mehrere Entitäten umfassen, die einzeln annotiert werden sollten.
+      *Beispiel:* "can. et preb. eccl. Sleswic." sollte aufgeteilt werden in:
+        * `KirchlichesAmt`: "can. et preb."
+        * `Institution`: "eccl."
+        * `Ort` oder `Diözese`: "Sleswic." (je nach Kontext, ob Stadt oder Bistum gemeint ist)
+    relevant_types: [KirchlichesAmt, Institution, Ort, Diözese]
+
+  - case: "Handhabung von 'lect.'"
+    description: |
+      Die Abkürzung `lect.` kann Lektor (Weihegrad/Amt) oder einen Vermerk zum Geschäftsgang ('lectio') bedeuten.
+      **Regel:** Wenn `lect.` am Ende des Regests steht, wird es nicht ausgezeichnet (wahrscheinlich Geschäftsgang). Im Zweifel Kontext prüfen oder nicht annotieren.
+    relevant_types: [KirchlicherStand, KirchlichesAmt]
+
+  - case: "Ort vs. Diözese nach Weiheangabe"
+    description: |
+      Steht nach der Angabe einer Weihe (subdiac., diac., presb. etc.) der Name einer Stadt, so ist diese als **Diözese** zu taggen, da Weihen auf Diözesen bezogen sind.
+      *Beispiel:* "... cler. Traiect." -> `KirchlicherStand`: "cler.", `Diözese`: "Traiect."
+    relevant_types: [Ort, Diözese, KirchlicherStand]
+
+  - case: "Bedeutung von 'domic.'"
+    description: |
+      Laut Abkürzungsverzeichnis des RG steht `domic.` für `domicella`/`domicellus` (Ritterfräulein, Stiftsdame; Knappe, Junker), nicht für `domicellarius` (Domherr).
+      **Regel:** `domic.` als **SozialerStand** annotieren.
+    relevant_types: [SozialerStand]

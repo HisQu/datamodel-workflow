@@ -70,7 +70,7 @@
         "Wann fand die Provision statt und wo ist sie dokumentiert?"
       ],
       "annotation_guideline_delta": {
-        "version": "2.1.1",
+        "version": "2",
         "changes_summary": "Klarstellung der Annotation von Rechtsvorgängen wie 'lis' und 'resignatio'."
       }
     }

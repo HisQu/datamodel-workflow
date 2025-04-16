@@ -31,6 +31,7 @@ const MainContent: React.FC<MainContentProps> = ({ regesta }) => {
         <AnnotationField 
           header={regesta.header} 
           subentries={regesta.subentries ?? []} 
+          annotation_guideline_delta={regesta.annotation_guideline_delta}
         />
       </div>
 

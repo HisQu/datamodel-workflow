@@ -54,7 +54,7 @@
         "Wann fand das Ereignis im Untereintrag statt und was ist die Quelle?"
       ],
       "annotation_guideline_delta": {
-        "version": "2.1.0",
+        "version": "1",
         "changes_summary": "Anpassung der Entitätstypen für kirchliche Ämter und Institutionen basierend auf neuen Erkenntnissen."
       }
     }
