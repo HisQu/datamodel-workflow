@@ -1,8 +1,8 @@
-import * as React from 'react';
+import React, { useState } from "react";
 import MenuIcon from '@mui/icons-material/Menu';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import { IRegesta } from '../types/regestTypes';
-import { PlusIcon } from '@heroicons/react/20/solid'
+import { PlusIcon, TrashIcon } from '@heroicons/react/20/solid'
 
 const drawerWidth = 240;
 
@@ -30,6 +30,28 @@ export default function NavigationDrawer({ regestaList, onSelectRegesta, childre
     onSelectRegesta(regesta);
   };
 
+  const[createWindowOpen, setCreateWindowOpen] = useState(false);
+  const toggleCreateWindow = () => setCreateWindowOpen(!createWindowOpen);
+
+  const[inputFields, setInputFields] = useState([{value: ''}]);
+  
+  const handleChange = (index: number, event: React.ChangeEvent<HTMLInputElement>) => {
+    const newInputFields = [...inputFields];
+    newInputFields[index].value = event.target.value;
+    setInputFields(newInputFields);
+  }
+
+  const handleAddField = () => {
+    setInputFields([...inputFields, { value: '' }]);
+  };
+  const handleRemoveField = (index: number) => {
+    if (inputFields.length > 0) {
+      const newInputFields = [...inputFields];
+      newInputFields.splice(index, 1);
+      setInputFields(newInputFields);
+    }
+  };
+
   return (
     <div className="flex h-screen overflow-hidden">
       {/* AppBar */}
@@ -39,7 +61,7 @@ export default function NavigationDrawer({ regestaList, onSelectRegesta, childre
           flex items-center h-16 
           bg-blue-600 text-white
           transition-all duration-300 ease-in-out
-          right-0 ${open ? 'left-[240px]' : 'left-0'}
+          right-0 ${open ? 'left-[200px]' : 'left-0'}
         `}
       >
         <button
@@ -60,7 +82,7 @@ export default function NavigationDrawer({ regestaList, onSelectRegesta, childre
       <div 
         className={classNames(
           'fixed inset-y-0 left-0 z-40',
-          'w-[240px] bg-white border-r border-gray-200',
+          'w-[200px] bg-white border-r border-gray-200',
           'transform transition-transform duration-300 ease-in-out',
           open ? 'translate-x-0' : '-translate-x-full'
         )}
@@ -92,17 +114,85 @@ export default function NavigationDrawer({ regestaList, onSelectRegesta, childre
                 </button>
               </li>
             ))}
-            <div className="flex justify-center">
+            <li className="flex justify-center">
               <button
                 type="button"
+                onClick={toggleCreateWindow}
                 className="rounded-full bg-indigo-600 p-2.5 text-white shadow-xs hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
               >
                 <PlusIcon aria-hidden="true" className="h-5 w-5" />
               </button>
-            </div>
+            </li>
           </ul>
         </nav>
       </div>
+      {createWindowOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
+          <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-lg">
+            <h2 className="mb-4 text-lg font-semibold text-gray-800">Neues Regest hinzugügen</h2>
+            <form className="space-y-4">
+              <input
+                type="text"
+                placeholder="Volltext"
+                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              />
+              <input
+                type="text"
+                placeholder="Header (optional)"
+                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              />
+              
+              <div className = "space-y-4">
+                {inputFields.map((inputField, index) => (
+                  <div key={index}
+                   className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      placeholder="Subentry (optional)"
+                      value={inputField.value}
+                      className="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                      onChange={(event) => handleChange(index, event)}
+                    />
+                    {inputFields.length > 0 &&(
+                      <button 
+                        type="button" 
+                        onClick={() => handleRemoveField(index)}
+                        className="p-2 text-gray-400 hover:text-gray-600 transition-colors"
+                        >
+                        <TrashIcon className="h-5 w-5"/>
+                        </button>
+                    )}
+                  </div>
+                ))}
+                <button 
+                  type="button" 
+                  onClick={() => handleAddField()}
+                  className="mt-2 inline-flex items-center gap-1 rounded-md bg-gray-50 px-3 py-2 text-sm font-semibold text-gray-600 shadow-sm hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                  >
+                  <PlusIcon className="h-5 w-5"/>
+                  Neuer Subentry
+                  </button>
+              </div>
+
+              <div className="flex justify-end space-x-2 pt-4">
+                <button
+                  type="button"
+                  onClick={() => toggleCreateWindow()}
+                  className="rounded-md border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-md bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-500"
+                >
+                  Save
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
       
 
       {/* Main Content */}

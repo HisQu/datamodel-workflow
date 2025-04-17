@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Component } from "react";
 import { IHeader, ISubentry, IAnnotationGuidelineDelta } from "../types/regestTypes";
 import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/20/solid";
-import { Dialog, DialogTitle, DialogContent, DialogActions, Button } from "@mui/material";
 import Editor from "@monaco-editor/react";
-import yaml from 'js-yaml';
+import axios from "axios";
+
 
 interface AnnotationFieldProps {
   header: IHeader;
@@ -40,10 +40,10 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
 
   const [guidelineDialogOpen, setGuidelineDialogOpen] = useState(false);
   const [guidelineContent, setGuidelineContent] = useState<string | null>(null);
+  const [selectedFileName, setSelectedFileName] = useState<string>("");
 
-  // Within the useEffect hook that loads the guideline content
 
-  // Wird ausgeführt wenn immer sich ein Wert im Array ändert (guidelineDialogOpen oder annotation_guideline_delta)
+  
   useEffect(() => {
     if (annotation_guideline_delta?.version) {
       try {
@@ -170,7 +170,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
           {subentries.map((sub) => (
             <div key={sub.id} className="px-4 py-6 sm:px-0">
               <dt className="text-sm font-medium text-gray-900">
-                Untereinträge {sub.id}
+                Untereintrag {sub.id}
               </dt>
               <dd className="mt-1 text-sm text-gray-500">
                 <div className="flex items-center gap-1 flex-wrap">
@@ -254,46 +254,107 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
       </div>
 
       {/* Guidelines Full View Dialog */}
-      <Dialog
-        open={guidelineDialogOpen}
-        onClose={handleCloseGuidelineDialog}
-        aria-labelledby="guideline-dialog-title"
-        maxWidth="lg"
-        fullWidth
-      >
-        <DialogTitle id="guideline-dialog-title">
-          Annotationsrichtlinien v{annotation_guideline_delta?.version}
-        </DialogTitle>
-        <DialogContent dividers sx={{ padding: 0 }}>
-          <Editor
-            height="500px"
-            defaultLanguage="yaml"
-            defaultValue={guidelineContent || ""}
-            theme="guidelineTheme"
-            loading={
-              <div className="flex items-center justify-center h-[500px]">
-                <span className="text-gray-500">Wird geladen...</span>
-              </div>
-            }
-            options={{
-              readOnly: true,
-              minimap: { enabled: false },
-              scrollBeyondLastLine: false,
-              folding: true,
-              lineNumbers: 'on',
-              wordWrap: 'on',
-              automaticLayout: true,
+      {guidelineDialogOpen && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
+        <div className="w-full max-w-4xl rounded-lg bg-white shadow-lg">
+          {/* Dialog Header */}
+          <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+            <h2 className="text-lg font-semibold text-gray-800">
+              Annotationsrichtlinien v{annotation_guideline_delta?.version}
+            </h2>
+            <button
+              onClick={handleCloseGuidelineDialog}
+              className="rounded-md p-2 text-gray-400 hover:text-gray-500"
+            >
+              <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          {/* Dialog Content */}
+          <div className="h-[500px] w-full">
+            <Editor
+              height="100%"
+              defaultLanguage="yaml"
+              defaultValue={guidelineContent || ""}
+              theme="guidelineTheme"
+              loading={
+                <div className="flex h-full items-center justify-center">
+                  <span className="text-gray-500">Wird geladen...</span>
+                </div>
+              }
+              options={{
+                readOnly: true,
+                minimap: { enabled: false },
+                scrollBeyondLastLine: false,
+                folding: true,
+                lineNumbers: 'on',
+                wordWrap: 'on',
+                automaticLayout: true,
+              }}
+              beforeMount={handleEditorWillMount}
+            />
+          </div>
+
+          {/* Dialog Footer */}
+          <div className="flex justify-end space-x-2 border-t border-gray-200 px-6 py-4">
+            <button
+              onClick={handleCloseGuidelineDialog}
+              className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              Schließen
+            </button>
+          </div>
+        </div>
+      </div>
+      )}
+      <div className="mt-6 px-4 sm:px-0">
+        {/* Hidden button for searching files from PC */}
+        <div className="flex items-center">
+          <input
+            type="file"
+            id="select_annotation"
+            className="hidden" //hidden in Order to hide the ugly "Durchsuchen" 
+            onChange={(e) => {
+              const fileName = e.target.files?.[0]?.name || "";
+              setSelectedFileName(fileName);
+              console.log("Chosen file: ", e.target.files?.[0]);
             }}
-            beforeMount={handleEditorWillMount}
           />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleCloseGuidelineDialog} color="primary">
-            Schließen
-          </Button>
-        </DialogActions>
-      </Dialog>
+
+          {/* File selection button */}
+          <label
+            htmlFor="select_annotation"
+            className="cursor-pointer inline-flex items-center px-4 py-2 rounded-md bg-indigo-600 text-sm text-white shadow-sm hover:bg-indigo-500"
+          >
+            Choose File
+          </label>
+
+          {/* Selected file name display */}
+          <span className="text-sm text-gray-600 flex-1 px-4">
+            {selectedFileName || "No file selected"}
+          </span>
+
+          {/* Confirm button */}
+          <button
+            type="button"
+            className={`inline-flex items-center px-4 py-2 rounded-md text-sm font-medium shadow-sm
+              ${selectedFileName 
+                ? 'bg-green-600 text-white hover:bg-green-500' 
+                : 'bg-gray-100 text-gray-400 cursor-not-allowed'}`}
+            disabled={!selectedFileName}
+            onClick={() => {
+              console.log("Importing annotation from:", selectedFileName);
+              setSelectedFileName("")
+            }}
+          >
+            Import Annotation
+          </button>
+        </div>
+      </div>
     </div>
+    
   );
 };
 
