@@ -1,0 +1,22 @@
+[
+  {
+    "id": "42069",
+    "full_text": "Hendricus cum irgendwas lateinisches",
+    "header": {
+      "text": "Hendricus cum",
+      "entities": []
+    },
+    "subentries": [
+      {
+        "id": "1",
+        "text": "irgendwas",
+        "entities": []
+      },
+      {
+        "id": "2",
+        "text": "lateinisches",
+        "entities": []
+      }
+    ]
+  }
+]

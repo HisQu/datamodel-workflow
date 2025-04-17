@@ -250,6 +250,56 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
               </dd>
             </div>
           )}
+          <div className="py-6 px-4 sm:px-0">
+            <dt className="text-sm font-medium text-gray-900">Annotation Import</dt>
+              <dd className="mt-3 text-sm text-gray-500">
+              {/* Hidden button for searching files from PC */}
+              <div className="flex items-center">
+                <input
+                  type="file"
+                  id="select_annotation"
+                  className="hidden" //hidden in Order to hide the ugly "Durchsuchen" 
+                  onChange={(e) => {
+                    const fileName = e.target.files?.[0]?.name || "";
+                    setSelectedFileName(fileName);
+                    console.log("Chosen file: ", e.target.files?.[0]);
+                  }}
+                />
+
+                {/* File selection button */}
+                <label
+                  htmlFor="select_annotation"
+                  className="inline-flex items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md shadow-sm text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                >
+                  Choose File
+                </label>
+
+                {/* Selected file name display */}
+                <span className="text-sm text-gray-600 flex-1 px-4">
+                  {selectedFileName || "No file selected"}
+                </span>
+
+                {/* Confirm button */}
+                <button
+                  type="button"
+                  className={`inline-flex items-center px-4 py-2 rounded-md text-sm font-medium shadow-sm
+                    ${selectedFileName 
+                      ? 'bg-green-600 text-white hover:bg-green-500' 
+                      : 'bg-gray-100 text-gray-400 cursor-not-allowed'}`}
+                  disabled={!selectedFileName}
+                  onClick={() => {
+                    console.log("Importing annotation from:", selectedFileName);
+                    setSelectedFileName("")
+                  }}
+                >
+                  Import Annotation
+                </button>
+              </div>
+              <div className="mt-1 text-sm text-gray-500 space-y-4 py-2">
+                  Lädt Annotationen aus einer JSON-Datei (Format wie vom NER-Assi erzeugt) und überschreibt die aktuellen Annotationen.
+              </div>
+            </dd>
+          </div>
         </dl>
       </div>
 
@@ -309,50 +359,6 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
         </div>
       </div>
       )}
-      <div className="mt-6 px-4 sm:px-0">
-        {/* Hidden button for searching files from PC */}
-        <div className="flex items-center">
-          <input
-            type="file"
-            id="select_annotation"
-            className="hidden" //hidden in Order to hide the ugly "Durchsuchen" 
-            onChange={(e) => {
-              const fileName = e.target.files?.[0]?.name || "";
-              setSelectedFileName(fileName);
-              console.log("Chosen file: ", e.target.files?.[0]);
-            }}
-          />
-
-          {/* File selection button */}
-          <label
-            htmlFor="select_annotation"
-            className="cursor-pointer inline-flex items-center px-4 py-2 rounded-md bg-indigo-600 text-sm text-white shadow-sm hover:bg-indigo-500"
-          >
-            Choose File
-          </label>
-
-          {/* Selected file name display */}
-          <span className="text-sm text-gray-600 flex-1 px-4">
-            {selectedFileName || "No file selected"}
-          </span>
-
-          {/* Confirm button */}
-          <button
-            type="button"
-            className={`inline-flex items-center px-4 py-2 rounded-md text-sm font-medium shadow-sm
-              ${selectedFileName 
-                ? 'bg-green-600 text-white hover:bg-green-500' 
-                : 'bg-gray-100 text-gray-400 cursor-not-allowed'}`}
-            disabled={!selectedFileName}
-            onClick={() => {
-              console.log("Importing annotation from:", selectedFileName);
-              setSelectedFileName("")
-            }}
-          >
-            Import Annotation
-          </button>
-        </div>
-      </div>
     </div>
     
   );

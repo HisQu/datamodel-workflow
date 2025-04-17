@@ -9,6 +9,7 @@ const drawerWidth = 240;
 interface NavigationDrawerProps {
   regestaList: IRegesta[];
   onSelectRegesta: (regesta: IRegesta) => void; // callback when regest is selected
+  //onRegestCreate: () => void; //callback when regest is created
   children: React.ReactNode;
 }
 
@@ -49,6 +50,58 @@ export default function NavigationDrawer({ regestaList, onSelectRegesta, childre
       const newInputFields = [...inputFields];
       newInputFields.splice(index, 1);
       setInputFields(newInputFields);
+    }
+  };
+
+  const[formData, setFormData] = useState({
+    id:"",
+    full_text:"",
+    header:"",
+  });
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    try {
+      // Prepare data to send
+      const dataToSend = {
+        id: formData.id,
+        full_text: formData.full_text,
+        header: formData.header,
+        subentries: inputFields.map(field => field.value).filter(value => value.trim() !== "")
+      };
+      
+      // Send request to backend
+      const response = await fetch('/api/regests/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(dataToSend),
+      });
+      
+      const result = await response.json();
+      
+      if (response.ok) {
+        // Close the form and reset fields
+        setCreateWindowOpen(false);
+        setFormData({ id: "", full_text: "", header: "" });
+        setInputFields([{value: ''}]);
+        
+        alert(`Regest ${dataToSend.id} erfolgreich erstellt!`);
+      } else {
+        alert(`Fehler: ${result.error}`);
+      }
+    } catch (error) {
+      console.error("Error creating regest:", error);
     }
   };
 
@@ -128,16 +181,34 @@ export default function NavigationDrawer({ regestaList, onSelectRegesta, childre
       </div>
       {createWindowOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
-          <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-lg">
+          <div className="w-full max-w-md max-h-[420px] rounded-lg bg-white p-6 shadow-lg overflow-scroll">
             <h2 className="mb-4 text-lg font-semibold text-gray-800">Neues Regest hinzugügen</h2>
-            <form className="space-y-4">
+            <form className="space-y-4" onSubmit={handleSubmit}>
               <input
                 type="text"
+                name="id"
+                value={formData.id}
+                onChange={handleInputChange}
+                inputMode="numeric"
+                placeholder="Regest ID"
+                required
+                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              />
+              
+              <input
+                type="text"
+                name="full_text"
+                value={formData.full_text}
+                onChange={handleInputChange}
                 placeholder="Volltext"
+                required
                 className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
               />
               <input
                 type="text"
+                name="header"
+                value={formData.header}
+                onChange={handleInputChange}
                 placeholder="Header (optional)"
                 className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
               />
