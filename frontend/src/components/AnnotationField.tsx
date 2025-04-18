@@ -41,7 +41,8 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   const [guidelineDialogOpen, setGuidelineDialogOpen] = useState(false);
   const [guidelineContent, setGuidelineContent] = useState<string | null>(null);
   const [selectedFileName, setSelectedFileName] = useState<string>("");
-
+  const [importDropdownOpen, setImportDropdownOpen] = useState(false);
+  const [guidelineDropdownOpen, setGuidelineDropdownOpen] = useState(false);
 
   
   useEffect(() => {
@@ -104,10 +105,137 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
     });
   };
 
+  const importDropdownRef = React.useRef<HTMLDivElement>(null);
+  const guidelineDropdownRef = React.useRef<HTMLDivElement>(null);
+  
+  // Close dropdowns when clicking outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (importDropdownRef.current && !importDropdownRef.current.contains(event.target as Node)) {
+        setImportDropdownOpen(false);
+      }
+      if (guidelineDropdownRef.current && !guidelineDropdownRef.current.contains(event.target as Node)) {
+        setGuidelineDropdownOpen(false);
+      }
+    }
+    
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
   return (
     <div>
-      <div className="px-4 sm:px-0">
+      <div className="px-4 sm:px-0 flex justify-between items-center">
         <h3 className="text-base font-semibold text-gray-900">Annotationen</h3>
+        
+        {/* Action Bar */}
+        <div className="flex space-x-2">
+          {/* Import Dropdown */}
+          <div className="relative" ref={importDropdownRef}>
+            <button
+              type="button"
+              onClick={() => setImportDropdownOpen(!importDropdownOpen)}
+              className="inline-flex items-center px-3 py-1.5 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
+            >
+              Import
+              <ChevronDownIcon className={`ml-2 h-4 w-4 transition-transform ${importDropdownOpen ? 'rotate-180' : ''}`} />
+            </button>
+
+            {importDropdownOpen && (
+              <div className="absolute right-0 mt-2 w-80 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-10 border border-gray-200">
+                <div className="py-3 px-4 bg-gradient-to-b from-gray-50 to-white">
+                  <p className="text-sm font-medium text-gray-900 border-b border-gray-100 pb-2">Annotation Import</p>
+                  <div className="mt-3">
+                    <input
+                      type="file"
+                      id="select_annotation"
+                      className="hidden"
+                      onChange={(e) => {
+                        const fileName = e.target.files?.[0]?.name || "";
+                        setSelectedFileName(fileName);
+                        console.log("Chosen file: ", e.target.files?.[0]);
+                      }}
+                    />
+                    <div className="flex flex-col space-y-3">
+                      <label
+                        htmlFor="select_annotation"
+                        className="inline-flex justify-center items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md shadow-sm text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                      >
+                        Wähle Datei
+                      </label>
+                      
+                      <span className="text-sm text-gray-600">
+                        {selectedFileName || "Keine Datei ausgewählt"}
+                      </span>
+                      
+                      <button
+                        type="button"
+                        className={`inline-flex justify-center items-center px-4 py-2 rounded-md text-sm font-medium shadow-sm
+                          ${selectedFileName 
+                            ? 'bg-green-600 text-white hover:bg-green-500' 
+                            : 'bg-gray-100 text-gray-400 cursor-not-allowed'}`}
+                        disabled={!selectedFileName}
+                        onClick={() => {
+                          console.log("Importing annotation from:", selectedFileName);
+                          setSelectedFileName("");
+                          setImportDropdownOpen(false);
+                        }}
+                      >
+                        Import Annotation
+                      </button>
+                    </div>
+                    <p className="mt-2 text-xs text-gray-500">
+                      Lädt Annotationen aus einer JSON-Datei (Format wie vom NER-Assi erzeugt) und überschreibt die aktuellen Annotationen.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+          
+          {/* Guidelines Button/Dropdown */}
+          {annotation_guideline_delta && (
+            <div className="relative" ref={guidelineDropdownRef}>
+              <button
+                type="button"
+                onClick={() => setGuidelineDropdownOpen(!guidelineDropdownOpen)}
+                className="inline-flex items-center px-3 py-1.5 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
+              >
+                Richtlinien
+                <ChevronDownIcon className={`ml-2 h-4 w-4 transition-transform ${guidelineDropdownOpen ? 'rotate-180' : ''}`} />
+              </button>
+              
+              {guidelineDropdownOpen && (
+              <div className="absolute right-0 mt-2 w-80 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-10 border border-gray-200">
+                <div className="py-3 px-4 bg-gradient-to-b from-gray-50 to-white">
+                  <p className="text-sm font-medium text-gray-900 border-b border-gray-100 pb-2">Annotationsrichtlinien v{annotation_guideline_delta.version}</p>
+                  <div className="mt-2 text-sm text-gray-500">
+                    {annotation_guideline_delta.changes_summary && (
+                      <p className="mb-3">
+                        <span className="font-medium">Letzte Änderungen: </span>
+                        <span>{annotation_guideline_delta.changes_summary}</span>
+                      </p>
+                    )}
+                    
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleOpenGuidelineDialog();
+                        setGuidelineDropdownOpen(false);
+                      }}
+                      className="w-full inline-flex justify-center items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md shadow-sm text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                    >
+                      Vollansicht
+                    </button>
+                  </div>
+                </div>
+              </div>
+              )}
+            </div>
+          )}
+        </div>
       </div>
       
       <div className="mt-6 border-t border-gray-100">
@@ -222,84 +350,6 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
               )}
             </div>
           ))}
-
-          {/* Annotation Guideline Delta */}
-          {annotation_guideline_delta && (
-            <div className="px-4 py-6 sm:px-0">
-              <dt className="text-sm font-medium text-gray-900">Annotationsrichtlinien</dt>
-              <dd className="mt-1 text-sm text-gray-500 space-y-4">
-                <div>
-                  <span className="font-medium">Version: </span>
-                  <span>{annotation_guideline_delta.version}</span>
-                </div>
-                
-                {annotation_guideline_delta.changes_summary && (
-                  <div>
-                    <span className="font-medium">Letzte Änderungen: </span>
-                    <span>{annotation_guideline_delta.changes_summary}</span>
-                  </div>
-                )}
-                
-                <button
-                  type="button"
-                  onClick={handleOpenGuidelineDialog}
-                  className="inline-flex items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md shadow-sm text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                >
-                  Vollansicht
-                </button>
-              </dd>
-            </div>
-          )}
-          <div className="py-6 px-4 sm:px-0">
-            <dt className="text-sm font-medium text-gray-900">Annotation Import</dt>
-              <dd className="mt-3 text-sm text-gray-500">
-              {/* Hidden button for searching files from PC */}
-              <div className="flex items-center">
-                <input
-                  type="file"
-                  id="select_annotation"
-                  className="hidden" //hidden in Order to hide the ugly "Durchsuchen" 
-                  onChange={(e) => {
-                    const fileName = e.target.files?.[0]?.name || "";
-                    setSelectedFileName(fileName);
-                    console.log("Chosen file: ", e.target.files?.[0]);
-                  }}
-                />
-
-                {/* File selection button */}
-                <label
-                  htmlFor="select_annotation"
-                  className="inline-flex items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md shadow-sm text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                >
-                  Wähle Datei
-                </label>
-
-                {/* Selected file name display */}
-                <span className="text-sm text-gray-600 flex-1 px-4">
-                  {selectedFileName || "Keine Datei ausgewählt"}
-                </span>
-
-                {/* Confirm button */}
-                <button
-                  type="button"
-                  className={`inline-flex items-center px-4 py-2 rounded-md text-sm font-medium shadow-sm
-                    ${selectedFileName 
-                      ? 'bg-green-600 text-white hover:bg-green-500' 
-                      : 'bg-gray-100 text-gray-400 cursor-not-allowed'}`}
-                  disabled={!selectedFileName}
-                  onClick={() => {
-                    console.log("Importing annotation from:", selectedFileName);
-                    setSelectedFileName("")
-                  }}
-                >
-                  Import Annotation
-                </button>
-              </div>
-              <div className="mt-1 text-sm text-gray-500 space-y-4 py-2">
-                  Lädt Annotationen aus einer JSON-Datei (Format wie vom NER-Assi erzeugt) und überschreibt die aktuellen Annotationen.
-              </div>
-            </dd>
-          </div>
         </dl>
       </div>
 

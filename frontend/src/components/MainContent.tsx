@@ -36,11 +36,11 @@ const MainContent: React.FC<MainContentProps> = ({ regesta }) => {
         />
       </div>
 
-      {/* {regesta.ontology && (
+      {regesta.ontology && (
         <div>
           <OntologyField ontology={regesta.ontology} />
         </div>
-      )} */}
+      )}
 
       {regesta.competency_questions && (
         <div>
