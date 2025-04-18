@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import MenuIcon from '@mui/icons-material/Menu';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import { IRegesta } from '../types/regestTypes';
-import { PlusIcon, TrashIcon } from '@heroicons/react/20/solid'
+import { PlusIcon, TrashIcon, ExclamationCircleIcon } from '@heroicons/react/20/solid'
 
 
 interface NavigationDrawerProps {
@@ -163,6 +163,19 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ regestaList, onSele
                   )}
                 >
                   <span className="truncate">Regest {regesta.id}</span>
+                  {regesta.hasConflicts && (
+                    <div className="relative group inline-block">
+                      <ExclamationCircleIcon 
+                      className="ml-1 h-5 w-5 text-amber-500" 
+                      aria-hidden="true"
+                      //title="This regest has ontology conflicts"
+                      color="gray"
+                      />
+                      <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 w-48 hidden group-hover:block bg-gray-800 text-white text-xs rounded px-2 py-1 shadow-lg z-10">
+                      Regest steht in Konflikt mit anderen Regesten
+                      </div>
+                    </div>
+                  )}
                 </button>
               </li>
             ))}

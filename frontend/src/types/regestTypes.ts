@@ -35,5 +35,6 @@ export interface IEntity {
     ontology?: IOntology;
     competency_questions?: string[];
     annotation_guideline_delta?: IAnnotationGuidelineDelta;
+    hasConflicts?: boolean;
   }
   

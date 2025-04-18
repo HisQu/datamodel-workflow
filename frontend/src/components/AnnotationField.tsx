@@ -20,8 +20,6 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   subentries,
   annotation_guideline_delta,
 }) => {
-  // Hooks: const[state, Funktion um aktuellen State zu updaten] = Initialwert
-  // Die funktion setzt den state von dem was im usestate steht
   const [headerExpanded, setHeaderExpanded] = useState(false);
   const toggleHeader = () => setHeaderExpanded(!headerExpanded);
 
@@ -41,8 +39,6 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   const [guidelineDialogOpen, setGuidelineDialogOpen] = useState(false);
   const [guidelineContent, setGuidelineContent] = useState<string | null>(null);
   const [selectedFileName, setSelectedFileName] = useState<string>("");
-  const [importDropdownOpen, setImportDropdownOpen] = useState(false);
-  const [guidelineDropdownOpen, setGuidelineDropdownOpen] = useState(false);
 
   
   useEffect(() => {
@@ -108,6 +104,9 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   const importDropdownRef = React.useRef<HTMLDivElement>(null);
   const guidelineDropdownRef = React.useRef<HTMLDivElement>(null);
   
+  const [importDropdownOpen, setImportDropdownOpen] = useState(false);
+  const [guidelineDropdownOpen, setGuidelineDropdownOpen] = useState(false);
+
   // Close dropdowns when clicking outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -244,7 +243,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
           <div className="px-4 py-6 sm:px-0">
             <dt className="text-sm font-medium text-gray-900 flex items-center gap-1 flex-wrap">Header</dt>
             <dd className="mt-1 text-sm text-gray-500">
-              <div className="flex items-center gap-1 flex-wrap">
+              <div className="flex items-center justify-between gap-1 flex-wrap">
                 <span>{header.text}</span>
                 {header.entities && header.entities.length > 0 && (
                   <button
@@ -301,7 +300,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                 Untereintrag {sub.id}
               </dt>
               <dd className="mt-1 text-sm text-gray-500">
-                <div className="flex items-center gap-1 flex-wrap">
+                <div className="flex items-center justify-between gap-1 flex-wrap">
                   <span>{sub.text}</span>
                     {sub.entities && sub.entities.length > 0 && (
                       <button
