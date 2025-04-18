@@ -250,17 +250,17 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                   <button
                     type="button"
                     onClick={toggleHeader}
-                    className="flex items-center gap-1 px-1 py-0.5 rounded-full bg-gray-100 hover:bg-gray-200"
+                    className="inline-flex items-center ml-1 gap-1 px-3 py-1.5 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
                     >
                     {headerExpanded ? (
                       <>
-                      <span>[Weniger]</span>
-                      <ChevronUpIcon className="h-5 w-5 text-gray-500" />
+                      Weniger
+                      <ChevronUpIcon className="h-4 w-4 text-gray-500" />
                       </> 
                     ) : (
                       <>
-                      <span>[Mehr]</span>
-                      <ChevronDownIcon className="h-5 w-5 text-gray-500" />
+                      Mehr
+                      <ChevronDownIcon className="ml-2 h-4 w-4 text-gray-500" />
                       </>
                     )}
                     </button>
@@ -307,17 +307,17 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                       <button
                         type="button"
                         onClick={() => toggleSubentry(sub.id)}
-                        className="flex items-center gap-1 px-1 py-0.5 rounded-full bg-gray-100 hover:bg-gray-200"
+                        className="inline-flex items-center ml-1 gap-1 px-3 py-1.5 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
                         >
                         {expandedSubentryIds.has(sub.id) ? (
                           <>
-                          <span>[Weniger]</span>
-                          <ChevronUpIcon className="h-5 w-5 text-gray-500" />
+                          Weniger
+                          <ChevronDownIcon className="ml-2 h-4 w-4 text-gray-500 " />
                           </> 
                         ) : (
                           <>
-                          <span>[Mehr]</span>
-                          <ChevronDownIcon className="h-5 w-5 text-gray-500" />
+                          Mehr
+                          <ChevronDownIcon className="ml-2 h-4 w-4 text-gray-500" />
                           </>
                         )}
                       </button>
