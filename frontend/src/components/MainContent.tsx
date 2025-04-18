@@ -3,6 +3,7 @@ import { IRegesta } from "../types/regestTypes";
 import TextField from "./TextField";
 import AnnotationField from "./AnnotationField";
 import OntologyField from "./OntologyField";
+import CQ from "./CQ"
 
 interface MainContentProps {
   regesta: IRegesta | null;
@@ -35,11 +36,21 @@ const MainContent: React.FC<MainContentProps> = ({ regesta }) => {
         />
       </div>
 
-      {regesta.ontology && (
+      {/* {regesta.ontology && (
         <div>
           <OntologyField ontology={regesta.ontology} />
         </div>
+      )} */}
+
+      {regesta.competency_questions && (
+        <div>
+          <CQ 
+          competency_questions={regesta.competency_questions}
+          regestId={regesta.id} />
+        </div>
       )}
+
+
     </div>
   );
 };

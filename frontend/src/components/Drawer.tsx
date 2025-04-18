@@ -4,7 +4,6 @@ import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import { IRegesta } from '../types/regestTypes';
 import { PlusIcon, TrashIcon } from '@heroicons/react/20/solid'
 
-const drawerWidth = 240;
 
 interface NavigationDrawerProps {
   regestaList: IRegesta[];
@@ -17,7 +16,7 @@ function classNames(...classes: string[]) {
   return classes.filter(Boolean).join(' ');
 }
 
-export default function NavigationDrawer({ regestaList, onSelectRegesta, children }: NavigationDrawerProps) {
+const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ regestaList, onSelectRegesta, children }) => {
   
   // State to manage the open/close state of the drawer and selected regest
   const [open, setOpen] = React.useState(false);
@@ -80,7 +79,7 @@ export default function NavigationDrawer({ regestaList, onSelectRegesta, childre
       };
       
       // Send request to backend
-      const response = await fetch('/api/regests/create', {
+      const response = await fetch(`/api/regests/update/${formData.id}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -280,3 +279,5 @@ export default function NavigationDrawer({ regestaList, onSelectRegesta, childre
     </div>
   );
 }
+
+export default NavigationDrawer;

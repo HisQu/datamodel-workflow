@@ -271,12 +271,12 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                   htmlFor="select_annotation"
                   className="inline-flex items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md shadow-sm text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
                 >
-                  Choose File
+                  Wähle Datei
                 </label>
 
                 {/* Selected file name display */}
                 <span className="text-sm text-gray-600 flex-1 px-4">
-                  {selectedFileName || "No file selected"}
+                  {selectedFileName || "Keine Datei ausgewählt"}
                 </span>
 
                 {/* Confirm button */}
