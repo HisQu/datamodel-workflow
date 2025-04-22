@@ -216,17 +216,18 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                         <span>{annotation_guideline_delta.changes_summary}</span>
                       </p>
                     )}
-                    
-                    <button
-                      type="button"
-                      onClick={() => {
-                        handleOpenGuidelineDialog();
-                        setGuidelineDropdownOpen(false);
-                      }}
-                      className="w-full inline-flex justify-center items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md shadow-sm text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                    >
-                      Vollansicht
-                    </button>
+                    {annotation_guideline_delta && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleOpenGuidelineDialog();
+                          setGuidelineDropdownOpen(false);
+                        }}
+                        className="w-full inline-flex justify-center items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md shadow-sm text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                      >
+                        Vollansicht
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -272,7 +273,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                   <thead>
                     <tr>
                       <th className="py-3.5 pl-4 pr-3 text-left text-sm font-semibold text-gray-900">Entität</th>
-                      <th className="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Wert</th>
+                      <th className="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Instanz</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">
@@ -327,8 +328,8 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                   <table className="min-w-full divide-y divide-gray-300">
                     <thead>
                       <tr>
-                        <th className="py-3.5 pl-4 pr-3 text-left text-sm font-semibold text-gray-900">Entity</th>
-                        <th className="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Value</th>
+                        <th className="py-3.5 pl-4 pr-3 text-left text-sm font-semibold text-gray-900">Entität</th>
+                        <th className="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Instanz</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200">
