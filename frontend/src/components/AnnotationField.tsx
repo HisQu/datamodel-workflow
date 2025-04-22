@@ -2,7 +2,6 @@ import React, { useState, useEffect, Component } from "react";
 import { IHeader, ISubentry, IAnnotationGuidelineDelta } from "../types/regestTypes";
 import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/20/solid";
 import Editor from "@monaco-editor/react";
-import axios from "axios";
 
 
 interface AnnotationFieldProps {
