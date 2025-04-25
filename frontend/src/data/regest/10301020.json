@@ -1,0 +1,136 @@
+[
+  {
+    "id": "10301020",
+    "full_text": "Hudricus Bernardi can. hosp. ss. Bernardi et Nicolai de Monteiouis o. s. Aug. Sedun. dioc., presb., dilectus Antonii diac. card. s. Marie in Vialata m. f. gr. de benef. ad coll. prep. et conv. dicti hosp., n. o. hosp. pauperum Sedun. 8 iul. 1409 L 137 256.",
+    "header": {
+      "text": "Hudricus Bernardi can. hosp. ss. Bernardi et Nicolai de Monteiouis o. s. Aug. Sedun. dioc., presb., dilectus Antonii diac. card. s. Marie in Vialata",
+      "entities": [
+        {
+          "type": "Person",
+          "value": "Hudricus Bernardi"
+        },
+        {
+          "type": "KirchlichesAmt",
+          "value": "can."
+        },
+        {
+          "type": "Institution",
+          "value": "hosp. ss. Bernardi et Nicolai de Monteiouis"
+        },
+        {
+          "type": "Patrozinium",
+          "value": "ss. Bernardi et Nicolai"
+        },
+        {
+          "type": "Ort",
+          "value": "de Monteiouis"
+        },
+        {
+          "type": "Orden",
+          "value": "o. s. Aug."
+        },
+        {
+          "type": "Diözese",
+          "value": "Sedun. dioc."
+        },
+        {
+          "type": "GeistlicherStand",
+          "value": "presb."
+        },
+        {
+          "type": "Person",
+          "value": "Antonii"
+        },
+        {
+          "type": "KirchlichesAmt",
+          "value": "diac. card."
+        },
+        {
+          "type": "Institution",
+          "value": "s. Marie in Vialata"
+        }
+      ],
+      "embedding": [
+        0.01,
+        0.02,
+        0.03,
+        0.04,
+        0.05,
+        0.06,
+        0.07,
+        0.08,
+        0.09,
+        0.1
+      ]
+    },
+    "subentries": [
+      {
+        "id": 1,
+        "text": "m. f. gr. de benef. ad coll. prep. et conv. dicti hosp., n. o. hosp. pauperum Sedun. 8 iul. 1409 L 137 256.",
+        "entities": [
+          {
+            "type": "Rechtstitel",
+            "value": "m. f. gr. de benef."
+          },
+          {
+            "type": "Amt",
+            "value": "prep."
+          },
+          {
+            "type": "Institution",
+            "value": "conv."
+          },
+          {
+            "type": "Institution",
+            "value": "dicti hosp."
+          },
+          {
+            "type": "Institution",
+            "value": "hosp. pauperum Sedun."
+          },
+          {
+            "type": "Ort",
+            "value": "Sedun."
+          },
+          {
+            "type": "Datum",
+            "value": "8 iul. 1409"
+          },
+          {
+            "type": "Quelle",
+            "value": "L 137 256."
+          }
+        ],
+        "embedding": [
+          0.11,
+          0.12,
+          0.13,
+          0.14,
+          0.15,
+          0.16,
+          0.17,
+          0.18,
+          0.19,
+          0.2
+        ]
+      }
+    ],
+    "ontology": {
+      "explanation": "# Modeling Decision Process:\nI've analyzed the regesta entry for Hudricus Bernardi and made the following modeling decisions:\n\n1. **Identifying Core Entities**:\n   - Persons: Hudricus Bernardi, Antonius\n   - Institutions: Hospital of St. Bernard and Nicholas, Diocese of Sedun\n   - Religious Order: Augustinian Order\n\n2. **Modeling Ecclesiastical Roles**:\n   - For Hudricus: Canon, Presbyter\n   - For Antonius: Cardinal Deacon\n\n3. **Relationships**:\n   - Hudricus is canon of the hospital\n   - Hudricus is a presbyter\n   - Hudricus is affiliated with the Augustinian Order\n   - Hudricus is favored by Antonius\n   - The hospital is located in Diocese of Sedun\n\n4. **Benefice Structure**:\n   - Modeled the benefice grant with proper collation rights",
+      "tbox": "# TBOX:\nClass: Person\n   SubClassOf: owl:Thing\n\nClass: EcclesiasticalRole\n   SubClassOf: owl:Thing\n\nClass: Canon\n   SubClassOf: EcclesiasticalRole\n\nClass: Presbyter\n   SubClassOf: EcclesiasticalRole\n\nClass: Cardinal\n   SubClassOf: EcclesiasticalRole\n\nClass: CardinalDeacon\n   SubClassOf: Cardinal\n\nClass: ReligiousOrder\n   SubClassOf: owl:Thing\n\nClass: AugustinianOrder\n   SubClassOf: ReligiousOrder\n\nClass: Institution\n   SubClassOf: owl:Thing\n\nClass: Hospital\n   SubClassOf: Institution\n\nClass: Diocese\n   SubClassOf: Institution\n\nClass: Benefice\n   SubClassOf: owl:Thing\n\nObjectProperty: hasRole\n   Domain: Person\n   Range: EcclesiasticalRole\n\nObjectProperty: isCanonOf\n   Domain: Person\n   Range: Institution\n   SubPropertyOf: hasRole\n\nObjectProperty: isLocatedIn\n   Domain: Institution\n   Range: Diocese\n\nObjectProperty: isMemberOf\n   Domain: Person\n   Range: ReligiousOrder\n\nObjectProperty: isFavoredBy\n   Domain: Person\n   Range: Person\n\nObjectProperty: hasBeneficeCollationRight\n   Domain: Institution\n   Range: Benefice\n\nDataProperty: hasID\n   Domain: owl:Thing\n   Range: xsd:string\n\nDataProperty: hasDate\n   Domain: owl:Thing\n   Range: xsd:date\n\nDataProperty: hasSourceReference\n   Domain: owl:Thing\n   Range: xsd:string",
+      "abox": "# ABOX:\nIndividual: Hudricus_Bernardi\n   Types: Person\n   Facts: \n      hasRole Canon,\n      hasRole Presbyter,\n      isCanonOf Hospital_Bernardi_Nicolai,\n      isMemberOf AugustinianOrder,\n      isFavoredBy Antonius\n\nIndividual: Antonius\n   Types: Person, CardinalDeacon\n   Facts:\n      hasRole CardinalDeacon\n\nIndividual: Hospital_Bernardi_Nicolai\n   Types: Hospital\n   Facts:\n      isLocatedIn Diocese_Sedun,\n      hasBeneficeCollationRight Benefice_Sedun\n\nIndividual: Diocese_Sedun\n   Types: Diocese\n\nIndividual: AugustinianOrder\n   Types: AugustinianOrder\n\nIndividual: Benefice_Sedun\n   Types: Benefice\n\nIndividual: RG_Entry_10301020\n   Facts:\n      hasID \"10301020\",\n      hasDate \"1409-07-08\"^^xsd:date,\n      hasSourceReference \"L 137 256\""
+    },
+    "competency_questions": [
+      "Wer ist Hudricus Bernardi und welche Ämter/Rollen hatte er inne?",
+      "Zu welchem Orden gehörte Hudricus Bernardi?",
+      "Welches Hospital wird erwähnt und wo befindet es sich (Diözese)?",
+      "Wer ist Antonius und welche Beziehung besteht zu Hudricus?",
+      "Welche Art von Rechtshandlung (benefice) wird im Untereintrag beschrieben?",
+      "Wann fand das Ereignis im Untereintrag statt und was ist die Quelle?"
+    ],
+    "annotation_guideline_delta": {
+      "version": "1",
+      "changes_summary": "Anpassung der Entitätstypen für kirchliche Ämter und Institutionen basierend auf neuen Erkenntnissen."
+    }
+  }
+]

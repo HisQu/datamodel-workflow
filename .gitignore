@@ -34,5 +34,3 @@ dist/
 # Konfigurationsdateien (falls sensible Daten enthalten)
 .env
 
-# Testdata
-/frontend/src/data/

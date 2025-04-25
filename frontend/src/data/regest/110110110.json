@@ -1,0 +1,28 @@
+[
+  {
+    "id": "110110110",
+    "full_text": "Hendricus de cum Bochaldrius",
+    "header": {
+      "text": "Hendricus",
+      "entities": []
+    },
+    "subentries": [
+      {
+        "id": "1",
+        "text": "de cum",
+        "entities": []
+      },
+      {
+        "id": "2",
+        "text": "Bochaldrius",
+        "entities": []
+      }
+    ],
+    "ontology": {},
+    "competency_questions": [
+      "Ist das Format so cool?",
+      "Wer heißt eigentlich Hendricus?"
+    ],
+    "annotation_guideline_delta": {}
+  }
+]
