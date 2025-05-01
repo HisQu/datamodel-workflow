@@ -2,38 +2,154 @@
 
 Dieses Projekt stellt ein Web-Interface zur Verwaltung von historischen Regesten und den dazugehörigen Metadaten bereit. Es ermöglicht das Anlegen, Anzeigen und Bearbeiten von Regesten, Annotationen, Ontologie-Änderungen (Deltas), Competency Questions und SPO-Tripeln über eine im Browser zugängliche Oberfläche. Zum aktuellen Stand ist das Web-Interface nur ein Prototyp zur Analyse der nötigen Funktionalitäten. Ein minimales Backend ist bereits implementiert, es dient aktuell allerdings lediglich dazu um mit Testdaten zu interagieren und bietet noch keine echte Funktionalität
 
+## Projektstruktur
+```plaintext
+datamodel-workflow/
+├── .gitignore
+├── README.md
+├── Dockerfile
+│
+├── backend/
+│   ├── app.py                  # Flask API backend
+│   └── requirements.txt
+│
+├── frontend/                   # React application
+│   ├── public/
+│   │   ├── index.html
+│   │   └── manifest.json
+│   ├── src/
+│   │   ├── components/         # React components
+│   │   │   ├── AnnotationField.tsx
+│   │   │   ├── CQ.tsx
+│   │   │   ├── Drawer.tsx
+│   │   │   ├── MainContent.tsx
+│   │   │   ├── OntologyField.tsx
+│   │   │   └── TextField.tsx
+│   │   ├── data/              # Lokale Daten im frontend
+│   │   │   ├── annotation/
+│   │   │   │   ├── guidelines_v1.yaml
+│   │   │   │   └── guidelines_v2.yaml
+│   │   │   └── regest/
+│   │   │       ├── 10501021.json
+│   │   │       ├── 10400512.json
+│   │   │       └── 10301020.json
+│   │   ├── types/
+│   │   │   └── regestTypes.ts
+│   │   ├── App.tsx
+│   │   ├── index.tsx
+│   │   └── index.css
+│   ├── package.json
+│   ├── tsconfig.json
+│   └── tailwind.config.js
+│
+└── src/                        
+    ├── __init__.py
+    ├── data_manager.py         
+    ├── feedback_system.py      
+    └── models.py              
+```
+
+## Kernfunktionalität
+
+* **Web-Interface:** Eine über den Browser bedienbare Oberfläche zur Datenverwaltung.
+* **CRUD-Operationen:** Anzeigen (Read), Erstellen (Create), Aktualisieren (Update) und Löschen (Delete) von Regesten und deren zugehörigen Daten.
+* **Teil-Updates:** Einzelne Aspekte eines Regests (z.B. nur Competency Questions oder Annotationen) können hinzugefügt oder geändert werden.
+* **Versionierung (Referenz):** Annotationsrichtlinien werden als separate Dateien in `data/annotation_guidelines/` versioniert abgelegt. Die Regest-Einträge referenzieren die verwendete Version. Zukünftig wird auch eine Versionierung der Ontologie implementiert werden.
+* **Feedback-System:** Bei Änderungen an der Ontologie-TBox (via `ontology_tbox_delta`) prüft das System, ob diese Änderungen potenziell Auswirkungen auf andere Regesten haben (basierend auf deren SPO-Tripeln) und gibt eine Warnmeldung im Interface aus. Diese Funktionalität befindet sich aktuell noch in der Entwicklung
+
+## Datenformat (`data/regests_data.json`)
+
+Die zentrale Datei ist ein JSON-Objekt, in dem jeder Schlüssel eine eindeutige `regest_id` darstellt. Der zugehörige Wert ist ein Objekt mit folgenden Feldern:
+
+* `full_text`: (String) Vollständiger Originaltext des Regests.
+* `header`: (Objekt) Enthält den `text` (String) des Hauptabschnitts sowie:
+  * `entities`: (Liste von Objekten) Extrahierte Entitäten mit `{"type": "...", "value": "..."}`.
+  * `embedding`: (Liste von Zahlen) Vektor-Repräsentation (z. B. für semantische Suche).
+* `subentries`: (Liste von Objekten) Teilabschnitte des Regests mit:
+  * `text`: (String) Text des Untereintrags.
+  * `entities`: (Liste von Objekten) Entitäten des Untereintrags mit `{"type": "...", "value": "..."}`.
+  * `embedding`: (Liste von Zahlen) Embedding-Vektor für den Untereintrag.
+* `ontology`: (Objekt) Ontologische Modellierung mit folgenden Feldern:
+  * `explanation`: (String) Beschreibung des Modellierungsprozesses.
+  * `tbox`: (String) TBOX-Definition (Klassen, Eigenschaften, Hierarchien).
+  * `abox`: (String) ABOX-Instanziierung (konkrete Individuen und Relationen).
+* `competency_questions`: (Liste von Strings) Fragen zur Evaluation der Ontologie anhand des Regests.
+* `annotation_guideline_delta`: (Objekt) Dokumentiert Änderungen an den Annotationsrichtlinien:
+  * `version`: (String) Version der Richtlinie.
+  * `changes_summary`: (String) Zusammenfassung der Änderungen.
+
+## Voraussetzungen
+
+* Python 3.10+
+* Docker (empfohlen für den Betrieb in einer VM / Deployment)
+* Git (zum Klonen des Repositories)
+* Node.js 23.11.0
+
 ## Setup
-Das Frontend kann eigenständig geladen werden; es empfiehlt sich jedoch es zusammen mit dem Backend zu starten. Dazu sollten zunächst zwei seperate Terminals geöffnet werden.
 
-### Backend setup
-Navigiere im ersten Terminal zum `backend` Ordner und installiere die requirements:
-```bash
-cd /path/to/datamodel-workflow/backend
-```
-Es empfiehlt sich vorher eine virtuelle Umgebung anzulegen:
-```bash
-python -m venv venv
-source venv/bin/activate
-```
+Das Frontend kann eigenständig geladen werden; es empfiehlt sich jedoch, es zusammen mit dem Backend zu starten. Dazu sollten zwei separate Terminals geöffnet werden.
 
-Nun können die requirements installiert werden:
-```bash
-pip install -r requirements.txt
-```
+### Schritte:
 
-Der backend service wird gestartet mit: 
+1. **Repository klonen:**
+    ```bash
+    git clone <repository_url>
+    cd regest_projekt
+    ```
+
+2. **Virtuelle Umgebung erstellen (empfohlen):**
+    ```bash
+    python -m venv venv
+    # Windows:
+    venv\Scripts\activate
+    # Linux/macOS:
+    source venv/bin/activate
+    ```
+
+3. **Abhängigkeiten für das Backend installieren:**
+    ```bash
+    cd backend
+    pip install -r requirements.txt
+    ```
+
+4. **Abhängigkeiten für das Frontend installieren:**
+    ```bash
+    cd ../frontend
+    npm install
+    ```
+
+## Anwendung starten
+
+Öffne zwei Terminals, im einem wird das backend und im anderen das frontend gestartet:
+
+**1. Backend starten**
 ```bash
+cd /path/to/regest_projekt/backend
 python app.py
 ```
 
-### Frontend setup
-Navigiere im zweiten Terminal zum `frontend` Ordner und installiere dort den Node Package Manager mit allen benötigten Packages:
+**2. Frontend starten**
 ```bash
-cd /path/to/datamodel-workflow/frontend
-npm install
-```
-
-Der frontend service wird gestartet mit:
-```bash
+cd /path/to/regest_projekt/frontend
 npm start
 ```
+Das Frontend ist i.d.R. unter `http://localhost:3000` erreichbar, das Backend unter `http://localhost:5000`.
+
+## Benutzung des Web-Interfaces
+
+1.  **Aufklappmenü:** Zeigt die Liste der vorhandenen Regest-IDs und einen Button zum Hinzufügen neuer Regesten.
+2.  **Neues Regest:** Gib eine eindeutige ID und den Rohtext ein.
+3.  **Detailansicht:** Klicke auf eine Regest-ID in der Liste. Hier können die verschiedenen Datenabschnitte (Rohtext, Annotationen, Ontologie-Delta, CQs, ...) eingesehen und bearbeitet werden. Verwende die Formulare und Buttons in den jeweiligen Abschnitten.
+4.  **Speichern:** Änderungen werden über die entsprechenden Buttons automatisch übernommen.
+5.  **Feedback:** Nach dem Speichern von Ontologie-Änderungen erscheint ggf. oben eine gelbe Warnmeldung, die auf potenziell betroffene andere Regesten hinweist.
+6.  **Dateiansicht:** Links zu den vollen Guideline-/Ontology-Dateien öffnen diese zur Ansicht in einem neuen Fenster.
+7.  **Externe Tools:** Über entsprechende Buttons kann zu anderer Projekten navigiert werden (z. B. zum Erstellen von Annotationen und Ontologie-Komponenten).
+
+## Mögliche Erweiterungen
+
+* Implementierung einer Datenbank-Anbindung (z.B. SQLite, PostgreSQL).
+* Ausbau der Formulare für komfortablere Eingabe (z.B. spezielle Widgets für Annotationen, Autovervollständigung).
+* Direkte Integration mit Annotationstools (z.B. Upload/Parsing von Inception-Exporten).
+* Verbessertes UI/UX (z.B. durch JavaScript für dynamische Elemente).
+* Implementierung von Nutzerauthentifizierung und Berechtigungen.
+* Robustere Ontologie-Verarbeitung (z.B. mit `rdflib` zum Parsen und Validieren).
