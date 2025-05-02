@@ -79,6 +79,10 @@
             }
           ]
         }
-      }
+      },
+
+    "ontology": {},
+    "competency_questions": [],
+    "annotation_guideline_delta": {}
     }
 }
