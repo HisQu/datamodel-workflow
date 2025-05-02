@@ -1,13 +1,13 @@
 import React, { useState } from "react";
 import MenuIcon from '@mui/icons-material/Menu';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
-import { IRegesta } from '../types/regestTypes';
+import { IRegesta, IRegestaEntry } from '../types/regestTypes';
 import { PlusIcon, TrashIcon, ExclamationCircleIcon } from '@heroicons/react/20/solid'
 
 
 interface NavigationDrawerProps {
-  regestaList: IRegesta[];
-  onSelectRegesta: (regesta: IRegesta) => void; // callback when regest is selected
+  regestaList: IRegestaEntry[];
+  onSelectRegesta: (regestaEntry: IRegestaEntry) => void; // callback when regest is selected
   //onRegestCreate: () => void; //callback when regest is created
   children: React.ReactNode;
 }
@@ -25,9 +25,9 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ regestaList, onSele
   const handleDrawerOpen = () => setOpen(true);
   const handleDrawerClose = () => setOpen(false);
 
-  const handleRegestaClick = (regesta: IRegesta) => {
-    setSelectedId(regesta.id);
-    onSelectRegesta(regesta);
+  const handleRegestaClick = (regestaEntry: IRegestaEntry) => {
+    setSelectedId(regestaEntry.id);
+    onSelectRegesta(regestaEntry);
   };
 
   const[createWindowOpen, setCreateWindowOpen] = useState(false);
@@ -150,20 +150,20 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ regestaList, onSele
         
         <nav className="flex-1 px-2 py-4">
           <ul className="space-y-1">
-            {regestaList.map((regesta) => (
-              <li key={regesta.id}>
+            {regestaList.map((regestaEntry) => (
+              <li key={regestaEntry.id}>
                 <button
-                  onClick={() => handleRegestaClick(regesta)}
+                  onClick={() => handleRegestaClick(regestaEntry)}
                   className={classNames(
-                    selectedId === regesta.id 
+                    selectedId === regestaEntry.id 
                       ? 'bg-blue-50 text-blue-600' //selected
                       : 'text-gray-700 hover:bg-gray-50 hover:text-blue-600', //default
                     'group flex w-full items-center rounded-md px-3 py-2',
                     'text-sm font-semibold transition-colors duration-150 ease-in-out'
                   )}
                 >
-                  <span className="truncate">Regest {regesta.id}</span>
-                  {regesta.hasConflicts && (
+                  <span className="truncate">Regest {regestaEntry.id}</span>
+                  {regestaEntry.hasConflicts && (
                     <div className="relative group inline-block">
                       <ExclamationCircleIcon 
                       className="ml-1 h-5 w-5 text-amber-500" 

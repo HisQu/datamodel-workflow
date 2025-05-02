@@ -1,4 +1,5 @@
-[
+{
+  "10400512": 
     {
       "id": "10400512",
       "full_text": "Gerhardus de Monte, clericus Moguntinensis diocesis et magister in artibus, petit provisionem super canonicatu et prebenda ecclesie sancti Severi Erfordensis. Post litem cum Conrado Molitoris et resignatione eiusdem, providetur Gerhardus. Testes fuerunt Hermannus Scriptor et Decanus maior. Actum 15 augusti 1425, ut in Libro Supplicationum 210 folio 45 recto continetur.",
@@ -18,9 +19,9 @@
           0.21, 0.22, 0.23, 0.24, 0.25, 0.26, 0.27, 0.28, 0.29, 0.30
         ]
       },
-      "subentries": [
+      "subentries": {
+        "1":
         {
-          "id": 1,
           "text": "Post litem cum Conrado Molitoris, resign. idem, providetur Gerhardus. Testes: Hermannus Scriptor, Decanus maior. 15 aug. 1425. Lib. Supp. 210 f. 45r.",
           "entities": [
               {"type": "Rechtsvorgang", "value": "litem"},
@@ -36,8 +37,8 @@
             0.31, 0.32, 0.33, 0.34, 0.35, 0.36, 0.37, 0.38, 0.39, 0.40
           ]
         },
+        "2":
         {
-          "id": 2,
           "text": "Ante provisionem, Gerhardus obtinuit litteras gratiosas a curia Romana pro eadem prebenda. Testes: Johannes de Herbipoli, notarius; Petrus Fabri, clericus. Datum Romae, 12 juni 1425. Arch. Vat. Reg. Suppl. 198 f. 102v.",
           "entities": [
             {"type": "Rechtsvorgang", "value": "litteras gratiosas"},
@@ -55,7 +56,7 @@
             0.41, 0.42, 0.43, 0.44, 0.45, 0.46, 0.47, 0.48, 0.49, 0.50
           ]
         }        
-      ],
+      },
       "ontology": {
         "explanation": "# Modeling Decision Process:\nAnalyzed the entry for Gerhardus de Monte:\n1. **Core Entities**: Gerhardus de Monte (Person), Konrad Molitoris (Person), Hermannus Scriptor (Person), St. Severus Church Erfurt (Institution), Diocese of Mainz (Diocese).\n2. **Roles/Status**: Gerhardus (Cleric, Magister Artium, Canon, Prebendary), Konrad Molitoris (implied previous holder), Hermannus Scriptor (Witness), Decanus maior (Witness, Office).\n3. **Events**: Legal dispute (lis), Resignation, Provision of benefice.\n4. **Relationships**: Gerhardus seeks/receives benefice at St. Severus, dispute between Gerhardus and Konrad, Hermannus and Dean as witnesses.\n5. **Location**: Erfurt, Mainz (Diocese).\n6. **Time/Source**: Date and Source Reference noted.",
         "tbox": "# TBOX:\nClass: Person\nClass: Cleric SubClassOf Person\nClass: MagisterArtium SubClassOf Person\nClass: Canon SubClassOf Cleric\nClass: Prebendary SubClassOf Canon\nClass: Witness SubClassOf Person\nClass: Dean SubClassOf Cleric\nClass: Institution\nClass: Church SubClassOf Institution\nClass: Diocese SubClassOf Institution\nClass: Benefice\nClass: Canonry SubClassOf Benefice\nClass: Prebend SubClassOf Benefice\nClass: LegalAction\nClass: Dispute SubClassOf LegalAction\nClass: Resignation SubClassOf LegalAction\nClass: Provision SubClassOf LegalAction\nObjectProperty: holdsOffice Domain Person Range (Canon or Prebendary or Dean)\nObjectProperty: hasDegree Domain Person Range MagisterArtium\nObjectProperty: belongsToDiocese Domain Person Range Diocese\nObjectProperty: seeksBenefice Domain Person Range Benefice\nObjectProperty: receivesBenefice Domain Person Range Benefice\nObjectProperty: locatedIn Domain Institution Range Place\nObjectProperty: hasPatronSaint Domain Church Range Saint\nObjectProperty: involvedInDispute Domain Person Range Dispute\nObjectProperty: witnessTo Domain Person Range LegalAction\nDataProperty: eventDate Domain LegalAction Range xsd:date\nDataProperty: sourceRef Domain LegalAction Range xsd:string",
@@ -74,4 +75,4 @@
         "changes_summary": "Klarstellung der Annotation von Rechtsvorgängen wie 'lis' und 'resignatio'."
       }
     }
-  ]
+}

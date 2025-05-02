@@ -6,7 +6,7 @@ import Editor from "@monaco-editor/react";
 
 interface AnnotationFieldProps {
   header: IHeader;
-  subentries: ISubentry[];
+  subentries: Record<string, ISubentry>;
   annotation_guideline_delta?: IAnnotationGuidelineDelta;
 }
 // [./guidelines_v1.yaml, ./guidelines_v2.yaml, ...]
@@ -22,14 +22,14 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   const [headerExpanded, setHeaderExpanded] = useState(false);
   const toggleHeader = () => setHeaderExpanded(!headerExpanded);
 
-  const [expandedSubentryIds, setExpandedSubentryIds] = useState<Set<number>>(new Set());
-  const toggleSubentry = (id: number) => {
-    setExpandedSubentryIds(prevState => {
+  const [expandedSubentryKeys, setExpandedSubentryKeys] = useState<Set<string>>(new Set());
+  const toggleSubentry = (key: string) => {
+    setExpandedSubentryKeys(prevState => {
       const newState = new Set(prevState);
-      if (newState.has(id)) {
-        newState.delete(id);
+      if (newState.has(key)) {
+        newState.delete(key);
       } else {
-        newState.add(id);
+        newState.add(key);
       }
       return newState;
     });
@@ -294,10 +294,10 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
           </div>
 
           {/* Subentries */}
-          {subentries.map((sub) => (
-            <div key={sub.id} className="px-4 py-6 sm:px-0">
+          {Object.entries(subentries).map(([key, sub]) => (
+            <div key={key} className="px-4 py-6 sm:px-0">
               <dt className="text-sm font-medium text-gray-900">
-                Untereintrag {sub.id}
+                Untereintrag {key}
               </dt>
               <dd className="mt-1 text-sm text-gray-500">
                 <div className="flex items-center justify-between gap-1 flex-wrap">
@@ -305,10 +305,10 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                     {sub.entities && sub.entities.length > 0 && (
                       <button
                         type="button"
-                        onClick={() => toggleSubentry(sub.id)}
+                        onClick={() => toggleSubentry(key)}
                         className="inline-flex items-center ml-1 gap-1 px-3 py-1.5 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
                         >
-                        {expandedSubentryIds.has(sub.id) ? (
+                        {expandedSubentryKeys.has(key) ? (
                           <>
                           Weniger
                           <ChevronDownIcon className="ml-2 h-4 w-4 text-gray-500 " />
@@ -323,7 +323,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                     )}
                 </div>
               </dd>
-              {sub.entities && sub.entities.length > 0 && expandedSubentryIds.has(sub.id) && (
+              {sub.entities && sub.entities.length > 0 && expandedSubentryKeys.has(key) && (
                 <div className="mt-4">
                   <table className="min-w-full divide-y divide-gray-300">
                     <thead>

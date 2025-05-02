@@ -1,6 +1,6 @@
-[
+{
+  "10301020":
   {
-    "id": "10301020",
     "full_text": "Hudricus Bernardi can. hosp. ss. Bernardi et Nicolai de Monteiouis o. s. Aug. Sedun. dioc., presb., dilectus Antonii diac. card. s. Marie in Vialata m. f. gr. de benef. ad coll. prep. et conv. dicti hosp., n. o. hosp. pauperum Sedun. 8 iul. 1409 L 137 256.",
     "header": {
       "text": "Hudricus Bernardi can. hosp. ss. Bernardi et Nicolai de Monteiouis o. s. Aug. Sedun. dioc., presb., dilectus Antonii diac. card. s. Marie in Vialata",
@@ -63,7 +63,8 @@
         0.1
       ]
     },
-    "subentries": [
+    "subentries": {
+      "1":
       {
         "id": 1,
         "text": "m. f. gr. de benef. ad coll. prep. et conv. dicti hosp., n. o. hosp. pauperum Sedun. 8 iul. 1409 L 137 256.",
@@ -114,7 +115,7 @@
           0.2
         ]
       }
-    ],
+    },
     "ontology": {
       "explanation": "# Modeling Decision Process:\nI've analyzed the regesta entry for Hudricus Bernardi and made the following modeling decisions:\n\n1. **Identifying Core Entities**:\n   - Persons: Hudricus Bernardi, Antonius\n   - Institutions: Hospital of St. Bernard and Nicholas, Diocese of Sedun\n   - Religious Order: Augustinian Order\n\n2. **Modeling Ecclesiastical Roles**:\n   - For Hudricus: Canon, Presbyter\n   - For Antonius: Cardinal Deacon\n\n3. **Relationships**:\n   - Hudricus is canon of the hospital\n   - Hudricus is a presbyter\n   - Hudricus is affiliated with the Augustinian Order\n   - Hudricus is favored by Antonius\n   - The hospital is located in Diocese of Sedun\n\n4. **Benefice Structure**:\n   - Modeled the benefice grant with proper collation rights",
       "tbox": "# TBOX:\nClass: Person\n   SubClassOf: owl:Thing\n\nClass: EcclesiasticalRole\n   SubClassOf: owl:Thing\n\nClass: Canon\n   SubClassOf: EcclesiasticalRole\n\nClass: Presbyter\n   SubClassOf: EcclesiasticalRole\n\nClass: Cardinal\n   SubClassOf: EcclesiasticalRole\n\nClass: CardinalDeacon\n   SubClassOf: Cardinal\n\nClass: ReligiousOrder\n   SubClassOf: owl:Thing\n\nClass: AugustinianOrder\n   SubClassOf: ReligiousOrder\n\nClass: Institution\n   SubClassOf: owl:Thing\n\nClass: Hospital\n   SubClassOf: Institution\n\nClass: Diocese\n   SubClassOf: Institution\n\nClass: Benefice\n   SubClassOf: owl:Thing\n\nObjectProperty: hasRole\n   Domain: Person\n   Range: EcclesiasticalRole\n\nObjectProperty: isCanonOf\n   Domain: Person\n   Range: Institution\n   SubPropertyOf: hasRole\n\nObjectProperty: isLocatedIn\n   Domain: Institution\n   Range: Diocese\n\nObjectProperty: isMemberOf\n   Domain: Person\n   Range: ReligiousOrder\n\nObjectProperty: isFavoredBy\n   Domain: Person\n   Range: Person\n\nObjectProperty: hasBeneficeCollationRight\n   Domain: Institution\n   Range: Benefice\n\nDataProperty: hasID\n   Domain: owl:Thing\n   Range: xsd:string\n\nDataProperty: hasDate\n   Domain: owl:Thing\n   Range: xsd:date\n\nDataProperty: hasSourceReference\n   Domain: owl:Thing\n   Range: xsd:string",
@@ -134,4 +135,4 @@
       "changes_summary": "Anpassung der Entitätstypen für kirchliche Ämter und Institutionen basierend auf neuen Erkenntnissen."
     }
   }
-]
+}

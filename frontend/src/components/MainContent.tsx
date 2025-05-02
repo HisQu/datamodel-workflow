@@ -1,16 +1,16 @@
 import React from "react";
-import { IRegesta } from "../types/regestTypes";
+import { IRegesta, IRegestaEntry } from "../types/regestTypes";
 import TextField from "./TextField";
 import AnnotationField from "./AnnotationField";
 import OntologyField from "./OntologyField";
 import CQ from "./CQ"
 
 interface MainContentProps {
-  regesta: IRegesta | null;
+  regestaEntry: IRegestaEntry | null;
 }
 
-const MainContent: React.FC<MainContentProps> = ({ regesta }) => {
-  if (!regesta) {
+const MainContent: React.FC<MainContentProps> = ({ regestaEntry }) => {
+  if (!regestaEntry) {
     return (
       <div className="flex-1 p-4">
         <p className="text-sm text-gray-500">Kein Regest ausgewählt. Über die Schaltfläche oben kann eine Auswahl getroffen werden.</p>
@@ -18,10 +18,13 @@ const MainContent: React.FC<MainContentProps> = ({ regesta }) => {
     );
   }
 
+  const regesta = regestaEntry.regesta
+  const regestId = regestaEntry.id
+
   return (
     <div className="flex-1 p-4 space-y-8">
       <div className="px-4 sm:px-0">
-        <h2 className="text-xl font-bold text-gray-900">Regest {regesta.id}</h2>
+        <h2 className="text-xl font-bold text-gray-900">Regest {regestId}</h2>
       </div>
 
       <div>
@@ -31,7 +34,7 @@ const MainContent: React.FC<MainContentProps> = ({ regesta }) => {
       <div>
         <AnnotationField 
           header={regesta.header} 
-          subentries={regesta.subentries ?? []} 
+          subentries={regesta.subentries ?? {}} 
           annotation_guideline_delta={regesta.annotation_guideline_delta}
         />
       </div>
@@ -46,7 +49,7 @@ const MainContent: React.FC<MainContentProps> = ({ regesta }) => {
         <div>
           <CQ 
           competency_questions={regesta.competency_questions}
-          regestId={regesta.id} />
+          regestId={regestId} />
         </div>
       )}
 

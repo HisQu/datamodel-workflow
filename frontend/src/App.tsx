@@ -1,41 +1,52 @@
 /// <reference types="webpack-env" />
 
 import React, { useState } from "react";
-import { IRegesta } from "./types/regestTypes";
+// Updated import to include IRegestaEntry
+import { IRegesta, IRegestaEntry } from "./types/regestTypes";
 import MainContent from "./components/MainContent";
 import NavigationDrawer from "./components/Drawer";
 import "./App.css";
 
 const mockConflicts: Record<string, string[]> = {
   "110110110": ["regest2", "regest3"],
-  "regest2": ["110110110"]
+  "regest2": ["110110110"],
+  // Added example for the new ID format if needed
+  "10300057": ["some_other_id"] 
 };
 
 const App: React.FC = () => {
-  // Import all JSON files from the data directory
   const context = require.context('./data/regest', false, /\.json$/);
-  const typedData = context.keys().reduce((acc: IRegesta[], key: string) => {
-    const data = context(key) as IRegesta[];
-    return [...acc, ...data];
+  const loadedData: IRegestaEntry[] = context.keys().reduce((acc: IRegestaEntry[], key: string) => {
+    // context(key) returns the content of the JSON file, e.g., { "10300057": { ... } }
+    const fileContent = context(key) as Record<string, IRegesta>;
+    const id = Object.keys(fileContent)[0]; 
+    const regestaData = fileContent[id];
+    if (id && regestaData) {
+        return [...acc, { id: id, regesta: regestaData }];
+    }
+    return acc; 
   }, []);
 
-  const regestaWithConflictInfo = typedData.map(regesta => ({
-    ...regesta,
-    hasConflicts: !!mockConflicts[regesta.id]
+  const regestaWithConflictInfo = loadedData.map(entry => ({
+    ...entry, 
+    hasConflicts: !!mockConflicts[entry.id] 
   }));
 
-  const [selectedRegesta, setSelectedRegesta] = useState<IRegesta | null>(null);
+  // Update state type to hold IRegestaEntry | null
+  const [selectedRegesta, setSelectedRegesta] = useState<IRegestaEntry | null>(null);
 
-  const handleSelectRegesta = (regesta: IRegesta) => {
-    setSelectedRegesta(regesta);
+  // Update handler parameter type to IRegestaEntry
+  const handleSelectRegesta = (regestaEntry: IRegestaEntry) => {
+    setSelectedRegesta(regestaEntry);
   };
 
   return (
     <NavigationDrawer 
-      regestaList={regestaWithConflictInfo} // hardcoded conflicts for testing. if something breaks use typedData here
+      regestaList={regestaWithConflictInfo} 
       onSelectRegesta={handleSelectRegesta}
     >
-      <MainContent regesta={selectedRegesta} />
+      {/* Pass the selected entry */}
+      <MainContent regestaEntry={selectedRegesta} /> 
     </NavigationDrawer>
   );
 };
