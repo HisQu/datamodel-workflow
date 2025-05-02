@@ -1,6 +1,5 @@
 {
-  "10301020":
-  {
+  "10301020": {
     "full_text": "Hudricus Bernardi can. hosp. ss. Bernardi et Nicolai de Monteiouis o. s. Aug. Sedun. dioc., presb., dilectus Antonii diac. card. s. Marie in Vialata m. f. gr. de benef. ad coll. prep. et conv. dicti hosp., n. o. hosp. pauperum Sedun. 8 iul. 1409 L 137 256.",
     "header": {
       "text": "Hudricus Bernardi can. hosp. ss. Bernardi et Nicolai de Monteiouis o. s. Aug. Sedun. dioc., presb., dilectus Antonii diac. card. s. Marie in Vialata",
@@ -64,8 +63,7 @@
       ]
     },
     "subentries": {
-      "1":
-      {
+      "1": {
         "id": 1,
         "text": "m. f. gr. de benef. ad coll. prep. et conv. dicti hosp., n. o. hosp. pauperum Sedun. 8 iul. 1409 L 137 256.",
         "entities": [
@@ -127,8 +125,7 @@
       "Welches Hospital wird erwähnt und wo befindet es sich (Diözese)?",
       "Wer ist Antonius und welche Beziehung besteht zu Hudricus?",
       "Welche Art von Rechtshandlung (benefice) wird im Untereintrag beschrieben?",
-      "Wann fand das Ereignis im Untereintrag statt und was ist die Quelle?",
-      "Hallo"
+      "Wann fand das Ereignis im Untereintrag statt und was ist die Quelle?"
     ],
     "annotation_guideline_delta": {
       "version": "1",

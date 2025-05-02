@@ -17,55 +17,51 @@ def update_regest(regest_id):
     try:
         data = request.json
         
+        # Create and load json
         filepath = os.path.join(REGEST_DIR, f"{regest_id}.json")
         if not os.path.exists(filepath):
             _create_new_regest(regest_id)
-        
         with open(filepath, 'r', encoding='utf-8') as f:
-            current_data = json.load(f)
+            current_data: dict = json.load(f)
             
         # Regests are stored as lists in order to be consistant with the json schema (https://github.com/HisQu/regest-schema)
         # In reality they should only contain one regest (maybe adapt schema?)
-        regest = current_data[0]
+        regest_content = current_data.get(regest_id, [])
         
         # Update all fields that are present in the given data
         if 'header' in data:
-            regest['header']['text'] = data.get('header', regest['header']['text'])
+            regest_content['header']['text'] = data.get('header', regest_content['header']['text'])
             if 'entities' in data.get('header', {}):
-                regest['header']['entities'] = data['header']['entities']
+                regest_content['header']['entities'] = data['header']['entities']
 
         if 'full_text' in data:
-            regest['full_text'] = data['full_text']
+            regest_content['full_text'] = data['full_text']
             
         if 'subentries' in data:
-            subentries = []
+            subentries = {}
             for i, subentry in enumerate(data.get('subentries', [])):
                 if isinstance(subentry, dict):
-                    # They should always have an id but we safety check just in case
                     subentry_obj = subentry.copy()
-                    if 'id' not in subentry_obj:
-                        subentry_obj['id'] = f"{i+1}"
                     if 'entities' not in subentry_obj:
                         subentry_obj['entities'] = []
-                    subentries.append(subentry_obj)
+                    subentries[i+1] = subentry_obj
+                # This is the case when the create button is pressed --> no entities given
                 elif isinstance(subentry, str):
-                    # If we just have text
                     subentry_obj = {
-                        "id": f"{i+1}",
                         "text": subentry,
                         "entities": []
                     }
-                    subentries.append(subentry_obj)
-            regest['subentries'] = subentries
+                    subentries[i+1] = subentry_obj
+            regest_content['subentries'] = subentries
                 
         if 'ontology' in data:
-            regest['ontology'] = data['ontology']
+            regest_content['ontology'] = data['ontology']
             
         if 'competency_questions' in data:
-            regest['competency_questions'] = data['competency_questions']
+            regest_content['competency_questions'] = data['competency_questions']
             
         if 'annotation_guideline_delta' in data:
-            regest['annotation_guideline_delta'] = data['annotation_guideline_delta']
+            regest_content['annotation_guideline_delta'] = data['annotation_guideline_delta']
 
         # Write updated data back to file
         with open(filepath, 'w', encoding='utf-8') as f:
@@ -86,18 +82,18 @@ def _create_new_regest(regest_id):
             return jsonify({'success': False, 'error': f'Regest {regest_id} already exists'}), 400
         
         # Create an empty regest structure
-        regest_data = [{
-            "id": regest_id,
+        regest_data = {
+            regest_id: { 
             "full_text": '',
             "header": {
                 "text": '',
                 "entities": []
             },
-            "subentries": [],
+            "subentries": {},
             "ontology": {},
             "competency_questions": [],
             "annotation_guideline_delta": {}
-        }]
+        }}
         
         # Write to file
         with open(filepath, 'w', encoding='utf-8') as f:
@@ -113,4 +109,4 @@ if __name__ == "__main__":
     # Create the data directory if it doesn't exist
     os.makedirs(REGEST_DIR, exist_ok=True)
     print(f"Storage directory: {REGEST_DIR}")
-    app.run(debug=True)
+    app.run(debug=True) 
