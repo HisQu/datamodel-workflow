@@ -8,10 +8,11 @@ datamodel-workflow/
 ├── .gitignore
 ├── README.md
 ├── Dockerfile
+├── main.py
+├── requirements.txt
 │
 ├── backend/
-│   ├── app.py                  # Flask API backend
-│   └── requirements.txt
+│   └── app.py                  # Flask API backend
 │
 ├── frontend/                   # React application
 │   ├── public/
@@ -38,6 +39,7 @@ datamodel-workflow/
 │   │   ├── App.tsx
 │   │   ├── index.tsx
 │   │   └── index.css
+│   ├── .env
 │   ├── package.json
 │   ├── tsconfig.json
 │   └── tailwind.config.js
