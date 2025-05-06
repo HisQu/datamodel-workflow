@@ -1,5 +1,5 @@
 import React from "react";
-import { IRegesta, IRegestaEntry } from "../types/regestTypes";
+import { IRegestaEntry } from "../types/regestTypes";
 import TextField from "./TextField";
 import AnnotationField from "./AnnotationField";
 import OntologyField from "./OntologyField";

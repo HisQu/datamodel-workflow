@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Component } from "react";
+import React, { useState, useEffect } from "react";
 import { IHeader, ISubentry, IAnnotationGuidelineDelta } from "../types/regestTypes";
 import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/20/solid";
 import Editor from "@monaco-editor/react";
@@ -311,7 +311,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                         {expandedSubentryKeys.has(key) ? (
                           <>
                           Weniger
-                          <ChevronDownIcon className="ml-2 h-4 w-4 text-gray-500 " />
+                          <ChevronUpIcon className="ml-2 h-4 w-4 text-gray-500 " />
                           </> 
                         ) : (
                           <>

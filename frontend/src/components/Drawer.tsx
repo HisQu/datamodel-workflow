@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import MenuIcon from '@mui/icons-material/Menu';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
-import { IRegesta, IRegestaEntry } from '../types/regestTypes';
+import { IRegestaEntry } from '../types/regestTypes';
 import { PlusIcon, TrashIcon, ExclamationCircleIcon } from '@heroicons/react/20/solid'
 
 

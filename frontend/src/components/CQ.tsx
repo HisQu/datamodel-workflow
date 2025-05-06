@@ -114,7 +114,7 @@ const CQ: React.FC<CQProps> = ({ competency_questions, regestId }) => {
                 )}
                 
                 <div className="px-4 py-6 sm:px-0">
-                    <ul role="list" className="divide-y divide-gray-100">
+                    <ul className="divide-y divide-gray-100">
                         {questions.map((cq, index) => (
                             <li key={index} className="flex justify-between py-4">
                                 <p className="text-sm text-gray-500">{cq}</p>

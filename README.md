@@ -83,13 +83,11 @@ Die zentrale Datei ist ein JSON-Objekt, in dem jeder Schlüssel eine eindeutige 
 * Python 3.10+
 * Docker (empfohlen für den Betrieb in einer VM / Deployment)
 * Git (zum Klonen des Repositories)
-* Node.js 23.11.0
+* Node.js (inklusive npm) 23.11.0
 
 ## Setup
 
-Das Frontend kann eigenständig geladen werden; es empfiehlt sich jedoch, es zusammen mit dem Backend zu starten. Dazu sollten zwei separate Terminals geöffnet werden.
-
-### Schritte:
+Das Frontend kann eigenständig geladen werden; es empfiehlt sich jedoch, es zusammen mit dem Backend zu starten. Dazu sollten zwei separate Terminals geöffnet werden. Zuerst müssen allerdings die notwendigen Dependencies installiert werden:
 
 1. **Repository klonen:**
     ```bash
@@ -108,8 +106,8 @@ Das Frontend kann eigenständig geladen werden; es empfiehlt sich jedoch, es zus
 
 3. **Abhängigkeiten für das Backend installieren:**
     ```bash
-    cd backend
     pip install -r requirements.txt
+    cd backend
     ```
 
 4. **Abhängigkeiten für das Frontend installieren:**
@@ -153,3 +151,9 @@ Das Frontend ist i.d.R. unter `http://localhost:3000` erreichbar, das Backend un
 * Verbessertes UI/UX (z.B. durch JavaScript für dynamische Elemente).
 * Implementierung von Nutzerauthentifizierung und Berechtigungen.
 * Robustere Ontologie-Verarbeitung (z.B. mit `rdflib` zum Parsen und Validieren).
+
+## Häufige Probleme & Hinweise
+* npm-Fehler oder unerwartetes Verhalten beim Start des Frontends?
+  * Stelle sicher, dass `Node.js` korrekt installiert ist (`node -v`, `npm -v`) 
+  * Lösche ggf. den `node_modules/` Ordner und führe `npm install ` erneut aus
+  * Optional: Aktualisisere veraltete Pakete mit `npm update` aber prüfe dabei auf mögliche Breaking Changes
