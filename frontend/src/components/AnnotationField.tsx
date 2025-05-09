@@ -15,6 +15,12 @@ interface AnnotationFieldProps {
   subentries: Record<string, ISubentry>;
   annotation_guideline_delta?: IAnnotationGuidelineDelta;
 }
+
+interface GitHubTag{
+  name: string;
+  commit: string;
+}
+
 // [./guidelines_v1.yaml, ./guidelines_v2.yaml, ...]
 const guidelineContext = require.context('../data/annotation', false, /guidelines_v.*\.md$/);
 //DEBUG
@@ -40,6 +46,34 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
       return newState;
     });
   };
+
+  const [tags, setTags] = useState<GitHubTag[]>([]);
+  const [selectedTag, setSelectedTag] = useState<string>("");
+  const [tagsLoading, setTagsLoading] = useState(true);
+  const [tagsError, setTagsError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchTags = async () => {
+      try {
+        const response = await fetch('/api/github/tags');
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const data = await response.json();
+        if (data.success) {
+          setTags(data.tags);
+        } else {
+          throw new Error(data.error || 'Failed to fetch tags');
+        }
+      } catch (err) {
+        setTagsError(err instanceof Error ? err.message : 'An error occurred');
+      } finally {
+        setTagsLoading(false);
+      }
+    };
+  
+    fetchTags();
+  }, []);
 
   const [guidelineDialogOpen, setGuidelineDialogOpen] = useState(false);
   const [guidelineContent, setGuidelineContent] = useState<string | null>(null);
@@ -378,6 +412,31 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
 
           {/* Dialog Content */}
           <div className="flex-1 overflow-y-auto px-6 py-4">
+            <div className="mb-4">
+              <label htmlFor="version-select" className="block text-sm font-medium text-gray-700 mb-2">
+                Version auswählen
+              </label>
+              <select
+                id="version-select"
+                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                value={selectedTag}
+                onChange={(e) => setSelectedTag(e.target.value)}
+                disabled={tagsLoading}
+              >
+                <option value="">Wähle eine Version...</option>
+                {tags.map((tag) => (
+                  <option key={tag.name} value={tag.name}>
+                    Version {tag.name}
+                  </option>
+                ))}
+              </select>
+              {tagsError && (
+                <p className="mt-2 text-sm text-red-600">
+                  Error loading versions: {tagsError}
+                </p>
+              )}
+            </div>
+            
             <article className="prose light:prose-light dark:prose-dark w-full max-w-none break-word">
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
