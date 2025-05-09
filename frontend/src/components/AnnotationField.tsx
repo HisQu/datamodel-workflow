@@ -412,34 +412,51 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
           {/* Dialog Content */}
           <div className="flex-1 overflow-y-auto px-6 py-4">
             <div className="mb-4">
-              <label htmlFor="version-select" className="block text-sm font-medium text-gray-700 mb-2">
+              <label
+                htmlFor="version-select"
+                className="block text-sm/6 font-medium text-gray-900"
+              >
                 Version auswählen
               </label>
-              <select
-                id="version-select"
-                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
-                value={selectedTag}
-                onChange={(e) => {
-                  const newTag = e.target.value;
-                  setSelectedTag(newTag);
-                  if(newTag) {
-                    fetchGuidelineContent(newTag);
-                  }}}
-                disabled={tagsLoading}
-              >
-                <option value="">Wähle eine Version...</option>
-                {tags.map((tag) => (
-                  <option key={tag.name} value={tag.name}>
-                    Version {tag.name}
-                  </option>
-                ))}
-              </select>
+              <div className="relative mt-2">
+                <select
+                  id="version-select"
+                  className="peer block w-full cursor-pointer rounded-md bg-white py-1.5 pl-3 pr-10 text-left text-gray-900
+                            outline outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:outline-indigo-600
+                            sm:text-sm/6 appearance-none disabled:opacity-50"
+                  value={selectedTag}
+                  onChange={(e) => {
+                    const newTag = e.target.value;
+                    setSelectedTag(newTag);
+                    if (newTag) fetchGuidelineContent(newTag);
+                  }}
+                  disabled={tagsLoading || tags.length === 0}
+                >
+                  <option value="">Wähle eine Version...</option>
+                  {tags.map((tag) => (
+                    <option key={tag.name} value={tag.name}>
+                      Version {tag.name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDownIcon
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 right-2 my-auto h-5 w-5 text-gray-500
+                            peer-focus:text-indigo-600"
+                />
+              </div>
+
+              {tagsLoading && (
+                <p className="mt-2 text-sm text-gray-500">Lade Versionen...</p>
+              )}
+
               {tagsError && (
                 <p className="mt-2 text-sm text-red-600">
                   Error loading versions: {tagsError}
                 </p>
               )}
             </div>
+
             
             <article className="prose light:prose-light dark:prose-dark w-full max-w-none break-word">
               <ReactMarkdown
