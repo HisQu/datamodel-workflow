@@ -1,7 +1,13 @@
 import React, { useState, useEffect } from "react";
 import { IHeader, ISubentry, IAnnotationGuidelineDelta } from "../types/regestTypes";
 import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/20/solid";
+import { XMarkIcon } from '@heroicons/react/24/outline';
 import Editor from "@monaco-editor/react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from 'remark-gfm';
+import rehypeRaw from 'rehype-raw';
+import rehypeSlug from 'rehype-slug';
+import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 
 
 interface AnnotationFieldProps {
@@ -10,7 +16,7 @@ interface AnnotationFieldProps {
   annotation_guideline_delta?: IAnnotationGuidelineDelta;
 }
 // [./guidelines_v1.yaml, ./guidelines_v2.yaml, ...]
-const guidelineContext = require.context('../data/annotation', false, /guidelines_v.*\.yaml$/);
+const guidelineContext = require.context('../data/annotation', false, /guidelines_v.*\.md$/);
 //DEBUG
 console.log("Guidelines", guidelineContext.keys());
 
@@ -44,7 +50,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
     if (annotation_guideline_delta?.version) {
       try {
         //Find fitting annotation file
-        const fileName = `guidelines_v${annotation_guideline_delta.version}.yaml`;
+        const fileName = `guidelines_v${annotation_guideline_delta.version}.md`;
         const matchingFile = guidelineContext.keys().find((key: string) => 
           key.includes(fileName)
         );
@@ -354,8 +360,8 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
 
       {/* Guidelines Full View Dialog */}
       {guidelineDialogOpen && (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
-        <div className="w-full max-w-4xl rounded-lg bg-white shadow-lg">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+        <div className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-lg bg-white shadow-lg">
           {/* Dialog Header */}
           <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
             <h2 className="text-lg font-semibold text-gray-800">
@@ -365,35 +371,25 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
               onClick={handleCloseGuidelineDialog}
               className="rounded-md p-2 text-gray-400 hover:text-gray-500"
             >
-              <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              {/* X‑Icon */}
+              <XMarkIcon className="h-6 w-6" />
             </button>
           </div>
 
           {/* Dialog Content */}
-          <div className="h-[500px] w-full">
-            <Editor
-              height="100%"
-              defaultLanguage="yaml"
-              defaultValue={guidelineContent || ""}
-              theme="guidelineTheme"
-              loading={
-                <div className="flex h-full items-center justify-center">
-                  <span className="text-gray-500">Wird geladen...</span>
-                </div>
-              }
-              options={{
-                readOnly: true,
-                minimap: { enabled: false },
-                scrollBeyondLastLine: false,
-                folding: true,
-                lineNumbers: 'on',
-                wordWrap: 'on',
-                automaticLayout: true,
-              }}
-              beforeMount={handleEditorWillMount}
-            />
+          <div className="flex-1 overflow-y-auto px-6 py-4">
+            <article className="prose light:prose-light dark:prose-dark w-full max-w-none break-word">
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                rehypePlugins={[
+                  rehypeRaw,
+                  rehypeSlug,
+                  [rehypeAutolinkHeadings, { behavior: 'wrap' }],
+                ]}
+              >
+                {guidelineContent || ""}
+              </ReactMarkdown>
+            </article>
           </div>
 
           {/* Dialog Footer */}
@@ -407,7 +403,8 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
           </div>
         </div>
       </div>
-      )}
+    )}
+
     </div>
     
   );
