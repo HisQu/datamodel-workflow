@@ -52,6 +52,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   const [tagsLoading, setTagsLoading] = useState(true);
   const [tagsError, setTagsError] = useState<string | null>(null);
 
+  // on mount/versionchange fetch all tags, if possible select the provided one, if not default to the latest one
   useEffect(() => {
     const fetchTags = async () => {
       try {
@@ -62,6 +63,19 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
         const data = await response.json();
         if (data.success) {
           setTags(data.tags);
+          
+          // Try setting the selected tag to provided one / latest one
+          if (data.tags.length > 0) {
+            const currentVersion = "v" + annotation_guideline_delta?.version?.toString();
+            const matchingTag = data.tags.find((tag: { name: string | undefined; }) => tag.name === currentVersion);
+            
+            if (matchingTag) {
+              setSelectedTag(matchingTag.name);
+            } else {
+              setSelectedTag(data.tags[0].name);
+              console.log(data.tags[0].name)
+            }
+          }
         } else {
           throw new Error(data.error || 'Failed to fetch tags');
         }
@@ -71,9 +85,28 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
         setTagsLoading(false);
       }
     };
-  
+
     fetchTags();
-  }, []);
+  }, [annotation_guideline_delta?.version]);
+
+
+  const fetchGuidelineContent = async (tag: string) => {
+    try {
+      const response = await fetch(`/api/github/file/${tag}`);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const data = await response.json();
+      if (data.success) {
+        setGuidelineContent(data.content);
+      } else {
+        throw new Error(data.error || 'Failed to fetch guideline content');
+      }
+    } catch (err) {
+      console.error("Error fetching guideline content:", err);
+      setGuidelineContent(`# Error loading guideline file: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
 
   const [guidelineDialogOpen, setGuidelineDialogOpen] = useState(false);
   const [guidelineContent, setGuidelineContent] = useState<string | null>(null);
@@ -81,44 +114,10 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
 
   
   useEffect(() => {
-    if (annotation_guideline_delta?.version) {
-      try {
-        //Find fitting annotation file
-        const fileName = `guidelines_v${annotation_guideline_delta.version}.md`;
-        const matchingFile = guidelineContext.keys().find((key: string) => 
-          key.includes(fileName)
-        );
-        
-        if (matchingFile) {
-          const content = guidelineContext(matchingFile);
-          console.log("Matching file content:", content);
-          
-          fetch(content)
-            .then(response => {
-              if (!response.ok) {
-                throw new Error(`Failed to fetch: ${response.status}`);
-              }
-              return response.text();
-            })
-            // set guildelinecontent to extracted text
-            .then(yamlContent => {
-              setGuidelineContent(yamlContent);
-            })
-            .catch(error => {
-              console.error("Error fetching YAML file:", error);
-              setGuidelineContent(`# Error loading guideline file: ${error.message}`);
-            });
-        }
-        else {
-          console.log("No fitting file found");
-          setGuidelineContent(`# No guideline file found for version ${annotation_guideline_delta.version}`);
-        }
-      } catch (error) {
-        console.error("Error loading guideline file:", error);
-        setGuidelineContent(`# Error loading guideline file: ${error instanceof Error ? error.message : String(error)}`);
-      }
+    if (guidelineDialogOpen && selectedTag) {
+      fetchGuidelineContent(selectedTag);
     }
-  }, [guidelineDialogOpen, annotation_guideline_delta]);
+  }, [guidelineDialogOpen, selectedTag]);
 
   const handleOpenGuidelineDialog = () => {
     setGuidelineDialogOpen(true);
@@ -420,7 +419,12 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                 id="version-select"
                 className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                 value={selectedTag}
-                onChange={(e) => setSelectedTag(e.target.value)}
+                onChange={(e) => {
+                  const newTag = e.target.value;
+                  setSelectedTag(newTag);
+                  if(newTag) {
+                    fetchGuidelineContent(newTag);
+                  }}}
                 disabled={tagsLoading}
               >
                 <option value="">Wähle eine Version...</option>
