@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import { IHeader, ISubentry, IAnnotationGuidelineDelta } from "../types/regestTypes";
 import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/20/solid";
 import { XMarkIcon } from '@heroicons/react/24/outline';
-import Editor from "@monaco-editor/react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
@@ -125,18 +124,6 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
 
   const handleCloseGuidelineDialog = () => {
     setGuidelineDialogOpen(false);
-  };
-
-  // Configure Monacco
-  const handleEditorWillMount = (monaco: any) => {
-    monaco.editor.defineTheme('guidelineTheme', {
-      base: 'vs',
-      inherit: true,
-      rules: [],
-      colors: {
-        'editor.background': '#f9fafb', // light gray
-      }
-    });
   };
 
   const importDropdownRef = React.useRef<HTMLDivElement>(null);
