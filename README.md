@@ -1,156 +1,161 @@
 # Regest Management System (Web Interface Prototyp)
 
-Dieses Projekt stellt ein Web-Interface zur Verwaltung von historischen Regesten und den dazugehörigen Metadaten bereit. Es ermöglicht das Anlegen, Anzeigen und Bearbeiten von Regesten, Annotationen, Ontologie-Änderungen (Deltas), Competency Questions und SPO-Tripeln über eine im Browser zugängliche Oberfläche.
+Dieses Projekt stellt ein Web-Interface zur Verwaltung von historischen Regesten und den dazugehörigen Metadaten bereit. Es ermöglicht das Anlegen, Anzeigen und Bearbeiten von Regesten, Annotationen, Ontologie-Änderungen (Deltas), Competency Questions und SPO-Tripeln über eine im Browser zugängliche Oberfläche. Zum aktuellen Stand ist das Web-Interface nur ein Prototyp zur Analyse der nötigen Funktionalitäten. Ein minimales Backend ist bereits implementiert, es dient aktuell allerdings lediglich dazu um mit Testdaten zu interagieren und bietet noch keine echte Funktionalität
 
 ## Projektstruktur
-
 ```plaintext
-regest_projekt/
+datamodel-workflow/
 ├── .gitignore
-├── app.py                  # Flask Web App
+├── README.md
 ├── Dockerfile
-├── README.md               # Diese Datei
+├── main.py
 ├── requirements.txt
 │
-├── data/                   # Persistente Daten
-│   ├── regests_data.json
-│   ├── annotation_guidelines/
-│   └── ontology/
+├── backend/
+│   └── app.py                  # Flask API backend
 │
-├── src/                    # Kernlogik (Python Module)
-│   ├── __init__.py
-│   ├── data_manager.py
-│   ├── feedback_system.py
-│   └── models.py
+├── frontend/                   # React application
+│   ├── public/
+│   │   ├── index.html
+│   │   └── manifest.json
+│   ├── src/
+│   │   ├── components/         # React components
+│   │   │   ├── AnnotationField.tsx
+│   │   │   ├── CQ.tsx
+│   │   │   ├── Drawer.tsx
+│   │   │   ├── MainContent.tsx
+│   │   │   ├── OntologyField.tsx
+│   │   │   └── TextField.tsx
+│   │   ├── data/              # Lokale Daten im frontend
+│   │   │   ├── annotation/
+│   │   │   │   ├── guidelines_v1.yaml
+│   │   │   │   └── guidelines_v2.yaml
+│   │   │   └── regest/
+│   │   │       ├── 10501021.json
+│   │   │       ├── 10400512.json
+│   │   │       └── 10301020.json
+│   │   ├── types/
+│   │   │   └── regestTypes.ts
+│   │   ├── App.tsx
+│   │   ├── index.tsx
+│   │   └── index.css
+│   ├── .env
+│   ├── package.json
+│   ├── tsconfig.json
+│   └── tailwind.config.js
 │
-├── static/                 # CSS, JS (optional)
-│   └── style.css
-│
-└── templates/              # HTML Templates für Flask
-    ├── base.html
-    ├── index.html
-    ├── add_regest.html
-    ├── regest_detail.html
+└── src/                        
+    ├── __init__.py
+    ├── data_manager.py         
+    ├── feedback_system.py      
+    └── models.py              
 ```
 
 ## Kernfunktionalität
 
 * **Web-Interface:** Eine über den Browser bedienbare Oberfläche zur Datenverwaltung.
-* **CRUD-Operationen:** Anzeigen (Read), Erstellen (Create), Aktualisieren (Update) von Regesten und deren zugehörigen Daten. Löschen (Delete) ist aktuell nicht implementiert.
+* **CRUD-Operationen:** Anzeigen (Read), Erstellen (Create), Aktualisieren (Update) und Löschen (Delete) von Regesten und deren zugehörigen Daten.
 * **Teil-Updates:** Einzelne Aspekte eines Regests (z.B. nur Competency Questions oder Annotationen) können hinzugefügt oder geändert werden.
-* **Datenhaltung:** Alle Regest-bezogenen Daten werden zentral in der Datei `data/regests_data.json` gespeichert.
-* **Versionierung (Referenz):** Annotationsrichtlinien und Ontologien werden als separate Dateien in `data/annotation_guidelines/` bzw. `data/ontology/` versioniert abgelegt. Die Regest-Einträge referenzieren die verwendete Version.
-* **Feedback-System:** Bei Änderungen an der Ontologie-TBox (via `ontology_tbox_delta`) prüft das System, ob diese Änderungen potenziell Auswirkungen auf andere Regesten haben (basierend auf deren SPO-Tripeln) und gibt eine Warnmeldung im Interface aus.
+* **Versionierung (Referenz):** Annotationsrichtlinien werden als separate Dateien in `data/annotation_guidelines/` versioniert abgelegt. Die Regest-Einträge referenzieren die verwendete Version. Zukünftig wird auch eine Versionierung der Ontologie implementiert werden.
+* **Feedback-System:** Bei Änderungen an der Ontologie-TBox (via `ontology_tbox_delta`) prüft das System, ob diese Änderungen potenziell Auswirkungen auf andere Regesten haben (basierend auf deren SPO-Tripeln) und gibt eine Warnmeldung im Interface aus. Diese Funktionalität befindet sich aktuell noch in der Entwicklung
 
 ## Datenformat (`data/regests_data.json`)
 
-Die zentrale Datei ist ein JSON-Objekt. Jeder Schlüssel ist eine eindeutige `regest_id`. Der zugehörige Wert ist ein Objekt mit Feldern wie:
+Die zentrale Datei ist ein JSON-Objekt, in dem jeder Schlüssel eine eindeutige `regest_id` darstellt. Der zugehörige Wert ist ein Objekt mit folgenden Feldern:
 
-* `raw_text`: (String) Rohtext.
-* `annotated_entities`: (Liste von Objekten) `{"value": "...", "text_part": "..."}`.
-* `annotation_guideline_delta`: (Objekt) `{"version": "...", "changes_summary": "..."}`.
-* `ontology_tbox_delta`: (Objekt) `{"version": "...", "changes_summary": "...", "affected_classes_properties": ["...", "..."]}`.
-* `competency_questions`: (Liste von Strings).
-* `spo_triples`: (Liste von Objekten) `{"subject": "...", "predicate": "...", "object": "..."}`.
+* `full_text`: (String) Vollständiger Originaltext des Regests.
+* `header`: (Objekt) Enthält den `text` (String) des Hauptabschnitts sowie:
+  * `entities`: (Liste von Objekten) Extrahierte Entitäten mit `{"type": "...", "value": "..."}`.
+  * `embedding`: (Liste von Zahlen) Vektor-Repräsentation (z. B. für semantische Suche).
+* `subentries`: (Liste von Objekten) Teilabschnitte des Regests mit:
+  * `text`: (String) Text des Untereintrags.
+  * `entities`: (Liste von Objekten) Entitäten des Untereintrags mit `{"type": "...", "value": "..."}`.
+  * `embedding`: (Liste von Zahlen) Embedding-Vektor für den Untereintrag.
+* `ontology`: (Objekt) Ontologische Modellierung mit folgenden Feldern:
+  * `explanation`: (String) Beschreibung des Modellierungsprozesses.
+  * `tbox`: (String) TBOX-Definition (Klassen, Eigenschaften, Hierarchien).
+  * `abox`: (String) ABOX-Instanziierung (konkrete Individuen und Relationen).
+* `competency_questions`: (Liste von Strings) Fragen zur Evaluation der Ontologie anhand des Regests.
+* `annotation_guideline_delta`: (Objekt) Dokumentiert Änderungen an den Annotationsrichtlinien:
+  * `version`: (String) Version der Richtlinie.
+  * `changes_summary`: (String) Zusammenfassung der Änderungen.
 
-Nicht vorhandene Daten werden als `null` oder leere Listen/Objekte repräsentiert.
-
-## Setup und Installation
-
-**Voraussetzungen:**
+## Voraussetzungen
 
 * Python 3.10+
 * Docker (empfohlen für den Betrieb in einer VM / Deployment)
 * Git (zum Klonen des Repositories)
+* Node.js (inklusive npm) 23.11.0
 
-**Schritte:**
+## Setup
 
-1.  **Repository klonen:**
+Das Frontend kann eigenständig geladen werden; es empfiehlt sich jedoch, es zusammen mit dem Backend zu starten. Dazu sollten zwei separate Terminals geöffnet werden. Zuerst müssen allerdings die notwendigen Dependencies installiert werden:
+
+1. **Repository klonen:**
     ```bash
     git clone <repository_url>
     cd regest_projekt
     ```
 
-2.  **Virtuelle Umgebung erstellen (empfohlen):**
+2. **Virtuelle Umgebung erstellen (empfohlen):**
     ```bash
     python -m venv venv
-    # Aktivieren:
     # Windows:
     venv\Scripts\activate
     # Linux/macOS:
     source venv/bin/activate
     ```
 
-3.  **Abhängigkeiten installieren:**
+3. **Abhängigkeiten für das Backend installieren:**
     ```bash
     pip install -r requirements.txt
+    cd backend
+    ```
+
+4. **Abhängigkeiten für das Frontend installieren:**
+    ```bash
+    cd ../frontend
+    npm install
     ```
 
 ## Anwendung starten
 
-Es gibt zwei Hauptwege, die Webanwendung zu starten:
+Öffne zwei Terminals, im einem wird das backend und im anderen das frontend gestartet:
 
-**Option 1: Direkter Start mit Flask (für Entwicklung/Test)**
+**1. Backend starten**
+```bash
+cd /path/to/regest_projekt/backend
+python app.py
+```
 
-* Führe im Hauptverzeichnis (`regest_projekt/`) folgenden Befehl im Terminal aus (mit aktivierter virtueller Umgebung):
-    ```bash
-    flask run
-    # oder alternativ: python app.py
-    ```
-* Die Anwendung ist dann standardmäßig unter `http://127.0.0.1:5000` oder `http://localhost:5000` im Browser erreichbar.
-* *Hinweis:* Der Flask Development Server ist nicht für den Produktiveinsatz gedacht.
-
-**Option 2: Betrieb mit Docker (Empfohlen für VM/Deployment)**
-
-1.  **Docker Image bauen:**
-    Stelle sicher, dass Docker läuft. Führe im Hauptverzeichnis (`regest_projekt/`) aus:
-    ```bash
-    docker build -t regest-app .
-    ```
-    *(Der Punkt `.` am Ende ist wichtig!)*
-
-2.  **Docker Container starten:**
-    Starte den Container und binde den Port `5000`. Wichtig ist das Mounten des `data`-Verzeichnisses mit `-v`, damit die `regests_data.json` und die Guideline-/Ontology-Dateien persistent gespeichert werden und nicht im Container verloren gehen.
-
-    * **Linux / macOS:**
-        ```bash
-        docker run -p 5000:5000 -v "$(pwd)/data":/app/data --name my-regest-container regest-app
-        ```
-        *(`$(pwd)/data` sorgt dafür, dass der `data`-Ordner aus dem aktuellen Verzeichnis gemountet wird)*
-
-    * **Windows (CMD/PowerShell):**
-        ```bash
-        # Beispiel für CMD (Pfade anpassen!):
-        docker run -p 5000:5000 -v "%cd%\data":/app/data --name my-regest-container regest-app
-        # Beispiel für PowerShell (Pfade anpassen!):
-        docker run -p 5000:5000 -v "${PWD}/data":/app/data --name my-regest-container regest-app
-        ```
-        *(Ersetze `%cd%` bzw. `${PWD}` ggf. durch den vollständigen, absoluten Pfad zu deinem `regest_projekt/data`-Ordner, falls die Kurzformen nicht funktionieren.)*
-
-    * Der Container läuft nun im Hintergrund (füge `-d` für detached mode hinzu: `docker run -d ...`). Mit `--name my-regest-container` gibst du dem Container einen Namen, was das Stoppen (`docker stop my-regest-container`) und Entfernen (`docker rm my-regest-container`) erleichtert.
-
-3.  **Zugriff:**
-    Die Anwendung ist nun im Browser unter `http://<IP_DEINER_VM>:5000` (oder `http://localhost:5000`, wenn Docker lokal läuft) erreichbar.
+**2. Frontend starten**
+```bash
+cd /path/to/regest_projekt/frontend
+npm start
+```
+Das Frontend ist i.d.R. unter `http://localhost:3000` erreichbar, das Backend unter `http://localhost:5000`.
 
 ## Benutzung des Web-Interfaces
 
-1.  **Startseite:** Zeigt die Liste der vorhandenen Regest-IDs und einen Button zum Hinzufügen neuer Regesten.
+1.  **Aufklappmenü:** Zeigt die Liste der vorhandenen Regest-IDs und einen Button zum Hinzufügen neuer Regesten.
 2.  **Neues Regest:** Gib eine eindeutige ID und den Rohtext ein.
-3.  **Detailansicht:** Klicke auf eine Regest-ID in der Liste. Hier können die verschiedenen Datenabschnitte (Rohtext, Annotationen, Ontologie-Delta, CQs, SPOs) eingesehen und bearbeitet werden. Verwende die Formulare und Buttons in den jeweiligen Abschnitten.
-4.  **Speichern:** Änderungen werden über den "Änderungen speichern"-Button (oder spezifische Buttons wie "CQ hinzufügen") übernommen.
-5.  **Feedback:** Nach dem Speichern von Ontologie-Änderungen erscheint ggf. oben eine gelbe Warnmeldung (`FEEDBACK: ...`), die auf potenziell betroffene andere Regesten hinweist.
-6.  **Dateiansicht:** Links zu den vollen Guideline-/Ontology-Dateien öffnen diese zur Ansicht in einem neuen Tab (sofern im Detail-Template implementiert).
-
-## Wichtige Hinweise
-
-* **Datenkonsistenz:** Die Speicherung der Daten erfolgt direkt in einer JSON-Datei (`regests_data.json`). Bei gleichzeitigem Zugriff durch mehrere Benutzer über das Web-Interface (insbesondere bei Verwendung von Multi-Worker-Servern wie Gunicorn im Dockerfile statt des Flask-Dev-Servers) kann es zu Inkonsistenzen oder Datenverlust kommen. Für einen robusten Mehrbenutzerbetrieb wäre eine Datenbank oder ein File-Locking-Mechanismus notwendig. Für den Prototypen-Status und Einzelnutzung ist der aktuelle Ansatz jedoch funktional.
+3.  **Detailansicht:** Klicke auf eine Regest-ID in der Liste. Hier können die verschiedenen Datenabschnitte (Rohtext, Annotationen, Ontologie-Delta, CQs, ...) eingesehen und bearbeitet werden. Verwende die Formulare und Buttons in den jeweiligen Abschnitten.
+4.  **Speichern:** Änderungen werden über die entsprechenden Buttons automatisch übernommen.
+5.  **Feedback:** Nach dem Speichern von Ontologie-Änderungen erscheint ggf. oben eine gelbe Warnmeldung, die auf potenziell betroffene andere Regesten hinweist.
+6.  **Dateiansicht:** Links zu den vollen Guideline-/Ontology-Dateien öffnen diese zur Ansicht in einem neuen Fenster.
+7.  **Externe Tools:** Über entsprechende Buttons kann zu anderer Projekten navigiert werden (z. B. zum Erstellen von Annotationen und Ontologie-Komponenten).
 
 ## Mögliche Erweiterungen
 
 * Implementierung einer Datenbank-Anbindung (z.B. SQLite, PostgreSQL).
-* Ausbau der Formulare für komfortablere Eingabe (z.B. spezielle Widgets für Annotationen, Autovervollständigung für SPOs).
+* Ausbau der Formulare für komfortablere Eingabe (z.B. spezielle Widgets für Annotationen, Autovervollständigung).
 * Direkte Integration mit Annotationstools (z.B. Upload/Parsing von Inception-Exporten).
 * Verbessertes UI/UX (z.B. durch JavaScript für dynamische Elemente).
 * Implementierung von Nutzerauthentifizierung und Berechtigungen.
 * Robustere Ontologie-Verarbeitung (z.B. mit `rdflib` zum Parsen und Validieren).
-* Implementierung einer Löschfunktion für Regesten oder einzelne Datenteile.
+
+## Häufige Probleme & Hinweise
+* npm-Fehler oder unerwartetes Verhalten beim Start des Frontends?
+  * Stelle sicher, dass `Node.js` korrekt installiert ist (`node -v`, `npm -v`) 
+  * Lösche ggf. den `node_modules/` Ordner und führe `npm install ` erneut aus
+  * Optional: Aktualisisere veraltete Pakete mit `npm update` aber prüfe dabei auf mögliche Breaking Changes

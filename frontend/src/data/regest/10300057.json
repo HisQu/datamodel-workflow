@@ -1,0 +1,88 @@
+{
+    "10300057": {
+      "header": {
+        "text": "Henricus de Bocholdia al. d. Foet cler. Traiect., mag. in art. bac. in decr.",
+        "entities": [
+          {
+            "type": "Person",
+            "value": "Henricus de Bocholdia"
+          },
+          {
+            "type": "Alias",
+            "value": "d. Foet"
+          },
+          {
+            "type": "GeistlicherStand",
+            "value": "cler."
+          },
+          {
+            "type": "Verwaltungseinheit",
+            "value": "Traiect."
+          },
+          {
+            "type": "Studienabschluss",
+            "value": "mag. in art."
+          },
+          {
+            "type": "Studienabschluss",
+            "value": "bac. in decr."
+          }
+        ]
+      },
+      "subentries": {
+        "1": {
+          "text": "m. prov. super par. eccl. in Bodegrauen Traiect. dioc. vacat. per transgr. Ghiselberti de Lochorst ad decan. eccl. s. Saluatoris Traiect. 9 apr. 1410. L 138 254v.",
+          "entities": [
+            {
+              "type": "Institution",
+              "value": "par. eccl. in Bodegrauen Traiect. dioc."
+            },
+            {
+              "type": "KirchlichesAmt",
+              "value": "par. eccl."
+            },
+            {
+              "type": "Ort",
+              "value": "Bodegrauen"
+            },
+            {
+              "type": "Verwaltungseinheit",
+              "value": "Traiect. dioc."
+            },
+            {
+              "type": "Person",
+              "value": "Ghiselberti de Lochorst"
+            },
+            {
+              "type": "KirchlichesAmt",
+              "value": "decan."
+            },
+            {
+              "type": "Institution",
+              "value": "eccl. s. Saluatoris Traiect."
+            },
+            {
+              "type": "Patrozinium",
+              "value": "s. Saluatoris"
+            },
+            {
+              "type": "Ort",
+              "value": "Traiect."
+            },
+            {
+              "type": "Datum",
+              "value": "9 apr. 1410"
+            },
+            {
+              "type": "Quelle",
+              "value": "L 138 254v."
+            }
+          ]
+        }
+      },
+
+    "ontology": {},
+    "competency_questions": [],
+    "annotation_guideline_delta": {}
+    }
+}
