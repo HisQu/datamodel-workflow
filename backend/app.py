@@ -17,8 +17,8 @@ load_dotenv()
 # This is my personal repository for demonstration purposes. later we should use the one from the project
 GITHUB_API_URL = "https://api.github.com"
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
-REPO_OWNER = "PatrickStahl"  
-REPO_NAME = "test-annotations"  
+REPO_OWNER = "HisQu"  
+REPO_NAME = "annotation_guidelines"  
 FILE_PATH = "annotation_guidelines.md"  
 
 @app.route('/api/regests/update/<regest_id>', methods=['POST'])
