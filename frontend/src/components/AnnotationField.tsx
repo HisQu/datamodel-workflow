@@ -1,7 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { IHeader, ISubentry, IAnnotationGuidelineDelta } from "../types/regestTypes";
 import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/20/solid";
-import Editor from "@monaco-editor/react";
+import { XMarkIcon } from '@heroicons/react/24/outline';
+import ReactMarkdown from "react-markdown";
+import remarkGfm from 'remark-gfm';
+import rehypeRaw from 'rehype-raw';
+import rehypeSlug from 'rehype-slug';
+import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 
 
 interface AnnotationFieldProps {
@@ -9,8 +14,14 @@ interface AnnotationFieldProps {
   subentries: Record<string, ISubentry>;
   annotation_guideline_delta?: IAnnotationGuidelineDelta;
 }
+
+interface GitHubTag{
+  name: string;
+  commit: string;
+}
+
 // [./guidelines_v1.yaml, ./guidelines_v2.yaml, ...]
-const guidelineContext = require.context('../data/annotation', false, /guidelines_v.*\.yaml$/);
+const guidelineContext = require.context('../data/annotation', false, /guidelines_v.*\.md$/);
 //DEBUG
 console.log("Guidelines", guidelineContext.keys());
 
@@ -35,50 +46,77 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
     });
   };
 
+  const [tags, setTags] = useState<GitHubTag[]>([]);
+  const [selectedTag, setSelectedTag] = useState<string>("");
+  const [tagsLoading, setTagsLoading] = useState(true);
+  const [tagsError, setTagsError] = useState<string | null>(null);
+
+  // on mount/versionchange fetch all tags, if possible select the provided one, if not default to the latest one
+  useEffect(() => {
+    const fetchTags = async () => {
+      try {
+        const response = await fetch('/api/github/tags');
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const data = await response.json();
+        if (data.success) {
+          setTags(data.tags);
+          
+          // Try setting the selected tag to provided one / latest one
+          if (data.tags.length > 0) {
+            const currentVersion = "v" + annotation_guideline_delta?.version?.toString();
+            const matchingTag = data.tags.find((tag: { name: string | undefined; }) => tag.name === currentVersion);
+            
+            if (matchingTag) {
+              setSelectedTag(matchingTag.name);
+            } else {
+              setSelectedTag(data.tags[0].name);
+              console.log(data.tags[0].name)
+            }
+          }
+        } else {
+          throw new Error(data.error || 'Failed to fetch tags');
+        }
+      } catch (err) {
+        setTagsError(err instanceof Error ? err.message : 'An error occurred');
+      } finally {
+        setTagsLoading(false);
+      }
+    };
+
+    fetchTags();
+  }, [annotation_guideline_delta?.version]);
+
+
+  const fetchGuidelineContent = async (tag: string) => {
+    try {
+      const response = await fetch(`/api/github/file/${tag}`);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const data = await response.json();
+      if (data.success) {
+        setGuidelineContent(data.content);
+      } else {
+        throw new Error(data.error || 'Failed to fetch guideline content');
+      }
+    } catch (err) {
+      console.error("Error fetching guideline content:", err);
+      setGuidelineContent(`# Error loading guideline file: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
   const [guidelineDialogOpen, setGuidelineDialogOpen] = useState(false);
   const [guidelineContent, setGuidelineContent] = useState<string | null>(null);
   const [selectedFileName, setSelectedFileName] = useState<string>("");
 
   
   useEffect(() => {
-    if (annotation_guideline_delta?.version) {
-      try {
-        //Find fitting annotation file
-        const fileName = `guidelines_v${annotation_guideline_delta.version}.yaml`;
-        const matchingFile = guidelineContext.keys().find((key: string) => 
-          key.includes(fileName)
-        );
-        
-        if (matchingFile) {
-          const content = guidelineContext(matchingFile);
-          console.log("Matching file content:", content);
-          
-          fetch(content)
-            .then(response => {
-              if (!response.ok) {
-                throw new Error(`Failed to fetch: ${response.status}`);
-              }
-              return response.text();
-            })
-            // set guildelinecontent to extracted text
-            .then(yamlContent => {
-              setGuidelineContent(yamlContent);
-            })
-            .catch(error => {
-              console.error("Error fetching YAML file:", error);
-              setGuidelineContent(`# Error loading guideline file: ${error.message}`);
-            });
-        }
-        else {
-          console.log("No fitting file found");
-          setGuidelineContent(`# No guideline file found for version ${annotation_guideline_delta.version}`);
-        }
-      } catch (error) {
-        console.error("Error loading guideline file:", error);
-        setGuidelineContent(`# Error loading guideline file: ${error instanceof Error ? error.message : String(error)}`);
-      }
+    if (guidelineDialogOpen && selectedTag) {
+      fetchGuidelineContent(selectedTag);
     }
-  }, [guidelineDialogOpen, annotation_guideline_delta]);
+  }, [guidelineDialogOpen, selectedTag]);
 
   const handleOpenGuidelineDialog = () => {
     setGuidelineDialogOpen(true);
@@ -86,18 +124,6 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
 
   const handleCloseGuidelineDialog = () => {
     setGuidelineDialogOpen(false);
-  };
-
-  // Configure Monacco
-  const handleEditorWillMount = (monaco: any) => {
-    monaco.editor.defineTheme('guidelineTheme', {
-      base: 'vs',
-      inherit: true,
-      rules: [],
-      colors: {
-        'editor.background': '#f9fafb', // light gray
-      }
-    });
   };
 
   const importDropdownRef = React.useRef<HTMLDivElement>(null);
@@ -354,8 +380,8 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
 
       {/* Guidelines Full View Dialog */}
       {guidelineDialogOpen && (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
-        <div className="w-full max-w-4xl rounded-lg bg-white shadow-lg">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+        <div className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-lg bg-white shadow-lg">
           {/* Dialog Header */}
           <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
             <h2 className="text-lg font-semibold text-gray-800">
@@ -365,35 +391,72 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
               onClick={handleCloseGuidelineDialog}
               className="rounded-md p-2 text-gray-400 hover:text-gray-500"
             >
-              <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              {/* X‑Icon */}
+              <XMarkIcon className="h-6 w-6" />
             </button>
           </div>
 
           {/* Dialog Content */}
-          <div className="h-[500px] w-full">
-            <Editor
-              height="100%"
-              defaultLanguage="yaml"
-              defaultValue={guidelineContent || ""}
-              theme="guidelineTheme"
-              loading={
-                <div className="flex h-full items-center justify-center">
-                  <span className="text-gray-500">Wird geladen...</span>
-                </div>
-              }
-              options={{
-                readOnly: true,
-                minimap: { enabled: false },
-                scrollBeyondLastLine: false,
-                folding: true,
-                lineNumbers: 'on',
-                wordWrap: 'on',
-                automaticLayout: true,
-              }}
-              beforeMount={handleEditorWillMount}
-            />
+          <div className="flex-1 overflow-y-auto px-6 py-4">
+            <div className="mb-4">
+              <label
+                htmlFor="version-select"
+                className="block text-sm/6 font-medium text-gray-900"
+              >
+                Version auswählen
+              </label>
+              <div className="relative mt-2">
+                <select
+                  id="version-select"
+                  className="peer block w-full cursor-pointer rounded-md bg-white py-1.5 pl-3 pr-10 text-left text-gray-900
+                            outline outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:outline-indigo-600
+                            sm:text-sm/6 appearance-none disabled:opacity-50"
+                  value={selectedTag}
+                  onChange={(e) => {
+                    const newTag = e.target.value;
+                    setSelectedTag(newTag);
+                    if (newTag) fetchGuidelineContent(newTag);
+                  }}
+                  disabled={tagsLoading || tags.length === 0}
+                >
+                  <option value="">Wähle eine Version...</option>
+                  {tags.map((tag) => (
+                    <option key={tag.name} value={tag.name}>
+                      Version {tag.name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDownIcon
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 right-2 my-auto h-5 w-5 text-gray-500
+                            peer-focus:text-indigo-600"
+                />
+              </div>
+
+              {tagsLoading && (
+                <p className="mt-2 text-sm text-gray-500">Lade Versionen...</p>
+              )}
+
+              {tagsError && (
+                <p className="mt-2 text-sm text-red-600">
+                  Error loading versions: {tagsError}
+                </p>
+              )}
+            </div>
+
+            
+            <article className="prose light:prose-light dark:prose-dark w-full max-w-none break-word">
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                rehypePlugins={[
+                  rehypeRaw,
+                  rehypeSlug,
+                  [rehypeAutolinkHeadings, { behavior: 'wrap' }],
+                ]}
+              >
+                {guidelineContent || ""}
+              </ReactMarkdown>
+            </article>
           </div>
 
           {/* Dialog Footer */}
@@ -407,7 +470,8 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
           </div>
         </div>
       </div>
-      )}
+    )}
+
     </div>
     
   );
