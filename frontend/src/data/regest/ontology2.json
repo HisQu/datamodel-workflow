@@ -54,7 +54,8 @@
     "ontology": {
       "explanation": "# Modeling Decision:\nModeled the ecclesiastical hierarchy and noble lineage aspects.",
       "tbox": "Class: Person\nClass: Church\nClass: SocialStatus\nObjectProperty: hasPosition\nObjectProperty: hasNobleStatus",
-      "abox": "Individual: Petrus_Schmid\n Types: Person\n Facts: hasPosition Church_Provost, hasNobleStatus Ducal_Lineage"
+      "abox": "Individual: Petrus_Schmid\n Types: Person\n Facts: hasPosition Church_Provost, hasNobleStatus Ducal_Lineage",
+      "date": "2025-06-20"
     }
   }
 }

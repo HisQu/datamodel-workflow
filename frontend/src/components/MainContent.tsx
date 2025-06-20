@@ -4,6 +4,7 @@ import TextField from "./TextField";
 import AnnotationField from "./AnnotationField";
 import OntologyField from "./OntologyField";
 import CQ from "./CQ"
+import CurationInfo from "./CurrationInfo"
 
 interface MainContentProps {
   regestaEntry: IRegestaEntry | null;
@@ -52,7 +53,16 @@ const MainContent: React.FC<MainContentProps> = ({ regestaEntry }) => {
           subentries={'subentries' in regesta ? regesta.subentries ?? {} : {}} 
           annotation_guideline_delta={'annotation_guideline_delta' in regesta ? regesta.annotation_guideline_delta : undefined}
         />
+
+        {'curation' in regesta && regesta.curation && (
+        <CurationInfo 
+          date={regesta.curation.date}
+          curator={regesta.curation.curator}
+        />
+      )}
       </div>
+
+  
 
       {'ontology' in regesta && regesta.ontology && (
         <div>

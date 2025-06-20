@@ -20,6 +20,7 @@ export interface IOntology {
   explanation: string;
   tbox: string;
   abox: string;
+  date?: string;
 }
 
 export interface IAnnotationGuidelineDelta {
@@ -40,8 +41,7 @@ export interface IAnnotatedRegest extends Omit<IBaseRegest, 'header' | 'subentri
   subentries?: Record<string, ISubentry>;
   annotation_guideline_delta: IAnnotationGuidelineDelta;
   curation?: {
-    status: string;
-    timestamp: string;
+    date: string;
     curator: string;
   };
   competency_questions?: string[];
@@ -59,4 +59,13 @@ export interface IRegestaEntry {
   type: RegestType;
   regesta: IBaseRegest | IAnnotatedRegest | IOntologyRegest;
   hasConflicts?: boolean;
+}
+
+// Type guards
+export function isAnnotatedRegest(regest: IBaseRegest | IAnnotatedRegest | IOntologyRegest): regest is IAnnotatedRegest {
+  return 'annotation_guideline_delta' in regest;
+}
+
+export function isOntologyRegest(regest: IBaseRegest | IAnnotatedRegest | IOntologyRegest): regest is IOntologyRegest {
+  return 'ontology' in regest && 'annotation_guideline_delta' in regest;
 }

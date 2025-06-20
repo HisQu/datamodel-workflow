@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import MenuIcon from '@mui/icons-material/Menu';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
-import { IRegestaEntry } from '../types/regestTypes';
-import { PlusIcon, TrashIcon, ExclamationCircleIcon } from '@heroicons/react/20/solid'
+import { IRegestaEntry, isAnnotatedRegest, isOntologyRegest } from '../types/regestTypes';
+import { PlusIcon, TrashIcon, ExclamationCircleIcon, ChevronDownIcon, FunnelIcon } from '@heroicons/react/20/solid'
+import Filter, {FilterSettings} from "./Filter"
 
 
 interface NavigationDrawerProps {
@@ -104,6 +105,50 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ regestaList, onSele
     }
   };
 
+  // Group regests by their id
+  const groupedRegests = useMemo(() => {
+    const groups = new Map<string, IRegestaEntry[]>();
+    
+    regestaList.forEach(regest => {
+      if (isAnnotatedRegest(regest.regesta) || isOntologyRegest(regest.regesta)) {
+        if (!groups.has(regest.id)) {
+          groups.set(regest.id, []);
+        }
+        groups.get(regest.id)!.push(regest);
+      }
+    });
+
+    // Sort versions within each group
+    groups.forEach(versions => {
+    versions.sort((a, b) => {
+      if (isAnnotatedRegest(a.regesta) && isAnnotatedRegest(b.regesta)) {
+        const versionA = parseInt(a.regesta.annotation_guideline_delta?.version || '0');
+        const versionB = parseInt(b.regesta.annotation_guideline_delta?.version || '0');
+        return versionB - versionA; // Latest version first
+      }
+      return 0;
+    });
+  });
+
+    return groups;
+  }, [regestaList]);
+
+  const [expandedRegests, setExpandedRegests] = useState<Set<string>>(new Set());
+
+  const toggleExpanded = (regestId: string) => {
+    setExpandedRegests(prev => {
+      const next = new Set(prev);
+      if (next.has(regestId)) {
+        next.delete(regestId);
+      } else {
+        next.add(regestId);
+      }
+      return next;
+    });
+  };
+
+  const [filterOpen, setFilterOpen] = useState(false);
+
   return (
     <div className="flex h-screen overflow-hidden">
       {/* AppBar */}
@@ -149,34 +194,83 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ regestaList, onSele
         </div>
         
         <nav className="flex-1 px-2 py-4">
+          {/* Filter Button */}
+          <div className="mb-4 px-2">
+            <button
+              onClick={() => setFilterOpen(true)}
+              className="w-full flex items-center justify-center gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+            >
+              <FunnelIcon className="h-4 w-4" />
+              Filter
+            </button>
+          </div>
           <ul className="space-y-1">
-            {regestaList.map((regestaEntry) => (
-              <li key={regestaEntry.id}>
-                <button
-                  onClick={() => handleRegestaClick(regestaEntry)}
-                  className={classNames(
-                    selectedId === regestaEntry.id 
-                      ? 'bg-blue-50 text-blue-600' //selected
-                      : 'text-gray-700 hover:bg-gray-50 hover:text-blue-600', //default
-                    'group flex w-full items-center rounded-md px-3 py-2',
-                    'text-sm font-semibold transition-colors duration-150 ease-in-out'
-                  )}
-                >
-                  <span className="truncate">Regest {regestaEntry.id}</span>
-                  {regestaEntry.hasConflicts && (
-                    <div className="relative group inline-block">
-                      <ExclamationCircleIcon 
-                      className="ml-1 h-5 w-5 text-amber-500" 
-                      aria-hidden="true"
-                      //title="This regest has ontology conflicts"
-                      color="gray"
-                      />
-                      <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 w-48 hidden group-hover:block bg-gray-800 text-white text-xs rounded px-2 py-1 shadow-lg z-10">
-                      Regest steht in Konflikt mit anderen Regesten
-                      </div>
+            {Array.from(groupedRegests.entries()).map(([regestId, versions]) => (
+              <li key={regestId}>
+                <div className="space-y-0.5">
+                  {/* Main regest button (latest version) */}
+                  <button
+                    onClick={() => handleRegestaClick(versions[0])}
+                    className={classNames(
+                      selectedId === regestId 
+                        ? 'bg-blue-50 text-blue-600'
+                        : 'text-gray-700 hover:bg-gray-50 hover:text-blue-600',
+                      'group flex w-full items-center justify-between rounded-md px-3 py-2',
+                      'text-sm font-semibold transition-colors duration-150 ease-in-out'
+                    )}
+                  >
+                    <span className="truncate">Regest {regestId}</span>
+                    <div className="flex items-center">
+                      {versions[0].hasConflicts && (
+                        <div className="relative group inline-block mr-2">
+                          <ExclamationCircleIcon 
+                            className="h-5 w-5 text-amber-500"
+                            aria-hidden="true"
+                          />
+                          <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 w-48 hidden group-hover:block bg-gray-800 text-white text-xs rounded px-2 py-1 shadow-lg z-10">
+                            Regest steht in Konflikt mit anderen Regesten
+                          </div>
+                        </div>
+                      )}
+                      {versions.length > 1 && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleExpanded(regestId);
+                          }}
+                          className="text-gray-400 hover:text-gray-600"
+                        >
+                          <ChevronDownIcon
+                            className={`h-5 w-5 transform transition-transform ${
+                              expandedRegests.has(regestId) ? 'rotate-180' : ''
+                            }`}
+                          />
+                        </button>
+                      )}
+                    </div>
+                  </button>
+
+                  {/* Version list */}
+                  {expandedRegests.has(regestId) && versions.length > 1 && (
+                    <div className="ml-4 space-y-1 border-l-2 border-gray-100 pl-2">
+                      {versions.map((version, idx) => (
+                        <button
+                          key={`${regestId}-${isAnnotatedRegest(version.regesta) ? version.regesta.annotation_guideline_delta?.version : 'N/A'}`}
+                          onClick={() => handleRegestaClick(version)}
+                          className={classNames(
+                            'group flex w-full items-center rounded-md px-3 py-1.5',
+                            'text-sm text-gray-500 hover:bg-gray-50 hover:text-gray-700',
+                            selectedId === version.id ? 'bg-blue-50 text-blue-600' : ''
+                          )}
+                        >
+                          <span className="truncate">
+                            Version {isAnnotatedRegest(version.regesta) ? version.regesta.annotation_guideline_delta?.version : 'N/A'}
+                          </span>
+                        </button>
+                      ))}
                     </div>
                   )}
-                </button>
+                </div>
               </li>
             ))}
             <li className="flex justify-center">
@@ -276,7 +370,15 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ regestaList, onSele
           </div>
         </div>
       )}
-      
+      {/* Filter Component */}
+          <Filter
+            isOpen={filterOpen}
+            onClose={() => setFilterOpen(false)}
+            onApplyFilters={(filters: FilterSettings) => {
+              console.log('Applied filters:', filters);
+              setFilterOpen(false);
+            }}
+        />
 
       {/* Main Content */}
       <main 
