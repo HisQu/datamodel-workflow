@@ -19,12 +19,20 @@ const Filter: React.FC<FilterProps> = ({ isOpen, onClose, onApplyFilters }) => {
 
   if (!isOpen) return null;
 
+  const toggleType = (type: RegestType) => {
+  setSelectedTypes((prev) =>
+    prev.includes(type)
+      ? prev.filter((t) => t !== type)
+      : [...prev, type]
+  );
+};
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
       <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-lg">
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-gray-900">Filter Regesten</h2>
+          <h2 className="text-lg font-semibold text-gray-900">Filter Regeste</h2>
           <button
             onClick={onClose}
             className="rounded-md p-2 text-gray-400 hover:text-gray-500"
@@ -41,27 +49,30 @@ const Filter: React.FC<FilterProps> = ({ isOpen, onClose, onApplyFilters }) => {
             <div className="mt-2 space-y-2">
               <label className="flex items-center">
                 <input
-                  type="checkbox"
-                  checked={selectedTypes.includes('raw')}
-                  className="rounded border-gray-300 text-indigo-600"
+                    type="checkbox"
+                    checked={selectedTypes.includes('raw')}
+                    onChange={() => toggleType('raw')}
+                    className="rounded border-gray-300 text-indigo-600"
                 />
-                <span className="ml-2 text-sm text-gray-600">Basis Regesten</span>
+                <span className="ml-2 text-sm text-gray-600">Rohtext Regeste</span>
               </label>
               <label className="flex items-center">
                 <input
-                  type="checkbox"
-                  checked={selectedTypes.includes('annotated')}
-                  className="rounded border-gray-300 text-indigo-600"
+                    type="checkbox"
+                    checked={selectedTypes.includes('annotated')}
+                    onChange={() => toggleType('annotated')}
+                    className="rounded border-gray-300 text-indigo-600"
                 />
-                <span className="ml-2 text-sm text-gray-600">Annotierte Regesten</span>
+                <span className="ml-2 text-sm text-gray-600">Annotierte Regeste</span>
               </label>
               <label className="flex items-center">
                 <input
-                  type="checkbox"
-                  checked={selectedTypes.includes('ontology')}
-                  className="rounded border-gray-300 text-indigo-600"
+                    type="checkbox"
+                    checked={selectedTypes.includes('ontology')}
+                    onChange={() => toggleType('ontology')}
+                    className="rounded border-gray-300 text-indigo-600"
                 />
-                <span className="ml-2 text-sm text-gray-600">Ontologie Regesten</span>
+                <span className="ml-2 text-sm text-gray-600">Ontologie Regeste</span>
               </label>
             </div>
           </div>

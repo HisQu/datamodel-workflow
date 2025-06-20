@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import MenuIcon from '@mui/icons-material/Menu';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
-import { IRegestaEntry, isAnnotatedRegest, isOntologyRegest } from '../types/regestTypes';
+import { IRegestaEntry, isAnnotatedRegest, isOntologyRegest, RegestType } from '../types/regestTypes';
 import { PlusIcon, TrashIcon, ExclamationCircleIcon, ChevronDownIcon, FunnelIcon } from '@heroicons/react/20/solid'
 import Filter, {FilterSettings} from "./Filter"
 
@@ -105,14 +105,23 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ regestaList, onSele
     }
   };
 
+  const [activeFilters, setActiveFilters] = useState<RegestType[]>(['raw', 'annotated', 'ontology']);
+
   // Group regests by their id
   const groupedRegests = useMemo(() => {
     const groups = new Map<string, IRegestaEntry[]>();
     
     regestaList.forEach(regest => {
-      if (isAnnotatedRegest(regest.regesta) || isOntologyRegest(regest.regesta)) {
-        if (!groups.has(regest.id)) {
-          groups.set(regest.id, []);
+    // Check if the regest type is in activeFilters
+    const regestType = isOntologyRegest(regest.regesta) 
+      ? 'ontology' 
+      : isAnnotatedRegest(regest.regesta) 
+        ? 'annotated' 
+        : 'raw';
+
+    if (activeFilters.includes(regestType)) {
+      if (!groups.has(regest.id)) {
+        groups.set(regest.id, []);
         }
         groups.get(regest.id)!.push(regest);
       }
@@ -131,7 +140,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ regestaList, onSele
   });
 
     return groups;
-  }, [regestaList]);
+  }, [regestaList, activeFilters]);
 
   const [expandedRegests, setExpandedRegests] = useState<Set<string>>(new Set());
 
@@ -375,7 +384,8 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ regestaList, onSele
             isOpen={filterOpen}
             onClose={() => setFilterOpen(false)}
             onApplyFilters={(filters: FilterSettings) => {
-              console.log('Applied filters:', filters);
+              console.log('Applied filters:', filters); // Debug
+              setActiveFilters(filters.types);
               setFilterOpen(false);
             }}
         />
