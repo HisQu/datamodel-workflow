@@ -27,17 +27,36 @@ export interface IAnnotationGuidelineDelta {
   changes_summary?: string;
 }
 
-export interface IRegesta {
-  full_text?: string;
+// Base Regest type
+export interface IBaseRegest {
+  full_text: string;
   header: IHeader;
-  subentries?: Record<string, ISubentry>; 
-  ontology?: IOntology;
-  competency_questions?: string[];
-  annotation_guideline_delta?: IAnnotationGuidelineDelta;
+  subentries?: Record<string, ISubentry>;
 }
 
+// Annotated Regest type
+export interface IAnnotatedRegest extends Omit<IBaseRegest, 'header' | 'subentries'> {
+  header: IHeader;
+  subentries?: Record<string, ISubentry>;
+  annotation_guideline_delta: IAnnotationGuidelineDelta;
+  curation?: {
+    status: string;
+    timestamp: string;
+    curator: string;
+  };
+  competency_questions?: string[];
+}
+
+// Ontology Regest type
+export interface IOntologyRegest extends IAnnotatedRegest {
+  ontology: IOntology;
+}
+
+export type RegestType = 'raw' | 'annotated' | 'ontology';
+
 export interface IRegestaEntry {
-    id: string;
-    regesta: IRegesta;
-    hasConflicts?: boolean; 
+  id: string;
+  type: RegestType;
+  regesta: IBaseRegest | IAnnotatedRegest | IOntologyRegest;
+  hasConflicts?: boolean;
 }

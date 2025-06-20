@@ -1,0 +1,60 @@
+{
+  "10400006": {
+    "full_text": "Petrus Schmid prep. eccl. s. Jacobi Bamberg. dioc., de ducum gen.",
+    "header": {
+      "text": "Petrus Schmid prep. eccl. s. Jacobi Bamberg. dioc., de ducum gen.",
+      "entities": [
+        {
+          "type": "Person",
+          "value": "Petrus Schmid"
+        },
+        {
+          "type": "KirchlichesAmt",
+          "value": "prep."
+        },
+        {
+          "type": "Institution",
+          "value": "eccl. s. Jacobi"
+        },
+        {
+          "type": "Diözese",
+          "value": "Bamberg. dioc."
+        },
+        {
+          "type": "SozialerStand",
+          "value": "de ducum gen."
+        }
+      ],
+      "embedding": [0.12, 0.23, 0.34, 0.45, 0.56]
+    },
+    "subentries": {
+      "1": {
+        "text": "de benef. ad coll. ep. Bamberg.",
+        "entities": [
+          {
+            "type": "Rechtstitel",
+            "value": "de benef."
+          },
+          {
+            "type": "Amt",
+            "value": "ep."
+          },
+          {
+            "type": "Ort",
+            "value": "Bamberg."
+          }
+        ],
+        "embedding": [0.65, 0.75, 0.85, 0.95, 1.0]
+      }
+    },
+    "annotation_guideline_delta": {
+      "version": "2",
+      "changes_summary": "Annotiert nach Richtlinien v2 mit Fokus auf Sozialstatus"
+    },
+    "ontology": {
+      "explanation": "# Modeling Decision:\nModeled the ecclesiastical hierarchy and noble lineage aspects.",
+      "tbox": "Class: Person\nClass: Church\nClass: SocialStatus\nObjectProperty: hasPosition\nObjectProperty: hasNobleStatus",
+      "abox": "Individual: Petrus_Schmid\n Types: Person\n Facts: hasPosition Church_Provost, hasNobleStatus Ducal_Lineage"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "10400004": {
+    "full_text": "Wilhelmus Koch schol. Colon., de nob. gen.",
+    "header": {
+      "text": "Wilhelmus Koch schol. Colon., de nob. gen.",
+      "entities": [
+        {
+          "type": "Person",
+          "value": "Wilhelmus Koch"
+        },
+        {
+          "type": "KirchlichesAmt",
+          "value": "schol."
+        },
+        {
+          "type": "Ort",
+          "value": "Colon."
+        },
+        {
+          "type": "SozialerStand",
+          "value": "de nob. gen."
+        }
+      ],
+      "embedding": [0.15, 0.25, 0.35, 0.45, 0.55]
+    },
+    "annotation_guideline_delta": {
+      "version": "2",
+      "changes_summary": "Annotation nach Richtlinienupdate v2"
+    }
+  }
+}
