@@ -280,8 +280,6 @@ if __name__ == "__main__":
         print(f"Using dummy ontology ID: {dummy_ontology_id}")
         print(f"Using dummy regest ID: {dummy_regest_id}")
 
-
-        # Test Add Annotated Regest
         print("\n--- Testing Add Annotated Regest ---")
         annotation_data = AnnotatedRegestCreate(
             version="1.0",
