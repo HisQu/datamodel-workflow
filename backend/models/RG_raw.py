@@ -5,11 +5,13 @@ from bson import ObjectId
 from pydantic import BaseModel, Field, ConfigDict
 import sys
 import os
+import json
 
 script_dir = os.path.dirname(__file__)
 project_root = os.path.abspath(os.path.join(script_dir, "..", ".."))
 sys.path.insert(0, project_root)
 from backend.models.database_connector import get_collection
+from backend.models.database_connector import close_mongo_client
 
 logger = logging.getLogger(__name__)
 
@@ -248,63 +250,84 @@ if __name__ == "__main__":
     import asyncio
 
     async def main():
-        print("\n--- Testing Add Regest Raw ---")
-        regest_data = RegestRawCreate(
-            id="10301020",
-            header="Hudricus Bernardi can. hosp. ss. Bernardi et Nicolai de Monteiouis o. s. Aug. Sedun. dioc., presb., dilectus Antonii diac. card. s. Marie in Vialata",
-            subentries=["m. f. gr. de benef. ad coll. prep. et conv. dicti hosp., n. o. hosp. pauperum Sedun. 8 iul. 1409 L 137 256."]
-        )
-        regest_mongo_id = None
-        try:
+        
+        """json_files_directory = "/home/rebecca/Dokumente/informatik/5Semester/github/datamodel-workflow/RG_data/rg_json"
+
+        print(f"\n--- Attempting to load and insert Regest Raw data from {json_files_directory} ---")
+        
+        # Ensure the directory exists
+        if not os.path.exists(json_files_directory):
+            print(f"Directory '{json_files_directory}' not found. Please create it and place rgN.json files inside.")
+            return
+
+        inserted_count = 0
+        skipped_count = 0
+        failed_count = 0
+
+        for i in range(1, 11): 
+            file_name = f"rg{i}.json"
+            file_path = os.path.join(json_files_directory, file_name)
+
+            if not os.path.exists(file_path):
+                logger.warning(f"Skipping {file_name}: File not found.")
+                continue
+
             try:
-                regest_mongo_id = await add_regest_raw(regest_data)
-                if regest_mongo_id:
-                    print(f"Created Regest raw with MongoDB ID: {regest_mongo_id}")
-            except ValueError as ve: 
-                print(f"Regest already exists: {ve}. Attempting to retrieve it.")
-                regest = await get_regest_raw_by_regest_id("10301020")
-                if regest:
-                    regest_mongo_id = regest.mongo_id 
-                    print(f"Retrieved existing Regest MongoDB ID: {regest_mongo_id}")
-                else:
-                    print("Failed to retrieve existing Regest.")
-                    return 
-            if regest_mongo_id:
-                print("\n--- Testing Get Regest Raw by MongoDB ID ---")
-                fetched_by_mongo_id = await get_regest_raw_by_mongo_id(regest_mongo_id)
-                if fetched_by_mongo_id:
-                    print(f"Fetched Regest by MongoDB ID: {fetched_by_mongo_id.id}")
-                else:
-                    print("Regest not found by MongoDB ID.")
+                with open(file_path, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
 
-                print("\n--- Testing Get Regest Raw by Custom Regest ID ---")
-                fetched_by_regest_id = await get_regest_raw_by_regest_id("10301020")
-                if fetched_by_regest_id:
-                    print(f"Fetched Regest by custom Regest ID: {fetched_by_regest_id.header[:50]}...")
-                else:
-                    print("Regest not found by custom Regest ID.")
+                for regest_id_key, regest_content in data.items():
+                    header_text = regest_content.get("header", {}).get("text", "")
+                    subentries_list = []
+                    
+                    # Ensure subentries exist and are iterable before processing
+                    raw_subentries = regest_content.get("subentries", {})
+                    if isinstance(raw_subentries, dict):
+                        # Sort subentries by their numeric keys to maintain order
+                        for key in sorted(raw_subentries, key=lambda k: int(k)):
+                            subentry_text = raw_subentries[key].get("text", "")
+                            if subentry_text:
+                                subentries_list.append(subentry_text)
+                    elif isinstance(raw_subentries, list):
+                        # Handle cases where subentries might already be a list of strings directly
+                        subentries_list.extend([s.get("text", "") if isinstance(s, dict) else s for s in raw_subentries if s])
 
-                print("\n--- Testing Update Regest Raw ---")
-                update_success = await update_regest_raw(regest_mongo_id, {"header": "Updated Header Text"})
-                print(f"Regest raw update success: {update_success}")
-                updated_regest = await get_regest_raw_by_mongo_id(regest_mongo_id)
-                if updated_regest:
-                    print(f"Updated Regest header: {updated_regest.header}")
+                    regest_data_for_insert = RegestRawCreate(
+                        id=regest_id_key,
+                        header=header_text,
+                        subentries=subentries_list
+                    )
+                    
+                    try:
+                        mongo_id = await add_regest_raw(regest_data_for_insert)
+                        if mongo_id:
+                            logger.info(f"Successfully inserted Regest ID '{regest_id_key}' from {file_name}.")
+                            inserted_count += 1
+                        else:
+                            logger.error(f"Failed to insert Regest ID '{regest_id_key}' from {file_name} (no ID returned).")
+                            failed_count += 1
+                    except ValueError as ve:
+                        logger.info(f"Regest ID '{regest_id_key}' from {file_name} already exists. Skipping. ({ve})")
+                        skipped_count += 1
+                    except Exception as e:
+                        logger.error(f"Error processing Regest ID '{regest_id_key}' from {file_name}: {e}", exc_info=True)
+                        failed_count += 1
 
-                print("\n--- Testing Delete Regest Raw ---")
-                delete_success = await delete_regest_raw(regest_mongo_id)
-                print(f"Regest raw deletion success: {delete_success}")
-                deleted_regest = await get_regest_raw_by_mongo_id(regest_mongo_id)
-                print(f"Regest still exists after deletion attempt: {deleted_regest is not None}")
+            except json.JSONDecodeError as e:
+                logger.error(f"Error decoding JSON from {file_name}: {e}")
+                failed_count += 1
+            except Exception as e:
+                logger.error(f"An unexpected error occurred while reading {file_name}: {e}", exc_info=True)
+                failed_count += 1
 
-            else:
-                print("Failed to get a valid Regest raw entry ID for testing.")
-        except ValueError as ve:
-            print(f"Operation failed due to validation error: {ve}")
-        except Exception as e:
-            print(f"An unexpected error occurred: {e}")
-        finally:
-            from database_connector import close_mongo_client
-            await close_mongo_client()
+        print(f"\n--- Summary of batch insertion ---")
+        print(f"Total Regests Inserted: {inserted_count}")
+        print(f"Total Regests Skipped (already exists): {skipped_count}")
+        print(f"Total Regests Failed: {failed_count}")"""
+        
+        test_regest_id_for_update = "10300057"
+        regest = await get_regest_raw_by_regest_id(test_regest_id_for_update)
+        logger.info(regest)
+        await close_mongo_client()
 
     asyncio.run(main())
