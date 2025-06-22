@@ -171,16 +171,16 @@ async def add_user(user_data: UserCreate) -> Optional[str]:
 
     try:
         hashed_password = generate_password_hash(user_data.password)
-        user_doc = UserInDB(
-            username=user_data.username,
-            email=user_data.email,
-            password_hash=hashed_password,
-            created_at=datetime.now(timezone.utc),
-            last_login=datetime.now(timezone.utc),
-            chat_history=[],
-            created_ontologies=[],
-            created_annotations=[]
-        ).model_dump(by_alias=True, exclude_none=True) 
+        user_doc = {
+            "username": user_data.username,
+            "email": user_data.email,
+            "password_hash": hashed_password,
+            "created_at": datetime.now(timezone.utc),
+            "last_login": datetime.now(timezone.utc),
+            "chat_history": [],
+            "created_ontologies": [],
+            "created_annotations": []
+        }
 
         result = await collection.insert_one(user_doc)
         if result.inserted_id:
@@ -225,6 +225,8 @@ async def get_user_by_id(user_id: str) -> Optional[UserInDB]:
 
         if user_data:
             logger.info(f"✅ User found with ID: {user_id}")
+            if "_id" in user_data and isinstance(user_data["_id"], ObjectId):
+                user_data["_id"] = str(user_data["_id"])
             return UserInDB(**user_data)
         else:
             logger.info(f"🔍 User not found with ID: {user_id}")
@@ -260,6 +262,8 @@ async def get_user_by_username_or_email(identifier: str) -> Optional[UserInDB]:
         )
         if user_data:
             logger.info(f"✅ User found by identifier: {identifier}")
+            if "_id" in user_data and isinstance(user_data["_id"], ObjectId):
+                user_data["_id"] = str(user_data["_id"])
             return UserInDB(**user_data)
         else:
             logger.info(f"🔍 No user found with identifier: {identifier}")
