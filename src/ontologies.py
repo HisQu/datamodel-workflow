@@ -118,6 +118,8 @@ async def get_ontology_by_mongo_id(mongo_id: str) -> Optional[OntologyInDB]:
 
         if ontology_data:
             logger.info(f"✅ Ontology entry found with _id: {mongo_id}")
+            if "_id" in ontology_data and isinstance(ontology_data["_id"], ObjectId):
+                ontology_data["_id"] = str(ontology_data["_id"])
             return OntologyInDB(**ontology_data)
         else:
             logger.info(f"🔍 Ontology entry not found with _id: {mongo_id}")
@@ -149,6 +151,8 @@ async def get_ontology_by_regest_id(regest_id: str) -> List[OntologyInDB]:
         cursor = collection.find({"regest_id": regest_id})
         ontology_entries = []
         async for doc in cursor:
+            if "_id" in doc and isinstance(doc["_id"], ObjectId):
+                doc["_id"] = str(doc["_id"])
             ontology_entries.append(OntologyInDB(**doc))
         logger.info(f"✅ Found {len(ontology_entries)} ontology entries for regest_id: {regest_id}")
         return ontology_entries
