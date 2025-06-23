@@ -7,12 +7,12 @@ import os
 import sys
 
 script_dir = os.path.dirname(__file__)
-project_root = os.path.abspath(os.path.join(script_dir, "..", ".."))
+project_root = os.path.abspath(os.path.join(script_dir, ".."))
 sys.path.insert(0, project_root)
-from backend.models.database_connector import get_collection
-import backend.models.RG_raw as rg_raw
-import backend.models.ontologies as ontologies
-import backend.models.flask_mongo as flask_mongo
+from src.database_connector import get_collection
+import src.RG_raw as rg_raw
+import src.ontologies as ontologies
+import src.flask_mongo as flask_mongo
 
 logger = logging.getLogger(__name__)
 
@@ -70,7 +70,8 @@ async def add_annotated_regest(annotation_data: AnnotatedRegestCreate) -> Option
         return None
 
     try:
-        regest_exists = await rg_raw.get_regest_raw_by_regest_id()
+        regest_id = annotation_data.regest_id
+        regest_exists = await rg_raw.get_regest_raw_by_regest_id(regest_id)
         if not regest_exists:
             raise ValueError(f"Referenced Regest with ID '{annotation_data.regest_id}' does not exist in 'RG_raw' collection.")
         logger.info(f"Regest ID '{annotation_data.regest_id}' validated successfully.")
@@ -285,7 +286,7 @@ if __name__ == "__main__":
             version="1.0",
             regest_id=dummy_regest_id,
             header_entities=[
-                HeaderEntity(type="Amt", value="Küster", start_offset=0, end_offset=6)
+                HeaderEntity(type="Amt", value="Küster")
             ],
             subentry_entities=[],
             ontology=OntologyLink(ontology_collection_id=dummy_ontology_id),

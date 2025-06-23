@@ -11,9 +11,9 @@ import sys
 from dotenv import load_dotenv
 
 script_dir = os.path.dirname(__file__)
-project_root = os.path.abspath(os.path.join(script_dir, "..", ".."))
+project_root = os.path.abspath(os.path.join(script_dir, ".."))
 sys.path.insert(0, project_root)
-from backend.models.database_connector import get_collection
+from src.database_connector import get_collection
 
 load_dotenv()
 
@@ -124,7 +124,7 @@ async def validate_token(token: str) -> Optional[Dict[str, Any]]:
 
         user_doc = await get_user_by_id(user_id)
 
-        if user_doc and str(user_doc.get("_id","")) == user_id:
+        if user_doc and str(user_doc.id) == user_id:
             logger.info(f"✅ Token for user {user_id} is valid and user exists.")
             return payload
         else:

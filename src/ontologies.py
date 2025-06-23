@@ -7,11 +7,11 @@ import sys
 import os
 
 script_dir = os.path.dirname(__file__)
-project_root = os.path.abspath(os.path.join(script_dir, "..", ".."))
+project_root = os.path.abspath(os.path.join(script_dir, ".."))
 sys.path.insert(0, project_root)
-from backend.models.database_connector import get_collection
-import backend.models.flask_mongo as flask_mongo
-import backend.models.RG_raw as rg_raw
+from src.database_connector import get_collection
+import src.flask_mongo as flask_mongo
+import src.RG_raw as rg_raw
 
 logger = logging.getLogger(__name__)
 
@@ -264,8 +264,8 @@ if __name__ == "__main__":
             regest_id=dummy_regest_id,
             ontology_name="SampleOntology",
             explanation="This is a sample ontology created for testing purposes.",
-            abox={"individual1": "value1"}, 
-            tbox={"class1": "definition1"}, 
+            ABox={"individual1": "value1"}, 
+            TBox={"class1": "definition1"}, 
             creator_id=dummy_user_id,
             version="0.1"
         )
