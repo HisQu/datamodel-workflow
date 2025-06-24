@@ -2,7 +2,7 @@ import logging
 from datetime import datetime, timezone
 from typing import List, Optional, Dict, Any, Union
 from bson import ObjectId
-from pydantic import BaseModel, Field, ConfigDict, EmailStr
+from pydantic import BaseModel, Field, ConfigDict, ValidationError
 import sys
 import os
 
@@ -10,6 +10,7 @@ script_dir = os.path.dirname(__file__)
 project_root = os.path.abspath(os.path.join(script_dir, ".."))
 sys.path.insert(0, project_root)
 from src.database_connector import get_collection
+from src.database_connector import close_mongo_client
 import src.flask_mongo as flask_mongo
 import src.RG_raw as rg_raw
 
@@ -18,36 +19,65 @@ logger = logging.getLogger(__name__)
 ONTOLOGY_DB_NAME = os.getenv("MONGO_DB", "UserData")
 ONTOLOGY_COLLECTION_NAME = os.getenv("ONTOLOGIES_COLLECTION", "ontologies")
 
+
 class OntologyDataPayload(BaseModel):
     """Pydantic model for the detailed ontology content."""
+
     explanation: str = Field(..., description="Explanation part of the ontology")
-    ABox: Union[Dict[str, Any], str] = Field(..., description="ABox (Assertional Box) of the ontology. Can be JSON object or string.")
-    TBox: Union[Dict[str, Any], str] = Field(..., description="TBox (Terminological Box) of the ontology. Can be JSON object or string.")
+    abox: Union[Dict[str, Any], str] = Field(
+        ...,
+        description="ABox (Assertional Box) of the ontology. Can be JSON object or string.",
+    )
+    tbox: Union[Dict[str, Any], str] = Field(
+        ...,
+        description="TBox (Terminological Box) of the ontology. Can be JSON object or string.",
+    )
+
 
 class OntologyCreate(BaseModel):
     """Pydantic model for creating a new ontology entry."""
-    regest_id: str = Field(..., description="Links to the 'id' field in the `RG_raw` collection")
-    ontology_name: str = Field(..., min_length=1, description="Name of the ontology snippet")
-    explanation: str = Field(..., description="A human-readable explanation of the ontology snippet")
-    ABox: Union[Dict[str, Any], str] = Field(..., description="Actual OWL ABox content")
-    TBox: Union[Dict[str, Any], str] = Field(..., description="Actual OWL TBox content")
-    creator_id: str = Field(..., description="MongoDB ObjectId of the user who created this ontology snippet (links to `flask_mongo`'s `_id`)")
-    version: Optional[str] = Field(None, description="(Optional) Version of the ontology snippet")
+
+    regest_id: str = Field(
+        ..., description="Links to the 'id' field in the `RG_raw` collection"
+    )
+    ontology_name: str = Field(
+        ..., min_length=1, description="Name of the ontology snippet"
+    )
+    explanation: str = Field(
+        ..., description="A human-readable explanation of the ontology snippet"
+    )
+    abox: Union[Dict[str, Any], str] = Field(..., description="Actual OWL ABox content")
+    tbox: Union[Dict[str, Any], str] = Field(..., description="Actual OWL TBox content")
+    creator_id: str = Field(
+        ...,
+        description="MongoDB ObjectId of the user who created this ontology snippet (links to `flask_mongo`'s `_id`)",
+    )
+    version: Optional[str] = Field(
+        None, description="(Optional) Version of the ontology snippet"
+    )
+
 
 class OntologyInDB(OntologyCreate):
     """Pydantic model representing an ontology entry as stored in MongoDB."""
+
     mongo_id: str = Field(alias="_id")
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     model_config = ConfigDict(
         populate_by_name=True,
         json_encoders={ObjectId: str, datetime: lambda dt: dt.isoformat()},
-        arbitrary_types_allowed=True
+        arbitrary_types_allowed=True,
     )
+
+
+ONTOLOGY_DB_NAME = os.getenv("MONGO_DB", "UserData")
+ONTOLOGY_COLLECTION_NAME = os.getenv("ONTOLOGIES_COLLECTION", "ontologies")
+
 
 async def add_ontology(ontology_data: OntologyCreate) -> Optional[str]:
     """
     Adds a new ontology entry to the database.
+    Includes cross-collection validation for linked IDs.
 
     Args:
         ontology_data (OntologyCreate): Pydantic model containing ontology details.
@@ -57,18 +87,26 @@ async def add_ontology(ontology_data: OntologyCreate) -> Optional[str]:
     """
     collection = await get_collection(ONTOLOGY_DB_NAME, ONTOLOGY_COLLECTION_NAME)
     if collection is None:
-        logger.error(f"❌ Failed to get collection '{ONTOLOGY_COLLECTION_NAME}' for ontology creation.")
+        logger.error(
+            f"❌ Failed to get collection '{ONTOLOGY_COLLECTION_NAME}' for ontology creation."
+        )
         return None
 
     try:
-        regest_exists = await rg_raw.get_regest_raw_by_regest_id(ontology_data.regest_id)
+        regest_exists = await rg_raw.get_regest_raw_by_regest_id(
+            ontology_data.regest_id
+        )
         if not regest_exists:
-            raise ValueError(f"Referenced Regest with ID '{ontology_data.regest_id}' does not exist in 'RG_raw' collection.")
+            raise ValueError(
+                f"Referenced Regest with ID '{ontology_data.regest_id}' does not exist in 'RG_raw' collection."
+            )
         logger.info(f"Regest ID '{ontology_data.regest_id}' validated successfully.")
 
         creator_exists = await flask_mongo.get_user_by_id(ontology_data.creator_id)
         if not creator_exists:
-            raise ValueError(f"Referenced Creator with ID '{ontology_data.creator_id}' does not exist in 'flask_mongo' collection.")
+            raise ValueError(
+                f"Referenced Creator with ID '{ontology_data.creator_id}' does not exist in 'flask_mongo' collection."
+            )
         logger.info(f"Creator ID '{ontology_data.creator_id}' validated successfully.")
 
         ontology_doc = ontology_data.model_dump(by_alias=True, exclude_none=True)
@@ -77,7 +115,9 @@ async def add_ontology(ontology_data: OntologyCreate) -> Optional[str]:
         result = await collection.insert_one(ontology_doc)
         if result.inserted_id:
             logger.info(f"✅ Ontology created with ID: {result.inserted_id}")
-            await flask_mongo.add_created_ontology_link(ontology_data.creator_id, str(result.inserted_id))
+            await flask_mongo.add_created_ontology_link(
+                ontology_data.creator_id, str(result.inserted_id)
+            )
             return str(result.inserted_id)
         else:
             logger.error("❌ Ontology creation failed, no ID returned.")
@@ -88,6 +128,7 @@ async def add_ontology(ontology_data: OntologyCreate) -> Optional[str]:
     except Exception as e:
         logger.error(f"🔥 Error creating ontology: {e}", exc_info=True)
         return None
+
 
 async def get_ontology_by_mongo_id(mongo_id: str) -> Optional[OntologyInDB]:
     """
@@ -105,7 +146,9 @@ async def get_ontology_by_mongo_id(mongo_id: str) -> Optional[OntologyInDB]:
 
     collection = await get_collection(ONTOLOGY_DB_NAME, ONTOLOGY_COLLECTION_NAME)
     if collection is None:
-        logger.error(f"❌ Failed to get collection '{ONTOLOGY_COLLECTION_NAME}' for retrieval.")
+        logger.error(
+            f"❌ Failed to get collection '{ONTOLOGY_COLLECTION_NAME}' for retrieval."
+        )
         return None
 
     try:
@@ -120,13 +163,24 @@ async def get_ontology_by_mongo_id(mongo_id: str) -> Optional[OntologyInDB]:
             logger.info(f"✅ Ontology entry found with _id: {mongo_id}")
             if "_id" in ontology_data and isinstance(ontology_data["_id"], ObjectId):
                 ontology_data["_id"] = str(ontology_data["_id"])
-            return OntologyInDB(**ontology_data)
+            try:
+                return OntologyInDB(**ontology_data)
+            except ValidationError as e:
+                logger.error(
+                    f"❌ Validation error for OntologyInDB retrieved with _id '{mongo_id}': {e}",
+                    exc_info=True,
+                )
+                return None
         else:
             logger.info(f"🔍 Ontology entry not found with _id: {mongo_id}")
             return None
     except Exception as e:
-        logger.error(f"🔥 Error retrieving ontology entry by _id '{mongo_id}': {e}", exc_info=True)
+        logger.error(
+            f"🔥 Error retrieving ontology entry by _id '{mongo_id}': {e}",
+            exc_info=True,
+        )
         return None
+
 
 async def get_ontology_by_regest_id(regest_id: str) -> List[OntologyInDB]:
     """
@@ -144,7 +198,9 @@ async def get_ontology_by_regest_id(regest_id: str) -> List[OntologyInDB]:
 
     collection = await get_collection(ONTOLOGY_DB_NAME, ONTOLOGY_COLLECTION_NAME)
     if collection is None:
-        logger.error(f"❌ Failed to get collection '{ONTOLOGY_COLLECTION_NAME}' for retrieval by regest_id.")
+        logger.error(
+            f"❌ Failed to get collection '{ONTOLOGY_COLLECTION_NAME}' for retrieval by regest_id."
+        )
         return []
 
     try:
@@ -153,12 +209,25 @@ async def get_ontology_by_regest_id(regest_id: str) -> List[OntologyInDB]:
         async for doc in cursor:
             if "_id" in doc and isinstance(doc["_id"], ObjectId):
                 doc["_id"] = str(doc["_id"])
-            ontology_entries.append(OntologyInDB(**doc))
-        logger.info(f"✅ Found {len(ontology_entries)} ontology entries for regest_id: {regest_id}")
+            try:
+                ontology_entries.append(OntologyInDB(**doc))
+            except ValidationError as e:
+                logger.error(
+                    f"❌ Validation error for OntologyInDB retrieved for regest_id '{regest_id}' (document _id: {doc.get('_id')}): {e}",
+                    exc_info=True,
+                )
+                continue
+        logger.info(
+            f"✅ Found {len(ontology_entries)} ontology entries for regest_id: {regest_id}"
+        )
         return ontology_entries
     except Exception as e:
-        logger.error(f"🔥 Error retrieving ontology entries by regest_id '{regest_id}': {e}", exc_info=True)
+        logger.error(
+            f"🔥 Error retrieving ontology entries by regest_id '{regest_id}': {e}",
+            exc_info=True,
+        )
         return []
+
 
 async def update_ontology(mongo_id: str, updates: Dict[str, Any]) -> bool:
     """
@@ -166,7 +235,6 @@ async def update_ontology(mongo_id: str, updates: Dict[str, Any]) -> bool:
 
     Args:
         mongo_id (str): The MongoDB ObjectId (as a string) of the entry to update.
-        updates (Dict[str, Any]): A dictionary containing the fields to update.
 
     Returns:
         bool: True if the entry was updated successfully, False otherwise.
@@ -180,29 +248,46 @@ async def update_ontology(mongo_id: str, updates: Dict[str, Any]) -> bool:
 
     collection = await get_collection(ONTOLOGY_DB_NAME, ONTOLOGY_COLLECTION_NAME)
     if collection is None:
-        logger.error(f"❌ Failed to get collection '{ONTOLOGY_COLLECTION_NAME}' for update.")
+        logger.error(
+            f"❌ Failed to get collection '{ONTOLOGY_COLLECTION_NAME}' for update."
+        )
         return False
 
     object_id = ObjectId(mongo_id)
     update_doc = {"$set": {}}
 
-    try:
-        if "ABox" in updates and isinstance(updates["ABox"], dict):
-            pass
-        if "TBox" in updates and isinstance(updates["TBox"], dict):
-            pass
+    existing_ontology = await get_ontology_by_mongo_id(mongo_id)
+    if not existing_ontology:
+        logger.warning(
+            f"🔍 Ontology with _id '{mongo_id}' not found for update validation."
+        )
+        return False
 
-        temp_ontology_create_dict = {k: v for k, v in updates.items() if k in OntologyCreate.model_fields}
-        OntologyCreate(**temp_ontology_create_dict) 
+    merged_data = existing_ontology.model_dump(by_alias=False, exclude_none=True)
+    merged_data.update(updates)
+
+    try:
+
+        validation_data = {
+            k: v for k, v in merged_data.items() if k in OntologyCreate.model_fields
+        }
+        OntologyCreate(**validation_data)
     except Exception as e:
         logger.error(f"Validation error for ontology update: {e}")
-        raise 
-
+        raise
     for key, value in updates.items():
         if key in ["regest_id", "created_at", "creator_id"]:
-            logger.warning(f"Attempted to change immutable/system-managed field '{key}' for ontology {mongo_id}. Ignoring.")
+            logger.warning(
+                f"Attempted to change immutable/system-managed field '{key}' for ontology {mongo_id}. Ignoring."
+            )
             continue
         update_doc["$set"][key] = value
+
+    if not update_doc["$set"]:
+        logger.warning(
+            f"No valid fields to update provided for ontology with mongo_id: {mongo_id}"
+        )
+        return False
 
     try:
         result = await collection.update_one({"_id": object_id}, update_doc)
@@ -213,11 +298,16 @@ async def update_ontology(mongo_id: str, updates: Dict[str, Any]) -> bool:
             logger.info(f"✅ Ontology entry '{mongo_id}' updated successfully.")
             return True
         else:
-            logger.info(f"Ontology entry '{mongo_id}' found but no changes applied (modified_count=0).")
+            logger.info(
+                f"Ontology entry '{mongo_id}' found but no changes applied (modified_count=0)."
+            )
             return False
     except Exception as e:
-        logger.error(f"🔥 Error updating ontology entry '{mongo_id}': {e}", exc_info=True)
+        logger.error(
+            f"🔥 Error updating ontology entry '{mongo_id}': {e}", exc_info=True
+        )
         return False
+
 
 async def delete_ontology(mongo_id: str) -> bool:
     """
@@ -235,7 +325,9 @@ async def delete_ontology(mongo_id: str) -> bool:
 
     collection = await get_collection(ONTOLOGY_DB_NAME, ONTOLOGY_COLLECTION_NAME)
     if collection is None:
-        logger.error(f"❌ Failed to get collection '{ONTOLOGY_COLLECTION_NAME}' for deletion.")
+        logger.error(
+            f"❌ Failed to get collection '{ONTOLOGY_COLLECTION_NAME}' for deletion."
+        )
         return False
 
     object_id = ObjectId(mongo_id)
@@ -245,77 +337,111 @@ async def delete_ontology(mongo_id: str) -> bool:
             logger.info(f"✅ Ontology entry '{mongo_id}' deleted successfully.")
             return True
         else:
-            logger.warning(f"🔍 Ontology entry with _id '{mongo_id}' not found for deletion.")
+            logger.warning(
+                f"🔍 Ontology entry with _id '{mongo_id}' not found for deletion."
+            )
             return False
     except Exception as e:
-        logger.error(f"🔥 Error deleting ontology entry '{mongo_id}': {e}", exc_info=True)
+        logger.error(
+            f"🔥 Error deleting ontology entry '{mongo_id}': {e}", exc_info=True
+        )
         return False
+
+
+async def get_all_ontologized_regest_ids() -> List[str]:
+    """
+    Retrieves all regest_ids from every entry in the ontologies collection as a list of strings.
+
+    Returns:
+        List[str]: A list of regest_id strings.
+    """
+    collection = await get_collection(ONTOLOGY_DB_NAME, ONTOLOGY_COLLECTION_NAME)
+    if collection is None:
+        logger.error(
+            f"❌ Failed to get collection '{ONTOLOGY_COLLECTION_NAME}' for retrieving all regest_ids."
+        )
+        return []
+    try:
+        cursor = collection.find({}, {"regest_id": 1, "_id": 0})
+
+        regest_ids = []
+        async for doc in cursor:
+            if "regest_id" in doc:
+                regest_ids.append(doc["regest_id"])
+        logger.info(
+            f"✅ Successfully retrieved {len(regest_ids)} regest_ids from collection."
+        )
+        return regest_ids
+    except Exception as e:
+        logger.error(
+            f"🔥 Error in retrieving RegestIDs for all entries from ontologies collection: {e}",
+            exc_info=True,
+        )
+        return []
+
+
+async def get_mongo_ids_by_regest_id_raw(regest_id: str) -> List[str]:
+    """
+    Retrieves MongoDB ObjectIds for all ontology entries linked to a specific raw Regest ID,
+    without attempting Pydantic model validation. This is useful for deleting malformed entries.
+
+    Args:
+        regest_id (str): The 'id' field from the `RG_raw` collection that this ontology links to.
+
+    Returns:
+        List[str]: A list of MongoDB ObjectIds (as strings) of the matching entries.
+    """
+    if not regest_id:
+        logger.warning("Attempted to get raw mongo_ids for empty regest_id.")
+        return []
+
+    collection = await get_collection(ONTOLOGY_DB_NAME, ONTOLOGY_COLLECTION_NAME)
+    if collection is None:
+        logger.error(
+            f"❌ Failed to get collection '{ONTOLOGY_COLLECTION_NAME}' for raw _id retrieval."
+        )
+        return []
+
+    try:
+        cursor = collection.find({"regest_id": regest_id}, {"_id": 1})
+        mongo_ids = []
+        async for doc in cursor:
+            if "_id" in doc and isinstance(doc["_id"], ObjectId):
+                mongo_ids.append(str(doc["_id"]))
+        logger.info(
+            f"✅ Found {len(mongo_ids)} raw mongo_ids for regest_id: {regest_id}"
+        )
+        return mongo_ids
+    except Exception as e:
+        logger.error(
+            f"🔥 Error retrieving raw mongo_ids by regest_id '{regest_id}': {e}",
+            exc_info=True,
+        )
+        return []
+
 
 if __name__ == "__main__":
     import asyncio
 
     async def main():
-        print("\n--- Setting up dummy data for testing 'ontologies' collection ---")
-        dummy_regest_id = "test_regest_for_ontology"
+        print("\n--- Executing deletion logic ---")
+        to_delete_regest_ids = sorted(list(set(['10300057', '10300057', '10300057', '10300057', '10300630'])))
+        
+        for regest_id_to_process in to_delete_regest_ids:
+            print(f"\nProcessing deletion for regest_id: {regest_id_to_process}")
+            mongo_ids_to_delete_for_this_regest = await get_mongo_ids_by_regest_id_raw(regest_id_to_process)
+            
+            if not mongo_ids_to_delete_for_this_regest:
+                logger.info(f"No ontology entries (or valid mongo_ids) found for regestID: {regest_id_to_process}. Skipping deletion for this ID.")
+                continue
 
-        dummy_user_id = None
-        dummy_user_id = str(ObjectId())
-        print(f"Using dummy user ID: {dummy_user_id}")
-        print(f"Using dummy regest ID: {dummy_regest_id}")
+            for mongo_id_to_delete in mongo_ids_to_delete_for_this_regest:
+                res = await delete_ontology(mongo_id_to_delete)
+                logger.info(f"Entry mongoID: {mongo_id_to_delete}, regestID: {regest_id_to_process} deleted: {res}")
 
-        print("\n--- Testing Add Ontology ---")
-        ontology_data = OntologyCreate(
-            regest_id=dummy_regest_id,
-            ontology_name="SampleOntology",
-            explanation="This is a sample ontology created for testing purposes.",
-            ABox={"individual1": "value1"}, 
-            TBox={"class1": "definition1"}, 
-            creator_id=dummy_user_id,
-            version="0.1"
-        )
-        ontology_mongo_id = None
-        try:
-            ontology_mongo_id = await add_ontology(ontology_data)
-            if ontology_mongo_id:
-                print(f"Created Ontology with MongoDB ID: {ontology_mongo_id}")
-
-                print("\n--- Testing Get Ontology by MongoDB ID ---")
-                fetched_by_mongo_id = await get_ontology_by_mongo_id(ontology_mongo_id)
-                if fetched_by_mongo_id:
-                    print(f"Fetched Ontology name: {fetched_by_mongo_id.ontology_name}")
-                else:
-                    print("Ontology not found by MongoDB ID.")
-
-                print("\n--- Testing Get Ontology by Regest ID ---")
-                fetched_by_regest_id = await get_ontology_by_regest_id(dummy_regest_id)
-                if fetched_by_regest_id:
-                    print(f"Found {len(fetched_by_regest_id)} ontologies for regest_id {dummy_regest_id}.")
-                    for entry in fetched_by_regest_id:
-                        print(f"  - Name: {entry.ontology_name}, Creator: {entry.creator_id}")
-                else:
-                    print("Ontology not found by Regest ID.")
-
-                print("\n--- Testing Update Ontology ---")
-                update_success = await update_ontology(ontology_mongo_id, {"version": "0.2", "explanation": "Updated explanation."})
-                print(f"Ontology update success: {update_success}")
-                updated_ontology = await get_ontology_by_mongo_id(ontology_mongo_id)
-                if updated_ontology:
-                    print(f"Updated Ontology version: {updated_ontology.version}, explanation: {updated_ontology.explanation}")
-
-                print("\n--- Testing Delete Ontology ---")
-                delete_success = await delete_ontology(ontology_mongo_id)
-                print(f"Ontology deletion success: {delete_success}")
-                deleted_ontology = await get_ontology_by_mongo_id(ontology_mongo_id)
-                print(f"Ontology still exists after deletion attempt: {deleted_ontology is not None}")
-
-            else:
-                print("Failed to create Ontology entry.")
-        except ValueError as ve:
-            print(f"Operation failed due to validation error: {ve}")
-        except Exception as e:
-            print(f"An unexpected error occurred: {e}")
-        finally:
-            from database_connector import close_mongo_client
-            await close_mongo_client()
+        print("\n--- Verifying remaining ontologies after deletion ---")
+        entries_after_deletion = await get_all_ontologized_regest_ids()
+        print(f"Remaining ontologized regest_ids: {entries_after_deletion}")
+        await close_mongo_client()
 
     asyncio.run(main())

@@ -26,20 +26,28 @@ REFRESH_TOKEN_EXPIRES = timedelta(days=30)
 USER_DB_NAME = os.getenv("MONGO_DB", "UserData")
 USER_COLLECTION_NAME = os.getenv("USER_COLLECTION", "flask_mongo")
 
+
 class ChatMessage(BaseModel):
     """Pydantic model for a single chat message."""
-    assistant_type: str = Field(..., description="e.g., 'Ontology Designer', 'OWL Translator'")
+
+    assistant_type: str = Field(
+        ..., description="e.g., 'Ontology Designer', 'OWL Translator'"
+    )
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     role: str = Field(..., description="'user' or 'assistant'")
     message: str
 
+
 class UserBase(BaseModel):
     """Base Pydantic model for user data."""
+
     username: str = Field(min_length=3, max_length=50)
     email: EmailStr
 
+
 class UserCreate(UserBase):
     """Pydantic model for creating a new user, including password."""
+
     password: str = Field(min_length=8)
 
     @field_validator("password")
@@ -57,28 +65,35 @@ class UserCreate(UserBase):
             raise ValueError("Password must contain at least one special character.")
         return v
 
+
 class UserLogin(BaseModel):
     """Pydantic model for user login requests."""
+
     identifier: str = Field(..., description="Username or Email")
     password: str
 
+
 class UserInDB(UserBase):
     """Pydantic model representing a user as stored in MongoDB."""
+
     id: str = Field(alias="_id")
     password_hash: str
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     last_login: Optional[datetime] = None
     chat_history: List[ChatMessage] = []
-    created_ontologies: List[str] = [] 
+    created_ontologies: List[str] = []
     created_annotations: List[str] = []
 
     model_config = ConfigDict(
         populate_by_name=True,
         json_encoders={ObjectId: str, datetime: lambda dt: dt.isoformat()},
-        arbitrary_types_allowed=True
+        arbitrary_types_allowed=True,
     )
 
-def create_token(identity: str, token_type: str, expires_delta: Optional[timedelta] = None) -> str:
+
+def create_token(
+    identity: str, token_type: str, expires_delta: Optional[timedelta] = None
+) -> str:
     """
     Creates a JWT token (access or refresh).
 
@@ -99,6 +114,7 @@ def create_token(identity: str, token_type: str, expires_delta: Optional[timedel
     to_encode.update({"exp": expire})
     encoded_jwt = jwt.encode(to_encode, JWT_SECRET_KEY, algorithm=JWT_ALGORITHM)
     return encoded_jwt
+
 
 async def validate_token(token: str) -> Optional[Dict[str, Any]]:
     """
@@ -139,6 +155,7 @@ async def validate_token(token: str) -> Optional[Dict[str, Any]]:
         logger.error(f"🔥 Unexpected error during token validation: {e}", exc_info=True)
         return None
 
+
 async def add_user(user_data: UserCreate) -> Optional[str]:
     """
     Creates a new user in the database.
@@ -152,21 +169,24 @@ async def add_user(user_data: UserCreate) -> Optional[str]:
     """
     collection = await get_collection(USER_DB_NAME, USER_COLLECTION_NAME)
     if collection is None:
-        logger.error(f"❌ Failed to get collection '{USER_COLLECTION_NAME}' for user creation.")
+        logger.error(
+            f"❌ Failed to get collection '{USER_COLLECTION_NAME}' for user creation."
+        )
         return None
 
-    existing_user = await collection.find_one({
-        "$or": [
-            {"username": user_data.username},
-            {"email": user_data.email}
-        ]
-    })
+    existing_user = await collection.find_one(
+        {"$or": [{"username": user_data.username}, {"email": user_data.email}]}
+    )
     if existing_user:
         if existing_user.get("username") == user_data.username:
-            logger.warning(f"Attempted to create user with duplicate username: {user_data.username}")
+            logger.warning(
+                f"Attempted to create user with duplicate username: {user_data.username}"
+            )
             raise ValueError(f"Username '{user_data.username}' already exists.")
         if existing_user.get("email") == user_data.email:
-            logger.warning(f"Attempted to create user with duplicate email: {user_data.email}")
+            logger.warning(
+                f"Attempted to create user with duplicate email: {user_data.email}"
+            )
             raise ValueError(f"Email '{user_data.email}' already exists.")
 
     try:
@@ -179,7 +199,7 @@ async def add_user(user_data: UserCreate) -> Optional[str]:
             "last_login": datetime.now(timezone.utc),
             "chat_history": [],
             "created_ontologies": [],
-            "created_annotations": []
+            "created_annotations": [],
         }
 
         result = await collection.insert_one(user_doc)
@@ -195,6 +215,7 @@ async def add_user(user_data: UserCreate) -> Optional[str]:
     except Exception as e:
         logger.error(f"🔥 Error creating user: {e}", exc_info=True)
         return None
+
 
 async def get_user_by_id(user_id: str) -> Optional[UserInDB]:
     """
@@ -232,8 +253,11 @@ async def get_user_by_id(user_id: str) -> Optional[UserInDB]:
             logger.info(f"🔍 User not found with ID: {user_id}")
             return None
     except Exception as e:
-        logger.error(f"🔥 Error retrieving user with ID '{user_id}': {e}", exc_info=True)
+        logger.error(
+            f"🔥 Error retrieving user with ID '{user_id}': {e}", exc_info=True
+        )
         return None
+
 
 async def get_user_by_username_or_email(identifier: str) -> Optional[UserInDB]:
     """
@@ -275,6 +299,7 @@ async def get_user_by_username_or_email(identifier: str) -> Optional[UserInDB]:
         )
         return None
 
+
 async def update_user(user_id: str, updates: Dict[str, Any]) -> bool:
     """
     Updates an existing user's data.
@@ -296,7 +321,9 @@ async def update_user(user_id: str, updates: Dict[str, Any]) -> bool:
 
     collection = await get_collection(USER_DB_NAME, USER_COLLECTION_NAME)
     if collection is None:
-        logger.error(f"❌ Failed to get collection '{USER_COLLECTION_NAME}' for user update.")
+        logger.error(
+            f"❌ Failed to get collection '{USER_COLLECTION_NAME}' for user update."
+        )
         return False
 
     object_id = ObjectId(user_id)
@@ -304,11 +331,17 @@ async def update_user(user_id: str, updates: Dict[str, Any]) -> bool:
 
     if "password" in updates:
         try:
-            UserCreate(username="temp", email="temp@example.com", password=updates["password"])
-            update_doc["$set"]["password_hash"] = generate_password_hash(updates["password"])
+            UserCreate(
+                username="temp", email="temp@example.com", password=updates["password"]
+            )
+            update_doc["$set"]["password_hash"] = generate_password_hash(
+                updates["password"]
+            )
             logger.info(f"Password for user {user_id} will be updated and hashed.")
         except ValueError as ve:
-            logger.error(f"Password strength validation failed for user {user_id}: {ve}")
+            logger.error(
+                f"Password strength validation failed for user {user_id}: {ve}"
+            )
             raise
         del updates["password"]
 
@@ -325,11 +358,14 @@ async def update_user(user_id: str, updates: Dict[str, Any]) -> bool:
             logger.info(f"✅ User '{user_id}' updated successfully.")
             return True
         else:
-            logger.info(f"User '{user_id}' found but no changes applied (modified_count=0).")
+            logger.info(
+                f"User '{user_id}' found but no changes applied (modified_count=0)."
+            )
             return False
     except Exception as e:
         logger.error(f"🔥 Error updating user '{user_id}': {e}", exc_info=True)
         return False
+
 
 async def delete_user(user_id: str) -> bool:
     """
@@ -347,7 +383,9 @@ async def delete_user(user_id: str) -> bool:
 
     collection = await get_collection(USER_DB_NAME, USER_COLLECTION_NAME)
     if collection is None:
-        logger.error(f"❌ Failed to get collection '{USER_COLLECTION_NAME}' for user deletion.")
+        logger.error(
+            f"❌ Failed to get collection '{USER_COLLECTION_NAME}' for user deletion."
+        )
         return False
 
     object_id = ObjectId(user_id)
@@ -362,6 +400,7 @@ async def delete_user(user_id: str) -> bool:
     except Exception as e:
         logger.error(f"🔥 Error deleting user '{user_id}': {e}", exc_info=True)
         return False
+
 
 async def add_chat_message(user_id: str, message: ChatMessage) -> bool:
     """
@@ -380,14 +419,15 @@ async def add_chat_message(user_id: str, message: ChatMessage) -> bool:
 
     collection = await get_collection(USER_DB_NAME, USER_COLLECTION_NAME)
     if collection is None:
-        logger.error(f"❌ Failed to get collection '{USER_COLLECTION_NAME}' to add chat message.")
+        logger.error(
+            f"❌ Failed to get collection '{USER_COLLECTION_NAME}' to add chat message."
+        )
         return False
 
     object_id = ObjectId(user_id)
     try:
         result = await collection.update_one(
-            {"_id": object_id},
-            {"$push": {"chat_history": message.model_dump()}}
+            {"_id": object_id}, {"$push": {"chat_history": message.model_dump()}}
         )
         if result.modified_count > 0:
             logger.info(f"✅ Chat message added for user {user_id}.")
@@ -396,8 +436,11 @@ async def add_chat_message(user_id: str, message: ChatMessage) -> bool:
             logger.warning(f"🔍 User {user_id} not found or chat message not added.")
             return False
     except Exception as e:
-        logger.error(f"🔥 Error adding chat message for user {user_id}: {e}", exc_info=True)
+        logger.error(
+            f"🔥 Error adding chat message for user {user_id}: {e}", exc_info=True
+        )
         return False
+
 
 async def add_created_ontology_link(user_id: str, ontology_id: str) -> bool:
     """
@@ -411,29 +454,37 @@ async def add_created_ontology_link(user_id: str, ontology_id: str) -> bool:
         bool: True if the link was added, False otherwise.
     """
     if not ObjectId.is_valid(user_id) or not ObjectId.is_valid(ontology_id):
-        logger.error(f"❌ Invalid ObjectId format for user_id: {user_id} or ontology_id: {ontology_id}")
+        logger.error(
+            f"❌ Invalid ObjectId format for user_id: {user_id} or ontology_id: {ontology_id}"
+        )
         return False
 
     collection = await get_collection(USER_DB_NAME, USER_COLLECTION_NAME)
     if collection is None:
-        logger.error(f"❌ Failed to get collection '{USER_COLLECTION_NAME}' to add ontology link.")
+        logger.error(
+            f"❌ Failed to get collection '{USER_COLLECTION_NAME}' to add ontology link."
+        )
         return False
 
     object_id = ObjectId(user_id)
     try:
         result = await collection.update_one(
-            {"_id": object_id},
-            {"$addToSet": {"created_ontologies": ontology_id}}
+            {"_id": object_id}, {"$addToSet": {"created_ontologies": ontology_id}}
         )
         if result.modified_count > 0:
             logger.info(f"✅ Ontology link {ontology_id} added to user {user_id}.")
             return True
         else:
-            logger.info(f"User {user_id} not found or ontology link {ontology_id} already exists.")
+            logger.info(
+                f"User {user_id} not found or ontology link {ontology_id} already exists."
+            )
             return False
     except Exception as e:
-        logger.error(f"🔥 Error adding ontology link for user {user_id}: {e}", exc_info=True)
+        logger.error(
+            f"🔥 Error adding ontology link for user {user_id}: {e}", exc_info=True
+        )
         return False
+
 
 async def add_created_annotation_link(user_id: str, annotation_id: str) -> bool:
     """
@@ -447,29 +498,37 @@ async def add_created_annotation_link(user_id: str, annotation_id: str) -> bool:
         bool: True if the link was added, False otherwise.
     """
     if not ObjectId.is_valid(user_id) or not ObjectId.is_valid(annotation_id):
-        logger.error(f"❌ Invalid ObjectId format for user_id: {user_id} or annotation_id: {annotation_id}")
+        logger.error(
+            f"❌ Invalid ObjectId format for user_id: {user_id} or annotation_id: {annotation_id}"
+        )
         return False
 
     collection = await get_collection(USER_DB_NAME, USER_COLLECTION_NAME)
     if collection is None:
-        logger.error(f"❌ Failed to get collection '{USER_COLLECTION_NAME}' to add annotation link.")
+        logger.error(
+            f"❌ Failed to get collection '{USER_COLLECTION_NAME}' to add annotation link."
+        )
         return False
 
     object_id = ObjectId(user_id)
     try:
         result = await collection.update_one(
-            {"_id": object_id},
-            {"$addToSet": {"created_annotations": annotation_id}}
+            {"_id": object_id}, {"$addToSet": {"created_annotations": annotation_id}}
         )
         if result.modified_count > 0:
             logger.info(f"✅ Annotation link {annotation_id} added to user {user_id}.")
             return True
         else:
-            logger.info(f"User {user_id} not found or annotation link {annotation_id} already exists.")
+            logger.info(
+                f"User {user_id} not found or annotation link {annotation_id} already exists."
+            )
             return False
     except Exception as e:
-        logger.error(f"🔥 Error adding annotation link for user {user_id}: {e}", exc_info=True)
+        logger.error(
+            f"🔥 Error adding annotation link for user {user_id}: {e}", exc_info=True
+        )
         return False
+
 
 if __name__ == "__main__":
     import asyncio
@@ -480,7 +539,7 @@ if __name__ == "__main__":
             new_user_data = UserCreate(
                 username="testuser",
                 email="test@example.com",
-                password="SecurePassword123!"
+                password="SecurePassword123!",
             )
             user_id = await add_user(new_user_data)
             if user_id:
@@ -493,38 +552,53 @@ if __name__ == "__main__":
                     print("User not found by ID.")
 
                 print("\n--- Testing User Retrieval by Username/Email ---")
-                fetched_user_by_email = await get_user_by_username_or_email("test@example.com")
+                fetched_user_by_email = await get_user_by_username_or_email(
+                    "test@example.com"
+                )
                 if fetched_user_by_email:
                     print(f"Fetched user by email: {fetched_user_by_email.username}")
 
                 print("\n--- Testing User Update ---")
-                update_success = await update_user(user_id, {"email": "updated_test@example.com"})
+                update_success = await update_user(
+                    user_id, {"email": "updated_test@example.com"}
+                )
                 print(f"User update success: {update_success}")
                 updated_user = await get_user_by_id(user_id)
                 if updated_user:
                     print(f"Updated user email: {updated_user.email}")
 
                 print("\n--- Testing Add Chat Message ---")
-                chat_msg = ChatMessage(assistant_type="Ontology Designer", role="user", message="Hello!")
+                chat_msg = ChatMessage(
+                    assistant_type="Ontology Designer", role="user", message="Hello!"
+                )
                 msg_added = await add_chat_message(user_id, chat_msg)
                 print(f"Chat message added: {msg_added}")
                 fetched_user_after_chat = await get_user_by_id(user_id)
                 if fetched_user_after_chat and fetched_user_after_chat.chat_history:
-                    print(f"User chat history: {fetched_user_after_chat.chat_history[0].message}")
+                    print(
+                        f"User chat history: {fetched_user_after_chat.chat_history[0].message}"
+                    )
 
                 print("\n--- Testing Add Ontology Link ---")
                 dummy_ontology_id = str(ObjectId())
                 link_added = await add_created_ontology_link(user_id, dummy_ontology_id)
                 print(f"Ontology link added: {link_added}")
                 fetched_user_after_ontology_link = await get_user_by_id(user_id)
-                if fetched_user_after_ontology_link and fetched_user_after_ontology_link.created_ontologies:
-                    print(f"User created ontologies: {fetched_user_after_ontology_link.created_ontologies}")
+                if (
+                    fetched_user_after_ontology_link
+                    and fetched_user_after_ontology_link.created_ontologies
+                ):
+                    print(
+                        f"User created ontologies: {fetched_user_after_ontology_link.created_ontologies}"
+                    )
 
                 print("\n--- Testing User Deletion ---")
                 delete_success = await delete_user(user_id)
                 print(f"User deletion success: {delete_success}")
                 deleted_user = await get_user_by_id(user_id)
-                print(f"User still exists after deletion attempt: {deleted_user is not None}")
+                print(
+                    f"User still exists after deletion attempt: {deleted_user is not None}"
+                )
 
             else:
                 print("Failed to create user.")
@@ -534,6 +608,7 @@ if __name__ == "__main__":
             print(f"An unexpected error occurred: {e}")
         finally:
             from database_connector import close_mongo_client
+
             await close_mongo_client()
 
     asyncio.run(main())
