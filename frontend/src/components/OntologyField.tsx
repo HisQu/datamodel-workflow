@@ -34,6 +34,12 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology }) => {
     <div>
       <div className="px-4 sm:px-0 flex justify-between items-center">
         <h3 className="text-base font-semibold text-gray-900">Ontologie</h3>
+        {/* Creation Date */}
+        {ontology.date && (
+          <span className="text-sm text-gray-500">
+            Erstellt am: {new Date(ontology.date).toLocaleDateString('de-DE')}
+          </span>
+        )}
         {/* Action Bar */}
         <div className="flex space-x-2">
           <div className="relative" ref={importDropdownRef}>

@@ -1,9 +1,10 @@
 import React from "react";
-import { IRegestaEntry } from "../types/regestTypes";
+import { IRegestaEntry, RegestType } from "../types/regestTypes";
 import TextField from "./TextField";
 import AnnotationField from "./AnnotationField";
 import OntologyField from "./OntologyField";
 import CQ from "./CQ"
+import CurationInfo from "./CurrationInfo"
 
 interface MainContentProps {
   regestaEntry: IRegestaEntry | null;
@@ -18,13 +19,28 @@ const MainContent: React.FC<MainContentProps> = ({ regestaEntry }) => {
     );
   }
 
-  const regesta = regestaEntry.regesta
-  const regestId = regestaEntry.id
+  const regesta = regestaEntry.regesta;
+  const regestId = regestaEntry.id;
+  const regestType = regestaEntry.type;
+
+  const getTypeLabel = (type: RegestType) => {
+    switch(type) {
+      case 'raw': return 'Rohfassung';
+      case 'annotated': return 'Annotiert';
+      case 'ontology': return 'Ontologie';
+      default: return '';
+    }
+  };
 
   return (
     <div className="flex-1 p-4 space-y-8">
       <div className="px-4 sm:px-0">
-        <h2 className="text-xl font-bold text-gray-900">Regest {regestId}</h2>
+        <h2 className="text-xl font-bold text-gray-900">
+          Regest {regestId} 
+          <span className="ml-2 px-2 py-1 text-sm bg-gray-100 text-gray-600 rounded-full">
+            {getTypeLabel(regestType)}
+          </span>
+        </h2>
       </div>
 
       <div>
@@ -34,26 +50,34 @@ const MainContent: React.FC<MainContentProps> = ({ regestaEntry }) => {
       <div>
         <AnnotationField 
           header={regesta.header} 
-          subentries={regesta.subentries ?? {}} 
-          annotation_guideline_delta={regesta.annotation_guideline_delta}
+          subentries={'subentries' in regesta ? regesta.subentries ?? {} : {}} 
+          annotation_guideline_delta={'annotation_guideline_delta' in regesta ? regesta.annotation_guideline_delta : undefined}
         />
+
+        {'curation' in regesta && regesta.curation && (
+        <CurationInfo 
+          date={regesta.curation.date}
+          curator={regesta.curation.curator}
+        />
+      )}
       </div>
 
-      {regesta.ontology && (
+  
+
+      {'ontology' in regesta && regesta.ontology && (
         <div>
           <OntologyField ontology={regesta.ontology} />
         </div>
       )}
 
-      {regesta.competency_questions && (
+      {'competency_questions' in regesta && regesta.competency_questions && (
         <div>
           <CQ 
-          competency_questions={regesta.competency_questions}
-          regestId={regestId} />
+            competency_questions={regesta.competency_questions}
+            regestId={regestId} 
+          />
         </div>
       )}
-
-
     </div>
   );
 };

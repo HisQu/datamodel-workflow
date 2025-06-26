@@ -1,0 +1,51 @@
+{
+  "10400003": {
+    "full_text": "Henricus Muller can. eccl. s. Mariae August. dioc., presb.",
+    "header": {
+      "text": "Henricus Muller can. eccl. s. Mariae August. dioc., presb.",
+      "entities": [
+        {
+          "type": "Person",
+          "value": "Henricus Muller"
+        },
+        {
+          "type": "KirchlichesAmt",
+          "value": "can."
+        },
+        {
+          "type": "Institution",
+          "value": "eccl. s. Mariae"
+        },
+        {
+          "type": "Diözese",
+          "value": "August. dioc."
+        },
+        {
+          "type": "GeistlicherStand",
+          "value": "presb."
+        }
+      ],
+      "embedding": [0.1, 0.2, 0.3, 0.4, 0.5]
+    },
+    "subentries": {
+      "1": {
+        "text": "de benef. ad coll. prep. dicte eccl.",
+        "entities": [
+          {
+            "type": "Rechtstitel",
+            "value": "de benef."
+          },
+          {
+            "type": "Amt",
+            "value": "prep."
+          }
+        ],
+        "embedding": [0.6, 0.7, 0.8, 0.9, 1.0]
+      }
+    },
+    "annotation_guideline_delta": {
+      "version": "1",
+      "changes_summary": "Initial annotation using guideline v1"
+    }
+  }
+}
