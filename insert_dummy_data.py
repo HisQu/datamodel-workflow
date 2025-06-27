@@ -31,43 +31,12 @@ dummy_regests = [
     }
 ]
 
-dummy_annotated = [
-    {
-        "regest_id": "10300057",
-        "version": "v1.0",
-        "header_entities": [
-            {"type": "Person", "value": "Johann Schmidt"},
-            {"type": "Ort", "value": "München"}
-        ],
-        "subentry_entities": [
-            {"type": "Datum", "value": "1445-03-15"},
-            {"type": "Person", "value": "Maria Müller"}
-        ],
-        "ontology": None,
-        "annotator_id": "test_annotator"
-    },
-    {
-        "regest_id": "10300643",
-        "version": "v1.0",
-        "header_entities": [
-            {"type": "Person", "value": "Heinrich Weber"},
-            {"type": "Ort", "value": "Augsburg"}
-        ],
-        "subentry_entities": [
-            {"type": "Datum", "value": "1446-07-22"},
-            {"type": "Person", "value": "Anna Fischer"},
-            {"type": "Institution", "value": "Kloster St. Georg"}
-        ],
-        "ontology": None,
-        "annotator_id": "test_annotator"
-    }
-]
-
+# We'll insert ontologies first to get their ObjectIds
 dummy_ontologies = [
     {
         "regest_id": "10300057",
-        "ontology_name": "Ontology for Regest 10300057",  # Added required field
-        "explanation": "Ontologie für Dummy-Regest 10300057",
+        "ontology_name": "Ontology for Regest 10300057 v1.0",
+        "explanation": "Ontologie für Dummy-Regest 10300057 Version 1.0",
         "tbox": {
             "classes": ["Person", "Ort", "Datum"],
             "properties": ["hatName", "istGeboren", "istGestorben", "wohntIn"]
@@ -82,8 +51,26 @@ dummy_ontologies = [
         "version": "v1.0"
     },
     {
+        "regest_id": "10300057",
+        "ontology_name": "Ontology for Regest 10300057 v2.0",
+        "explanation": "Erweiterte Ontologie für Dummy-Regest 10300057 Version 2.0",
+        "tbox": {
+            "classes": ["Person", "Ort", "Datum", "Ereignis"],
+            "properties": ["hatName", "istGeboren", "istGestorben", "wohntIn", "nimmtTeilAn"]
+        },
+        "abox": {
+            "instances": ["Johann_Schmidt", "München", "1445-03-15", "Hochzeit_1445"],
+            "relations": [
+                {"subject": "Johann_Schmidt", "predicate": "wohntIn", "object": "München"},
+                {"subject": "Johann_Schmidt", "predicate": "nimmtTeilAn", "object": "Hochzeit_1445"}
+            ]
+        },
+        "creator_id": "test_creator",
+        "version": "v2.0"
+    },
+    {
         "regest_id": "10300643",
-        "ontology_name": "Ontology for Regest 10300643",  # Added required field
+        "ontology_name": "Ontology for Regest 10300643 v1.0",
         "explanation": "Ontologie für Dummy-Regest 10300643",
         "tbox": {
             "classes": ["Person", "Ort", "Institution", "Datum"],
@@ -98,6 +85,70 @@ dummy_ontologies = [
         },
         "creator_id": "test_creator",
         "version": "v1.0"
+    }
+]
+
+# Templates for annotations - we'll populate ontology links after inserting ontologies
+# Fixed: subentry_entities is now List[List[Dict]] format to match Pydantic model
+dummy_annotated_templates = [
+    {
+        "regest_id": "10300057",
+        "version": "v1.0",
+        "header_entities": [
+            {"type": "Person", "value": "Johann Schmidt"},
+            {"type": "Ort", "value": "München"}
+        ],
+        "subentry_entities": [
+            {"type": "Datum", "value": "1445-03-15"},  # Flattened - no nested lists
+            {"type": "Person", "value": "Maria Müller"}
+        ],
+        "ontology": None,  # Will be populated with ObjectId
+        "annotator_id": "test_annotator"
+    },
+    {
+        "regest_id": "10300057",
+        "version": "v2.0",
+        "header_entities": [
+            {"type": "Person", "value": "Johann Schmidt"},
+            {"type": "Ort", "value": "München"},
+            {"type": "Ereignis", "value": "Hochzeit"}
+        ],
+        "subentry_entities": [
+            {"type": "Datum", "value": "1445-03-15"}, 
+            {"type": "Ereignis", "value": "Hochzeit_1445"},
+            {"type": "Person", "value": "Maria Müller"}, 
+            {"type": "Person", "value": "Braut"}
+        ],
+        "ontology": None,  # Will be populated with ObjectId
+        "annotator_id": "test_annotator"
+    },
+    {
+        "regest_id": "10300643",
+        "version": "v1.0",
+        "header_entities": [
+            {"type": "Person", "value": "Heinrich Weber"},
+            {"type": "Ort", "value": "Augsburg"}
+        ],
+        "subentry_entities": [
+            {"type": "Datum", "value": "1446-07-22"},
+            {"type": "Person", "value": "Anna Fischer"},
+            {"type": "Institution", "value": "Kloster St. Georg"}
+        ],
+        "ontology": None,  # Will be populated with ObjectId
+        "annotator_id": "test_annotator"
+    },
+    {
+        "regest_id": "10301020",
+        "version": "v1.0",
+        "header_entities": [
+            {"type": "Person", "value": "Test Person"},
+            {"type": "Ort", "value": "Test Ort"}
+        ],
+        "subentry_entities": [
+            {"type": "Datum", "value": "1447-01-01"}
+        ],
+        "ontology": None,  # No ontology for this one
+        "annotator_id": "test_annotator"
     }
 ]
 
@@ -117,29 +168,41 @@ async def main():
         except Exception as e:
             print(f"❌ Error inserting regest {dummy_regest['id']}: {e}")
     
-    # Insert annotated data
-    print("\n=== Inserting annotated data ===")
-    await db["annotated"].delete_many({})
-    print("✅ Cleared existing annotated data")
-    
-    for dummy_annotation in dummy_annotated:
-        try:
-            result = await db["annotated"].insert_one(dummy_annotation)
-            print(f"✅ Dummy annotation for regest {dummy_annotation['regest_id']} inserted with _id: {result.inserted_id}")
-        except Exception as e:
-            print(f"❌ Error inserting annotation for regest {dummy_annotation['regest_id']}: {e}")
-    
-    # Insert ontologies data
+    # Insert ontologies data first (to get ObjectIds for linking)
     print("\n=== Inserting ontologies data ===")
     await db["ontologies"].delete_many({})
     print("✅ Cleared existing ontologies data")
     
+    ontology_id_map = {}  # Map (regest_id, version) -> ObjectId
+    
     for dummy_ontology in dummy_ontologies:
         try:
             result = await db["ontologies"].insert_one(dummy_ontology)
-            print(f"✅ Dummy ontology for regest {dummy_ontology['regest_id']} inserted with _id: {result.inserted_id}")
+            key = (dummy_ontology['regest_id'], dummy_ontology['version'])
+            ontology_id_map[key] = str(result.inserted_id)
+            print(f"✅ Dummy ontology for regest {dummy_ontology['regest_id']} v{dummy_ontology['version']} inserted with _id: {result.inserted_id}")
         except Exception as e:
             print(f"❌ Error inserting ontology for regest {dummy_ontology['regest_id']}: {e}")
+    
+
+    print("\n=== Inserting annotated data ===")
+    await db["annotated"].delete_many({})
+    print("✅ Cleared existing annotated data")
+    
+    for dummy_annotation in dummy_annotated_templates:
+        try:
+            # Link to ontology if one exists for this regest_id and version
+            key = (dummy_annotation['regest_id'], dummy_annotation['version'])
+            if key in ontology_id_map:
+                dummy_annotation['ontology'] = {
+                    "ontology_collection_id": ontology_id_map[key]
+                }
+                print(f"🔗 Linking annotation {dummy_annotation['regest_id']} v{dummy_annotation['version']} to ontology {ontology_id_map[key]}")
+            
+            result = await db["annotated"].insert_one(dummy_annotation)
+            print(f"✅ Dummy annotation for regest {dummy_annotation['regest_id']} v{dummy_annotation['version']} inserted with _id: {result.inserted_id}")
+        except Exception as e:
+            print(f"❌ Error inserting annotation for regest {dummy_annotation['regest_id']}: {e}")
     
     # Verify what was inserted
     print("\n=== Verifying all inserted data ===")
@@ -152,12 +215,18 @@ async def main():
     print("\n--- annotated collection ---")
     cursor = db["annotated"].find({})
     async for doc in cursor:
-        print(f"Found annotation: {doc['regest_id']} - {len(doc['header_entities'])} header entities")
+        ontology_info = f" (linked to ontology: {doc['ontology']['ontology_collection_id']})" if doc.get('ontology') else " (no ontology)"
+        print(f"Found annotation: {doc['regest_id']} v{doc['version']} - {len(doc['header_entities'])} header entities{ontology_info}")
+        
+        # Debug: Show subentry_entities structure
+        print(f"  Subentry entities structure: {len(doc['subentry_entities'])} subentries")
+        for i, subentry_ents in enumerate(doc['subentry_entities']):
+            print(f"    Subentry {i+1}: {len(subentry_ents)} entities")
     
     print("\n--- ontologies collection ---")
     cursor = db["ontologies"].find({})
     async for doc in cursor:
-        print(f"Found ontology: {doc['regest_id']} - {doc['explanation'][:50]}...")
+        print(f"Found ontology: {doc['regest_id']} v{doc['version']} - {doc['explanation'][:50]}...")
     
     client.close()
 

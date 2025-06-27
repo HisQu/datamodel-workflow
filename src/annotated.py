@@ -20,7 +20,7 @@ from src import flask_mongo
 logger = logging.getLogger(__name__)
 
 ANNOTATED_DB_NAME = os.getenv("MONGO_DB", "UserData")
-ANNOTATED_COLLECTION_NAME = os.getenv("ANNOTATION_COLLECTION", "annotations")
+ANNOTATED_COLLECTION_NAME = os.getenv("ANNOTATION_COLLECTION", "annotated")
 
 
 class OntologyLink(BaseModel):

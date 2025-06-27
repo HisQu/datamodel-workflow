@@ -310,47 +310,137 @@ def get_raw_regest(regest_id):
             'error': str(e)
         }), 500
     
-# Fetch all regests 
+# Fetch all regests with version handling
 @app.route('/api/regests', methods=['GET'])
-def get_all_retests():
-    """Get all regests with their associated data"""
+def get_all_regests():
+    """Get all regests with their associated data, handling multiple annotation versions."""
     async def _get_all_regests():
         try: 
             result = {
                 'raw_regests': [],
                 'annotated_regests': [],
-                'ontology_regests': []
+                'ontology_regests': [],
+                'combined_regests': {}  #combined view for frontend
             }
+            
             # Get all raw regests
-            collection = await get_collection("UserData", "RG_raw")
-            all_entries = collection.find({})
-            async for doc in all_entries:
-                doc['_id'] = str(doc['_id']) # convert mongodbid to string for serialisatzion
+            raw_collection = await get_collection("UserData", "RG_raw")
+            raw_cursor = raw_collection.find({})
+            async for doc in raw_cursor:
+                doc['_id'] = str(doc['_id'])
                 result['raw_regests'].append(doc)
-
+            
             # Get all annotated regests
             annotated_collection = await get_collection("UserData", "annotated")
-            all_annotated = annotated_collection.find({})
-            async for doc in all_annotated:
+            annotated_cursor = annotated_collection.find({})
+            async for doc in annotated_cursor:
                 doc['_id'] = str(doc['_id'])
                 result['annotated_regests'].append(doc)
             
             # Get all ontology regests
             ontology_collection = await get_collection("UserData", "ontologies")
-            all_ontology = ontology_collection.find({})
-            async for doc in all_ontology:
-                doc['_id'] = str(doc['_id'])  
+            ontology_cursor = ontology_collection.find({})
+            async for doc in ontology_cursor:
+                doc['_id'] = str(doc['_id'])
                 result['ontology_regests'].append(doc)
+            
 
+            # Create combined view for frontend
+            for raw_regest in result['raw_regests']:
+                regest_id = raw_regest['id']
+                
+                # Get all annotations for this regest (can have multiple versions)
+                regest_annotations = [ann for ann in result['annotated_regests'] if ann['regest_id'] == regest_id]
+                
+                if not regest_annotations:
+                    # Raw regest without annotations --> also without ontology since it is based on the annotated entities
+                    result['combined_regests'][f"{regest_id}_raw"] = {
+                        "id": regest_id,
+                        "type": "raw",
+                        "version": None,
+                        "regesta": {
+                            "full_text": raw_regest.get('header', ''), # TODO: Add subentry text to fulltext
+                            "header": {
+                                "text": raw_regest.get('header', ''),
+                                "entities": []
+                            },
+                            "subentries": {}
+                        }
+                    }
+                    
+                    # Add subentries for raw regest
+                    if 'subentries' in raw_regest:
+                        for i, subentry_text in enumerate(raw_regest['subentries']):
+                            result['combined_regests'][f"{regest_id}_raw"]["regesta"]["subentries"][i+1] = {
+                                "text": subentry_text,
+                                "entities": []
+                            }
+                else:
+                    # For each annotation version, create a combined entry of regestid_versionid
+                    for annotation in regest_annotations:
+                        version = annotation['version']
+                        entry_key = f"{regest_id}_v{version}"
+                        
+                        # Start with annotated regesta
+                        regesta_data = {
+                            "full_text": raw_regest.get('header', ''),
+                            "header": {
+                                "text": raw_regest.get('header', ''),
+                                "entities": annotation.get('header_entities', [])
+                            },
+                            "subentries": {},
+                            "annotation_guideline_delta": {
+                                "version": version,
+                                "changes_summary": f"Annotation version {version}" # is this still a thing?
+                            }
+                        }
+                        
+                        # Add subentries with annotations
+                        if 'subentries' in raw_regest:
+                            subentry_entities = annotation.get('subentry_entities', [])
+                            for i, subentry_text in enumerate(raw_regest['subentries']):
+                                regesta_data["subentries"][i+1] = {
+                                    "text": subentry_text,
+                                    "entities": subentry_entities[i] if i < len(subentry_entities) else []
+                                }
+                        
+                        entry_type = "annotated" # Dont add type yet as an annotated regest could also be an ontology regest
+                        
+                        # Check if this annotation has a linked ontology
+                        if annotation.get('ontology') and annotation['ontology'].get('ontology_collection_id'):
+                            ontology_id = annotation['ontology']['ontology_collection_id']
+                            
+                            # Find the matching ontology
+                            matching_ontology = None
+                            for ont in result['ontology_regests']:
+                                if str(ont['_id']) == ontology_id:
+                                    matching_ontology = ont
+                                    break
+                            
+                            if matching_ontology:
+                                regesta_data["ontology"] = {
+                                    "explanation": matching_ontology.get('explanation', ''),
+                                    "tbox": str(matching_ontology.get('tbox', {})),
+                                    "abox": str(matching_ontology.get('abox', {}))
+                                }
+                                entry_type = "ontology"
+                        
+                        result['combined_regests'][entry_key] = {
+                            "id": regest_id,
+                            "type": entry_type,
+                            "version": version,
+                            "regesta": regesta_data
+                        }
+            
             await close_mongo_client()
             return result
-        
+            
         except Exception as e:
-            print(f"Error fetching all regests: {e}")
+            print(f"Error fetching all regests: {e}", file=sys.stderr)
             await close_mongo_client()
             raise e
     
-    try: 
+    try:
         result = asyncio.run(_get_all_regests())
         return jsonify({
             'success': True,
@@ -362,52 +452,105 @@ def get_all_retests():
             'error': str(e)
         }), 500
 
-@app.route('/api/regests/<regest_type>/<regest_id>', methods=["GET"])
-def get_single_regest(regest_type, regest_id):
+@app.route('/api/regests/<regest_id>', methods=['GET'])
+@app.route('/api/regests/<regest_id>/<version>', methods=['GET'])
+def get_single_regest(regest_id, version=None):
     """
-    Get a regest by its type and id
-    
-    Args:
-        regest_type (str): Type of regest - "raw", "annotated" or "ontology"
-        regest_id (str): ID of the regest to fetch
+    Get a single regest with optional version specification.
+    If no version is provided, returns the latest version.
     """
-
     async def _get_single_regest():
         try:
-            if regest_type == "raw": 
-                raw_regest = await rg_raw.get_regest_raw_by_regest_id(regest_id)
-                if raw_regest:
-                    await close_mongo_client()
-                    return {
-                        "type": "raw",
-                        "data": raw_regest.model_dump()
-                    }
-            elif regest_type == "annotated":
-                annotated_regest = await annotated.get_annotated_regest_by_regest_id(regest_id)
-                if annotated_regest:
-                    await close_mongo_client()
-                    return {
-                        'type': 'annotated',
-                        'data': [regest.model_dump() for regest in annotated_regest]
-                    }
-            elif regest_type == 'ontology':
-                ontology_regests = await ontologies.get_ontology_by_regest_id(regest_id)
-                if ontology_regests:
-                    await close_mongo_client()
-                    return {
-                        'type': 'ontology',
-                        'data': [regest.model_dump() for regest in ontology_regests]
-                    }
-            else:
-                await close_mongo_client()
-                raise ValueError(f"Invalid regest_type '{regest_type}'. Must be 'raw', 'annotated', or 'ontology'")
+            # Get raw regest
+            raw_regest = await rg_raw.get_regest_raw_by_regest_id(regest_id)
+            if not raw_regest:
+                return None
+                
+            # Get annotations for this regest
+            annotations = await annotated.get_annotated_regest_by_regest_id(regest_id)
             
-            # no data found
+            if not annotations:
+                # Return raw regest if no annotations exist
+                regesta_data = {
+                    "full_text": raw_regest.header, #TODO: same as above
+                    "header": {
+                        "text": raw_regest.header,
+                        "entities": []
+                    },
+                    "subentries": {}
+                }
+                
+                for i, subentry_text in enumerate(raw_regest.subentries):
+                    regesta_data["subentries"][i+1] = {
+                        "text": subentry_text,
+                        "entities": []
+                    }
+                
+                await close_mongo_client()
+                return {
+                    "type": "raw",
+                    "version": None,
+                    "data": regesta_data
+                }
+            
+            # Filter annotations by version if specified
+            if annotations and version:
+                target_annotation = None
+                for ann in annotations:
+                    if ann.version == version:
+                        target_annotation = ann
+                        break
+                if not target_annotation:
+                    await close_mongo_client()
+                    return None
+                selected_annotation = target_annotation
+            else:
+                # Get the latest version (add sorting later so we dont have 1, 10, 2, 3)
+                selected_annotation = annotations[-1]  
+            
+            # Build regesta data with annotation
+            regesta_data = {
+                "full_text": raw_regest.header,
+                "header": {
+                    "text": raw_regest.header,
+                    "entities": selected_annotation.header_entities
+                },
+                "subentries": {},
+                "annotation_guideline_delta": {
+                    "version": selected_annotation.version,
+                    "changes_summary": f"Annotation version {selected_annotation.version}"
+                }
+            }
+            
+            # Add subentries with entities
+            for i, subentry_text in enumerate(raw_regest.subentries):
+                regesta_data["subentries"][i+1] = {
+                    "text": subentry_text,
+                    "entities": selected_annotation.subentry_entities[i] if i < len(selected_annotation.subentry_entities) else []
+                }
+            
+            entry_type = "annotated"
+            
+            # Check for linked ontology
+            if selected_annotation.ontology and selected_annotation.ontology.ontology_collection_id:
+                ontology = await ontologies.get_ontology_by_mongo_id(selected_annotation.ontology.ontology_collection_id)
+                if ontology:
+                    regesta_data["ontology"] = {
+                        "explanation": ontology.explanation,
+                        "tbox": str(ontology.tbox),
+                        "abox": str(ontology.abox)
+                    }
+                    entry_type = "ontology"
+            
             await close_mongo_client()
-            return None
-        
+            return {
+                "type": entry_type,
+                "version": selected_annotation.version,
+                "data": regesta_data
+            }
+            
         except Exception as e:
-            print(f"Error fetching {regest_type} regest {regest_id}: {e}", file=sys.stderr)
+            print(f"Error fetching regest {regest_id}: {e}", file=sys.stderr)
             await close_mongo_client()
             raise e
     
@@ -416,28 +559,21 @@ def get_single_regest(regest_type, regest_id):
         if result:
             return jsonify({
                 'success': True,
-                'regest_type': result["type"],
-                'data': result["data"],
+                'regest_type': result['type'],
+                'version': result['version'],
+                'data': result['data']
             }), 200
         else:
             return jsonify({
                 'success': False,
-                'error': f'{regest_type.capitalize()} regest with ID {regest_id} not found'
+                'error': f'Regest with ID {regest_id}' + (f' version {version}' if version else '') + ' not found'
             }), 404
-        
-    except ValueError as ve:
-        return jsonify({
-            'success': False,
-            'error': str(ve)
-        }), 400
     except Exception as e:
         return jsonify({
             'success': False,
             'error': str(e)
         }), 500
-
-# Probably better: get regest by MongoDB-ID without the need of the type
-
+    
 if __name__ == "__main__":
     # Create the data directory if it doesn't exist
     os.makedirs(REGEST_DIR, exist_ok=True)
