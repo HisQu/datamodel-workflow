@@ -1,7 +1,7 @@
 /// <reference types="webpack-env" />
 
 import React, { useState } from "react";
-import { IRegestaEntry, IBaseRegest, IAnnotatedRegest, IOntologyRegest, RegestType } from "./types/regestTypes";
+import { IRegestaEntry, IRegest, RegestType } from "./types/regestTypes";
 import MainContent from "./components/MainContent";
 import NavigationDrawer from "./components/Drawer";
 import "./App.css";
@@ -16,18 +16,13 @@ const mockConflicts: Record<string, string[]> = {
 const App: React.FC = () => {
   const context = require.context('./data/regest', false, /\.json$/);
   const loadedData: IRegestaEntry[] = context.keys().reduce((acc: IRegestaEntry[], key: string) => {
-    const fileContent = context(key) as Record<string, IBaseRegest | IAnnotatedRegest | IOntologyRegest>;
+    const fileContent = context(key) as Record<string, IRegest>;
     const id = Object.keys(fileContent)[0];
     const regestaData = fileContent[id];
     
     if (id && regestaData) {
       // Determine the type based on the properties present
-      let type: RegestType = 'raw';
-      if ('ontology' in regestaData) {
-        type = 'ontology';
-      } else if ('annotation_guideline_delta' in regestaData) {
-        type = 'annotated';
-      }
+      const type: RegestType = regestaData.regest_type || "raw";
 
       return [...acc, { 
         id, 
@@ -38,15 +33,14 @@ const App: React.FC = () => {
     }
     return acc;
   }, [] as IRegestaEntry[]);
+
   const regestaWithConflictInfo = loadedData.map(entry => ({
     ...entry, 
     hasConflicts: !!mockConflicts[entry.id] 
   }));
 
-  // Update state type to hold IRegestaEntry | null
   const [selectedRegesta, setSelectedRegesta] = useState<IRegestaEntry | null>(null);
 
-  // Update handler parameter type to IRegestaEntry
   const handleSelectRegesta = (regestaEntry: IRegestaEntry) => {
     setSelectedRegesta(regestaEntry);
   };

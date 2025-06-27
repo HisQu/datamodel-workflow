@@ -37,54 +37,28 @@ dummy_ontologies = [
         "regest_id": "10300057",
         "ontology_name": "Ontology for Regest 10300057 v1.0",
         "explanation": "Ontologie für Dummy-Regest 10300057 Version 1.0",
-        "tbox": {
-            "classes": ["Person", "Ort", "Datum"],
-            "properties": ["hatName", "istGeboren", "istGestorben", "wohntIn"]
-        },
-        "abox": {
-            "instances": ["Johann_Schmidt", "München", "1445-03-15"],
-            "relations": [
-                {"subject": "Johann_Schmidt", "predicate": "wohntIn", "object": "München"}
-            ]
-        },
+        "tbox":"Class: Person\nClass: Church\nClass: SocialStatus\nObjectProperty: hasPosition\nObjectProperty: hasNobleStatus",
+        "abox": "Individual: Ludovicus_Weber\n Types: Person\n Facts: isMemberOf Cistercian_Order",
         "creator_id": "test_creator",
-        "version": "v1.0"
+        "version": "1.0"
     },
     {
         "regest_id": "10300057",
         "ontology_name": "Ontology for Regest 10300057 v2.0",
         "explanation": "Erweiterte Ontologie für Dummy-Regest 10300057 Version 2.0",
-        "tbox": {
-            "classes": ["Person", "Ort", "Datum", "Ereignis"],
-            "properties": ["hatName", "istGeboren", "istGestorben", "wohntIn", "nimmtTeilAn"]
-        },
-        "abox": {
-            "instances": ["Johann_Schmidt", "München", "1445-03-15", "Hochzeit_1445"],
-            "relations": [
-                {"subject": "Johann_Schmidt", "predicate": "wohntIn", "object": "München"},
-                {"subject": "Johann_Schmidt", "predicate": "nimmtTeilAn", "object": "Hochzeit_1445"}
-            ]
-        },
+        "tbox":"Class: Person\nClass: Church\nClass: SocialStatus\nObjectProperty: hasPosition\nObjectProperty: hasNobleStatus",
+        "abox": "Individual: Ludovicus_Weber\n Types: Person\n Facts: isMemberOf Cistercian_Order",
         "creator_id": "test_creator",
-        "version": "v2.0"
+        "version": "2.0"
     },
     {
         "regest_id": "10300643",
         "ontology_name": "Ontology for Regest 10300643 v1.0",
         "explanation": "Ontologie für Dummy-Regest 10300643",
-        "tbox": {
-            "classes": ["Person", "Ort", "Institution", "Datum"],
-            "properties": ["hatName", "istMitglied", "leitetInstitution"]
-        },
-        "abox": {
-            "instances": ["Heinrich_Weber", "Anna_Fischer", "Augsburg", "Kloster_St_Georg"],
-            "relations": [
-                {"subject": "Heinrich_Weber", "predicate": "wohntIn", "object": "Augsburg"},
-                {"subject": "Anna_Fischer", "predicate": "istMitglied", "object": "Kloster_St_Georg"}
-            ]
-        },
+        "tbox":"Class: Person\nClass: Church\nClass: SocialStatus\nObjectProperty: hasPosition\nObjectProperty: hasNobleStatus",
+        "abox": "Individual: Ludovicus_Weber\n Types: Person\n Facts: isMemberOf Cistercian_Order",
         "creator_id": "test_creator",
-        "version": "v1.0"
+        "version": "1.0"
     }
 ]
 
@@ -93,13 +67,13 @@ dummy_ontologies = [
 dummy_annotated_templates = [
     {
         "regest_id": "10300057",
-        "version": "v1.0",
+        "version": "1.0",
         "header_entities": [
             {"type": "Person", "value": "Johann Schmidt"},
             {"type": "Ort", "value": "München"}
         ],
         "subentry_entities": [
-            {"type": "Datum", "value": "1445-03-15"},  # Flattened - no nested lists
+            {"type": "Datum", "value": "1445-03-15"}, 
             {"type": "Person", "value": "Maria Müller"}
         ],
         "ontology": None,  # Will be populated with ObjectId
@@ -107,7 +81,7 @@ dummy_annotated_templates = [
     },
     {
         "regest_id": "10300057",
-        "version": "v2.0",
+        "version": "2.0",
         "header_entities": [
             {"type": "Person", "value": "Johann Schmidt"},
             {"type": "Ort", "value": "München"},
@@ -124,7 +98,7 @@ dummy_annotated_templates = [
     },
     {
         "regest_id": "10300643",
-        "version": "v1.0",
+        "version": "1.0",
         "header_entities": [
             {"type": "Person", "value": "Heinrich Weber"},
             {"type": "Ort", "value": "Augsburg"}
@@ -139,7 +113,7 @@ dummy_annotated_templates = [
     },
     {
         "regest_id": "10301020",
-        "version": "v1.0",
+        "version": "1.0",
         "header_entities": [
             {"type": "Person", "value": "Test Person"},
             {"type": "Ort", "value": "Test Ort"}

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import MenuIcon from '@mui/icons-material/Menu';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
-import { IRegestaEntry, isAnnotatedRegest, isOntologyRegest, RegestType } from '../types/regestTypes';
+import { IRegestaEntry, RegestType } from '../types/regestTypes';
 import { PlusIcon, TrashIcon, ExclamationCircleIcon, ChevronDownIcon, FunnelIcon } from '@heroicons/react/20/solid'
 import Filter, {FilterSettings} from "./Filter"
 
@@ -113,11 +113,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ regestaList, onSele
     
     regestaList.forEach(regest => {
     // Check if the regest type is in activeFilters
-    const regestType = isOntologyRegest(regest.regesta) 
-      ? 'ontology' 
-      : isAnnotatedRegest(regest.regesta) 
-        ? 'annotated' 
-        : 'raw';
+    const regestType = regest.regesta.regest_type
 
     if (activeFilters.includes(regestType)) {
       if (!groups.has(regest.id)) {
@@ -130,7 +126,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ regestaList, onSele
     // Sort versions within each group
     groups.forEach(versions => {
     versions.sort((a, b) => {
-      if (isAnnotatedRegest(a.regesta) && isAnnotatedRegest(b.regesta)) {
+      if (a.regesta.annotation_guideline_delta && b.regesta.annotation_guideline_delta) {
         const versionA = parseInt(a.regesta.annotation_guideline_delta?.version || '0');
         const versionB = parseInt(b.regesta.annotation_guideline_delta?.version || '0');
         return versionB - versionA; // Latest version first
@@ -264,7 +260,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ regestaList, onSele
                     <div className="ml-4 space-y-1 border-l-2 border-gray-100 pl-2">
                       {versions.map((version, idx) => (
                         <button
-                          key={`${regestId}-${isAnnotatedRegest(version.regesta) ? version.regesta.annotation_guideline_delta?.version : 'N/A'}`}
+                          key={`${regestId}-${version.regesta.annotation_guideline_delta?.version || 'N/A'}`}
                           onClick={() => handleRegestaClick(version)}
                           className={classNames(
                             'group flex w-full items-center rounded-md px-3 py-1.5',
@@ -273,7 +269,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ regestaList, onSele
                           )}
                         >
                           <span className="truncate">
-                            Version {isAnnotatedRegest(version.regesta) ? version.regesta.annotation_guideline_delta?.version : 'N/A'}
+                            Version {version.regesta.annotation_guideline_delta?.version || 'N/A'}
                           </span>
                         </button>
                       ))}

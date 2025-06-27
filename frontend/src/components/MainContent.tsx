@@ -21,7 +21,7 @@ const MainContent: React.FC<MainContentProps> = ({ regestaEntry }) => {
 
   const regesta = regestaEntry.regesta;
   const regestId = regestaEntry.id;
-  const regestType = regestaEntry.type;
+  const regestType = regesta.regest_type;
 
   const getTypeLabel = (type: RegestType) => {
     switch(type) {
