@@ -45,10 +45,16 @@ datamodel-workflow/
 │   └── tailwind.config.js
 │
 └── src/                        
-    ├── __init__.py
-    ├── data_manager.py         
-    ├── feedback_system.py      
-    └── models.py              
+|   ├── __init__.py
+|   ├── data_manager.py         
+|   ├── feedback_system.py      
+|   └── models.py   
+|   ├── __init__.py   # (Empty or for package initialization)
+|   ├── database_connector.py # Handles core MongoDB connection and client management
+|   ├── flask_mongo.py      # Manages user data (authentication, chat history, links)
+|   ├── rg_raw.py           # Manages raw Regest entries
+|   ├── annotated.py        # Manages annotated Regest entries
+|   └── ontologies.py       # Manages ontology snippets           
 ```
 
 ## Kernfunktionalität
@@ -117,6 +123,36 @@ Das Frontend kann eigenständig geladen werden; es empfiehlt sich jedoch, es zus
     cd ../frontend
     npm install
     ```
+5. **Environment Variablen `(.env)`**
+  Create a file named .env in your project's root directory (next to README.md) and populate it with the following content. Replace the placeholder values with your actual MongoDB connection URI and a strong secret key.
+
+  ```bash
+  MONGO_URI="mongodb://user:password@host:port/databaseName"
+  JWT_SECRET_KEY="your_very_strong_and_secret_jwt_key_here"
+
+  # Collection names (can be customized if needed, but defaults are used in the code)
+  MONGO_DB="UserData"
+  USER_COLLECTION="flask_mongo"
+  RG_RAW_COLLECTION="RG_raw"
+  ANNOTATION_COLLECTION="annotated"
+  ONTOLOGIES_COLLECTION="ontologies"
+  ```
+
+  - `MONGO_URI`: Your MongoDB connection string. For example:
+    - Local: `mongodb://localhost:27017`
+  - `JWT_SECRET_KEY`: A long, random string. This is crucial for securing your JWT tokens.
+
+## Database Collections
+
+This backend manages the following MongoDB collections:
+
+  - `flask_mongo`: Stores user-specific data, including username, email, hashed password, chat history with assistants, and links to created ontologies and annotations.
+
+  - `RG_raw`: Contains the raw Regest entries from the Repertorium Germanicum. Each entry includes an `id`, `header`, and `subentries`.
+
+  - `annotated`: Stores single regestas that have been annotated. Entries include `version`, `regest_id` (linking to `RG_raw`), `header_entities`, `subentry_entities`, a link to an `ontology` snippet, and the `annotator_id` (linking to `flask_mongo`).
+
+  - `ontologies`: Manages ontology snippets. Each entry contains a `regest_id` (linking to `RG_raw`), `explanation`, `ABox` (assertional box), `TBox` (terminological box), `creator_id` (linking to `flask_mongo`), and an optional `version`.
 
 ## Anwendung starten
 
