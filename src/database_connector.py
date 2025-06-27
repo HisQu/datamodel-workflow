@@ -1,4 +1,3 @@
-# database_connector.py
 import os
 import logging
 import asyncio
@@ -19,97 +18,99 @@ logger.info(f"DEBUG: MONGO_URI loaded: {MONGO_URI}")
 
 _mongo_client: Optional[AsyncMongoClient] = None 
 _db_cache: Dict[str, Any] = {}
+_current_loop_id = None
 
 async def get_mongo_client() -> AsyncMongoClient:
     """
-    Asynchronously gets a shared MongoDB client instance.
-    Initializes it if it doesn't exist and attempts to connect.
-
-    Raises:
-        RuntimeError: If connection to MongoDB fails or times out.
+    Returns a global AsyncMongoClient instance. Creates a new one if needed or if 
+    the current event loop is different from when the client was created.
     """
-    global _mongo_client
-    if _mongo_client is None:
-        try:
+    global _mongo_client, _current_loop_id
+    
+    try:
+        current_loop = asyncio.get_running_loop()
+        current_loop_id = id(current_loop)
+        
+        # Check if we need a new client (no client exists or different event loop)
+        if _mongo_client is None or _current_loop_id != current_loop_id:
+            # Close existing client if it exists
+            if _mongo_client is not None:
+                try:
+                    await _mongo_client.close()
+                except Exception as e:
+                    logger.warning(f"Error closing previous MongoDB client: {e}")
+            
+            # Clear the database cache since we're creating a new client
+            _db_cache.clear()
+            
             logger.info(f"Attempting to connect to MongoDB at {MONGO_URI}...")
-            _mongo_client = AsyncMongoClient(MONGO_URI)
-            await asyncio.wait_for(_mongo_client.admin.command("ping"), timeout=5.0) 
+            _mongo_client = AsyncMongoClient(
+                MONGO_URI,
+                serverSelectionTimeoutMS=5000,
+                maxPoolSize=10,
+                minPoolSize=1
+            )
+            _current_loop_id = current_loop_id
+            
+            # Test the connection
+            await _mongo_client.admin.command('ping')
             logger.info("✅ Successfully connected to MongoDB.")
-        except asyncio.TimeoutError:
-            logger.critical(
-                f"❌ Critical error: MongoDB connection timed out after 5 seconds at {MONGO_URI}"
-            )
+            
+    except Exception as e:
+        logger.error(f"❌ Failed to connect to MongoDB: {e}")
+        if _mongo_client:
+            await _mongo_client.close()
             _mongo_client = None
-            raise RuntimeError(f"Failed to connect to MongoDB: Connection timed out")
-        except Exception as e:
-            logger.critical(
-                f"❌ Critical error connecting to MongoDB at {MONGO_URI}: {e}"
-            )
-            _mongo_client = None
-            raise RuntimeError(f"Failed to connect to MongoDB: {e}")
+            _current_loop_id = None
+        raise RuntimeError(f"Failed to connect to MongoDB: {e}")
+    
     return _mongo_client
 
 async def get_db(db_name: str) -> Any:
     """
-    Asynchronously gets a MongoDB database instance from the shared client.
-    Caches database instances for reuse.
-
-    Args:
-        db_name (str): The name of the database to retrieve.
-
-    Returns:
-        Any: The MongoDB database instance.
-
-    Raises:
-        RuntimeError: If there's an error accessing the database.
+    Returns a MongoDB database instance with caching per event loop.
     """
-    if db_name in _db_cache:
-        logger.debug(f"Retrieved database '{db_name}' from cache.")
-        return _db_cache[db_name]
-
-    try:
+    global _db_cache, _current_loop_id
+    
+    current_loop_id = id(asyncio.get_running_loop())
+    cache_key = f"{current_loop_id}_{db_name}"
+    
+    if cache_key not in _db_cache:
         client = await get_mongo_client()
-        db = client[db_name]
-        _db_cache[db_name] = db
-        logger.debug(f"✅ Successfully accessed database '{db_name}'.")
-        return db
-    except Exception as e:
-        logger.error(f"❌ Error getting database '{db_name}': {e}")
-        raise RuntimeError(f"Failed to access database '{db_name}': {e}")
+        _db_cache[cache_key] = client[db_name]
+        logger.info(f"Created database connection for '{db_name}' in event loop {current_loop_id}")
+    
+    return _db_cache[cache_key]
 
 async def get_collection(db_name: str, collection_name: str) -> Any:
     """
-    Asynchronously gets a MongoDB collection from a specified database.
-
-    Args:
-        db_name (str): The name of the database.
-        collection_name (str): The name of the collection to retrieve.
-
-    Returns:
-        Any: The MongoDB collection instance, or None if an error occurs.
+    Returns a MongoDB collection instance.
     """
     try:
-        db = await get_db(db_name=db_name)
+        db = await get_db(db_name)
         collection = db[collection_name]
-        logger.debug(
-            f"✅ Successfully accessed collection '{collection_name}' in '{db_name}'."
-        )
+        logger.debug(f"Retrieved collection '{collection_name}' from database '{db_name}'")
         return collection
     except Exception as e:
-        logger.error(
-            f"❌ Error getting collection '{collection_name}' from database '{db_name}': {e}"
-        )
+        logger.error(f"❌ Failed to get collection '{collection_name}' from database '{db_name}': {e}")
         return None
 
 async def close_mongo_client():
     """
     Closes the global MongoDB client instance.
     """
-    global _mongo_client
-    if _mongo_client:
-        await _mongo_client.close()
-        _mongo_client = None
-        logger.info("MongoDB client closed.")
+    global _mongo_client, _db_cache, _current_loop_id
+    
+    if _mongo_client is not None:
+        try:
+            await _mongo_client.close()
+            logger.info("MongoDB client closed.")
+        except Exception as e:
+            logger.warning(f"Error closing MongoDB client: {e}")
+        finally:
+            _mongo_client = None
+            _current_loop_id = None
+            _db_cache.clear()
 
 if __name__ == "__main__":
     async def test_connection():
