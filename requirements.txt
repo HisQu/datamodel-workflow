@@ -1,4 +1,5 @@
-Flask>=2.0
+fastapi>=0.100.0
+uvicorn>=0.22.0
 PyYAML>=5.0
 requests>=2.0
 python-dotenv
