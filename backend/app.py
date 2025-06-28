@@ -9,6 +9,7 @@ from pydantic import BaseModel
 import requests
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 
 script_dir = os.path.dirname(__file__)
@@ -22,6 +23,15 @@ from src import ontologies
 from src.database_connector import close_mongo_client, get_collection
 
 app = FastAPI()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"],  # React dev server
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REGEST_DIR = os.path.join(BASE_DIR, 'frontend', 'src', 'data', 'regest')
 
@@ -386,14 +396,29 @@ async def get_all_regests():
                             "changes_summary": f"Annotation version {version}" # is this still a thing?
                         }
                     }
+
+                    if 'competency_questions' in annotation:
+                        regesta_data["competency_questions"] = annotation.get('competency_questions', [])
                     
                     # Add subentries with annotations
                     if 'subentries' in raw_regest:
-                        subentry_entities = annotation.get('subentry_entities', [])
+                        # Group entities by subentry_index
+                        entities_by_subentry = {}
+                        if 'subentry_entities' in annotation:
+                            for entity in annotation['subentry_entities']:
+                                idx = entity['subentry_index']
+                                if idx not in entities_by_subentry:
+                                    entities_by_subentry[idx] = []
+                                entities_by_subentry[idx].append({
+                                    "type": entity['type'],
+                                    "value": entity['value']
+                                })
+
+                        # Create subentries with their respective entities
                         for i, subentry_text in enumerate(raw_regest['subentries']):
                             regesta_data["subentries"][i+1] = {
                                 "text": subentry_text,
-                                "entities": subentry_entities[i] if i < len(subentry_entities) else []
+                                "entities": entities_by_subentry.get(i, [])
                             }
                     
                     entry_type = "annotated" # Dont add type yet as an annotated regest could also be an ontology regest
@@ -462,7 +487,7 @@ async def get_single_regest(regest_id, version=None):
                     "text": raw_regest.header,
                     "entities": []
                 },
-                "subentries": {}
+                "subentries": {},
             }
             
             for i, subentry_text in enumerate(raw_regest.subentries):
@@ -470,6 +495,7 @@ async def get_single_regest(regest_id, version=None):
                     "text": subentry_text,
                     "entities": []
                 }
+
             
             await close_mongo_client()
             return {
@@ -508,6 +534,9 @@ async def get_single_regest(regest_id, version=None):
             }
         }
         
+        if hasattr(selected_annotation, 'competency_questions') and selected_annotation.competency_questions:
+            regesta_data["competency_questions"] = selected_annotation.competency_questions
+
         # Add subentries with entities
         for i, subentry_text in enumerate(raw_regest.subentries):
             regesta_data["subentries"][i+1] = {

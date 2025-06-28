@@ -44,6 +44,7 @@ class AnnotatedRegestCreate(BaseModel):
     subentry_entities: List[Dict[str, Any]] = []
     ontology: Optional[OntologyLink] = None
     annotator_id: Optional[str] = None
+    competency_questions: Optional[List[str]] = Field(default_factory=list)
 
 
 class AnnotatedRegestInDB(AnnotatedRegestCreate):
