@@ -55,7 +55,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   useEffect(() => {
     const fetchTags = async () => {
       try {
-        const response = await fetch('/api/github/tags');
+        const response = await fetch('http://localhost:8000/api/github/tags');
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
         }
@@ -91,7 +91,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
 
   const fetchGuidelineContent = async (tag: string) => {
     try {
-      const response = await fetch(`/api/github/file/${tag}`);
+      const response = await fetch(`http://localhost:8000/api/github/file/${tag}`);
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
