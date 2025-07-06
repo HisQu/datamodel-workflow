@@ -10,52 +10,116 @@ const mockConflicts: Record<string, string[]> = {
   // "10300057": ["some_other_id"] 
 };
 
+interface MetadataItem {
+  id: string;
+  type: 'raw' | 'annotated' | 'ontology';
+  annotation_count: number;
+  versions: string[];
+  has_ontology: boolean;
+  latest_version: string | null;
+}
+
+interface MetadataResponse {
+  items: MetadataItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  has_next: boolean;
+}
+
 const App: React.FC = () => {
   const [regests, setRegests] = useState<IRegestaEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedRegesta, setSelectedRegesta] = useState<IRegestaEntry | null>(null);
 
-  useEffect(() => {
-    const fetchRegests = async () => {
-      try {
-        const response = await fetch('http://localhost:8000/api/regests');
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        const data = await response.json();
-        
-        if (data.success) {
-          // Transform the combined_regests into our IRegestaEntry format
-          const transformedRegests: IRegestaEntry[] = Object.entries(data.data.combined_regests)
-            .map(([key, value]: [string, any]) => ({
-              id: value.id,
-              type: value.type as RegestType,
-              regesta: {
-                ...value.regesta,
-                regest_type: value.type,
-                competency_questions: value.regesta.competency_questions || []
-              },
-              hasConflicts: !!mockConflicts[value.id]
-            }));
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  const [hasNext, setHasNext] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
 
-          setRegests(transformedRegests);
-        } else {
-          throw new Error('Failed to fetch regests');
-        }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'An error occurred');
-        console.error('Error fetching regests:', err);
-      } finally {
-        setLoading(false);
+  const loadRegestsMetadata = async (page: number = 1, append: boolean = false) => {
+    try {
+      if (page === 1) setLoading(true);
+      else setLoadingMore(true);
+
+      const response = await fetch(`http://localhost:8000/api/regests/metadata?page=${page}&page_size=50`);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
       }
-    };
+      
+      const data: MetadataResponse = await response.json();
+      
+      // Transform metadata into IRegestaEntry format
+      const transformedRegests: IRegestaEntry[] = data.items.map((item) => ({
+        id: item.id,
+        type: item.type as RegestType,
+        regesta: {
+          // Minimal data for list view - will be loaded on demand
+          full_text: `Loading...`,
+          header: { text: `Loading`, entities: [] },
+          subentries: {},
+          regest_type: item.type,
+        },
+        hasConflicts: !!mockConflicts[item.id]
+      }));
 
-    fetchRegests();
-  }, []); // Empty dependency array means this runs once on mount
+      if (append) {
+        setRegests(prev => [...prev, ...transformedRegests]);
+      } else {
+        setRegests(transformedRegests);
+      }
 
-  const handleSelectRegesta = (regestaEntry: IRegestaEntry) => {
-    setSelectedRegesta(regestaEntry);
+      setCurrentPage(data.page);
+      setHasNext(data.has_next);
+      setTotalPages(Math.ceil(data.total / data.page_size));
+
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An error occurred');
+      console.error('Error fetching regests metadata:', err);
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
+    }
+  };
+
+  useEffect(() => {
+    loadRegestsMetadata(1);
+  }, []);
+
+  const loadMoreRegests = () => {
+    if (hasNext && !loadingMore) {
+      loadRegestsMetadata(currentPage + 1, true);
+    }
+  };
+
+  const handleSelectRegesta = async (regestaEntry: IRegestaEntry) => {
+    // Load full regest data when selected
+    try {
+      const response = await fetch(`http://localhost:8000/api/regest/${regestaEntry.id}`);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        const fullRegestaEntry: IRegestaEntry = {
+          ...regestaEntry,
+          regesta: {
+            ...data.data,
+            regest_type: data.type,
+            competency_questions: data.data.competency_questions || []
+          }
+        };
+        setSelectedRegesta(fullRegestaEntry);
+      }
+    } catch (err) {
+      console.error('Error loading full regest data:', err);
+      // Fallback to showing metadata-only entry
+      setSelectedRegesta(regestaEntry);
+    }
   };
 
   if (loading) {
@@ -74,6 +138,11 @@ const App: React.FC = () => {
     <NavigationDrawer 
       regestaList={regests}
       onSelectRegesta={handleSelectRegesta}
+      onLoadMore={loadMoreRegests}
+      hasMore={hasNext}
+      loadingMore={loadingMore}
+      currentPage={currentPage}
+      totalPages={totalPages}
     >
       <MainContent regestaEntry={selectedRegesta} />
     </NavigationDrawer>

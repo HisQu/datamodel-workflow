@@ -699,3 +699,6 @@ if __name__ == "__main__":
 
     # Get metadata
     # curl http://localhost:8000/api/regests/metadata?page=292 | jq
+
+    # Annotated regest
+    # curl -X GET "http://localhost:8000/api/regest/10300630" | jq
