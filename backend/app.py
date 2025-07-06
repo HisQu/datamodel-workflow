@@ -55,6 +55,20 @@ class RegestUpdate(BaseModel):
     competency_questions: Optional[list] = None
     annotation_guideline_delta: Optional[Dict] = None
 
+class RegestMetadata(BaseModel):
+    id: str
+    type: str  # 'raw', 'annotated', or 'ontology'
+    version: Optional[str] = None
+    has_conflicts: bool = False
+    annotation_count: int = 0
+    latest_version: Optional[str] = None
+
+class PaginatedResponse(BaseModel):
+    items: list[RegestMetadata]
+    total: int
+    page: int
+    page_size: int
+    has_next: bool
 
 # Local regest simulation
 # ---------------------------------------------------------------
@@ -289,29 +303,6 @@ async def test_database_content():
         print(f"Error testing database: {e}", file=sys.stderr)
         await close_mongo_client()
         raise HTTPException(status_code=500, detail=str(e))
-
-# Debug endpoint to get all regests
-@app.get('/api/regests/raw/{regest_id}')
-async def get_raw_regest(regest_id):
-    """Get a specific raw regest from the database."""
-    try:
-        raw_regest = await rg_raw.get_regest_raw_by_regest_id(regest_id)
-        await close_mongo_client()
-        
-        if raw_regest:
-            return {
-                "success": True,
-                "regest": raw_regest.model_dump()
-            }
-        raise HTTPException(
-            status_code=404,
-            detail=f"Raw regest with ID {regest_id} not found"
-        )
-    
-    except Exception as e:
-        await close_mongo_client()
-        raise HTTPException(status_code=500, detail=str(e))
-    
     
 # Fetch all regests with version handling
 @app.get('/api/regests')
@@ -460,9 +451,9 @@ async def get_all_regests():
         await close_mongo_client()
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.get('/api/regests/{regest_id}')
-@app.get('/api/regests/{regest_id}/{version}')
-async def get_single_regest(regest_id, version=None):
+@app.get('/api/regest/{regest_id}')
+@app.get('/api/regest/{regest_id}/{version}')
+async def get_single_regest(regest_id: str, version: Optional[str] = None):
     """
     Get a single regest with optional version specification.
     If no version is provided, returns the latest version.
@@ -482,7 +473,7 @@ async def get_single_regest(regest_id, version=None):
         if not annotations:
             # Return raw regest if no annotations exist
             regesta_data = {
-                "full_text": raw_regest.header, #TODO: same as above
+                "full_text": raw_regest.header,
                 "header": {
                     "text": raw_regest.header,
                     "entities": []
@@ -495,15 +486,19 @@ async def get_single_regest(regest_id, version=None):
                     "text": subentry_text,
                     "entities": []
                 }
-
             
             await close_mongo_client()
             return {
                 "success": True,
                 "type": "raw",
                 "version": None,
+                "available_versions": [],
                 "data": regesta_data
             }
+        
+        # Sort annotations by version for consistent ordering
+        annotations.sort(key=lambda x: x.version)
+        available_versions = [ann.version for ann in annotations]
         
         # Filter annotations by version if specified
         if version:
@@ -517,7 +512,7 @@ async def get_single_regest(regest_id, version=None):
                     detail=f'Version {version} not found for regest {regest_id}'
                 )
         else:
-            # Get the latest version (add sorting later so we dont have 1, 10, 2, 3)
+            # Get the latest version
             selected_annotation = annotations[-1]  
         
         # Build regesta data with annotation
@@ -537,11 +532,22 @@ async def get_single_regest(regest_id, version=None):
         if hasattr(selected_annotation, 'competency_questions') and selected_annotation.competency_questions:
             regesta_data["competency_questions"] = selected_annotation.competency_questions
 
+        # Group subentry entities by index
+        entities_by_subentry = {}
+        for entity in selected_annotation.subentry_entities:
+            idx = entity.get('subentry_index', 0)
+            if idx not in entities_by_subentry:
+                entities_by_subentry[idx] = []
+            entities_by_subentry[idx].append({
+                "type": entity['type'],
+                "value": entity['value']
+            })
+
         # Add subentries with entities
         for i, subentry_text in enumerate(raw_regest.subentries):
             regesta_data["subentries"][i+1] = {
                 "text": subentry_text,
-                "entities": selected_annotation.subentry_entities[i] if i < len(selected_annotation.subentry_entities) else []
+                "entities": entities_by_subentry.get(i, [])
             }
         
         entry_type = "annotated"
@@ -562,6 +568,7 @@ async def get_single_regest(regest_id, version=None):
             "success": True, 
             "type": entry_type,
             "version": selected_annotation.version,
+            "available_versions": available_versions,
             "data": regesta_data
         }
         
@@ -570,6 +577,110 @@ async def get_single_regest(regest_id, version=None):
         await close_mongo_client()
         raise HTTPException(status_code=500, detail=str(e))
     
+    
+@app.get('/api/regests/metadata')
+async def get_regests_metadata(
+    page: int = 1, 
+    page_size: int = 50,
+    regest_type: Optional[str] = None  # 'raw', 'annotated', 'ontology'
+):
+    """Get paginated metadata for regests."""
+    try:
+        result = {
+            'items': [],
+            'total': 0,
+            'page': page,
+            'page_size': page_size,
+            'has_next': False
+        }
+        
+        # Calculate offset
+        offset = (page - 1) * page_size
+        
+        raw_collection = await get_collection("UserData", "RG_raw")
+        
+        if regest_type is None or regest_type == 'raw':
+            total_raw = await raw_collection.count_documents({})
+            
+            # find all, return only id, exclude _id; then skip and limit for pagination
+            raw_cursor = raw_collection.find({}, {"id": 1, "_id": 0}).skip(offset).limit(page_size)
+            raw_regests = await raw_cursor.to_list(length=page_size)
+            
+            # Get annotation counts for these regests
+            annotated_collection = await get_collection("UserData", "annotations")
+            regest_ids = [r['id'] for r in raw_regests]
+            
+            annotation_pipeline = [
+                {"$match": {"regest_id": {"$in": regest_ids}}}, # get all annotations for raw_regests on this page
+                {"$group": {"_id": "$regest_id", "count": {"$sum": 1}, "versions": {"$push": "$version"}}} # group by regest_id, store count and collect versions in a list
+            ]
+
+            # [
+            #     {
+            #         "_id": "123",
+            #         "count": 2,
+            #         "versions": [1, 2]
+            #     },
+            #     {
+            #         "_id": "234",
+            #         "count": 1,
+            #         "versions": [1]
+            #     }
+            # ]
+
+            annotation_counts = {}
+            annotation_results = await annotated_collection.aggregate(annotation_pipeline) # get cursor 
+            async for doc in annotation_results:
+                annotation_counts[doc['_id']] = {
+                    'count': doc['count'],
+                    'versions': doc['versions']
+                }
+
+            
+            # Check for ontology links
+            ontology_collection = await get_collection("UserData", "ontologies")
+            ontology_pipeline = [
+                {"$match": {"regest_id": {"$in": regest_ids}}},
+                {"$group": {"_id": "$regest_id", "has_ontology": {"$sum": 1}}}
+            ]
+            ontology_flags = {}
+            ontology_results = await ontology_collection.aggregate(ontology_pipeline)
+            async for doc in ontology_results:
+                ontology_flags[doc['_id']] = doc['has_ontology'] > 0
+            
+            # Build metadata items
+            for raw_regest in raw_regests:
+                regest_id = raw_regest['id']
+                annotation_info = annotation_counts.get(regest_id, {'count': 0, 'versions': []})
+                has_ontology = ontology_flags.get(regest_id, False)
+                
+                if has_ontology:
+                    type = "ontology"
+                elif annotation_info['count'] > 0:
+                    type = "annotated"
+                else:
+                    type = "raw"
+                
+                result['items'].append({
+                    'id': regest_id,
+                    'type': type,
+                    'annotation_count': annotation_info['count'],
+                    'versions': annotation_info['versions'],
+                    'has_ontology': has_ontology,
+                    'latest_version': max(annotation_info['versions']) if annotation_info['versions'] else None
+                })
+            
+            result['total'] = total_raw
+            result['has_next'] = offset + page_size < total_raw
+        
+        await close_mongo_client()
+        return result
+        
+    except Exception as e:
+        print(f"Error fetching regests metadata: {e}", file=sys.stderr)
+        await close_mongo_client()
+        raise HTTPException(status_code=500, detail=str(e))
+
 if __name__ == "__main__":
     # Create the data directory if it doesn't exist
     os.makedirs(REGEST_DIR, exist_ok=True)
@@ -585,3 +696,6 @@ if __name__ == "__main__":
 
     # # Get a single regest without version
     # curl -X GET "http://localhost:8000/api/regests/10300057" | jq
+
+    # Get metadata
+    # curl http://localhost:8000/api/regests/metadata?page=292 | jq
