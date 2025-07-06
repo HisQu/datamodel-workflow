@@ -13,6 +13,7 @@ const mockConflicts: Record<string, string[]> = {
 interface MetadataItem {
   id: string;
   type: 'raw' | 'annotated' | 'ontology';
+  version: string | null;
   annotation_count: number;
   versions: string[];
   has_ontology: boolean;
@@ -52,18 +53,31 @@ const App: React.FC = () => {
       const data: MetadataResponse = await response.json();
       
       // Transform metadata into IRegestaEntry format
-      const transformedRegests: IRegestaEntry[] = data.items.map((item) => ({
-        id: item.id,
-        type: item.type as RegestType,
-        regesta: {
-          // Minimal data for list view - will be loaded on demand
-          full_text: `Loading...`,
-          header: { text: `Loading`, entities: [] },
-          subentries: {},
-          regest_type: item.type,
-        },
-        hasConflicts: !!mockConflicts[item.id]
-      }));
+      const transformedRegests: IRegestaEntry[] = data.items.map((item) => {
+        // unique key for each version
+        const entryId = item.version ? `${item.id}_v${item.version}` : `${item.id}`;
+        
+        return {
+          id: entryId,
+          type: item.type as RegestType,
+          regesta: {
+            // Minimal data since content will be loaded on demand
+            full_text: `Loading...`,
+            header: { text: `Loading`, entities: [] },
+            subentries: {},
+            regest_type: item.type,
+            // Add version info if it exists
+            ...(item.version && {
+              annotation_guideline_delta: {
+                version: item.version,
+                changes_summary: `Annotation version ${item.version}`
+              }
+            })
+          },
+          hasConflicts: !!mockConflicts[item.id],
+        };
+      });
+
 
       if (append) {
         setRegests(prev => [...prev, ...transformedRegests]);
@@ -96,8 +110,16 @@ const App: React.FC = () => {
 
   const handleSelectRegesta = async (regestaEntry: IRegestaEntry) => {
     // Load full regest data when selected
+
+    const originalId = regestaEntry.id.split('_')[0];
+    const version = regestaEntry.regesta.annotation_guideline_delta?.version;
+
+    const apiURL = version
+      ? `http://localhost:8000/api/regest/${originalId}/${version}`
+      : `http://localhost:8000/api/regest/${originalId}`
+
     try {
-      const response = await fetch(`http://localhost:8000/api/regest/${regestaEntry.id}`);
+      const response = await fetch(apiURL);
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }

@@ -39,7 +39,8 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   const handleDrawerClose = () => setOpen(false);
 
   const handleRegestaClick = (regestaEntry: IRegestaEntry) => {
-    setSelectedId(regestaEntry.id);
+    const originalID = regestaEntry.id.split('_')[0]
+    setSelectedId(originalID);
     onSelectRegesta(regestaEntry);
   };
 
@@ -128,10 +129,11 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     const regestType = regest.type;
 
     if (activeFilters.includes(regestType)) {
-      if (!groups.has(regest.id)) {
-        groups.set(regest.id, []);
+      const original_id = regest.id.split('_')[0];
+      if (!groups.has(original_id)) {
+        groups.set(original_id, []);
         }
-        groups.get(regest.id)!.push(regest);
+        groups.get(original_id)!.push(regest);
       }
     });
 
@@ -308,21 +310,21 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
             </button>
           </div>
           <ul className="space-y-1">
-            {Array.from(groupedRegests.entries()).map(([regestId, versions]) => (
-              <li key={regestId}>
+            {Array.from(groupedRegests.entries()).map(([originalID, versions]) => (
+              <li key={originalID}>
                 <div className="space-y-0.5">
                   {/* Main regest button (latest version) */}
                   <button
                     onClick={() => handleRegestaClick(versions[0])}
                     className={classNames(
-                      selectedId === regestId 
+                      selectedId === originalID
                         ? 'bg-blue-50 text-blue-600'
                         : 'text-gray-700 hover:bg-gray-50 hover:text-blue-600',
                       'group flex w-full items-center justify-between rounded-md px-3 py-2',
                       'text-sm font-semibold transition-colors duration-150 ease-in-out'
                     )}
                   >
-                    <span className="truncate">Regest {regestId}</span>
+                    <span className="truncate">Regest {originalID}</span> 
                     <div className="flex items-center">
                       {versions[0].hasConflicts && (
                         <div className="relative group inline-block mr-2">
@@ -339,13 +341,13 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            toggleExpanded(regestId);
+                            toggleExpanded(originalID);
                           }}
                           className="text-gray-400 hover:text-gray-600"
                         >
                           <ChevronDownIcon
                             className={`h-5 w-5 transform transition-transform ${
-                              expandedRegests.has(regestId) ? 'rotate-180' : ''
+                              expandedRegests.has(originalID) ? 'rotate-180' : ''
                             }`}
                           />
                         </button>
@@ -354,11 +356,11 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                   </button>
 
                   {/* Version list */}
-                  {expandedRegests.has(regestId) && versions.length > 1 && (
+                  {expandedRegests.has(originalID) && versions.length > 1 && (
                     <div className="ml-4 space-y-1 border-l-2 border-gray-100 pl-2">
                       {versions.map((version, idx) => (
                         <button
-                          key={`${regestId}-${version.regesta.annotation_guideline_delta?.version || 'N/A'}`}
+                          key={`${originalID}-${version.regesta.annotation_guideline_delta?.version || 'N/A'}`}
                           onClick={() => handleRegestaClick(version)}
                           className={classNames(
                             'group flex w-full items-center rounded-md px-3 py-1.5',

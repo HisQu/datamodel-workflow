@@ -607,34 +607,16 @@ async def get_regests_metadata(
             raw_regests = await raw_cursor.to_list(length=page_size)
             
             # Get annotation counts for these regests
-            annotated_collection = await get_collection("UserData", "annotations")
+            annotated_collection = await get_collection("UserData", "annotated")
             regest_ids = [r['id'] for r in raw_regests]
-            
-            annotation_pipeline = [
-                {"$match": {"regest_id": {"$in": regest_ids}}}, # get all annotations for raw_regests on this page
-                {"$group": {"_id": "$regest_id", "count": {"$sum": 1}, "versions": {"$push": "$version"}}} # group by regest_id, store count and collect versions in a list
-            ]
 
-            # [
-            #     {
-            #         "_id": "123",
-            #         "count": 2,
-            #         "versions": [1, 2]
-            #     },
-            #     {
-            #         "_id": "234",
-            #         "count": 1,
-            #         "versions": [1]
-            #     }
-            # ]
-
-            annotation_counts = {}
-            annotation_results = await annotated_collection.aggregate(annotation_pipeline) # get cursor 
-            async for doc in annotation_results:
-                annotation_counts[doc['_id']] = {
-                    'count': doc['count'],
-                    'versions': doc['versions']
-                }
+            annotations_cursor = annotated_collection.find({"regest_id": {"$in": regest_ids}}) 
+            annotations_by_regest = {}
+            async for ann in annotations_cursor:
+                regest_id = ann['regest_id']
+                if regest_id not in annotations_by_regest:
+                    annotations_by_regest[regest_id] = []
+                annotations_by_regest[regest_id].append(ann)            
 
             
             # Check for ontology links
@@ -651,24 +633,35 @@ async def get_regests_metadata(
             # Build metadata items
             for raw_regest in raw_regests:
                 regest_id = raw_regest['id']
-                annotation_info = annotation_counts.get(regest_id, {'count': 0, 'versions': []})
+                annotations = annotations_by_regest.get(regest_id, [])
                 has_ontology = ontology_flags.get(regest_id, False)
                 
-                if has_ontology:
-                    type = "ontology"
-                elif annotation_info['count'] > 0:
-                    type = "annotated"
+                if not annotations:
+                    # Raw regest only
+                    result['items'].append({
+                        'id': regest_id,
+                        'type': 'raw',
+                        'version': None,
+                        'annotation_count': 0,
+                        'versions': [],
+                        'has_ontology': has_ontology,
+                        'latest_version': None
+                    })
                 else:
-                    type = "raw"
-                
-                result['items'].append({
-                    'id': regest_id,
-                    'type': type,
-                    'annotation_count': annotation_info['count'],
-                    'versions': annotation_info['versions'],
-                    'has_ontology': has_ontology,
-                    'latest_version': max(annotation_info['versions']) if annotation_info['versions'] else None
-                })
+                    # Create entries for each annotation version
+                    for annotation in annotations:
+                        version = annotation['version']
+                        entry_type = "ontology" if has_ontology else "annotated"
+                        
+                        result['items'].append({
+                            'id': regest_id,
+                            'type': entry_type,
+                            'version': str(version),
+                            'annotation_count': len(annotations),
+                            'versions': [str(ann['version']) for ann in annotations],
+                            'has_ontology': has_ontology,
+                            'latest_version': str(max(ann['version'] for ann in annotations))
+                        })
             
             result['total'] = total_raw
             result['has_next'] = offset + page_size < total_raw
