@@ -353,7 +353,7 @@ async def main():
     
 
     print("\n=== Inserting annotated data ===")
-    await db["annotated"].delete_many({})
+    await db["annotations"].delete_many({})
     print("✅ Cleared existing annotated data")
     
     for dummy_annotation in dummy_annotated_templates:
@@ -366,7 +366,7 @@ async def main():
                 }
                 print(f"🔗 Linking annotation {dummy_annotation['regest_id']} v{dummy_annotation['version']} to ontology {ontology_id_map[key]}")
             
-            result = await db["annotated"].insert_one(dummy_annotation)
+            result = await db["annotations"].insert_one(dummy_annotation)
             print(f"✅ Dummy annotation for regest {dummy_annotation['regest_id']} v{dummy_annotation['version']} inserted with _id: {result.inserted_id}")
         except Exception as e:
             print(f"❌ Error inserting annotation for regest {dummy_annotation['regest_id']}: {e}")
@@ -380,7 +380,7 @@ async def main():
         print(f"Found regest: {doc['id']} - {doc['header'][:50]}...")
     
     print("\n--- annotated collection ---")
-    cursor = db["annotated"].find({})
+    cursor = db["annotations"].find({})
     async for doc in cursor:
         ontology_info = f" (linked to ontology: {doc['ontology']['ontology_collection_id']})" if doc.get('ontology') else " (no ontology)"
         print(f"Found annotation: {doc['regest_id']} v{doc['version']} - {len(doc['header_entities'])} header entities{ontology_info}")

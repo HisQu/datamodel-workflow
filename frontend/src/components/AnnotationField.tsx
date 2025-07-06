@@ -20,11 +20,6 @@ interface GitHubTag{
   commit: string;
 }
 
-// [./guidelines_v1.yaml, ./guidelines_v2.yaml, ...]
-const guidelineContext = require.context('../data/annotation', false, /guidelines_v.*\.md$/);
-//DEBUG
-console.log("Guidelines", guidelineContext.keys());
-
 const AnnotationField: React.FC<AnnotationFieldProps> = ({
   header,
   subentries,
