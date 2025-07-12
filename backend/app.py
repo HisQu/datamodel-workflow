@@ -22,6 +22,11 @@ from src import annotated
 from src import ontologies
 from src.database_connector import close_mongo_client, get_collection
 
+DB_NAME = os.getenv("MONGO_DB", "UserData")
+RAW_COLLECTION_NAME = os.getenv("RG_RAW_COLLECTION", "RG_raw")
+ANNOTATED_COLLECTION_NAME = os.getenv("ANNOTATION_COLLECTION", "annotations")
+ONTOLOGY_COLLECTION_NAME = os.getenv("ONTOLOGIES_COLLECTION", "ontologies")
+
 app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
@@ -398,18 +403,61 @@ async def get_regests_metadata(
         # Calculate offset
         offset = (page - 1) * page_size
         
-        raw_collection = await get_collection("UserData", "RG_raw")
-        ann_collection = await get_collection("UserData", "annotations")
-        ont_collection = await get_collection("UserData", "ontologies")
+        raw_collection = await get_collection(DB_NAME, RAW_COLLECTION_NAME)
+        ann_collection = await get_collection(DB_NAME, ANNOTATED_COLLECTION_NAME)
+        ont_collection = await get_collection(DB_NAME, ONTOLOGY_COLLECTION_NAME)
         
-        if regest_type == 'raw':
-            cursor = raw_collection.find({}, {"id": 1, "_id": 0})
+        if regest_type in (None, 'raw'):                     
+            
+            pipeline = [
+                # check if regestid exists in annotations
+                {"$lookup": {
+                    "from": ANNOTATED_COLLECTION_NAME,
+                    "let": {"rid": "$id"},
+                    "pipeline": [
+                        {"$match": {"$expr": {"$eq": ["$regest_id", "$$rid"]}}},
+                        {"$limit": 1}
+                    ],
+                    "as": "anns"
+                }},
+                {"$match": {"anns": {"$size": 0}}}, # only let raw regests through
+                {"$project": {"_id": 0, "id": 1}}, # only return regest id
+                {"$skip": offset},
+                {"$limit": page_size}
+            ]
+
+            cursor = await raw_collection.aggregate(pipeline)
+            page_raw = await cursor.to_list(length=page_size)
+            page_ids   = [doc["id"] for doc in page_raw]
+
+            
+            count_cursor = await raw_collection.aggregate([
+                {"$lookup": {
+                    "from": ANNOTATED_COLLECTION_NAME,
+                    "let": {"rid": "$id"},
+                    "pipeline": [
+                        {"$match": {"$expr": {"$eq": ["$regest_id", "$$rid"]}}},
+                        {"$limit": 1}
+                    ],
+                    "as": "anns"
+                }},
+                {"$match": {"anns": {"$size": 0}}},
+                {"$count": "cnt"}
+            ])
+            total_raw = await count_cursor.to_list(length=1)
+            result["total"]   = total_raw[0]["cnt"] if total_raw else 0
+            result["has_next"] = offset + len(page_ids) < result["total"]
+
+            for rid in page_ids:
+                result["items"].append({
+                    "id": rid,
+                    "type": "raw",
+                    "version": None
+                })
         elif regest_type == 'annotations':
             cursor = ann_collection.find({}, {"regest_id": 1, "_id": 0})
-        elif regest_type == 'ontology':
+        else: # ontology
             cursor = ont_collection.find({}, {"regest_id": 1, "_id": 0})
-        else: # all
-            cursor = raw_collection.find({}, {"id": 1, "_id": 0})
 
         all_ids = []
         async for doc in cursor:

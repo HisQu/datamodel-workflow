@@ -5,3 +5,7 @@ requests>=2.0
 python-dotenv
 pydantic 
 bson
+pymongo
+werkzeug
+python-jose[cryptography]
+pydantic[email]
