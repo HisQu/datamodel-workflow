@@ -450,7 +450,7 @@ async def get_regests_metadata(
             else:
                 result["items"].append({
                     "id": id,
-                    "type": "ontology" if ont_flag.get(id) else "annotated",
+                    "type": "ontology" if (ont_flag.get(id) and regest_type == "ontology") else "annotated",
                     "version": latest[id],
                 })
     
