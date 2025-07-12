@@ -302,8 +302,9 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None):
             }
         
         # we have annotations, sort them by version
-        annotations.sort(key=lambda x: x.version)
-        available_versions = [ann.version for ann in annotations]
+        annotation_cursor = await get_collection("UserData", "annotations")
+        versions = await annotation_cursor.distinct("version", {"regest_id": regest_id})
+        available_versions = sorted(versions)
         
         if version:
             selected_annotation = next(
@@ -317,7 +318,7 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None):
                 )
         else:
             # Get the latest version
-            selected_annotation = annotations[-1]  
+            selected_annotation = annotations[-1] 
         
         regesta_data = {
             "full_text": raw_regest.header,
