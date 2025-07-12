@@ -268,7 +268,6 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None):
     If no version is provided, returns the latest version.
     """
     try:
-        # Get raw regest
         raw_regest = await rg_raw.get_regest_raw_by_regest_id(regest_id)
         if not raw_regest:
             raise HTTPException(
@@ -276,11 +275,9 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None):
                 detail=f"Regest with id {regest_id} not found"
             )
             
-        # Get annotations for this regest
         annotations = await annotated.get_annotated_regest_by_regest_id(regest_id)
         
-        if not annotations:
-            # Return raw regest if no annotations exist
+        if not annotations: # return raw
             regesta_data = {
                 "full_text": raw_regest.header,
                 "header": {
@@ -296,7 +293,6 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None):
                     "entities": []
                 }
             
-            await close_mongo_client()
             return {
                 "success": True,
                 "type": "raw",
@@ -305,15 +301,14 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None):
                 "data": regesta_data
             }
         
-        # Sort annotations by version for consistent ordering
+        # we have annotations, sort them by version
         annotations.sort(key=lambda x: x.version)
         available_versions = [ann.version for ann in annotations]
         
-        # Filter annotations by version if specified
         if version:
             selected_annotation = next(
                 (ann for ann in annotations if ann.version == version),
-                None
+                None # no matching version found
             )
             if not selected_annotation:
                 raise HTTPException(
@@ -324,7 +319,6 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None):
             # Get the latest version
             selected_annotation = annotations[-1]  
         
-        # Build regesta data with annotation
         regesta_data = {
             "full_text": raw_regest.header,
             "header": {
@@ -337,9 +331,6 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None):
                 "changes_summary": f"Annotation version {selected_annotation.version}"
             }
         }
-        
-        if hasattr(selected_annotation, 'competency_questions') and selected_annotation.competency_questions:
-            regesta_data["competency_questions"] = selected_annotation.competency_questions
 
         # Group subentry entities by index
         entities_by_subentry = {}
@@ -363,6 +354,7 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None):
         
         # Check for linked ontology
         if selected_annotation.ontology and selected_annotation.ontology.ontology_collection_id:
+            print("Ontology found for regest:", regest_id)
             ontology = await ontologies.get_ontology_by_mongo_id(selected_annotation.ontology.ontology_collection_id)
             if ontology:
                 regesta_data["ontology"] = {
@@ -372,7 +364,6 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None):
                 }
                 entry_type = "ontology"
         
-        await close_mongo_client()
         return {
             "success": True, 
             "type": entry_type,
@@ -440,7 +431,6 @@ async def get_regests_metadata(
         latest = {}
         async for doc in latest_cursor:
             latest[doc["_id"]] = doc["latest_version"]
-        print("ok")
 
         ont_flag = {}
         ont_cursor = ont_collection.find(
@@ -463,7 +453,6 @@ async def get_regests_metadata(
                     "version": latest[id],
                 })
     
-        await close_mongo_client()
         return result
         
     except Exception as e:

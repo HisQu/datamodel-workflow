@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { IRegestaEntry, IRegest, RegestType } from "./types/regestTypes";
+import { IRegestaEntry, RegestType } from "./types/regestTypes";
 import MainContent from "./components/MainContent";
 import NavigationDrawer from "./components/Drawer";
 import "./App.css";
@@ -13,11 +13,7 @@ const mockConflicts: Record<string, string[]> = {
 interface MetadataItem {
   id: string;
   type: 'raw' | 'annotated' | 'ontology';
-  version: string | null;
-  annotation_count: number;
-  versions: string[];
-  has_ontology: boolean;
-  latest_version: string | null;
+  version?: string | null;
 }
 
 interface MetadataResponse {
@@ -39,13 +35,15 @@ const App: React.FC = () => {
   const [totalPages, setTotalPages] = useState(0);
   const [hasNext, setHasNext] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  
+  const [activeTypes, setActiveTypes] = useState<RegestType[]>(["raw", "annotated", "ontology"]);
 
   const loadRegestsMetadata = async (page: number = 1, append: boolean = false) => {
     try {
       if (page === 1) setLoading(true);
       else setLoadingMore(true);
 
-      const response = await fetch(`http://localhost:8000/api/regests/metadata?page=${page}&page_size=50`);
+      const response = await fetch(`http://localhost:8000/api/regests/metadata?${buildQueryString(page)}`);
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
@@ -100,7 +98,7 @@ const App: React.FC = () => {
 
   useEffect(() => {
     loadRegestsMetadata(1);
-  }, []);
+  }, [activeTypes]); // reset when type chanes
 
   const loadMoreRegests = () => {
     if (hasNext && !loadingMore) {
@@ -109,8 +107,6 @@ const App: React.FC = () => {
   };
 
   const handleSelectRegesta = async (regestaEntry: IRegestaEntry) => {
-    // Load full regest data when selected
-
     const originalId = regestaEntry.id.split('_')[0];
     const version = regestaEntry.regesta.annotation_guideline_delta?.version;
 
@@ -144,6 +140,24 @@ const App: React.FC = () => {
     }
   };
 
+  const buildQueryString = (page: number) => {
+    const params = new URLSearchParams({
+      page: String(page),
+      page_size: '50',
+    });
+    // right now only support one type at a time since the endpoints only provide one type at once
+    if (activeTypes.length === 1) {
+      params.append('regest_type', activeTypes[0] === 'annotated' // map to annotations, maybe change later for consistancy
+                                    ? 'annotations'
+                                    : activeTypes[0]);
+    }
+    return params.toString();
+  };
+
+  const applyFilter = (types: RegestType[]) => {
+    setActiveTypes(types);
+  };
+
   if (loading) {
     return <div className="flex h-screen items-center justify-center">
       <div className="text-lg text-gray-600">Loading regests...</div>
@@ -165,6 +179,8 @@ const App: React.FC = () => {
       loadingMore={loadingMore}
       currentPage={currentPage}
       totalPages={totalPages}
+      activeTypes={activeTypes}
+      onApplyFilters={applyFilter}
     >
       <MainContent regestaEntry={selectedRegesta} />
     </NavigationDrawer>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { XMarkIcon } from '@heroicons/react/20/solid';
 import { RegestType } from '../types/regestTypes';
 
@@ -6,6 +6,7 @@ interface FilterProps {
   isOpen: boolean;
   onClose: () => void;
   onApplyFilters: (filters: FilterSettings) => void;
+  currentTypes: RegestType[];
 }
 
 export interface FilterSettings {
@@ -13,9 +14,13 @@ export interface FilterSettings {
   sortBy: 'id' | 'date' | 'version';
 }
 
-const Filter: React.FC<FilterProps> = ({ isOpen, onClose, onApplyFilters }) => {
+const Filter: React.FC<FilterProps> = ({ isOpen, onClose, onApplyFilters, currentTypes }) => {
   const [selectedTypes, setSelectedTypes] = useState<RegestType[]>(['raw', 'annotated', 'ontology']);
   const [sortBy, setSortBy] = useState<'id' | 'date' | 'version'>('id');
+
+  useEffect(() => {
+    setSelectedTypes(currentTypes);
+  }, [currentTypes]);
 
   if (!isOpen) return null;
 
