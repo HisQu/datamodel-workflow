@@ -386,7 +386,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                   disabled={loadingMore}
                   className="px-4 py-2 text-sm bg-blue-50 text-blue-600 rounded-md hover:bg-blue-100 disabled:opacity-50"
                 >
-                  {loadingMore ? 'Loading...' : 'Load More'}
+                  {loadingMore ? 'Ladevorgang...' : 'Mehr laden'}
                 </button>
               </li>
             )}
