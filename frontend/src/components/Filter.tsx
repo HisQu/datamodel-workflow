@@ -6,31 +6,23 @@ interface FilterProps {
   isOpen: boolean;
   onClose: () => void;
   onApplyFilters: (filters: FilterSettings) => void;
-  currentTypes: RegestType[];
+  currentTypes: RegestType;
 }
 
 export interface FilterSettings {
-  types: RegestType[];
+  type: RegestType;
   sortBy: 'id' | 'date' | 'version';
 }
 
 const Filter: React.FC<FilterProps> = ({ isOpen, onClose, onApplyFilters, currentTypes }) => {
-  const [selectedTypes, setSelectedTypes] = useState<RegestType[]>(['raw', 'annotated', 'ontology']);
+  const [selectedType, setSelectedType] = useState<RegestType>('raw');
   const [sortBy, setSortBy] = useState<'id' | 'date' | 'version'>('id');
 
   useEffect(() => {
-    setSelectedTypes(currentTypes);
+    setSelectedType(currentTypes);
   }, [currentTypes]);
 
   if (!isOpen) return null;
-
-  const toggleType = (type: RegestType) => {
-  setSelectedTypes((prev) =>
-    prev.includes(type)
-      ? prev.filter((t) => t !== type)
-      : [...prev, type]
-  );
-};
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
@@ -50,36 +42,16 @@ const Filter: React.FC<FilterProps> = ({ isOpen, onClose, onApplyFilters, curren
         <div className="space-y-6">
           {/* Regest Types */}
           <div>
-            <label className="text-sm font-medium text-gray-700">Regest Typen</label>
-            <div className="mt-2 space-y-2">
-              <label className="flex items-center">
-                <input
-                    type="checkbox"
-                    checked={selectedTypes.includes('raw')}
-                    onChange={() => toggleType('raw')}
-                    className="rounded border-gray-300 text-indigo-600"
-                />
-                <span className="ml-2 text-sm text-gray-600">Rohtext Regeste</span>
-              </label>
-              <label className="flex items-center">
-                <input
-                    type="checkbox"
-                    checked={selectedTypes.includes('annotated')}
-                    onChange={() => toggleType('annotated')}
-                    className="rounded border-gray-300 text-indigo-600"
-                />
-                <span className="ml-2 text-sm text-gray-600">Annotierte Regeste</span>
-              </label>
-              <label className="flex items-center">
-                <input
-                    type="checkbox"
-                    checked={selectedTypes.includes('ontology')}
-                    onChange={() => toggleType('ontology')}
-                    className="rounded border-gray-300 text-indigo-600"
-                />
-                <span className="ml-2 text-sm text-gray-600">Ontologie Regeste</span>
-              </label>
-            </div>
+            <label className="text-sm font-medium text-gray-700">Regest Typ</label>
+            <select
+              value={selectedType}
+              onChange={(e) => setSelectedType(e.target.value as RegestType)}
+              className="mt-2 block w-full rounded-md border-gray-300 py-2 pl-3 pr-10 text-base focus:border-indigo-500 focus:outline-none focus:ring-indigo-500 sm:text-sm"
+            >
+              <option value="raw">Rohtext Regeste</option>
+              <option value="annotated">Annotierte Regeste</option>
+              <option value="ontology">Ontologie Regeste</option>
+            </select>
           </div>
 
           {/* Sort Options */}
@@ -106,7 +78,7 @@ const Filter: React.FC<FilterProps> = ({ isOpen, onClose, onApplyFilters, curren
             Abbrechen
           </button>
           <button
-            onClick={() => onApplyFilters({ types: selectedTypes, sortBy })}
+            onClick={() => onApplyFilters({ type: selectedType, sortBy })}
             className="rounded-md bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-500"
           >
             Anwenden

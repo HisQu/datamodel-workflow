@@ -36,7 +36,7 @@ const App: React.FC = () => {
   const [hasNext, setHasNext] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   
-  const [activeTypes, setActiveTypes] = useState<RegestType[]>(["raw", "annotated", "ontology"]);
+  const [activeType, setActiveType] = useState<RegestType>("raw");
 
   const loadRegestsMetadata = async (page: number = 1, append: boolean = false) => {
     try {
@@ -98,7 +98,7 @@ const App: React.FC = () => {
 
   useEffect(() => {
     loadRegestsMetadata(1);
-  }, [activeTypes]); // reset when type chanes
+  }, [activeType]); // reset when type chanes
 
   const loadMoreRegests = () => {
     if (hasNext && !loadingMore) {
@@ -146,16 +146,14 @@ const App: React.FC = () => {
       page_size: '50',
     });
     // right now only support one type at a time since the endpoints only provide one type at once
-    if (activeTypes.length === 1) {
-      params.append('regest_type', activeTypes[0] === 'annotated' // map to annotations, maybe change later for consistancy
+      params.append('regest_type', activeType === 'annotated' // map to annotations, maybe change later for consistancy
                                     ? 'annotations'
-                                    : activeTypes[0]);
-    }
+                                    : activeType);
     return params.toString();
   };
 
-  const applyFilter = (types: RegestType[]) => {
-    setActiveTypes(types);
+  const applyFilter = (type: RegestType) => {
+    setActiveType(type);
   };
 
   if (loading) {
@@ -179,7 +177,7 @@ const App: React.FC = () => {
       loadingMore={loadingMore}
       currentPage={currentPage}
       totalPages={totalPages}
-      activeTypes={activeTypes}
+      activeType={activeType}
       onApplyFilters={applyFilter}
     >
       <MainContent regestaEntry={selectedRegesta} />

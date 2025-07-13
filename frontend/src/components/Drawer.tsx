@@ -14,8 +14,8 @@ interface NavigationDrawerProps {
   loadingMore?: boolean;
   currentPage?: number;
   totalPages?: number;
-  activeTypes: RegestType[]; 
-  onApplyFilters: (types: RegestType[]) => void; // callback to apply filters
+  activeType: RegestType; 
+  onApplyFilters: (type: RegestType) => void; // callback to apply filters
   children: React.ReactNode;
 }
 
@@ -31,7 +31,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   loadingMore = false,
   currentPage = 1,
   totalPages = 1, 
-  activeTypes,
+  activeType,
   onApplyFilters,
   children }) => {
   
@@ -130,7 +130,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     // Check if the regest type is in activeFilters
     const regestType = regest.type;
 
-    if (activeTypes.includes(regestType)) {
+    if (activeType === regestType) {
       const original_id = regest.id.split('_')[0];
       if (!groups.has(original_id)) {
         groups.set(original_id, []);
@@ -152,7 +152,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   });
 
     return groups;
-  }, [regestaList, activeTypes]);
+  }, [regestaList, activeType]);
 
   const [expandedRegests, setExpandedRegests] = useState<Set<string>>(new Set());
 
@@ -495,10 +495,10 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           <Filter
             isOpen={filterOpen}
             onClose={() => setFilterOpen(false)}
-            currentTypes={activeTypes}
+            currentTypes={activeType}
             onApplyFilters={(filters: FilterSettings) => {
               console.log('Applied filters:', filters); // Debug
-              onApplyFilters(filters.types);
+              onApplyFilters(filters.type);
               setFilterOpen(false);
             }}
         />

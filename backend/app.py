@@ -307,7 +307,7 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None):
             }
         
         # we have annotations, sort them by version
-        annotation_cursor = await get_collection("UserData", "annotations")
+        annotation_cursor = await get_collection(DB_NAME, ANNOTATED_COLLECTION_NAME)
         versions = await annotation_cursor.distinct("version", {"regest_id": regest_id})
         available_versions = sorted(versions)
         
@@ -411,7 +411,7 @@ async def get_regests_metadata(
             
             pipeline = [
                 # check if regestid exists in annotations
-                {"$lookup": {
+                {"$lookup": { # lookup is basically sql join
                     "from": ANNOTATED_COLLECTION_NAME,
                     "let": {"rid": "$id"},
                     "pipeline": [
@@ -430,7 +430,7 @@ async def get_regests_metadata(
             page_raw = await cursor.to_list(length=page_size)
             page_ids   = [doc["id"] for doc in page_raw]
 
-            
+            # does the same thing as the above pipeline but counts the total number of raw regests that have no annotations
             count_cursor = await raw_collection.aggregate([
                 {"$lookup": {
                     "from": ANNOTATED_COLLECTION_NAME,
@@ -454,52 +454,76 @@ async def get_regests_metadata(
                     "type": "raw",
                     "version": None
                 })
+                
         elif regest_type == 'annotations':
             cursor = ann_collection.find({}, {"regest_id": 1, "_id": 0})
+            
+            all_ids = []
+            async for doc in cursor:
+                if isinstance(doc, str):
+                    all_ids.append(doc)
+                else:
+                    all_ids.append(doc.get("id") or doc.get("regest_id"))
+
+            result["total"] = len(all_ids)
+            page_ids = all_ids[offset:offset + page_size]
+            result["has_next"] = offset + page_size < result["total"]
+            
+            # build metadata for annotations
+            pipeline = [
+                {"$match": {"regest_id": {"$in": page_ids}}},
+                {"$group": {"_id": "$regest_id",
+                            "latest_version": {"$max": "$version"}}}
+            ]
+            latest_cursor = await ann_collection.aggregate(pipeline)
+            latest = {}
+            async for doc in latest_cursor:
+                latest[doc["_id"]] = doc["latest_version"]
+
+            ont_flag = {}
+            ont_cursor = ont_collection.find(
+                {"regest_id": {"$in": page_ids}},
+                {"_id": 0, "regest_id": 1})
+            async for doc in ont_cursor:
+                ont_flag[doc["regest_id"]] = True
+
+            for id in page_ids:
+                result["items"].append({
+                    "id": id,
+                    "type": "annotated",
+                    "version": latest.get(id),
+                })
+                
         else: # ontology
             cursor = ont_collection.find({}, {"regest_id": 1, "_id": 0})
+            
+            all_ids = []
+            async for doc in cursor:
+                if isinstance(doc, str):
+                    all_ids.append(doc)
+                else:
+                    all_ids.append(doc.get("id") or doc.get("regest_id"))
 
-        all_ids = []
-        async for doc in cursor:
-            if isinstance(doc, str):
-                all_ids.append(doc)
-            else:
-                all_ids.append(doc.get("id") or doc.get("regest_id"))
+            result["total"] = len(all_ids)
+            page_ids = all_ids[offset:offset + page_size]
+            result["has_next"] = offset + page_size < result["total"]
+            
+            # build metadata for ontology
+            pipeline = [
+                {"$match": {"regest_id": {"$in": page_ids}}},
+                {"$group": {"_id": "$regest_id",
+                            "latest_version": {"$max": "$version"}}}
+            ]
+            latest_cursor = await ann_collection.aggregate(pipeline)
+            latest = {}
+            async for doc in latest_cursor:
+                latest[doc["_id"]] = doc["latest_version"]
 
-        result["total"] = len(all_ids)
-        page_ids = all_ids[offset:offset + page_size]
-        result["has_next"] = offset + page_size < result["total"]
-        
-        # build metadata
-        pipeline = [
-            {"$match": {"regest_id": {"$in": page_ids}}},
-            {"$group": {"_id": "$regest_id",
-                        "latest_version": {"$max": "$version"}}}
-        ]
-        latest_cursor = await ann_collection.aggregate(pipeline)
-        latest = {}
-        async for doc in latest_cursor:
-            latest[doc["_id"]] = doc["latest_version"]
-
-        ont_flag = {}
-        ont_cursor = ont_collection.find(
-            {"regest_id": {"$in": page_ids}},
-            {"_id": 0, "regest_id": 1})
-        async for doc in ont_cursor:
-            ont_flag[doc["regest_id"]] = True
-
-        for id in page_ids:
-            if id not in latest:
+            for id in page_ids:
                 result["items"].append({
                     "id": id,
-                    "type": "raw",
-                    "version": None,
-                })
-            else:
-                result["items"].append({
-                    "id": id,
-                    "type": "ontology" if (ont_flag.get(id) and regest_type == "ontology") else "annotated",
-                    "version": latest[id],
+                    "type": "ontology",
+                    "version": latest.get(id),
                 })
     
         return result
