@@ -457,20 +457,24 @@ async def get_regests_metadata(
                 })
                 
         elif regest_type == 'annotations':
-            cursor = ann_collection.find({}, {"regest_id": 1, "_id": 0})
             
             pipeline = [
-                {"$group": {
-                    "_id": "$regest_id",
-                    "latest_version": {"$max": "$version"},
-                    "created_at": {"$max": "$created_at"}
+                {"$project": {
+                    "regest_id": 1,
+                    "version": 1,
+                    "created_at": 1,
+                    "_id": 0
                 }}
             ]
 
             if sort_by == 'created_at':
-                pipeline.append({"$sort": {"created_at": -1}}) # descending --> newest first
-            else :
-                pipeline.append({"$sort": {"_id": 1}})
+                pipeline.append({"$sort": {"created_at": -1}})
+            elif sort_by == 'version':
+                pipeline.extend([
+                    {"$sort": {"regest_id": 1, "version": -1}}  # Group by regest_id, then by version descending
+                ])
+            else:
+                pipeline.append({"$sort": {"regest_id": 1, "version": -1}})
 
             pipeline.extend([
                 {"$skip": offset},
@@ -490,46 +494,47 @@ async def get_regests_metadata(
 
             for doc in page_docs:
                 result["items"].append({
-                    "id": doc["_id"],
+                    "id": doc["regest_id"],
                     "type": "annotated",
-                    "version": doc["latest_version"],
+                    "version": doc["version"],
                 })
                 
         else: # ontology
             pipeline = [
-                {"$group": {
-                    "_id": "$regest_id",
-                    "latest_version": {"$max": "$version"},
-                    "created_at": {"$max": "$created_at"}
+                {"$project": {
+                    "regest_id": 1,
+                    "version": 1,
+                    "created_at": 1,
+                    "_id": 0
                 }}
             ]
             
             if sort_by == "created_at":
                 pipeline.append({"$sort": {"created_at": -1}})
+            elif sort_by == 'version':
+                pipeline.extend([
+                    {"$sort": {"regest_id": 1, "version": -1}}
+                ])
             else:
-                pipeline.append({"$sort": {"_id": 1}})
+                pipeline.append({"$sort": {"regest_id": 1, "version": -1}})
             
             pipeline.extend([
                 {"$skip": offset},
                 {"$limit": page_size}
             ])
             
-            cursor = ont_collection.aggregate(pipeline)
+            cursor = await ont_collection.aggregate(pipeline)
             page_docs = await cursor.to_list(length=page_size)
             
-            count_pipeline = [
-                {"$group": {"_id": "$regest_id"}}
-            ]
-            count_cursor = await ont_collection.aggregate(count_pipeline)
-            total_docs = await count_cursor.to_list(length=None)
-            result["total"] = len(total_docs)
+            total_count = await ont_collection.count_documents({})
+            result["total"] = total_count
             result["has_next"] = offset + len(page_docs) < result["total"]
 
             for doc in page_docs:
                 result["items"].append({
-                    "id": doc["_id"],
+                    "id": doc["regest_id"],
                     "type": "ontology",
-                    "version": doc["latest_version"],
+                    "version": doc["version"],
                 })
     
         return result
