@@ -7,20 +7,22 @@ interface FilterProps {
   onClose: () => void;
   onApplyFilters: (filters: FilterSettings) => void;
   currentTypes: RegestType;
+  currentSortBy?: 'id' | 'created_at' | 'version';
 }
 
 export interface FilterSettings {
   type: RegestType;
-  sortBy: 'id' | 'date' | 'version';
+  sortBy: 'id' | 'created_at' | 'version';
 }
 
-const Filter: React.FC<FilterProps> = ({ isOpen, onClose, onApplyFilters, currentTypes }) => {
+const Filter: React.FC<FilterProps> = ({ isOpen, onClose, onApplyFilters, currentTypes, currentSortBy = 'id' }) => {
   const [selectedType, setSelectedType] = useState<RegestType>('raw');
-  const [sortBy, setSortBy] = useState<'id' | 'date' | 'version'>('id');
+  const [sortBy, setSortBy] = useState<'id' | 'created_at' | 'version'>('id');
 
   useEffect(() => {
     setSelectedType(currentTypes);
-  }, [currentTypes]);
+    setSortBy(currentSortBy);
+  }, [currentTypes, currentSortBy]);
 
   if (!isOpen) return null;
 
@@ -59,11 +61,11 @@ const Filter: React.FC<FilterProps> = ({ isOpen, onClose, onApplyFilters, curren
             <label className="text-sm font-medium text-gray-700">Sortieren nach</label>
             <select
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as 'id' | 'date' | 'version')}
+              onChange={(e) => setSortBy(e.target.value as 'id' | 'created_at' | 'version')}
               className="mt-2 block w-full rounded-md border-gray-300 py-2 pl-3 pr-10 text-base focus:border-indigo-500 focus:outline-none focus:ring-indigo-500 sm:text-sm"
             >
               <option value="id">Regest ID</option>
-              <option value="date">Datum</option>
+              <option value="created_at">Datum</option>
               <option value="version">Version</option>
             </select>
           </div>

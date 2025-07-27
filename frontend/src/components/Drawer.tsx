@@ -15,7 +15,8 @@ interface NavigationDrawerProps {
   currentPage?: number;
   totalPages?: number;
   activeType: RegestType; 
-  onApplyFilters: (type: RegestType) => void; // callback to apply filters
+  activeSortBy: 'id' | 'created_at' | 'version';
+  onApplyFilters: (filters: {type: RegestType, sortBy: 'id' | 'created_at' | 'version'}) => void; // callback to apply filters
   children: React.ReactNode;
 }
 
@@ -32,6 +33,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   currentPage = 1,
   totalPages = 1, 
   activeType,
+  activeSortBy,
   onApplyFilters,
   children }) => {
   
@@ -496,9 +498,10 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
             isOpen={filterOpen}
             onClose={() => setFilterOpen(false)}
             currentTypes={activeType}
+            currentSortBy={activeSortBy}
             onApplyFilters={(filters: FilterSettings) => {
               console.log('Applied filters:', filters); // Debug
-              onApplyFilters(filters.type);
+              onApplyFilters(filters);
               setFilterOpen(false);
             }}
         />

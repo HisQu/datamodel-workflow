@@ -37,6 +37,7 @@ const App: React.FC = () => {
   const [loadingMore, setLoadingMore] = useState(false);
   
   const [activeType, setActiveType] = useState<RegestType>("raw");
+  const [activeSortBy, setActiveSortBy] = useState<'id' | 'created_at' | 'version' >("id")
 
   const loadRegestsMetadata = async (page: number = 1, append: boolean = false) => {
     try {
@@ -98,7 +99,7 @@ const App: React.FC = () => {
 
   useEffect(() => {
     loadRegestsMetadata(1);
-  }, [activeType]); // reset when type chanes
+  }, [activeType, activeSortBy]);
 
   const loadMoreRegests = () => {
     if (hasNext && !loadingMore) {
@@ -149,12 +150,15 @@ const App: React.FC = () => {
       params.append('regest_type', activeType === 'annotated' // map to annotations, maybe change later for consistancy
                                     ? 'annotations'
                                     : activeType);
+      params.append('sort_by', activeSortBy);
     return params.toString();
   };
 
-  const applyFilter = (type: RegestType) => {
-    setActiveType(type);
+  const applyFilter = (filters: { type: RegestType; sortBy: 'id' | 'created_at' | 'version' }) => {
+    setActiveType(filters.type);
+    setActiveSortBy(filters.sortBy);
   };
+
 
   if (loading) {
     return <div className="flex h-screen items-center justify-center">
@@ -178,6 +182,7 @@ const App: React.FC = () => {
       currentPage={currentPage}
       totalPages={totalPages}
       activeType={activeType}
+      activeSortBy={activeSortBy}
       onApplyFilters={applyFilter}
     >
       <MainContent regestaEntry={selectedRegesta} />
