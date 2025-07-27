@@ -37,9 +37,16 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   onApplyFilters,
   children }) => {
   
-  // State to manage the open/close state of the drawer and selected regest
-  const [open, setOpen] = React.useState(false);
+  // use localstorage to store drawerstate on reloads
+  const [open, setOpen] = React.useState(() => {
+    const saved = localStorage.getItem('drawerOpen');
+    return saved ? JSON.parse(saved) : false;
+  });
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
+  
+  React.useEffect(() => {
+    localStorage.setItem('drawerOpen', JSON.stringify(open));
+  }, [open]);
 
   const handleDrawerOpen = () => setOpen(true);
   const handleDrawerClose = () => setOpen(false);
