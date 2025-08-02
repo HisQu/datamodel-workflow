@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { XMarkIcon, InformationCircleIcon } from '@heroicons/react/24/outline';
+import { calculateNextVersion, formatVersionWithPrefix } from '../utils/versionUtils';
 
 interface VersionBumpDialogProps {
   isOpen: boolean;
@@ -18,26 +19,7 @@ const VersionBumpDialog: React.FC<VersionBumpDialogProps> = ({
   const [commitMessage, setCommitMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Calculate next version based on current version and selected type
-  const calculateNextVersion = (current: string, type: 'major' | 'minor' | 'patch'): string => {
-    const versionMatch = current.match(/v?(\d+)\.(\d+)\.(\d+)/);
-    if (!versionMatch) return 'v1.0.0';
-    
-    let [, major, minor, patch] = versionMatch.map(Number);
-    
-    switch (type) {
-      case 'major':
-        return `v${major + 1}.0.0`;
-      case 'minor':
-        return `v${major}.${minor + 1}.0`;
-      case 'patch':
-        return `v${major}.${minor}.${patch + 1}`;
-      default:
-        return current;
-    }
-  };
-
-  const nextVersion = calculateNextVersion(currentVersion, selectedVersionType);
+  const nextVersion = formatVersionWithPrefix(calculateNextVersion(currentVersion, selectedVersionType));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

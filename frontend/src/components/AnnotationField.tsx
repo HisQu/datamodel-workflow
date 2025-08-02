@@ -8,7 +8,9 @@ import rehypeRaw from 'rehype-raw';
 import rehypeSlug from 'rehype-slug';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import VersionBumpDialog from "./VersionBump";
+import { calculateNextVersion, formatVersionWithoutPrefix } from "../utils/versionUtils";
 
+//TODO: add response when update succeeds or fails
 
 interface AnnotationFieldProps {
   header: IHeader;
@@ -145,43 +147,43 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   }
 
   const handleVersionBumpSubmit = async (versionType: 'major' | 'minor' | 'patch', commitMessage: string) => {
-  try {
-    const response = await fetch('http://localhost:8000/api/github/update-guidelines', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        content: editedContent,
-        version_type: versionType,
-        commit_message: commitMessage,
-        current_tag: selectedTag
-      }),
-    });
+    try {
+      const nextVersion = formatVersionWithoutPrefix(calculateNextVersion(selectedTag, versionType));
 
-    const result = await response.json();
+      const response = await fetch('http://localhost:8000/api/github/release', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          version: nextVersion,
+          guide_content: editedContent,
+          changelog_entry: commitMessage,
+          commit_prefix: `[${versionType.toUpperCase()}] `
+        }),
+      });
 
-    if (response.ok && result.success) {
-      // Update local content with the saved version
-      setGuidelineContent(editedContent);
-      setIsEditMode(false);
-      setVersionBumpDialogOpen(false);
+      const result = await response.json();
 
-      // Refresh tags to include the new version
-      const tagsResponse = await fetch('http://localhost:8000/api/github/tags');
-      if (tagsResponse.ok) {
-        const tagsData = await tagsResponse.json();
-        if (tagsData.success) {
-          setTags(tagsData.tags);
-          setSelectedTag(result.new_tag);
+      if (response.ok && result.success) {
+        // Update local content with the saved version
+        setGuidelineContent(editedContent);
+        setIsEditMode(false);
+        setVersionBumpDialogOpen(false);
+
+        // Refresh tags to include the new version
+        const tagsResponse = await fetch('http://localhost:8000/api/github/tags');
+        if (tagsResponse.ok) {
+          const tagsData = await tagsResponse.json();
+          if (tagsData.success) {
+            setTags(tagsData.tags);
+            setSelectedTag(result.tag); // Use the returned tag name
           }
         }
-      } 
-      else {
-          throw new Error(result.error || 'Failed to create new version');
+      } else {
+        throw new Error(result.error || 'Failed to create new version');
       }
-    } 
-    catch (err) {
+    } catch (err) {
       console.error('Error creating new version:', err);
     }
   };
