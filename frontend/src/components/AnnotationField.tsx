@@ -111,6 +111,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   const[isEditMode, setIsEditMode] = useState(false);
   const[editedContent, setEditedContent] = useState<string>("");
   const[versionBumpDialogOpen, setVersionBumpDialogOpen] = useState(false);
+  const[isLatestVersion, setIsLatestVersion] = useState(false);
 
   
   useEffect(() => {
@@ -188,6 +189,13 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   const handleCloseVersionBumpDialog = () => {
     setVersionBumpDialogOpen(false);
   };
+
+  useEffect(() => {
+    if (tags.length > 0 && selectedTag) {
+      const latestTag = tags[0].name; // descending order
+      setIsLatestVersion(selectedTag === latestTag);
+    }
+  }, [tags, selectedTag]);
 
   const importDropdownRef = React.useRef<HTMLDivElement>(null);
   const guidelineDropdownRef = React.useRef<HTMLDivElement>(null);
@@ -451,7 +459,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
               Annotationsrichtlinien v{annotation_guideline_delta?.version}
             </h2>
             <div className="flex items-center space-x-2">
-              {!isEditMode ? (
+              {!isEditMode && isLatestVersion ? (
                 <button
                   onClick={handleEnterEditMode}
                   className="inline-flex items-center rounded-md p-2 text-gray-400 hover:text-gray-500 hover:bg-gray-100"

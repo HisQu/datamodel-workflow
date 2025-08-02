@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 import requests
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import Body, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 
@@ -261,6 +261,40 @@ async def get_github_file(tag):
     except requests.RequestException as e:
         print(f"Error fetching file from GitHub: {e}", file=sys.stderr)
         raise HTTPException(status_code=500, detail=str(e))
+    
+@app.post("/api/github/update_annotations_direct")
+async def update_annotations_direct(payload: dict = Body(...)):
+    """
+    Overwrites FILE_PATH in the main branche.
+    payload = { "content": "...", "commit_message": "chore: update guideline" }
+    """
+    try:
+        headers = {"Authorization": f"token {GITHUB_TOKEN}",
+                   "Accept": "application/vnd.github+json"}
+
+        # fetch the current file info to get the SHA
+        file_info = requests.get(
+            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{FILE_PATH}?ref=main",
+            headers=headers,
+        )
+        file_info.raise_for_status()
+        file_sha = file_info.json()["sha"]
+
+        requests.put(
+            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{FILE_PATH}",
+            headers=headers,
+            json={
+                "message": payload["commit_message"],
+                "content": base64.b64encode(payload["content"].encode()).decode(),
+                "branch": "main",
+                "sha": file_sha,
+                "committer": {"name": "Patrick Stahl", "email": "patrick.stahl@uni-jena.de"},
+            },
+        ).raise_for_status()
+
+        return {"success": True, "branch": "main"}
+    except requests.RequestException as e:
+        raise HTTPException(500, detail=str(e))
 # ---------------------------------------------------------------
 
 # Database related endpoints
