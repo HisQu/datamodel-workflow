@@ -7,6 +7,7 @@ import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
 import rehypeSlug from 'rehype-slug';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
+import VersionBumpDialog from "./VersionBump";
 
 
 interface AnnotationFieldProps {
@@ -109,6 +110,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
 
   const[isEditMode, setIsEditMode] = useState(false);
   const[editedContent, setEditedContent] = useState<string>("");
+  const[versionBumpDialogOpen, setVersionBumpDialogOpen] = useState(false);
 
   
   useEffect(() => {
@@ -138,11 +140,54 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   }
 
   const handleSaveChanges = () => {
-    //for now just update local ContentVisibilityAutoStateChangeEvent, later this will send to github
-    setGuidelineContent(editedContent);
-    setIsEditMode(false);
-    console.log("Saving changes:", editedContent);
+    setVersionBumpDialogOpen(true);
   }
+
+  const handleVersionBumpSubmit = async (versionType: 'major' | 'minor' | 'patch', commitMessage: string) => {
+  try {
+    const response = await fetch('http://localhost:8000/api/github/update-guidelines', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        content: editedContent,
+        version_type: versionType,
+        commit_message: commitMessage,
+        current_tag: selectedTag
+      }),
+    });
+
+    const result = await response.json();
+
+    if (response.ok && result.success) {
+      // Update local content with the saved version
+      setGuidelineContent(editedContent);
+      setIsEditMode(false);
+      setVersionBumpDialogOpen(false);
+
+      // Refresh tags to include the new version
+      const tagsResponse = await fetch('http://localhost:8000/api/github/tags');
+      if (tagsResponse.ok) {
+        const tagsData = await tagsResponse.json();
+        if (tagsData.success) {
+          setTags(tagsData.tags);
+          setSelectedTag(result.new_tag);
+          }
+        }
+      } 
+      else {
+          throw new Error(result.error || 'Failed to create new version');
+      }
+    } 
+    catch (err) {
+      console.error('Error creating new version:', err);
+    }
+  };
+
+  const handleCloseVersionBumpDialog = () => {
+    setVersionBumpDialogOpen(false);
+  };
 
   const importDropdownRef = React.useRef<HTMLDivElement>(null);
   const guidelineDropdownRef = React.useRef<HTMLDivElement>(null);
@@ -545,6 +590,13 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                 </button>
               )}
             </div>
+            {/* Version Bump Dialog */}
+            <VersionBumpDialog
+              isOpen={versionBumpDialogOpen}
+              onClose={handleCloseVersionBumpDialog}
+              onSubmit={handleVersionBumpSubmit}
+              currentVersion={selectedTag}
+            />
           </div>
         </div>
       </div>
