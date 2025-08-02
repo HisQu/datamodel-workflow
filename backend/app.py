@@ -1,5 +1,6 @@
 import asyncio
 import base64
+import datetime
 from typing import Dict, Optional
 import json
 import os
@@ -43,12 +44,18 @@ REGEST_DIR = os.path.join(BASE_DIR, 'frontend', 'src', 'data', 'regest')
 load_dotenv()
 
 # GitHub API configuration
-# This is my personal repository for demonstration purposes. later we should use the one from the project
 GITHUB_API_URL = "https://api.github.com"
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
-REPO_OWNER = "HisQu"  
-REPO_NAME = "annotation_guidelines"  
+REPO_OWNER = "PatrickStahl"  
+REPO_NAME = "test-annotations"  
 FILE_PATH = "annotation_guidelines.md"  
+VERSION_FILE = "VERSION"
+CHANGELOG_FILE = "CHANGELOG.md"
+# This could be handy for later if we add user authentication
+COMMITTER = {
+            "name": "Patrick Stahl",
+            "email": "patrick.stahl@uni-jena.de"
+        }
 
 
 # Pydantic models for request/response validation
@@ -261,40 +268,99 @@ async def get_github_file(tag):
     except requests.RequestException as e:
         print(f"Error fetching file from GitHub: {e}", file=sys.stderr)
         raise HTTPException(status_code=500, detail=str(e))
-    
-@app.post("/api/github/update_annotations_direct")
-async def update_annotations_direct(payload: dict = Body(...)):
-    """
-    Overwrites FILE_PATH in the main branche.
-    payload = { "content": "...", "commit_message": "chore: update guideline" }
-    """
-    try:
-        headers = {"Authorization": f"token {GITHUB_TOKEN}",
-                   "Accept": "application/vnd.github+json"}
 
-        # fetch the current file info to get the SHA
-        file_info = requests.get(
-            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{FILE_PATH}?ref=main",
+@app.post("/api/github/release")
+async def create_release(payload: dict = Body(...)):
+    try:
+        headers = {
+            "Authorization": f"token {GITHUB_TOKEN}",
+            "Accept": "application/vnd.github+json"
+        }
+
+        # helper to get the sha if present since github forces us to provide it when updating files
+        def _get_sha(path: str) -> str | None:
+            r = requests.get(f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{path}?ref=main",
+                            headers=headers)
+            print(f"DEBUG: SHA request for {path} returned status: {r.status_code}")
+            if r.status_code == 404:
+                print(f"DEBUG: File {path} does not exist")
+                return None
+            r.raise_for_status()
+            sha = r.json()["sha"]
+            print(f"DEBUG: SHA for {path}: {sha}")
+            return sha
+
+        # helper to modify one file at path in the repository
+        def _put_file(path: str, content: str, msg: str, sha: str | None):
+            requests.put(
+                f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{path}",
+                headers=headers,
+                json={
+                    "message": msg,
+                    "content": base64.b64encode(content.encode()).decode(),
+                    "branch": "main",
+                    **({"sha": sha} if sha else {}), # if sha is None, we don't need to provide it
+                    "committer": COMMITTER,
+                },
+            ).raise_for_status()
+
+        prefix = payload.get("commit_prefix", "")
+        ver    = payload["version"]
+
+        _put_file(
+            FILE_PATH,
+            payload["guide_content"],
+            f"{prefix}update guide to {ver}",
+            _get_sha(FILE_PATH),
+        )
+
+        raw = requests.get(
+            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{CHANGELOG_FILE}?ref=main",
+            headers=headers,
+        ).json()
+        old_changelog = base64.b64decode(raw["content"]).decode()
+        today = datetime.date.today().strftime("%Y-%m-%d")
+
+        new_entry = f"## {ver}({today})\n{payload['changelog_entry']}\n\n"
+        _put_file(
+            CHANGELOG_FILE,
+            new_entry + old_changelog,
+            f"{prefix}update changelog for {ver}",
+            _get_sha(CHANGELOG_FILE),
+        )
+
+        _put_file(
+            VERSION_FILE,
+            ver + "\n",
+            f"{prefix}bump VERSION to {ver}",
+            _get_sha(VERSION_FILE),
+        )
+
+        head = requests.get(
+            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/git/ref/heads/main",
             headers=headers,
         )
-        file_info.raise_for_status()
-        file_sha = file_info.json()["sha"]
+        head.raise_for_status()
+        commit_sha = head.json()["object"]["sha"]
 
-        requests.put(
-            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{FILE_PATH}",
+        tag_name = f"v{ver}"
+        requests.post(
+            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/git/refs",
             headers=headers,
-            json={
-                "message": payload["commit_message"],
-                "content": base64.b64encode(payload["content"].encode()).decode(),
-                "branch": "main",
-                "sha": file_sha,
-                "committer": {"name": "Patrick Stahl", "email": "patrick.stahl@uni-jena.de"},
-            },
+            json={"ref": f"refs/tags/{tag_name}", "sha": commit_sha},
         ).raise_for_status()
 
-        return {"success": True, "branch": "main"}
+        return {
+            "success": True,
+            "version": ver,
+            "tag": tag_name,
+            "commit": commit_sha,
+        }
+
     except requests.RequestException as e:
+        print(e, file=sys.stderr)
         raise HTTPException(500, detail=str(e))
+
 # ---------------------------------------------------------------
 
 # Database related endpoints
