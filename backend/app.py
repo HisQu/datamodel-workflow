@@ -46,8 +46,8 @@ load_dotenv()
 # GitHub API configuration
 GITHUB_API_URL = "https://api.github.com"
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
-REPO_OWNER = "PatrickStahl"  
-REPO_NAME = "test-annotations"  
+REPO_OWNER = "HisQu"  
+REPO_NAME = "annotation_guidelines"  
 FILE_PATH = "annotation_guidelines.md"  
 VERSION_FILE = "VERSION"
 CHANGELOG_FILE = "CHANGELOG.md"
@@ -82,7 +82,7 @@ class PaginatedResponse(BaseModel):
     page_size: int
     has_next: bool
 
-# Local regest simulation
+# Local regest simulation (TODO: remove this since we have a real database now)
 # ---------------------------------------------------------------
 @app.post('/api/regests/update/{regest_id}')
 async def update_regest(regest_id: str, data: RegestUpdate):
@@ -271,6 +271,14 @@ async def get_github_file(tag):
 
 @app.post("/api/github/release")
 async def create_release(payload: dict = Body(...)):
+    """
+    payload = {
+        "guide_content": "...markdown...",
+        "commit_message": "docs: update guide",
+        "version": "1.4.0",
+        "changelog_entry": "- **Added** autoplay check"
+    }
+    """
     try:
         headers = {
             "Authorization": f"token {GITHUB_TOKEN}",
@@ -321,7 +329,7 @@ async def create_release(payload: dict = Body(...)):
         old_changelog = base64.b64decode(raw["content"]).decode()
         today = datetime.date.today().strftime("%Y-%m-%d")
 
-        new_entry = f"## {ver}({today})\n{payload['changelog_entry']}\n\n"
+        new_entry = f"## {ver} ({today})\n{payload['changelog_entry']}\n\n"
         _put_file(
             CHANGELOG_FILE,
             new_entry + old_changelog,

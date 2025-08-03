@@ -78,19 +78,19 @@ const VersionBumpDialog: React.FC<VersionBumpDialogProps> = ({
                     value: 'patch' as const, 
                     label: 'Patch', 
                     description: 'Kleinere Korrekturen, Rechtschreibfehler',
-                    example: 'v1.0.0 → v1.0.1'
+                    example: 'Platzhalter'
                   },
                   { 
                     value: 'minor' as const, 
                     label: 'Minor', 
                     description: 'Neue Richtlinien, zusätzliche Beispiele',
-                    example: 'v1.0.0 → v1.1.0'
+                    example: 'Platzhalter'
                   },
                   { 
                     value: 'major' as const, 
                     label: 'Major', 
                     description: 'Grundlegende Änderungen der Struktur',
-                    example: 'v1.0.0 → v2.0.0'
+                    example: 'Platzhalter'
                   }
                 ].map((option) => (
                   <div key={option.value} className="relative group">
@@ -131,7 +131,7 @@ const VersionBumpDialog: React.FC<VersionBumpDialogProps> = ({
                 id="commitMessage"
                 value={commitMessage}
                 onChange={(e) => setCommitMessage(e.target.value)}
-                placeholder="Beschreiben Sie die vorgenommenen Änderungen..."
+                placeholder="Beschreiben Sie die vorgenommenen Änderungen im Markdown-Format."
                 required
                 rows={3}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"

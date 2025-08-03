@@ -4,7 +4,7 @@ import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/20/solid";
 import { XMarkIcon, PencilIcon } from '@heroicons/react/24/outline';
 import ReactMarkdown from "react-markdown";
 import remarkGfm from 'remark-gfm';
-import rehypeRaw from 'rehype-raw';
+import rehypeRaw from 'rehype-raw'; // TODO: check if we really need this
 import rehypeSlug from 'rehype-slug';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import VersionBumpDialog from "./VersionBump";
@@ -494,14 +494,14 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                   id="version-select"
                   className="peer block w-full cursor-pointer rounded-md bg-white py-1.5 pl-3 pr-10 text-left text-gray-900
                             outline outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:outline-indigo-600
-                            sm:text-sm/6 appearance-none disabled:opacity-50"
+                            sm:text-sm/6 appearance-none disabled:opacity-50 disabled:cursor-not-allowed"
                   value={selectedTag}
                   onChange={(e) => {
                     const newTag = e.target.value;
                     setSelectedTag(newTag);
                     if (newTag) fetchGuidelineContent(newTag);
                   }}
-                  disabled={tagsLoading || tags.length === 0}
+                  disabled={tagsLoading || tags.length === 0 || isEditMode}
                 >
                   <option value="">Wähle eine Version...</option>
                   {tags.map((tag) => (
@@ -568,13 +568,6 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
 
           {/* Dialog Footer */}
           <div className="flex justify-end space-x-2 border-t border-gray-200 px-6 py-4">
-            <div>
-              {isEditMode && (
-                <p className="text-sm text-gray-500">
-                  Änderungen werden nur lokal gespeichert (GitHub-Integration folgt).
-                </p>
-              )}
-            </div>
             <div className="flex space-x-2">
               {isEditMode ? (
                 <>
