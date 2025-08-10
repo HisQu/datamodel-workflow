@@ -375,7 +375,7 @@ async def create_release(payload: dict = Body(...)):
 # ---------------------------------------------------------------
 @app.get('/api/regest/{regest_id}')
 @app.get('/api/regest/{regest_id}/{version}')
-async def get_single_regest(regest_id: str, version: Optional[str] = None):
+async def get_single_regest(regest_id: str, version: Optional[str] = None, regest_type: Optional[str] = None):
     """
     Get a single regest with optional version specification.
     If no version is provided, returns the latest version.
@@ -416,13 +416,13 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None):
         
         # we have annotations, sort them by version
         annotation_cursor = await get_collection(DB_NAME, ANNOTATED_COLLECTION_NAME)
-        versions = await annotation_cursor.distinct("version", {"regest_id": regest_id})
-        available_versions = sorted(versions)
-        
-        if version:
+        annotation_versions = await annotation_cursor.distinct("version", {"regest_id": regest_id})
+        available_versions = sorted(annotation_versions)
+
+        if version and regest_type == 'annotated':
             selected_annotation = next(
                 (ann for ann in annotations if ann.version == version),
-                None # no matching version found
+                None
             )
             if not selected_annotation:
                 raise HTTPException(
@@ -430,7 +430,7 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None):
                     detail=f'Version {version} not found for regest {regest_id}'
                 )
         else:
-            # Get the latest version
+            # Get latest version by default
             selected_annotation = annotations[-1] 
         
         regesta_data = {
@@ -457,7 +457,6 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None):
                 "value": entity['value']
             })
 
-        # Add subentries with entities
         for i, subentry_text in enumerate(raw_regest.subentries):
             regesta_data["subentries"][i+1] = {
                 "text": subentry_text,
@@ -467,6 +466,7 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None):
         entry_type = "annotated"
         
         # Check for linked ontology
+        # TODO: display ontology version but it only really makes sense when we know how to integrate opa properly
         if selected_annotation.ontology and selected_annotation.ontology.ontology_collection_id:
             print("Ontology found for regest:", regest_id)
             ontology = await ontologies.get_ontology_by_mongo_id(selected_annotation.ontology.ontology_collection_id)
