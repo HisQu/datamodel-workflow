@@ -5,6 +5,7 @@ import { IRegestaEntry, RegestType } from '../types/regestTypes';
 import { PlusIcon, TrashIcon, ExclamationCircleIcon, ChevronDownIcon, FunnelIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid'
 import Filter, {FilterSettings} from "./Filter"
 
+const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
 interface NavigationDrawerProps {
   regestaList: IRegestaEntry[];
@@ -192,7 +193,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     setSearchError(null);
     
     try {
-      const response = await fetch(`http://localhost:8000/api/regest/${searchQuery.trim()}?regest_type=${activeType}`);
+      const response = await fetch(`${API_BASE}/api/regest/${searchQuery.trim()}?regest_type=${activeType}`);
       if (!response.ok) {
         if (response.status === 404) {
           setSearchError(`Regest mit ID ${searchQuery} nicht gefunden`);
@@ -403,15 +404,17 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
             )}
 
             {/* Create Window Button */}
+            {/* Hidden for now since we cant actually create regests 
             <li className="flex justify-center">
               <button
-                type="button"
-                onClick={toggleCreateWindow}
-                className="rounded-full bg-indigo-600 p-2.5 text-white shadow-xs hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              type="button"
+              onClick={toggleCreateWindow}
+              className="rounded-full bg-indigo-600 p-2.5 text-white shadow-xs hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
               >
-                <PlusIcon aria-hidden="true" className="h-5 w-5" />
+              <PlusIcon aria-hidden="true" className="h-5 w-5" />
               </button>
             </li>
+            */}
           </ul>
         </nav>
       </div>
