@@ -2,14 +2,21 @@ import React, { useMemo, useState } from "react";
 import MenuIcon from '@mui/icons-material/Menu';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import { IRegestaEntry, RegestType } from '../types/regestTypes';
-import { PlusIcon, TrashIcon, ExclamationCircleIcon, ChevronDownIcon, FunnelIcon } from '@heroicons/react/20/solid'
+import { PlusIcon, TrashIcon, ExclamationCircleIcon, ChevronDownIcon, FunnelIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid'
 import Filter, {FilterSettings} from "./Filter"
 
 
 interface NavigationDrawerProps {
   regestaList: IRegestaEntry[];
   onSelectRegesta: (regestaEntry: IRegestaEntry) => void; // callback when regest is selected
-  //onRegestCreate: () => void; //callback when regest is created
+  onLoadMore?: () => void;
+  hasMore?: boolean;
+  loadingMore?: boolean;
+  currentPage?: number;
+  totalPages?: number;
+  activeType: RegestType; 
+  activeSortBy: 'id' | 'created_at' | 'version';
+  onApplyFilters: (filters: {type: RegestType, sortBy: 'id' | 'created_at' | 'version'}) => void; // callback to apply filters
   children: React.ReactNode;
 }
 
@@ -17,17 +24,36 @@ function classNames(...classes: string[]) {
   return classes.filter(Boolean).join(' ');
 }
 
-const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ regestaList, onSelectRegesta, children }) => {
+const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ 
+  regestaList, 
+  onSelectRegesta,
+  onLoadMore,
+  hasMore = false,
+  loadingMore = false,
+  currentPage = 1,
+  totalPages = 1, 
+  activeType,
+  activeSortBy,
+  onApplyFilters,
+  children }) => {
   
-  // State to manage the open/close state of the drawer and selected regest
-  const [open, setOpen] = React.useState(false);
+  // use localstorage to store drawerstate on reloads
+  const [open, setOpen] = React.useState(() => {
+    const saved = localStorage.getItem('drawerOpen');
+    return saved ? JSON.parse(saved) : false;
+  });
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
+  
+  React.useEffect(() => {
+    localStorage.setItem('drawerOpen', JSON.stringify(open));
+  }, [open]);
 
   const handleDrawerOpen = () => setOpen(true);
   const handleDrawerClose = () => setOpen(false);
 
   const handleRegestaClick = (regestaEntry: IRegestaEntry) => {
-    setSelectedId(regestaEntry.id);
+    const originalID = regestaEntry.id.split('_')[0]
+    setSelectedId(originalID);
     onSelectRegesta(regestaEntry);
   };
 
@@ -105,21 +131,20 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ regestaList, onSele
     }
   };
 
-  const [activeFilters, setActiveFilters] = useState<RegestType[]>(['raw', 'annotated', 'ontology']);
-
   // Group regests by their id
   const groupedRegests = useMemo(() => {
     const groups = new Map<string, IRegestaEntry[]>();
     
     regestaList.forEach(regest => {
     // Check if the regest type is in activeFilters
-    const regestType = regest.regesta.regest_type
+    const regestType = regest.type;
 
-    if (activeFilters.includes(regestType)) {
-      if (!groups.has(regest.id)) {
-        groups.set(regest.id, []);
+    if (activeType === regestType) {
+      const original_id = regest.id.split('_')[0];
+      if (!groups.has(original_id)) {
+        groups.set(original_id, []);
         }
-        groups.get(regest.id)!.push(regest);
+        groups.get(original_id)!.push(regest);
       }
     });
 
@@ -136,7 +161,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ regestaList, onSele
   });
 
     return groups;
-  }, [regestaList, activeFilters]);
+  }, [regestaList, activeType]);
 
   const [expandedRegests, setExpandedRegests] = useState<Set<string>>(new Set());
 
@@ -153,6 +178,60 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ regestaList, onSele
   };
 
   const [filterOpen, setFilterOpen] = useState(false);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+
+  const handleSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!searchQuery.trim()) return;
+    
+    setSearchLoading(true);
+    setSearchError(null);
+    
+    try {
+      const response = await fetch(`http://localhost:8000/api/regest/${searchQuery.trim()}`);
+      if (!response.ok) {
+        if (response.status === 404) {
+          setSearchError(`Regest mit ID ${searchQuery} nicht gefunden`);
+        } else {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        return;
+      }
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        // Create a full regest entry from search result
+        const searchResult: IRegestaEntry = {
+          id: searchQuery.trim(),
+          type: data.type as RegestType,
+          regesta: {
+            ...data.data,
+            regest_type: data.type,
+            competency_questions: data.data.competency_questions || []
+          },
+          hasConflicts: false // We don't have conflict info for search results
+        };
+        
+        // Select the found regest
+        setSelectedId(searchResult.id);
+        onSelectRegesta(searchResult);
+        
+        // Clear search
+        setSearchQuery('');
+        setSearchError(null);
+      }
+    } catch (err) {
+      console.error('Error searching regest:', err);
+      setSearchError('Fehler beim Suchen des Regests');
+    } finally {
+      setSearchLoading(false);
+    }
+  };
 
   return (
     <div className="flex h-screen overflow-hidden">
@@ -178,6 +257,9 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ regestaList, onSele
           <MenuIcon className="h-6 w-6" />
         </button>
         <h1 className="text-xl font-semibold ml-4">Regest Viewer</h1>
+        <div className="ml-auto mr-4 text-sm">
+          Seite {currentPage} von {totalPages} • {regestaList.length} Einträge geladen
+        </div>
       </header>
 
       {/* Drawer */}
@@ -185,7 +267,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ regestaList, onSele
         className={classNames(
           'fixed inset-y-0 left-0 z-40',
           'w-[200px] bg-white border-r border-gray-200',
-          'transform transition-transform duration-300 ease-in-out',
+          'transform transition-transform duration-300 ease-in-out flex flex-col',
           open ? 'translate-x-0' : '-translate-x-full'
         )}
       >
@@ -198,7 +280,36 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ regestaList, onSele
           </button>
         </div>
         
-        <nav className="flex-1 px-2 py-4">
+        <nav className="flex-1 min-h-0 px-2 py-4 overflow-y-auto">
+
+          {/* Search Bar */}
+          <div className="mb-4 px-2">
+            <form onSubmit={handleSearch} className="relative">
+              <div className="relative">
+                <MagnifyingGlassIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Regest ID suchen..."
+                  className="w-full rounded-md border border-gray-300 pl-9 pr-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  disabled={searchLoading}
+                />
+                {searchLoading && (
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                    <svg className="h-4 w-4 animate-spin text-gray-400" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                  </div>
+                )}
+              </div>
+            </form>
+            {searchError && (
+              <p className="mt-1 text-xs text-red-600">{searchError}</p>
+            )}
+          </div>
+          
           {/* Filter Button */}
           <div className="mb-4 px-2">
             <button
@@ -210,21 +321,21 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ regestaList, onSele
             </button>
           </div>
           <ul className="space-y-1">
-            {Array.from(groupedRegests.entries()).map(([regestId, versions]) => (
-              <li key={regestId}>
+            {Array.from(groupedRegests.entries()).map(([originalID, versions]) => (
+              <li key={originalID}>
                 <div className="space-y-0.5">
                   {/* Main regest button (latest version) */}
                   <button
                     onClick={() => handleRegestaClick(versions[0])}
                     className={classNames(
-                      selectedId === regestId 
+                      selectedId === originalID
                         ? 'bg-blue-50 text-blue-600'
                         : 'text-gray-700 hover:bg-gray-50 hover:text-blue-600',
                       'group flex w-full items-center justify-between rounded-md px-3 py-2',
                       'text-sm font-semibold transition-colors duration-150 ease-in-out'
                     )}
                   >
-                    <span className="truncate">Regest {regestId}</span>
+                    <span className="truncate">Regest {originalID}</span> 
                     <div className="flex items-center">
                       {versions[0].hasConflicts && (
                         <div className="relative group inline-block mr-2">
@@ -241,13 +352,13 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ regestaList, onSele
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            toggleExpanded(regestId);
+                            toggleExpanded(originalID);
                           }}
                           className="text-gray-400 hover:text-gray-600"
                         >
                           <ChevronDownIcon
                             className={`h-5 w-5 transform transition-transform ${
-                              expandedRegests.has(regestId) ? 'rotate-180' : ''
+                              expandedRegests.has(originalID) ? 'rotate-180' : ''
                             }`}
                           />
                         </button>
@@ -256,11 +367,11 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ regestaList, onSele
                   </button>
 
                   {/* Version list */}
-                  {expandedRegests.has(regestId) && versions.length > 1 && (
+                  {expandedRegests.has(originalID) && versions.length > 1 && (
                     <div className="ml-4 space-y-1 border-l-2 border-gray-100 pl-2">
                       {versions.map((version, idx) => (
                         <button
-                          key={`${regestId}-${version.regesta.annotation_guideline_delta?.version || 'N/A'}`}
+                          key={`${originalID}-${version.regesta.annotation_guideline_delta?.version || 'N/A'}`}
                           onClick={() => handleRegestaClick(version)}
                           className={classNames(
                             'group flex w-full items-center rounded-md px-3 py-1.5',
@@ -278,6 +389,20 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ regestaList, onSele
                 </div>
               </li>
             ))}
+            {/* Load More Button */}
+            {hasMore && (
+              <li className="flex justify-center pt-4">
+                <button
+                  onClick={onLoadMore}
+                  disabled={loadingMore}
+                  className="px-4 py-2 text-sm bg-blue-50 text-blue-600 rounded-md hover:bg-blue-100 disabled:opacity-50"
+                >
+                  {loadingMore ? 'Ladevorgang...' : 'Mehr laden'}
+                </button>
+              </li>
+            )}
+
+            {/* Create Window Button */}
             <li className="flex justify-center">
               <button
                 type="button"
@@ -379,9 +504,11 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ regestaList, onSele
           <Filter
             isOpen={filterOpen}
             onClose={() => setFilterOpen(false)}
+            currentTypes={activeType}
+            currentSortBy={activeSortBy}
             onApplyFilters={(filters: FilterSettings) => {
               console.log('Applied filters:', filters); // Debug
-              setActiveFilters(filters.types);
+              onApplyFilters(filters);
               setFilterOpen(false);
             }}
         />

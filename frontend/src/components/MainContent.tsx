@@ -36,7 +36,7 @@ const MainContent: React.FC<MainContentProps> = ({ regestaEntry }) => {
     <div className="flex-1 p-4 space-y-8">
       <div className="px-4 sm:px-0">
         <h2 className="text-xl font-bold text-gray-900">
-          Regest {regestId} 
+          Regest {regestId.split('_')[0]} 
           <span className="ml-2 px-2 py-1 text-sm bg-gray-100 text-gray-600 rounded-full">
             {getTypeLabel(regestType)}
           </span>

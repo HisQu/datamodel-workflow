@@ -12,7 +12,7 @@ datamodel-workflow/
 ├── requirements.txt
 │
 ├── backend/
-│   └── app.py                  # Flask API backend
+│   └── app.py                  # FastAPI backend
 │
 ├── frontend/                   # React application
 │   ├── public/
@@ -25,15 +25,7 @@ datamodel-workflow/
 │   │   │   ├── Drawer.tsx
 │   │   │   ├── MainContent.tsx
 │   │   │   ├── OntologyField.tsx
-│   │   │   └── TextField.tsx
-│   │   ├── data/              # Lokale Daten im frontend
-│   │   │   ├── annotation/
-│   │   │   │   ├── guidelines_v1.yaml
-│   │   │   │   └── guidelines_v2.yaml
-│   │   │   └── regest/
-│   │   │       ├── 10501021.json
-│   │   │       ├── 10400512.json
-│   │   │       └── 10301020.json
+│   │   │   └── TextField.tsx   
 │   │   ├── types/
 │   │   │   └── regestTypes.ts
 │   │   ├── App.tsx
@@ -134,7 +126,7 @@ Das Frontend kann eigenständig geladen werden; es empfiehlt sich jedoch, es zus
   MONGO_DB="UserData"
   USER_COLLECTION="flask_mongo"
   RG_RAW_COLLECTION="RG_raw"
-  ANNOTATION_COLLECTION="annotated"
+  ANNOTATION_COLLECTION="annotations"
   ONTOLOGIES_COLLECTION="ontologies"
   ```
 

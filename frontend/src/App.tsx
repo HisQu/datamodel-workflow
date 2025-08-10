@@ -1,57 +1,191 @@
-/// <reference types="webpack-env" />
-
-import React, { useState } from "react";
-import { IRegestaEntry, IRegest, RegestType } from "./types/regestTypes";
+import React, { useState, useEffect } from "react";
+import { IRegestaEntry, RegestType } from "./types/regestTypes";
 import MainContent from "./components/MainContent";
 import NavigationDrawer from "./components/Drawer";
 import "./App.css";
 
 const mockConflicts: Record<string, string[]> = {
-  "110110110": ["regest2", "regest3"],
-  "regest2": ["110110110"],
-  // Added example for the new ID format if needed
-  "10300057": ["some_other_id"] 
+  // "110110110": ["regest2", "regest3"],
+  // "regest2": ["110110110"],
+  // "10300057": ["some_other_id"] 
 };
 
+interface MetadataItem {
+  id: string;
+  type: 'raw' | 'annotated' | 'ontology';
+  version?: string | null;
+}
+
+interface MetadataResponse {
+  items: MetadataItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  has_next: boolean;
+}
+
 const App: React.FC = () => {
-  const context = require.context('./data/regest', false, /\.json$/);
-  const loadedData: IRegestaEntry[] = context.keys().reduce((acc: IRegestaEntry[], key: string) => {
-    const fileContent = context(key) as Record<string, IRegest>;
-    const id = Object.keys(fileContent)[0];
-    const regestaData = fileContent[id];
-    
-    if (id && regestaData) {
-      // Determine the type based on the properties present
-      const type: RegestType = regestaData.regest_type || "raw";
-
-      return [...acc, { 
-        id, 
-        type,
-        regesta: regestaData,
-        hasConflicts: false 
-      }];
-    }
-    return acc;
-  }, [] as IRegestaEntry[]);
-
-  const regestaWithConflictInfo = loadedData.map(entry => ({
-    ...entry, 
-    hasConflicts: !!mockConflicts[entry.id] 
-  }));
-
+  const [regests, setRegests] = useState<IRegestaEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [selectedRegesta, setSelectedRegesta] = useState<IRegestaEntry | null>(null);
 
-  const handleSelectRegesta = (regestaEntry: IRegestaEntry) => {
-    setSelectedRegesta(regestaEntry);
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  const [hasNext, setHasNext] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  
+  const [activeType, setActiveType] = useState<RegestType>("raw");
+  const [activeSortBy, setActiveSortBy] = useState<'id' | 'created_at' | 'version' >("id")
+
+  const loadRegestsMetadata = async (page: number = 1, append: boolean = false) => {
+    try {
+      if (page === 1) setLoading(true);
+      else setLoadingMore(true);
+
+      const response = await fetch(`http://localhost:8000/api/regests/metadata?${buildQueryString(page)}`);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      const data: MetadataResponse = await response.json();
+      
+      // Transform metadata into IRegestaEntry format
+      const transformedRegests: IRegestaEntry[] = data.items.map((item) => {
+        // unique key for each version
+        const entryId = item.version ? `${item.id}_v${item.version}` : `${item.id}`;
+        
+        return {
+          id: entryId,
+          type: item.type as RegestType,
+          regesta: {
+            // Minimal data since content will be loaded on demand
+            full_text: `Loading...`,
+            header: { text: `Loading`, entities: [] },
+            subentries: {},
+            regest_type: item.type,
+            // Add version info if it exists
+            ...(item.version && {
+              annotation_guideline_delta: {
+                version: item.version,
+                changes_summary: `Annotation version ${item.version}`
+              }
+            })
+          },
+          hasConflicts: !!mockConflicts[item.id],
+        };
+      });
+
+
+      if (append) {
+        setRegests(prev => [...prev, ...transformedRegests]);
+      } else {
+        setRegests(transformedRegests);
+      }
+
+      setCurrentPage(data.page);
+      setHasNext(data.has_next);
+      setTotalPages(Math.ceil(data.total / data.page_size));
+
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An error occurred');
+      console.error('Error fetching regests metadata:', err);
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
+    }
   };
+
+  useEffect(() => {
+    loadRegestsMetadata(1);
+  }, [activeType, activeSortBy]);
+
+  const loadMoreRegests = () => {
+    if (hasNext && !loadingMore) {
+      loadRegestsMetadata(currentPage + 1, true);
+    }
+  };
+
+  const handleSelectRegesta = async (regestaEntry: IRegestaEntry) => {
+    const originalId = regestaEntry.id.split('_')[0];
+    const version = regestaEntry.regesta.annotation_guideline_delta?.version;
+
+    const apiURL = version
+      ? `http://localhost:8000/api/regest/${originalId}/${version}`
+      : `http://localhost:8000/api/regest/${originalId}`
+
+    try {
+      const response = await fetch(apiURL);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        const fullRegestaEntry: IRegestaEntry = {
+          ...regestaEntry,
+          regesta: {
+            ...data.data,
+            regest_type: data.type,
+            competency_questions: data.data.competency_questions || []
+          }
+        };
+        setSelectedRegesta(fullRegestaEntry);
+      }
+    } catch (err) {
+      console.error('Error loading full regest data:', err);
+      // Fallback to showing metadata-only entry
+      setSelectedRegesta(regestaEntry);
+    }
+  };
+
+  const buildQueryString = (page: number) => {
+    const params = new URLSearchParams({
+      page: String(page),
+      page_size: '50',
+    });
+    // right now only support one type at a time since the endpoints only provide one type at once
+      params.append('regest_type', activeType === 'annotated' // map to annotations, maybe change later for consistancy
+                                    ? 'annotations'
+                                    : activeType);
+      params.append('sort_by', activeSortBy);
+    return params.toString();
+  };
+
+  const applyFilter = (filters: { type: RegestType; sortBy: 'id' | 'created_at' | 'version' }) => {
+    setActiveType(filters.type);
+    setActiveSortBy(filters.sortBy);
+  };
+
+
+  if (loading) {
+    return <div className="flex h-screen items-center justify-center">
+      <div className="text-lg text-gray-600">Loading regests...</div>
+    </div>;
+  }
+
+  if (error) {
+    return <div className="flex h-screen items-center justify-center">
+      <div className="text-lg text-red-600">Error: {error}</div>
+    </div>;
+  }
 
   return (
     <NavigationDrawer 
-      regestaList={regestaWithConflictInfo} 
+      regestaList={regests}
       onSelectRegesta={handleSelectRegesta}
+      onLoadMore={loadMoreRegests}
+      hasMore={hasNext}
+      loadingMore={loadingMore}
+      currentPage={currentPage}
+      totalPages={totalPages}
+      activeType={activeType}
+      activeSortBy={activeSortBy}
+      onApplyFilters={applyFilter}
     >
-      {/* Pass the selected entry */}
-      <MainContent regestaEntry={selectedRegesta} /> 
+      <MainContent regestaEntry={selectedRegesta} />
     </NavigationDrawer>
   );
 };

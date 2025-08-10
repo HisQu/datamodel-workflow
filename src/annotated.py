@@ -20,7 +20,7 @@ from src import flask_mongo
 logger = logging.getLogger(__name__)
 
 ANNOTATED_DB_NAME = os.getenv("MONGO_DB", "UserData")
-ANNOTATED_COLLECTION_NAME = os.getenv("ANNOTATION_COLLECTION", "annotated")
+ANNOTATED_COLLECTION_NAME = os.getenv("ANNOTATION_COLLECTION", "annotations")
 
 
 class OntologyLink(BaseModel):
@@ -44,6 +44,7 @@ class AnnotatedRegestCreate(BaseModel):
     subentry_entities: List[Dict[str, Any]] = []
     ontology: Optional[OntologyLink] = None
     annotator_id: Optional[str] = None
+    competency_questions: Optional[List[str]] = Field(default_factory=list)
 
 
 class AnnotatedRegestInDB(AnnotatedRegestCreate):
