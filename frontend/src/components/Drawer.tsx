@@ -192,7 +192,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     setSearchError(null);
     
     try {
-      const response = await fetch(`http://localhost:8000/api/regest/${searchQuery.trim()}`);
+      const response = await fetch(`http://localhost:8000/api/regest/${searchQuery.trim()}?regest_type=${activeType}`);
       if (!response.ok) {
         if (response.status === 404) {
           setSearchError(`Regest mit ID ${searchQuery} nicht gefunden`);

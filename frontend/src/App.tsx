@@ -110,10 +110,11 @@ const App: React.FC = () => {
   const handleSelectRegesta = async (regestaEntry: IRegestaEntry) => {
     const originalId = regestaEntry.id.split('_')[0];
     const version = regestaEntry.regesta.annotation_guideline_delta?.version;
+    const regestType = regestaEntry.type;
 
     const apiURL = version
-      ? `http://localhost:8000/api/regest/${originalId}/${version}`
-      : `http://localhost:8000/api/regest/${originalId}`
+      ? `http://localhost:8000/api/regest/${originalId}/${version}?regest_type=${regestType}`
+      : `http://localhost:8000/api/regest/${originalId}?regest_type=${regestType}`
 
     try {
       const response = await fetch(apiURL);

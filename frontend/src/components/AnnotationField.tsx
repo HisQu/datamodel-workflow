@@ -1,13 +1,16 @@
 import React, { useState, useEffect } from "react";
 import { IHeader, ISubentry, IAnnotationGuidelineDelta } from "../types/regestTypes";
 import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/20/solid";
-import { XMarkIcon } from '@heroicons/react/24/outline';
+import { XMarkIcon, PencilIcon } from '@heroicons/react/24/outline';
 import ReactMarkdown from "react-markdown";
 import remarkGfm from 'remark-gfm';
-import rehypeRaw from 'rehype-raw';
+import rehypeRaw from 'rehype-raw'; // TODO: check if we really need this
 import rehypeSlug from 'rehype-slug';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
+import VersionBumpDialog from "./VersionBump";
+import { calculateNextVersion, formatVersionWithoutPrefix } from "../utils/versionUtils";
 
+//TODO: add response when update succeeds or fails
 
 interface AnnotationFieldProps {
   header: IHeader;
@@ -93,6 +96,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
       const data = await response.json();
       if (data.success) {
         setGuidelineContent(data.content);
+        setEditedContent(data.content);
       } else {
         throw new Error(data.error || 'Failed to fetch guideline content');
       }
@@ -106,6 +110,11 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   const [guidelineContent, setGuidelineContent] = useState<string | null>(null);
   const [selectedFileName, setSelectedFileName] = useState<string>("");
 
+  const[isEditMode, setIsEditMode] = useState(false);
+  const[editedContent, setEditedContent] = useState<string>("");
+  const[versionBumpDialogOpen, setVersionBumpDialogOpen] = useState(false);
+  const[isLatestVersion, setIsLatestVersion] = useState(false);
+
   
   useEffect(() => {
     if (guidelineDialogOpen && selectedTag) {
@@ -115,11 +124,80 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
 
   const handleOpenGuidelineDialog = () => {
     setGuidelineDialogOpen(true);
+    setIsEditMode(false);
   };
 
   const handleCloseGuidelineDialog = () => {
     setGuidelineDialogOpen(false);
+    setIsEditMode(false);
   };
+
+  const handleEnterEditMode = () => {
+    setIsEditMode(true);
+  }
+
+  // later this should reload the fetched updated guidelines or temporary show mocked edits
+  const handleExitEditMode = () => {
+    setIsEditMode(false);
+    setEditedContent(guidelineContent || "");
+  }
+
+  const handleSaveChanges = () => {
+    setVersionBumpDialogOpen(true);
+  }
+
+  const handleVersionBumpSubmit = async (versionType: 'major' | 'minor' | 'patch', commitMessage: string) => {
+    try {
+      const nextVersion = formatVersionWithoutPrefix(calculateNextVersion(selectedTag, versionType));
+
+      const response = await fetch('http://localhost:8000/api/github/release', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          version: nextVersion,
+          guide_content: editedContent,
+          changelog_entry: commitMessage,
+          commit_prefix: `[${versionType.toUpperCase()}] `
+        }),
+      });
+
+      const result = await response.json();
+
+      if (response.ok && result.success) {
+        // Update local content with the saved version
+        setGuidelineContent(editedContent);
+        setIsEditMode(false);
+        setVersionBumpDialogOpen(false);
+
+        // Refresh tags to include the new version
+        const tagsResponse = await fetch('http://localhost:8000/api/github/tags');
+        if (tagsResponse.ok) {
+          const tagsData = await tagsResponse.json();
+          if (tagsData.success) {
+            setTags(tagsData.tags);
+            setSelectedTag(result.tag); // Use the returned tag name
+          }
+        }
+      } else {
+        throw new Error(result.error || 'Failed to create new version');
+      }
+    } catch (err) {
+      console.error('Error creating new version:', err);
+    }
+  };
+
+  const handleCloseVersionBumpDialog = () => {
+    setVersionBumpDialogOpen(false);
+  };
+
+  useEffect(() => {
+    if (tags.length > 0 && selectedTag) {
+      const latestTag = tags[0].name; // descending order
+      setIsLatestVersion(selectedTag === latestTag);
+    }
+  }, [tags, selectedTag]);
 
   const importDropdownRef = React.useRef<HTMLDivElement>(null);
   const guidelineDropdownRef = React.useRef<HTMLDivElement>(null);
@@ -382,13 +460,24 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
             <h2 className="text-lg font-semibold text-gray-800">
               Annotationsrichtlinien v{annotation_guideline_delta?.version}
             </h2>
-            <button
-              onClick={handleCloseGuidelineDialog}
-              className="rounded-md p-2 text-gray-400 hover:text-gray-500"
-            >
+            <div className="flex items-center space-x-2">
+              {!isEditMode && isLatestVersion ? (
+                <button
+                  onClick={handleEnterEditMode}
+                  className="inline-flex items-center rounded-md p-2 text-gray-400 hover:text-gray-500 hover:bg-gray-100"
+                  title="Bearbeiten"
+                >
+                  <PencilIcon className="h-5 w-5"></PencilIcon>
+                </button>
+              ): null}
+              <button
+                onClick={handleCloseGuidelineDialog}
+                className="rounded-md p-2 text-gray-400 hover:text-gray-500"
+              >
               {/* X‑Icon */}
               <XMarkIcon className="h-6 w-6" />
-            </button>
+              </button>
+            </div>
           </div>
 
           {/* Dialog Content */}
@@ -405,14 +494,14 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                   id="version-select"
                   className="peer block w-full cursor-pointer rounded-md bg-white py-1.5 pl-3 pr-10 text-left text-gray-900
                             outline outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:outline-indigo-600
-                            sm:text-sm/6 appearance-none disabled:opacity-50"
+                            sm:text-sm/6 appearance-none disabled:opacity-50 disabled:cursor-not-allowed"
                   value={selectedTag}
                   onChange={(e) => {
                     const newTag = e.target.value;
                     setSelectedTag(newTag);
                     if (newTag) fetchGuidelineContent(newTag);
                   }}
-                  disabled={tagsLoading || tags.length === 0}
+                  disabled={tagsLoading || tags.length === 0 || isEditMode}
                 >
                   <option value="">Wähle eine Version...</option>
                   {tags.map((tag) => (
@@ -438,9 +527,31 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                 </p>
               )}
             </div>
-
-            
-            <article className="prose light:prose-light dark:prose-dark w-full max-w-none break-word">
+            {/** Edit Mode */}
+            { isEditMode ? (
+              <div className="space-y-4">
+                <label htmlFor="edit-content" className="block text-sm font-medium text-gray-900">
+                  Inhalt bearbeiten
+                </label>
+                <textarea
+                  id="edit-content"
+                  value={editedContent}
+                  onChange={(e) => setEditedContent(e.target.value)}
+                  className="w-full h-96 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:out"
+                  placeholder="Inhalt hier eingeben">
+                </textarea>
+                <div className="flex justify-between">
+                  <p className="text-sm text-gray-500">
+                    Verwenden Sie Markdown-Syntax für die Formatierung
+                  </p>
+                  <p className="text-sm text-gray-500">
+                    {editedContent.length} Zeichen
+                  </p>
+                </div>
+              </div>
+            ): (
+              /* View Mode */
+              <article className="prose light:prose-light dark:prose-dark w-full max-w-none break-word">
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
                 rehypePlugins={[
@@ -452,16 +563,43 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                 {guidelineContent || ""}
               </ReactMarkdown>
             </article>
+            )}
           </div>
 
           {/* Dialog Footer */}
           <div className="flex justify-end space-x-2 border-t border-gray-200 px-6 py-4">
-            <button
-              onClick={handleCloseGuidelineDialog}
-              className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-            >
-              Schließen
-            </button>
+            <div className="flex space-x-2">
+              {isEditMode ? (
+                <>
+                  <button
+                    onClick={handleExitEditMode}
+                    className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                  >
+                    Abbrechen
+                  </button>
+                  <button
+                    onClick={handleSaveChanges}
+                    className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                  >
+                    Änderungen speichern
+                  </button>
+                </>
+              ) : (
+                <button
+                  onClick={handleCloseGuidelineDialog}
+                  className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                >
+                  Schließen
+                </button>
+              )}
+            </div>
+            {/* Version Bump Dialog */}
+            <VersionBumpDialog
+              isOpen={versionBumpDialogOpen}
+              onClose={handleCloseVersionBumpDialog}
+              onSubmit={handleVersionBumpSubmit}
+              currentVersion={selectedTag}
+            />
           </div>
         </div>
       </div>

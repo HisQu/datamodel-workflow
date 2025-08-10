@@ -1,5 +1,6 @@
 import asyncio
 import base64
+import datetime
 from typing import Dict, Optional
 import json
 import os
@@ -8,7 +9,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 import requests
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import Body, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 
@@ -43,12 +44,18 @@ REGEST_DIR = os.path.join(BASE_DIR, 'frontend', 'src', 'data', 'regest')
 load_dotenv()
 
 # GitHub API configuration
-# This is my personal repository for demonstration purposes. later we should use the one from the project
 GITHUB_API_URL = "https://api.github.com"
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
 REPO_OWNER = "HisQu"  
 REPO_NAME = "annotation_guidelines"  
 FILE_PATH = "annotation_guidelines.md"  
+VERSION_FILE = "VERSION"
+CHANGELOG_FILE = "CHANGELOG.md"
+# This could be handy for later if we add user authentication
+COMMITTER = {
+            "name": "Patrick Stahl",
+            "email": "patrick.stahl@uni-jena.de"
+        }
 
 
 # Pydantic models for request/response validation
@@ -75,7 +82,7 @@ class PaginatedResponse(BaseModel):
     page_size: int
     has_next: bool
 
-# Local regest simulation
+# Local regest simulation (TODO: remove this since we have a real database now)
 # ---------------------------------------------------------------
 @app.post('/api/regests/update/{regest_id}')
 async def update_regest(regest_id: str, data: RegestUpdate):
@@ -261,13 +268,114 @@ async def get_github_file(tag):
     except requests.RequestException as e:
         print(f"Error fetching file from GitHub: {e}", file=sys.stderr)
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/github/release")
+async def create_release(payload: dict = Body(...)):
+    """
+    payload = {
+        "guide_content": "...markdown...",
+        "commit_message": "docs: update guide",
+        "version": "1.4.0",
+        "changelog_entry": "- **Added** autoplay check"
+    }
+    """
+    try:
+        headers = {
+            "Authorization": f"token {GITHUB_TOKEN}",
+            "Accept": "application/vnd.github+json"
+        }
+
+        # helper to get the sha if present since github forces us to provide it when updating files
+        def _get_sha(path: str) -> str | None:
+            r = requests.get(f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{path}?ref=main",
+                            headers=headers)
+            print(f"DEBUG: SHA request for {path} returned status: {r.status_code}")
+            if r.status_code == 404:
+                print(f"DEBUG: File {path} does not exist")
+                return None
+            r.raise_for_status()
+            sha = r.json()["sha"]
+            print(f"DEBUG: SHA for {path}: {sha}")
+            return sha
+
+        # helper to modify one file at path in the repository
+        def _put_file(path: str, content: str, msg: str, sha: str | None):
+            requests.put(
+                f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{path}",
+                headers=headers,
+                json={
+                    "message": msg,
+                    "content": base64.b64encode(content.encode()).decode(),
+                    "branch": "main",
+                    **({"sha": sha} if sha else {}), # if sha is None, we don't need to provide it
+                    "committer": COMMITTER,
+                },
+            ).raise_for_status()
+
+        prefix = payload.get("commit_prefix", "")
+        ver    = payload["version"]
+
+        _put_file(
+            FILE_PATH,
+            payload["guide_content"],
+            f"{prefix}update guide to {ver}",
+            _get_sha(FILE_PATH),
+        )
+
+        raw = requests.get(
+            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{CHANGELOG_FILE}?ref=main",
+            headers=headers,
+        ).json()
+        old_changelog = base64.b64decode(raw["content"]).decode()
+        today = datetime.date.today().strftime("%Y-%m-%d")
+
+        new_entry = f"## {ver} ({today})\n{payload['changelog_entry']}\n\n"
+        _put_file(
+            CHANGELOG_FILE,
+            new_entry + old_changelog,
+            f"{prefix}update changelog for {ver}",
+            _get_sha(CHANGELOG_FILE),
+        )
+
+        _put_file(
+            VERSION_FILE,
+            ver + "\n",
+            f"{prefix}bump VERSION to {ver}",
+            _get_sha(VERSION_FILE),
+        )
+
+        head = requests.get(
+            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/git/ref/heads/main",
+            headers=headers,
+        )
+        head.raise_for_status()
+        commit_sha = head.json()["object"]["sha"]
+
+        tag_name = f"v{ver}"
+        requests.post(
+            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/git/refs",
+            headers=headers,
+            json={"ref": f"refs/tags/{tag_name}", "sha": commit_sha},
+        ).raise_for_status()
+
+        return {
+            "success": True,
+            "version": ver,
+            "tag": tag_name,
+            "commit": commit_sha,
+        }
+
+    except requests.RequestException as e:
+        print(e, file=sys.stderr)
+        raise HTTPException(500, detail=str(e))
+
 # ---------------------------------------------------------------
 
 # Database related endpoints
 # ---------------------------------------------------------------
 @app.get('/api/regest/{regest_id}')
 @app.get('/api/regest/{regest_id}/{version}')
-async def get_single_regest(regest_id: str, version: Optional[str] = None):
+async def get_single_regest(regest_id: str, version: Optional[str] = None, regest_type: Optional[str] = None):
     """
     Get a single regest with optional version specification.
     If no version is provided, returns the latest version.
@@ -308,13 +416,13 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None):
         
         # we have annotations, sort them by version
         annotation_cursor = await get_collection(DB_NAME, ANNOTATED_COLLECTION_NAME)
-        versions = await annotation_cursor.distinct("version", {"regest_id": regest_id})
-        available_versions = sorted(versions)
-        
-        if version:
+        annotation_versions = await annotation_cursor.distinct("version", {"regest_id": regest_id})
+        available_versions = sorted(annotation_versions)
+
+        if version and regest_type == 'annotated':
             selected_annotation = next(
                 (ann for ann in annotations if ann.version == version),
-                None # no matching version found
+                None
             )
             if not selected_annotation:
                 raise HTTPException(
@@ -322,7 +430,7 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None):
                     detail=f'Version {version} not found for regest {regest_id}'
                 )
         else:
-            # Get the latest version
+            # Get latest version by default
             selected_annotation = annotations[-1] 
         
         regesta_data = {
@@ -349,7 +457,6 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None):
                 "value": entity['value']
             })
 
-        # Add subentries with entities
         for i, subentry_text in enumerate(raw_regest.subentries):
             regesta_data["subentries"][i+1] = {
                 "text": subentry_text,
@@ -359,6 +466,7 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None):
         entry_type = "annotated"
         
         # Check for linked ontology
+        # TODO: display ontology version but it only really makes sense when we know how to integrate opa properly
         if selected_annotation.ontology and selected_annotation.ontology.ontology_collection_id:
             print("Ontology found for regest:", regest_id)
             ontology = await ontologies.get_ontology_by_mongo_id(selected_annotation.ontology.ontology_collection_id)
