@@ -4,6 +4,8 @@ import MainContent from "./components/MainContent";
 import NavigationDrawer from "./components/Drawer";
 import "./App.css";
 
+const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
+
 const mockConflicts: Record<string, string[]> = {
   // "110110110": ["regest2", "regest3"],
   // "regest2": ["110110110"],
@@ -44,7 +46,7 @@ const App: React.FC = () => {
       if (page === 1) setLoading(true);
       else setLoadingMore(true);
 
-      const response = await fetch(`http://localhost:8000/api/regests/metadata?${buildQueryString(page)}`);
+      const response = await fetch(`${API_BASE}/api/regests/metadata?${buildQueryString(page)}`);
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
@@ -113,8 +115,8 @@ const App: React.FC = () => {
     const regestType = regestaEntry.type;
 
     const apiURL = version
-      ? `http://localhost:8000/api/regest/${originalId}/${version}?regest_type=${regestType}`
-      : `http://localhost:8000/api/regest/${originalId}?regest_type=${regestType}`
+      ? `${API_BASE}/api/regest/${originalId}/${version}?regest_type=${regestType}`
+      : `${API_BASE}/api/regest/${originalId}?regest_type=${regestType}`
 
     try {
       const response = await fetch(apiURL);

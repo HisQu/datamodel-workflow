@@ -10,6 +10,8 @@ import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import VersionBumpDialog from "./VersionBump";
 import { calculateNextVersion, formatVersionWithoutPrefix } from "../utils/versionUtils";
 
+const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
+
 //TODO: add response when update succeeds or fails
 
 interface AnnotationFieldProps {
@@ -53,7 +55,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   useEffect(() => {
     const fetchTags = async () => {
       try {
-        const response = await fetch('http://localhost:8000/api/github/tags');
+        const response = await fetch(`${API_BASE}/api/github/tags`);
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
         }
@@ -89,7 +91,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
 
   const fetchGuidelineContent = async (tag: string) => {
     try {
-      const response = await fetch(`http://localhost:8000/api/github/file/${tag}`);
+      const response = await fetch(`${API_BASE}/api/github/file/${tag}`);
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
@@ -150,7 +152,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
     try {
       const nextVersion = formatVersionWithoutPrefix(calculateNextVersion(selectedTag, versionType));
 
-      const response = await fetch('http://localhost:8000/api/github/release', {
+      const response = await fetch(`${API_BASE}/api/github/release`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -172,7 +174,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
         setVersionBumpDialogOpen(false);
 
         // Refresh tags to include the new version
-        const tagsResponse = await fetch('http://localhost:8000/api/github/tags');
+        const tagsResponse = await fetch(`${API_BASE}/api/github/tags`);
         if (tagsResponse.ok) {
           const tagsData = await tagsResponse.json();
           if (tagsData.success) {
