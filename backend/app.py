@@ -470,19 +470,41 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None, reges
         # TODO: display ontology version but it only really makes sense when we know how to integrate opa properly
         if selected_annotation.ontology and selected_annotation.ontology.ontology_collection_id:
             print("Ontology found for regest:", regest_id)
-            ontology = await ontologies.get_ontology_by_mongo_id(selected_annotation.ontology.ontology_collection_id)
-            if ontology:
+            ont_list = await ontologies.get_ontology_by_regest_id(regest_id)
+            
+            if ont_list:
+                ontology_cursor = await get_collection(DB_NAME, ONTOLOGY_COLLECTION_NAME)
+                ontology_versions = await ontology_cursor.distinct("version", {"regest_id": regest_id})
+                available_ontology_versions = sorted(ontology_versions)
+                
+                if version and regest_type == 'ontology':
+                    selected_ontology = next(
+                        (ont for ont in ont_list if ont.version == version),
+                        None
+                    )
+                    if not selected_ontology:
+                        raise HTTPException(
+                            status_code=404,
+                            detail=f'Ontology version {version} not found for regest {regest_id}'
+                        )
+                else:
+                    selected_ontology = ont_list[-1]
+                
                 regesta_data["ontology"] = {
-                    "explanation": ontology.explanation,
-                    "tbox": str(ontology.tbox),
-                    "abox": str(ontology.abox)
+                    "explanation": selected_ontology.explanation,
+                    "tbox": str(selected_ontology.tbox),
+                    "abox": str(selected_ontology.abox)
                 }
                 entry_type = "ontology"
+                
+                # Update available_versions to include ontology versions when type is ontology
+                if regest_type == 'ontology':
+                    available_versions = available_ontology_versions
         
         return {
             "success": True, 
             "type": entry_type,
-            "version": selected_annotation.version,
+            "version": selected_annotation.version if entry_type == "annotated" else (selected_ontology.version if entry_type == "ontology" else selected_annotation.version),
             "available_versions": available_versions,
             "data": regesta_data
         }
