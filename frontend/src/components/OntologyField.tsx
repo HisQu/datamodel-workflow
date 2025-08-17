@@ -33,7 +33,14 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology }) => {
   return (
     <div>
       <div className="px-4 sm:px-0 flex justify-between items-center">
-        <h3 className="text-base font-semibold text-gray-900">Ontologie</h3>
+        <h3 className="text-base font-semibold text-gray-900">
+          Ontologie
+          {ontology.version && (
+            <span className="ml-2 text-sm text-gray-500 font-normal">
+              v{ontology.version}
+            </span>
+          )}
+        </h3>
         {/* Creation Date */}
         {ontology.date && (
           <span className="text-sm text-gray-500">

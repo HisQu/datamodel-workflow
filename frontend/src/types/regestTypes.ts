@@ -21,6 +21,7 @@ export interface IOntology {
   tbox: string;
   abox: string;
   date?: string;
+  version: string;
 }
 
 export interface IAnnotationGuidelineDelta {

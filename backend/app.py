@@ -410,15 +410,8 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None, reges
             return {
                 "success": True,
                 "type": "raw",
-                "version": None,
-                "available_versions": [],
                 "data": regesta_data
             }
-        
-        # we have annotations, sort them by version
-        annotation_cursor = await get_collection(DB_NAME, ANNOTATED_COLLECTION_NAME)
-        annotation_versions = await annotation_cursor.distinct("version", {"regest_id": regest_id})
-        available_versions = sorted(annotation_versions)
 
         if version and regest_type == 'annotated':
             selected_annotation = next(
@@ -473,9 +466,6 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None, reges
             ont_list = await ontologies.get_ontology_by_regest_id(regest_id)
             
             if ont_list:
-                ontology_cursor = await get_collection(DB_NAME, ONTOLOGY_COLLECTION_NAME)
-                ontology_versions = await ontology_cursor.distinct("version", {"regest_id": regest_id})
-                available_ontology_versions = sorted(ontology_versions)
                 
                 if version and regest_type == 'ontology':
                     selected_ontology = next(
@@ -499,19 +489,15 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None, reges
                 regesta_data["ontology"] = {
                     "explanation": selected_ontology.explanation,
                     "tbox": str(selected_ontology.tbox),
-                    "abox": str(selected_ontology.abox)
+                    "abox": str(selected_ontology.abox),
+                    "version": selected_ontology.version,
                 }
                 entry_type = "ontology"
                 
-                # Update available_versions to include ontology versions when type is ontology
-                if regest_type == 'ontology':
-                    available_versions = available_ontology_versions
         
         return {
             "success": True, 
             "type": entry_type,
-            "version": selected_annotation.version if entry_type == "annotated" else (selected_ontology.version if entry_type == "ontology" else selected_annotation.version),
-            "available_versions": available_versions,
             "data": regesta_data
         }
         

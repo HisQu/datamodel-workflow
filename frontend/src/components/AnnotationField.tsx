@@ -227,7 +227,14 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   return (
     <div>
       <div className="px-4 sm:px-0 flex justify-between items-center">
-        <h3 className="text-base font-semibold text-gray-900">Annotationen</h3>
+        <h3 className="text-base font-semibold text-gray-900">
+          Annotationen
+          {annotation_guideline_delta?.version && (
+            <span className="ml-2 text-sm text-gray-500 font-normal">
+              v{annotation_guideline_delta.version}
+            </span>
+          )}
+        </h3>
         
         {/* Action Bar */}
         <div className="flex space-x-2">
