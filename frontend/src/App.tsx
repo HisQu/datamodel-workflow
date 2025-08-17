@@ -16,6 +16,7 @@ interface MetadataItem {
   id: string;
   type: 'raw' | 'annotated' | 'ontology';
   version?: string | null;
+  linked_annotations?: { version: string }[];
 }
 
 interface MetadataResponse {
@@ -74,7 +75,8 @@ const App: React.FC = () => {
                 version: item.version,
                 explanation: `Loading...`,
                 tbox: `Loading...`,
-                abox: `Loading...`
+                abox: `Loading...`,
+                annotation_versions: item.linked_annotations?.map(ann => ann.version) || []
               }
             }),
             ...(item.version && item.type === 'annotated' && {
