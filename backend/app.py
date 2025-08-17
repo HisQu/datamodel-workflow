@@ -613,7 +613,7 @@ async def get_regests_metadata(
                     "version": None
                 })
                 
-        elif regest_type == 'annotations':
+        elif regest_type == 'annotated':
             
             pipeline = [
                 {"$project": {
