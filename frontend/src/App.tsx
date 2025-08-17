@@ -109,15 +109,27 @@ const App: React.FC = () => {
     }
   };
 
-  const handleSelectRegesta = async (regestaEntry: IRegestaEntry) => {
+  const handleSelectRegesta = async (regestaEntry: IRegestaEntry, fromSearch: boolean = false) => {
+
+    if (fromSearch){
+      setSelectedRegesta(regestaEntry);
+      return;
+    }
+    
     const originalId = regestaEntry.id.split('_')[0];
-    const version = regestaEntry.regesta.annotation_guideline_delta?.version;
     const regestType = regestaEntry.type;
+
+    let version: string | undefined;
+    if (regestType === 'ontology' && regestaEntry.regesta.ontology?.version)
+      version = regestaEntry.regesta.ontology.version;
+    else if (regestType === 'annotated' && regestaEntry.regesta.annotation_guideline_delta?.version)
+      version = regestaEntry.regesta.annotation_guideline_delta.version;
 
     const apiURL = version
       ? `${API_BASE}/api/regest/${originalId}/${version}?regest_type=${regestType}`
       : `${API_BASE}/api/regest/${originalId}?regest_type=${regestType}`
 
+    console.log(`Loading full regest data from: ${apiURL}`);
     try {
       const response = await fetch(apiURL);
       if (!response.ok) {

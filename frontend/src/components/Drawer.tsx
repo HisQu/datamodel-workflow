@@ -9,7 +9,7 @@ const API_BASE = window.location.hostname === "localhost" ? "http://localhost:80
 
 interface NavigationDrawerProps {
   regestaList: IRegestaEntry[];
-  onSelectRegesta: (regestaEntry: IRegestaEntry) => void; // callback when regest is selected
+  onSelectRegesta: (regestaEntry: IRegestaEntry, fromSearch?: boolean) => void; // callback when regest is selected
   onLoadMore?: () => void;
   hasMore?: boolean;
   loadingMore?: boolean;
@@ -193,7 +193,10 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     setSearchError(null);
     
     try {
-      const response = await fetch(`${API_BASE}/api/regest/${searchQuery.trim()}?regest_type=${activeType}`);
+      const request = `${API_BASE}/api/regest/${searchQuery.trim()}?regest_type=${activeType}`
+      const response = await fetch(request);
+      console.log("Request:", request);
+      console.log("Response:", response);
       if (!response.ok) {
         if (response.status === 404) {
           setSearchError(`Regest mit ID ${searchQuery} nicht gefunden`);
@@ -220,7 +223,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
         
         // Select the found regest
         setSelectedId(searchResult.id);
-        onSelectRegesta(searchResult);
+        onSelectRegesta(searchResult, true);
         
         // Clear search
         setSearchQuery('');
@@ -325,17 +328,18 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
             {Array.from(groupedRegests.entries()).map(([originalID, versions]) => (
               <li key={originalID}>
                 <div className="space-y-0.5">
-                  {/* Main regest button (latest version) */}
-                  <button
-                    onClick={() => handleRegestaClick(versions[0])}
-                    className={classNames(
-                      selectedId === originalID
-                        ? 'bg-blue-50 text-blue-600'
-                        : 'text-gray-700 hover:bg-gray-50 hover:text-blue-600',
-                      'group flex w-full items-center justify-between rounded-md px-3 py-2',
-                      'text-sm font-semibold transition-colors duration-150 ease-in-out'
-                    )}
-                  >
+                  <div className="flex items-center">
+                    {/* Main regest button (latest version) */}
+                    <button
+                      onClick={() => handleRegestaClick(versions[0])}
+                      className={classNames(
+                        selectedId === originalID
+                          ? 'bg-blue-50 text-blue-600'
+                          : 'text-gray-700 hover:bg-gray-50 hover:text-blue-600',
+                        'group flex w-full items-center justify-between rounded-md px-3 py-2',
+                        'text-sm font-semibold transition-colors duration-150 ease-in-out'
+                      )}
+                    >
                     <span className="truncate">Regest {originalID}</span> 
                     <div className="flex items-center">
                       {versions[0].hasConflicts && (
@@ -349,23 +353,24 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                           </div>
                         </div>
                       )}
-                      {versions.length > 1 && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleExpanded(originalID);
-                          }}
-                          className="text-gray-400 hover:text-gray-600"
-                        >
-                          <ChevronDownIcon
-                            className={`h-5 w-5 transform transition-transform ${
-                              expandedRegests.has(originalID) ? 'rotate-180' : ''
-                            }`}
-                          />
-                        </button>
-                      )}
                     </div>
-                  </button>
+                    </button>
+                    {versions.length > 1 && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleExpanded(originalID);
+                        }}
+                        className="text-gray-400 hover:text-gray-600"
+                      >
+                        <ChevronDownIcon
+                          className={`h-5 w-5 transform transition-transform ${
+                            expandedRegests.has(originalID) ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+                    )}
+                  </div>
 
                   {/* Version list */}
                   {expandedRegests.has(originalID) && versions.length > 1 && (
