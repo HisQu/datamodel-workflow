@@ -487,6 +487,12 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None, reges
                             status_code=404,
                             detail=f'Ontology version {version} not found for regest {regest_id}'
                         )
+                elif version and regest_type == 'annotated':
+                    # If we look for a annotated version but have an ontology aswell take the version of the linked ontology
+                    selected_ontology = await ontologies.get_ontology_by_mongo_id(
+                        selected_annotation.ontology.ontology_collection_id
+                    )
+                # do we even need this anymore?
                 else:
                     selected_ontology = ont_list[-1]
                 
