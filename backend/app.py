@@ -425,6 +425,7 @@ async def get_single_regest(
                 None
             )
             if not selected_annotation:
+                print(f"Annotation version {annotation_version} not found")
                 raise HTTPException(
                     status_code=404,
                     detail=f'Annotation version {annotation_version} not found for regest {regest_id}'
@@ -436,10 +437,12 @@ async def get_single_regest(
                 None
             )
             if not selected_ontology:
+                print(f"Ontology version {ontology_version} not found")
                 raise HTTPException(
                     status_code=404,
                     detail=f'Ontology version {ontology_version} not found for regest {regest_id}'
                 )
+            print(f"Selected ontology: {selected_ontology}")
             
         elif version and regest_type == 'annotated':
             selected_annotation = next(

@@ -68,7 +68,15 @@ const App: React.FC = () => {
             subentries: {},
             regest_type: item.type,
             // Add version info if it exists
-            ...(item.version && {
+            ...(item.version && item.type === 'ontology' && {
+              ontology: {
+                version: item.version,
+                explanation: `Loading...`,
+                tbox: `Loading...`,
+                abox: `Loading...`
+              }
+            }),
+            ...(item.version && item.type === 'annotated' && {
               annotation_guideline_delta: {
                 version: item.version,
                 changes_summary: `Annotation version ${item.version}`

@@ -137,7 +137,6 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     const groups = new Map<string, IRegestaEntry[]>();
     
     regestaList.forEach(regest => {
-    // Check if the regest type is in activeFilters
     const regestType = regest.type;
 
     if (activeType === regestType) {
@@ -151,14 +150,22 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
 
     // Sort versions within each group
     groups.forEach(versions => {
-    versions.sort((a, b) => {
-      if (a.regesta.annotation_guideline_delta && b.regesta.annotation_guideline_delta) {
-        const versionA = parseInt(a.regesta.annotation_guideline_delta?.version || '0');
-        const versionB = parseInt(b.regesta.annotation_guideline_delta?.version || '0');
+    if (activeType === 'ontology') {
+      versions.sort((a, b) => {
+        const versionA = parseInt(a.regesta.ontology?.version || '0');
+        const versionB = parseInt(b.regesta.ontology?.version || '0');
         return versionB - versionA; // Latest version first
-      }
-      return 0;
-    });
+      });
+    } else {
+      versions.sort((a, b) => {
+        if (a.regesta.annotation_guideline_delta && b.regesta.annotation_guideline_delta) {
+          const versionA = parseInt(a.regesta.annotation_guideline_delta?.version || '0');
+          const versionB = parseInt(b.regesta.annotation_guideline_delta?.version || '0');
+          return versionB - versionA; // Latest version first
+        }
+        return 0;
+      });
+    }
   });
 
     return groups;
@@ -372,24 +379,45 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                     )}
                   </div>
 
-                  {/* Version list */}
+                  {/* Version list for ontologies */}
                   {expandedRegests.has(originalID) && versions.length > 1 && (
                     <div className="ml-4 space-y-1 border-l-2 border-gray-100 pl-2">
-                      {versions.map((version, idx) => (
-                        <button
-                          key={`${originalID}-${version.regesta.annotation_guideline_delta?.version || 'N/A'}`}
-                          onClick={() => handleRegestaClick(version)}
-                          className={classNames(
-                            'group flex w-full items-center rounded-md px-3 py-1.5',
-                            'text-sm text-gray-500 hover:bg-gray-50 hover:text-gray-700',
-                            selectedId === version.id ? 'bg-blue-50 text-blue-600' : ''
-                          )}
-                        >
-                          <span className="truncate">
-                            Version {version.regesta.annotation_guideline_delta?.version || 'N/A'}
-                          </span>
-                        </button>
-                      ))}
+                      {activeType === 'ontology' ? (
+                        // Ontology versions with sub-annotations (placeholder for now)
+                        versions.map((version, idx) => (
+                          <div key={`${originalID}-ont-${version.regesta.ontology?.version || idx}`}>
+                            <button
+                              onClick={() => handleRegestaClick(version)}
+                              className={classNames(
+                                'group flex w-full items-center justify-between rounded-md px-3 py-1.5',
+                                'text-sm text-gray-500 hover:bg-gray-50 hover:text-gray-700',
+                                selectedId === version.id ? 'bg-blue-50 text-blue-600' : ''
+                              )}
+                            >
+                              <span className="truncate">
+                                Version {version.regesta.ontology?.version || 'N/A'}
+                              </span>
+                              {/* TODO: Add dropdown for annotation versions here */}
+                            </button>
+                          </div>
+                        ))
+                      ) : (
+                        versions.map((version, idx) => (
+                          <button
+                            key={`${originalID}-${version.regesta.annotation_guideline_delta?.version || 'N/A'}`}
+                            onClick={() => handleRegestaClick(version)}
+                            className={classNames(
+                              'group flex w-full items-center rounded-md px-3 py-1.5',
+                              'text-sm text-gray-500 hover:bg-gray-50 hover:text-gray-700',
+                              selectedId === version.id ? 'bg-blue-50 text-blue-600' : ''
+                            )}
+                          >
+                            <span className="truncate">
+                              Version {version.regesta.annotation_guideline_delta?.version || 'N/A'}
+                            </span>
+                          </button>
+                        ))
+                      )}
                     </div>
                   )}
                 </div>
