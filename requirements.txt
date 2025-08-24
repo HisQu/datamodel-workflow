@@ -9,3 +9,4 @@ pymongo
 werkzeug
 python-jose[cryptography]
 pydantic[email]
+requests-cache

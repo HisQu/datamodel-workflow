@@ -12,6 +12,7 @@ from dotenv import load_dotenv
 from fastapi import Body, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
+import requests_cache
 
 script_dir = os.path.dirname(__file__)
 project_root = os.path.abspath(os.path.join(script_dir, ".."))
@@ -57,6 +58,14 @@ COMMITTER = {
             "name": "Patrick Stahl",
             "email": "patrick.stahl@uni-jena.de"
         }
+CACHE_PATH = os.getenv("GITHUB_CACHE_PATH", "/tmp/github_cache.sqlite")
+session = requests_cache.CachedSession(
+    CACHE_PATH,
+    expire_after=1800,
+    allowable_methods=("GET, "),
+    allowable_codes=(200, 203, 300, 301, 308),
+    stale_if_error=True,
+)
 
 
 # Pydantic models for request/response validation
@@ -199,7 +208,7 @@ async def get_github_tags():
         
         # Get all tags from the repository
         url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/tags"
-        response = requests.get(url, headers=headers)
+        response = session.get(url, headers=headers, expire_after=600)
         response.raise_for_status()
         
         tags = response.json()
@@ -231,7 +240,11 @@ async def get_github_file(tag):
         
         # First get the commit SHA for this tag
         url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/git/refs/tags/{tag}"
-        response = requests.get(url, headers=headers)
+        response = session.get(url, headers=headers, expire_after=600)
+
+        # DEBUG
+        print(f"GET {url} -> from_cache={getattr(response, 'from_cache', False)}")
+
         response.raise_for_status()
         tag_data = response.json()
 
@@ -246,7 +259,11 @@ async def get_github_file(tag):
         
         # Get the content of the file and make a query to the version via the commit sha
         file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{FILE_PATH}?ref={commit_sha}"
-        file_response = requests.get(file_url, headers=headers)
+        file_response = session.get(file_url, headers=headers, expire_after=3600)
+
+        # DEBUG
+        print(f"GET {file_url} -> from_cache={getattr(file_response, 'from_cache', False)}")
+
         file_response.raise_for_status()
         
         file_content = file_response.json()
@@ -288,8 +305,9 @@ async def create_release(payload: dict = Body(...)):
 
         # helper to get the sha if present since github forces us to provide it when updating files
         def _get_sha(path: str) -> str | None:
-            r = requests.get(f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{path}?ref=main",
-                            headers=headers)
+            r = session.get(f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{path}?ref=main",
+                            headers=headers,
+                            expire_after=60) # invalidate later anyways
             print(f"DEBUG: SHA request for {path} returned status: {r.status_code}")
             if r.status_code == 404:
                 print(f"DEBUG: File {path} does not exist")
@@ -323,9 +341,10 @@ async def create_release(payload: dict = Body(...)):
             _get_sha(FILE_PATH),
         )
 
-        raw = requests.get(
+        raw = session.get(
             f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{CHANGELOG_FILE}?ref=main",
             headers=headers,
+            expire_after=60
         ).json()
         old_changelog = base64.b64decode(raw["content"]).decode()
         today = datetime.date.today().strftime("%Y-%m-%d")
@@ -345,9 +364,10 @@ async def create_release(payload: dict = Body(...)):
             _get_sha(VERSION_FILE),
         )
 
-        head = requests.get(
+        head = session.get(
             f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/git/ref/heads/main",
             headers=headers,
+            expire_after=0
         )
         head.raise_for_status()
         commit_sha = head.json()["object"]["sha"]
@@ -358,6 +378,26 @@ async def create_release(payload: dict = Body(...)):
             headers=headers,
             json={"ref": f"refs/tags/{tag_name}", "sha": commit_sha},
         ).raise_for_status()
+
+        # invalidate cache after making changes so that new requests get the updated content
+        try:
+            tags_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/tags"
+            session.cache.delete_url(tags_url)
+
+            ref_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/git/refs/tags/{tag_name}"
+            session.cache.delete_url(ref_url)
+
+            file_main = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{FILE_PATH}?ref=main"
+            changelog_main = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{CHANGELOG_FILE}?ref=main"
+            version_main = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{VERSION_FILE}?ref=main"
+            session.cache.delete_url(file_main)
+            session.cache.delete_url(changelog_main)
+            session.cache.delete_url(version_main)
+
+            head_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/git/ref/heads/main"
+            session.cache.delete_url(head_url)
+        except Exception:
+            pass
 
         return {
             "success": True,
