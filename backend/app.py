@@ -376,7 +376,13 @@ async def create_release(payload: dict = Body(...)):
 # ---------------------------------------------------------------
 @app.get('/api/regest/{regest_id}')
 @app.get('/api/regest/{regest_id}/{version}')
-async def get_single_regest(regest_id: str, version: Optional[str] = None, regest_type: Optional[str] = None):
+@app.get('/api/regest/{regest_id}/{ontology_version}/{annotation_version}')
+async def get_single_regest(
+    regest_id: str, 
+    version: Optional[str] = None,
+    ontology_version: Optional[str] = None,
+    annotation_version: Optional[str] = None, 
+    regest_type: Optional[str] = None):
     """
     Get a single regest with optional version specification.
     If no version is provided, returns the latest version.
@@ -413,7 +419,32 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None, reges
                 "data": regesta_data
             }
 
-        if version and regest_type == 'annotated':
+        if ontology_version and annotation_version:
+            selected_annotation = next(
+                (ann for ann in annotations if ann.version == annotation_version),
+                None
+            )
+            if not selected_annotation:
+                print(f"Annotation version {annotation_version} not found")
+                raise HTTPException(
+                    status_code=404,
+                    detail=f'Annotation version {annotation_version} not found for regest {regest_id}'
+                )
+            
+            ont_list = await ontologies.get_ontology_by_regest_id(regest_id)
+            selected_ontology = next(
+                (ont for ont in ont_list if ont.version == ontology_version),
+                None
+            )
+            if not selected_ontology:
+                print(f"Ontology version {ontology_version} not found")
+                raise HTTPException(
+                    status_code=404,
+                    detail=f'Ontology version {ontology_version} not found for regest {regest_id}'
+                )
+            print(f"Selected ontology: {selected_ontology}")
+            
+        elif version and regest_type == 'annotated':
             selected_annotation = next(
                 (ann for ann in annotations if ann.version == version),
                 None
@@ -423,9 +454,31 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None, reges
                     status_code=404,
                     detail=f'Version {version} not found for regest {regest_id}'
                 )
+            selected_ontology = None
+        
+        elif version and regest_type == 'ontology':
+            ont_list = await ontologies.get_ontology_by_regest_id(regest_id)
+            selected_ontology = next(
+                (ont for ont in ont_list if ont.version == version),
+                None
+            )
+            if not selected_ontology:
+                raise HTTPException(
+                    status_code=404,
+                    detail=f'Ontology version {version} not found for regest {regest_id}'
+                )
+            
+            selected_annotation = None
+            for ann in annotations:
+                if (ann.ontology and 
+                    ann.ontology.ontology_collection_id == str(selected_ontology.mongo_id)):
+                    selected_annotation = ann
+                    break
+                    
         else:
             # Get latest version by default
-            selected_annotation = annotations[-1] 
+            selected_annotation = annotations[-1]
+            selected_ontology = None
         
         regesta_data = {
             "full_text": raw_regest.header,
@@ -460,39 +513,20 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None, reges
         entry_type = "annotated"
         
         # Check for linked ontology
-        # TODO: display ontology version but it only really makes sense when we know how to integrate opa properly
-        if selected_annotation.ontology and selected_annotation.ontology.ontology_collection_id:
+        if not selected_ontology and selected_annotation.ontology and selected_annotation.ontology.ontology_collection_id:
             print("Ontology found for regest:", regest_id)
-            ont_list = await ontologies.get_ontology_by_regest_id(regest_id)
-            
-            if ont_list:
+            selected_ontology = await ontologies.get_ontology_by_mongo_id(
+                selected_annotation.ontology.ontology_collection_id
+            )
                 
-                if version and regest_type == 'ontology':
-                    selected_ontology = next(
-                        (ont for ont in ont_list if ont.version == version),
-                        None
-                    )
-                    if not selected_ontology:
-                        raise HTTPException(
-                            status_code=404,
-                            detail=f'Ontology version {version} not found for regest {regest_id}'
-                        )
-                elif version and regest_type == 'annotated':
-                    # If we look for a annotated version but have an ontology aswell take the version of the linked ontology
-                    selected_ontology = await ontologies.get_ontology_by_mongo_id(
-                        selected_annotation.ontology.ontology_collection_id
-                    )
-                # do we even need this anymore?
-                else:
-                    selected_ontology = ont_list[-1]
-                
-                regesta_data["ontology"] = {
-                    "explanation": selected_ontology.explanation,
-                    "tbox": str(selected_ontology.tbox),
-                    "abox": str(selected_ontology.abox),
-                    "version": selected_ontology.version,
-                }
-                entry_type = "ontology"
+        if selected_ontology:
+            regesta_data["ontology"] = {
+                "explanation": selected_ontology.explanation,
+                "tbox": str(selected_ontology.tbox),
+                "abox": str(selected_ontology.abox),
+                "version": selected_ontology.version,
+            }
+            entry_type = "ontology"
                 
         
         return {
@@ -579,7 +613,7 @@ async def get_regests_metadata(
                     "version": None
                 })
                 
-        elif regest_type == 'annotations':
+        elif regest_type == 'annotated':
             
             pipeline = [
                 {"$project": {
@@ -624,12 +658,38 @@ async def get_regests_metadata(
                 
         else: # ontology
             pipeline = [
-                {"$project": {
-                    "regest_id": 1,
-                    "version": 1,
-                    "created_at": 1,
-                    "_id": 0
-                }}
+                {
+                    "$lookup": {
+                        "from": ANNOTATED_COLLECTION_NAME,
+                        "let": {"ont_id": {"$toString": "$_id"}},
+                        "pipeline": [
+                            {
+                                "$match": {
+                                    "$expr": {
+                                        "$eq": ["$ontology.ontology_collection_id", "$$ont_id"]
+                                    }
+                                }
+                            },
+                            {
+                                "$project": {
+                                    "version": 1,
+                                    "created_at": 1,
+                                    "_id": 0
+                                }
+                            }
+                        ],
+                        "as": "linked_annotations"
+                    }
+                },
+                {
+                    "$project": {
+                        "regest_id": 1,
+                        "version": 1,
+                        "created_at": 1,
+                        "linked_annotations": 1,
+                        "_id": 0
+                    }
+                }
             ]
             
             if sort_by == "created_at":
@@ -658,6 +718,7 @@ async def get_regests_metadata(
                     "id": doc["regest_id"],
                     "type": "ontology",
                     "version": doc["version"],
+                    "linked_annotations": doc.get("linked_annotations", []),
                 })
     
         return result

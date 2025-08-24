@@ -16,6 +16,7 @@ interface MetadataItem {
   id: string;
   type: 'raw' | 'annotated' | 'ontology';
   version?: string | null;
+  linked_annotations?: { version: string }[];
 }
 
 interface MetadataResponse {
@@ -46,7 +47,8 @@ const App: React.FC = () => {
       if (page === 1) setLoading(true);
       else setLoadingMore(true);
 
-      const response = await fetch(`${API_BASE}/api/regests/metadata?${buildQueryString(page)}`);
+      const request = `${API_BASE}/api/regests/metadata?regest_type=${activeType}&sort_by=${activeSortBy}&page=${page}&page_size=50`;
+      const response = await fetch(request);
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
@@ -68,7 +70,16 @@ const App: React.FC = () => {
             subentries: {},
             regest_type: item.type,
             // Add version info if it exists
-            ...(item.version && {
+            ...(item.version && item.type === 'ontology' && {
+              ontology: {
+                version: item.version,
+                explanation: `Loading...`,
+                tbox: `Loading...`,
+                abox: `Loading...`,
+                annotation_versions: item.linked_annotations?.map(ann => ann.version) || []
+              }
+            }),
+            ...(item.version && item.type === 'annotated' && {
               annotation_guideline_delta: {
                 version: item.version,
                 changes_summary: `Annotation version ${item.version}`
@@ -156,18 +167,6 @@ const App: React.FC = () => {
     }
   };
 
-  const buildQueryString = (page: number) => {
-    const params = new URLSearchParams({
-      page: String(page),
-      page_size: '50',
-    });
-    // right now only support one type at a time since the endpoints only provide one type at once
-      params.append('regest_type', activeType === 'annotated' // map to annotations, maybe change later for consistancy
-                                    ? 'annotations'
-                                    : activeType);
-      params.append('sort_by', activeSortBy);
-    return params.toString();
-  };
 
   const applyFilter = (filters: { type: RegestType; sortBy: 'id' | 'created_at' | 'version' }) => {
     setActiveType(filters.type);

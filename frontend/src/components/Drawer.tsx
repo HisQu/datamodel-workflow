@@ -137,7 +137,6 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     const groups = new Map<string, IRegestaEntry[]>();
     
     regestaList.forEach(regest => {
-    // Check if the regest type is in activeFilters
     const regestType = regest.type;
 
     if (activeType === regestType) {
@@ -151,20 +150,36 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
 
     // Sort versions within each group
     groups.forEach(versions => {
-    versions.sort((a, b) => {
-      if (a.regesta.annotation_guideline_delta && b.regesta.annotation_guideline_delta) {
-        const versionA = parseInt(a.regesta.annotation_guideline_delta?.version || '0');
-        const versionB = parseInt(b.regesta.annotation_guideline_delta?.version || '0');
+    if (activeType === 'ontology') {
+
+      console.log(`Ontology versions:`, versions.map(v => ({
+        id: v.id,
+        version: v.regesta.ontology?.version,
+        annotation_versions: v.regesta.ontology?.annotation_versions
+      })));
+
+      versions.sort((a, b) => {
+        const versionA = parseInt(a.regesta.ontology?.version || '0');
+        const versionB = parseInt(b.regesta.ontology?.version || '0');
         return versionB - versionA; // Latest version first
-      }
-      return 0;
-    });
+      });
+    } else {
+      versions.sort((a, b) => {
+        if (a.regesta.annotation_guideline_delta && b.regesta.annotation_guideline_delta) {
+          const versionA = parseInt(a.regesta.annotation_guideline_delta?.version || '0');
+          const versionB = parseInt(b.regesta.annotation_guideline_delta?.version || '0');
+          return versionB - versionA; // Latest version first
+        }
+        return 0;
+      });
+    }
   });
 
     return groups;
   }, [regestaList, activeType]);
 
   const [expandedRegests, setExpandedRegests] = useState<Set<string>>(new Set());
+  const [expandedOntologyVersions, setExpandedOntologyVersions] = useState<Set<string>>(new Set());
 
   const toggleExpanded = (regestId: string) => {
     setExpandedRegests(prev => {
@@ -176,6 +191,69 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       }
       return next;
     });
+  };
+
+  const toggleOntologyVersionExpanded = (ontologyVersionKey: string) => {
+    setExpandedOntologyVersions(prev => {
+      const next = new Set(prev);
+      if (next.has(ontologyVersionKey)) {
+        next.delete(ontologyVersionKey);
+      } else {
+        next.add(ontologyVersionKey);
+      }
+      return next;
+    });
+  };
+
+  const handleAnnotationClick = async (originalId: string, ontologyVersion: string, annotationVersion: string) => {
+    // Create a temporary entry to trigger the selection
+    const tempEntry: IRegestaEntry = {
+      id: `${originalId}_ont_${ontologyVersion}_ann_${annotationVersion}`,
+      type: 'ontology',
+      regesta: {
+        full_text: 'Loading...',
+        header: { text: 'Loading', entities: [] },
+        subentries: {},
+        regest_type: 'ontology',
+        ontology: {
+          version: ontologyVersion,
+          explanation: 'Loading...',
+          tbox: 'Loading...',
+          abox: 'Loading...',
+          annotation_versions: []
+        }
+      }
+    };
+
+    const apiURL = `${API_BASE}/api/regest/${originalId}/${ontologyVersion}/${annotationVersion}?regest_type=ontology`;
+    
+    console.log(`Loading ontology + annotation data from: ${apiURL}`);
+    try {
+      const response = await fetch(apiURL);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        const fullRegestaEntry: IRegestaEntry = {
+          ...tempEntry,
+          regesta: {
+            ...data.data,
+            regest_type: data.type,
+            competency_questions: data.data.competency_questions || []
+          }
+        };
+        setSelectedId(originalId);
+        onSelectRegesta(fullRegestaEntry, true);
+      }
+    } catch (err) {
+      console.error('Error loading ontology + annotation data:', err);
+      // Fallback to showing temp entry
+      setSelectedId(originalId);
+      onSelectRegesta(tempEntry, true);
+    }
   };
 
   const [filterOpen, setFilterOpen] = useState(false);
@@ -355,7 +433,11 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                       )}
                     </div>
                     </button>
-                    {versions.length > 1 && (
+                    {(versions.length > 1 || 
+                      (activeType === 'ontology' && versions.length === 1 &&
+                       versions[0].regesta.ontology?.annotation_versions &&
+                       versions[0].regesta.ontology.annotation_versions.length > 1)
+                     ) && (
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
@@ -372,24 +454,103 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                     )}
                   </div>
 
-                  {/* Version list */}
-                  {expandedRegests.has(originalID) && versions.length > 1 && (
+                  {/* Version list for ontologies */}
+                  {expandedRegests.has(originalID) && (
+                    versions.length > 1 ||
+                    (activeType === 'ontology' && versions.length === 1 &&
+                    versions[0].regesta.ontology?.annotation_versions &&
+                    versions[0].regesta.ontology.annotation_versions.length >1 )
+                    ) && (
+                    console.log("Expanded versions for:", originalID),
                     <div className="ml-4 space-y-1 border-l-2 border-gray-100 pl-2">
-                      {versions.map((version, idx) => (
-                        <button
-                          key={`${originalID}-${version.regesta.annotation_guideline_delta?.version || 'N/A'}`}
-                          onClick={() => handleRegestaClick(version)}
-                          className={classNames(
-                            'group flex w-full items-center rounded-md px-3 py-1.5',
-                            'text-sm text-gray-500 hover:bg-gray-50 hover:text-gray-700',
-                            selectedId === version.id ? 'bg-blue-50 text-blue-600' : ''
-                          )}
-                        >
-                          <span className="truncate">
-                            Version {version.regesta.annotation_guideline_delta?.version || 'N/A'}
-                          </span>
-                        </button>
-                      ))}
+                      {activeType === 'ontology' ? (
+                        // Ontology versions with sub-annotations
+                        versions.map((version, idx) => {
+                          const ontologyVersionKey = `${originalID}-ont-${version.regesta.ontology?.version}`;
+                          const hasAnnotations = version.regesta.ontology?.annotation_versions && 
+                                                version.regesta.ontology.annotation_versions.length > 0;
+                          
+                          return (
+                            <div key={`${originalID}-ont-${version.regesta.ontology?.version || idx}`} className="space-y-1">
+                              {/* Ontology Version Button */}
+                              {versions.length > 1 && (
+                                <div className="flex items-center">
+                                  <button
+                                    onClick={() => handleRegestaClick(version)}
+                                    className={classNames(
+                                      'group flex flex-1 items-center rounded-md px-3 py-1.5',
+                                      'text-sm text-gray-500 hover:bg-gray-50 hover:text-gray-700',
+                                      selectedId === version.id ? 'bg-blue-50 text-blue-600' : ''
+                                    )}
+                                  >
+                                    <span className="truncate">
+                                      Version {version.regesta.ontology?.version || 'N/A'}
+                                    </span>
+                                  </button>
+                                  
+                                  {/* Dropdown arrow for annotation versions */}
+                                  {hasAnnotations && (
+                                    <button
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        toggleOntologyVersionExpanded(ontologyVersionKey);
+                                      }}
+                                      className="text-gray-400 hover:text-gray-600 p-1"
+                                    >
+                                      <ChevronDownIcon
+                                        className={`h-4 w-4 transform transition-transform ${
+                                          expandedOntologyVersions.has(ontologyVersionKey) ? 'rotate-180' : ''
+                                        }`}
+                                      />
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+                                
+                              {/* Annotation Versions Sub-dropdown */}
+                              {hasAnnotations && (
+                                versions.length === 1 || expandedOntologyVersions.has(ontologyVersionKey)
+                              ) && (
+                                <div className={classNames(
+                                  "space-y-0.5 border-l border-gray-200 pl-2",
+                                  versions.length === 1 ? "" : "ml-4"
+                                )}>
+                                  {version.regesta.ontology!.annotation_versions!.map((annotationVersion, annIdx) => (
+                                    <button
+                                      key={`${ontologyVersionKey}-ann-${annotationVersion}`}
+                                      onClick={() => handleAnnotationClick(originalID, version.regesta.ontology!.version, annotationVersion)}
+                                      className={classNames(
+                                        'group flex w-full items-center rounded-md px-2 py-1',
+                                        'text-xs text-gray-400 hover:bg-gray-50 hover:text-gray-600'
+                                      )}
+                                    >
+                                      <span className="truncate">
+                                        ↳ Annotation v{annotationVersion}
+                                      </span>
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })
+                      ): (
+                        versions.map((version, idx) => (
+                          <button
+                            key={`${originalID}-${version.regesta.annotation_guideline_delta?.version || 'N/A'}`}
+                            onClick={() => handleRegestaClick(version)}
+                            className={classNames(
+                              'group flex w-full items-center rounded-md px-3 py-1.5',
+                              'text-sm text-gray-500 hover:bg-gray-50 hover:text-gray-700',
+                              selectedId === version.id ? 'bg-blue-50 text-blue-600' : ''
+                            )}
+                          >
+                            <span className="truncate">
+                              Version {version.regesta.annotation_guideline_delta?.version || 'N/A'}
+                            </span>
+                          </button>
+                        ))
+                      )}
                     </div>
                   )}
                 </div>
