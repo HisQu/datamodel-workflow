@@ -9,10 +9,13 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 import requests
 from dotenv import load_dotenv
-from fastapi import Body, FastAPI, HTTPException
+load_dotenv()
+from fastapi import Body, Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 import requests_cache
+import auth
+from auth import get_current_user
 
 script_dir = os.path.dirname(__file__)
 project_root = os.path.abspath(os.path.join(script_dir, ".."))
@@ -38,12 +41,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
+app.include_router(auth.router, prefix="/auth", tags=["auth"])
+app.add_event_handler("startup", lambda: asyncio.create_task(auth.ensure_auth_indexes()))
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REGEST_DIR = os.path.join(BASE_DIR, 'frontend', 'src', 'data', 'regest')
-
-load_dotenv()
 
 # GitHub API configuration
 GITHUB_API_URL = "https://api.github.com"
@@ -92,107 +94,6 @@ class PaginatedResponse(BaseModel):
     page_size: int
     has_next: bool
 
-# Local regest simulation (TODO: remove this since we have a real database now)
-# ---------------------------------------------------------------
-@app.post('/api/regests/update/{regest_id}')
-async def update_regest(regest_id: str, data: RegestUpdate):
-    """Update an existing regest and save it to JSON file."""
-    try:
-        filepath = os.path.join(REGEST_DIR, f"{regest_id}.json")
-        if not os.path.exists(filepath):
-            await _create_new_regest(regest_id)
-
-        with open(filepath, 'r', encoding='utf-8') as f:
-            current_data: dict = json.load(f)
-            
-        # Regests are stored as lists in order to be consistant with the json schema (https://github.com/HisQu/regest-schema)
-        # In reality they should only contain one regest (maybe adapt schema?)
-        regest_content = current_data.get(regest_id, [])
-        
-        # Update all fields that are present in the given data
-        if data.header:
-            regest_content['header']['text'] = data.header.get('header', regest_content['header']['text'])
-            if 'entities' in data.header:
-                regest_content['header']['entities'] = data.header['entities']
-
-        if data.full_text is not None:
-            regest_content['full_text'] = data.full_text
-            
-        if data.subentries:
-            subentries = {}
-            for i, subentry in enumerate(data.subentries):
-                if isinstance(subentry, dict):
-                    subentry_obj = subentry.copy()
-                    if 'entities' not in subentry_obj:
-                        subentry_obj['entities'] = []
-                    subentries[i+1] = subentry_obj
-                # This is the case when the create button is pressed --> no entities given
-                elif isinstance(subentry, str):
-                    subentry_obj = {
-                        "text": subentry,
-                        "entities": []
-                    }
-                    subentries[i+1] = subentry_obj
-            regest_content['subentries'] = subentries
-                
-        if data.ontology:
-            regest_content['ontology'] = data.ontology
-            
-        if data.competency_questions:
-            regest_content['competency_questions'] = data.competency_questions
-            
-        if data.annotation_guideline_delta:
-            regest_content['annotation_guideline_delta'] = data.annotation_guideline_delta
-        # Write updated data back to file
-        with open(filepath, 'w', encoding='utf-8') as f:
-            json.dump(current_data, f, indent=2, ensure_ascii=False)
-        
-        return JSONResponse(content={
-            'success': True, 
-            'message': f'Regest {regest_id} successfully updated'
-        })
-        
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-def _create_new_regest(regest_id):
-    """Helperfunction to create a new regest with the given id."""
-    try:
-        filepath = os.path.join(REGEST_DIR, f"{regest_id}.json")
-        if os.path.exists(filepath):
-            raise HTTPException(
-                status_code=400, 
-                detail=f'Regest {regest_id} already exists'
-        )
-        
-        # Create an empty regest structure
-        regest_data = {
-            regest_id: { 
-            "full_text": '',
-            "header": {
-                "text": '',
-                "entities": []
-            },
-            "subentries": {},
-            "ontology": {},
-            "competency_questions": [],
-            "annotation_guideline_delta": {}
-        }}
-        
-        # Write to file
-        with open(filepath, 'w', encoding='utf-8') as f:
-            json.dump(regest_data, f, indent=2, ensure_ascii=False)
-        
-        return JSONResponse(content={
-            'success': True, 
-            'message': f'Regest {regest_id} successfully created'
-        })
-    
-    except Exception as e:
-        print(f"Error creating new regest: {e}", file=sys.stderr)
-        raise HTTPException(status_code=500, detail=str(e))
-        
-# ---------------------------------------------------------------
 
 # Fetch GitHub tags
 # ---------------------------------------------------------------
@@ -422,7 +323,8 @@ async def get_single_regest(
     version: Optional[str] = None,
     ontology_version: Optional[str] = None,
     annotation_version: Optional[str] = None, 
-    regest_type: Optional[str] = None):
+    regest_type: Optional[str] = None,
+    current_user=Depends(get_current_user)):
     """
     Get a single regest with optional version specification.
     If no version is provided, returns the latest version.

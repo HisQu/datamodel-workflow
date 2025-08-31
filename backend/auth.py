@@ -1,0 +1,291 @@
+import os, datetime, hashlib, secrets
+from datetime import timedelta
+import sys
+from typing import Optional
+
+from fastapi import APIRouter, HTTPException, Depends, Header, Request, Response
+from pydantic import BaseModel, EmailStr, Field
+from bson import ObjectId
+from jose import jwt, JWTError
+from argon2 import PasswordHasher
+
+import time
+import datetime
+
+script_dir = os.path.dirname(__file__)
+project_root = os.path.abspath(os.path.join(script_dir, ".."))
+if project_root not in sys.path:
+    sys.path.insert(0, project_root)
+
+from src.database_connector import close_mongo_client, get_collection
+DB_NAME = os.getenv("MONGO_DB", "UserData")
+
+router = APIRouter()
+
+# --- Collections
+USERS_COLLECTION = "users"
+REFRESH_TOKENS_COLLECTION = "refresh_tokens"
+VERIFICATION_TOKENS_COLLECTION = "verification_tokens"
+PASSWORD_RESET_TOKENS_COLLECTION = "password_reset_tokens"
+
+# --- Settings
+JWT_SECRET = os.getenv("JWT_SECRET", "please-change-me")
+JWT_ALG = "HS256"
+ACCESS_TTL_SECONDS = int(os.getenv("ACCESS_TTL_SECONDS", "900"))
+REFRESH_TTL_SECONDS = int(os.getenv("REFRESH_TTL_SECONDS", "1209600"))
+COOKIE_DOMAIN = os.getenv("COOKIE_DOMAIN", "datamodel.hisqu.de")
+COOKIE_SECURE = os.getenv("COOKIE_SECURE", "true").lower() == "true"
+COOKIE_SAMESITE = os.getenv("COOKIE_SAMESITE", "lax").lower()  # 'lax'|'strict'|'none'
+ISSUER = os.getenv("JWT_ISSUER", "datamodel.hisqu.de")
+
+ph = PasswordHasher()
+
+def _now_utc():
+    return datetime.datetime.utcnow().replace(tzinfo=None)
+
+# ---------- Index Setup (idempotent)
+async def ensure_auth_indexes():
+    users = await get_collection(DB_NAME, USERS_COLLECTION)
+    await users.create_index("email_lc", unique=True)
+    await users.create_index("username_lc", unique=True)
+
+    refresh = await get_collection(DB_NAME, REFRESH_TOKENS_COLLECTION)
+    await refresh.create_index("token_hash", unique=True)
+    await refresh.create_index("user_id")
+    await refresh.create_index("expires_at")
+    # TTL-Index: delete expired tokens automatically
+    try:
+        await refresh.create_index("expires_at", expireAfterSeconds=0)
+    except Exception:
+        pass
+
+    verify = await get_collection(DB_NAME, VERIFICATION_TOKENS_COLLECTION)
+    await verify.create_index("token", unique=True)
+    await verify.create_index("expires_at")
+    try:
+        await verify.create_index("expires_at", expireAfterSeconds=0)
+    except Exception:
+        pass
+
+    reset = await get_collection(DB_NAME, PASSWORD_RESET_TOKENS_COLLECTION)
+    await reset.create_index("token", unique=True)
+    await reset.create_index("expires_at")
+    try:
+        await reset.create_index("expires_at", expireAfterSeconds=0)
+    except Exception:
+        pass
+
+# ---------- Utils
+def norm(s: str) -> str:
+    return s.strip().lower()
+
+def make_access_token(user_id: str) -> str:
+    now = int(time.time())
+    payload = {"sub": user_id, "iat": now, "exp": now + ACCESS_TTL_SECONDS, "iss": ISSUER}
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALG)
+
+def verify_access_token(token: str) -> dict:
+    try:
+        decoded = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALG], options={"require_exp": True}, issuer=ISSUER)
+        print(f"DEBUG: Token decoded successfully: {decoded}")
+        return decoded
+    except JWTError as e:
+        print(f"DEBUG: JWT decode error: {e}")
+        print(f"DEBUG: Token: {token[:50]}...")
+        print(f"DEBUG: Secret: {JWT_SECRET[:10]}...")
+        print(f"DEBUG: Expected issuer: {ISSUER}")
+        raise HTTPException(status_code=401, detail="Invalid or expired access token")
+
+def make_refresh_token() -> tuple[str, str]:
+    tok = secrets.token_urlsafe(32)
+    th = hashlib.sha256(tok.encode("utf-8")).hexdigest()
+    return tok, th
+
+def make_csrf_token() -> str:
+    return secrets.token_urlsafe(16)
+
+async def store_refresh_token(user_id: str, token_hash_hex: str, parent_id: Optional[str]=None):
+    coll = await get_collection(DB_NAME, REFRESH_TOKENS_COLLECTION)
+    doc = {
+        "user_id": user_id,
+        "token_hash": token_hash_hex,
+        "created_at": _now_utc(),
+        "expires_at": _now_utc() + timedelta(seconds=REFRESH_TTL_SECONDS),
+        "revoked_at": None,
+        "parent_id": parent_id,
+    }
+    res = await coll.insert_one(doc)
+    return str(res.inserted_id)
+
+async def revoke_refresh_token(token_hash_hex: str):
+    coll = await get_collection(DB_NAME, REFRESH_TOKENS_COLLECTION)
+    await coll.update_one({"token_hash": token_hash_hex}, {"$set": {"revoked_at": _now_utc()}})
+
+async def find_refresh(token_hash_hex: str):
+    coll = await get_collection(DB_NAME, REFRESH_TOKENS_COLLECTION)
+    return await coll.find_one({"token_hash": token_hash_hex})
+
+async def revoke_chain_for_user(user_id: str):
+    coll = await get_collection(DB_NAME, REFRESH_TOKENS_COLLECTION)
+    await coll.update_many({"user_id": user_id, "revoked_at": None}, {"$set": {"revoked_at": _now_utc()}})
+
+def set_refresh_cookies(response: Response, refresh_token: str, csrf_token: str):
+    response.set_cookie(
+        key="refresh_token", value=refresh_token,
+        httponly=True, secure=COOKIE_SECURE, samesite=COOKIE_SAMESITE,
+        domain=COOKIE_DOMAIN, path="/", max_age=REFRESH_TTL_SECONDS,
+    )
+    response.set_cookie(
+        key="csrf_refresh", value=csrf_token,
+        httponly=False, secure=COOKIE_SECURE, samesite=COOKIE_SAMESITE,
+        domain=COOKIE_DOMAIN, path="/", max_age=REFRESH_TTL_SECONDS,
+    )
+
+def clear_refresh_cookies(response: Response):
+    for k in ("refresh_token", "csrf_refresh"):
+        response.delete_cookie(key=k, domain=COOKIE_DOMAIN, path="/")
+
+# ---------- Schemas
+class RegisterIn(BaseModel):
+    username: str = Field(min_length=3, max_length=30)
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=200)
+
+class LoginIn(BaseModel):
+    login: str  # username or email
+    password: str
+
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+class UserOut(BaseModel):
+    id: str
+    username: str
+    email: EmailStr
+    email_verified: bool
+
+# ---------- Dependency
+async def get_current_user(Authorization: Optional[str] = Header(default=None)):
+    print(f"DEBUG: Authorization header: {Authorization}")
+    if not Authorization or not Authorization.lower().startswith("bearer "):
+        raise HTTPException(status_code=401, detail="Missing bearer token")
+    token = Authorization.split(" ", 1)[1]
+    print(f"DEBUG: Extracted token: {token[:50]}...")
+    claims = verify_access_token(token)
+    user_id = claims.get("sub")
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Invalid token (no sub)")
+    users = await get_collection(DB_NAME, USERS_COLLECTION)
+    user = await users.find_one({"_id": ObjectId(user_id)})
+    if not user:
+        raise HTTPException(status_code=401, detail="User not found")
+    return user
+
+# ---------- Routes
+@router.post("/register", response_model=UserOut)
+async def register(payload: RegisterIn):
+    users = await get_collection(DB_NAME, USERS_COLLECTION)
+    doc = {
+        "username": payload.username,
+        "username_lc": norm(payload.username),
+        "email": payload.email,
+        "email_lc": norm(payload.email),
+        "password_hash": ph.hash(payload.password),
+        "email_verified": False,
+        "created_at": _now_utc(),
+        "updated_at": _now_utc(),
+    }
+    try:
+        res = await users.insert_one(doc)
+    except Exception as e:
+        if "duplicate key" in str(e).lower():
+            raise HTTPException(409, detail="username or email already exists")
+        raise
+    return UserOut(
+        id=str(res.inserted_id),
+        username=doc["username"],
+        email=doc["email"],
+        email_verified=doc["email_verified"],
+    )
+
+@router.post("/login", response_model=TokenOut)
+async def login(payload: LoginIn, response: Response):
+    users = await get_collection(DB_NAME, USERS_COLLECTION)
+    q = {"$or": [{"email_lc": norm(payload.login)}, {"username_lc": norm(payload.login)}]}
+    user = await users.find_one(q)
+    if not user:
+        raise HTTPException(401, detail="Invalid credentials")
+    try:
+        ph.verify(user["password_hash"], payload.password)
+    except Exception:
+        raise HTTPException(401, detail="Invalid credentials")
+
+    user_id = str(user["_id"])
+    access = make_access_token(user_id)
+    refresh_plain, refresh_hash = make_refresh_token()
+    await store_refresh_token(user_id, refresh_hash)
+
+    csrf_token = make_csrf_token()
+    set_refresh_cookies(response, refresh_plain, csrf_token)
+    return TokenOut(access_token=access)
+
+@router.post("/refresh", response_model=TokenOut)
+async def refresh(request: Request, response: Response, x_csrf_token: Optional[str] = Header(default=None)):
+    csrf_cookie = request.cookies.get("csrf_refresh")
+    if not csrf_cookie or not x_csrf_token or csrf_cookie != x_csrf_token:
+        raise HTTPException(403, detail="CSRF check failed")
+
+    refresh_cookie = request.cookies.get("refresh_token")
+    if not refresh_cookie:
+        raise HTTPException(401, detail="Missing refresh cookie")
+
+    refresh_hash = hashlib.sha256(refresh_cookie.encode("utf-8")).hexdigest()
+    doc = await find_refresh(refresh_hash)
+    if not doc or doc.get("revoked_at") is not None or doc.get("expires_at") < _now_utc():
+        raise HTTPException(401, detail="Invalid refresh")
+
+    user_id = doc["user_id"]
+    await revoke_refresh_token(refresh_hash)  # Rotation
+    new_plain, new_hash = make_refresh_token()
+    await store_refresh_token(user_id, new_hash, parent_id=str(doc.get("_id")))
+
+    access = make_access_token(user_id)
+    csrf_token = make_csrf_token()
+    set_refresh_cookies(response, new_plain, csrf_token)
+    return TokenOut(access_token=access)
+
+@router.post("/logout")
+async def logout(request: Request, response: Response):
+    refresh_cookie = request.cookies.get("refresh_token")
+    if refresh_cookie:
+        rh = hashlib.sha256(refresh_cookie.encode("utf-8")).hexdigest()
+        try:
+            await revoke_refresh_token(rh)
+        except Exception:
+            pass
+    clear_refresh_cookies(response)
+    return {"success": True}
+
+@router.get("/me", response_model=UserOut)
+async def me(current = Depends(get_current_user)):
+    return UserOut(
+        id=str(current["_id"]),
+        username=current["username"],
+        email=current["email"],
+        email_verified=bool(current.get("email_verified", False)),
+    )
+
+# Register
+# curl -i -X POST "http://localhost:8000/auth/register" \
+#   -H "Content-Type: application/json" \
+#   -d '{"username":"alice","email":"alice@example.com","password":"testpass123"}'
+
+# Login
+# curl -i -X POST "http://localhost:8000/auth/login" \
+#   -H "Content-Type: application/json" \
+#   -d '{"login":"alice","password":"testpass123"}'
+
+# Use proteted endpoint
+# curl -X GET "http://localhost:8000/api/regest/10300057" \
+#   -H "Authorization: Bearer <token>"
