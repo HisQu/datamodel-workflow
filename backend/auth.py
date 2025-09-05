@@ -12,6 +12,9 @@ from argon2 import PasswordHasher
 import time
 import datetime
 
+from pydantic import EmailStr
+import secrets
+
 script_dir = os.path.dirname(__file__)
 project_root = os.path.abspath(os.path.join(script_dir, ".."))
 if project_root not in sys.path:
@@ -37,6 +40,12 @@ COOKIE_DOMAIN = os.getenv("COOKIE_DOMAIN", "datamodel.hisqu.de")
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "true").lower() == "true"
 COOKIE_SAMESITE = os.getenv("COOKIE_SAMESITE", "lax").lower()  # 'lax'|'strict'|'none'
 ISSUER = os.getenv("JWT_ISSUER", "datamodel.hisqu.de")
+
+# --- Email
+VERIFICATION_TOKENS_COLLECTION = "verification_tokens"
+FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "http://localhost:5173")
+SEND_EMAILS = os.getenv("SEND_EMAILS", "false").lower() == "true"
+MAIL_FROM = os.getenv("MAIL_FROM", "noreply@example.com")
 
 ph = PasswordHasher()
 
@@ -87,13 +96,13 @@ def make_access_token(user_id: str) -> str:
 def verify_access_token(token: str) -> dict:
     try:
         decoded = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALG], options={"require_exp": True}, issuer=ISSUER)
-        print(f"DEBUG: Token decoded successfully: {decoded}")
+        # print(f"DEBUG: Token decoded successfully: {decoded}")
         return decoded
     except JWTError as e:
-        print(f"DEBUG: JWT decode error: {e}")
-        print(f"DEBUG: Token: {token[:50]}...")
-        print(f"DEBUG: Secret: {JWT_SECRET[:10]}...")
-        print(f"DEBUG: Expected issuer: {ISSUER}")
+        #print(f"DEBUG: JWT decode error: {e}")
+        #print(f"DEBUG: Token: {token[:50]}...")
+        #print(f"DEBUG: Secret: {JWT_SECRET[:10]}...")
+        #print(f"DEBUG: Expected issuer: {ISSUER}")
         raise HTTPException(status_code=401, detail="Invalid or expired access token")
 
 def make_refresh_token() -> tuple[str, str]:
@@ -145,6 +154,28 @@ def clear_refresh_cookies(response: Response):
     for k in ("refresh_token", "csrf_refresh"):
         response.delete_cookie(key=k, domain=COOKIE_DOMAIN, path="/")
 
+async def _create_verification_token(user_id: str) -> str:
+    token = secrets.token_urlsafe(32)
+    coll = await get_collection(DB_NAME, VERIFICATION_TOKENS_COLLECTION)
+    await coll.insert_one({
+        "user_id": user_id,
+        "token": token,
+        "purpose": "email_verification",
+        "created_at": _now_utc(),
+        "expires_at": _now_utc() + datetime.timedelta(minutes=30),
+        "used_at": None,
+    })
+    return token
+
+async def _send_verification_email(to_email: str, token: str):
+    link = f"{FRONTEND_ORIGIN}/verify?token={token}"
+    if not SEND_EMAILS:
+        print(f"[DEV] Verify link for {to_email}: {link}")
+        return
+    # TODO: implement SMTP/Provider
+    # Placeholder:
+    print(f"[SMTP] Would send verify mail to {to_email} with link: {link}")
+
 # ---------- Schemas
 class RegisterIn(BaseModel):
     username: str = Field(min_length=3, max_length=30)
@@ -165,13 +196,19 @@ class UserOut(BaseModel):
     email: EmailStr
     email_verified: bool
 
+class VerifyEmailRequestIn(BaseModel):
+    email: EmailStr
+
+class VerifyEmailConfirmIn(BaseModel):
+    token: str
+
 # ---------- Dependency
 async def get_current_user(Authorization: Optional[str] = Header(default=None)):
-    print(f"DEBUG: Authorization header: {Authorization}")
+    #print(f"DEBUG: Authorization header: {Authorization}")
     if not Authorization or not Authorization.lower().startswith("bearer "):
         raise HTTPException(status_code=401, detail="Missing bearer token")
     token = Authorization.split(" ", 1)[1]
-    print(f"DEBUG: Extracted token: {token[:50]}...")
+    #print(f"DEBUG: Extracted token: {token[:50]}...")
     claims = verify_access_token(token)
     user_id = claims.get("sub")
     if not user_id:
@@ -276,16 +313,64 @@ async def me(current = Depends(get_current_user)):
         email_verified=bool(current.get("email_verified", False)),
     )
 
+@router.post("/verify-email/request")
+async def verify_email_request(payload: VerifyEmailRequestIn):
+    users = await get_collection(DB_NAME, USERS_COLLECTION)
+    user = await users.find_one({"email_lc": norm(payload.email)})
+    # Return success even if user not found or already verified (to avoid info leak)
+    if not user:
+        return {"success": True}
+    if user.get("email_verified"):
+        return {"success": True}
+
+    token = await _create_verification_token(str(user["_id"]))
+    await _send_verification_email(user["email"], token)
+    # In dev mode, return token for easy testing
+    if not SEND_EMAILS:
+        return {"success": True, "dev_token": token}
+    return {"success": True}
+
+@router.post("/verify-email/confirm")
+async def verify_email_confirm(payload: VerifyEmailConfirmIn):
+    coll = await get_collection(DB_NAME, VERIFICATION_TOKENS_COLLECTION)
+    tok = await coll.find_one({"token": payload.token, "purpose": "email_verification"})
+    if (not tok) or tok.get("used_at") is not None or tok.get("expires_at") < _now_utc():
+        raise HTTPException(400, detail="Invalid or expired token")
+
+    users = await get_collection(DB_NAME, USERS_COLLECTION)
+    await users.update_one({"_id": ObjectId(tok["user_id"])}, {"$set": {"email_verified": True}})
+
+    await coll.update_one({"_id": tok["_id"]}, {"$set": {"used_at": _now_utc()}})
+    return {"success": True}
+
+# Dummy cookie
+# export JAR=cookiejar.txt
+# rm -f "$JAR"
+
 # Register
 # curl -i -X POST "http://localhost:8000/auth/register" \
 #   -H "Content-Type: application/json" \
 #   -d '{"username":"alice","email":"alice@example.com","password":"testpass123"}'
 
 # Login
-# curl -i -X POST "http://localhost:8000/auth/login" \
+# curl -i -c "$JAR" -X POST "http://localhost:8000/auth/login" \
 #   -H "Content-Type: application/json" \
 #   -d '{"login":"alice","password":"testpass123"}'
 
 # Use proteted endpoint
-# curl -X GET "http://localhost:8000/api/regest/10300057" \
+# curl -i -b "$JAR" -X GET "http://localhost:8000/api/regest/10300057" \
 #   -H "Authorization: Bearer <token>"
+
+# curl -i -b "$JAR" -X GET "http://localhost:8000/auth/me" \
+#   -H "Authorization: Bearer <token>"
+
+# Refresh
+# CSRF=$(awk '$6=="csrf_refresh" {print $7}' "$JAR")
+# echo "CSRF: $CSRF"
+# NEW_ACCESS=$(curl -s -i -b "$JAR" -c "$JAR" -X POST "http://localhost:8000/auth/refresh" \
+#   -H "x-csrf-token: $CSRF" \
+#   | tail -n1 | jq -r .access_token)
+# echo "NEW_ACCESS: ${NEW_ACCESS:0:40}..."
+
+# Logout
+# curl -i -b "$JAR" -c "$JAR" -X POST "http://localhost:8000/auth/logout"

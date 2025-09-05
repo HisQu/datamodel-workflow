@@ -98,7 +98,7 @@ class PaginatedResponse(BaseModel):
 # Fetch GitHub tags
 # ---------------------------------------------------------------
 @app.get('/api/github/tags')
-async def get_github_tags():
+async def get_github_tags(current_user=Depends(get_current_user)):
     """Get all available tags from the GitHub repository."""
     try:
         # provide pat for authentication and request answer in json format
@@ -131,7 +131,7 @@ async def get_github_tags():
         raise HTTPException(status_code=500, detail=str(e))
     
 @app.get('/api/github/file/{tag}')
-async def get_github_file(tag):
+async def get_github_file(tag, current_user=Depends(get_current_user)):
     """Get file content from a specific tag/version in the GitHub repository."""
     try:
         headers = {
@@ -189,7 +189,7 @@ async def get_github_file(tag):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/github/release")
-async def create_release(payload: dict = Body(...)):
+async def create_release(payload: dict = Body(...), current_user=Depends(get_current_user)):
     """
     payload = {
         "guide_content": "...markdown...",
@@ -209,13 +209,13 @@ async def create_release(payload: dict = Body(...)):
             r = session.get(f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{path}?ref=main",
                             headers=headers,
                             expire_after=60) # invalidate later anyways
-            print(f"DEBUG: SHA request for {path} returned status: {r.status_code}")
+            # print(f"DEBUG: SHA request for {path} returned status: {r.status_code}")
             if r.status_code == 404:
                 print(f"DEBUG: File {path} does not exist")
                 return None
             r.raise_for_status()
             sha = r.json()["sha"]
-            print(f"DEBUG: SHA for {path}: {sha}")
+            # print(f"DEBUG: SHA for {path}: {sha}")
             return sha
 
         # helper to modify one file at path in the repository
@@ -488,7 +488,8 @@ async def get_regests_metadata(
     page: int = 1, 
     page_size: int = 50,
     regest_type: Optional[str] = None,  # 'raw', 'annotated', 'ontology'
-    sort_by: Optional[str] = None  # 'created_at'
+    sort_by: Optional[str] = None,  # 'created_at'
+    current_user=Depends(get_current_user)
 ):
     """Get paginated metadata for regests."""
     try:

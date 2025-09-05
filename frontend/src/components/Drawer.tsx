@@ -4,6 +4,7 @@ import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import { IRegestaEntry, RegestType } from '../types/regestTypes';
 import { PlusIcon, TrashIcon, ExclamationCircleIcon, ChevronDownIcon, FunnelIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid'
 import Filter, {FilterSettings} from "./Filter"
+import { useAuth } from "../auth/AuthContext";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -18,6 +19,7 @@ interface NavigationDrawerProps {
   activeType: RegestType; 
   activeSortBy: 'id' | 'created_at' | 'version';
   onApplyFilters: (filters: {type: RegestType, sortBy: 'id' | 'created_at' | 'version'}) => void; // callback to apply filters
+  onLogout?: () => void;
   children: React.ReactNode;
 }
 
@@ -36,8 +38,11 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   activeType,
   activeSortBy,
   onApplyFilters,
+  onLogout,
   children }) => {
   
+  const {fetchJSON} = useAuth();
+
   // use localstorage to store drawerstate on reloads
   const [open, setOpen] = React.useState(() => {
     const saved = localStorage.getItem('drawerOpen');
@@ -107,7 +112,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       };
       
       // Send request to backend
-      const response = await fetch(`/api/regests/update/${formData.id}`, {
+      const result = await fetchJSON(`/api/regests/update/${formData.id}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -115,18 +120,13 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
         body: JSON.stringify(dataToSend),
       });
       
-      const result = await response.json();
+      // Close the form and reset fields
+      setCreateWindowOpen(false);
+      setFormData({ id: "", full_text: "", header: "" });
+      setInputFields([{value: ''}]);
       
-      if (response.ok) {
-        // Close the form and reset fields
-        setCreateWindowOpen(false);
-        setFormData({ id: "", full_text: "", header: "" });
-        setInputFields([{value: ''}]);
-        
-        alert(`Regest ${dataToSend.id} erfolgreich erstellt!`);
-      } else {
-        alert(`Fehler: ${result.error}`);
-      }
+      alert(`Regest ${dataToSend.id} erfolgreich erstellt!`);
+
     } catch (error) {
       console.error("Error creating regest:", error);
     }
@@ -229,25 +229,18 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     
     console.log(`Loading ontology + annotation data from: ${apiURL}`);
     try {
-      const response = await fetch(apiURL);
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
+      const data = await fetchJSON(apiURL);
+      const fullRegestaEntry: IRegestaEntry = {
+        ...tempEntry,
+        regesta: {
+          ...data.data,
+          regest_type: data.type,
+          competency_questions: data.data.competency_questions || []
+        }
+      };
+      setSelectedId(originalId);
+      onSelectRegesta(fullRegestaEntry, true);
       
-      const data = await response.json();
-      
-      if (data.success) {
-        const fullRegestaEntry: IRegestaEntry = {
-          ...tempEntry,
-          regesta: {
-            ...data.data,
-            regest_type: data.type,
-            competency_questions: data.data.competency_questions || []
-          }
-        };
-        setSelectedId(originalId);
-        onSelectRegesta(fullRegestaEntry, true);
-      }
     } catch (err) {
       console.error('Error loading ontology + annotation data:', err);
       // Fallback to showing temp entry
@@ -257,7 +250,6 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   };
 
   const [filterOpen, setFilterOpen] = useState(false);
-
   const [searchQuery, setSearchQuery] = useState('');
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -272,20 +264,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     
     try {
       const request = `${API_BASE}/api/regest/${searchQuery.trim()}?regest_type=${activeType}`
-      const response = await fetch(request);
-      console.log("Request:", request);
-      console.log("Response:", response);
-      if (!response.ok) {
-        if (response.status === 404) {
-          setSearchError(`Regest mit ID ${searchQuery} nicht gefunden`);
-        } else {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        return;
-      }
-      
-      const data = await response.json();
-      
+      const data = await fetchJSON(request);
       if (data.success) {
         // Create a full regest entry from search result
         const searchResult: IRegestaEntry = {
@@ -342,6 +321,14 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
         <div className="ml-auto mr-4 text-sm">
           Seite {currentPage} von {totalPages} • {regestaList.length} Einträge geladen
         </div>
+        {onLogout && (
+          <button
+            onClick={onLogout}
+            className="mr-4 px-3 py-1.5 text-sm bg-red-500 hover:bg-red-600 text-white rounded-md transition-colors"
+          >
+            Logout
+          </button>
+        )}
       </header>
 
       {/* Drawer */}
