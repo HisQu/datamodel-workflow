@@ -15,6 +15,8 @@ import datetime
 from pydantic import EmailStr
 import secrets
 
+import resend
+
 script_dir = os.path.dirname(__file__)
 project_root = os.path.abspath(os.path.join(script_dir, ".."))
 if project_root not in sys.path:
@@ -42,17 +44,17 @@ COOKIE_SAMESITE = os.getenv("COOKIE_SAMESITE", "lax").lower()  # 'lax'|'strict'|
 ISSUER = os.getenv("JWT_ISSUER", "datamodel.hisqu.de")
 
 # --- Email
-VERIFICATION_TOKENS_COLLECTION = "verification_tokens"
-FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "http://localhost:5173")
+RESEND_API_KEY = os.getenv("RESEND_API_KEY")
 SEND_EMAILS = os.getenv("SEND_EMAILS", "false").lower() == "true"
-MAIL_FROM = os.getenv("MAIL_FROM", "noreply@example.com")
+MAIL_FROM = os.getenv("MAIL_FROM", "noreply@send.hisqu.de")
+FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "http://localhost:5173")
 
 ph = PasswordHasher()
 
 def _now_utc():
     return datetime.datetime.utcnow().replace(tzinfo=None)
 
-# ---------- Index Setup (idempotent)
+#  Index Setup (idempotent)
 async def ensure_auth_indexes():
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     await users.create_index("email_lc", unique=True)
@@ -84,7 +86,7 @@ async def ensure_auth_indexes():
     except Exception:
         pass
 
-# ---------- Utils
+#  Utils
 def norm(s: str) -> str:
     return s.strip().lower()
 
@@ -167,16 +169,7 @@ async def _create_verification_token(user_id: str) -> str:
     })
     return token
 
-async def _send_verification_email(to_email: str, token: str):
-    link = f"{FRONTEND_ORIGIN}/verify?token={token}"
-    if not SEND_EMAILS:
-        print(f"[DEV] Verify link for {to_email}: {link}")
-        return
-    # TODO: implement SMTP/Provider
-    # Placeholder:
-    print(f"[SMTP] Would send verify mail to {to_email} with link: {link}")
-
-# ---------- Schemas
+#  Schemas
 class RegisterIn(BaseModel):
     username: str = Field(min_length=3, max_length=30)
     email: EmailStr
@@ -202,7 +195,7 @@ class VerifyEmailRequestIn(BaseModel):
 class VerifyEmailConfirmIn(BaseModel):
     token: str
 
-# ---------- Dependency
+#  Dependency
 async def get_current_user(Authorization: Optional[str] = Header(default=None)):
     #print(f"DEBUG: Authorization header: {Authorization}")
     if not Authorization or not Authorization.lower().startswith("bearer "):
@@ -219,7 +212,36 @@ async def get_current_user(Authorization: Optional[str] = Header(default=None)):
         raise HTTPException(status_code=401, detail="User not found")
     return user
 
-# ---------- Routes
+#  Routes
+
+@router.on_event("startup")
+async def _init_resend():
+    if RESEND_API_KEY:
+        resend.api_key = RESEND_API_KEY
+
+async def _send_verification_email(to_email: str, token: str):
+    link = f"{FRONTEND_ORIGIN}/verify?token={token}"
+    html = f"""
+    <p>Guten Tag,</p>
+    <p>Bitte klicken Sie auf den folgenden Link, um Ihre E-Mail-Adresse zu verifizieren:</p>
+    <p><a href="{link}">Jetzt verifizieren</a></p>
+    <p>Der Link ist 30 Minuten gültig.</p>
+    <p>Falls Sie kein Konto bei uns erstellt haben, können Sie diese E-Mail ignorieren.</p>
+    <p>Mit freundlichen Grüßen,<br/>Ihr HisQu Team</p>
+    """
+    if not SEND_EMAILS:
+        print(f"[DEV] Verify link for {to_email}: {link}")
+        return
+    
+    resend.api_key = RESEND_API_KEY
+    params: resend.Emails.SendParams = {
+        "from": MAIL_FROM,
+        "to": [to_email],
+        "subject": "Bitte bestätigen Sie Ihre E-Mail-Adresse",
+        "html": html,
+    }
+    resend.Emails.send(params) 
+
 @router.post("/register", response_model=UserOut)
 async def register(payload: RegisterIn):
     users = await get_collection(DB_NAME, USERS_COLLECTION)
@@ -371,6 +393,18 @@ async def verify_email_confirm(payload: VerifyEmailConfirmIn):
 #   -H "x-csrf-token: $CSRF" \
 #   | tail -n1 | jq -r .access_token)
 # echo "NEW_ACCESS: ${NEW_ACCESS:0:40}..."
+
+# Verify Email Request
+# curl -s -X POST "$BASE_URL/auth/verify-email/request" \
+#   -H "Content-Type: application/json" \
+#   -d '{"email":"alice@example.com"}' | tee /tmp/verify_req.json
+
+# VTOK=$(jq -r '.dev_token // empty' /tmp/verify_req.json)
+
+# Confirm (in production, user clicks link in email)
+# curl -i -X POST "$BASE_URL/auth/verify-email/confirm" \
+#   -H "Content-Type: application/json" \
+#   -d "{\"token\":\"$VTOK\"}"
 
 # Logout
 # curl -i -b "$JAR" -c "$JAR" -X POST "http://localhost:8000/auth/logout"
