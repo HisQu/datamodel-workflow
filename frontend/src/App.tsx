@@ -5,6 +5,8 @@ import NavigationDrawer from "./components/Drawer";
 import "./App.css";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import LoginForm from "./components/LoginForm";
+import VerifyEmail from "./auth/Verify";
+import { Routes, Route, Navigate } from "react-router-dom";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -207,8 +209,11 @@ const AppInner: React.FC = () => {
 
 const App: React.FC = () => (
   <AuthProvider>
-    <AppInner />
-  </AuthProvider>
+    <Routes>
+      <Route path="/verify" element={<VerifyEmail />} />
+      <Route path="/*" element={<AppInner />} />
+    </Routes>
+</AuthProvider>
 );
 
 export default App;

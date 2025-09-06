@@ -47,7 +47,7 @@ ISSUER = os.getenv("JWT_ISSUER", "datamodel.hisqu.de")
 RESEND_API_KEY = os.getenv("RESEND_API_KEY")
 SEND_EMAILS = os.getenv("SEND_EMAILS", "false").lower() == "true"
 MAIL_FROM = os.getenv("MAIL_FROM", "noreply@send.hisqu.de")
-FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "http://localhost:5173")
+FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "http://localhost:3000")
 
 ph = PasswordHasher()
 
