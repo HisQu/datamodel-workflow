@@ -1,3 +1,4 @@
+// https://datamodel.hisqu.com/auth/verify?token=...
 import React, { useEffect, useState } from "react";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";

@@ -46,7 +46,7 @@ ISSUER = os.getenv("JWT_ISSUER", "datamodel.hisqu.de")
 # --- Email
 RESEND_API_KEY = os.getenv("RESEND_API_KEY")
 SEND_EMAILS = os.getenv("SEND_EMAILS", "false").lower() == "true"
-MAIL_FROM = os.getenv("MAIL_FROM", "noreply@send.hisqu.de")
+MAIL_FROM = os.getenv("MAIL_FROM", "noreply@hisqu.de")
 FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "http://localhost:3000")
 
 ph = PasswordHasher()
@@ -123,7 +123,7 @@ async def store_refresh_token(user_id: str, token_hash_hex: str, parent_id: Opti
         "created_at": _now_utc(),
         "expires_at": _now_utc() + timedelta(seconds=REFRESH_TTL_SECONDS),
         "revoked_at": None,
-        "parent_id": parent_id,
+        "parent_id": parent_id, # backtrace of token chain for revocation
     }
     res = await coll.insert_one(doc)
     return str(res.inserted_id)
@@ -169,6 +169,19 @@ async def _create_verification_token(user_id: str) -> str:
     })
     return token
 
+async def _create_password_reset_token(user_id: str) -> str:
+    token = secrets.token_urlsafe(32)
+    coll = await get_collection(DB_NAME, PASSWORD_RESET_TOKENS_COLLECTION)
+    await coll.insert_one({
+        "user_id": user_id,
+        "token": token,
+        "purpose": "password_reset",
+        "created_at": _now_utc(),
+        "expires_at": _now_utc() + datetime.timedelta(minutes=30),
+        "used_at": None,
+    })
+    return token
+
 #  Schemas
 class RegisterIn(BaseModel):
     username: str = Field(min_length=3, max_length=30)
@@ -194,6 +207,13 @@ class VerifyEmailRequestIn(BaseModel):
 
 class VerifyEmailConfirmIn(BaseModel):
     token: str
+
+class PasswordResetRequestIn(BaseModel):
+    email: EmailStr
+
+class PasswordResetConfirmIn(BaseModel):
+    token: str
+    new_password: str = Field(min_length=8, max_length=200)
 
 #  Dependency
 async def get_current_user(Authorization: Optional[str] = Header(default=None)):
@@ -233,14 +253,32 @@ async def _send_verification_email(to_email: str, token: str):
         print(f"[DEV] Verify link for {to_email}: {link}")
         return
     
-    resend.api_key = RESEND_API_KEY
-    params: resend.Emails.SendParams = {
+    resend.Emails.send({
         "from": MAIL_FROM,
         "to": [to_email],
         "subject": "Bitte bestätigen Sie Ihre E-Mail-Adresse",
         "html": html,
-    }
-    resend.Emails.send(params) 
+    }) 
+
+async def _send_password_reset_email(to_email: str, token: str):
+    link = f"{FRONTEND_ORIGIN}/reset?token={token}"
+    if not SEND_EMAILS:
+        print(f"[DEV] Password reset link for {to_email}: {link}")
+        return
+    html = f"""
+    <p>Guten Tag,</p>
+    <p>Sie haben die Rücksetzung Ihres Passwortes angefordert.</p>
+    <p><a href="{link}">Passwort jetzt zurücksetzen</a></p>
+    <p>Der Link ist 30&nbsp;Minuten gültig.</p>
+    <p>Falls Sie kein Konto bei uns erstellt haben, können Sie diese E-Mail ignorieren.</p>
+    <p>Mit freundlichen Grüßen,<br/>Ihr HisQu Team</p>
+    """
+    resend.Emails.send({
+        "from": MAIL_FROM,
+        "to": [to_email],
+        "subject": "Passwort zurücksetzen",
+        "html": html,
+    })
 
 @router.post("/register", response_model=UserOut)
 async def register(payload: RegisterIn):
@@ -363,6 +401,44 @@ async def verify_email_confirm(payload: VerifyEmailConfirmIn):
     await users.update_one({"_id": ObjectId(tok["user_id"])}, {"$set": {"email_verified": True}})
 
     await coll.update_one({"_id": tok["_id"]}, {"$set": {"used_at": _now_utc()}})
+    return {"success": True}
+
+@router.post("/password-reset/request")
+async def password_reset_request(payload: PasswordResetRequestIn):
+    users = await get_collection(DB_NAME, USERS_COLLECTION)
+    user = await users.find_one({"email_lc": norm(payload.email)})
+    # Return success even if user not found (avoid info leak)
+    if not user: 
+        return {"success": True}
+    token = await _create_password_reset_token(str(user["_id"]))
+    await _send_password_reset_email(user["email"], token)
+    # In dev mode, return token for testing
+    if not SEND_EMAILS:
+        return {"success": True, "dev_token": token}
+    return {"success": True}
+
+@router.post("/password-reset/confirm")
+async def password_reset_confirm(payload: PasswordResetConfirmIn, response: Response):
+    coll = await get_collection(DB_NAME, PASSWORD_RESET_TOKENS_COLLECTION)
+    token = await coll.find_one({"token": payload.token, "purpose": "password_reset"})
+    if (not token) or token.get("used_at") is not None or token.get("expires_at") < _now_utc():
+        raise HTTPException(400, detail="Invalid or expired token")
+    
+    users = await get_collection(DB_NAME, USERS_COLLECTION)
+    user_id = token["user_id"]
+    await users.update_one({"_id": ObjectId(user_id)}, {
+        "$set": {
+            "password_hash": ph.hash(payload.new_password),
+            "updated_at": _now_utc(),
+        }
+    })
+
+    # Consume reset token
+    await coll.update_one({"_id": token["_id"]}, {"$set": {"used_at": _now_utc()}})
+    # Revoke all existing refresh tokens for this user
+    await revoke_chain_for_user(user_id)
+    clear_refresh_cookies(response)
+
     return {"success": True}
 
 # Dummy cookie

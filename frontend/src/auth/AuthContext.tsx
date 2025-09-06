@@ -27,7 +27,7 @@ async function refreshAccess(API_BASE: string): Promise<string> {
     headers: { "x-csrf-token": csrf },
     credentials: "include",
   });
-  if (!res.ok) throw new Error(`Refresh failed: ${res.status}`);
+  if (!res.ok) throw new Error(`Refresh failed: ${res.status}`); // 401 if refresh token expired
   const data = await res.json();
   return data.access_token as string;
 }
@@ -73,18 +73,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     async <T,>(input: RequestInfo | URL, init: RequestInit = {}): Promise<T> => {
       const headers = new Headers(init.headers || {});
       if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+      // original api call, e.g. GET /api/regest/123
       const first = await fetch(input, { ...init, headers, credentials: "include" });
 
+      // access token expired
       if (first.status === 401) {
         try {
           const newAccess = await refreshAccess(API_BASE);
           setAccessToken(newAccess);
           const retryHeaders = new Headers(init.headers || {});
           retryHeaders.set("Authorization", `Bearer ${newAccess}`);
+          // retry original api call with new access token
           const second = await fetch(input, { ...init, headers: retryHeaders, credentials: "include" });
           if (!second.ok) throw new Error(`HTTP ${second.status}`);
           return (await second.json()) as T;
         } catch (e) {
+          // refresh token expired / invalid
           setAccessToken(null);
           throw e;
         }

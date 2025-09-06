@@ -75,6 +75,9 @@ const LoginForm: React.FC = () => {
           autoComplete={mode === "login" ? "current-password" : "new-password"}
           required
         />
+        <div className="mb-3 text-right">
+          <a href="/forgot" className="text-sm text-blue-600 underline">Passwort vergessen?</a>
+        </div>
 
         {err && <div className="mb-3 text-sm text-red-600">{err}</div>}
 
