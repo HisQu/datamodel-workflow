@@ -9,9 +9,13 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 import requests
 from dotenv import load_dotenv
-from fastapi import Body, FastAPI, HTTPException
+load_dotenv()
+from fastapi import Body, Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
+import requests_cache
+import auth
+from auth import get_current_user
 
 script_dir = os.path.dirname(__file__)
 project_root = os.path.abspath(os.path.join(script_dir, ".."))
@@ -37,12 +41,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
+app.include_router(auth.router, prefix="/auth", tags=["auth"])
+app.add_event_handler("startup", lambda: asyncio.create_task(auth.ensure_auth_indexes()))
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REGEST_DIR = os.path.join(BASE_DIR, 'frontend', 'src', 'data', 'regest')
-
-load_dotenv()
 
 # GitHub API configuration
 GITHUB_API_URL = "https://api.github.com"
@@ -57,6 +60,14 @@ COMMITTER = {
             "name": "Patrick Stahl",
             "email": "patrick.stahl@uni-jena.de"
         }
+CACHE_PATH = os.getenv("GITHUB_CACHE_PATH", "/tmp/github_cache.sqlite")
+session = requests_cache.CachedSession(
+    CACHE_PATH,
+    expire_after=1800,
+    allowable_methods=("GET, "),
+    allowable_codes=(200, 203, 300, 301, 308),
+    stale_if_error=True,
+)
 
 
 # Pydantic models for request/response validation
@@ -83,112 +94,11 @@ class PaginatedResponse(BaseModel):
     page_size: int
     has_next: bool
 
-# Local regest simulation (TODO: remove this since we have a real database now)
-# ---------------------------------------------------------------
-@app.post('/api/regests/update/{regest_id}')
-async def update_regest(regest_id: str, data: RegestUpdate):
-    """Update an existing regest and save it to JSON file."""
-    try:
-        filepath = os.path.join(REGEST_DIR, f"{regest_id}.json")
-        if not os.path.exists(filepath):
-            await _create_new_regest(regest_id)
-
-        with open(filepath, 'r', encoding='utf-8') as f:
-            current_data: dict = json.load(f)
-            
-        # Regests are stored as lists in order to be consistant with the json schema (https://github.com/HisQu/regest-schema)
-        # In reality they should only contain one regest (maybe adapt schema?)
-        regest_content = current_data.get(regest_id, [])
-        
-        # Update all fields that are present in the given data
-        if data.header:
-            regest_content['header']['text'] = data.header.get('header', regest_content['header']['text'])
-            if 'entities' in data.header:
-                regest_content['header']['entities'] = data.header['entities']
-
-        if data.full_text is not None:
-            regest_content['full_text'] = data.full_text
-            
-        if data.subentries:
-            subentries = {}
-            for i, subentry in enumerate(data.subentries):
-                if isinstance(subentry, dict):
-                    subentry_obj = subentry.copy()
-                    if 'entities' not in subentry_obj:
-                        subentry_obj['entities'] = []
-                    subentries[i+1] = subentry_obj
-                # This is the case when the create button is pressed --> no entities given
-                elif isinstance(subentry, str):
-                    subentry_obj = {
-                        "text": subentry,
-                        "entities": []
-                    }
-                    subentries[i+1] = subentry_obj
-            regest_content['subentries'] = subentries
-                
-        if data.ontology:
-            regest_content['ontology'] = data.ontology
-            
-        if data.competency_questions:
-            regest_content['competency_questions'] = data.competency_questions
-            
-        if data.annotation_guideline_delta:
-            regest_content['annotation_guideline_delta'] = data.annotation_guideline_delta
-        # Write updated data back to file
-        with open(filepath, 'w', encoding='utf-8') as f:
-            json.dump(current_data, f, indent=2, ensure_ascii=False)
-        
-        return JSONResponse(content={
-            'success': True, 
-            'message': f'Regest {regest_id} successfully updated'
-        })
-        
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-def _create_new_regest(regest_id):
-    """Helperfunction to create a new regest with the given id."""
-    try:
-        filepath = os.path.join(REGEST_DIR, f"{regest_id}.json")
-        if os.path.exists(filepath):
-            raise HTTPException(
-                status_code=400, 
-                detail=f'Regest {regest_id} already exists'
-        )
-        
-        # Create an empty regest structure
-        regest_data = {
-            regest_id: { 
-            "full_text": '',
-            "header": {
-                "text": '',
-                "entities": []
-            },
-            "subentries": {},
-            "ontology": {},
-            "competency_questions": [],
-            "annotation_guideline_delta": {}
-        }}
-        
-        # Write to file
-        with open(filepath, 'w', encoding='utf-8') as f:
-            json.dump(regest_data, f, indent=2, ensure_ascii=False)
-        
-        return JSONResponse(content={
-            'success': True, 
-            'message': f'Regest {regest_id} successfully created'
-        })
-    
-    except Exception as e:
-        print(f"Error creating new regest: {e}", file=sys.stderr)
-        raise HTTPException(status_code=500, detail=str(e))
-        
-# ---------------------------------------------------------------
 
 # Fetch GitHub tags
 # ---------------------------------------------------------------
 @app.get('/api/github/tags')
-async def get_github_tags():
+async def get_github_tags(current_user=Depends(get_current_user)):
     """Get all available tags from the GitHub repository."""
     try:
         # provide pat for authentication and request answer in json format
@@ -199,7 +109,7 @@ async def get_github_tags():
         
         # Get all tags from the repository
         url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/tags"
-        response = requests.get(url, headers=headers)
+        response = session.get(url, headers=headers, expire_after=600)
         response.raise_for_status()
         
         tags = response.json()
@@ -221,7 +131,7 @@ async def get_github_tags():
         raise HTTPException(status_code=500, detail=str(e))
     
 @app.get('/api/github/file/{tag}')
-async def get_github_file(tag):
+async def get_github_file(tag, current_user=Depends(get_current_user)):
     """Get file content from a specific tag/version in the GitHub repository."""
     try:
         headers = {
@@ -231,7 +141,11 @@ async def get_github_file(tag):
         
         # First get the commit SHA for this tag
         url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/git/refs/tags/{tag}"
-        response = requests.get(url, headers=headers)
+        response = session.get(url, headers=headers, expire_after=600)
+
+        # DEBUG
+        print(f"GET {url} -> from_cache={getattr(response, 'from_cache', False)}")
+
         response.raise_for_status()
         tag_data = response.json()
 
@@ -246,7 +160,11 @@ async def get_github_file(tag):
         
         # Get the content of the file and make a query to the version via the commit sha
         file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{FILE_PATH}?ref={commit_sha}"
-        file_response = requests.get(file_url, headers=headers)
+        file_response = session.get(file_url, headers=headers, expire_after=3600)
+
+        # DEBUG
+        print(f"GET {file_url} -> from_cache={getattr(file_response, 'from_cache', False)}")
+
         file_response.raise_for_status()
         
         file_content = file_response.json()
@@ -271,7 +189,7 @@ async def get_github_file(tag):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/github/release")
-async def create_release(payload: dict = Body(...)):
+async def create_release(payload: dict = Body(...), current_user=Depends(get_current_user)):
     """
     payload = {
         "guide_content": "...markdown...",
@@ -288,15 +206,16 @@ async def create_release(payload: dict = Body(...)):
 
         # helper to get the sha if present since github forces us to provide it when updating files
         def _get_sha(path: str) -> str | None:
-            r = requests.get(f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{path}?ref=main",
-                            headers=headers)
-            print(f"DEBUG: SHA request for {path} returned status: {r.status_code}")
+            r = session.get(f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{path}?ref=main",
+                            headers=headers,
+                            expire_after=60) # invalidate later anyways
+            # print(f"DEBUG: SHA request for {path} returned status: {r.status_code}")
             if r.status_code == 404:
                 print(f"DEBUG: File {path} does not exist")
                 return None
             r.raise_for_status()
             sha = r.json()["sha"]
-            print(f"DEBUG: SHA for {path}: {sha}")
+            # print(f"DEBUG: SHA for {path}: {sha}")
             return sha
 
         # helper to modify one file at path in the repository
@@ -323,9 +242,10 @@ async def create_release(payload: dict = Body(...)):
             _get_sha(FILE_PATH),
         )
 
-        raw = requests.get(
+        raw = session.get(
             f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{CHANGELOG_FILE}?ref=main",
             headers=headers,
+            expire_after=60
         ).json()
         old_changelog = base64.b64decode(raw["content"]).decode()
         today = datetime.date.today().strftime("%Y-%m-%d")
@@ -345,9 +265,10 @@ async def create_release(payload: dict = Body(...)):
             _get_sha(VERSION_FILE),
         )
 
-        head = requests.get(
+        head = session.get(
             f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/git/ref/heads/main",
             headers=headers,
+            expire_after=0
         )
         head.raise_for_status()
         commit_sha = head.json()["object"]["sha"]
@@ -358,6 +279,26 @@ async def create_release(payload: dict = Body(...)):
             headers=headers,
             json={"ref": f"refs/tags/{tag_name}", "sha": commit_sha},
         ).raise_for_status()
+
+        # invalidate cache after making changes so that new requests get the updated content
+        try:
+            tags_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/tags"
+            session.cache.delete_url(tags_url)
+
+            ref_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/git/refs/tags/{tag_name}"
+            session.cache.delete_url(ref_url)
+
+            file_main = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{FILE_PATH}?ref=main"
+            changelog_main = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{CHANGELOG_FILE}?ref=main"
+            version_main = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{VERSION_FILE}?ref=main"
+            session.cache.delete_url(file_main)
+            session.cache.delete_url(changelog_main)
+            session.cache.delete_url(version_main)
+
+            head_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/git/ref/heads/main"
+            session.cache.delete_url(head_url)
+        except Exception:
+            pass
 
         return {
             "success": True,
@@ -376,7 +317,14 @@ async def create_release(payload: dict = Body(...)):
 # ---------------------------------------------------------------
 @app.get('/api/regest/{regest_id}')
 @app.get('/api/regest/{regest_id}/{version}')
-async def get_single_regest(regest_id: str, version: Optional[str] = None, regest_type: Optional[str] = None):
+@app.get('/api/regest/{regest_id}/{ontology_version}/{annotation_version}')
+async def get_single_regest(
+    regest_id: str, 
+    version: Optional[str] = None,
+    ontology_version: Optional[str] = None,
+    annotation_version: Optional[str] = None, 
+    regest_type: Optional[str] = None,
+    current_user=Depends(get_current_user)):
     """
     Get a single regest with optional version specification.
     If no version is provided, returns the latest version.
@@ -410,17 +358,35 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None, reges
             return {
                 "success": True,
                 "type": "raw",
-                "version": None,
-                "available_versions": [],
                 "data": regesta_data
             }
-        
-        # we have annotations, sort them by version
-        annotation_cursor = await get_collection(DB_NAME, ANNOTATED_COLLECTION_NAME)
-        annotation_versions = await annotation_cursor.distinct("version", {"regest_id": regest_id})
-        available_versions = sorted(annotation_versions)
 
-        if version and regest_type == 'annotated':
+        if ontology_version and annotation_version:
+            selected_annotation = next(
+                (ann for ann in annotations if ann.version == annotation_version),
+                None
+            )
+            if not selected_annotation:
+                print(f"Annotation version {annotation_version} not found")
+                raise HTTPException(
+                    status_code=404,
+                    detail=f'Annotation version {annotation_version} not found for regest {regest_id}'
+                )
+            
+            ont_list = await ontologies.get_ontology_by_regest_id(regest_id)
+            selected_ontology = next(
+                (ont for ont in ont_list if ont.version == ontology_version),
+                None
+            )
+            if not selected_ontology:
+                print(f"Ontology version {ontology_version} not found")
+                raise HTTPException(
+                    status_code=404,
+                    detail=f'Ontology version {ontology_version} not found for regest {regest_id}'
+                )
+            print(f"Selected ontology: {selected_ontology}")
+            
+        elif version and regest_type == 'annotated':
             selected_annotation = next(
                 (ann for ann in annotations if ann.version == version),
                 None
@@ -430,9 +396,31 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None, reges
                     status_code=404,
                     detail=f'Version {version} not found for regest {regest_id}'
                 )
+            selected_ontology = None
+        
+        elif version and regest_type == 'ontology':
+            ont_list = await ontologies.get_ontology_by_regest_id(regest_id)
+            selected_ontology = next(
+                (ont for ont in ont_list if ont.version == version),
+                None
+            )
+            if not selected_ontology:
+                raise HTTPException(
+                    status_code=404,
+                    detail=f'Ontology version {version} not found for regest {regest_id}'
+                )
+            
+            selected_annotation = None
+            for ann in annotations:
+                if (ann.ontology and 
+                    ann.ontology.ontology_collection_id == str(selected_ontology.mongo_id)):
+                    selected_annotation = ann
+                    break
+                    
         else:
             # Get latest version by default
-            selected_annotation = annotations[-1] 
+            selected_annotation = annotations[-1]
+            selected_ontology = None
         
         regesta_data = {
             "full_text": raw_regest.header,
@@ -467,23 +455,25 @@ async def get_single_regest(regest_id: str, version: Optional[str] = None, reges
         entry_type = "annotated"
         
         # Check for linked ontology
-        # TODO: display ontology version but it only really makes sense when we know how to integrate opa properly
-        if selected_annotation.ontology and selected_annotation.ontology.ontology_collection_id:
+        if not selected_ontology and selected_annotation.ontology and selected_annotation.ontology.ontology_collection_id:
             print("Ontology found for regest:", regest_id)
-            ontology = await ontologies.get_ontology_by_mongo_id(selected_annotation.ontology.ontology_collection_id)
-            if ontology:
-                regesta_data["ontology"] = {
-                    "explanation": ontology.explanation,
-                    "tbox": str(ontology.tbox),
-                    "abox": str(ontology.abox)
-                }
-                entry_type = "ontology"
+            selected_ontology = await ontologies.get_ontology_by_mongo_id(
+                selected_annotation.ontology.ontology_collection_id
+            )
+                
+        if selected_ontology:
+            regesta_data["ontology"] = {
+                "explanation": selected_ontology.explanation,
+                "tbox": str(selected_ontology.tbox),
+                "abox": str(selected_ontology.abox),
+                "version": selected_ontology.version,
+            }
+            entry_type = "ontology"
+                
         
         return {
             "success": True, 
             "type": entry_type,
-            "version": selected_annotation.version,
-            "available_versions": available_versions,
             "data": regesta_data
         }
         
@@ -498,7 +488,8 @@ async def get_regests_metadata(
     page: int = 1, 
     page_size: int = 50,
     regest_type: Optional[str] = None,  # 'raw', 'annotated', 'ontology'
-    sort_by: Optional[str] = None  # 'created_at'
+    sort_by: Optional[str] = None,  # 'created_at'
+    current_user=Depends(get_current_user)
 ):
     """Get paginated metadata for regests."""
     try:
@@ -565,7 +556,7 @@ async def get_regests_metadata(
                     "version": None
                 })
                 
-        elif regest_type == 'annotations':
+        elif regest_type == 'annotated':
             
             pipeline = [
                 {"$project": {
@@ -610,12 +601,38 @@ async def get_regests_metadata(
                 
         else: # ontology
             pipeline = [
-                {"$project": {
-                    "regest_id": 1,
-                    "version": 1,
-                    "created_at": 1,
-                    "_id": 0
-                }}
+                {
+                    "$lookup": {
+                        "from": ANNOTATED_COLLECTION_NAME,
+                        "let": {"ont_id": {"$toString": "$_id"}},
+                        "pipeline": [
+                            {
+                                "$match": {
+                                    "$expr": {
+                                        "$eq": ["$ontology.ontology_collection_id", "$$ont_id"]
+                                    }
+                                }
+                            },
+                            {
+                                "$project": {
+                                    "version": 1,
+                                    "created_at": 1,
+                                    "_id": 0
+                                }
+                            }
+                        ],
+                        "as": "linked_annotations"
+                    }
+                },
+                {
+                    "$project": {
+                        "regest_id": 1,
+                        "version": 1,
+                        "created_at": 1,
+                        "linked_annotations": 1,
+                        "_id": 0
+                    }
+                }
             ]
             
             if sort_by == "created_at":
@@ -644,6 +661,7 @@ async def get_regests_metadata(
                     "id": doc["regest_id"],
                     "type": "ontology",
                     "version": doc["version"],
+                    "linked_annotations": doc.get("linked_annotations", []),
                 })
     
         return result

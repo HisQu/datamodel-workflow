@@ -9,6 +9,7 @@ import rehypeSlug from 'rehype-slug';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import VersionBumpDialog from "./VersionBump";
 import { calculateNextVersion, formatVersionWithoutPrefix } from "../utils/versionUtils";
+import { useAuth } from '../auth/AuthContext';
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -30,6 +31,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   subentries,
   annotation_guideline_delta,
 }) => {
+  const { fetchJSON } = useAuth();
   const [headerExpanded, setHeaderExpanded] = useState(false);
   const toggleHeader = () => setHeaderExpanded(!headerExpanded);
 
@@ -55,11 +57,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   useEffect(() => {
     const fetchTags = async () => {
       try {
-        const response = await fetch(`${API_BASE}/api/github/tags`);
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        const data = await response.json();
+        const data = await fetchJSON(`${API_BASE}/api/github/tags`);
         if (data.success) {
           setTags(data.tags);
           
@@ -91,11 +89,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
 
   const fetchGuidelineContent = async (tag: string) => {
     try {
-      const response = await fetch(`${API_BASE}/api/github/file/${tag}`);
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      const data = await response.json();
+      const data = await fetchJSON(`${API_BASE}/api/github/file/${tag}`);
       if (data.success) {
         setGuidelineContent(data.content);
         setEditedContent(data.content);
@@ -152,7 +146,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
     try {
       const nextVersion = formatVersionWithoutPrefix(calculateNextVersion(selectedTag, versionType));
 
-      const response = await fetch(`${API_BASE}/api/github/release`, {
+      const result = await fetchJSON(`${API_BASE}/api/github/release`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -165,23 +159,18 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
         }),
       });
 
-      const result = await response.json();
-
-      if (response.ok && result.success) {
+      if (result.success) {
         // Update local content with the saved version
         setGuidelineContent(editedContent);
         setIsEditMode(false);
         setVersionBumpDialogOpen(false);
 
         // Refresh tags to include the new version
-        const tagsResponse = await fetch(`${API_BASE}/api/github/tags`);
-        if (tagsResponse.ok) {
-          const tagsData = await tagsResponse.json();
+        const tagsData = await fetchJSON(`${API_BASE}/api/github/tags`);
           if (tagsData.success) {
             setTags(tagsData.tags);
             setSelectedTag(result.tag); // Use the returned tag name
           }
-        }
       } else {
         throw new Error(result.error || 'Failed to create new version');
       }
@@ -227,7 +216,14 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   return (
     <div>
       <div className="px-4 sm:px-0 flex justify-between items-center">
-        <h3 className="text-base font-semibold text-gray-900">Annotationen</h3>
+        <h3 className="text-base font-semibold text-gray-900">
+          Annotationen
+          {annotation_guideline_delta?.version && (
+            <span className="ml-2 text-sm text-gray-500 font-normal">
+              v{annotation_guideline_delta.version}
+            </span>
+          )}
+        </h3>
         
         {/* Action Bar */}
         <div className="flex space-x-2">

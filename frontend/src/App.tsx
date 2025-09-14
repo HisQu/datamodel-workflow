@@ -3,6 +3,12 @@ import { IRegestaEntry, RegestType } from "./types/regestTypes";
 import MainContent from "./components/MainContent";
 import NavigationDrawer from "./components/Drawer";
 import "./App.css";
+import { AuthProvider, useAuth } from "./auth/AuthContext";
+import LoginForm from "./components/LoginForm";
+import VerifyEmail from "./auth/Verify";
+import ForgotPassword from "./auth/ForgotPassword";
+import ResetPassword from "./auth/ResetPassword";
+import { Routes, Route, Navigate } from "react-router-dom";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -16,6 +22,7 @@ interface MetadataItem {
   id: string;
   type: 'raw' | 'annotated' | 'ontology';
   version?: string | null;
+  linked_annotations?: { version: string }[];
 }
 
 interface MetadataResponse {
@@ -26,7 +33,9 @@ interface MetadataResponse {
   has_next: boolean;
 }
 
-const App: React.FC = () => {
+const AppInner: React.FC = () => {
+  const {isAuthenticated, fetchJSON, logout} = useAuth();
+
   const [regests, setRegests] = useState<IRegestaEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -46,13 +55,9 @@ const App: React.FC = () => {
       if (page === 1) setLoading(true);
       else setLoadingMore(true);
 
-      const response = await fetch(`${API_BASE}/api/regests/metadata?${buildQueryString(page)}`);
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
-      const data: MetadataResponse = await response.json();
-      
+      const url = `${API_BASE}/api/regests/metadata?regest_type=${activeType}&sort_by=${activeSortBy}&page=${page}&page_size=50`;
+      const data = await fetchJSON<MetadataResponse>(url);
+  
       // Transform metadata into IRegestaEntry format
       const transformedRegests: IRegestaEntry[] = data.items.map((item) => {
         // unique key for each version
@@ -68,7 +73,16 @@ const App: React.FC = () => {
             subentries: {},
             regest_type: item.type,
             // Add version info if it exists
-            ...(item.version && {
+            ...(item.version && item.type === 'ontology' && {
+              ontology: {
+                version: item.version,
+                explanation: `Loading...`,
+                tbox: `Loading...`,
+                abox: `Loading...`,
+                annotation_versions: item.linked_annotations?.map(ann => ann.version) || []
+              }
+            }),
+            ...(item.version && item.type === 'annotated' && {
               annotation_guideline_delta: {
                 version: item.version,
                 changes_summary: `Annotation version ${item.version}`
@@ -100,8 +114,10 @@ const App: React.FC = () => {
   };
 
   useEffect(() => {
-    loadRegestsMetadata(1);
-  }, [activeType, activeSortBy]);
+    if (isAuthenticated) {
+      loadRegestsMetadata(1);
+    }
+  }, [activeType, activeSortBy, isAuthenticated]);
 
   const loadMoreRegests = () => {
     if (hasNext && !loadingMore) {
@@ -109,22 +125,29 @@ const App: React.FC = () => {
     }
   };
 
-  const handleSelectRegesta = async (regestaEntry: IRegestaEntry) => {
+  const handleSelectRegesta = async (regestaEntry: IRegestaEntry, fromSearch: boolean = false) => {
+
+    if (fromSearch){
+      setSelectedRegesta(regestaEntry);
+      return;
+    }
+    
     const originalId = regestaEntry.id.split('_')[0];
-    const version = regestaEntry.regesta.annotation_guideline_delta?.version;
     const regestType = regestaEntry.type;
+
+    let version: string | undefined;
+    if (regestType === 'ontology' && regestaEntry.regesta.ontology?.version)
+      version = regestaEntry.regesta.ontology.version;
+    else if (regestType === 'annotated' && regestaEntry.regesta.annotation_guideline_delta?.version)
+      version = regestaEntry.regesta.annotation_guideline_delta.version;
 
     const apiURL = version
       ? `${API_BASE}/api/regest/${originalId}/${version}?regest_type=${regestType}`
       : `${API_BASE}/api/regest/${originalId}?regest_type=${regestType}`
 
+    console.log(`Loading full regest data from: ${apiURL}`);
     try {
-      const response = await fetch(apiURL);
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
-      const data = await response.json();
+      const data = await fetchJSON<any>(apiURL);
       
       if (data.success) {
         const fullRegestaEntry: IRegestaEntry = {
@@ -144,23 +167,15 @@ const App: React.FC = () => {
     }
   };
 
-  const buildQueryString = (page: number) => {
-    const params = new URLSearchParams({
-      page: String(page),
-      page_size: '50',
-    });
-    // right now only support one type at a time since the endpoints only provide one type at once
-      params.append('regest_type', activeType === 'annotated' // map to annotations, maybe change later for consistancy
-                                    ? 'annotations'
-                                    : activeType);
-      params.append('sort_by', activeSortBy);
-    return params.toString();
-  };
 
   const applyFilter = (filters: { type: RegestType; sortBy: 'id' | 'created_at' | 'version' }) => {
     setActiveType(filters.type);
     setActiveSortBy(filters.sortBy);
   };
+
+  if (!isAuthenticated) {
+    return <LoginForm />;
+  }
 
 
   if (loading) {
@@ -187,10 +202,22 @@ const App: React.FC = () => {
       activeType={activeType}
       activeSortBy={activeSortBy}
       onApplyFilters={applyFilter}
+      onLogout={logout}
     >
       <MainContent regestaEntry={selectedRegesta} />
     </NavigationDrawer>
   );
 };
+
+const App: React.FC = () => (
+  <AuthProvider>
+    <Routes>
+      <Route path="/verify" element={<VerifyEmail />} />
+      <Route path="/forgot" element={<ForgotPassword />} />
+      <Route path="/reset" element={<ResetPassword />} />
+      <Route path="/*" element={<AppInner />} />
+    </Routes>
+</AuthProvider>
+);
 
 export default App;
