@@ -418,7 +418,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           {user && !user.email_verified && (
             <div className="mb-4 mx-2 rounded-md border border-amber-300 bg-amber-50 p-3">
               <div className="text-sm text-amber-800">
-                Deine E-Mail ist noch nicht bestätigt ({user.email}).
+                Deine E-Mail ist noch nicht bestätigt.
               </div>
               <button
                 onClick={handleResendVerification}
