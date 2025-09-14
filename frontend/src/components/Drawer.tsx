@@ -4,6 +4,7 @@ import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import { IRegestaEntry, RegestType } from '../types/regestTypes';
 import { PlusIcon, TrashIcon, ExclamationCircleIcon, ChevronDownIcon, FunnelIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid'
 import Filter, {FilterSettings} from "./Filter"
+import { useAuth } from "../auth/AuthContext";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -18,6 +19,7 @@ interface NavigationDrawerProps {
   activeType: RegestType; 
   activeSortBy: 'id' | 'created_at' | 'version';
   onApplyFilters: (filters: {type: RegestType, sortBy: 'id' | 'created_at' | 'version'}) => void; // callback to apply filters
+  onLogout?: () => void;
   children: React.ReactNode;
 }
 
@@ -36,8 +38,11 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   activeType,
   activeSortBy,
   onApplyFilters,
+  onLogout,
   children }) => {
   
+  const {fetchJSON} = useAuth();
+
   // use localstorage to store drawerstate on reloads
   const [open, setOpen] = React.useState(() => {
     const saved = localStorage.getItem('drawerOpen');
@@ -107,7 +112,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       };
       
       // Send request to backend
-      const response = await fetch(`/api/regests/update/${formData.id}`, {
+      const result = await fetchJSON(`/api/regests/update/${formData.id}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -115,18 +120,13 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
         body: JSON.stringify(dataToSend),
       });
       
-      const result = await response.json();
+      // Close the form and reset fields
+      setCreateWindowOpen(false);
+      setFormData({ id: "", full_text: "", header: "" });
+      setInputFields([{value: ''}]);
       
-      if (response.ok) {
-        // Close the form and reset fields
-        setCreateWindowOpen(false);
-        setFormData({ id: "", full_text: "", header: "" });
-        setInputFields([{value: ''}]);
-        
-        alert(`Regest ${dataToSend.id} erfolgreich erstellt!`);
-      } else {
-        alert(`Fehler: ${result.error}`);
-      }
+      alert(`Regest ${dataToSend.id} erfolgreich erstellt!`);
+
     } catch (error) {
       console.error("Error creating regest:", error);
     }
@@ -229,25 +229,18 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     
     console.log(`Loading ontology + annotation data from: ${apiURL}`);
     try {
-      const response = await fetch(apiURL);
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
+      const data = await fetchJSON(apiURL);
+      const fullRegestaEntry: IRegestaEntry = {
+        ...tempEntry,
+        regesta: {
+          ...data.data,
+          regest_type: data.type,
+          competency_questions: data.data.competency_questions || []
+        }
+      };
+      setSelectedId(originalId);
+      onSelectRegesta(fullRegestaEntry, true);
       
-      const data = await response.json();
-      
-      if (data.success) {
-        const fullRegestaEntry: IRegestaEntry = {
-          ...tempEntry,
-          regesta: {
-            ...data.data,
-            regest_type: data.type,
-            competency_questions: data.data.competency_questions || []
-          }
-        };
-        setSelectedId(originalId);
-        onSelectRegesta(fullRegestaEntry, true);
-      }
     } catch (err) {
       console.error('Error loading ontology + annotation data:', err);
       // Fallback to showing temp entry
@@ -257,7 +250,6 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   };
 
   const [filterOpen, setFilterOpen] = useState(false);
-
   const [searchQuery, setSearchQuery] = useState('');
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -272,20 +264,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     
     try {
       const request = `${API_BASE}/api/regest/${searchQuery.trim()}?regest_type=${activeType}`
-      const response = await fetch(request);
-      console.log("Request:", request);
-      console.log("Response:", response);
-      if (!response.ok) {
-        if (response.status === 404) {
-          setSearchError(`Regest mit ID ${searchQuery} nicht gefunden`);
-        } else {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        return;
-      }
-      
-      const data = await response.json();
-      
+      const data = await fetchJSON(request);
       if (data.success) {
         // Create a full regest entry from search result
         const searchResult: IRegestaEntry = {
@@ -312,6 +291,42 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       setSearchError('Fehler beim Suchen des Regests');
     } finally {
       setSearchLoading(false);
+    }
+  };
+
+  // User/Verify-States
+  const [user, setUser] = useState<{ email: string; email_verified: boolean; username: string } | null>(null);
+  const [resendState, setResendState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [resendMsg, setResendMsg] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    (async () => {
+      try {
+        const me = await fetchJSON<{ id: string; username: string; email: string; email_verified: boolean }>(
+          `${API_BASE}/auth/me`
+        );
+        setUser({ email: me.email, email_verified: me.email_verified, username: me.username });
+      } catch {
+        setUser(null);
+      }
+    })();
+  }, [fetchJSON]);
+
+  const handleResendVerification = async () => {
+    if (!user) return;
+    setResendState("sending");
+    setResendMsg(null);
+    try {
+      await fetchJSON(`${API_BASE}/auth/verify-email/request`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: user.email }),
+      });
+      setResendState("sent");
+      setResendMsg("Bestätigungs-E-Mail wurde gesendet. Bitte Posteingang prüfen.");
+    } catch (e) {
+      setResendState("error");
+      setResendMsg("Senden fehlgeschlagen. Bitte später erneut versuchen.");
     }
   };
 
@@ -342,6 +357,14 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
         <div className="ml-auto mr-4 text-sm">
           Seite {currentPage} von {totalPages} • {regestaList.length} Einträge geladen
         </div>
+        {onLogout && (
+          <button
+            onClick={onLogout}
+            className="mr-4 px-3 py-1.5 text-sm bg-red-500 hover:bg-red-600 text-white rounded-md transition-colors"
+          >
+            Logout
+          </button>
+        )}
       </header>
 
       {/* Drawer */}
@@ -391,6 +414,30 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
               <p className="mt-1 text-xs text-red-600">{searchError}</p>
             )}
           </div>
+          {/* Verify Banner */}
+          {user && !user.email_verified && (
+            <div className="mb-4 mx-2 rounded-md border border-amber-300 bg-amber-50 p-3">
+              <div className="text-sm text-amber-800">
+                Deine E-Mail ist noch nicht bestätigt.
+              </div>
+              <button
+                onClick={handleResendVerification}
+                disabled={resendState === "sending" || resendState === "sent"}
+                className="mt-2 w-full rounded-md bg-amber-600 px-3 py-1.5 text-sm text-white hover:bg-amber-700 disabled:opacity-60"
+              >
+                {resendState === "sending" ? "Sende…" : resendState === "sent" ? "E-Mail gesendet" : "E-Mail erneut senden"}
+              </button>
+              {resendMsg && (
+                <div
+                  className={`mt-2 text-xs ${
+                    resendState === "error" ? "text-red-600" : "text-amber-700"
+                  }`}
+                >
+                  {resendMsg}
+                </div>
+              )}
+            </div>
+          )}
           
           {/* Filter Button */}
           <div className="mb-4 px-2">

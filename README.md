@@ -1,8 +1,10 @@
-# Regest Management System (Web Interface Prototyp)
+# Regest Management System (Web Interface)
 
-Dieses Projekt stellt ein Web-Interface zur Verwaltung von historischen Regesten und den dazugehörigen Metadaten bereit. Es ermöglicht das Anlegen, Anzeigen und Bearbeiten von Regesten, Annotationen, Ontologie-Änderungen (Deltas), Competency Questions und SPO-Tripeln über eine im Browser zugängliche Oberfläche. Zum aktuellen Stand ist das Web-Interface nur ein Prototyp zur Analyse der nötigen Funktionalitäten. Ein minimales Backend ist bereits implementiert, es dient aktuell allerdings lediglich dazu um mit Testdaten zu interagieren und bietet noch keine echte Funktionalität
+This project provides a web interface for managing historical regests (charter abstracts) and their associated metadata. It enables viewing, filtering, and editing of regests, annotations, ontology changes, competency questions, and SPO triples through a browser-accessible interface. The system includes user authentication and version management for annotation guidelines through GitHub integration.
 
-## Projektstruktur
+**Note:** This is the development version of the system. The production version is available at [datamodel.hisqu.de](https://datamodel.hisqu.de)
+
+## Project Structure
 ```plaintext
 datamodel-workflow/
 ├── .gitignore
@@ -10,19 +12,23 @@ datamodel-workflow/
 ├── Dockerfile
 ├── main.py
 ├── requirements.txt
+├── .env                        # Environment configuration
 │
 ├── backend/
-│   └── app.py                  # FastAPI backend
+│   ├── app.py                  # FastAPI backend
+│   └── auth.py                 # Authentication system
 │
 ├── frontend/                   # React application
 │   ├── public/
 │   │   ├── index.html
 │   │   └── manifest.json
 │   ├── src/
+│   │   ├── auth/               # Authentication components
 │   │   ├── components/         # React components
 │   │   │   ├── AnnotationField.tsx
 │   │   │   ├── CQ.tsx
 │   │   │   ├── Drawer.tsx
+│   │   │   ├── LoginForm.tsx
 │   │   │   ├── MainContent.tsx
 │   │   │   ├── OntologyField.tsx
 │   │   │   └── TextField.tsx   
@@ -31,71 +37,65 @@ datamodel-workflow/
 │   │   ├── App.tsx
 │   │   ├── index.tsx
 │   │   └── index.css
-│   ├── .env
 │   ├── package.json
 │   ├── tsconfig.json
 │   └── tailwind.config.js
 │
-└── src/                        
-|   ├── __init__.py
-|   ├── data_manager.py         
-|   ├── feedback_system.py      
-|   └── models.py   
-|   ├── __init__.py   # (Empty or for package initialization)
-|   ├── database_connector.py # Handles core MongoDB connection and client management
-|   ├── flask_mongo.py      # Manages user data (authentication, chat history, links)
-|   ├── rg_raw.py           # Manages raw Regest entries
-|   ├── annotated.py        # Manages annotated Regest entries
-|   └── ontologies.py       # Manages ontology snippets           
+└── src/                        # Database modules
+    ├── __init__.py
+    ├── database_connector.py   # MongoDB connection management
+    ├── rg_raw.py              # Raw Regest entries
+    ├── annotated.py           # Annotated Regest entries
+    └── ontologies.py          # Ontology snippets           
 ```
 
-## Kernfunktionalität
+## Core Functionality
 
-* **Web-Interface:** Eine über den Browser bedienbare Oberfläche zur Datenverwaltung.
-* **CRUD-Operationen:** Anzeigen (Read), Erstellen (Create), Aktualisieren (Update) und Löschen (Delete) von Regesten und deren zugehörigen Daten.
-* **Teil-Updates:** Einzelne Aspekte eines Regests (z.B. nur Competency Questions oder Annotationen) können hinzugefügt oder geändert werden.
-* **Versionierung (Referenz):** Annotationsrichtlinien werden als separate Dateien in `data/annotation_guidelines/` versioniert abgelegt. Die Regest-Einträge referenzieren die verwendete Version. Zukünftig wird auch eine Versionierung der Ontologie implementiert werden.
-* **Feedback-System:** Bei Änderungen an der Ontologie-TBox (via `ontology_tbox_delta`) prüft das System, ob diese Änderungen potenziell Auswirkungen auf andere Regesten haben (basierend auf deren SPO-Tripeln) und gibt eine Warnmeldung im Interface aus. Diese Funktionalität befindet sich aktuell noch in der Entwicklung
+* **Web Interface:** Browser-based interface for data management with secure user authentication.
+* **User Management:** Complete authentication system with email verification, password reset, and JWT-based sessions.
+* **View Operations:** Browse and filter regests by type (raw, annotated, ontology) with pagination support.
+* **Annotation Management:** View and edit entity annotations with version tracking.
+* **Ontology Integration:** Manage ontological modeling with TBox/ABox definitions and version control.
+* **Version Control:** Annotation guidelines are versioned through GitHub integration with automated release management.
+* **Security:** Email verification, secure password handling with Argon2, CSRF protection, and refresh token rotation.
 
-## Datenformat (`data/regests_data.json`)
+## Data Format
 
-Die zentrale Datei ist ein JSON-Objekt, in dem jeder Schlüssel eine eindeutige `regest_id` darstellt. Der zugehörige Wert ist ein Objekt mit folgenden Feldern:
+The system manages regests with the following structure:
 
-* `full_text`: (String) Vollständiger Originaltext des Regests.
-* `header`: (Objekt) Enthält den `text` (String) des Hauptabschnitts sowie:
-  * `entities`: (Liste von Objekten) Extrahierte Entitäten mit `{"type": "...", "value": "..."}`.
-  * `embedding`: (Liste von Zahlen) Vektor-Repräsentation (z. B. für semantische Suche).
-* `subentries`: (Liste von Objekten) Teilabschnitte des Regests mit:
-  * `text`: (String) Text des Untereintrags.
-  * `entities`: (Liste von Objekten) Entitäten des Untereintrags mit `{"type": "...", "value": "..."}`.
-  * `embedding`: (Liste von Zahlen) Embedding-Vektor für den Untereintrag.
-* `ontology`: (Objekt) Ontologische Modellierung mit folgenden Feldern:
-  * `explanation`: (String) Beschreibung des Modellierungsprozesses.
-  * `tbox`: (String) TBOX-Definition (Klassen, Eigenschaften, Hierarchien).
-  * `abox`: (String) ABOX-Instanziierung (konkrete Individuen und Relationen).
-* `competency_questions`: (Liste von Strings) Fragen zur Evaluation der Ontologie anhand des Regests.
-* `annotation_guideline_delta`: (Objekt) Dokumentiert Änderungen an den Annotationsrichtlinien:
-  * `version`: (String) Version der Richtlinie.
-  * `changes_summary`: (String) Zusammenfassung der Änderungen.
+* `full_text`: (String) Complete original text of the regest.
+* `header`: (Object) Contains the main section `text` (String) and:
+  * `entities`: (List of Objects) Extracted entities with `{"type": "...", "value": "..."}`.
+* `subentries`: (List of Objects) Subsections of the regest with:
+  * `text`: (String) Text of the subentry.
+  * `entities`: (List of Objects) Entities of the subentry with `{"type": "...", "value": "..."}`.
+* `ontology`: (Object) Ontological modeling with the following fields:
+  * `explanation`: (String) Description of the modeling process.
+  * `tbox`: (String) TBox definition (classes, properties, hierarchies).
+  * `abox`: (String) ABox instantiation (concrete individuals and relations).
+* `competency_questions`: (List of Strings) Questions for evaluating the ontology based on the regest.
+* `annotation_guideline_delta`: (Object) Documents changes to annotation guidelines:
+  * `version`: (String) Version of the guideline.
+  * `changes_summary`: (String) Summary of changes.
 
-## Voraussetzungen
+## Requirements
 
 * Python 3.10+
-* Docker (empfohlen für den Betrieb in einer VM / Deployment)
-* Git (zum Klonen des Repositories)
-* Node.js (inklusive npm) 23.11.0
+* Docker (recommended for VM/deployment)
+* Node.js (including npm) 23.11.0
+* MongoDB (for data storage)
 
 ## Setup
 
-Das Frontend kann eigenständig geladen werden; es empfiehlt sich jedoch, es zusammen mit dem Backend zu starten. Dazu sollten zwei separate Terminals geöffnet werden. Zuerst müssen allerdings die notwendigen Dependencies installiert werden:
+The frontend can be loaded independently, but it's recommended to start it together with the backend for database access. Two separate terminals should be opened. First, install the necessary dependencies:
 
-1. **Repository klonen:**
+1. **Clone repository:**
     ```bash
     git clone <repository_url>
-    cd regest_projekt
+    cd datamodel-workflow
     ```
 
-2. **Virtuelle Umgebung erstellen (empfohlen):**
+2. **Create virtual environment (recommended):**
     ```bash
     python -m venv venv
     # Windows:
@@ -104,86 +104,118 @@ Das Frontend kann eigenständig geladen werden; es empfiehlt sich jedoch, es zus
     source venv/bin/activate
     ```
 
-3. **Abhängigkeiten für das Backend installieren:**
+3. **Install backend dependencies:**
     ```bash
     pip install -r requirements.txt
-    cd backend
     ```
 
-4. **Abhängigkeiten für das Frontend installieren:**
+4. **Install frontend dependencies:**
     ```bash
-    cd ../frontend
+    cd frontend
     npm install
     ```
-5. **Environment Variablen `(.env)`**
-  Create a file named .env in your project's root directory (next to README.md) and populate it with the following content. Replace the placeholder values with your actual MongoDB connection URI and a strong secret key.
 
-  ```bash
-  MONGO_URI="mongodb://user:password@host:port/databaseName"
-  JWT_SECRET_KEY="your_very_strong_and_secret_jwt_key_here"
+5. **Environment Variables (.env)**
+   Create a file named .env in your project's root directory (next to README.md) and populate it with the following content:
 
-  # Collection names (can be customized if needed, but defaults are used in the code)
-  MONGO_DB="UserData"
-  USER_COLLECTION="flask_mongo"
-  RG_RAW_COLLECTION="RG_raw"
-  ANNOTATION_COLLECTION="annotations"
-  ONTOLOGIES_COLLECTION="ontologies"
-  ```
+   ```bash
+   # GitHub Integration (for annotation guidelines)
+   GITHUB_TOKEN=your_github_personal_access_token
+   GITHUB_CACHE_PATH="/tmp/github_cache.sqlite"
 
-  - `MONGO_URI`: Your MongoDB connection string. For example:
-    - Local: `mongodb://localhost:27017`
-  - `JWT_SECRET_KEY`: A long, random string. This is crucial for securing your JWT tokens.
+   # Security Settings
+   JWT_SECRET=your_very_strong_and_secret_jwt_key_here
+   ACCESS_TTL_SECONDS=900
+   REFRESH_TTL_SECONDS=1209600
+   COOKIE_SAMESITE=lax
+
+   # Email Configuration
+   RESEND_API_KEY=your_resend_api_key
+   MAIL_FROM="Your App <noreply@yourdomain.com>"
+
+   # Database Configuration
+   MONGO_DB="UserData"
+   RG_RAW_COLLECTION="RG_raw"
+   ANNOTATION_COLLECTION="annotations"
+   ONTOLOGIES_COLLECTION="ontologies"
+
+   # Development Settings
+   FRONTEND_ORIGIN=http://localhost:3000
+   COOKIE_DOMAIN=localhost
+   COOKIE_SECURE=false
+   ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1,http://localhost:5173
+   SEND_EMAILS=false
+   DANGEROUSLY_DISABLE_HOST_CHECK=true
+   ```
+
+   **Development Testing Hints:**
+   - Set `SEND_EMAILS=false` to see verification/reset links in console output
+   - Use test email addresses for development registration
+   - MongoDB connection string format: `mongodb://localhost:27017` (for local development)
 
 ## Database Collections
 
 This backend manages the following MongoDB collections:
 
-  - `flask_mongo`: Stores user-specific data, including username, email, hashed password, chat history with assistants, and links to created ontologies and annotations.
+- `users`: Stores user authentication data including username, email, hashed password (Argon2), email verification status, and timestamps.
 
-  - `RG_raw`: Contains the raw Regest entries from the Repertorium Germanicum. Each entry includes an `id`, `header`, and `subentries`.
+- `refresh_tokens`: Manages JWT refresh tokens with automatic expiration, token rotation, and revocation chains for security.
 
-  - `annotated`: Stores single regestas that have been annotated. Entries include `version`, `regest_id` (linking to `RG_raw`), `header_entities`, `subentry_entities`, a link to an `ontology` snippet, and the `annotator_id` (linking to `flask_mongo`).
+- `verification_tokens`: Handles email verification tokens with 30-minute expiration.
 
-  - `ontologies`: Manages ontology snippets. Each entry contains a `regest_id` (linking to `RG_raw`), `explanation`, `ABox` (assertional box), `TBox` (terminological box), `creator_id` (linking to `flask_mongo`), and an optional `version`.
+- `password_reset_tokens`: Manages password reset tokens with 30-minute expiration.
 
-## Anwendung starten
+- `RG_raw`: Contains raw Regest entries from the Repertorium Germanicum. Each entry includes `id`, `header`, and `subentries`.
 
-Öffne zwei Terminals, im einem wird das backend und im anderen das frontend gestartet:
+- `annotations`: Stores annotated regests. Entries include `version`, `regest_id` (linking to `RG_raw`), `header_entities`, `subentry_entities`, link to `ontology` snippet, and `annotator_id` (linking to `users`).
 
-**1. Backend starten**
+- `ontologies`: Manages ontology snippets. Each entry contains `regest_id` (linking to `RG_raw`), `explanation`, `ABox`, `TBox`, `creator_id` (linking to `users`), and optional `version`.
+
+## Starting the Application
+
+Open two terminals, one for the backend and one for the frontend:
+
+**1. Start Backend**
 ```bash
-cd /path/to/regest_projekt/backend
+cd backend
 python app.py
 ```
 
-**2. Frontend starten**
+**2. Start Frontend**
 ```bash
-cd /path/to/regest_projekt/frontend
-npm start
+cd frontend
+npm run start
 ```
-Das Frontend ist i.d.R. unter `http://localhost:3000` erreichbar, das Backend unter `http://localhost:5000`.
 
-## Benutzung des Web-Interfaces
+The frontend is typically accessible at `http://localhost:3000`, the backend at `http://localhost:8000`.
 
-1.  **Aufklappmenü:** Zeigt die Liste der vorhandenen Regest-IDs und einen Button zum Hinzufügen neuer Regesten.
-2.  **Neues Regest:** Gib eine eindeutige ID und den Rohtext ein.
-3.  **Detailansicht:** Klicke auf eine Regest-ID in der Liste. Hier können die verschiedenen Datenabschnitte (Rohtext, Annotationen, Ontologie-Delta, CQs, ...) eingesehen und bearbeitet werden. Verwende die Formulare und Buttons in den jeweiligen Abschnitten.
-4.  **Speichern:** Änderungen werden über die entsprechenden Buttons automatisch übernommen.
-5.  **Feedback:** Nach dem Speichern von Ontologie-Änderungen erscheint ggf. oben eine gelbe Warnmeldung, die auf potenziell betroffene andere Regesten hinweist.
-6.  **Dateiansicht:** Links zu den vollen Guideline-/Ontology-Dateien öffnen diese zur Ansicht in einem neuen Fenster.
-7.  **Externe Tools:** Über entsprechende Buttons kann zu anderer Projekten navigiert werden (z. B. zum Erstellen von Annotationen und Ontologie-Komponenten).
+## Using the Web Interface
 
-## Mögliche Erweiterungen
+1. **Authentication:** Register a new account or log in with existing credentials. Email verification is required for full access.
+2. **Navigation Drawer:** Shows the list of available regests filtered by type (raw, annotated, ontology) with pagination support.
+3. **Filtering:** Use the filter options to view regests by type and sort by different criteria (ID, creation date, version).
+4. **Detail View:** Click on a regest ID to view detailed information including annotations, ontology data, and competency questions.
+5. **Annotation Guidelines:** View and manage versioned annotation guidelines through the integrated GitHub interface.
+6. **Version Management:** Create new versions of annotation guidelines with automated changelog generation.
+7. **External Integration:** (Planned) Integration with other HisQu projects for comprehensive regest modification workflows.
 
-* Implementierung einer Datenbank-Anbindung (z.B. SQLite, PostgreSQL).
-* Ausbau der Formulare für komfortablere Eingabe (z.B. spezielle Widgets für Annotationen, Autovervollständigung).
-* Direkte Integration mit Annotationstools (z.B. Upload/Parsing von Inception-Exporten).
-* Verbessertes UI/UX (z.B. durch JavaScript für dynamische Elemente).
-* Implementierung von Nutzerauthentifizierung und Berechtigungen.
-* Robustere Ontologie-Verarbeitung (z.B. mit `rdflib` zum Parsen und Validieren).
+## Possible Extensions
 
-## Häufige Probleme & Hinweise
-* npm-Fehler oder unerwartetes Verhalten beim Start des Frontends?
-  * Stelle sicher, dass `Node.js` korrekt installiert ist (`node -v`, `npm -v`) 
-  * Lösche ggf. den `node_modules/` Ordner und führe `npm install ` erneut aus
-  * Optional: Aktualisisere veraltete Pakete mit `npm update` aber prüfe dabei auf mögliche Breaking Changes
+* Enhanced form interfaces for comfortable input (e.g., special widgets for annotations, auto-completion).
+* Direct integration with annotation tools (e.g., upload/parsing of INCEpTION exports).
+* Improved UI/UX with enhanced interactive elements.
+* More robust ontology processing (e.g., with `rdflib` for parsing and validation).
+* Full CRUD operations for regest creation and modification.
+* Advanced search and filtering capabilities.
+* Integration with additional external tools and databases.
+
+## Common Issues & Hints
+
+* npm errors or unexpected behavior when starting the frontend?
+  * Ensure `Node.js` is correctly installed (`node -v`, `npm -v`)
+  * Delete the `node_modules/` folder if necessary and run `npm install` again
+  * Optional: Update outdated packages with `npm update` but check for potential breaking changes
+* Authentication issues?
+  * Verify that JWT_SECRET is properly set in the .env file
+  * Check that email configuration is correct for verification emails
+  * Ensure MongoDB is running

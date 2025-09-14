@@ -3,6 +3,12 @@ import { IRegestaEntry, RegestType } from "./types/regestTypes";
 import MainContent from "./components/MainContent";
 import NavigationDrawer from "./components/Drawer";
 import "./App.css";
+import { AuthProvider, useAuth } from "./auth/AuthContext";
+import LoginForm from "./components/LoginForm";
+import VerifyEmail from "./auth/Verify";
+import ForgotPassword from "./auth/ForgotPassword";
+import ResetPassword from "./auth/ResetPassword";
+import { Routes, Route, Navigate } from "react-router-dom";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -27,7 +33,9 @@ interface MetadataResponse {
   has_next: boolean;
 }
 
-const App: React.FC = () => {
+const AppInner: React.FC = () => {
+  const {isAuthenticated, fetchJSON, logout} = useAuth();
+
   const [regests, setRegests] = useState<IRegestaEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -47,14 +55,9 @@ const App: React.FC = () => {
       if (page === 1) setLoading(true);
       else setLoadingMore(true);
 
-      const request = `${API_BASE}/api/regests/metadata?regest_type=${activeType}&sort_by=${activeSortBy}&page=${page}&page_size=50`;
-      const response = await fetch(request);
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
-      const data: MetadataResponse = await response.json();
-      
+      const url = `${API_BASE}/api/regests/metadata?regest_type=${activeType}&sort_by=${activeSortBy}&page=${page}&page_size=50`;
+      const data = await fetchJSON<MetadataResponse>(url);
+  
       // Transform metadata into IRegestaEntry format
       const transformedRegests: IRegestaEntry[] = data.items.map((item) => {
         // unique key for each version
@@ -111,8 +114,10 @@ const App: React.FC = () => {
   };
 
   useEffect(() => {
-    loadRegestsMetadata(1);
-  }, [activeType, activeSortBy]);
+    if (isAuthenticated) {
+      loadRegestsMetadata(1);
+    }
+  }, [activeType, activeSortBy, isAuthenticated]);
 
   const loadMoreRegests = () => {
     if (hasNext && !loadingMore) {
@@ -142,12 +147,7 @@ const App: React.FC = () => {
 
     console.log(`Loading full regest data from: ${apiURL}`);
     try {
-      const response = await fetch(apiURL);
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
-      const data = await response.json();
+      const data = await fetchJSON<any>(apiURL);
       
       if (data.success) {
         const fullRegestaEntry: IRegestaEntry = {
@@ -172,6 +172,10 @@ const App: React.FC = () => {
     setActiveType(filters.type);
     setActiveSortBy(filters.sortBy);
   };
+
+  if (!isAuthenticated) {
+    return <LoginForm />;
+  }
 
 
   if (loading) {
@@ -198,10 +202,22 @@ const App: React.FC = () => {
       activeType={activeType}
       activeSortBy={activeSortBy}
       onApplyFilters={applyFilter}
+      onLogout={logout}
     >
       <MainContent regestaEntry={selectedRegesta} />
     </NavigationDrawer>
   );
 };
+
+const App: React.FC = () => (
+  <AuthProvider>
+    <Routes>
+      <Route path="/verify" element={<VerifyEmail />} />
+      <Route path="/forgot" element={<ForgotPassword />} />
+      <Route path="/reset" element={<ResetPassword />} />
+      <Route path="/*" element={<AppInner />} />
+    </Routes>
+</AuthProvider>
+);
 
 export default App;

@@ -10,3 +10,5 @@ werkzeug
 python-jose[cryptography]
 pydantic[email]
 requests-cache
+argon2-cffi
+resend
