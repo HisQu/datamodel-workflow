@@ -295,6 +295,12 @@ async def register(payload: RegisterIn):
     }
     try:
         res = await users.insert_one(doc)
+        
+        # send verification email
+        user_id = str(res.inserted_id)
+        token = await _create_verification_token(user_id)
+        await _send_verification_email(doc["email"], token)
+        
     except Exception as e:
         if "duplicate key" in str(e).lower():
             raise HTTPException(409, detail="username or email already exists")

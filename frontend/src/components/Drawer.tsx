@@ -357,14 +357,12 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
         <div className="ml-auto mr-4 text-sm">
           Seite {currentPage} von {totalPages} • {regestaList.length} Einträge geladen
         </div>
-        {onLogout && (
-          <button
-            onClick={onLogout}
-            className="mr-4 px-3 py-1.5 text-sm bg-red-500 hover:bg-red-600 text-white rounded-md transition-colors"
-          >
-            Logout
-          </button>
-        )}
+        <a
+          href="/profile"
+          className="mr-2 rounded-md bg-white/20 px-3 py-1.5 text-sm hover:bg-white/30"
+        >
+          Profil
+        </a>
       </header>
 
       {/* Drawer */}
@@ -414,31 +412,6 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
               <p className="mt-1 text-xs text-red-600">{searchError}</p>
             )}
           </div>
-          {/* Verify Banner */}
-          {user && !user.email_verified && (
-            <div className="mb-4 mx-2 rounded-md border border-amber-300 bg-amber-50 p-3">
-              <div className="text-sm text-amber-800">
-                Deine E-Mail ist noch nicht bestätigt.
-              </div>
-              <button
-                onClick={handleResendVerification}
-                disabled={resendState === "sending" || resendState === "sent"}
-                className="mt-2 w-full rounded-md bg-amber-600 px-3 py-1.5 text-sm text-white hover:bg-amber-700 disabled:opacity-60"
-              >
-                {resendState === "sending" ? "Sende…" : resendState === "sent" ? "E-Mail gesendet" : "E-Mail erneut senden"}
-              </button>
-              {resendMsg && (
-                <div
-                  className={`mt-2 text-xs ${
-                    resendState === "error" ? "text-red-600" : "text-amber-700"
-                  }`}
-                >
-                  {resendMsg}
-                </div>
-              )}
-            </div>
-          )}
-          
           {/* Filter Button */}
           <div className="mb-4 px-2">
             <button

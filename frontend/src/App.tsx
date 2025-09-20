@@ -9,6 +9,7 @@ import VerifyEmail from "./auth/Verify";
 import ForgotPassword from "./auth/ForgotPassword";
 import ResetPassword from "./auth/ResetPassword";
 import { Routes, Route, Navigate } from "react-router-dom";
+import Profile from "./components/Profile";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -215,6 +216,7 @@ const App: React.FC = () => (
       <Route path="/verify" element={<VerifyEmail />} />
       <Route path="/forgot" element={<ForgotPassword />} />
       <Route path="/reset" element={<ResetPassword />} />
+      <Route path="/profile" element={<Profile />} />
       <Route path="/*" element={<AppInner />} />
     </Routes>
 </AuthProvider>
