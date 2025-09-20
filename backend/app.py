@@ -588,7 +588,7 @@ async def get_regests_metadata(
                 {"$group": {"_id": "$regest_id"}}
             ]
             count_cursor = await ann_collection.aggregate(count_pipeline)
-            total_docs = await count_cursor.to_list(length=1)
+            total_docs = await count_cursor.to_list(length=None)
             result["total"] = len(total_docs)
             result["has_next"] = offset + len(page_docs) < result["total"]
 

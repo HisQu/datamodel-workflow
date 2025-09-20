@@ -1,6 +1,6 @@
 // https://datamodel.hisqu.com/reset
 import React, { useEffect, useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
 const ResetPassword: React.FC = () => {
