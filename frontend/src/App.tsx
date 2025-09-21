@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { IRegestaEntry, RegestType } from "./types/regestTypes";
 import MainContent from "./components/MainContent";
 import NavigationDrawer from "./components/Drawer";
@@ -8,7 +8,7 @@ import LoginForm from "./components/LoginForm";
 import VerifyEmail from "./auth/Verify";
 import ForgotPassword from "./auth/ForgotPassword";
 import ResetPassword from "./auth/ResetPassword";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route } from "react-router-dom";
 import Profile from "./components/Profile";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
@@ -51,7 +51,7 @@ const AppInner: React.FC = () => {
   const [activeType, setActiveType] = useState<RegestType>("raw");
   const [activeSortBy, setActiveSortBy] = useState<'id' | 'created_at' | 'version' >("id")
 
-  const loadRegestsMetadata = async (page: number = 1, append: boolean = false) => {
+  const loadRegestsMetadata = useCallback( async (page: number = 1, append: boolean = false) => {
     try {
       if (page === 1) setLoading(true);
       else setLoadingMore(true);
@@ -112,13 +112,13 @@ const AppInner: React.FC = () => {
       setLoading(false);
       setLoadingMore(false);
     }
-  };
+  }, [activeType, activeSortBy, fetchJSON]);
 
   useEffect(() => {
     if (isAuthenticated) {
       loadRegestsMetadata(1);
     }
-  }, [activeType, activeSortBy, isAuthenticated]);
+  }, [activeType, activeSortBy, isAuthenticated, loadRegestsMetadata]);
 
   const loadMoreRegests = () => {
     if (hasNext && !loadingMore) {

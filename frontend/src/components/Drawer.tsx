@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import MenuIcon from '@mui/icons-material/Menu';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import { IRegestaEntry, RegestType } from '../types/regestTypes';
-import { PlusIcon, TrashIcon, ExclamationCircleIcon, ChevronDownIcon, FunnelIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid'
+import { ExclamationCircleIcon, ChevronDownIcon, FunnelIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid'
 import Filter, {FilterSettings} from "./Filter"
 import { useAuth } from "../auth/AuthContext";
 
@@ -222,42 +222,6 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       setSearchError('Fehler beim Suchen des Regests');
     } finally {
       setSearchLoading(false);
-    }
-  };
-
-  // User/Verify-States
-  const [user, setUser] = useState<{ email: string; email_verified: boolean; username: string } | null>(null);
-  const [resendState, setResendState] = useState<"idle" | "sending" | "sent" | "error">("idle");
-  const [resendMsg, setResendMsg] = useState<string | null>(null);
-
-  React.useEffect(() => {
-    (async () => {
-      try {
-        const me = await fetchJSON<{ id: string; username: string; email: string; email_verified: boolean }>(
-          `${API_BASE}/auth/me`
-        );
-        setUser({ email: me.email, email_verified: me.email_verified, username: me.username });
-      } catch {
-        setUser(null);
-      }
-    })();
-  }, [fetchJSON]);
-
-  const handleResendVerification = async () => {
-    if (!user) return;
-    setResendState("sending");
-    setResendMsg(null);
-    try {
-      await fetchJSON(`${API_BASE}/auth/verify-email/request`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: user.email }),
-      });
-      setResendState("sent");
-      setResendMsg("Bestätigungs-E-Mail wurde gesendet. Bitte Posteingang prüfen.");
-    } catch (e) {
-      setResendState("error");
-      setResendMsg("Senden fehlgeschlagen. Bitte später erneut versuchen.");
     }
   };
 

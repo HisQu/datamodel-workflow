@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { IHeader, ISubentry, IAnnotationGuidelineDelta } from "../types/regestTypes";
 import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/20/solid";
 import { XMarkIcon, PencilIcon } from '@heroicons/react/24/outline';
@@ -84,10 +84,10 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
     };
 
     fetchTags();
-  }, [annotation_guideline_delta?.version]);
+  }, [annotation_guideline_delta?.version, fetchJSON]);
 
 
-  const fetchGuidelineContent = async (tag: string) => {
+  const fetchGuidelineContent = useCallback( async (tag: string) => {
     try {
       const data = await fetchJSON(`${API_BASE}/api/github/file/${tag}`);
       if (data.success) {
@@ -100,7 +100,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
       console.error("Error fetching guideline content:", err);
       setGuidelineContent(`# Error loading guideline file: ${err instanceof Error ? err.message : String(err)}`);
     }
-  };
+  }, [fetchJSON]);
 
   const [guidelineDialogOpen, setGuidelineDialogOpen] = useState(false);
   const [guidelineContent, setGuidelineContent] = useState<string | null>(null);
@@ -116,7 +116,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
     if (guidelineDialogOpen && selectedTag) {
       fetchGuidelineContent(selectedTag);
     }
-  }, [guidelineDialogOpen, selectedTag]);
+  }, [guidelineDialogOpen, selectedTag, fetchGuidelineContent]);
 
   const handleOpenGuidelineDialog = () => {
     setGuidelineDialogOpen(true);
