@@ -8,7 +8,7 @@ import LoginForm from "./components/LoginForm";
 import VerifyEmail from "./auth/Verify";
 import ForgotPassword from "./auth/ForgotPassword";
 import ResetPassword from "./auth/ResetPassword";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route } from "react-router-dom";
 import Profile from "./components/Profile";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
