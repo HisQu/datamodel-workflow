@@ -12,3 +12,4 @@ pydantic[email]
 requests-cache
 argon2-cffi
 resend
+socketio[asgi]
