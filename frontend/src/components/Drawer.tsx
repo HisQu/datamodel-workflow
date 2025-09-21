@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import MenuIcon from '@mui/icons-material/Menu';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import { IRegestaEntry, RegestType } from '../types/regestTypes';
-import { PlusIcon, TrashIcon, ExclamationCircleIcon, ChevronDownIcon, FunnelIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid'
+import { ExclamationCircleIcon, ChevronDownIcon, FunnelIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid'
 import Filter, {FilterSettings} from "./Filter"
 import { useAuth } from "../auth/AuthContext";
 
@@ -61,75 +61,6 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     const originalID = regestaEntry.id.split('_')[0]
     setSelectedId(originalID);
     onSelectRegesta(regestaEntry);
-  };
-
-  const[createWindowOpen, setCreateWindowOpen] = useState(false);
-  const toggleCreateWindow = () => setCreateWindowOpen(!createWindowOpen);
-
-  const[inputFields, setInputFields] = useState([{value: ''}]);
-  
-  const handleChange = (index: number, event: React.ChangeEvent<HTMLInputElement>) => {
-    const newInputFields = [...inputFields];
-    newInputFields[index].value = event.target.value;
-    setInputFields(newInputFields);
-  }
-
-  const handleAddField = () => {
-    setInputFields([...inputFields, { value: '' }]);
-  };
-  const handleRemoveField = (index: number) => {
-    if (inputFields.length > 0) {
-      const newInputFields = [...inputFields];
-      newInputFields.splice(index, 1);
-      setInputFields(newInputFields);
-    }
-  };
-
-  const[formData, setFormData] = useState({
-    id:"",
-    full_text:"",
-    header:"",
-  });
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    try {
-      // Prepare data to send
-      const dataToSend = {
-        id: formData.id,
-        full_text: formData.full_text,
-        header: formData.header,
-        subentries: inputFields.map(field => field.value).filter(value => value.trim() !== "")
-      };
-      
-      // Send request to backend
-      const result = await fetchJSON(`/api/regests/update/${formData.id}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(dataToSend),
-      });
-      
-      // Close the form and reset fields
-      setCreateWindowOpen(false);
-      setFormData({ id: "", full_text: "", header: "" });
-      setInputFields([{value: ''}]);
-      
-      alert(`Regest ${dataToSend.id} erfolgreich erstellt!`);
-
-    } catch (error) {
-      console.error("Error creating regest:", error);
-    }
   };
 
   // Group regests by their id
@@ -291,42 +222,6 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       setSearchError('Fehler beim Suchen des Regests');
     } finally {
       setSearchLoading(false);
-    }
-  };
-
-  // User/Verify-States
-  const [user, setUser] = useState<{ email: string; email_verified: boolean; username: string } | null>(null);
-  const [resendState, setResendState] = useState<"idle" | "sending" | "sent" | "error">("idle");
-  const [resendMsg, setResendMsg] = useState<string | null>(null);
-
-  React.useEffect(() => {
-    (async () => {
-      try {
-        const me = await fetchJSON<{ id: string; username: string; email: string; email_verified: boolean }>(
-          `${API_BASE}/auth/me`
-        );
-        setUser({ email: me.email, email_verified: me.email_verified, username: me.username });
-      } catch {
-        setUser(null);
-      }
-    })();
-  }, [fetchJSON]);
-
-  const handleResendVerification = async () => {
-    if (!user) return;
-    setResendState("sending");
-    setResendMsg(null);
-    try {
-      await fetchJSON(`${API_BASE}/auth/verify-email/request`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: user.email }),
-      });
-      setResendState("sent");
-      setResendMsg("Bestätigungs-E-Mail wurde gesendet. Bitte Posteingang prüfen.");
-    } catch (e) {
-      setResendState("error");
-      setResendMsg("Senden fehlgeschlagen. Bitte später erneut versuchen.");
     }
   };
 
@@ -588,107 +483,9 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                 </button>
               </li>
             )}
-
-            {/* Create Window Button */}
-            {/* Hidden for now since we cant actually create regests 
-            <li className="flex justify-center">
-              <button
-              type="button"
-              onClick={toggleCreateWindow}
-              className="rounded-full bg-indigo-600 p-2.5 text-white shadow-xs hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-              >
-              <PlusIcon aria-hidden="true" className="h-5 w-5" />
-              </button>
-            </li>
-            */}
           </ul>
         </nav>
       </div>
-      {createWindowOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
-          <div className="w-full max-w-md max-h-[420px] rounded-lg bg-white p-6 shadow-lg overflow-scroll">
-            <h2 className="mb-4 text-lg font-semibold text-gray-800">Neues Regest hinzugügen</h2>
-            <form className="space-y-4" onSubmit={handleSubmit}>
-              <input
-                type="text"
-                name="id"
-                value={formData.id}
-                onChange={handleInputChange}
-                inputMode="numeric"
-                placeholder="Regest ID"
-                required
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-              />
-              
-              <input
-                type="text"
-                name="full_text"
-                value={formData.full_text}
-                onChange={handleInputChange}
-                placeholder="Volltext"
-                required
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-              />
-              <input
-                type="text"
-                name="header"
-                value={formData.header}
-                onChange={handleInputChange}
-                placeholder="Header (optional)"
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-              />
-              
-              <div className = "space-y-4">
-                {inputFields.map((inputField, index) => (
-                  <div key={index}
-                   className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      placeholder="Subentry (optional)"
-                      value={inputField.value}
-                      className="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                      onChange={(event) => handleChange(index, event)}
-                    />
-                    {inputFields.length > 0 &&(
-                      <button 
-                        type="button" 
-                        onClick={() => handleRemoveField(index)}
-                        className="p-2 text-gray-400 hover:text-gray-600 transition-colors"
-                        >
-                        <TrashIcon className="h-5 w-5"/>
-                        </button>
-                    )}
-                  </div>
-                ))}
-                <button 
-                  type="button" 
-                  onClick={() => handleAddField()}
-                  className="mt-2 inline-flex items-center gap-1 rounded-md bg-gray-50 px-3 py-2 text-sm font-semibold text-gray-600 shadow-sm hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-                  >
-                  <PlusIcon className="h-5 w-5"/>
-                  Neuer Subentry
-                  </button>
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-4">
-                <button
-                  type="button"
-                  onClick={() => toggleCreateWindow()}
-                  className="rounded-md border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="rounded-md bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-500"
-                >
-                  Save
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
       {/* Filter Component */}
           <Filter
             isOpen={filterOpen}

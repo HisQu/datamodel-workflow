@@ -16,7 +16,7 @@ type AuthContextType = {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 function getCookie(name: string): string | null {
-  const m = document.cookie.match(new RegExp("(^|; )" + name.replace(/([.$?*|{}()\[\]\\\/\+^])/g, "\\$1") + "=([^;]*)"));
+  const m = document.cookie.match(new RegExp("(^|; )" + name.replace(/([.$?*|{}()\\^])/g, "\\$1") + "=([^;]*)"));
   return m ? decodeURIComponent(m[2]) : null;
 }
 
