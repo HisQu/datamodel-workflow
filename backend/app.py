@@ -16,6 +16,8 @@ import uvicorn
 import requests_cache
 import auth
 from auth import get_current_user
+from sockets import app as socketio_app, sio
+from socketio import ASGIApp
 
 script_dir = os.path.dirname(__file__)
 project_root = os.path.abspath(os.path.join(script_dir, ".."))
@@ -43,6 +45,12 @@ app.add_middleware(
 )
 app.include_router(auth.router, prefix="/auth", tags=["auth"])
 app.add_event_handler("startup", lambda: asyncio.create_task(auth.ensure_auth_indexes()))
+
+socket_app = ASGIApp(
+    socketio_server=sio,
+    other_asgi_app=app,
+    socketio_path="/ws/socket.io"
+)
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REGEST_DIR = os.path.join(BASE_DIR, 'frontend', 'src', 'data', 'regest')
@@ -588,7 +596,7 @@ async def get_regests_metadata(
                 {"$group": {"_id": "$regest_id"}}
             ]
             count_cursor = await ann_collection.aggregate(count_pipeline)
-            total_docs = await count_cursor.to_list(length=1)
+            total_docs = await count_cursor.to_list(length=None)
             result["total"] = len(total_docs)
             result["has_next"] = offset + len(page_docs) < result["total"]
 
@@ -672,14 +680,13 @@ async def get_regests_metadata(
         raise HTTPException(status_code=500, detail=str(e))
 
 if __name__ == "__main__":
-    # Create the data directory if it doesn't exist
     os.makedirs(REGEST_DIR, exist_ok=True)
     print(f"Storage directory: {REGEST_DIR}")
 
     if not GITHUB_TOKEN:
         print("Warning: GITHUB_TOKEN is not set. GitHub API calls will not work.", file=sys.stderr)
 
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(socket_app, host="0.0.0.0", port=8000)
 
     # Get all regests
     # curl -X GET "http://localhost:8000/api/regests" | jq

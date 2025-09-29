@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useCallback, useEffect, useState } from "react";
+import { getSocket, updateSocketAuth } from "../socket";
 
 const API_BASE =
   window.location.hostname === "localhost" ? "http://localhost:8000" : "";
@@ -15,7 +16,7 @@ type AuthContextType = {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 function getCookie(name: string): string | null {
-  const m = document.cookie.match(new RegExp("(^|; )" + name.replace(/([.$?*|{}()\[\]\\\/\+^])/g, "\\$1") + "=([^;]*)"));
+  const m = document.cookie.match(new RegExp("(^|; )" + name.replace(/([.$?*|{}()\\^])/g, "\\$1") + "=([^;]*)"));
   return m ? decodeURIComponent(m[2]) : null;
 }
 
@@ -116,12 +117,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     maybeRefresh();
   }, []);
 
+  useEffect(() => {
+  const s = getSocket(API_BASE, accessToken);
+  if (accessToken) {
+    updateSocketAuth(accessToken); // connect with new token
+  } else if (s.connected) {
+    s.disconnect();
+  }
+
+  // DEBUG
+  s.on("connect", () => console.log("socket connected", s.id));
+  s.on("disconnect", () => console.log("socket disconnected"));
+  s.on("pong", (d) => console.log("pong", d));
+  s.on("notice", (d) => console.log("notice", d));
+
+  return () => {
+    s.off("connect");
+    s.off("disconnect");
+    s.off("pong");
+    s.off("notice");
+  };
+}, [accessToken]);
+
   return (
     <AuthContext.Provider value={{ accessToken, isAuthenticated, login, register, logout, fetchJSON }}>
       {children}
     </AuthContext.Provider>
   );
 };
+
 
 export function useAuth() {
   const ctx = useContext(AuthContext);
