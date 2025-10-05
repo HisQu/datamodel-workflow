@@ -38,5 +38,5 @@ dev = [
 ]
 
 [tool.setuptools.packages.find]
-where = ["."]
-include = ["src*", "backend*"]
+where = ["src"]
+include = ["*"]

@@ -10,7 +10,7 @@ import os
 import sys
 from dotenv import load_dotenv
 
-from src.database_connector import get_collection
+from .database_connector import get_collection
 
 load_dotenv()
 

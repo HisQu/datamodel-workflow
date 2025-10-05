@@ -12,15 +12,15 @@ from fastapi import Body, Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 import requests_cache
-import auth
-from auth import get_current_user
-from sockets import app as sio
+from . import auth
+from .auth import get_current_user
+from .sockets import app as socketio_app, sio
 from socketio import ASGIApp
 
-from src import RG_raw as rg_raw
-from src import annotated
-from src import ontologies
-from src.database_connector import close_mongo_client, get_collection
+from ..db import RG_raw as rg_raw
+from ..db import annotated
+from ..db import ontologies
+from ..db.database_connector import close_mongo_client, get_collection
 
 load_dotenv()
 
@@ -46,9 +46,6 @@ app.add_event_handler(
 socket_app = ASGIApp(
     socketio_server=sio, other_asgi_app=app, socketio_path="/ws/socket.io"
 )
-
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REGEST_DIR = os.path.join(BASE_DIR, "frontend", "src", "data", "regest")
 
 # GitHub API configuration
 GITHUB_API_URL = "https://api.github.com"
@@ -666,8 +663,6 @@ async def get_regests_metadata(
 
 
 if __name__ == "__main__":
-    os.makedirs(REGEST_DIR, exist_ok=True)
-    print(f"Storage directory: {REGEST_DIR}")
 
     if not GITHUB_TOKEN:
         print(

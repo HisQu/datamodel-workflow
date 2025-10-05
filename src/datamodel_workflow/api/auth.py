@@ -14,7 +14,7 @@ from argon2 import PasswordHasher
 import time
 import resend
 
-from src.database_connector import get_collection
+from ..db.database_connector import get_collection
 
 DB_NAME = os.getenv("MONGO_DB", "UserData")
 
