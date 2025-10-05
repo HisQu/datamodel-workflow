@@ -8,10 +8,7 @@ import os
 import sys
 import json
 
-script_dir = os.path.dirname(__file__)
-project_root = os.path.abspath(os.path.join(script_dir, ".."))
-if project_root not in sys.path:
-    sys.path.insert(0, project_root)
+
 from src.database_connector import get_collection, close_mongo_client
 from src import RG_raw as rg_raw
 from src import ontologies

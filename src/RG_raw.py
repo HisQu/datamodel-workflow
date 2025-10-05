@@ -7,9 +7,6 @@ import sys
 import os
 import json
 
-script_dir = os.path.dirname(__file__)
-project_root = os.path.abspath(os.path.join(script_dir, ".."))
-sys.path.insert(0, project_root)
 from src.database_connector import get_collection
 from src.database_connector import close_mongo_client
 

@@ -1,6 +1,7 @@
 from typing import Optional, Any
 from .auth import verify_access_token
 
+
 async def authenticate(environ: dict[str, Any], auth: Optional[dict[str, Any]]):
     """
     Checks jwt from client auth.token or HTTP_AUTHORIZATION header.
