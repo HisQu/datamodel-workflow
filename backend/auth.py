@@ -1,6 +1,8 @@
-import os, datetime, hashlib, secrets
+import os
+import datetime
+import hashlib
+import secrets
 from datetime import timedelta
-import sys
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Depends, Header, Request, Response
@@ -10,14 +12,9 @@ from jose import jwt, JWTError
 from argon2 import PasswordHasher
 
 import time
-import datetime
-
-from pydantic import EmailStr
-import secrets
-
 import resend
 
-from src.database_connector import close_mongo_client, get_collection
+from src.database_connector import get_collection
 
 DB_NAME = os.getenv("MONGO_DB", "UserData")
 

@@ -1,5 +1,4 @@
 import socketio
-from typing import Any, Optional
 
 from os import getenv
 

@@ -2,28 +2,27 @@ import asyncio
 import base64
 import datetime
 from typing import Dict, Optional
-import json
 import os
 import sys
-from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 import requests
 from dotenv import load_dotenv
 
-load_dotenv()
 from fastapi import Body, Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 import requests_cache
 import auth
 from auth import get_current_user
-from sockets import app as socketio_app, sio
+from sockets import app as sio
 from socketio import ASGIApp
 
 from src import RG_raw as rg_raw
 from src import annotated
 from src import ontologies
 from src.database_connector import close_mongo_client, get_collection
+
+load_dotenv()
 
 DB_NAME = os.getenv("MONGO_DB", "UserData")
 RAW_COLLECTION_NAME = os.getenv("RG_RAW_COLLECTION", "RG_raw")
@@ -135,7 +134,7 @@ async def get_github_tags(current_user=Depends(get_current_user)):
 
 @app.get("/api/github/file/{tag}")
 async def get_github_file(tag, current_user=Depends(get_current_user)):
-    """Get file content from a specific tag/version in the GitHub repository."""
+    """Get file content from a tag/version in the GitHub repository."""
     try:
         headers = {
             "Authorization": f"token {GITHUB_TOKEN}",
@@ -157,8 +156,6 @@ async def get_github_file(tag, current_user=Depends(get_current_user)):
         # with open("tag_data.json", "w") as outfile:
         #     outfile.write(json_object)
 
-        # This assumes the tag is lightweight which is always the case if the workflow is used to create it
-        # Could throw an error if the tag is annotated
         commit_sha = tag_data["object"]["sha"]
 
         # Get the content of the file and make a query to the version via the commit sha
