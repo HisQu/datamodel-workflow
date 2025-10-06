@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "datamodel-workflow"
+version = "0.1.0"
+description = "Regest Management System for Digital Humanities"
+authors = [
+    {name = "Patrick Stahl", email = "patrick.stahl@uni-jena.de"}
+]
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.100.0",
+    "uvicorn>=0.22.0",
+    "PyYAML>=5.0",
+    "requests>=2.0",
+    "python-dotenv",
+    "pydantic[email]",
+    "bson",
+    "pymongo",
+    "werkzeug",
+    "python-jose[cryptography]",
+    "requests-cache",
+    "argon2-cffi",
+    "resend",
+    "python-socketio[asgi]"
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "black",
+    "flake8",
+    "mypy"
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["*"]
