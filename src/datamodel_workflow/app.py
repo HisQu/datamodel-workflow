@@ -17,10 +17,11 @@ from .auth import get_current_user
 from .sockets import app as socketio_app, sio
 from socketio import ASGIApp
 
-from ..db import RG_raw as rg_raw
-from ..db import annotated
-from ..db import ontologies
-from ..db.database_connector import close_mongo_client, get_collection
+from MongoDBAPI import RG_raw as rg_raw
+from MongoDBAPI import annotated
+from MongoDBAPI import ontologies
+from MongoDBAPI.database_connector import close_mongo_client, get_collection
+
 
 load_dotenv()
 
@@ -683,3 +684,6 @@ if __name__ == "__main__":
 
     # Annotated regest
     # curl -X GET "http://localhost:8000/api/regest/10300630" | jq
+
+
+# TODO: before push to main change the import mongodbapi import from main to commithash
