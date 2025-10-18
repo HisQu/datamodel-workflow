@@ -178,7 +178,7 @@ Open two terminals, one for the backend and one for the frontend:
 
 **1. Start Backend**
 ```bash
-python -m src.datamodel_workflow.api.app
+python -m src.datamodel_workflow.app
 ```
 
 **2. Start Frontend**
