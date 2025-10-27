@@ -9,44 +9,45 @@ This project provides a web interface for managing historical regests (charter a
 datamodel-workflow/
 ├── .gitignore
 ├── README.md
-├── Dockerfile
 ├── main.py
-├── requirements.txt
+├── pyproject.toml
 ├── .env                        # Environment configuration
 │
-├── backend/
-│   ├── app.py                  # FastAPI backend
-│   └── auth.py                 # Authentication system
+├── src/datamodel_workflow/
+│       │
+│       ├── api/                # FastAPI endpoints
+│       │   ├── __init__.py
+│       │   ├── app.py          
+│       │   └── auth.py         
+│       └── db/                 # Database related operations
+│           ├── __init__.py
+│           ├── models.py       
+│           ├── ontologies.py   
+│           └── ...                   
 │
-├── frontend/                   # React application
-│   ├── public/
-│   │   ├── index.html
-│   │   └── manifest.json
-│   ├── src/
-│   │   ├── auth/               # Authentication components
-│   │   ├── components/         # React components
-│   │   │   ├── AnnotationField.tsx
-│   │   │   ├── CQ.tsx
-│   │   │   ├── Drawer.tsx
-│   │   │   ├── LoginForm.tsx
-│   │   │   ├── MainContent.tsx
-│   │   │   ├── OntologyField.tsx
-│   │   │   └── TextField.tsx   
-│   │   ├── types/
-│   │   │   └── regestTypes.ts
-│   │   ├── App.tsx
-│   │   ├── index.tsx
-│   │   └── index.css
-│   ├── package.json
-│   ├── tsconfig.json
-│   └── tailwind.config.js
-│
-└── src/                        # Database modules
-    ├── __init__.py
-    ├── database_connector.py   # MongoDB connection management
-    ├── rg_raw.py              # Raw Regest entries
-    ├── annotated.py           # Annotated Regest entries
-    └── ontologies.py          # Ontology snippets           
+└── frontend/                   # React application
+    ├── public/
+    │   ├── index.html
+    │   └── manifest.json
+    ├── src/
+    │   ├── auth/               # Authentication components
+    │   ├── components/         # React components
+    │   │   ├── AnnotationField.tsx
+    │   │   ├── CQ.tsx
+    │   │   ├── Drawer.tsx
+    │   │   ├── LoginForm.tsx
+    │   │   ├── MainContent.tsx
+    │   │   ├── OntologyField.tsx
+    │   │   └── TextField.tsx   
+    │   ├── types/
+    │   │   └── regestTypes.ts
+    │   ├── App.tsx
+    │   ├── index.tsx
+    │   └── index.css
+    ├── package.json
+    ├── tsconfig.json
+    └── tailwind.config.js
+           
 ```
 
 ## Core Functionality
@@ -97,16 +98,16 @@ The frontend can be loaded independently, but it's recommended to start it toget
 
 2. **Create virtual environment (recommended):**
     ```bash
-    python -m venv venv
+    python -m venv .venv
     # Windows:
-    venv\Scripts\activate
+    .venv\Scripts\activate
     # Linux/macOS:
-    source venv/bin/activate
+    source .venv/bin/activate
     ```
 
-3. **Install backend dependencies:**
+3. **Install backend dependencies as editable install:**
     ```bash
-    pip install -r requirements.txt
+    pip install -e .
     ```
 
 4. **Install frontend dependencies:**
@@ -177,8 +178,7 @@ Open two terminals, one for the backend and one for the frontend:
 
 **1. Start Backend**
 ```bash
-cd backend
-python app.py
+python -m src.datamodel_workflow.app
 ```
 
 **2. Start Frontend**
