@@ -1,6 +1,7 @@
 import asyncio
 import base64
 import datetime
+import json
 from typing import Dict, Optional
 import os
 import sys
@@ -149,11 +150,6 @@ async def get_github_file(tag, current_user=Depends(get_current_user)):
         response.raise_for_status()
         tag_data = response.json()
 
-        # DEBUG
-        # json_object = json.dumps(tag_data, indent=2)
-        # with open("tag_data.json", "w") as outfile:
-        #     outfile.write(json_object)
-
         commit_sha = tag_data["object"]["sha"]
 
         # Get the content of the file and make a query to the version via the commit sha
@@ -169,13 +165,14 @@ async def get_github_file(tag, current_user=Depends(get_current_user)):
 
         file_content = file_response.json()
 
-        # DEBUG
-        # json_object = json.dumps(file_content, indent=2)
-        # with open("file_content.json", "w") as outfile:
-        #     outfile.write(json_object)
-
         # GitHub API returns the content as base64 encoded
         content = base64.b64decode(file_content["content"]).decode("utf-8")
+
+        # DEBUG
+        # debug_filename = f"debug_annotation_content_{tag}.md"
+        # with open(debug_filename, "w", encoding="utf-8") as debug_file:
+        #     debug_file.write(content)
+
 
         return {
             "success": True,
@@ -348,7 +345,7 @@ async def get_single_regest(
                 status_code=404, detail=f"Regest with id {regest_id} not found"
             )
 
-        annotations = await annotated.get_annotated_regest_by_regest_id(regest_id)
+        annotations = await annotated.get_annotated_regests_by_regest_id(regest_id)
 
         if not annotations:  # return raw
             regesta_data = {

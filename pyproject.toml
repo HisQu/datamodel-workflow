@@ -18,15 +18,14 @@ dependencies = [
     "requests>=2.0",
     "python-dotenv",
     "pydantic[email]",
-    "bson",
-    "pymongo",
+    "pymongo>=4.6",
     "werkzeug",
     "python-jose[cryptography]",
     "requests-cache",
     "argon2-cffi",
     "resend",
     "python-socketio[asgi]",
-    "MongoDBAPI @ git+ssh://git@github.com/HisQu/MongoDBAPI.git@main",
+    "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@fix/cleanup",
 ]
 
 [project.optional-dependencies]
