@@ -134,6 +134,12 @@ The frontend can be loaded independently, but it's recommended to start it toget
    RESEND_API_KEY=your_resend_api_key
    MAIL_FROM="Your App <noreply@yourdomain.com>"
 
+   # NER Settings
+   OPENAI_API_KEY=your_openai_api_key
+   ASSISTANT_ID=use_default
+   GOOGLE_API_KEY=your_google_api_key
+   FAISS_INDEX_PATH=path_to_your_vectorstore
+
    # Database Configuration
    MONGO_DB="UserData"
    RG_RAW_COLLECTION="RG_raw"

@@ -22,6 +22,7 @@ from MongoDBAPI import RG_raw as rg_raw
 from MongoDBAPI import annotated
 from MongoDBAPI import ontologies
 from MongoDBAPI.database_connector import close_mongo_client, get_collection
+from ner.scripts.ner_pipeline import run_ner_pipeline, PipelineResult
 
 
 load_dotenv()
@@ -94,6 +95,21 @@ class PaginatedResponse(BaseModel):
     page: int
     page_size: int
     has_next: bool
+
+
+class NERRequest(BaseModel):
+    model: str
+    guideline_version: str
+    regest_ids: list[str]
+    min_version: Optional[str] = None
+    top_n: int = 5
+    example_limit: int = 10
+
+class NERResponse(BaseModel):
+    success: bool
+    message: str
+    processed_count: int
+    errors: list[str]
 
 
 # Fetch GitHub tags
@@ -316,9 +332,6 @@ async def create_release(
     except requests.RequestException as e:
         print(e, file=sys.stderr)
         raise HTTPException(500, detail=str(e))
-
-
-# ---------------------------------------------------------------
 
 
 # Database related endpoints
@@ -660,6 +673,75 @@ async def get_regests_metadata(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# NER
+# ---------------------------------------------------------------
+@app.post("/api/ner/generate")
+async def run_ner_annotation(
+    request: NERRequest,
+    # removed for developing, TODO: add back later
+    #current_user=Depends(get_current_user),
+):
+    """Run NER pipeline to generate annotations for specified regests."""
+    try:
+        # Fetch guideline content for the specified version
+        guideline_content = ""
+        try:
+            headers = {
+                "Authorization": f"token {GITHUB_TOKEN}",
+                "Accept": "application/vnd.github+json",
+            }
+
+            # Get commit SHA for the version tag
+            tag_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/git/refs/tags/v{request.guideline_version}"
+            tag_response = session.get(tag_url, headers=headers, expire_after=600)
+            tag_response.raise_for_status()
+            tag_data = tag_response.json()
+            commit_sha = tag_data["object"]["sha"]
+
+            # Get guideline file content
+            file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{FILE_PATH}?ref={commit_sha}"
+            file_response = session.get(file_url, headers=headers, expire_after=3600)
+            file_response.raise_for_status()
+            file_content = file_response.json()
+            guideline_content = base64.b64decode(file_content["content"]).decode("utf-8")
+
+        except Exception as e:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Failed to fetch guidelines for version {request.guideline_version}: {str(e)}"
+            )
+
+        if not guideline_content.strip():
+            raise HTTPException(
+                status_code=400,
+                detail="Guidelines content is empty"
+            )
+
+        # Run the NER pipeline
+        result: PipelineResult = await run_ner_pipeline(
+            model=request.model,
+            guideline_version=request.guideline_version,
+            guideline_content=guideline_content,
+            regest_ids=request.regest_ids,
+            min_version=request.min_version,
+            top_n=request.top_n,
+            example_limit=request.example_limit,
+            save_to_mongodb=True,
+        )
+
+        return NERResponse(
+            success=result.success,
+            message=result.message,
+            processed_count=len(result.processed_data),
+            errors=result.errors
+        )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error running NER pipeline: {e}", file=sys.stderr)
+        raise HTTPException(status_code=500, detail=str(e))
+
 if __name__ == "__main__":
 
     if not GITHUB_TOKEN:
@@ -670,11 +752,9 @@ if __name__ == "__main__":
 
     uvicorn.run(socket_app, host="0.0.0.0", port=8000)
 
-    # Get all regests
-    # curl -X GET "http://localhost:8000/api/regests" | jq
 
     # # Get a single regest without version
-    # curl -X GET "http://localhost:8000/api/regests/10300057" | jq
+    # curl -X GET "http://localhost:8000/api/regest/10300057" | jq
 
     # Get metadata
     # curl http://localhost:8000/api/regests/metadata?page=292 | jq
@@ -682,5 +762,11 @@ if __name__ == "__main__":
     # Annotated regest
     # curl -X GET "http://localhost:8000/api/regest/10300630" | jq
 
-
-# TODO: before push to main change the import mongodbapi import from main to commithash
+    # NER
+    # curl -X POST "http://localhost:8000/api/ner/generate"   -H "Content-Type: application/json"   -d '{
+    # "model": "gpt-4o",
+    # "guideline_version": "0.12.1",
+    # "regest_ids": ["10301011"],
+    # "top_n": 3,
+    # "example_limit": 5
+    # }'
