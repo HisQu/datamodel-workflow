@@ -79,7 +79,6 @@ class RegestUpdate(BaseModel):
     competency_questions: Optional[list] = None
     annotation_guideline_delta: Optional[Dict] = None
 
-
 class RegestMetadata(BaseModel):
     id: str
     type: str  # 'raw', 'annotated', or 'ontology'
@@ -88,14 +87,12 @@ class RegestMetadata(BaseModel):
     annotation_count: int = 0
     latest_version: Optional[str] = None
 
-
 class PaginatedResponse(BaseModel):
     items: list[RegestMetadata]
     total: int
     page: int
     page_size: int
     has_next: bool
-
 
 class NERRequest(BaseModel):
     model: str
@@ -110,6 +107,23 @@ class NERResponse(BaseModel):
     message: str
     processed_count: int
     errors: list[str]
+
+class AnnotationReviewRequest(BaseModel):
+    """Request to review generated annotations before accepting / rejecting them."""
+    regest_id: str
+    version: str
+
+class AnnotationAcceptRequest(BaseModel):
+    """Request to accept and safe the modified annotations."""
+    regest_id: str
+    version:str
+    header_entities: list[dict]
+    subentry_entities: list[dict]
+
+class AnnotationRejectRequest(BaseModel):
+    """Request to reject and delete the generated annotations."""
+    regest_id: str
+    version: str
 
 
 # Fetch GitHub tags
@@ -740,6 +754,112 @@ async def run_ner_annotation(
         raise
     except Exception as e:
         print(f"Error running NER pipeline: {e}", file=sys.stderr)
+        raise HTTPException(status_code=500, detail=str(e))
+    
+
+@app.post("/api/ner/review")
+async def review_ner_annotation(
+    request: AnnotationReviewRequest,
+    #current_user=Depends(get_current_user),
+):
+    """Fetch generated annotations for review before accepting/rejecting."""
+    try:
+        # Fetch the annotation from database
+        annotation_entry = await annotated.get_annotated_regest_by_id_and_version(
+            request.regest_id, 
+            request.version
+        )
+        
+        if not annotation_entry:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Annotation not found for regest_id='{request.regest_id}', version='{request.version}'"
+            )
+        
+        # Format the response for the review dialog
+        return {
+            "success": True,
+            "data": {
+                "regest_id": annotation_entry.regest_id,
+                "version": annotation_entry.version,
+                "header_entities": annotation_entry.header_entities,
+                "subentry_entities": annotation_entry.subentry_entities,
+                "created_at": annotation_entry.created_at.isoformat(),
+            }
+        }
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error reviewing NER annotation: {e}", file=sys.stderr)
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/ner/accept")
+async def accept_ner_annotation(
+    request: AnnotationAcceptRequest,
+    #current_user=Depends(get_current_user),
+):
+    """Accept and save modified annotations to the database."""
+    try:
+        # Prepare updates
+        updates = {
+            "header_entities": request.header_entities,
+            "subentry_entities": request.subentry_entities,
+        }
+        
+        # Update the annotation in database
+        success = await annotated.update_annotated_regest(
+            request.regest_id,
+            request.version,
+            updates
+        )
+        
+        if not success:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Failed to update annotation for regest_id='{request.regest_id}', version='{request.version}'"
+            )
+        
+        return {
+            "success": True,
+            "message": f"Annotations accepted and saved for regest {request.regest_id} v{request.version}"
+        }
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error accepting NER annotation: {e}", file=sys.stderr)
+        raise HTTPException(status_code=500, detail=str(e))
+    
+@app.post("/api/ner/reject")
+async def reject_ner_annotation(
+    request: AnnotationRejectRequest,
+    #current_user=Depends(get_current_user),
+):
+    """Reject and delete generated annotations."""
+    try:
+        # Delete the annotation from database
+        success = await annotated.delete_annotated_regest(
+            request.regest_id,
+            request.version
+        )
+        
+        if not success:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Failed to delete annotation for regest_id='{request.regest_id}', version='{request.version}'"
+            )
+        
+        return {
+            "success": True,
+            "message": f"Annotations rejected and deleted for regest {request.regest_id} v{request.version}"
+        }
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error rejecting NER annotation: {e}", file=sys.stderr)
         raise HTTPException(status_code=500, detail=str(e))
 
 if __name__ == "__main__":
