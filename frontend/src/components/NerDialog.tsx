@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { XMarkIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
+import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/AuthContext";
+import AnnotationReviewDialog from "./AnnotationReviewDialog";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -53,6 +54,9 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   const [tagsLoading, setTagsLoading] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [result, setResult] = useState<{ success: boolean; message: string } | null>(null);
+
+  const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
+  const [generatedVersion, setGeneratedVersion] = useState<string>("");
 
   // Load GitHub tags when dialog opens
   useEffect(() => {
@@ -116,10 +120,22 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
         body: JSON.stringify(requestBody),
       });
 
-      setResult({
-        success: response.success,
-        message: response.message || (response.success ? "Annotation generation completed successfully!" : "Failed to generate annotations")
-      });
+      if (response.success) {
+        setResult({
+          success: true,
+          message: response.message || "Annotation generation completed successfully!"
+        });
+        // Store the version for the review dialog
+        setGeneratedVersion(versionNumber);
+        setTimeout(() => {
+          setReviewDialogOpen(true);
+        }, 1000);
+      } else {
+        setResult({
+          success: false,
+          message: response.message || "Failed to generate annotations"
+        });
+      }
 
     } catch (err) {
       console.error("Error generating annotations:", err);
@@ -132,6 +148,29 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     }
   };
 
+  const handleReviewDialogClose = () => {
+    setReviewDialogOpen(false);
+  };
+
+  const handleReviewDialogRetry = () => {
+    // Reset form to allow another generation attempt
+    setResult(null);
+    setReviewDialogOpen(false);
+    setIsGenerating(false);
+  };
+
+  const handleReviewDialogSuccess = () => {
+    // Close the review dialog
+    setReviewDialogOpen(false);
+    // Close the generation dialog
+    setResult(null);
+    onClose();
+    // Reload window to update drawer
+    setTimeout(() => {
+      window.location.reload();
+    }, 500);
+  };
+
   const handleClose = () => {
     setResult(null);
     onClose();
@@ -140,164 +179,184 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-lg bg-white shadow-lg">
-        {/* Dialog Header */}
-        <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
-          <h2 className="text-lg font-semibold text-gray-800">
-            NER Annotation Generation
-          </h2>
-          <button
-            onClick={handleClose}
-            className="rounded-md p-2 text-gray-400 hover:text-gray-500"
-          >
-            <XMarkIcon className="h-6 w-6" />
-          </button>
-        </div>
-
-        {/* Dialog Content */}
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
-          {/* Regest ID Display */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Regest ID
-            </label>
-            <div className="px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-sm text-gray-900">
-              {regestId}
-            </div>
+    <>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+        <div className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-lg bg-white shadow-lg">
+          {/* Dialog Header */}
+          <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+            <h2 className="text-lg font-semibold text-gray-800">
+              NER Annotation Generation
+            </h2>
+            <button
+              onClick={handleClose}
+              className="rounded-md p-2 text-gray-400 hover:text-gray-500"
+            >
+              <XMarkIcon className="h-6 w-6" />
+            </button>
           </div>
 
-          {/* Model Selection */}
-          <div>
-            <label htmlFor="model-select" className="block text-sm font-medium text-gray-700 mb-2">
-              Model
-            </label>
-            <div className="relative">
-              <select
-                id="model-select"
-                value={selectedModel}
-                onChange={(e) => setSelectedModel(e.target.value)}
-                className="block w-full rounded-md border-gray-300 py-2 pl-3 pr-10 text-sm focus:border-indigo-500 focus:ring-indigo-500"
-              >
-                {SUPPORTED_MODELS.map((model) => (
-                  <option key={model} value={model}>
-                    {model}
-                  </option>
-                ))}
-              </select>
+          {/* Dialog Content */}
+          <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
+            {/* Regest ID Display */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Regest ID
+              </label>
+              <div className="px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-sm text-gray-900">
+                {regestId}
+              </div>
             </div>
-          </div>
 
-          {/* Guideline Version Selection */}
-          <div>
-            <label htmlFor="guideline-select" className="block text-sm font-medium text-gray-700 mb-2">
-              Guideline Version
-            </label>
-            <div className="relative">
-              <select
-                id="guideline-select"
-                value={selectedGuidelineVersion}
-                onChange={(e) => setSelectedGuidelineVersion(e.target.value)}
-                disabled={tagsLoading || tags.length === 0}
-                className="block w-full rounded-md border-gray-300 py-2 pl-3 pr-10 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
-              >
-                <option value="">Select guideline version...</option>
-                {tags.map((tag) => (
-                  <option key={tag.name} value={tag.name}>
-                    {tag.name}
-                  </option>
-                ))}
-              </select>
+            {/* Model Selection */}
+            <div>
+              <label htmlFor="model-select" className="block text-sm font-medium text-gray-700 mb-2">
+                Model
+              </label>
+              <div className="relative">
+                <select
+                  id="model-select"
+                  value={selectedModel}
+                  onChange={(e) => setSelectedModel(e.target.value)}
+                  disabled={isGenerating || result?.success}
+                  className="block w-full rounded-md border-gray-300 py-2 pl-3 pr-10 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                >
+                  {SUPPORTED_MODELS.map((model) => (
+                    <option key={model} value={model}>
+                      {model}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
-            {tagsLoading && (
-              <p className="mt-1 text-xs text-gray-500">Loading versions...</p>
+
+            {/* Guideline Version Selection */}
+            <div>
+              <label htmlFor="guideline-select" className="block text-sm font-medium text-gray-700 mb-2">
+                Guideline Version
+              </label>
+              <div className="relative">
+                <select
+                  id="guideline-select"
+                  value={selectedGuidelineVersion}
+                  onChange={(e) => setSelectedGuidelineVersion(e.target.value)}
+                  disabled={tagsLoading || tags.length === 0 || isGenerating || result?.success}
+                  className="block w-full rounded-md border-gray-300 py-2 pl-3 pr-10 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                >
+                  <option value="">Select guideline version...</option>
+                  {tags.map((tag) => (
+                    <option key={tag.name} value={tag.name}>
+                      {tag.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {tagsLoading && (
+                <p className="mt-1 text-xs text-gray-500">Loading versions...</p>
+              )}
+            </div>
+
+            {/* Advanced Settings */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label htmlFor="min-version" className="block text-sm font-medium text-gray-700 mb-1">
+                  Min Version (Optional)
+                </label>
+                <input
+                  id="min-version"
+                  type="text"
+                  value={minVersion}
+                  onChange={(e) => setMinVersion(e.target.value)}
+                  disabled={isGenerating || result?.success}
+                  placeholder="e.g., 0.10.0"
+                  className="block w-full rounded-md border-gray-300 py-2 px-3 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="top-n" className="block text-sm font-medium text-gray-700 mb-1">
+                  Top N Examples
+                </label>
+                <input
+                  id="top-n"
+                  type="number"
+                  min="1"
+                  max="20"
+                  value={topN}
+                  onChange={(e) => setTopN(parseInt(e.target.value) || 5)}
+                  disabled={isGenerating || result?.success}
+                  className="block w-full rounded-md border-gray-300 py-2 px-3 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="example-limit" className="block text-sm font-medium text-gray-700 mb-1">
+                  Example Limit
+                </label>
+                <input
+                  id="example-limit"
+                  type="number"
+                  min="1"
+                  max="100"
+                  value={exampleLimit}
+                  onChange={(e) => setExampleLimit(parseInt(e.target.value) || 10)}
+                  disabled={isGenerating || result?.success}
+                  className="block w-full rounded-md border-gray-300 py-2 px-3 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                />
+              </div>
+            </div>
+
+            {/* Result Display */}
+            {result && (
+              <div className={`p-4 rounded-md ${result.success ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
+                <p className={`text-sm font-medium ${result.success ? 'text-green-800' : 'text-red-800'}`}>
+                  {result.success ? 'Success!' : 'Error!'}
+                </p>
+                <p className={`mt-1 text-sm ${result.success ? 'text-green-700' : 'text-red-700'}`}>
+                  {result.message}
+                </p>
+              </div>
             )}
           </div>
 
-          {/* Advanced Settings */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label htmlFor="min-version" className="block text-sm font-medium text-gray-700 mb-1">
-                Min Version (Optional)
-              </label>
-              <input
-                id="min-version"
-                type="text"
-                value={minVersion}
-                onChange={(e) => setMinVersion(e.target.value)}
-                placeholder="e.g., 0.10.0"
-                className="block w-full rounded-md border-gray-300 py-2 px-3 text-sm focus:border-indigo-500 focus:ring-indigo-500"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="top-n" className="block text-sm font-medium text-gray-700 mb-1">
-                Top N Examples
-              </label>
-              <input
-                id="top-n"
-                type="number"
-                min="1"
-                max="20"
-                value={topN}
-                onChange={(e) => setTopN(parseInt(e.target.value) || 5)}
-                className="block w-full rounded-md border-gray-300 py-2 px-3 text-sm focus:border-indigo-500 focus:ring-indigo-500"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="example-limit" className="block text-sm font-medium text-gray-700 mb-1">
-                Example Limit
-              </label>
-              <input
-                id="example-limit"
-                type="number"
-                min="1"
-                max="100"
-                value={exampleLimit}
-                onChange={(e) => setExampleLimit(parseInt(e.target.value) || 10)}
-                className="block w-full rounded-md border-gray-300 py-2 px-3 text-sm focus:border-indigo-500 focus:ring-indigo-500"
-              />
-            </div>
-          </div>
-
-          {/* Result Display */}
-          {result && (
-            <div className={`p-4 rounded-md ${result.success ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
-              <p className={`text-sm font-medium ${result.success ? 'text-green-800' : 'text-red-800'}`}>
-                {result.success ? 'Success!' : 'Error!'}
-              </p>
-              <p className={`mt-1 text-sm ${result.success ? 'text-green-700' : 'text-red-700'}`}>
-                {result.message}
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* Dialog Footer */}
-        <div className="flex justify-end space-x-3 border-t border-gray-200 px-6 py-4">
-          <button
-            onClick={handleClose}
-            className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-          >
-            {result ? 'Close' : 'Cancel'}
-          </button>
-          {!result && (
+          {/* Dialog Footer */}
+          <div className="flex justify-end space-x-3 border-t border-gray-200 px-6 py-4">
             <button
-              onClick={handleGenerate}
-              disabled={isGenerating || !selectedGuidelineVersion || tagsLoading}
-              className={`rounded-md px-4 py-2 text-sm font-medium text-white ${
-                isGenerating || !selectedGuidelineVersion || tagsLoading
-                  ? 'bg-gray-400 cursor-not-allowed'
-                  : 'bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2'
+              onClick={handleClose}
+              disabled={isGenerating}
+              className={`rounded-md border border-gray-300 px-4 py-2 text-sm font-medium ${
+                isGenerating
+                  ? 'text-gray-400 bg-gray-100 cursor-not-allowed'
+                  : 'text-gray-700 bg-white hover:bg-gray-50'
               }`}
             >
-              {isGenerating ? 'Generating...' : 'Generate Annotations'}
+              {result ? 'Close' : 'Cancel'}
             </button>
-          )}
+            {!result && (
+              <button
+                onClick={handleGenerate}
+                disabled={isGenerating || !selectedGuidelineVersion || tagsLoading}
+                className={`rounded-md px-4 py-2 text-sm font-medium text-white ${
+                  isGenerating || !selectedGuidelineVersion || tagsLoading
+                    ? 'bg-gray-400 cursor-not-allowed'
+                    : 'bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2'
+                }`}
+              >
+                {isGenerating ? 'Generating...' : 'Generate Annotations'}
+              </button>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+
+      {/* Review Dialog */}
+      <AnnotationReviewDialog
+        isOpen={reviewDialogOpen}
+        onClose={handleReviewDialogClose}
+        regestId={regestId}
+        guideline_version={generatedVersion}
+        onRetry={handleReviewDialogRetry}
+      />
+    </>
   );
 };
 
