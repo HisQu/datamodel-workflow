@@ -289,12 +289,43 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
     }
   };
 
-  const handleRetry = () => {
-    if (onRetry) {
-      onRetry();
-      onClose();
+  const handleRetry = async () => {
+    try {
+        setSubmitting(true);
+        // Delete the current annotation before retrying, otherwise we update 
+        // an existing entry which will lead to an error (the error is intended behaviour)
+        const response = await fetchJSON(`${API_BASE}/api/ner/reject`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+            regest_id: regestId,
+            version: guideline_version,
+        }),
+        });
+
+        if (response.success) {
+        // Close review dialog and call onRetry to go back to NER dialog
+        if (onRetry) {
+            onRetry();
+            onClose();
+        }
+        } else {
+        setSubmitResult({
+            success: false,
+            message: "Failed to delete annotation before retry. Please try again.",
+        });
+        }
+    } catch (err) {
+        setSubmitResult({
+        success: false,
+        message: err instanceof Error ? err.message : "An error occurred during retry",
+        });
+    } finally {
+        setSubmitting(false);
     }
-  };
+    };
 
   if (!isOpen) return null;
 
@@ -518,12 +549,6 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
                                                 className="text-blue-600 hover:text-blue-700 font-medium text-xs"
                                               >
                                                 Save
-                                              </button>
-                                              <button
-                                                onClick={cancelEdit}
-                                                className="text-gray-500 hover:text-gray-700 font-medium text-xs"
-                                              >
-                                                Cancel
                                               </button>
                                             </>
                                           ) : (

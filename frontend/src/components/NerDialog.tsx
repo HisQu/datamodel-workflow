@@ -121,15 +121,26 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       });
 
       if (response.success) {
-        setResult({
+        if (response.processed_count && response.processed_count > 0){
+          setResult({
           success: true,
           message: response.message || "Annotation generation completed successfully!"
-        });
-        // Store the version for the review dialog
-        setGeneratedVersion(versionNumber);
-        setTimeout(() => {
-          setReviewDialogOpen(true);
-        }, 1000);
+          });
+          // Store the version for the review dialog
+          setGeneratedVersion(versionNumber);
+          setTimeout(() => {
+            setReviewDialogOpen(true);
+          }, 1000);
+        }
+        else {
+          // no new annotations --> dont open review dialog since
+          //  that would allow to edit already existing annotations
+          setResult({
+            success: true,
+            message: "Annotations for this Version already exist; No new annotations were generated."
+          }); 
+        }
+        
       } else {
         setResult({
           success: false,
@@ -174,6 +185,12 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   const handleClose = () => {
     setResult(null);
     onClose();
+    // refresh drawer
+    if (result?.success && result.message.includes("successfully")) {
+    setTimeout(() => {
+      window.location.reload();
+    }, 500);
+  }
   };
 
   if (!isOpen) return null;
