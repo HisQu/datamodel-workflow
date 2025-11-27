@@ -26,7 +26,7 @@ dependencies = [
     "resend",
     "python-socketio[asgi]",
     "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@fix/cleanup",
-    "ner @ git+https://github.com/HisQu/NER.git@feature/workflow-method",
+    "ner @ git+https://github.com/HisQu/NER.git@dev",
 
 ]
 
