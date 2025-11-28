@@ -46,6 +46,9 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
   const [editingType, setEditingType] = useState("");
   const [editingValue, setEditingValue] = useState("");
 
+  // State for curration
+  const [isCurated, setIsCurated] = useState(false);
+
   // Fetch annotations on mount
   useEffect(() => {
     if (isOpen) {
@@ -326,6 +329,11 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
         setSubmitting(false);
     }
     };
+
+    const handleRequestCuration = () => {
+      //TODO: Acutally implement something
+      console.log("Curation requested");
+    }
 
   if (!isOpen) return null;
 
@@ -616,32 +624,33 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
         </div>
 
         {/* Footer with Action Buttons */}
-        <div className="flex justify-between space-x-3 border-t border-gray-200 px-6 py-4 bg-gray-50">
-          <div className="flex space-x-2">
+        <div className="flex justify-between items-center border-t border-gray-200 px-6 py-4 bg-gray-50">
+          <div className="flex items-center space-x-4">
+            <div className="flex items-center">
+              <input
+                type="checkbox"
+                id="curated-checkbox"
+                checked={isCurated}
+                onChange={(e) => setIsCurated(e.target.checked)}
+                className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+              />
+              <label htmlFor="curated-checkbox" className="ml-2 text-sm text-gray-700">
+                Curated
+              </label>
+            </div>
             {!submitResult && (
               <button
-                onClick={handleRetry}
-                disabled={submitting}
+                onClick={handleRequestCuration}
+                disabled={submitting || isCurated}
                 className={`rounded-md px-4 py-2 text-sm font-medium ${
-                  submitting
+                  submitting || isCurated
                     ? "bg-gray-300 text-gray-500 cursor-not-allowed"
                     : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
                 }`}
               >
-                Retry
+                Request Curation
               </button>
             )}
-            <button
-              onClick={onClose}
-              disabled={submitting}
-              className={`rounded-md px-4 py-2 text-sm font-medium ${
-                submitting
-                  ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                  : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
-              }`}
-            >
-              {submitResult ? "Close" : "Cancel"}
-            </button>
           </div>
 
           {!submitResult && (
@@ -652,10 +661,21 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
                 className={`rounded-md px-4 py-2 text-sm font-medium ${
                   submitting || loading
                     ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                    : "border border-red-300 text-red-700 bg-red-50 hover:bg-red-100"
+                    : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
                 }`}
               >
                 {submitting ? "Processing..." : "Reject"}
+              </button>
+              <button
+                onClick={handleRetry}
+                disabled={submitting}
+                className={`rounded-md px-4 py-2 text-sm font-medium ${
+                  submitting
+                    ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                    : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
+                }`}
+              >
+                Retry
               </button>
               <button
                 onClick={handleAccept}
