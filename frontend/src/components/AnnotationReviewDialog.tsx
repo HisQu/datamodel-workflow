@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { XMarkIcon, PencilIcon, TrashIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/AuthContext";
+import ConfirmDialog from "./ConfirmDialog";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -50,6 +51,9 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
 
   // State for curration
   const [isCurated, setIsCurated] = useState(false);
+
+  // Confirm dialog state
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
 
   const fetchAnnotations = useCallback( async () => {
     try {
@@ -254,13 +258,14 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
   };
 
   const handleReject = async () => {
-    if (!window.confirm("Are you sure you want to reject these annotations? This cannot be undone.")) {
-      return;
-    }
+    setConfirmDialogOpen(true);
+  };
 
+  const handleConfirmReject = async () => {
     try {
       setSubmitting(true);
       setSubmitResult(null);
+      setConfirmDialogOpen(false);
 
       const response = await fetchJSON(`${API_BASE}/api/ner/reject`, {
         method: "POST",
@@ -344,361 +349,375 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-lg bg-white shadow-lg">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
-          <h2 className="text-lg font-semibold text-gray-800">
-            Review Generated Annotations
-          </h2>
-          <button
-            onClick={onClose}
-            className="rounded-md p-2 text-gray-400 hover:text-gray-500"
-          >
-            <XMarkIcon className="h-6 w-6" />
-          </button>
-        </div>
+    <>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+        <div className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-lg bg-white shadow-lg">
+          {/* Header */}
+          <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+            <h2 className="text-lg font-semibold text-gray-800">
+              Review Generated Annotations
+            </h2>
+            <button
+              onClick={onClose}
+              className="rounded-md p-2 text-gray-400 hover:text-gray-500"
+            >
+              <XMarkIcon className="h-6 w-6" />
+            </button>
+          </div>
 
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
-          {/* Loading State */}
-          {loading && (
-            <div className="flex justify-center py-8">
-              <p className="text-gray-500">Loading annotations...</p>
-            </div>
-          )}
+          {/* Content */}
+          <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
+            {/* Loading State */}
+            {loading && (
+              <div className="flex justify-center py-8">
+                <p className="text-gray-500">Loading annotations...</p>
+              </div>
+            )}
 
-          {/* Error State */}
-          {error && (
-            <div className="bg-red-50 border border-red-200 rounded-md p-4">
-              <p className="text-sm text-red-700">{error}</p>
-            </div>
-          )}
+            {/* Error State */}
+            {error && (
+              <div className="bg-red-50 border border-red-200 rounded-md p-4">
+                <p className="text-sm text-red-700">{error}</p>
+              </div>
+            )}
 
-          {/* Header Entities */}
-          {!loading && !error && (
-            <>
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-base font-semibold text-gray-900">Header Entities</h3>
-                  <button
-                    onClick={() => addEntity("header")}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 border border-green-300 text-sm font-medium rounded-md text-green-700 bg-green-50 hover:bg-green-100"
-                  >
-                    <PlusIcon className="h-4 w-4" />
-                    Add Entity
-                  </button>
+            {/* Header Entities */}
+            {!loading && !error && (
+              <>
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-base font-semibold text-gray-900">Header Entities</h3>
+                    <button
+                      onClick={() => addEntity("header")}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 border border-green-300 text-sm font-medium rounded-md text-green-700 bg-green-50 hover:bg-green-100"
+                    >
+                      <PlusIcon className="h-4 w-4" />
+                      Add Entity
+                    </button>
+                  </div>
+
+                  {headerEntities.length === 0 ? (
+                    <p className="text-sm text-gray-500 py-4">No header entities</p>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="min-w-full divide-y divide-gray-300 border border-gray-300">
+                        <thead className="bg-gray-50">
+                          <tr>
+                            <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 w-1/3">
+                              Type
+                            </th>
+                            <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 flex-1">
+                              Value
+                            </th>
+                            <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 w-20">
+                              Actions
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-200">
+                          {headerEntities.map((entity, idx) => {
+                            const entityId = entity.id;
+                            const isEditing = editingId === entityId;
+
+                            return (
+                              <tr key={idx} className={isEditing ? "bg-blue-50" : ""}>
+                                <td className="px-4 py-3 text-sm">
+                                  {isEditing ? (
+                                    <input
+                                      type="text"
+                                      value={editingType}
+                                      onChange={(e) => setEditingType(e.target.value)}
+                                      className="block w-full rounded-md border-gray-300 py-1.5 px-2 text-sm focus:border-blue-500 focus:ring-blue-500"
+                                    />
+                                  ) : (
+                                    <span className="text-gray-900 font-medium">{entity.type}</span>
+                                  )}
+                                </td>
+                                <td className="px-4 py-3 text-sm">
+                                  {isEditing ? (
+                                    <input
+                                      type="text"
+                                      value={editingValue}
+                                      onChange={(e) => setEditingValue(e.target.value)}
+                                      className="block w-full rounded-md border-gray-300 py-1.5 px-2 text-sm focus:border-blue-500 focus:ring-blue-500"
+                                    />
+                                  ) : (
+                                    <span className="text-gray-700">{entity.value}</span>
+                                  )}
+                                </td>
+                                <td className="px-4 py-3 text-sm">
+                                  <div className="flex items-center gap-2">
+                                    {isEditing ? (
+                                      <>
+                                        <button
+                                          onClick={() => saveEdit("header")}
+                                          className="text-blue-600 hover:text-blue-700 font-medium text-xs"
+                                        >
+                                          Save
+                                        </button>
+                                        <button
+                                          onClick={cancelEdit}
+                                          className="text-gray-500 hover:text-gray-700 font-medium text-xs"
+                                        >
+                                          Cancel
+                                        </button>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <button
+                                          onClick={() => startEdit(entity)}
+                                          className="text-gray-400 hover:text-gray-600"
+                                          title="Edit"
+                                        >
+                                          <PencilIcon className="h-4 w-4" />
+                                        </button>
+                                        <button
+                                          onClick={() => deleteEntity("header", undefined, entityId)}
+                                          className="text-gray-400 hover:text-red-600"
+                                          title="Delete"
+                                        >
+                                          <TrashIcon className="h-4 w-4" />
+                                        </button>
+                                      </>
+                                    )}
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
 
-                {headerEntities.length === 0 ? (
-                  <p className="text-sm text-gray-500 py-4">No header entities</p>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="min-w-full divide-y divide-gray-300 border border-gray-300">
-                      <thead className="bg-gray-50">
-                        <tr>
-                          <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 w-1/3">
-                            Type
-                          </th>
-                          <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 flex-1">
-                            Value
-                          </th>
-                          <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 w-20">
-                            Actions
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-200">
-                        {headerEntities.map((entity, idx) => {
-                          const entityId = entity.id;
-                          const isEditing = editingId === entityId;
+                {/* Subentry Entities */}
+                {Object.keys(subentryEntities).length > 0 && (
+                  <div>
+                    <h3 className="text-base font-semibold text-gray-900 mb-3">Subentry Entities</h3>
+                    <div className="space-y-4">
+                      {Object.entries(subentryEntities).map(([subentryKey, entities]) => (
+                        <div key={subentryKey} className="border border-gray-200 rounded-lg p-4">
+                          <div className="flex items-center justify-between mb-3">
+                            <h4 className="text-sm font-semibold text-gray-700">
+                              Subentry {subentryKey}
+                            </h4>
+                            <button
+                              onClick={() => addEntity("subentry", subentryKey)}
+                              className="inline-flex items-center gap-1 px-2 py-1 border border-green-300 text-xs font-medium rounded text-green-700 bg-green-50 hover:bg-green-100"
+                            >
+                              <PlusIcon className="h-3 w-3" />
+                              Add
+                            </button>
+                          </div>
 
-                          return (
-                            <tr key={idx} className={isEditing ? "bg-blue-50" : ""}>
-                              <td className="px-4 py-3 text-sm">
-                                {isEditing ? (
-                                  <input
-                                    type="text"
-                                    value={editingType}
-                                    onChange={(e) => setEditingType(e.target.value)}
-                                    className="block w-full rounded-md border-gray-300 py-1.5 px-2 text-sm focus:border-blue-500 focus:ring-blue-500"
-                                  />
-                                ) : (
-                                  <span className="text-gray-900 font-medium">{entity.type}</span>
-                                )}
-                              </td>
-                              <td className="px-4 py-3 text-sm">
-                                {isEditing ? (
-                                  <input
-                                    type="text"
-                                    value={editingValue}
-                                    onChange={(e) => setEditingValue(e.target.value)}
-                                    className="block w-full rounded-md border-gray-300 py-1.5 px-2 text-sm focus:border-blue-500 focus:ring-blue-500"
-                                  />
-                                ) : (
-                                  <span className="text-gray-700">{entity.value}</span>
-                                )}
-                              </td>
-                              <td className="px-4 py-3 text-sm">
-                                <div className="flex items-center gap-2">
-                                  {isEditing ? (
-                                    <>
-                                      <button
-                                        onClick={() => saveEdit("header")}
-                                        className="text-blue-600 hover:text-blue-700 font-medium text-xs"
-                                      >
-                                        Save
-                                      </button>
-                                      <button
-                                        onClick={cancelEdit}
-                                        className="text-gray-500 hover:text-gray-700 font-medium text-xs"
-                                      >
-                                        Cancel
-                                      </button>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <button
-                                        onClick={() => startEdit(entity)}
-                                        className="text-gray-400 hover:text-gray-600"
-                                        title="Edit"
-                                      >
-                                        <PencilIcon className="h-4 w-4" />
-                                      </button>
-                                      <button
-                                        onClick={() => deleteEntity("header", undefined, entityId)}
-                                        className="text-gray-400 hover:text-red-600"
-                                        title="Delete"
-                                      >
-                                        <TrashIcon className="h-4 w-4" />
-                                      </button>
-                                    </>
-                                  )}
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
+                          {entities.length === 0 ? (
+                            <p className="text-xs text-gray-500">No entities</p>
+                          ) : (
+                            <div className="overflow-x-auto">
+                              <table className="min-w-full divide-y divide-gray-300 border border-gray-300">
+                                <thead className="bg-gray-50">
+                                  <tr>
+                                    <th className="px-3 py-2 text-left text-xs font-semibold text-gray-900 w-1/3">
+                                      Type
+                                    </th>
+                                    <th className="px-3 py-2 text-left text-xs font-semibold text-gray-900 flex-1">
+                                      Value
+                                    </th>
+                                    <th className="px-3 py-2 text-left text-xs font-semibold text-gray-900 w-16">
+                                      Actions
+                                    </th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-200">
+                                  {entities.map((entity, idx) => {
+                                    const entityId = entity.id;
+                                    const isEditing = editingId === entityId;
+
+                                    return (
+                                      <tr key={idx} className={isEditing ? "bg-blue-50" : ""}>
+                                        <td className="px-3 py-2 text-xs">
+                                          {isEditing ? (
+                                            <input
+                                              type="text"
+                                              value={editingType}
+                                              onChange={(e) => setEditingType(e.target.value)}
+                                              className="block w-full rounded border-gray-300 py-1 px-1.5 text-xs focus:border-blue-500 focus:ring-blue-500"
+                                            />
+                                          ) : (
+                                            <span className="text-gray-900 font-medium">{entity.type}</span>
+                                          )}
+                                        </td>
+                                        <td className="px-3 py-2 text-xs">
+                                          {isEditing ? (
+                                            <input
+                                              type="text"
+                                              value={editingValue}
+                                              onChange={(e) => setEditingValue(e.target.value)}
+                                              className="block w-full rounded border-gray-300 py-1 px-1.5 text-xs focus:border-blue-500 focus:ring-blue-500"
+                                            />
+                                          ) : (
+                                            <span className="text-gray-700">{entity.value}</span>
+                                          )}
+                                        </td>
+                                        <td className="px-3 py-2 text-xs">
+                                          <div className="flex items-center gap-1">
+                                            {isEditing ? (
+                                              <>
+                                                <button
+                                                  onClick={() => saveEdit("subentry", subentryKey)}
+                                                  className="text-blue-600 hover:text-blue-700 font-medium text-xs"
+                                                >
+                                                  Save
+                                                </button>
+                                              </>
+                                            ) : (
+                                              <>
+                                                <button
+                                                  onClick={() => startEdit(entity)}
+                                                  className="text-gray-400 hover:text-gray-600"
+                                                  title="Edit"
+                                                >
+                                                  <PencilIcon className="h-3 w-3" />
+                                                </button>
+                                                <button
+                                                  onClick={() =>
+                                                    deleteEntity("subentry", subentryKey, entityId)
+                                                  }
+                                                  className="text-gray-400 hover:text-red-600"
+                                                  title="Delete"
+                                                >
+                                                  <TrashIcon className="h-3 w-3" />
+                                                </button>
+                                              </>
+                                            )}
+                                          </div>
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
+              </>
+            )}
+
+            {/* Submit Result Message */}
+            {submitResult && (
+              <div
+                className={`p-4 rounded-md ${
+                  submitResult.success
+                    ? "bg-green-50 border border-green-200"
+                    : "bg-red-50 border border-red-200"
+                }`}
+              >
+                <p
+                  className={`text-sm font-medium ${
+                    submitResult.success ? "text-green-800" : "text-red-800"
+                  }`}
+                >
+                  {submitResult.success ? "Success!" : "Error!"}
+                </p>
+                <p
+                  className={`mt-1 text-sm ${
+                    submitResult.success ? "text-green-700" : "text-red-700"
+                  }`}
+                >
+                  {submitResult.message}
+                </p>
               </div>
-
-              {/* Subentry Entities */}
-              {Object.keys(subentryEntities).length > 0 && (
-                <div>
-                  <h3 className="text-base font-semibold text-gray-900 mb-3">Subentry Entities</h3>
-                  <div className="space-y-4">
-                    {Object.entries(subentryEntities).map(([subentryKey, entities]) => (
-                      <div key={subentryKey} className="border border-gray-200 rounded-lg p-4">
-                        <div className="flex items-center justify-between mb-3">
-                          <h4 className="text-sm font-semibold text-gray-700">
-                            Subentry {subentryKey}
-                          </h4>
-                          <button
-                            onClick={() => addEntity("subentry", subentryKey)}
-                            className="inline-flex items-center gap-1 px-2 py-1 border border-green-300 text-xs font-medium rounded text-green-700 bg-green-50 hover:bg-green-100"
-                          >
-                            <PlusIcon className="h-3 w-3" />
-                            Add
-                          </button>
-                        </div>
-
-                        {entities.length === 0 ? (
-                          <p className="text-xs text-gray-500">No entities</p>
-                        ) : (
-                          <div className="overflow-x-auto">
-                            <table className="min-w-full divide-y divide-gray-300 border border-gray-300">
-                              <thead className="bg-gray-50">
-                                <tr>
-                                  <th className="px-3 py-2 text-left text-xs font-semibold text-gray-900 w-1/3">
-                                    Type
-                                  </th>
-                                  <th className="px-3 py-2 text-left text-xs font-semibold text-gray-900 flex-1">
-                                    Value
-                                  </th>
-                                  <th className="px-3 py-2 text-left text-xs font-semibold text-gray-900 w-16">
-                                    Actions
-                                  </th>
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y divide-gray-200">
-                                {entities.map((entity, idx) => {
-                                  const entityId = entity.id;
-                                  const isEditing = editingId === entityId;
-
-                                  return (
-                                    <tr key={idx} className={isEditing ? "bg-blue-50" : ""}>
-                                      <td className="px-3 py-2 text-xs">
-                                        {isEditing ? (
-                                          <input
-                                            type="text"
-                                            value={editingType}
-                                            onChange={(e) => setEditingType(e.target.value)}
-                                            className="block w-full rounded border-gray-300 py-1 px-1.5 text-xs focus:border-blue-500 focus:ring-blue-500"
-                                          />
-                                        ) : (
-                                          <span className="text-gray-900 font-medium">{entity.type}</span>
-                                        )}
-                                      </td>
-                                      <td className="px-3 py-2 text-xs">
-                                        {isEditing ? (
-                                          <input
-                                            type="text"
-                                            value={editingValue}
-                                            onChange={(e) => setEditingValue(e.target.value)}
-                                            className="block w-full rounded border-gray-300 py-1 px-1.5 text-xs focus:border-blue-500 focus:ring-blue-500"
-                                          />
-                                        ) : (
-                                          <span className="text-gray-700">{entity.value}</span>
-                                        )}
-                                      </td>
-                                      <td className="px-3 py-2 text-xs">
-                                        <div className="flex items-center gap-1">
-                                          {isEditing ? (
-                                            <>
-                                              <button
-                                                onClick={() => saveEdit("subentry", subentryKey)}
-                                                className="text-blue-600 hover:text-blue-700 font-medium text-xs"
-                                              >
-                                                Save
-                                              </button>
-                                            </>
-                                          ) : (
-                                            <>
-                                              <button
-                                                onClick={() => startEdit(entity)}
-                                                className="text-gray-400 hover:text-gray-600"
-                                                title="Edit"
-                                              >
-                                                <PencilIcon className="h-3 w-3" />
-                                              </button>
-                                              <button
-                                                onClick={() =>
-                                                  deleteEntity("subentry", subentryKey, entityId)
-                                                }
-                                                className="text-gray-400 hover:text-red-600"
-                                                title="Delete"
-                                              >
-                                                <TrashIcon className="h-3 w-3" />
-                                              </button>
-                                            </>
-                                          )}
-                                        </div>
-                                      </td>
-                                    </tr>
-                                  );
-                                })}
-                              </tbody>
-                            </table>
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-
-          {/* Submit Result Message */}
-          {submitResult && (
-            <div
-              className={`p-4 rounded-md ${
-                submitResult.success
-                  ? "bg-green-50 border border-green-200"
-                  : "bg-red-50 border border-red-200"
-              }`}
-            >
-              <p
-                className={`text-sm font-medium ${
-                  submitResult.success ? "text-green-800" : "text-red-800"
-                }`}
-              >
-                {submitResult.success ? "Success!" : "Error!"}
-              </p>
-              <p
-                className={`mt-1 text-sm ${
-                  submitResult.success ? "text-green-700" : "text-red-700"
-                }`}
-              >
-                {submitResult.message}
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* Footer with Action Buttons */}
-        <div className="flex justify-between items-center border-t border-gray-200 px-6 py-4 bg-gray-50">
-          <div className="flex items-center space-x-4">
-            <div className="flex items-center">
-              <input
-                type="checkbox"
-                id="curated-checkbox"
-                checked={isCurated}
-                onChange={(e) => setIsCurated(e.target.checked)}
-                className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-              />
-              <label htmlFor="curated-checkbox" className="ml-2 text-sm text-gray-700">
-                Curated
-              </label>
-            </div>
-            {!submitResult && (
-              <button
-                onClick={handleRequestCuration}
-                disabled={submitting || isCurated}
-                className={`rounded-md px-4 py-2 text-sm font-medium ${
-                  submitting || isCurated
-                    ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                    : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
-                }`}
-              >
-                Request Curation
-              </button>
             )}
           </div>
 
-          {!submitResult && (
-            <div className="flex space-x-2">
-              <button
-                onClick={handleReject}
-                disabled={submitting || loading}
-                className={`rounded-md px-4 py-2 text-sm font-medium ${
-                  submitting || loading
-                    ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                    : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
-                }`}
-              >
-                {submitting ? "Processing..." : "Reject"}
-              </button>
-              <button
-                onClick={handleRetry}
-                disabled={submitting}
-                className={`rounded-md px-4 py-2 text-sm font-medium ${
-                  submitting
-                    ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                    : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
-                }`}
-              >
-                Retry
-              </button>
-              <button
-                onClick={handleAccept}
-                disabled={submitting || loading}
-                className={`rounded-md px-4 py-2 text-sm font-medium text-white ${
-                  submitting || loading
-                    ? "bg-gray-400 cursor-not-allowed"
-                    : "bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                }`}
-              >
-                {submitting ? "Processing..." : "Accept"}
-              </button>
+          {/* Footer with Action Buttons */}
+          <div className="flex justify-between items-center border-t border-gray-200 px-6 py-4 bg-gray-50">
+            <div className="flex items-center space-x-4">
+              <div className="flex items-center">
+                <input
+                  type="checkbox"
+                  id="curated-checkbox"
+                  checked={isCurated}
+                  onChange={(e) => setIsCurated(e.target.checked)}
+                  className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                />
+                <label htmlFor="curated-checkbox" className="ml-2 text-sm text-gray-700">
+                  Curated
+                </label>
+              </div>
+              {!submitResult && (
+                <button
+                  onClick={handleRequestCuration}
+                  disabled={submitting || isCurated}
+                  className={`rounded-md px-4 py-2 text-sm font-medium ${
+                    submitting || isCurated
+                      ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                      : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
+                  }`}
+                >
+                  Request Curation
+                </button>
+              )}
             </div>
-          )}
+
+            {!submitResult && (
+              <div className="flex space-x-2">
+                <button
+                  onClick={handleReject}
+                  disabled={submitting || loading}
+                  className={`rounded-md px-4 py-2 text-sm font-medium ${
+                    submitting || loading
+                      ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                      : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
+                  }`}
+                >
+                  {submitting ? "Processing..." : "Reject"}
+                </button>
+                <button
+                  onClick={handleRetry}
+                  disabled={submitting}
+                  className={`rounded-md px-4 py-2 text-sm font-medium ${
+                    submitting
+                      ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                      : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
+                  }`}
+                >
+                  Retry
+                </button>
+                <button
+                  onClick={handleAccept}
+                  disabled={submitting || loading}
+                  className={`rounded-md px-4 py-2 text-sm font-medium text-white ${
+                    submitting || loading
+                      ? "bg-gray-400 cursor-not-allowed"
+                      : "bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                  }`}
+                >
+                  {submitting ? "Processing..." : "Accept"}
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+      {/* Confirm Dialog for Reject */}
+      <ConfirmDialog
+        isOpen={confirmDialogOpen}
+        title="Reject Annotations"
+        message="Are you sure you want to reject these annotations? This cannot be undone."
+        confirmText="Reject"
+        cancelText="Cancel"
+        isDangerous={true}
+        onConfirm={handleConfirmReject}
+        onCancel={() => setConfirmDialogOpen(false)}
+        isLoading={submitting}
+      />
+    </>
   );
 };
 
