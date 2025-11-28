@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/AuthContext";
 import AnnotationReviewDialog from "./AnnotationReviewDialog";
@@ -58,12 +58,6 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
   const [generatedVersion, setGeneratedVersion] = useState<string>("");
 
-  // Load GitHub tags when dialog opens
-  useEffect(() => {
-    if (isOpen) {
-      loadGitHubTags();
-    }
-  }, [isOpen]);
 
   // Set default guideline version when tags are loaded
   useEffect(() => {
@@ -77,7 +71,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     }
   }, [tags, currentGuidelineVersion, selectedGuidelineVersion]);
 
-  const loadGitHubTags = async () => {
+  const loadGitHubTags = useCallback(async () => {
     try {
       setTagsLoading(true);
       const data = await fetchJSON(`${API_BASE}/api/github/tags`);
@@ -89,7 +83,13 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     } finally {
       setTagsLoading(false);
     }
-  };
+  }, [fetchJSON]);
+
+  useEffect(() => {
+    if (isOpen) {
+      loadGitHubTags();
+    }
+  }, [isOpen, loadGitHubTags]);
 
   const handleGenerate = async () => {
     try {
@@ -185,12 +185,6 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   const handleClose = () => {
     setResult(null);
     onClose();
-    // refresh drawer
-    if (result?.success && result.message.includes("successfully")) {
-    setTimeout(() => {
-      window.location.reload();
-    }, 500);
-  }
   };
 
   if (!isOpen) return null;
@@ -372,6 +366,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
         regestId={regestId}
         guideline_version={generatedVersion}
         onRetry={handleReviewDialogRetry}
+        onSuccess={handleReviewDialogSuccess}
       />
     </>
   );

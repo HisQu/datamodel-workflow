@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { XMarkIcon, PencilIcon, TrashIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/AuthContext";
 
@@ -22,6 +22,7 @@ interface AnnotationReviewDialogProps {
   regestId: string;
   guideline_version: string;
   onRetry?: () => void; // callback to go back to NER dialog
+  onSuccess?: () => void;
 }
 
 const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
@@ -30,6 +31,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
   regestId,
   guideline_version,
   onRetry,
+  onSuccess,
 }) => {
   const { fetchJSON } = useAuth();
 
@@ -49,14 +51,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
   // State for curration
   const [isCurated, setIsCurated] = useState(false);
 
-  // Fetch annotations on mount
-  useEffect(() => {
-    if (isOpen) {
-      fetchAnnotations();
-    }
-  }, [isOpen, regestId, guideline_version]);
-
-  const fetchAnnotations = async () => {
+  const fetchAnnotations = useCallback( async () => {
     try {
       setLoading(true);
       setError(null);
@@ -106,7 +101,14 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
     } finally {
       setLoading(false);
     }
-  };
+  },  [regestId, guideline_version, fetchJSON]);
+
+  // Fetch annotations on mount
+  useEffect(() => {
+    if (isOpen) {
+      fetchAnnotations();
+    }
+  }, [isOpen, fetchAnnotations]);
 
   // generate unique temporary ID for new entities in
   // order to ensure proper identification during edits/deletions
@@ -229,6 +231,10 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
         });
         // Auto-close after success
         setTimeout(() => {
+          if (onSuccess)
+          {
+            onSuccess();
+          }
           onClose();
         }, 2000);
       } else {

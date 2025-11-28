@@ -109,7 +109,6 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
 
   const [guidelineDialogOpen, setGuidelineDialogOpen] = useState(false);
   const [guidelineContent, setGuidelineContent] = useState<string | null>(null);
-  const [selectedFileName, setSelectedFileName] = useState<string>("");
 
   const[isEditMode, setIsEditMode] = useState(false);
   const[editedContent, setEditedContent] = useState<string>("");
@@ -195,18 +194,13 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
     }
   }, [tags, selectedTag]);
 
-  const importDropdownRef = React.useRef<HTMLDivElement>(null);
   const guidelineDropdownRef = React.useRef<HTMLDivElement>(null);
   
-  const [importDropdownOpen, setImportDropdownOpen] = useState(false);
   const [guidelineDropdownOpen, setGuidelineDropdownOpen] = useState(false);
 
   // Close dropdowns when clicking outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (importDropdownRef.current && !importDropdownRef.current.contains(event.target as Node)) {
-        setImportDropdownOpen(false);
-      }
       if (guidelineDropdownRef.current && !guidelineDropdownRef.current.contains(event.target as Node)) {
         setGuidelineDropdownOpen(false);
       }
