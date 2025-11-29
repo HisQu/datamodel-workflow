@@ -75,7 +75,7 @@ The system manages regests with the following structure:
 
 ## Requirements
 
-* Python 3.10+
+* Python 3.11+
 * Docker (recommended for VM/deployment)
 * Node.js (including npm) 23.11.0
 * MongoDB (for data storage)
