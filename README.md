@@ -14,7 +14,6 @@ datamodel-workflow/
 ├── .env                        # Environment configuration
 │
 ├── src/datamodel_workflow/
-│       │
 │       ├── __init__.py
 │       ├── app.py
 │       ├── sockets.py          
