@@ -15,15 +15,10 @@ datamodel-workflow/
 │
 ├── src/datamodel_workflow/
 │       │
-│       ├── api/                # FastAPI endpoints
-│       │   ├── __init__.py
-│       │   ├── app.py          
-│       │   └── auth.py         
-│       └── db/                 # Database related operations
-│           ├── __init__.py
-│           ├── models.py       
-│           ├── ontologies.py   
-│           └── ...                   
+│       ├── __init__.py
+│       ├── app.py
+│       ├── sockets.py          
+│       └── auth.py                         
 │
 └── frontend/                   # React application
     ├── public/
