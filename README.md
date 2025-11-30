@@ -14,16 +14,10 @@ datamodel-workflow/
 ├── .env                        # Environment configuration
 │
 ├── src/datamodel_workflow/
-│       │
-│       ├── api/                # FastAPI endpoints
-│       │   ├── __init__.py
-│       │   ├── app.py          
-│       │   └── auth.py         
-│       └── db/                 # Database related operations
-│           ├── __init__.py
-│           ├── models.py       
-│           ├── ontologies.py   
-│           └── ...                   
+│       ├── __init__.py
+│       ├── app.py
+│       ├── sockets.py          
+│       └── auth.py                         
 │
 └── frontend/                   # React application
     ├── public/
@@ -81,7 +75,7 @@ The system manages regests with the following structure:
 
 ## Requirements
 
-* Python 3.10+
+* Python 3.11+
 * Docker (recommended for VM/deployment)
 * Node.js (including npm) 23.11.0
 * MongoDB (for data storage)
