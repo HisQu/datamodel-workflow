@@ -196,7 +196,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
           {/* Dialog Header */}
           <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
             <h2 className="text-lg font-semibold text-gray-800">
-              NER Annotation Generation
+              NER Annotationsgenerierung
             </h2>
             <button
               onClick={handleClose}
@@ -285,7 +285,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
 
               <div>
                 <label htmlFor="top-n" className="block text-sm font-medium text-gray-700 mb-1">
-                  Top N Examples
+                  Top N Beispiele
                 </label>
                 <input
                   id="top-n"
@@ -301,7 +301,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
 
               <div>
                 <label htmlFor="example-limit" className="block text-sm font-medium text-gray-700 mb-1">
-                  Example Limit
+                  Beispiel Limit
                 </label>
                 <input
                   id="example-limit"
@@ -340,7 +340,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
                   : 'text-gray-700 bg-white hover:bg-gray-50'
               }`}
             >
-              {result ? 'Close' : 'Cancel'}
+              {result ? 'Schließen' : 'Abbrechen'}
             </button>
             {!result && (
               <button
@@ -352,7 +352,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
                     : 'bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2'
                 }`}
               >
-                {isGenerating ? 'Generating...' : 'Generate Annotations'}
+                {isGenerating ? 'Erzeuge...' : 'Erzeuge Annotationen'}
               </button>
             )}
           </div>

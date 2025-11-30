@@ -231,9 +231,9 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
             <button
               type="button"
               onClick={() => setNerDialogOpen(true)}
-              className="inline-flex items-center px-3 py-1.5 border border-green-300 text-sm font-medium rounded-md text-green-700 bg-green-50 hover:bg-green-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
+              className="inline-flex items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
             >
-              Generate
+              Erzeugen
             </button>
           )}
           

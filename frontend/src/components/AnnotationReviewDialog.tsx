@@ -172,8 +172,8 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
 
   const addEntity = (section: "header" | "subentry", subentryKey?: string) => {
     const newEntity: Entity = {
-      type: "ENTITY",
-      value: "New Entity",
+      type: "Entität",
+      value: "Wert",
       id: `new-${generateId()}`,
       isNew: true,
     };
@@ -355,7 +355,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
           {/* Header */}
           <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
             <h2 className="text-lg font-semibold text-gray-800">
-              Review Generated Annotations
+              Überprüfe generierte Annotationen
             </h2>
             <button
               onClick={onClose}
@@ -386,31 +386,31 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
               <>
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-base font-semibold text-gray-900">Header Entities</h3>
+                    <h3 className="text-base font-semibold text-gray-900">Header Entitäten</h3>
                     <button
                       onClick={() => addEntity("header")}
                       className="inline-flex items-center gap-1 px-3 py-1.5 border border-green-300 text-sm font-medium rounded-md text-green-700 bg-green-50 hover:bg-green-100"
                     >
                       <PlusIcon className="h-4 w-4" />
-                      Add Entity
+                      Entität hinzufügen
                     </button>
                   </div>
 
                   {headerEntities.length === 0 ? (
-                    <p className="text-sm text-gray-500 py-4">No header entities</p>
+                    <p className="text-sm text-gray-500 py-4">Keine Header Entitäten</p>
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="min-w-full divide-y divide-gray-300 border border-gray-300">
                         <thead className="bg-gray-50">
                           <tr>
                             <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 w-1/3">
-                              Type
+                              Typ
                             </th>
                             <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 flex-1">
-                              Value
+                              Wert
                             </th>
                             <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 w-20">
-                              Actions
+                              Aktion
                             </th>
                           </tr>
                         </thead>
@@ -453,13 +453,13 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
                                           onClick={() => saveEdit("header")}
                                           className="text-blue-600 hover:text-blue-700 font-medium text-xs"
                                         >
-                                          Save
+                                          Speichern
                                         </button>
                                         <button
                                           onClick={cancelEdit}
                                           className="text-gray-500 hover:text-gray-700 font-medium text-xs"
                                         >
-                                          Cancel
+                                          Abbrechen
                                         </button>
                                       </>
                                     ) : (
@@ -494,7 +494,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
                 {/* Subentry Entities */}
                 {Object.keys(subentryEntities).length > 0 && (
                   <div>
-                    <h3 className="text-base font-semibold text-gray-900 mb-3">Subentry Entities</h3>
+                    <h3 className="text-base font-semibold text-gray-900 mb-3">Subentry Entitäten</h3>
                     <div className="space-y-4">
                       {Object.entries(subentryEntities).map(([subentryKey, entities]) => (
                         <div key={subentryKey} className="border border-gray-200 rounded-lg p-4">
@@ -507,25 +507,25 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
                               className="inline-flex items-center gap-1 px-2 py-1 border border-green-300 text-xs font-medium rounded text-green-700 bg-green-50 hover:bg-green-100"
                             >
                               <PlusIcon className="h-3 w-3" />
-                              Add
+                              Hinzufügen
                             </button>
                           </div>
 
                           {entities.length === 0 ? (
-                            <p className="text-xs text-gray-500">No entities</p>
+                            <p className="text-xs text-gray-500">Keine Entitäten</p>
                           ) : (
                             <div className="overflow-x-auto">
                               <table className="min-w-full divide-y divide-gray-300 border border-gray-300">
                                 <thead className="bg-gray-50">
                                   <tr>
                                     <th className="px-3 py-2 text-left text-xs font-semibold text-gray-900 w-1/3">
-                                      Type
+                                      Typ
                                     </th>
                                     <th className="px-3 py-2 text-left text-xs font-semibold text-gray-900 flex-1">
-                                      Value
+                                      Wert
                                     </th>
                                     <th className="px-3 py-2 text-left text-xs font-semibold text-gray-900 w-16">
-                                      Actions
+                                      Aktion
                                     </th>
                                   </tr>
                                 </thead>
@@ -568,7 +568,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
                                                   onClick={() => saveEdit("subentry", subentryKey)}
                                                   className="text-blue-600 hover:text-blue-700 font-medium text-xs"
                                                 >
-                                                  Save
+                                                  Speichern
                                                 </button>
                                               </>
                                             ) : (
@@ -647,7 +647,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
                   className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                 />
                 <label htmlFor="curated-checkbox" className="ml-2 text-sm text-gray-700">
-                  Curated
+                  Kuratiert
                 </label>
               </div>
               {!submitResult && (
@@ -660,7 +660,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
                       : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
                   }`}
                 >
-                  Request Curation
+                  Kuration anfordern
                 </button>
               )}
             </div>
@@ -676,7 +676,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
                       : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
                   }`}
                 >
-                  {submitting ? "Processing..." : "Reject"}
+                  {submitting ? "Verarbeite..." : "Verwerfen"}
                 </button>
                 <button
                   onClick={handleRetry}
@@ -687,7 +687,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
                       : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
                   }`}
                 >
-                  Retry
+                  Wiederholen
                 </button>
                 <button
                   onClick={handleAccept}
@@ -698,7 +698,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
                       : "bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
                   }`}
                 >
-                  {submitting ? "Processing..." : "Accept"}
+                  {submitting ? "Verarbeite..." : "Annehmen"}
                 </button>
               </div>
             )}
@@ -708,10 +708,10 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
       {/* Confirm Dialog for Reject */}
       <ConfirmDialog
         isOpen={confirmDialogOpen}
-        title="Reject Annotations"
-        message="Are you sure you want to reject these annotations? This cannot be undone."
-        confirmText="Reject"
-        cancelText="Cancel"
+        title="Annotationen verwerfen"
+        message="Sind Sie sicher, dass diese Annotationen verworfen werden sollen? Dieser Vorgang kann nicht rückgängig gemacht werden."
+        confirmText="Verwerfen"
+        cancelText="Abbrechen"
         isDangerous={true}
         onConfirm={handleConfirmReject}
         onCancel={() => setConfirmDialogOpen(false)}
