@@ -67,8 +67,10 @@ ANNOTATION_FILE_PATH = "annotation_guidelines.md"
 
 # Ontology repo info
 ONTOLOGY_REPO_NAME = "Ontology-Development"
-ONTOLOGY_RAW_DIR = "files/raw"
-ONTOLOGY_PROCESSED_DIR = "files/processed"
+ONTOLOGY_TTL_RAW = "files/raw/rg_ontology.ttl"
+ONTOLOGY_OMN_RAW = "files/raw/rg_ontology.omn"
+ONTOLOGY_TTL_PROCESSED = "files/processed/rg_ontology.ttl"
+ONTOLOGY_OMN_PROCESSED = "files/processed/rg_ontology.owl" # OMN to OWL is intended
 
 
 # This could be handy for later if we add user authentication
@@ -220,21 +222,21 @@ def _invalidate_cache_urls(repo_name: str, file_paths: list[str], tag_name: str 
     """Invalidate cache for multiple URLs."""
     try:
         for file_path in file_paths:
-            session.cache.delete_url(
+            session.cache.delete(
                 f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref=main"
             )
         
         if tag_name:
             ref_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/refs/tags/{tag_name}"
-            session.cache.delete_url(ref_url)
+            session.cache.delete(ref_url)
         
         # Invalidate tags list
         tags_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/tags"
-        session.cache.delete_url(tags_url)
+        session.cache.delete(tags_url)
         
         # Invalidate head reference
         head_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/ref/heads/main"
-        session.cache.delete_url(head_url)
+        session.cache.delete(head_url)
     except Exception as e:
         print(f"Warning: Could not invalidate cache: {e}")
 
@@ -251,7 +253,6 @@ async def get_github_tags(current_user=Depends(get_current_user)):
         print(f"Error fetching tags from GitHub: {e}", file=sys.stderr)
         raise HTTPException(status_code=500, detail=str(e))
 
-
 @app.get("/api/github_annotation/file/{tag}")
 async def get_github_file(tag, current_user=Depends(get_current_user)):
     """Get file content from a tag/version in the GitHub repository."""
@@ -267,7 +268,6 @@ async def get_github_file(tag, current_user=Depends(get_current_user)):
     except requests.RequestException as e:
         print(f"Error fetching file from GitHub: {e}", file=sys.stderr)
         raise HTTPException(status_code=500, detail=str(e))
-
 
 @app.post("/api/github_annotation/release")
 async def create_release(
@@ -350,6 +350,201 @@ async def create_release(
         raise HTTPException(status_code=500, detail=str(e))
 
 # Ontology access
+# ---------------------------------------------------------------
+@app.get("/api/github_ontology/tags")
+async def get_ontology_tags(
+    #current_user=Depends(get_current_user)
+):
+    """Get all available tags from the Ontology-Development repository."""
+    try:
+        tag_list = _get_github_tags(ONTOLOGY_REPO_NAME)
+        return {"success": True, "tags": tag_list}
+    except requests.RequestException as e:
+        print(f"Error fetching ontology tags from GitHub: {e}", file=sys.stderr)
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/github_ontology/files/{tag}")
+async def get_ontology_files(
+    tag, 
+    #current_user=Depends(get_current_user)
+):
+    """Get all 4 ontology files (raw TTL/OMN and processed TTL/OMN) from a tag/version."""
+    try:
+        files = {}
+        file_paths = [
+            ("ttl_raw", ONTOLOGY_TTL_RAW),
+            ("omn_raw", ONTOLOGY_OMN_RAW),
+            ("ttl_processed", ONTOLOGY_TTL_PROCESSED),
+            ("omn_processed", ONTOLOGY_OMN_PROCESSED),
+        ]
+        
+        for file_key, file_path in file_paths:
+            try:
+                content, commit_sha = _get_file_from_tag(ONTOLOGY_REPO_NAME, file_path, tag)
+                files[file_key] = {
+                    "content": content,
+                    "path": file_path,
+                    "commit_sha": commit_sha,
+                }
+            except requests.RequestException as e:
+                print(f"Warning: Could not fetch {file_path}: {e}")
+                files[file_key] = None
+        
+        return {
+            "success": True,
+            "version": tag,
+            "files": files,
+        }
+    
+    except requests.RequestException as e:
+        print(f"Error fetching ontology files from GitHub: {e}", file=sys.stderr)
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/github_ontology/upload")
+async def upload_ontology_files(
+    payload: OntologyUploadRequest,
+    #current_user=Depends(get_current_user),
+):
+    """
+    Upload and process ontology files (TTL and OMN).
+    Processes them using uuid_to_label and pushes to the Ontology-Development repository.
+    
+    Args:
+        payload: Contains raw TTL/OMN content, version, and changelog entry
+        current_user: Authenticated user
+    
+    Returns:
+        Success response with file paths and commit SHA
+    """
+    try:
+        prefix = payload.commit_prefix or "[RELEASE]"
+        ver = payload.version
+
+        print(f"Processing ontology files for version {ver}...")
+        
+        print(f"  Processing TTL content...")
+        processed_ttl_content = process_ttl_content(payload.ttl_content)
+        print(f"  Processing OMN content...")
+        processed_omn_content = process_omn_content(payload.omn_content)
+
+        # Upload raw files
+        print(f"Uploading raw files...")
+        _put_github_file(
+            ONTOLOGY_REPO_NAME,
+            ONTOLOGY_TTL_RAW,
+            payload.ttl_content,
+            f"{prefix} add raw TTL {ver}",
+            _get_file_sha(ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_RAW),
+        )
+
+        _put_github_file(
+            ONTOLOGY_REPO_NAME,
+            ONTOLOGY_OMN_RAW,
+            payload.omn_content,
+            f"{prefix} add raw OMN {ver}",
+            _get_file_sha(ONTOLOGY_REPO_NAME, ONTOLOGY_OMN_RAW),
+        )
+
+        # Upload processed files
+        print(f"Uploading processed files...")
+        _put_github_file(
+            ONTOLOGY_REPO_NAME,
+            ONTOLOGY_TTL_PROCESSED,
+            processed_ttl_content,
+            f"{prefix} update processed TTL to {ver}",
+            _get_file_sha(ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_PROCESSED),
+        )
+
+        _put_github_file(
+            ONTOLOGY_REPO_NAME,
+            ONTOLOGY_OMN_PROCESSED,
+            processed_omn_content,
+            f"{prefix} update processed OMN to {ver}",
+            _get_file_sha(ONTOLOGY_REPO_NAME, ONTOLOGY_OMN_PROCESSED),
+        )
+
+        # Update version file
+        print(f"Updating version file...")
+        _put_github_file(
+            ONTOLOGY_REPO_NAME,
+            VERSION_FILE,
+            ver + "\n",
+            f"{prefix} bump VERSION to {ver}",
+            _get_file_sha(ONTOLOGY_REPO_NAME, VERSION_FILE),
+        )
+
+        # Update changelog file
+        print(f"Updating changelog...")
+        try:
+            old_changelog_content, _ = _get_file_from_tag(ONTOLOGY_REPO_NAME, CHANGELOG_FILE, "main")
+        except Exception as e:
+            print(f"Warning: Could not fetch existing changelog: {e}")
+            old_changelog_content = ""
+
+        today = datetime.date.today().strftime("%Y-%m-%d")
+        new_entry = f"## {ver} ({today})\n{payload.changelog_entry}\n\n"
+        new_changelog_content = new_entry + old_changelog_content
+
+        _put_github_file(
+            ONTOLOGY_REPO_NAME,
+            CHANGELOG_FILE,
+            new_changelog_content,
+            f"{prefix} update changelog for {ver}",
+            _get_file_sha(ONTOLOGY_REPO_NAME, CHANGELOG_FILE),
+        )
+
+        # Create tag
+        print(f"Creating tag v{ver}...")
+        head = session.get(
+            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{ONTOLOGY_REPO_NAME}/git/ref/heads/main",
+            headers=_get_github_headers(),
+            expire_after=0,
+        )
+        head.raise_for_status()
+        commit_sha = head.json()["object"]["sha"]
+
+        tag_name = f"v{ver}"
+        requests.post(
+            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{ONTOLOGY_REPO_NAME}/git/refs",
+            headers=_get_github_headers(),
+            json={"ref": f"refs/tags/{tag_name}", "sha": commit_sha},
+        ).raise_for_status()
+
+        # Invalidate cache
+        _invalidate_cache_urls(
+            ONTOLOGY_REPO_NAME,
+            [
+                ONTOLOGY_TTL_RAW,
+                ONTOLOGY_OMN_RAW,
+                ONTOLOGY_TTL_PROCESSED,
+                ONTOLOGY_OMN_PROCESSED,
+                VERSION_FILE,
+                CHANGELOG_FILE,
+            ],
+            tag_name,
+        )
+
+        return {
+            "success": True,
+            "version": ver,
+            "tag": tag_name,
+            "commit": commit_sha,
+            "files": {
+                "raw_ttl": ONTOLOGY_TTL_RAW,
+                "raw_omn": ONTOLOGY_OMN_RAW,
+                "processed_ttl": ONTOLOGY_TTL_PROCESSED,
+                "processed_omn": ONTOLOGY_OMN_PROCESSED,
+            },
+            "message": f"Ontology files successfully uploaded and processed for version {ver}",
+        }
+
+    except requests.RequestException as e:
+        print(f"Error uploading ontology files: {e}", file=sys.stderr)
+        raise HTTPException(status_code=500, detail=str(e))
+    except Exception as e:
+        print(f"Error processing ontology files: {e}", file=sys.stderr)
+        raise HTTPException(status_code=500, detail=str(e))
+
 
 # Database related endpoints
 # ---------------------------------------------------------------
