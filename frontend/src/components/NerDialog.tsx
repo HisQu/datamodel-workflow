@@ -74,7 +74,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   const loadGitHubTags = useCallback(async () => {
     try {
       setTagsLoading(true);
-      const data = await fetchJSON(`${API_BASE}/api/github/tags`);
+      const data = await fetchJSON(`${API_BASE}/api/github_annotation/tags`);
       if (data.success) {
         setTags(data.tags);
       }

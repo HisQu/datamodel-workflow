@@ -24,6 +24,8 @@ from MongoDBAPI import ontologies
 from MongoDBAPI.database_connector import close_mongo_client, get_collection
 from ner.scripts.ner_pipeline import run_ner_pipeline, PipelineResult
 
+from rg_ontology_processor import process_file, process_omn_content, process_ttl_content
+
 
 load_dotenv()
 
@@ -53,11 +55,22 @@ socket_app = ASGIApp(
 # GitHub API configuration
 GITHUB_API_URL = "https://api.github.com"
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
+
+# Same for annotion and ontology repo
 REPO_OWNER = "HisQu"
-REPO_NAME = "annotation_guidelines"
-FILE_PATH = "annotation_guidelines.md"
 VERSION_FILE = "VERSION"
 CHANGELOG_FILE = "CHANGELOG.md"
+
+# Annotation repo info
+ANNOTATION_REPO_NAME = "annotation_guidelines"
+ANNOTATION_FILE_PATH = "annotation_guidelines.md"
+
+# Ontology repo info
+ONTOLOGY_REPO_NAME = "Ontology-Development"
+ONTOLOGY_RAW_DIR = "files/raw"
+ONTOLOGY_PROCESSED_DIR = "files/processed"
+
+
 # This could be handy for later if we add user authentication
 COMMITTER = {"name": "Patrick Stahl", "email": "patrick.stahl@uni-jena.de"}
 CACHE_PATH = os.getenv("GITHUB_CACHE_PATH", "/tmp/github_cache.sqlite")
@@ -125,85 +138,125 @@ class AnnotationRejectRequest(BaseModel):
     regest_id: str
     version: str
 
+class OntologyUploadRequest(BaseModel):
+    """Request to upload and process ontology files."""
+    ttl_content: str
+    omn_content: str
+    version: str
+    changelog_entry: str
+    commit_prefix: Optional[str] = None
 
-# Fetch GitHub tags
+
+# Helper
 # ---------------------------------------------------------------
-@app.get("/api/github/tags")
+def _get_github_headers() -> dict:
+    """Get common GitHub API headers."""
+    return {
+        "Authorization": f"token {GITHUB_TOKEN}",
+        "Accept": "application/vnd.github+json",
+    }
+
+def _get_file_sha(repo_name: str, file_path:str, branch: str = "main") -> str | None:
+    """Get the SHA of a file in a GitHub repository."""
+    r = session.get(
+        f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={branch}",
+        headers=_get_github_headers(),
+        expire_after=60,
+    )
+    if r.status_code == 404:
+        print(f"DEBUG: File {file_path} does not exist in {branch}")
+        return None
+    r.raise_for_status()
+    return r.json()["sha"]
+
+def _put_github_file(repo_name: str, file_path: str, content: str, msg: str, sha: str | None = None, branch: str = "main"):
+    """Put a file to a GitHub repository."""
+    requests.put(
+        f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}",
+        headers=_get_github_headers(),
+        json={
+            "message": msg,
+            "content": base64.b64encode(content.encode()).decode(),
+            "branch": branch,
+            **({"sha": sha} if sha else {}),
+            "committer": COMMITTER,
+        },
+    ).raise_for_status()
+
+def _get_github_tags(repo_name: str) -> list[dict]:
+    """Get all tags from a GitHub repository."""
+    url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/tags"
+    response = session.get(url, headers=_get_github_headers(), expire_after=600)
+    response.raise_for_status()
+    tags = response.json()
+    return [{"name": tag["name"], "commit": tag["commit"]["sha"]} for tag in tags]
+
+def _get_file_from_tag(repo_name: str, file_path: str, tag: str) -> tuple[str, str]:
+    """Get file content from a tag/version in a GitHub repository.
+    
+    Returns:
+        Tuple of (content, commit_sha)
+    """
+    # Get commit SHA for this tag
+    url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/refs/tags/{tag}"
+    response = session.get(url, headers=_get_github_headers(), expire_after=600)
+    print(f"GET {url} -> from_cache={getattr(response, 'from_cache', False)}")
+    response.raise_for_status()
+    tag_data = response.json()
+    commit_sha = tag_data["object"]["sha"]
+
+    # Get file content
+    file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={commit_sha}"
+    file_response = session.get(file_url, headers=_get_github_headers(), expire_after=3600)
+    print(f"GET {file_url} -> from_cache={getattr(file_response, 'from_cache', False)}")
+    file_response.raise_for_status()
+    file_content = file_response.json()
+
+    # GitHub API returns content as base64 encoded
+    content = base64.b64decode(file_content["content"]).decode("utf-8")
+    return content, commit_sha
+
+def _invalidate_cache_urls(repo_name: str, file_paths: list[str], tag_name: str | None = None):
+    """Invalidate cache for multiple URLs."""
+    try:
+        for file_path in file_paths:
+            session.cache.delete_url(
+                f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref=main"
+            )
+        
+        if tag_name:
+            ref_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/refs/tags/{tag_name}"
+            session.cache.delete_url(ref_url)
+        
+        # Invalidate tags list
+        tags_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/tags"
+        session.cache.delete_url(tags_url)
+        
+        # Invalidate head reference
+        head_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/ref/heads/main"
+        session.cache.delete_url(head_url)
+    except Exception as e:
+        print(f"Warning: Could not invalidate cache: {e}")
+
+
+# Annotation Endpoints
+# ---------------------------------------------------------------
+@app.get("/api/github_annotation/tags")
 async def get_github_tags(current_user=Depends(get_current_user)):
     """Get all available tags from the GitHub repository."""
-    try:
-        # provide pat for authentication and request answer in json format
-        headers = {
-            "Authorization": f"token {GITHUB_TOKEN}",
-            "Accept": "application/vnd.github+json",
-        }
-
-        # Get all tags from the repository
-        url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/tags"
-        response = session.get(url, headers=headers, expire_after=600)
-        response.raise_for_status()
-
-        tags = response.json()
-        # DEBUG
-        # json_object = json.dumps(tags, indent=2)
-        # with open("tags.json", "w") as outfile:
-        #     outfile.write(json_object)
-
-        # Extract tag names and return them
-        tag_list = [
-            {"name": tag["name"], "commit": tag["commit"]["sha"]} for tag in tags
-        ]
-
+    try: 
+        tag_list = _get_github_tags(ANNOTATION_REPO_NAME)
         return {"success": True, "tags": tag_list}
-
     except requests.RequestException as e:
-        print(f"Error fetching GitHub tags: {e}", file=sys.stderr)
+        print(f"Error fetching tags from GitHub: {e}", file=sys.stderr)
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@app.get("/api/github/file/{tag}")
+@app.get("/api/github_annotation/file/{tag}")
 async def get_github_file(tag, current_user=Depends(get_current_user)):
     """Get file content from a tag/version in the GitHub repository."""
-    try:
-        headers = {
-            "Authorization": f"token {GITHUB_TOKEN}",
-            "Accept": "application/vnd.github+json",
-        }
-
-        # First get the commit SHA for this tag
-        url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/git/refs/tags/{tag}"
-        response = session.get(url, headers=headers, expire_after=600)
-
-        # DEBUG
-        print(f"GET {url} -> from_cache={getattr(response, 'from_cache', False)}")
-
-        response.raise_for_status()
-        tag_data = response.json()
-
-        commit_sha = tag_data["object"]["sha"]
-
-        # Get the content of the file and make a query to the version via the commit sha
-        file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{FILE_PATH}?ref={commit_sha}"
-        file_response = session.get(file_url, headers=headers, expire_after=3600)
-
-        # DEBUG
-        print(
-            f"GET {file_url} -> from_cache={getattr(file_response, 'from_cache', False)}"
-        )
-
-        file_response.raise_for_status()
-
-        file_content = file_response.json()
-
-        # GitHub API returns the content as base64 encoded
-        content = base64.b64decode(file_content["content"]).decode("utf-8")
-
-        # DEBUG
-        # debug_filename = f"debug_annotation_content_{tag}.md"
-        # with open(debug_filename, "w", encoding="utf-8") as debug_file:
-        #     debug_file.write(content)
-
-
+    try: 
+        content, commit_sha = _get_file_from_tag(ANNOTATION_REPO_NAME, ANNOTATION_FILE_PATH, tag)
         return {
             "success": True,
             "content": content,
@@ -216,7 +269,7 @@ async def get_github_file(tag, current_user=Depends(get_current_user)):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@app.post("/api/github/release")
+@app.post("/api/github_annotation/release")
 async def create_release(
     payload: dict = Body(...), current_user=Depends(get_current_user)
 ):
@@ -229,124 +282,74 @@ async def create_release(
     }
     """
     try:
-        headers = {
-            "Authorization": f"token {GITHUB_TOKEN}",
-            "Accept": "application/vnd.github+json",
-        }
-
-        # helper to get the sha if present since github forces us to provide it when updating files
-        def _get_sha(path: str) -> str | None:
-            r = session.get(
-                f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{path}?ref=main",
-                headers=headers,
-                expire_after=60,
-            )  # invalidate later anyways
-            # print(f"DEBUG: SHA request for {path} returned status: {r.status_code}")
-            if r.status_code == 404:
-                print(f"DEBUG: File {path} does not exist")
-                return None
-            r.raise_for_status()
-            sha = r.json()["sha"]
-            # print(f"DEBUG: SHA for {path}: {sha}")
-            return sha
-
-        # helper to modify one file at path in the repository
-        def _put_file(path: str, content: str, msg: str, sha: str | None):
-            requests.put(
-                f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{path}",
-                headers=headers,
-                json={
-                    "message": msg,
-                    "content": base64.b64encode(content.encode()).decode(),
-                    "branch": "main",
-                    **(
-                        {"sha": sha} if sha else {}
-                    ),  # if sha is None, we don't need to provide it
-                    "committer": COMMITTER,
-                },
-            ).raise_for_status()
-
         prefix = payload.get("commit_prefix", "")
-        ver = payload["version"]
+        version = payload["version"]
 
-        _put_file(
-            FILE_PATH,
+        # Update content
+        _put_github_file(
+            ANNOTATION_REPO_NAME,
+            ANNOTATION_FILE_PATH,
             payload["guide_content"],
-            f"{prefix}update guide to {ver}",
-            _get_sha(FILE_PATH),
+            f"{prefix} Update guidelines to {version}",
+            _get_file_sha(ANNOTATION_REPO_NAME, ANNOTATION_FILE_PATH),
         )
 
-        raw = session.get(
-            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{CHANGELOG_FILE}?ref=main",
-            headers=headers,
-            expire_after=60,
-        ).json()
-        old_changelog = base64.b64decode(raw["content"]).decode()
+        # Fetch and update changelog
+        old_changelog_content, _ = _get_file_from_tag(ANNOTATION_REPO_NAME, CHANGELOG_FILE, "main")
         today = datetime.date.today().strftime("%Y-%m-%d")
+        new_entry = f"## {version} ({today})\n{payload['changelog_entry']}\n\n"
 
-        new_entry = f"## {ver} ({today})\n{payload['changelog_entry']}\n\n"
-        _put_file(
+        _put_github_file(
+            ANNOTATION_REPO_NAME,
             CHANGELOG_FILE,
-            new_entry + old_changelog,
-            f"{prefix}update changelog for {ver}",
-            _get_sha(CHANGELOG_FILE),
+            new_entry + old_changelog_content,
+            f"{prefix}update changelog for {version}",
+            _get_file_sha(ANNOTATION_REPO_NAME, CHANGELOG_FILE),
         )
 
-        _put_file(
+        # Update version file
+        _put_github_file(
+            ANNOTATION_REPO_NAME,
             VERSION_FILE,
-            ver + "\n",
-            f"{prefix}bump VERSION to {ver}",
-            _get_sha(VERSION_FILE),
+            version + "\n",
+            f"{prefix}bump version to {version}",
+            _get_file_sha(ANNOTATION_REPO_NAME, VERSION_FILE),
         )
 
+        # Create tag
         head = session.get(
-            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/git/ref/heads/main",
-            headers=headers,
+            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{ANNOTATION_REPO_NAME}/git/ref/heads/main",
+            headers=_get_github_headers(),
             expire_after=0,
         )
         head.raise_for_status()
         commit_sha = head.json()["object"]["sha"]
 
-        tag_name = f"v{ver}"
+        tag_name = f"v{version}"
         requests.post(
-            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/git/refs",
-            headers=headers,
+            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{ANNOTATION_REPO_NAME}/git/refs",
+            headers=_get_github_headers(),
             json={"ref": f"refs/tags/{tag_name}", "sha": commit_sha},
         ).raise_for_status()
 
-        # invalidate cache after making changes so that new requests get the updated content
-        try:
-            tags_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/tags"
-            session.cache.delete_url(tags_url)
-
-            ref_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/git/refs/tags/{tag_name}"
-            session.cache.delete_url(ref_url)
-
-            file_main = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{FILE_PATH}?ref=main"
-            changelog_main = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{CHANGELOG_FILE}?ref=main"
-            version_main = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{VERSION_FILE}?ref=main"
-            session.cache.delete_url(file_main)
-            session.cache.delete_url(changelog_main)
-            session.cache.delete_url(version_main)
-
-            head_url = (
-                f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/git/ref/heads/main"
-            )
-            session.cache.delete_url(head_url)
-        except Exception:
-            pass
+        # Invalidate cache
+        _invalidate_cache_urls(
+            ANNOTATION_REPO_NAME,
+            [ANNOTATION_FILE_PATH, CHANGELOG_FILE, VERSION_FILE],
+            tag_name
+        )
 
         return {
             "success": True,
-            "version": ver,
+            "version": version,
             "tag": tag_name,
             "commit": commit_sha,
         }
-
     except requests.RequestException as e:
         print(e, file=sys.stderr)
-        raise HTTPException(500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e))
 
+# Ontology access
 
 # Database related endpoints
 # ---------------------------------------------------------------
@@ -706,14 +709,14 @@ async def run_ner_annotation(
             }
 
             # Get commit SHA for the version tag
-            tag_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/git/refs/tags/v{request.guideline_version}"
+            tag_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{ANNOTATION_REPO_NAME}/git/refs/tags/v{request.guideline_version}"
             tag_response = session.get(tag_url, headers=headers, expire_after=600)
             tag_response.raise_for_status()
             tag_data = tag_response.json()
             commit_sha = tag_data["object"]["sha"]
 
             # Get guideline file content
-            file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{FILE_PATH}?ref={commit_sha}"
+            file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{ANNOTATION_REPO_NAME}/contents/{ANNOTATION_FILE_PATH}?ref={commit_sha}"
             file_response = session.get(file_url, headers=headers, expire_after=3600)
             file_response.raise_for_status()
             file_content = file_response.json()

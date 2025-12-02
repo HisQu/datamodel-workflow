@@ -62,7 +62,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   useEffect(() => {
     const fetchTags = async () => {
       try {
-        const data = await fetchJSON(`${API_BASE}/api/github/tags`);
+        const data = await fetchJSON(`${API_BASE}/api/github_annotation/tags`);
         if (data.success) {
           setTags(data.tags);
           
@@ -94,7 +94,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
 
   const fetchGuidelineContent = useCallback( async (tag: string) => {
     try {
-      const data = await fetchJSON(`${API_BASE}/api/github/file/${tag}`);
+      const data = await fetchJSON(`${API_BASE}/api/github_annotation/file/${tag}`);
       if (data.success) {
         setGuidelineContent(data.content);
         setEditedContent(data.content);
@@ -150,7 +150,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
     try {
       const nextVersion = formatVersionWithoutPrefix(calculateNextVersion(selectedTag, versionType));
 
-      const result = await fetchJSON(`${API_BASE}/api/github/release`, {
+      const result = await fetchJSON(`${API_BASE}/api/github_annotation/release`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -170,7 +170,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
         setVersionBumpDialogOpen(false);
 
         // Refresh tags to include the new version
-        const tagsData = await fetchJSON(`${API_BASE}/api/github/tags`);
+        const tagsData = await fetchJSON(`${API_BASE}/api/github_annotation/tags`);
           if (tagsData.success) {
             setTags(tagsData.tags);
             setSelectedTag(result.tag); // Use the returned tag name
