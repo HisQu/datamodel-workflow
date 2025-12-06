@@ -1,7 +1,9 @@
 import React, {useState, useEffect} from "react";
 import { IOntology } from "../types/regestTypes";
-import { ChevronDownIcon } from "@heroicons/react/20/solid";
+import { ChevronDownIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { XMarkIcon } from '@heroicons/react/24/outline';
+import { calculateNextVersion, formatVersionWithoutPrefix } from "../utils/versionUtils";
+import VersionBumpDialog from "./VersionBump";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -21,21 +23,17 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
   const ontologyDropdownRef = React.useRef<HTMLDivElement>(null);
   const [ontologyDropdownOpen, setOntologyDropdownOpen] = useState(false);
   const [ontologyDialogOpen, setOntologyDialogOpen] = useState(false);
+  const [versionBumpDialogOpen, setVersionBumpDialogOpen] = useState(false);
 
-  const [selectedTab, setSelectedTab] = useState<'view' | 'import'>('view');
-  
   // State for file contents
-  const [ttlContent, setTtlContent] = useState<string>('');
-  const [omnContent, setOmnContent] = useState<string>('');
+  const [ttlContent, setTtlContent] = useState('');
+  const [omnContent, setOmnContent] = useState('');
   const [ttlFile, setTtlFile] = useState<File | null>(null);
   const [omnFile, setOmnFile] = useState<File | null>(null);
 
-  // State for fetched GitHub files
-  const [githubTtlRaw, setGithubTtlRaw] = useState<string>('');
-  const [githubOmnRaw, setGithubOmnRaw] = useState<string>('');
-  const [githubTtlProcessed, setGithubTtlProcessed] = useState<string>('');
-  const [githubOmnProcessed, setGithubOmnProcessed] = useState<string>('');
-  const [isLoadingGithubFiles, setIsLoadingGithubFiles] = useState(false);
+  // Version tracking
+  const [latestOntologyVersion, setLatestOntologyVersion] = useState('');
+  const [isLoadingVersion, setIsLoadingVersion] = useState(false);
   
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -49,67 +47,53 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
     };
   }, []);
 
-   const handleOpenOntologyDialog = (tab: 'view' | 'import') => {
-    setSelectedTab(tab);
+  const handleOpenOntologyDialog = () => {
     setOntologyDialogOpen(true);
     setOntologyDropdownOpen(false);
-    
-    // Only fetch from GitHub when opening view tab with a version
-    if (tab === 'view' && ontology?.version) {
-      fetchGithubOntologyFiles(ontology.version);
-    }
   };
 
   const handleCloseOntologyDialog = () => {
     setOntologyDialogOpen(false);
-    setSelectedTab('view');
     // Clear local file contents when closing
     setTtlContent('');
     setOmnContent('');
     setTtlFile(null);
     setOmnFile(null);
-    // Clear GitHub content
-    setGithubTtlRaw('');
-    setGithubOmnRaw('');
-    setGithubTtlProcessed('');
-    setGithubOmnProcessed('');
   };
 
-  const fetchGithubOntologyFiles = async (version: string) => {
-    setIsLoadingGithubFiles(true);
+  const fetchLatestOntologyVersion = async () => {
+    setIsLoadingVersion(true);
     try {
-      const response = await fetch(`${API_BASE}/api/github_ontology/files/v${version}`);
-      const data = await response.json();
-      
-      if (data.success && data.files) {
-        setGithubTtlRaw(data.files.ttl_raw?.content || 'Keine TTL Raw Datei verfügbar');
-        setGithubOmnRaw(data.files.omn_raw?.content || 'Keine OMN Raw Datei verfügbar');
-        setGithubTtlProcessed(data.files.ttl_processed?.content || 'Keine TTL Processed Datei verfügbar');
-        setGithubOmnProcessed(data.files.omn_processed?.content || 'Keine OMN Processed Datei verfügbar');
-      } else {
-        throw new Error(data.error || 'Failed to fetch ontology files');
-      }
-    } catch (error) {
-      console.error('Error fetching GitHub ontology files:', error);
-      setGithubTtlRaw('Error loading TTL Raw file');
-      setGithubOmnRaw('Error loading OMN Raw file');
-      setGithubTtlProcessed('Error loading TTL Processed file');
-      setGithubOmnProcessed('Error loading OMN Processed file');
-    } finally {
-      setIsLoadingGithubFiles(false);
-    }
-  };
+      const response = await fetch(`${API_BASE}/api/github_ontology/tags`);
+      const result = await response.json();
 
-  const handleUploadToGithub = async () => {
+      if (result.success && result.tags && result.tags.length > 0) {
+        // tags in github are i.e. v1.1.0
+        setLatestOntologyVersion(result.tags[0].name.replace(/^v/, ''));
+      }
+    }
+      catch (error) {
+        console.error('Error fetching latest ontology version:', error);
+        setLatestOntologyVersion('0.0.0');
+      } finally {
+        setIsLoadingVersion(false);
+      }
+  }
+
+  const handlePushToGithub = async () => {
+    await fetchLatestOntologyVersion();
+    setVersionBumpDialogOpen(true);
+  }
+
+  const handleVersionBumpSubmit = async (versionType: 'major' | 'minor' | 'patch', commitMessage: string) => {
     if (!ttlFile || !omnFile) {
       console.error('Both files are required');
       return;
     }
 
     try {
-      // TODO: Add version bump dialog similar to annotation guidelines
-      const version = "0.1.0"; // Placeholder - should come from version bump dialog
-      const changelogEntry = "Initial upload"; // Placeholder - should come from dialog
+      const nextVersion = formatVersionWithoutPrefix(calculateNextVersion(latestOntologyVersion, versionType));
+      const prefix = `[${versionType.toUpperCase()}] `;
 
       const response = await fetch(`${API_BASE}/api/github_ontology/upload`, {
         method: 'POST',
@@ -119,8 +103,9 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
         body: JSON.stringify({
           ttl_content: ttlContent,
           omn_content: omnContent,
-          version: version,
-          changelog_entry: changelogEntry,
+          version: nextVersion,
+          changelog_entry: commitMessage,
+          commit_prefix: prefix,
         }),
       });
 
@@ -133,6 +118,8 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
         setOmnFile(null);
         setTtlContent('');
         setOmnContent('');
+        setVersionBumpDialogOpen(false);
+        handleCloseOntologyDialog();
         // TODO: Show success message to user
       } else {
         throw new Error(result.error || 'Upload failed');
@@ -142,6 +129,10 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
       // TODO: Show error message to user
     }
   };
+
+  const handleCloseVersionBumpDialog = () => {
+    setVersionBumpDialogOpen(false);
+  }
 
   const handleOmnFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -206,6 +197,16 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
     }
   };
 
+  const removeFile = (fileType: 'ttl' | 'omn') => {
+    if (fileType === 'ttl') {
+      setTtlFile(null);
+      setTtlContent('');
+    } else {
+      setOmnFile(null);
+      setOmnContent('');
+    }
+  };
+
   return (
     <div>
       <div className="px-4 sm:px-0 flex justify-between items-center">
@@ -245,18 +246,9 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
                     Ontologie {ontology?.version ? `v${ontology.version}` : ''}
                   </p>
                   <div className="mt-2 space-y-2">
-                    {ontology?.version && (
-                      <button
-                        type="button"
-                        onClick={() => handleOpenOntologyDialog('view')}
-                        className="w-full inline-flex justify-center items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md shadow-sm text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                      >
-                        Vollansicht
-                      </button>
-                    )}
                     <button
                       type="button"
-                      onClick={() => handleOpenOntologyDialog('import')}
+                      onClick={handleOpenOntologyDialog}
                       className="w-full inline-flex justify-center items-center px-3 py-1.5 border border-green-300 text-sm font-medium rounded-md shadow-sm text-green-700 bg-green-50 hover:bg-green-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
                     >
                       Import
@@ -330,19 +322,14 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
         </div>
       )}
 
-      {/* Ontology Dialog */}
+      {/* Ontology Import Dialog */}
       {ontologyDialogOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-          <div className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-lg bg-white shadow-lg">
+          <div className="w-full max-w-2xl flex flex-col rounded-lg bg-white shadow-lg">
             {/* Dialog Header */}
             <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
               <h2 className="text-lg font-semibold text-gray-800">
-                {selectedTab === 'view' ? 'Ontologie Dateien' : 'Ontologie Import'}
-                {selectedTab === 'view' && ontology?.version && (
-                  <span className="ml-2 text-sm text-gray-500 font-normal">
-                    v{ontology.version}
-                  </span>
-                )}
+                Ontologie Import
               </h2>
               <button
                 onClick={handleCloseOntologyDialog}
@@ -352,161 +339,109 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
               </button>
             </div>
 
-            {/* Tabs */}
-            <div className="border-b border-gray-200">
-              <nav className="flex -mb-px">
-                <button
-                  onClick={() => setSelectedTab('view')}
-                  className={`px-6 py-3 text-sm font-medium border-b-2 transition-colors ${
-                    selectedTab === 'view'
-                      ? 'border-blue-500 text-blue-600'
-                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                  }`}
-                  disabled={!ontology?.version}
-                >
-                  Ansicht
-                </button>
-                <button
-                  onClick={() => setSelectedTab('import')}
-                  className={`px-6 py-3 text-sm font-medium border-b-2 transition-colors ${
-                    selectedTab === 'import'
-                      ? 'border-blue-500 text-blue-600'
-                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                  }`}
-                >
-                  Import
-                </button>
-              </nav>
-            </div>
-
             {/* Dialog Content */}
-            <div className="flex-1 overflow-y-auto px-6 py-4">
-              {selectedTab === 'view' && ontology?.version ? (
-                <div className="space-y-6">
-                  {isLoadingGithubFiles ? (
-                    <div className="text-center py-12">
-                      <p className="text-gray-500">Lade Ontologie-Dateien von GitHub...</p>
-                    </div>
-                  ) : (
-                    <>
-                      {/* Raw TTL File Content */}
-                      <div>
-                        <h3 className="text-sm font-semibold text-gray-900 mb-2">TTL Raw (von GitHub)</h3>
-                        <div className="font-mono text-xs whitespace-pre-wrap bg-gray-50 p-4 rounded border border-gray-200 max-h-96 overflow-y-auto">
-                          {githubTtlRaw}
-                        </div>
-                      </div>
-                      
-                      {/* Raw OMN File Content */}
-                      <div>
-                        <h3 className="text-sm font-semibold text-gray-900 mb-2">OMN Raw (von GitHub)</h3>
-                        <div className="font-mono text-xs whitespace-pre-wrap bg-gray-50 p-4 rounded border border-gray-200 max-h-96 overflow-y-auto">
-                          {githubOmnRaw}
-                        </div>
-                      </div>
-
-                      {/* Processed TTL File Content */}
-                      <div>
-                        <h3 className="text-sm font-semibold text-gray-900 mb-2">TTL Processed (von GitHub)</h3>
-                        <div className="font-mono text-xs whitespace-pre-wrap bg-gray-50 p-4 rounded border border-gray-200 max-h-96 overflow-y-auto">
-                          {githubTtlProcessed}
-                        </div>
-                      </div>
-                      
-                      {/* Processed OMN File Content */}
-                      <div>
-                        <h3 className="text-sm font-semibold text-gray-900 mb-2">OMN Processed (von GitHub)</h3>
-                        <div className="font-mono text-xs whitespace-pre-wrap bg-gray-50 p-4 rounded border border-gray-200 max-h-96 overflow-y-auto">
-                          {githubOmnProcessed}
-                        </div>
-                      </div>
-                    </>
-                  )}
-                </div>
-              ) : selectedTab === 'view' && !ontology?.version ? (
-                <div className="text-center py-12">
-                  <p className="text-gray-500">Keine Ontologie-Version verfügbar. Verwenden Sie den Import-Tab, um Ontologie-Dateien hochzuladen.</p>
-                </div>
-              ) : (
-                /* Import Tab - Local Files */
-                <div className="space-y-6">
-                  {/* TTL File Upload */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-900 mb-2">
-                      TTL Datei {ttlFile && <span className="text-green-600">✓ {ttlFile.name}</span>}
-                    </label>
-                    <div 
-                      className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-gray-400 transition-colors cursor-pointer"
-                      onDragOver={handleDragOver}
-                      onDrop={handleTtlDrop}
-                      onClick={() => document.getElementById('ttl-file-input')?.click()}
-                    >
-                      <input
-                        id="ttl-file-input"
-                        type="file"
-                        accept=".ttl"
-                        onChange={handleTtlFileChange}
-                        className="hidden"
-                      />
-                      <p className="text-sm text-gray-600">
-                        Klicken oder TTL-Datei hier ablegen
-                      </p>
-                      <p className="text-xs text-gray-500 mt-1">
-                        .ttl Format
-                      </p>
-                    </div>
-                    {ttlContent && (
-                      <div className="mt-3">
-                        <p className="text-xs font-medium text-gray-700 mb-1">Vorschau:</p>
-                        <div className="font-mono text-xs whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 max-h-40 overflow-y-auto">
-                          {ttlContent}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                  
-                  {/* OMN File Upload */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-900 mb-2">
-                      OMN Datei {omnFile && <span className="text-green-600">✓ {omnFile.name}</span>}
-                    </label>
-                    <div 
-                      className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-gray-400 transition-colors cursor-pointer"
-                      onDragOver={handleDragOver}
-                      onDrop={handleOmnDrop}
-                      onClick={() => document.getElementById('omn-file-input')?.click()}
-                    >
-                      <input
-                        id="omn-file-input"
-                        type="file"
-                        accept=".omn,.owl"
-                        onChange={handleOmnFileChange}
-                        className="hidden"
-                      />
-                      <p className="text-sm text-gray-600">
-                        Klicken oder OMN-Datei hier ablegen
-                      </p>
-                      <p className="text-xs text-gray-500 mt-1">
-                        .omn oder .owl Format
-                      </p>
-                    </div>
-                    {omnContent && (
-                      <div className="mt-3">
-                        <p className="text-xs font-medium text-gray-700 mb-1">Vorschau:</p>
-                        <div className="font-mono text-xs whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 max-h-40 overflow-y-auto">
-                          {omnContent}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                  
-                  <div className="pt-4">
-                    <p className="text-xs text-gray-500">
-                      Hinweis: Die Dateien werden verarbeitet und im GitHub Repository gespeichert.
+            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
+              {/* TTL File Upload */}
+              <div>
+                <label className="block text-sm font-medium text-gray-900 mb-2">
+                  TTL Datei
+                </label>
+                {!ttlFile ? (
+                  <div 
+                    className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-gray-400 transition-colors cursor-pointer"
+                    onDragOver={handleDragOver}
+                    onDrop={handleTtlDrop}
+                    onClick={() => document.getElementById('ttl-file-input')?.click()}
+                  >
+                    <input
+                      id="ttl-file-input"
+                      type="file"
+                      accept=".ttl"
+                      onChange={handleTtlFileChange}
+                      className="hidden"
+                    />
+                    <p className="text-sm text-gray-600">
+                      Klicken oder TTL-Datei hier ablegen
+                    </p>
+                    <p className="text-xs text-gray-500 mt-1">
+                      .ttl Format
                     </p>
                   </div>
-                </div>
-              )}
+                ) : (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between bg-green-50 p-3 rounded border border-green-200">
+                      <span className="text-sm text-green-700 font-medium">✓ {ttlFile.name}</span>
+                      <button
+                        onClick={() => removeFile('ttl')}
+                        className="text-gray-400 hover:text-red-600 transition-colors"
+                        title="Remove file"
+                      >
+                        <TrashIcon className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <div>
+                      <p className="text-xs font-medium text-gray-700 mb-1">Vorschau:</p>
+                      <div className="font-mono text-xs whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 max-h-40 overflow-y-auto">
+                        {ttlContent}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+              
+              {/* OMN File Upload */}
+              <div>
+                <label className="block text-sm font-medium text-gray-900 mb-2">
+                  OMN Datei
+                </label>
+                {!omnFile ? (
+                  <div 
+                    className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-gray-400 transition-colors cursor-pointer"
+                    onDragOver={handleDragOver}
+                    onDrop={handleOmnDrop}
+                    onClick={() => document.getElementById('omn-file-input')?.click()}
+                  >
+                    <input
+                      id="omn-file-input"
+                      type="file"
+                      accept=".omn,.owl"
+                      onChange={handleOmnFileChange}
+                      className="hidden"
+                    />
+                    <p className="text-sm text-gray-600">
+                      Klicken oder OMN-Datei hier ablegen
+                    </p>
+                    <p className="text-xs text-gray-500 mt-1">
+                      .omn oder .owl Format
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between bg-green-50 p-3 rounded border border-green-200">
+                      <span className="text-sm text-green-700 font-medium">✓ {omnFile.name}</span>
+                      <button
+                        onClick={() => removeFile('omn')}
+                        className="text-gray-400 hover:text-red-600 transition-colors"
+                        title="Remove file"
+                      >
+                        <TrashIcon className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <div>
+                      <p className="text-xs font-medium text-gray-700 mb-1">Vorschau:</p>
+                      <div className="font-mono text-xs whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 max-h-40 overflow-y-auto">
+                        {omnContent}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+              
+              <div className="pt-2">
+                <p className="text-xs text-gray-500">
+                  Hinweis: Die Dateien werden verarbeitet und im GitHub Repository gespeichert.
+                </p>
+              </div>
             </div>
 
             {/* Dialog Footer */}
@@ -517,10 +452,10 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
               >
                 Schließen
               </button>
-              {selectedTab === 'import' && ttlFile && omnFile && (
+              {ttlFile && omnFile && (
                 <button
                   className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                  onClick={handleUploadToGithub}
+                  onClick={handlePushToGithub}
                 >
                   Zu GitHub Pushen
                 </button>
@@ -529,6 +464,13 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
           </div>
         </div>
       )}
+
+      <VersionBumpDialog
+        isOpen={versionBumpDialogOpen}
+        onClose={handleCloseVersionBumpDialog}
+        onSubmit={handleVersionBumpSubmit}
+        currentVersion={latestOntologyVersion}
+      />
     </div>
   );
 };

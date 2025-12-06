@@ -15,8 +15,6 @@ import uvicorn
 import requests_cache
 from . import auth
 from .auth import get_current_user
-from .sockets import app as socketio_app, sio
-from socketio import ASGIApp
 
 from MongoDBAPI import RG_raw as rg_raw
 from MongoDBAPI import annotated
@@ -46,10 +44,6 @@ app.add_middleware(
 app.include_router(auth.router, prefix="/auth", tags=["auth"])
 app.add_event_handler(
     "startup", lambda: asyncio.create_task(auth.ensure_auth_indexes())
-)
-
-socket_app = ASGIApp(
-    socketio_server=sio, other_asgi_app=app, socketio_path="/ws/socket.io"
 )
 
 # GitHub API configuration
@@ -193,6 +187,24 @@ def _get_github_tags(repo_name: str) -> list[dict]:
     tags = response.json()
     return [{"name": tag["name"], "commit": tag["commit"]["sha"]} for tag in tags]
 
+def _get_file_from_branch(repo_name: str, file_path: str, branch: str = "main") -> tuple[str, str]:
+    """Get file content from a branch in a GitHub repository.
+    
+    Returns:
+        Tuple of (content, commit_sha)
+    """
+    # Get file content directly from branch
+    file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={branch}"
+    file_response = session.get(file_url, headers=_get_github_headers(), expire_after=3600)
+    print(f"GET {file_url} -> from_cache={getattr(file_response, 'from_cache', False)}")
+    file_response.raise_for_status()
+    file_content = file_response.json()
+
+    # GitHub API returns content as base64 encoded
+    content = base64.b64decode(file_content["content"]).decode("utf-8")
+    commit_sha = file_content["sha"]
+    return content, commit_sha
+
 def _get_file_from_tag(repo_name: str, file_path: str, tag: str) -> tuple[str, str]:
     """Get file content from a tag/version in a GitHub repository.
     
@@ -295,7 +307,7 @@ async def create_release(
         )
 
         # Fetch and update changelog
-        old_changelog_content, _ = _get_file_from_tag(ANNOTATION_REPO_NAME, CHANGELOG_FILE, "main")
+        old_changelog_content, _ = _get_file_from_branch(ANNOTATION_REPO_NAME, CHANGELOG_FILE, "main")
         today = datetime.date.today().strftime("%Y-%m-%d")
         new_entry = f"## {version} ({today})\n{payload['changelog_entry']}\n\n"
 
@@ -476,7 +488,7 @@ async def upload_ontology_files(
         # Update changelog file
         print(f"Updating changelog...")
         try:
-            old_changelog_content, _ = _get_file_from_tag(ONTOLOGY_REPO_NAME, CHANGELOG_FILE, "main")
+            old_changelog_content, _ = _get_file_from_branch(ONTOLOGY_REPO_NAME, CHANGELOG_FILE, "main")
         except Exception as e:
             print(f"Warning: Could not fetch existing changelog: {e}")
             old_changelog_content = ""
@@ -1068,7 +1080,7 @@ if __name__ == "__main__":
             file=sys.stderr,
         )
 
-    uvicorn.run(socket_app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=8000)
 
 
     # # Get a single regest without version
