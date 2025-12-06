@@ -1,9 +1,10 @@
-import React, {useState, useEffect} from "react";
+import React, {useState, useEffect, useCallback} from "react";
 import { IOntology } from "../types/regestTypes";
 import { ChevronDownIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { calculateNextVersion, formatVersionWithoutPrefix } from "../utils/versionUtils";
 import VersionBumpDialog from "./VersionBump";
+import { useAuth } from "../auth/AuthContext";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -12,8 +13,15 @@ interface OntologyFieldProps {
   regestId?: string;
 }
 
+interface GitHubTag{
+  name: string;
+  commit: string;
+}
+
 const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => {
   
+  const { fetchJSON } = useAuth();
+
   const [expandedSection, setExpandedSection] = useState(false);
   const toggleBoxes = () => setExpandedSection(!expandedSection);
 
@@ -34,7 +42,21 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
   // Version tracking
   const [latestOntologyVersion, setLatestOntologyVersion] = useState('');
   const [isLoadingVersion, setIsLoadingVersion] = useState(false);
+
+  // Ontologyversions
+  const [ontologyVersions, setOntologyVersions] = useState<GitHubTag[]>([]);
+  const [selectedOntologyTag, setSelectedOntologyTag] = useState<string>("");
+  const [ontologyVersionsLoading, setOntologyVersionsLoading] = useState(false);
+  const [ontologyVersionsError, setOntologyVersionsError] = useState<string | null>(null);
   
+  const [ontologyFullViewOpen, setOntologyFullViewOpen] = useState(false);
+  const [ontologyFileContent, setOntologyFileContent] = useState<{
+    ttl_raw?: string;
+    omn_raw?: string;
+    ttl_processed?: string;
+    omn_processed?: string;
+  } | null>(null);
+
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (ontologyDropdownRef.current && !ontologyDropdownRef.current.contains(event.target as Node)) {
@@ -46,6 +68,75 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, []);
+
+  // fetch ontology versions on mount
+  useEffect(() => {
+  const fetchOntologyVersions = async () => {
+    try {
+      const data = await fetchJSON(`${API_BASE}/api/github_ontology/tags`);
+      if (data.success) {
+        setOntologyVersions(data.tags);
+        
+        if (data.tags.length > 0) {
+          const currentVersion = "v" + ontology?.version?.toString();
+          const matchingTag = data.tags.find((tag: { name: string }) => tag.name === currentVersion);
+          
+          if (matchingTag) {
+            setSelectedOntologyTag(matchingTag.name);
+          } else {
+            setSelectedOntologyTag(data.tags[0].name);
+          }
+        }
+      } else {
+        throw new Error(data.error || 'Failed to fetch ontology versions');
+      }
+    } catch (err) {
+      setOntologyVersionsError(err instanceof Error ? err.message : 'An error occurred');
+    } finally {
+      setOntologyVersionsLoading(false);
+    }
+  };
+
+  fetchOntologyVersions();
+  } , [ontology?.version, fetchJSON]);
+
+  // fetch ontology files
+  const fetchOntologyFiles = useCallback(async (tag: string) => {
+  try {
+    const data = await fetchJSON(`${API_BASE}/api/github_ontology/files/${tag}`);
+    if (data.success) {
+      const files: { ttl_raw?: string; omn_raw?: string; ttl_processed?: string; omn_processed?: string } = {};
+      
+      if (data.files.ttl_raw?.content) files.ttl_raw = data.files.ttl_raw.content;
+      if (data.files.omn_raw?.content) files.omn_raw = data.files.omn_raw.content;
+      if (data.files.ttl_processed?.content) files.ttl_processed = data.files.ttl_processed.content;
+      if (data.files.omn_processed?.content) files.omn_processed = data.files.omn_processed.content;
+      
+      setOntologyFileContent(files);
+    } else {
+      throw new Error(data.error || 'Failed to fetch ontology files');
+    }
+    } catch (err) {
+    console.error("Error fetching ontology files:", err);
+    setOntologyFileContent(null);
+    }
+  }, [fetchJSON]);
+
+  // fetch files when dialog opens or tag changes
+  useEffect(() => {
+  if (ontologyFullViewOpen && selectedOntologyTag) {
+    fetchOntologyFiles(selectedOntologyTag);
+    }
+  }, [ontologyFullViewOpen, selectedOntologyTag, fetchOntologyFiles]);
+
+  const handleOpenOntologyFullView = () => {
+    setOntologyFullViewOpen(true);
+    setOntologyDropdownOpen(false);
+  };
+
+  const handleCloseOntologyFullView = () => {
+    setOntologyFullViewOpen(false);
+  };
 
   const handleOpenOntologyDialog = () => {
     setOntologyDialogOpen(true);
@@ -235,7 +326,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
               onClick={() => setOntologyDropdownOpen(!ontologyDropdownOpen)}
               className="inline-flex items-center px-3 py-1.5 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
             >
-              Ontologie
+              Versionierung
               <ChevronDownIcon className={`ml-2 h-4 w-4 transition-transform ${ontologyDropdownOpen ? 'rotate-180' : ''}`} />
             </button>
             
@@ -243,15 +334,22 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
               <div className="absolute right-0 mt-2 w-80 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-10 border border-gray-200">
                 <div className="py-3 px-4 bg-gradient-to-b from-gray-50 to-white">
                   <p className="text-sm font-medium text-gray-900 border-b border-gray-100 pb-2">
-                    Ontologie {ontology?.version ? `v${ontology.version}` : ''}
+                    Version {ontology?.version ? `${ontology.version}` : ''}
                   </p>
                   <div className="mt-2 space-y-2">
                     <button
                       type="button"
                       onClick={handleOpenOntologyDialog}
-                      className="w-full inline-flex justify-center items-center px-3 py-1.5 border border-green-300 text-sm font-medium rounded-md shadow-sm text-green-700 bg-green-50 hover:bg-green-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
+                      className="w-full inline-flex justify-center items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md shadow-sm text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
                     >
                       Import
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleOpenOntologyFullView}
+                      className="w-full inline-flex justify-center items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md shadow-sm text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                    >
+                      Vollansicht
                     </button>
                   </div>
                 </div>
@@ -471,6 +569,122 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
         onSubmit={handleVersionBumpSubmit}
         currentVersion={latestOntologyVersion}
       />
+
+      {/* Ontology Full View Dialog */}
+      {ontologyFullViewOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <div className="w-full max-w-6xl max-h-[90vh] flex flex-col rounded-lg bg-white shadow-lg">
+            {/* Dialog Header */}
+            <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+              <h2 className="text-lg font-semibold text-gray-800">
+                Ontologien Versionen
+              </h2>
+              <button
+                onClick={handleCloseOntologyFullView}
+                className="rounded-md p-2 text-gray-400 hover:text-gray-500"
+              >
+                <XMarkIcon className="h-6 w-6" />
+              </button>
+            </div>
+
+            {/* Dialog Content */}
+            <div className="flex-1 overflow-y-auto px-6 py-4">
+              <div className="mb-4">
+                <label
+                  htmlFor="ontology-version-select"
+                  className="block text-sm/6 font-medium text-gray-900"
+                >
+                  Version auswählen
+                </label>
+                <div className="relative mt-2">
+                  <select
+                    id="ontology-version-select"
+                    className="peer block w-full cursor-pointer rounded-md bg-white py-1.5 pl-3 pr-10 text-left text-gray-900
+                              outline outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:outline-indigo-600
+                              sm:text-sm/6 appearance-none disabled:opacity-50 disabled:cursor-not-allowed"
+                    value={selectedOntologyTag}
+                    onChange={(e) => {
+                      const newTag = e.target.value;
+                      setSelectedOntologyTag(newTag);
+                      if (newTag) fetchOntologyFiles(newTag);
+                    }}
+                    disabled={ontologyVersionsLoading || ontologyVersions.length === 0}
+                  >
+                    <option value="">Wähle eine Version...</option>
+                    {ontologyVersions.map((tag) => (
+                      <option key={tag.name} value={tag.name}>
+                        {tag.name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDownIcon
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 right-2 my-auto h-5 w-5 text-gray-500 peer-focus:text-indigo-600"
+                  />
+                </div>
+
+                {ontologyVersionsLoading && (
+                  <p className="mt-2 text-sm text-gray-500">Lade Versionen...</p>
+                )}
+
+                {ontologyVersionsError && (
+                  <p className="mt-2 text-sm text-red-600">
+                    Fehler beim Laden: {ontologyVersionsError}
+                  </p>
+                )}
+              </div>
+
+              {/* File Content Display */}
+              {ontologyFileContent && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {ontologyFileContent.ttl_raw && (
+                    <div className="text-sm text-gray-700">
+                      <div className="font-medium mb-2">TTL Raw</div>
+                      <div className="font-mono text-xs whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 h-[300px] overflow-y-auto">
+                        {ontologyFileContent.ttl_raw}
+                      </div>
+                    </div>
+                  )}
+                  {ontologyFileContent.omn_raw && (
+                    <div className="text-sm text-gray-700">
+                      <div className="font-medium mb-2">OMN Raw</div>
+                      <div className="font-mono text-xs whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 h-[300px] overflow-y-auto">
+                        {ontologyFileContent.omn_raw}
+                      </div>
+                    </div>
+                  )}
+                  {/* {ontologyFileContent.ttl_processed && (
+                    <div className="text-sm text-gray-700">
+                      <div className="font-medium mb-2">TTL Processed</div>
+                      <div className="font-mono text-xs whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 h-[300px] overflow-y-auto">
+                        {ontologyFileContent.ttl_processed}
+                      </div>
+                    </div>
+                  )}
+                  {ontologyFileContent.omn_processed && (
+                    <div className="text-sm text-gray-700">
+                      <div className="font-medium mb-2">OMN Processed</div>
+                      <div className="font-mono text-xs whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 h-[300px] overflow-y-auto">
+                        {ontologyFileContent.omn_processed}
+                      </div>
+                    </div>
+                  )} */}
+                </div>
+              )}
+            </div>
+
+            {/* Dialog Footer */}
+            <div className="flex justify-end space-x-2 border-t border-gray-200 px-6 py-4">
+              <button
+                onClick={handleCloseOntologyFullView}
+                className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              >
+                Schließen
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

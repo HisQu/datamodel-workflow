@@ -252,7 +252,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
               {guidelineDropdownOpen && (
               <div className="absolute right-0 mt-2 w-80 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-10 border border-gray-200">
                 <div className="py-3 px-4 bg-gradient-to-b from-gray-50 to-white">
-                  <p className="text-sm font-medium text-gray-900 border-b border-gray-100 pb-2">Annotationsrichtlinien v{annotation_guideline_delta.version}</p>
+                  <p className="text-sm font-medium text-gray-900 border-b border-gray-100 pb-2">Annotationsrichtlinien {annotation_guideline_delta.version}</p>
                   <div className="mt-2 text-sm text-gray-500">
                     {annotation_guideline_delta.changes_summary && (
                       <p className="mb-3">
@@ -403,7 +403,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
           {/* Dialog Header */}
           <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
             <h2 className="text-lg font-semibold text-gray-800">
-              Annotationsrichtlinien v{annotation_guideline_delta?.version}
+              Annotationsrichtlinien Version {annotation_guideline_delta?.version}
             </h2>
             <div className="flex items-center space-x-2">
               {!isEditMode && isLatestVersion ? (
@@ -450,8 +450,8 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                 >
                   <option value="">Wähle eine Version...</option>
                   {tags.map((tag) => (
-                    <option key={tag.name} value={tag.name}>
-                      Version {tag.name}
+                    <option key={tag.name.substring(1)} value={tag.name}>
+                      Version {tag.name.substring(1)}
                     </option>
                   ))}
                 </select>

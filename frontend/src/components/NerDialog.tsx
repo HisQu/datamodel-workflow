@@ -253,10 +253,10 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
                   disabled={tagsLoading || tags.length === 0 || isGenerating || result?.success}
                   className="block w-full rounded-md border-gray-300 py-2 pl-3 pr-10 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
                 >
-                  <option value="">Select guideline version...</option>
+                  <option value="">Wähle eine Version...</option>
                   {tags.map((tag) => (
                     <option key={tag.name} value={tag.name}>
-                      {tag.name}
+                      {tag.name.substring(1)}
                     </option>
                   ))}
                 </select>
