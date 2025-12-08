@@ -32,11 +32,14 @@ const MainContent: React.FC<MainContentProps> = ({ regestaEntry }) => {
     }
   };
 
+  // regstid for NER 
+  const originalRegestId = regestId.split('_')[0];
+
   return (
     <div className="flex-1 p-4 space-y-8">
       <div className="px-4 sm:px-0">
         <h2 className="text-xl font-bold text-gray-900">
-          Regest {regestId.split('_')[0]} 
+          Regest {originalRegestId} 
           <span className="ml-2 px-2 py-1 text-sm bg-gray-100 text-gray-600 rounded-full">
             {getTypeLabel(regestType)}
           </span>
@@ -52,6 +55,7 @@ const MainContent: React.FC<MainContentProps> = ({ regestaEntry }) => {
           header={regesta.header} 
           subentries={'subentries' in regesta ? regesta.subentries ?? {} : {}} 
           annotation_guideline_delta={'annotation_guideline_delta' in regesta ? regesta.annotation_guideline_delta : undefined}
+          regestId = {originalRegestId}
         />
 
         {'curation' in regesta && regesta.curation && (

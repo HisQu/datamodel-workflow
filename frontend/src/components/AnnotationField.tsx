@@ -10,6 +10,7 @@ import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import VersionBumpDialog from "./VersionBump";
 import { calculateNextVersion, formatVersionWithoutPrefix } from "../utils/versionUtils";
 import { useAuth } from '../auth/AuthContext';
+import NERGenerationDialog from "./NerDialog";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -19,6 +20,7 @@ interface AnnotationFieldProps {
   header: IHeader;
   subentries: Record<string, ISubentry>;
   annotation_guideline_delta?: IAnnotationGuidelineDelta;
+  regestId?: string;
 }
 
 interface GitHubTag{
@@ -30,6 +32,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   header,
   subentries,
   annotation_guideline_delta,
+  regestId,
 }) => {
   const { fetchJSON } = useAuth();
   const [headerExpanded, setHeaderExpanded] = useState(false);
@@ -52,6 +55,8 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   const [selectedTag, setSelectedTag] = useState<string>("");
   const [tagsLoading, setTagsLoading] = useState(true);
   const [tagsError, setTagsError] = useState<string | null>(null);
+
+  const [nerDialogOpen, setNerDialogOpen] = useState(false);
 
   // on mount/versionchange fetch all tags, if possible select the provided one, if not default to the latest one
   useEffect(() => {
@@ -104,7 +109,6 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
 
   const [guidelineDialogOpen, setGuidelineDialogOpen] = useState(false);
   const [guidelineContent, setGuidelineContent] = useState<string | null>(null);
-  const [selectedFileName, setSelectedFileName] = useState<string>("");
 
   const[isEditMode, setIsEditMode] = useState(false);
   const[editedContent, setEditedContent] = useState<string>("");
@@ -190,18 +194,13 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
     }
   }, [tags, selectedTag]);
 
-  const importDropdownRef = React.useRef<HTMLDivElement>(null);
   const guidelineDropdownRef = React.useRef<HTMLDivElement>(null);
   
-  const [importDropdownOpen, setImportDropdownOpen] = useState(false);
   const [guidelineDropdownOpen, setGuidelineDropdownOpen] = useState(false);
 
   // Close dropdowns when clicking outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (importDropdownRef.current && !importDropdownRef.current.contains(event.target as Node)) {
-        setImportDropdownOpen(false);
-      }
       if (guidelineDropdownRef.current && !guidelineDropdownRef.current.contains(event.target as Node)) {
         setGuidelineDropdownOpen(false);
       }
@@ -227,68 +226,16 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
         
         {/* Action Bar */}
         <div className="flex space-x-2">
-          {/* Import Dropdown */}
-          <div className="relative" ref={importDropdownRef}>
+          {/* Generate NER Annotations Button */}
+          {regestId && (
             <button
               type="button"
-              onClick={() => setImportDropdownOpen(!importDropdownOpen)}
-              className="inline-flex items-center px-3 py-1.5 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
+              onClick={() => setNerDialogOpen(true)}
+              className="inline-flex items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
             >
-              Import
-              <ChevronDownIcon className={`ml-2 h-4 w-4 transition-transform ${importDropdownOpen ? 'rotate-180' : ''}`} />
+              Erzeugen
             </button>
-
-            {importDropdownOpen && (
-              <div className="absolute right-0 mt-2 w-80 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-10 border border-gray-200">
-                <div className="py-3 px-4 bg-gradient-to-b from-gray-50 to-white">
-                  <p className="text-sm font-medium text-gray-900 border-b border-gray-100 pb-2">Annotation Import</p>
-                  <div className="mt-3">
-                    <input
-                      type="file"
-                      id="select_annotation"
-                      className="hidden"
-                      onChange={(e) => {
-                        const fileName = e.target.files?.[0]?.name || "";
-                        setSelectedFileName(fileName);
-                        console.log("Chosen file: ", e.target.files?.[0]);
-                      }}
-                    />
-                    <div className="flex flex-col space-y-3">
-                      <label
-                        htmlFor="select_annotation"
-                        className="inline-flex justify-center items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md shadow-sm text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                      >
-                        Wähle Datei
-                      </label>
-                      
-                      <span className="text-sm text-gray-600">
-                        {selectedFileName || "Keine Datei ausgewählt"}
-                      </span>
-                      
-                      <button
-                        type="button"
-                        className={`inline-flex justify-center items-center px-4 py-2 rounded-md text-sm font-medium shadow-sm
-                          ${selectedFileName 
-                            ? 'bg-green-600 text-white hover:bg-green-500' 
-                            : 'bg-gray-100 text-gray-400 cursor-not-allowed'}`}
-                        disabled={!selectedFileName}
-                        onClick={() => {
-                          console.log("Importing annotation from:", selectedFileName);
-                          setSelectedFileName("");
-                          setImportDropdownOpen(false);
-                        }}
-                      >
-                        Import Annotation
-                      </button>
-                    </div>
-                    <p className="mt-2 text-xs text-gray-500">
-                      Lädt Annotationen aus einer JSON-Datei (Format wie vom NER-Assi erzeugt) und überschreibt die aktuellen Annotationen.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
+          )}
           
           {/* Guidelines Button/Dropdown */}
           {annotation_guideline_delta && (
@@ -602,6 +549,14 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
         </div>
       </div>
     )}
+
+    {/* NER Generation Dialog */}
+    <NERGenerationDialog
+      isOpen={nerDialogOpen}
+      onClose={() => setNerDialogOpen(false)}
+      regestId={regestId || ""}
+      currentGuidelineVersion={annotation_guideline_delta?.version}
+    />
 
     </div>
     

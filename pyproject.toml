@@ -10,7 +10,7 @@ authors = [
     {name = "Patrick Stahl", email = "patrick.stahl@uni-jena.de"}
 ]
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.100.0",
     "uvicorn>=0.22.0",
@@ -18,15 +18,16 @@ dependencies = [
     "requests>=2.0",
     "python-dotenv",
     "pydantic[email]",
-    "bson",
-    "pymongo",
+    "pymongo>=4.6",
     "werkzeug",
     "python-jose[cryptography]",
     "requests-cache",
     "argon2-cffi",
     "resend",
     "python-socketio[asgi]",
-    "MongoDBAPI @ git+ssh://git@github.com/HisQu/MongoDBAPI.git@main",
+    "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@fix/cleanup",
+    "ner @ git+https://github.com/HisQu/NER.git@dev",
+
 ]
 
 [project.optional-dependencies]

@@ -1,6 +1,7 @@
 import asyncio
 import base64
 import datetime
+import json
 from typing import Dict, Optional
 import os
 import sys
@@ -21,6 +22,7 @@ from MongoDBAPI import RG_raw as rg_raw
 from MongoDBAPI import annotated
 from MongoDBAPI import ontologies
 from MongoDBAPI.database_connector import close_mongo_client, get_collection
+from ner.scripts.ner_pipeline import run_ner_pipeline, PipelineResult
 
 
 load_dotenv()
@@ -77,7 +79,6 @@ class RegestUpdate(BaseModel):
     competency_questions: Optional[list] = None
     annotation_guideline_delta: Optional[Dict] = None
 
-
 class RegestMetadata(BaseModel):
     id: str
     type: str  # 'raw', 'annotated', or 'ontology'
@@ -86,13 +87,43 @@ class RegestMetadata(BaseModel):
     annotation_count: int = 0
     latest_version: Optional[str] = None
 
-
 class PaginatedResponse(BaseModel):
     items: list[RegestMetadata]
     total: int
     page: int
     page_size: int
     has_next: bool
+
+class NERRequest(BaseModel):
+    model: str
+    guideline_version: str
+    regest_ids: list[str]
+    min_version: Optional[str] = None
+    top_n: int = 5
+    example_limit: int = 10
+
+class NERResponse(BaseModel):
+    success: bool
+    message: str
+    processed_count: int
+    errors: list[str]
+
+class AnnotationReviewRequest(BaseModel):
+    """Request to review generated annotations before accepting / rejecting them."""
+    regest_id: str
+    version: str
+
+class AnnotationAcceptRequest(BaseModel):
+    """Request to accept and safe the modified annotations."""
+    regest_id: str
+    version:str
+    header_entities: list[dict]
+    subentry_entities: list[dict]
+
+class AnnotationRejectRequest(BaseModel):
+    """Request to reject and delete the generated annotations."""
+    regest_id: str
+    version: str
 
 
 # Fetch GitHub tags
@@ -149,11 +180,6 @@ async def get_github_file(tag, current_user=Depends(get_current_user)):
         response.raise_for_status()
         tag_data = response.json()
 
-        # DEBUG
-        # json_object = json.dumps(tag_data, indent=2)
-        # with open("tag_data.json", "w") as outfile:
-        #     outfile.write(json_object)
-
         commit_sha = tag_data["object"]["sha"]
 
         # Get the content of the file and make a query to the version via the commit sha
@@ -169,13 +195,14 @@ async def get_github_file(tag, current_user=Depends(get_current_user)):
 
         file_content = file_response.json()
 
-        # DEBUG
-        # json_object = json.dumps(file_content, indent=2)
-        # with open("file_content.json", "w") as outfile:
-        #     outfile.write(json_object)
-
         # GitHub API returns the content as base64 encoded
         content = base64.b64decode(file_content["content"]).decode("utf-8")
+
+        # DEBUG
+        # debug_filename = f"debug_annotation_content_{tag}.md"
+        # with open(debug_filename, "w", encoding="utf-8") as debug_file:
+        #     debug_file.write(content)
+
 
         return {
             "success": True,
@@ -321,9 +348,6 @@ async def create_release(
         raise HTTPException(500, detail=str(e))
 
 
-# ---------------------------------------------------------------
-
-
 # Database related endpoints
 # ---------------------------------------------------------------
 @app.get("/api/regest/{regest_id}")
@@ -348,7 +372,7 @@ async def get_single_regest(
                 status_code=404, detail=f"Regest with id {regest_id} not found"
             )
 
-        annotations = await annotated.get_annotated_regest_by_regest_id(regest_id)
+        annotations = await annotated.get_annotated_regests_by_regest_id(regest_id)
 
         if not annotations:  # return raw
             regesta_data = {
@@ -663,6 +687,181 @@ async def get_regests_metadata(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# NER
+# ---------------------------------------------------------------
+@app.post("/api/ner/generate")
+async def run_ner_annotation(
+    request: NERRequest,
+    # removed for developing, TODO: add back later
+    #current_user=Depends(get_current_user),
+):
+    """Run NER pipeline to generate annotations for specified regests."""
+    try:
+        # Fetch guideline content for the specified version
+        guideline_content = ""
+        try:
+            headers = {
+                "Authorization": f"token {GITHUB_TOKEN}",
+                "Accept": "application/vnd.github+json",
+            }
+
+            # Get commit SHA for the version tag
+            tag_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/git/refs/tags/v{request.guideline_version}"
+            tag_response = session.get(tag_url, headers=headers, expire_after=600)
+            tag_response.raise_for_status()
+            tag_data = tag_response.json()
+            commit_sha = tag_data["object"]["sha"]
+
+            # Get guideline file content
+            file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{REPO_NAME}/contents/{FILE_PATH}?ref={commit_sha}"
+            file_response = session.get(file_url, headers=headers, expire_after=3600)
+            file_response.raise_for_status()
+            file_content = file_response.json()
+            guideline_content = base64.b64decode(file_content["content"]).decode("utf-8")
+
+        except Exception as e:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Failed to fetch guidelines for version {request.guideline_version}: {str(e)}"
+            )
+
+        if not guideline_content.strip():
+            raise HTTPException(
+                status_code=400,
+                detail="Guidelines content is empty"
+            )
+
+        # Run the NER pipeline
+        result: PipelineResult = await run_ner_pipeline(
+            model=request.model,
+            guideline_version=request.guideline_version,
+            guideline_content=guideline_content,
+            regest_ids=request.regest_ids,
+            min_version=request.min_version,
+            top_n=request.top_n,
+            example_limit=request.example_limit,
+            save_to_mongodb=True,
+        )
+
+        return NERResponse(
+            success=result.success,
+            message=result.message,
+            processed_count=len(result.processed_data),
+            errors=result.errors
+        )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error running NER pipeline: {e}", file=sys.stderr)
+        raise HTTPException(status_code=500, detail=str(e))
+    
+
+@app.post("/api/ner/review")
+async def review_ner_annotation(
+    request: AnnotationReviewRequest,
+    #current_user=Depends(get_current_user),
+):
+    """Fetch generated annotations for review before accepting/rejecting."""
+    try:
+        # Fetch the annotation from database
+        annotation_entry = await annotated.get_annotated_regest_by_id_and_version(
+            request.regest_id, 
+            request.version
+        )
+        
+        if not annotation_entry:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Annotation not found for regest_id='{request.regest_id}', version='{request.version}'"
+            )
+        
+        # Format the response for the review dialog
+        return {
+            "success": True,
+            "data": {
+                "regest_id": annotation_entry.regest_id,
+                "version": annotation_entry.version,
+                "header_entities": annotation_entry.header_entities,
+                "subentry_entities": annotation_entry.subentry_entities,
+                "created_at": annotation_entry.created_at.isoformat(),
+            }
+        }
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error reviewing NER annotation: {e}", file=sys.stderr)
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/ner/accept")
+async def accept_ner_annotation(
+    request: AnnotationAcceptRequest,
+    #current_user=Depends(get_current_user),
+):
+    """Accept and save modified annotations to the database."""
+    try:
+        # Prepare updates
+        updates = {
+            "header_entities": request.header_entities,
+            "subentry_entities": request.subentry_entities,
+        }
+        
+        # Update the annotation in database
+        success = await annotated.update_annotated_regest(
+            request.regest_id,
+            request.version,
+            updates
+        )
+        
+        if not success:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Failed to update annotation for regest_id='{request.regest_id}', version='{request.version}'"
+            )
+        
+        return {
+            "success": True,
+            "message": f"Annotations accepted and saved for regest {request.regest_id} v{request.version}"
+        }
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error accepting NER annotation: {e}", file=sys.stderr)
+        raise HTTPException(status_code=500, detail=str(e))
+    
+@app.post("/api/ner/reject")
+async def reject_ner_annotation(
+    request: AnnotationRejectRequest,
+    #current_user=Depends(get_current_user),
+):
+    """Reject and delete generated annotations."""
+    try:
+        # Delete the annotation from database
+        success = await annotated.delete_annotated_regest(
+            request.regest_id,
+            request.version
+        )
+        
+        if not success:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Failed to delete annotation for regest_id='{request.regest_id}', version='{request.version}'"
+            )
+        
+        return {
+            "success": True,
+            "message": f"Annotations rejected and deleted for regest {request.regest_id} v{request.version}"
+        }
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error rejecting NER annotation: {e}", file=sys.stderr)
+        raise HTTPException(status_code=500, detail=str(e))
+
 if __name__ == "__main__":
 
     if not GITHUB_TOKEN:
@@ -673,11 +872,9 @@ if __name__ == "__main__":
 
     uvicorn.run(socket_app, host="0.0.0.0", port=8000)
 
-    # Get all regests
-    # curl -X GET "http://localhost:8000/api/regests" | jq
 
     # # Get a single regest without version
-    # curl -X GET "http://localhost:8000/api/regests/10300057" | jq
+    # curl -X GET "http://localhost:8000/api/regest/10300057" | jq
 
     # Get metadata
     # curl http://localhost:8000/api/regests/metadata?page=292 | jq
@@ -685,5 +882,11 @@ if __name__ == "__main__":
     # Annotated regest
     # curl -X GET "http://localhost:8000/api/regest/10300630" | jq
 
-
-# TODO: before push to main change the import mongodbapi import from main to commithash
+    # NER
+    # curl -X POST "http://localhost:8000/api/ner/generate"   -H "Content-Type: application/json"   -d '{
+    # "model": "gpt-4o",
+    # "guideline_version": "0.12.1",
+    # "regest_ids": ["10301011"],
+    # "top_n": 3,
+    # "example_limit": 5
+    # }'
