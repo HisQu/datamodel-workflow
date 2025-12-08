@@ -68,11 +68,14 @@ const MainContent: React.FC<MainContentProps> = ({ regestaEntry }) => {
 
   
 
-      {'ontology' in regesta && regesta.ontology && (
-        <div>
-          <OntologyField ontology={regesta.ontology} />
-        </div>
-      )}
+      
+      <div>
+        <OntologyField 
+          ontology={'ontology' in regesta && regesta.ontology ? regesta.ontology : undefined}
+          regestId={originalRegestId}
+        />
+      </div>
+    
 
       {'competency_questions' in regesta && regesta.competency_questions && (
         <div>

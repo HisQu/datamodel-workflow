@@ -62,7 +62,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   useEffect(() => {
     const fetchTags = async () => {
       try {
-        const data = await fetchJSON(`${API_BASE}/api/github/tags`);
+        const data = await fetchJSON(`${API_BASE}/api/github_annotation/tags`);
         if (data.success) {
           setTags(data.tags);
           
@@ -94,7 +94,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
 
   const fetchGuidelineContent = useCallback( async (tag: string) => {
     try {
-      const data = await fetchJSON(`${API_BASE}/api/github/file/${tag}`);
+      const data = await fetchJSON(`${API_BASE}/api/github_annotation/file/${tag}`);
       if (data.success) {
         setGuidelineContent(data.content);
         setEditedContent(data.content);
@@ -150,7 +150,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
     try {
       const nextVersion = formatVersionWithoutPrefix(calculateNextVersion(selectedTag, versionType));
 
-      const result = await fetchJSON(`${API_BASE}/api/github/release`, {
+      const result = await fetchJSON(`${API_BASE}/api/github_annotation/release`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -170,7 +170,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
         setVersionBumpDialogOpen(false);
 
         // Refresh tags to include the new version
-        const tagsData = await fetchJSON(`${API_BASE}/api/github/tags`);
+        const tagsData = await fetchJSON(`${API_BASE}/api/github_annotation/tags`);
           if (tagsData.success) {
             setTags(tagsData.tags);
             setSelectedTag(result.tag); // Use the returned tag name
@@ -252,7 +252,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
               {guidelineDropdownOpen && (
               <div className="absolute right-0 mt-2 w-80 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-10 border border-gray-200">
                 <div className="py-3 px-4 bg-gradient-to-b from-gray-50 to-white">
-                  <p className="text-sm font-medium text-gray-900 border-b border-gray-100 pb-2">Annotationsrichtlinien v{annotation_guideline_delta.version}</p>
+                  <p className="text-sm font-medium text-gray-900 border-b border-gray-100 pb-2">Annotationsrichtlinien {annotation_guideline_delta.version}</p>
                   <div className="mt-2 text-sm text-gray-500">
                     {annotation_guideline_delta.changes_summary && (
                       <p className="mb-3">
@@ -403,7 +403,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
           {/* Dialog Header */}
           <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
             <h2 className="text-lg font-semibold text-gray-800">
-              Annotationsrichtlinien v{annotation_guideline_delta?.version}
+              Annotationsrichtlinien Version {annotation_guideline_delta?.version}
             </h2>
             <div className="flex items-center space-x-2">
               {!isEditMode && isLatestVersion ? (
@@ -450,8 +450,8 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                 >
                   <option value="">Wähle eine Version...</option>
                   {tags.map((tag) => (
-                    <option key={tag.name} value={tag.name}>
-                      Version {tag.name}
+                    <option key={tag.name.substring(1)} value={tag.name}>
+                      Version {tag.name.substring(1)}
                     </option>
                   ))}
                 </select>
