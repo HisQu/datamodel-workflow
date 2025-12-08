@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from "react";
 import { IRegestaEntry, RegestType } from "./types/regestTypes";
 import MainContent from "./components/MainContent";
 import NavigationDrawer from "./components/Drawer";
-import "./App.css";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import LoginForm from "./components/LoginForm";
 import VerifyEmail from "./auth/Verify";

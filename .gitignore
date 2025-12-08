@@ -59,3 +59,9 @@ yarn-error.log*
 
 # dotenv
 .env
+
+# Vectorstores
+vector_stores/
+
+# Testuploads
+test_ontology*

@@ -14,16 +14,10 @@ datamodel-workflow/
 ├── .env                        # Environment configuration
 │
 ├── src/datamodel_workflow/
-│       │
-│       ├── api/                # FastAPI endpoints
-│       │   ├── __init__.py
-│       │   ├── app.py          
-│       │   └── auth.py         
-│       └── db/                 # Database related operations
-│           ├── __init__.py
-│           ├── models.py       
-│           ├── ontologies.py   
-│           └── ...                   
+│       ├── __init__.py
+│       ├── app.py
+│       ├── sockets.py          
+│       └── auth.py                         
 │
 └── frontend/                   # React application
     ├── public/
@@ -81,7 +75,7 @@ The system manages regests with the following structure:
 
 ## Requirements
 
-* Python 3.10+
+* Python 3.11+
 * Docker (recommended for VM/deployment)
 * Node.js (including npm) 23.11.0
 * MongoDB (for data storage)
@@ -133,6 +127,12 @@ The frontend can be loaded independently, but it's recommended to start it toget
    # Email Configuration
    RESEND_API_KEY=your_resend_api_key
    MAIL_FROM="Your App <noreply@yourdomain.com>"
+
+   # NER Settings
+   OPENAI_API_KEY=your_openai_api_key
+   ASSISTANT_ID=use_default
+   GOOGLE_API_KEY=your_google_api_key
+   FAISS_INDEX_PATH=path_to_your_vectorstore
 
    # Database Configuration
    MONGO_DB="UserData"

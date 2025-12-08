@@ -1,0 +1,34 @@
+Note: those curls assume that there is no Bearer token needed (just comment out the current_user for testing)
+
+curl -X POST "http://localhost:8000/api/ner/review" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "regest_id": "10301011",
+    "version": "0.12.1"
+  }'
+
+curl -X POST "http://localhost:8000/api/ner/accept" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "regest_id": "10301011",
+    "version": "0.12.1",
+    "header_entities": [
+      {"type": "PERSON", "value": "John Doe"},
+      {"type": "PLACE", "value": "Berlin"}
+    ],
+    "subentry_entities": [
+      {"type": "DATE", "value": "1453", "subentry_index": 0},
+      {"type": "PERSON", "value": "Frederick", "subentry_index": 1}
+    ]
+  }'
+
+curl -X POST "http://localhost:8000/api/ner/reject" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "regest_id": "10301011",
+    "version": "0.12.1"
+  }'
+
+curl -X GET "http://localhost:8000/api/github_ontology/tags"
+
+curl -X GET "http://localhost:8000/api/github_ontology/files/v1.0.1"
