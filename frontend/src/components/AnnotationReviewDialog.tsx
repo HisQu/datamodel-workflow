@@ -24,6 +24,8 @@ interface AnnotationReviewDialogProps {
   guideline_version: string;
   onRetry?: () => void; // callback to go back to NER dialog
   onSuccess?: () => void;
+  headerText?: string;
+  subentryTexts?: Record<string, string>;
 }
 
 const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
@@ -33,6 +35,8 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
   guideline_version,
   onRetry,
   onSuccess,
+  headerText,
+  subentryTexts,
 }) => {
   const { fetchJSON } = useAuth();
 
@@ -43,6 +47,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitResult, setSubmitResult] = useState<{ success: boolean; message: string } | null>(null);
+
 
   // State for editing
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -84,7 +89,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
         const subentryMap: Record<string, SubentryEntity[]> = {};
         if (Array.isArray(response.data.subentry_entities)) {
             response.data.subentry_entities.forEach((entity: SubentryEntity, idx: number) => {
-            const subIdx = entity.subentry_index || 0;
+            const subIdx = (entity.subentry_index ?? 0) + 1;
             const key = String(subIdx);
             if (!subentryMap[key]) {
                 subentryMap[key] = [];
@@ -97,6 +102,9 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
             });
         }
         setSubentryEntities(subentryMap);
+
+        console.log("Subentry Map keys:", Object.keys(subentryMap));
+        console.log("Subentry Texts keys:", Object.keys(subentryTexts || {}));
       } else {
         setError(response.error || "Failed to fetch annotations");
       }
@@ -397,6 +405,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
                 <div>
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="text-base font-semibold text-gray-900">Header Entitäten</h3>
+                    
                     <button
                       onClick={() => addEntity("header")}
                       className="inline-flex items-center gap-1 px-3 py-1.5 border border-green-300 text-sm font-medium rounded-md text-green-700 bg-green-50 hover:bg-green-100"
@@ -405,6 +414,13 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
                       Entität hinzufügen
                     </button>
                   </div>
+
+                  {/* Original Header Text */}
+                  {headerText && (
+                    <div className="mb-4 p-4 bg-gray-50 border border-gray-200 rounded-md">
+                      <p className="text-sm text-gray-800 leading-relaxed">{headerText}</p>
+                    </div>
+                  )}
 
                   {headerEntities.length === 0 ? (
                     <p className="text-sm text-gray-500 py-4">Keine Header Entitäten</p>
@@ -520,6 +536,12 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
                               Hinzufügen
                             </button>
                           </div>
+                          {/* Original Subentry Text */}
+                          {subentryTexts?.[subentryKey] && (
+                            <div className="mb-4 p-3 bg-gray-50 border border-gray-200 rounded-md">
+                              <p className="text-sm text-gray-800 leading-relaxed">{subentryTexts[subentryKey]}</p>
+                            </div>
+                          )}
 
                           {entities.length === 0 ? (
                             <p className="text-xs text-gray-500">Keine Entitäten</p>
