@@ -556,6 +556,10 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
       onClose={() => setNerDialogOpen(false)}
       regestId={regestId || ""}
       currentGuidelineVersion={annotation_guideline_delta?.version}
+      headerText={header.text}
+      subentryTexts={Object.fromEntries(
+        Object.entries(subentries).map(([key, sub]) => [key, sub.text])
+      )}
     />
 
     </div>
