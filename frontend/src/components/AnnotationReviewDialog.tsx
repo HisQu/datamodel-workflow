@@ -384,6 +384,16 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
             {/* Header Entities */}
             {!loading && !error && (
               <>
+                
+                {/* Warning if no entities were generated */}
+                {headerEntities.length === 0 && Object.keys(subentryEntities).length === 0 && (
+                  <div className="bg-yellow-50 border border-yellow-200 rounded-md p-4 mb-4">
+                    <p className="text-sm text-yellow-800">
+                      <strong>⚠️ Es wurden keine Annotationen erzeugt.</strong> Bei der Validierung des AI-Outputs sind Fehler aufgetreten. 
+                      Sie könenn Entitäten manuell hinzufügen, oder den Vorgang wiederholen.
+                    </p>
+                  </div>
+                )}
                 <div>
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="text-base font-semibold text-gray-900">Header Entitäten</h3>
