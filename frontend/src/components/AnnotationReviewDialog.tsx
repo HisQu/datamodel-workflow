@@ -398,7 +398,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
                   <div className="bg-yellow-50 border border-yellow-200 rounded-md p-4 mb-4">
                     <p className="text-sm text-yellow-800">
                       <strong>⚠️ Es wurden keine Annotationen erzeugt.</strong> Bei der Validierung des AI-Outputs sind Fehler aufgetreten. 
-                      Sie könenn Entitäten manuell hinzufügen, oder den Vorgang wiederholen.
+                      Sie können Entitäten manuell hinzufügen, oder den Vorgang wiederholen.
                     </p>
                   </div>
                 )}
