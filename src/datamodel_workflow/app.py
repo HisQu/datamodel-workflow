@@ -751,6 +751,7 @@ async def run_ner_annotation(
             )          
           
         # Create placeholder entries to lock regests
+        placeholder_id = None
         try:
             placeholder_data = AnnotatedRegestCreate(
                 regest_id=regest_id,
@@ -758,16 +759,16 @@ async def run_ner_annotation(
                 header_entities=[],
                 subentry_entities=[],
             )
-            placehodler_id = await annotated.add_annotated_regest(placeholder_data)
-            if not placehodler_id:
+            placeholder_id = await annotated.add_annotated_regest(placeholder_data)
+            if not placeholder_id:
                 raise Exception("Failed to create placeholder annotation entry")
                 
         except Exception as e:
             # On failure remove any created placeholders
-            if placehodler_id:
+            if placeholder_id:
                 try:
                     await annotated.delete_annotated_regest(regest_id, request.guideline_version)
-                except: 
+                except Exception: 
                     pass
                 raise HTTPException(
                     status_code=500,
@@ -799,7 +800,7 @@ async def run_ner_annotation(
         except Exception as e:
             try:
                 await annotated.delete_annotated_regest(regest_id, request.guideline_version)
-            except: 
+            except Exception: 
                 pass
             raise HTTPException(
                 status_code=400,
@@ -809,7 +810,7 @@ async def run_ner_annotation(
         if not guideline_content.strip():
             try:
                 await annotated.delete_annotated_regest(regest_id, request.guideline_version)
-            except: 
+            except Exception: 
                 pass
             raise HTTPException(
                 status_code=400,
@@ -825,7 +826,7 @@ async def run_ner_annotation(
             min_version=request.min_version,
             top_n=request.top_n,
             example_limit=request.example_limit,
-            save_to_mongodb=False, # dont save as the pipeline will try to overwrite the placeholders and fail
+            save_to_mongodb=False, # don't save as the pipeline will try to overwrite the placeholders and fail
         )
 
         if result.success and result.processed_data:
@@ -855,7 +856,7 @@ async def run_ner_annotation(
                 # On failure remove placeholder / incomplete entry
                 try:
                     await annotated.delete_annotated_regest(regest_id,request.guideline_version)
-                except: 
+                except Exception: 
                     pass
                 raise HTTPException(
                     status_code=500,
@@ -866,7 +867,7 @@ async def run_ner_annotation(
             # On failure remove placeholder / incomplete entry
             try:
                 await annotated.delete_annotated_regest(regest_id, request.guideline_version)
-            except: 
+            except Exception: 
                 pass
 
         return NERResponse(
@@ -880,10 +881,10 @@ async def run_ner_annotation(
         raise
     except Exception as e:
         print(f"Error running NER pipeline: {e}", file=sys.stderr)
-        if regest_id and placehodler_id:
+        if regest_id and placeholder_id:
             try:
                 await annotated.delete_annotated_regest(regest_id, request.guideline_version)
-            except: 
+            except Exception: 
                 pass
         raise HTTPException(status_code=500, detail=str(e))  
 

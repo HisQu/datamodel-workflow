@@ -102,9 +102,9 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
             });
         }
         setSubentryEntities(subentryMap);
-
-        console.log("Subentry Map keys:", Object.keys(subentryMap));
-        console.log("Subentry Texts keys:", Object.keys(subentryTexts || {}));
+        // DEBUG
+        // console.log("Subentry Map keys:", Object.keys(subentryMap));
+        // console.log("Subentry Texts keys:", Object.keys(subentryTexts || {}));
       } else {
         setError(response.error || "Failed to fetch annotations");
       }
