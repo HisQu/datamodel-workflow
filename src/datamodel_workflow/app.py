@@ -25,6 +25,8 @@ from ner.scripts.ner_pipeline import run_ner_pipeline, PipelineResult
 
 from rg_ontology_processor import process_file, process_omn_content, process_ttl_content
 
+from opa.generation_methods import generate_ontology_snippet, regenerate_ontology_snippet
+
 
 load_dotenv()
 
@@ -143,6 +145,16 @@ class OntologyUploadRequest(BaseModel):
     changelog_entry: str
     commit_prefix: Optional[str] = None
 
+class OntologyGenerateRequest(BaseModel):
+    regest_id: str
+    user_input: str # Prompt
+
+class OntologyAcceptRequest(BaseModel):
+    regest_id: str
+    version: str
+    explanation: str
+    tbox: str
+    abox: str
 
 # Helper
 # ---------------------------------------------------------------
@@ -993,7 +1005,7 @@ async def reject_ner_annotation(
         raise HTTPException(status_code=500, detail=str(e))
 
 
-# Ontology access
+# Ontology versioning
 # ---------------------------------------------------------------
 @app.get("/api/github_ontology/tags")
 async def get_ontology_tags(
@@ -1191,6 +1203,115 @@ async def upload_ontology_files(
         print(f"Error processing ontology files: {e}", file=sys.stderr)
         raise HTTPException(status_code=500, detail=str(e))
 
+
+# Ontology generation
+# ---------------------------------------------------------------
+@app.post("/api/ontology/generate")
+async def generate_ontology(
+    request: OntologyGenerateRequest,
+    # TODO: add this back and also use the correct user id
+    #current_user=Depends(get_current_user),
+):
+    """Generate ontology snippet using AI pipeline."""
+    regest_id = request.regest_id
+    #user_id = str(current_user["_id"])
+    user_id = "test_user_id"  # TODO: replace with actual user id from auth
+
+    try:
+        # Validate regest exists
+        raw_regest = await rg_raw.get_regest_raw_by_regest_id(regest_id)
+        if not raw_regest:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Regest with id {regest_id} not found"
+            )
+        
+        result = await generate_ontology_snippet(
+            data={
+                "userID": user_id,
+                "regID": regest_id,
+                "message": request.user_input,
+            }
+        )
+        
+        if "error" in result:
+            raise HTTPException(
+                status_code=500,
+                detail=f"Ontology generation failed: {result['error']}"
+            )
+        
+        if "result" not in result:
+            raise HTTPException(
+                status_code=500,
+                detail="Ontology generation returned unexpected response format"
+            )
+        
+        return {
+            "success": True,
+            "data": result["result"]
+        }
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error generating ontology: {e}", file=sys.stderr)
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/ontology/accept")
+async def accept_ontology(
+    request: OntologyAcceptRequest,
+    #current_user=Depends(get_current_user),
+):
+    """Accept and save generated ontology to database."""
+    regest_id = request.regest_id
+    #user_id = str(current_user["_id"])
+    user_id = "68ff2c2980e11f98302be32a"  # TODO: replace with actual user id from auth
+    version = request.version
+    
+    try:
+        # Generate ontology name from regest_id and version
+        ontology_name = f"Ontology for Regest {regest_id} v{version}"
+        
+        # Prepare ontology data for database
+        ontology_data = ontologies.OntologyCreate(
+            regest_id=regest_id,
+            ontology_name=ontology_name,
+            explanation=request.explanation,
+            tbox=request.tbox,
+            abox=request.abox,
+            creator_id=user_id,
+            version=version,
+            annotations=[]  # No annotations linked yet
+        )
+        ontology_id = await ontologies.add_ontology(ontology_data)
+        
+        if not ontology_id:
+            raise HTTPException(
+                status_code=500,
+                detail=f"Failed to save ontology for regest {regest_id} v{version}"
+            )
+        
+        return {
+            "success": True,
+            "message": f"Ontology accepted and saved for regest {regest_id} v{version}",
+            "ontology_id": ontology_id,
+            "regest_id": regest_id,
+            "version": version
+        }
+    
+    except HTTPException:
+        raise
+    except ValueError as ve:
+        # Catch validation errors from add_ontology
+        print(f"Validation error saving ontology: {ve}", file=sys.stderr)
+        raise HTTPException(
+            status_code=400,
+            detail=str(ve)
+        )
+    except Exception as e:
+        print(f"Error accepting ontology: {e}", file=sys.stderr)
+        raise HTTPException(status_code=500, detail=str(e))
 
 if __name__ == "__main__":
 
