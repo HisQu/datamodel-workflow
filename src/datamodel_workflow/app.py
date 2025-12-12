@@ -146,15 +146,44 @@ class OntologyUploadRequest(BaseModel):
     commit_prefix: Optional[str] = None
 
 class OntologyGenerateRequest(BaseModel):
+    """Request to generate a new ontology based on regest data and user input."""
     regest_id: str
+    version: str
     user_input: str # Prompt
 
-class OntologyAcceptRequest(BaseModel):
+class OntologyRegenerateRequest(BaseModel):
+    """Request to regenerate and refine an existing ontology."""
     regest_id: str
     version: str
     explanation: str
     tbox: str
     abox: str
+    modified_explanation: str
+    modified_tbox: str
+    modified_abox: str
+    regest_structured_data: dict
+    user_input: str
+    context_examples: list
+    user_id: str
+    thread_id: str
+
+class OntologyReviewRequest(BaseModel):
+    """Request to review generated ontology before accepting/rejecting."""
+    regest_id: str
+    version: str
+
+class OntologyAcceptRequest(BaseModel):
+    """Request to accept and save the generated/regenerated ontology."""
+    regest_id: str
+    version: str
+    explanation: str
+    tbox: str
+    abox: str
+
+class OntologyRejectRequest(BaseModel):
+    """Request to reject and delete the generated ontology."""
+    regest_id: str
+    version: str
 
 # Helper
 # ---------------------------------------------------------------
@@ -1214,6 +1243,7 @@ async def generate_ontology(
 ):
     """Generate ontology snippet using AI pipeline."""
     regest_id = request.regest_id
+    version = request.version
     #user_id = str(current_user["_id"])
     user_id = "test_user_id"  # TODO: replace with actual user id from auth
 
@@ -1226,6 +1256,43 @@ async def generate_ontology(
                 detail=f"Regest with id {regest_id} not found"
             )
         
+        # Check for existing ontology
+        existing = await ontologies.get_ontology_by_id_and_version(regest_id, version)
+        if existing:
+            raise HTTPException(
+                status_code=409,
+                detail=f"Ontology for regest {regest_id} v{version} already exists or is being generated"
+            )
+        
+        # Create placeholder ontology
+        placeholder_id = None
+        try:
+            ontology_name = f"Ontology for Regest {regest_id} v{version}"
+            placeholder_data = ontologies.OntologyCreate(
+                regest_id=regest_id,
+                ontology_name=ontology_name,
+                explanation="",
+                tbox="",
+                abox="",
+                creator_id=user_id,
+                version=version,
+                annotations=[]
+            )
+            placeholder_id = await ontologies.add_ontology(placeholder_data)
+            if not placeholder_id:
+                raise Exception("Failed to create placeholder ontology entry")
+        except Exception as e:
+            if placeholder_id:
+                try:
+                    await ontologies.delete_ontology(placeholder_id)
+                except Exception:
+                    pass
+            raise HTTPException(
+                status_code=500,
+                detail=f"Failed to create placeholder ontology: {str(e)}"
+            )
+        
+        # Run generation pipeline
         result = await generate_ontology_snippet(
             data={
                 "userID": user_id,
@@ -1235,82 +1302,247 @@ async def generate_ontology(
         )
         
         if "error" in result:
+            # Delete placeholder on error
+            try:
+                await ontologies.delete_ontology(placeholder_id)
+            except Exception:
+                pass
             raise HTTPException(
                 status_code=500,
                 detail=f"Ontology generation failed: {result['error']}"
             )
         
         if "result" not in result:
+            try:
+                await ontologies.delete_ontology(placeholder_id)
+            except Exception:
+                pass
             raise HTTPException(
                 status_code=500,
                 detail="Ontology generation returned unexpected response format"
             )
         
+        # Update placeholder with generated content
+        generated_data = result["result"]
+        updates = {
+            "explanation": generated_data.get("explanation", ""),
+            "tbox": generated_data.get("tbox", ""),
+            "abox": generated_data.get("abox", ""),
+        }
+        
+        success = await ontologies.update_ontology(regest_id, version, updates)
+        if not success:
+            try:
+                await ontologies.delete_ontology(placeholder_id)
+            except Exception:
+                pass
+            raise HTTPException(
+                status_code=500,
+                detail="Failed to update ontology with generated data"
+            )
+        
         return {
             "success": True,
-            "data": result["result"]
+            "data": generated_data["result"],
+            "message": f"Ontology generated for regest {regest_id} v{version}",
+            "ontology_id": placeholder_id
         }
     
     except HTTPException:
         raise
     except Exception as e:
         print(f"Error generating ontology: {e}", file=sys.stderr)
+        if placeholder_id:
+            try:
+                await ontologies.delete_ontology(placeholder_id)
+            except Exception:
+                pass
         raise HTTPException(status_code=500, detail=str(e))
 
+@app.post("/api/ontology/review")
+async def review_ontology(
+    request: OntologyReviewRequest,
+    #current_user=Depends(get_current_user),
+):
+    """Fetch generated ontology for review before accepting/rejecting."""
+    try:
+        # Fetch the ontology from database
+        ontology_entry = await ontologies.get_ontology_by_id_and_version(
+            request.regest_id,
+            request.version
+        )
+        
+        if not ontology_entry:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Ontology not found for regest_id='{request.regest_id}', version='{request.version}'"
+            )
+        
+        # Format the response for the review dialog
+        return {
+            "success": True,
+            "data": {
+                "regest_id": ontology_entry.regest_id,
+                "version": ontology_entry.version,
+                "explanation": ontology_entry.explanation,
+                "tbox": ontology_entry.tbox,
+                "abox": ontology_entry.abox,
+            }
+        }
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error reviewing ontology: {e}", file=sys.stderr)
+        raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/ontology/accept")
 async def accept_ontology(
     request: OntologyAcceptRequest,
     #current_user=Depends(get_current_user),
 ):
-    """Accept and save generated ontology to database."""
-    regest_id = request.regest_id
-    #user_id = str(current_user["_id"])
-    user_id = "68ff2c2980e11f98302be32a"  # TODO: replace with actual user id from auth
-    version = request.version
-    
+    """Accept and save modified ontology to database."""
     try:
-        # Generate ontology name from regest_id and version
-        ontology_name = f"Ontology for Regest {regest_id} v{version}"
+        # Prepare updates
+        updates = {
+            "explanation": request.explanation,
+            "tbox": request.tbox,
+            "abox": request.abox,
+        }
         
-        # Prepare ontology data for database
-        ontology_data = ontologies.OntologyCreate(
-            regest_id=regest_id,
-            ontology_name=ontology_name,
-            explanation=request.explanation,
-            tbox=request.tbox,
-            abox=request.abox,
-            creator_id=user_id,
-            version=version,
-            annotations=[]  # No annotations linked yet
+        # Update the ontology in database
+        success = await ontologies.update_ontology(
+            request.regest_id,
+            request.version,
+            updates
         )
-        ontology_id = await ontologies.add_ontology(ontology_data)
         
-        if not ontology_id:
+        if not success:
             raise HTTPException(
-                status_code=500,
-                detail=f"Failed to save ontology for regest {regest_id} v{version}"
+                status_code=400,
+                detail=f"Failed to update ontology for regest_id='{request.regest_id}', version='{request.version}'"
             )
         
         return {
             "success": True,
-            "message": f"Ontology accepted and saved for regest {regest_id} v{version}",
-            "ontology_id": ontology_id,
-            "regest_id": regest_id,
-            "version": version
+            "message": f"Ontology accepted and saved for regest {request.regest_id} v{request.version}"
         }
     
     except HTTPException:
         raise
-    except ValueError as ve:
-        # Catch validation errors from add_ontology
-        print(f"Validation error saving ontology: {ve}", file=sys.stderr)
-        raise HTTPException(
-            status_code=400,
-            detail=str(ve)
-        )
     except Exception as e:
         print(f"Error accepting ontology: {e}", file=sys.stderr)
+        raise HTTPException(status_code=500, detail=str(e))
+    
+@app.post("/api/ontology/regenerate")
+async def regenerate_ontology(
+    request: OntologyRegenerateRequest,
+    #current_user=Depends(get_current_user),
+):
+    """Regenerate and refine an existing ontology based on user modifications."""
+    regest_id = request.regest_id
+    version = request.version
+    user_id = request.user_id  # Use the user_id from request
+    
+    try:
+        # Check ontology exists
+        existing = await ontologies.get_ontology_by_id_and_version(regest_id, version)
+        if not existing:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Ontology not found for regest {regest_id} v{version}"
+            )
+        
+        # Call regeneration pipeline
+        data = {
+            "explanation": request.explanation,
+            "tbox": request.tbox,
+            "abox": request.abox,
+            "modifiedExplanation": request.modified_explanation,
+            "modifiedTbox": request.modified_tbox,
+            "modifiedAbox": request.modified_abox,
+            "regId": regest_id,
+            "regestStructuredData": request.regest_structured_data,
+            "userInput": request.user_input,
+            "contextExamples": request.context_examples,
+            "userId": user_id,
+            "threadId": request.thread_id,
+        }
+        result = await regenerate_ontology_snippet(data)
+        
+        if "error" in result:
+            raise HTTPException(status_code=500, detail=result["error"])
+        
+        if "result" not in result:
+            raise HTTPException(
+                status_code=500,
+                detail="Regeneration returned unexpected response format"
+            )
+        
+        # Update ontology with regenerated content
+        regenerated_data = result["result"]
+        updates = {
+            "explanation": regenerated_data.get("explanation", ""),
+            "tbox": regenerated_data.get("tbox", ""),
+            "abox": regenerated_data.get("abox", ""),
+        }
+        
+        success = await ontologies.update_ontology(regest_id, version, updates)
+        if not success:
+            raise HTTPException(
+                status_code=500,
+                detail="Failed to update ontology with regenerated data"
+            )
+        
+        return {
+            "success": True,
+            "message": f"Ontology regenerated successfully for regest {regest_id} v{version}",
+            "data": regenerated_data
+        }
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error regenerating ontology: {e}", file=sys.stderr)
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/ontology/reject")
+async def reject_ontology(
+    request: OntologyRejectRequest,
+    #current_user=Depends(get_current_user),
+):
+    """Reject and delete generated ontology."""
+    try:
+        # Get ontology to find its mongo_id
+        ontology = await ontologies.get_ontology_by_id_and_version(
+            request.regest_id,
+            request.version
+        )
+        
+        if not ontology:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Ontology not found for regest_id='{request.regest_id}', version='{request.version}'"
+            )
+        
+        # Delete the ontology from database
+        success = await ontologies.delete_ontology(ontology.mongo_id)
+        
+        if not success:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Failed to delete ontology for regest_id='{request.regest_id}', version='{request.version}'"
+            )
+        
+        return {
+            "success": True,
+            "message": f"Ontology rejected and deleted for regest {request.regest_id} v{request.version}"
+        }
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error rejecting ontology: {e}", file=sys.stderr)
         raise HTTPException(status_code=500, detail=str(e))
 
 if __name__ == "__main__":
