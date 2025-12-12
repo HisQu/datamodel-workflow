@@ -18,6 +18,7 @@ from .auth import get_current_user
 
 from MongoDBAPI import RG_raw as rg_raw
 from MongoDBAPI import annotated
+from MongoDBAPI.annotated import AnnotatedRegestCreate
 from MongoDBAPI import ontologies
 from MongoDBAPI.database_connector import close_mongo_client, get_collection
 from ner.scripts.ner_pipeline import run_ner_pipeline, PipelineResult
@@ -252,6 +253,30 @@ def _invalidate_cache_urls(repo_name: str, file_paths: list[str], tag_name: str 
     except Exception as e:
         print(f"Warning: Could not invalidate cache: {e}")
 
+def _transform_pipeline_result_to_entities(generated_entry: dict) -> tuple[list[dict], list[dict]]:
+    """
+    Transform NER pipeline output to database format.
+    
+    Returns:
+        Tuple of (header_entities, subentry_entities)
+    """
+    # Extract header entities
+    header_entities = generated_entry.get("header", {}).get("entities", [])
+    
+    # Transform subentry entities from dict structure to flat list with subentry_index
+    subentry_entities = []
+    for subentry_key, subentry_data in generated_entry.get("subentries", {}).items():
+        # Extract subentry index from key (e.g., "subentry_0" -> 0)
+        subentry_index = int(subentry_key.split("_")[-1])
+        entities = subentry_data.get("entities", [])
+        
+        # Add subentry_index to each entity
+        for entity in entities:
+            entity_with_index = entity.copy()
+            entity_with_index["subentry_index"] = subentry_index
+            subentry_entities.append(entity_with_index)
+    
+    return header_entities, subentry_entities
 
 # Annotation Endpoints
 # ---------------------------------------------------------------
@@ -710,7 +735,46 @@ async def run_ner_annotation(
     #current_user=Depends(get_current_user),
 ):
     """Run NER pipeline to generate annotations for specified regests."""
+    regest_id = request.regest_ids[0] if request.regest_ids else None # we only pass one regest at a time
+    
     try:
+        if not regest_id:
+            raise HTTPException(
+                status_code=400,
+                detail="No regest IDs provided for NER annotation",
+            )
+        existing = await annotated.get_annotated_regest_by_id_and_version(regest_id, request.guideline_version)
+        if existing:
+            raise HTTPException(
+                status_code=409,
+                detail=f"Annotation for regest {regest_id} v{request.guideline_version} already exists or is being generated",
+            )          
+          
+        # Create placeholder entries to lock regests
+        placeholder_id = None
+        try:
+            placeholder_data = AnnotatedRegestCreate(
+                regest_id=regest_id,
+                version=request.guideline_version,
+                header_entities=[],
+                subentry_entities=[],
+            )
+            placeholder_id = await annotated.add_annotated_regest(placeholder_data)
+            if not placeholder_id:
+                raise Exception("Failed to create placeholder annotation entry")
+                
+        except Exception as e:
+            # On failure remove any created placeholders
+            if placeholder_id:
+                try:
+                    await annotated.delete_annotated_regest(regest_id, request.guideline_version)
+                except Exception: 
+                    pass
+                raise HTTPException(
+                    status_code=500,
+                    detail=f"Failed to create placeholder annotations: {str(e)}"
+                )
+
         # Fetch guideline content for the specified version
         guideline_content = ""
         try:
@@ -734,12 +798,20 @@ async def run_ner_annotation(
             guideline_content = base64.b64decode(file_content["content"]).decode("utf-8")
 
         except Exception as e:
+            try:
+                await annotated.delete_annotated_regest(regest_id, request.guideline_version)
+            except Exception: 
+                pass
             raise HTTPException(
                 status_code=400,
                 detail=f"Failed to fetch guidelines for version {request.guideline_version}: {str(e)}"
             )
 
         if not guideline_content.strip():
+            try:
+                await annotated.delete_annotated_regest(regest_id, request.guideline_version)
+            except Exception: 
+                pass
             raise HTTPException(
                 status_code=400,
                 detail="Guidelines content is empty"
@@ -754,8 +826,49 @@ async def run_ner_annotation(
             min_version=request.min_version,
             top_n=request.top_n,
             example_limit=request.example_limit,
-            save_to_mongodb=True,
+            save_to_mongodb=False, # don't save as the pipeline will try to overwrite the placeholders and fail
         )
+
+        if result.success and result.processed_data:
+            try:
+                generated_entry = result.processed_data.get(regest_id)
+                if not generated_entry:
+                    raise Exception("No generated data for regest")
+                
+                # Transform output into database format 
+                header_entities, subentry_entities = _transform_pipeline_result_to_entities(generated_entry)
+
+                updates = {
+                    "header_entities": header_entities,
+                    "subentry_entities": subentry_entities,
+                }
+
+                success = await annotated.update_annotated_regest(
+                    regest_id,
+                    request.guideline_version,
+                    updates
+                )
+
+                if not success:
+                    raise Exception("Failed to update annotation entry with generated data")
+                
+            except Exception as e:
+                # On failure remove placeholder / incomplete entry
+                try:
+                    await annotated.delete_annotated_regest(regest_id,request.guideline_version)
+                except Exception: 
+                    pass
+                raise HTTPException(
+                    status_code=500,
+                    detail=f"Failed to save generated annotations: {str(e)}"
+                )
+            
+        elif not result.success:
+            # On failure remove placeholder / incomplete entry
+            try:
+                await annotated.delete_annotated_regest(regest_id, request.guideline_version)
+            except Exception: 
+                pass
 
         return NERResponse(
             success=result.success,
@@ -768,6 +881,11 @@ async def run_ner_annotation(
         raise
     except Exception as e:
         print(f"Error running NER pipeline: {e}", file=sys.stderr)
+        if regest_id and placeholder_id:
+            try:
+                await annotated.delete_annotated_regest(regest_id, request.guideline_version)
+            except Exception: 
+                pass
         raise HTTPException(status_code=500, detail=str(e))  
 
 @app.post("/api/ner/review")

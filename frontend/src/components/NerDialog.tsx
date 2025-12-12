@@ -10,6 +10,8 @@ interface NERGenerationDialogProps {
   onClose: () => void;
   regestId: string;
   currentGuidelineVersion?: string;
+  headerText?: string;
+  subentryTexts?: Record<string, string>;
 }
 
 interface GitHubTag {
@@ -40,7 +42,9 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   isOpen,
   onClose,
   regestId,
-  currentGuidelineVersion
+  currentGuidelineVersion,
+  headerText,
+  subentryTexts
 }) => {
   const { fetchJSON } = useAuth();
   
@@ -367,6 +371,8 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
         guideline_version={generatedVersion}
         onRetry={handleReviewDialogRetry}
         onSuccess={handleReviewDialogSuccess}
+        headerText={headerText}
+        subentryTexts={subentryTexts}
       />
     </>
   );
