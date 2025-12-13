@@ -13,6 +13,7 @@ const API_BASE = window.location.hostname === "localhost" ? "http://localhost:80
 interface OntologyFieldProps {
   ontology?: IOntology;
   regestId?: string;
+  annotationVersion?: string;
 }
 
 interface GitHubTag{
@@ -20,7 +21,7 @@ interface GitHubTag{
   commit: string;
 }
 
-const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => {
+const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId, annotationVersion }) => {
   
   const { fetchJSON } = useAuth();
 
@@ -333,7 +334,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
         {/* Action Bar */}
         <div className="flex space-x-2">
           {/* Generate Ontology Button */}
-          {regestId && (
+          {regestId && annotationVersion && (
             <button
               type="button"
               onClick={() => setGenerationDialogOpen(true)}
@@ -712,7 +713,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
         isOpen={generationDialogOpen}
         onClose={() => setGenerationDialogOpen(false)}
         regestId={regestId || ""}
-        currentAnnotationVersion={ontology?.version}
+        currentAnnotationVersion={annotationVersion}
         onGenerationSuccess={handleGenerationSuccess}
       />
 
@@ -721,6 +722,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
         onClose={() => setReviewDialogOpen(false)}
         regestId={regestId || ""}
         version={generatedVersion}
+        annotationVersion={annotationVersion || ""}
         generatedData={generatedOntologyData}
         onSuccess={() => {
           setTimeout(() => {

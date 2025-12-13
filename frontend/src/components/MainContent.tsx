@@ -65,14 +65,11 @@ const MainContent: React.FC<MainContentProps> = ({ regestaEntry }) => {
         />
       )}
       </div>
-
-  
-
-      
       <div>
         <OntologyField 
           ontology={'ontology' in regesta && regesta.ontology ? regesta.ontology : undefined}
           regestId={originalRegestId}
+          annotationVersion={regesta.annotation_guideline_delta?.version}
         />
       </div>
     

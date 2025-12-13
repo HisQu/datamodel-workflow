@@ -10,6 +10,7 @@ interface OntologyReviewDialogProps {
   onClose: () => void;
   regestId: string;
   version: string;
+  annotationVersion: string;
   generatedData: {
     explanation: string;
     tbox: string;
@@ -28,6 +29,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   onClose,
   regestId,
   version,
+  annotationVersion,
   generatedData,
   onSuccess,
 }) => {
@@ -95,6 +97,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
         body: JSON.stringify({
           regest_id: regestId,
           version: version,
+          annotation_version: annotationVersion,
           explanation: editedExplanation,
           tbox: editedTbox,
           abox: editedAbox,

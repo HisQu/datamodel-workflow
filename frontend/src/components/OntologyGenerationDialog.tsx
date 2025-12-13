@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/AuthContext";
-import OntologyReviewDialog from "./OntologyReviewDialog";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -36,35 +35,28 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   const { fetchJSON } = useAuth();
   
   const [selectedModel, setSelectedModel] = useState(SUPPORTED_MODELS[0]);
-  const [selectedAnnotationVersion, setSelectedAnnotationVersion] = useState("");
+  const [selectedOntologyVersion, setSelectedOntologyVersion] = useState("");
   const [userPrompt, setUserPrompt] = useState("");
   
-  const [annotationTags, setAnnotationTags] = useState<GitHubTag[]>([]);
+  const [ontologyTags, setOntologyTags] = useState<GitHubTag[]>([]);
   const [tagsLoading, setTagsLoading] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [result, setResult] = useState<{ success: boolean; message: string } | null>(null);
 
-  // Set default annotation version when tags are loaded
-  useEffect(() => {
-    if (annotationTags.length > 0 && !selectedAnnotationVersion) {
-      if (currentAnnotationVersion) {
-        const matchingTag = annotationTags.find(tag => tag.name === `v${currentAnnotationVersion}`);
-        setSelectedAnnotationVersion(matchingTag ? matchingTag.name : annotationTags[0].name);
-      } else {
-        setSelectedAnnotationVersion(annotationTags[0].name);
-      }
-    }
-  }, [annotationTags, currentAnnotationVersion, selectedAnnotationVersion]);
-
-  const loadAnnotationTags = useCallback(async () => {
+  // Load ontology tags (not annotation tags!)
+  const loadOntologyTags = useCallback(async () => {
     try {
       setTagsLoading(true);
-      const data = await fetchJSON(`${API_BASE}/api/github_annotation/tags`);
+      const data = await fetchJSON(`${API_BASE}/api/github_ontology/tags`);
       if (data.success) {
-        setAnnotationTags(data.tags);
+        setOntologyTags(data.tags);
+        // Auto-select first/latest version
+        if (data.tags.length > 0) {
+          setSelectedOntologyVersion(data.tags[0].name);
+        }
       }
     } catch (err) {
-      console.error("Error loading annotation tags:", err);
+      console.error("Error loading ontology tags:", err);
     } finally {
       setTagsLoading(false);
     }
@@ -72,30 +64,38 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      loadAnnotationTags();
+      loadOntologyTags();
     }
-  }, [isOpen, loadAnnotationTags]);
+  }, [isOpen, loadOntologyTags]);
 
   const handleGenerate = async () => {
+    if (!currentAnnotationVersion) {
+      setResult({
+        success: false,
+        message: "Keine Annotation-Version verfügbar. Bitte zuerst eine Annotation erstellen."
+      });
+      return;
+    }
+
     try {
       setIsGenerating(true);
       setResult(null);
 
       // Extract version number from tag (remove 'v' prefix)
-      const versionNumber = selectedAnnotationVersion.startsWith('v') 
-        ? selectedAnnotationVersion.substring(1) 
-        : selectedAnnotationVersion;
+      const ontologyVersionNumber = selectedOntologyVersion.startsWith('v') 
+        ? selectedOntologyVersion.substring(1) 
+        : selectedOntologyVersion;
 
       const requestBody = {
         regest_id: regestId,
-        version: versionNumber,
+        version: ontologyVersionNumber,
+        annotation_version: currentAnnotationVersion,
         user_input: userPrompt,
       };
 
       console.log("Sending ontology generation request:", requestBody);
 
-      // TODO: convert back to actual endpoint 
-      const response = await fetchJSON(`${API_BASE}/api/ontology/generate`, {
+      const response = await fetchJSON(`${API_BASE}/api/ontology/generate_test`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -110,7 +110,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         })
 
         if (onGenerationSuccess) {
-            onGenerationSuccess(response.data, versionNumber);
+            onGenerationSuccess(response.data, ontologyVersionNumber);
         }
         
         // Auto-close after success
@@ -169,6 +169,18 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
             </p>
           </div>
 
+          {/* Validation Error */}
+          {!currentAnnotationVersion && (
+            <div className="bg-red-50 border border-red-200 rounded-md p-4">
+              <p className="text-sm text-red-800 font-medium">
+                Keine Annotation verfügbar
+              </p>
+              <p className="text-sm text-red-700 mt-1">
+                Dieser Regest muss zuerst annotiert werden, bevor eine Ontologie generiert werden kann.
+              </p>
+            </div>
+          )}
+
           {/* Regest ID Display */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -176,6 +188,16 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
             </label>
             <div className="px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-sm text-gray-900">
               {regestId}
+            </div>
+          </div>
+
+          {/* Annotation Version Display (Read-only) */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Annotation Version (basierend auf aktueller Ansicht)
+            </label>
+            <div className="px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-sm text-gray-900">
+              {currentAnnotationVersion || "Keine Annotation verfügbar"}
             </div>
           </div>
 
@@ -201,30 +223,33 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
             </div>
           </div>
 
-          {/* Annotation Version Selection */}
+          {/* Ontology Version Selection */}
           <div>
-            <label htmlFor="annotation-version-select" className="block text-sm font-medium text-gray-700 mb-2">
-              Annotation Version
+            <label htmlFor="ontology-version-select" className="block text-sm font-medium text-gray-700 mb-2">
+              Ontologie Version <span className="text-red-500">*</span>
             </label>
             <div className="relative">
               <select
-                id="annotation-version-select"
-                value={selectedAnnotationVersion}
-                onChange={(e) => setSelectedAnnotationVersion(e.target.value)}
-                disabled={tagsLoading || annotationTags.length === 0 || isGenerating || result?.success}
+                id="ontology-version-select"
+                value={selectedOntologyVersion}
+                onChange={(e) => setSelectedOntologyVersion(e.target.value)}
+                disabled={tagsLoading || ontologyTags.length === 0 || isGenerating || result?.success}
                 className="block w-full rounded-md border-gray-300 py-2 pl-3 pr-10 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
               >
                 <option value="">Wähle eine Version...</option>
-                {annotationTags.map((tag) => (
+                {ontologyTags.map((tag) => (
                   <option key={tag.name} value={tag.name}>
-                    {tag.name.substring(1)}
+                    {tag.name}
                   </option>
                 ))}
               </select>
             </div>
             {tagsLoading && (
-              <p className="mt-1 text-xs text-gray-500">Lade Versionen...</p>
+              <p className="mt-1 text-xs text-gray-500">Lade Ontologie-Versionen...</p>
             )}
+            <p className="mt-1 text-xs text-gray-500">
+              Wählen Sie die Version der Ontologie-Richtlinien, die verwendet werden soll.
+            </p>
           </div>
 
           {/* User Prompt */}
@@ -275,9 +300,9 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
           {!result && (
             <button
               onClick={handleGenerate}
-              disabled={isGenerating || !selectedAnnotationVersion || !userPrompt.trim() || tagsLoading}
+              disabled={isGenerating || !currentAnnotationVersion || !selectedOntologyVersion || !userPrompt.trim() || tagsLoading}
               className={`rounded-md px-4 py-2 text-sm font-medium text-white ${
-                isGenerating || !selectedAnnotationVersion || !userPrompt.trim() || tagsLoading
+                isGenerating || !currentAnnotationVersion || !selectedOntologyVersion || !userPrompt.trim() || tagsLoading
                   ? 'bg-gray-400 cursor-not-allowed'
                   : 'bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2'
               }`}
