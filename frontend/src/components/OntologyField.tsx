@@ -5,6 +5,8 @@ import { XMarkIcon } from '@heroicons/react/24/outline';
 import { calculateNextVersion, formatVersionWithoutPrefix } from "../utils/versionUtils";
 import VersionBumpDialog from "./VersionBump";
 import { useAuth } from "../auth/AuthContext";
+import OntologyGenerationDialog from "./OntologyGenerationDialog";
+import OntologyReviewDialog from "./OntologyReviewDialog";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -56,6 +58,11 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
     ttl_processed?: string;
     omn_processed?: string;
   } | null>(null);
+
+  const [generationDialogOpen, setGenerationDialogOpen] = useState(false);
+  const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
+  const [generatedOntologyData, setGeneratedOntologyData] = useState<any>(null);
+  const [generatedVersion, setGeneratedVersion] = useState<string>("");
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -298,6 +305,12 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
     }
   };
 
+  const handleGenerationSuccess = (data: any, version: string) => {
+    setGeneratedOntologyData(data);
+    setGeneratedVersion(version);
+    setReviewDialogOpen(true);
+  }
+
   return (
     <div>
       <div className="px-4 sm:px-0 flex justify-between items-center">
@@ -319,6 +332,16 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
         
         {/* Action Bar */}
         <div className="flex space-x-2">
+          {/* Generate Ontology Button */}
+          {regestId && (
+            <button
+              type="button"
+              onClick={() => setGenerationDialogOpen(true)}
+              className="inline-flex items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            >
+              Erzeugen
+            </button>
+          )}
           {/* Ontology Button/Dropdown */}
           <div className="relative" ref={ontologyDropdownRef}>
             <button
@@ -685,6 +708,26 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
           </div>
         </div>
       )}
+      <OntologyGenerationDialog
+        isOpen={generationDialogOpen}
+        onClose={() => setGenerationDialogOpen(false)}
+        regestId={regestId || ""}
+        currentAnnotationVersion={ontology?.version}
+        onGenerationSuccess={handleGenerationSuccess}
+      />
+
+      <OntologyReviewDialog
+        isOpen={reviewDialogOpen}
+        onClose={() => setReviewDialogOpen(false)}
+        regestId={regestId || ""}
+        version={generatedVersion}
+        generatedData={generatedOntologyData}
+        onSuccess={() => {
+          setTimeout(() => {
+            window.location.reload();
+          }, 1000);
+        }}
+      />
     </div>
   );
 };

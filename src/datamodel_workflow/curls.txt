@@ -41,54 +41,29 @@ curl -X GET "http://localhost:8000/api/github_ontology/files/v1.0.1"
 
 # Ontology generation
 # --------------------------------------------------------------------
-curl -X POST "http://localhost:8000/api/ontology/generate" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "regest_id": "10300057",
-    "version": "1.0.0",
-    "user_input": "Create an ontology modeling clergy and benefices in medieval Germany"
-  }'
+curl -X POST "http://localhost:8000/api/ontology/generate_test"   -H "Content-Type: application/json"   -d '{
+    "regest_id": "99999999",
+    "version": "1.1.0",
+    "annotation_version": "0.12.1",
+    "user_input": "Test prompt for ontology generation"
+  }' | jq
+
 
 curl -X POST "http://localhost:8000/api/ontology/review" \
   -H "Content-Type: application/json" \
   -d '{
-    "regest_id": "10300057",
-    "version": "1.0.0"
-  }'
+    "regest_id": "99999999",
+    "version": "1.1.0"
+  }' | jq
 
-curl -X POST "http://localhost:8000/api/ontology/accept" \
+
+  curl -X POST "http://localhost:8000/api/ontology/accept" \
   -H "Content-Type: application/json" \
   -d '{
-    "regest_id": "10300630",
-    "version": "1.0.0",
-    "explanation": "This ontology models the temporal and spatial relationships in the regest...",
-    "tbox": "Class: Person\n  SubClassOf: Agent\n\nClass: Place\n  SubClassOf: Location",
-    "abox": "Individual: John\n  Types: Person\n\nIndividual: Rome\n  Types: Place"
-  }'
-
-curl -X POST "http://localhost:8000/api/ontology/regenerate" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "regest_id": "10300630",
-    "version": "1.0.0",
-    "explanation": "Original explanation of the ontology modeling...",
-    "tbox": "Class: Person\n  SubClassOf: Agent\n\nClass: Place\n  SubClassOf: Location",
-    "abox": "Individual: John\n  Types: Person\n\nIndividual: Rome\n  Types: Place",
-    "modified_explanation": "Updated explanation with refined modeling decisions...",
-    "modified_tbox": "Class: Person\n  SubClassOf: Agent\n  HasProperty: name\n\nClass: Place\n  SubClassOf: Location",
-    "modified_abox": "Individual: John\n  Types: Person\n  name: \"John Doe\"\n\nIndividual: Rome\n  Types: Place",
-    "regest_structured_data": {"header": "...", "subentries": {}},
-    "user_input": "Refine the ontology to include more specific properties",
-    "context_examples": [
-      {"example": "text", "label": "label"}
-    ],
-    "user_id": "68ff2c2980e11f98302be32a",
-    "thread_id": "507f1f77bcf86cd799439011"
-  }'
-
-curl -X POST "http://localhost:8000/api/ontology/reject" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "regest_id": "10300630",
-    "version": "1.0.0"
-  }'
+    "regest_id": "99999999",
+    "version": "1.1.0",
+    "annotation_version": "0.12.1",
+    "explanation": "Modified explanation after review",
+    "tbox": "Modified TBox content",
+    "abox": "Modified ABox content"
+  }' | jq

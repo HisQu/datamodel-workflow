@@ -21,18 +21,10 @@ interface GitHubTag {
 
 const SUPPORTED_MODELS = [
   // OpenAI models
-  "o3-mini-2025-01-31",
   "gpt-4o-2024-08-06", 
-  "gpt-4.1-2025-04-14",
-  "4.1-nano-latest",
-  "o3-mini",
-  "o3-mini-latest", 
   "gpt-4o",
-  "gpt-4.1",
-  "4.1-nano",
+  "o3-mini",
   // Gemini models
-  "gemini-2.5-flash-preview-05-20",
-  "gemini-2.5-pro-preview-05-06",
   "gemini-2.5-flash",
   "gemini-2.5-pro",
   "gemini-2.5"
