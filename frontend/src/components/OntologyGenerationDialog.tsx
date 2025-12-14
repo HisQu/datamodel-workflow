@@ -138,8 +138,17 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   const handleClose = () => {
     setResult(null);
     setUserPrompt("");
+    setIsGenerating(false);
     onClose();
   };
+
+  // reset on dialog close
+  useEffect(() => {
+    if (!isOpen) {
+      setResult(null);
+      setUserPrompt("");
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 

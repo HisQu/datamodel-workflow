@@ -725,7 +725,11 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
 
       <OntologyReviewDialog
         isOpen={reviewDialogOpen}
-        onClose={() => setReviewDialogOpen(false)}
+        onClose={() => {
+          setReviewDialogOpen(false)
+          setGeneratedOntologyData(null);
+          setGeneratedVersion("");
+        }}
         regestId={regestId || ""}
         version={generatedVersion}
         annotationVersion={annotationVersion || ""}

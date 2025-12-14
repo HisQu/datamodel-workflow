@@ -349,8 +349,8 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                   disabled={submitting}
                   className={`rounded-md px-4 py-2 text-sm font-medium ${
                     submitting
-                      ? "text-gray-400 bg-gray-100 cursor-not-allowed"
-                      : "text-red-700 bg-red-50 border border-red-200 hover:bg-red-100"
+                      ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                      : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
                   }`}
                 >
                   Verwerfen
@@ -360,8 +360,8 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                   disabled={submitting}
                   className={`rounded-md px-4 py-2 text-sm font-medium ${
                     submitting
-                      ? "text-gray-400 bg-gray-100 cursor-not-allowed"
-                      : "text-orange-700 bg-orange-50 border border-orange-200 hover:bg-orange-100"
+                      ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                      : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
                   }`}
                 >
                   Regenerieren
@@ -372,7 +372,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                   className={`rounded-md px-4 py-2 text-sm font-medium text-white ${
                     submitting
                       ? "bg-gray-400 cursor-not-allowed"
-                      : "bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
+                      : "bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
                   }`}
                 >
                   {submitting ? "Speichern..." : "Akzeptieren"}
