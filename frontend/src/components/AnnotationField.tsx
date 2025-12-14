@@ -21,6 +21,7 @@ interface AnnotationFieldProps {
   subentries: Record<string, ISubentry>;
   annotation_guideline_delta?: IAnnotationGuidelineDelta;
   regestId?: string;
+  onDataUpdate?: () => Promise<void>;
 }
 
 interface GitHubTag{
@@ -33,6 +34,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   subentries,
   annotation_guideline_delta,
   regestId,
+  onDataUpdate,
 }) => {
   const { fetchJSON } = useAuth();
   const [headerExpanded, setHeaderExpanded] = useState(false);
@@ -560,6 +562,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
       subentryTexts={Object.fromEntries(
         Object.entries(subentries).map(([key, sub]) => [key, sub.text])
       )}
+      onDataUpdate={onDataUpdate}
     />
 
     </div>

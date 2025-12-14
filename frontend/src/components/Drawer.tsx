@@ -20,6 +20,7 @@ interface NavigationDrawerProps {
   activeSortBy: 'id' | 'created_at' | 'version';
   onApplyFilters: (filters: {type: RegestType, sortBy: 'id' | 'created_at' | 'version'}) => void; // callback to apply filters
   onLogout?: () => void;
+  onDataUpdate?: () => Promise<void>;
   children: React.ReactNode;
 }
 
@@ -39,6 +40,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   activeSortBy,
   onApplyFilters,
   onLogout,
+  onDataUpdate,
   children }) => {
   
   const {fetchJSON} = useAuth();

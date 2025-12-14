@@ -14,6 +14,7 @@ interface OntologyFieldProps {
   ontology?: IOntology;
   regestId?: string;
   annotationVersion?: string;
+  onDataUpdate?: () => Promise<void>;
 }
 
 interface GitHubTag{
@@ -21,7 +22,12 @@ interface GitHubTag{
   commit: string;
 }
 
-const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId, annotationVersion }) => {
+const OntologyField: React.FC<OntologyFieldProps> = ({ 
+  ontology, 
+  regestId, 
+  annotationVersion,
+  onDataUpdate
+ }) => {
   
   const { fetchJSON } = useAuth();
 
@@ -724,10 +730,10 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId, annot
         version={generatedVersion}
         annotationVersion={annotationVersion || ""}
         generatedData={generatedOntologyData}
-        onSuccess={() => {
-          setTimeout(() => {
-            window.location.reload();
-          }, 1000);
+        onSuccess={async() => {
+          if (onDataUpdate) {
+            await onDataUpdate();
+          }
         }}
       />
     </div>

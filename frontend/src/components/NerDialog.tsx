@@ -12,6 +12,7 @@ interface NERGenerationDialogProps {
   currentGuidelineVersion?: string;
   headerText?: string;
   subentryTexts?: Record<string, string>;
+  onDataUpdate?: () => Promise<void>; 
 }
 
 interface GitHubTag {
@@ -21,7 +22,6 @@ interface GitHubTag {
 
 const SUPPORTED_MODELS = [
   // OpenAI models
-  "gpt-4o-2024-08-06", 
   "gpt-4o",
   "o3-mini",
   // Gemini models
@@ -36,7 +36,8 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   regestId,
   currentGuidelineVersion,
   headerText,
-  subentryTexts
+  subentryTexts,
+  onDataUpdate,
 }) => {
   const { fetchJSON } = useAuth();
   
@@ -173,9 +174,9 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     setResult(null);
     onClose();
     // Reload window to update drawer
-    setTimeout(() => {
-      window.location.reload();
-    }, 500);
+    if (onDataUpdate) {
+      onDataUpdate();
+    }
   };
 
   const handleClose = () => {

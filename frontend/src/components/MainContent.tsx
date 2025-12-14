@@ -8,9 +8,13 @@ import CurationInfo from "./CurrationInfo"
 
 interface MainContentProps {
   regestaEntry: IRegestaEntry | null;
+  onDataUpdate?: () => Promise<void>;
 }
 
-const MainContent: React.FC<MainContentProps> = ({ regestaEntry }) => {
+const MainContent: React.FC<MainContentProps> = ({ 
+  regestaEntry,
+  onDataUpdate 
+}) => {
   if (!regestaEntry) {
     return (
       <div className="flex-1 p-4">
@@ -56,6 +60,7 @@ const MainContent: React.FC<MainContentProps> = ({ regestaEntry }) => {
           subentries={'subentries' in regesta ? regesta.subentries ?? {} : {}} 
           annotation_guideline_delta={'annotation_guideline_delta' in regesta ? regesta.annotation_guideline_delta : undefined}
           regestId = {originalRegestId}
+          onDataUpdate={onDataUpdate}
         />
 
         {'curation' in regesta && regesta.curation && (
@@ -70,6 +75,7 @@ const MainContent: React.FC<MainContentProps> = ({ regestaEntry }) => {
           ontology={'ontology' in regesta && regesta.ontology ? regesta.ontology : undefined}
           regestId={originalRegestId}
           annotationVersion={regesta.annotation_guideline_delta?.version}
+          onDataUpdate={onDataUpdate}
         />
       </div>
     
