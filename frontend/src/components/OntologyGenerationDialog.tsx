@@ -248,7 +248,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
                 <option value="">Wähle eine Version...</option>
                 {ontologyTags.map((tag) => (
                   <option key={tag.name} value={tag.name}>
-                    {tag.name}
+                    {tag.name.substring(1)}
                   </option>
                 ))}
               </select>
