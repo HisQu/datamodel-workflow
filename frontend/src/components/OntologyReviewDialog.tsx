@@ -11,16 +11,7 @@ interface OntologyReviewDialogProps {
   regestId: string;
   version: string;
   annotationVersion: string;
-  generatedData: {
-    explanation: string;
-    tbox: string;
-    abox: string;
-    regestStructuredData: any;
-    contextExamples: any[];
-    userId: string;
-    threadId: string;
-    userInput: string;
-  } | null;
+  onRetry?: () => void;
   onSuccess?: () => void;
 }
 
@@ -30,7 +21,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   regestId,
   version,
   annotationVersion,
-  generatedData,
+  onRetry,
   onSuccess,
 }) => {
   const { fetchJSON } = useAuth();
@@ -58,24 +49,53 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [submitResult, setSubmitResult] = useState<{ success: boolean; message: string } | null>(null);
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // Initialize content when dialog opens or data changes
-  useEffect(() => {
-    if (isOpen && generatedData) {
-      setOriginalExplanation(generatedData.explanation);
-      setOriginalTbox(generatedData.tbox);
-      setOriginalAbox(generatedData.abox);
+  const fetchOntologyData = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      
+      const response = await fetchJSON(`${API_BASE}/api/ontology/review`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          regest_id: regestId,
+          version: version,
+        }),
+      });
 
-      setEditedExplanation(generatedData.explanation);
-      setEditedTbox(generatedData.tbox);
-      setEditedAbox(generatedData.abox);
+      if (response.success && response.data) {
+        setOriginalExplanation(response.data.explanation || "");
+        setOriginalTbox(response.data.tbox || "");
+        setOriginalAbox(response.data.abox || "");
 
-      setEditExplanation(false);
-      setEditTbox(false);
-      setEditAbox(false);
-      setSubmitResult(null);
+        setEditedExplanation(response.data.explanation || "");
+        setEditedTbox(response.data.tbox || "");
+        setEditedAbox(response.data.abox || "");
+
+        setEditExplanation(false);
+        setEditTbox(false);
+        setEditAbox(false);
+        setSubmitResult(null);
+      } else {
+        setError(response.error || "Failed to fetch ontology data");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "An error occurred");
+    } finally {
+      setLoading(false);
     }
-  }, [isOpen, generatedData]);
+  };
+
+  useEffect(() => {
+    if (isOpen) {
+      fetchOntologyData();
+    }
+  }, [isOpen, regestId, version]);
 
   const toggleSection = (section: "explanation" | "tbox" | "abox") => {
     setExpandedSections((prev) => ({
@@ -174,12 +194,43 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
     }
   };
 
-  const handleRegenerate = () => {
-    // TODO: Implement regenerate dialog
-    console.log("Regenerate clicked");
+  const handleRetry = async () => {
+    try {
+      setSubmitting(true);
+      // Delete the current ontology before retrying
+      const response = await fetchJSON(`${API_BASE}/api/ontology/reject`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          regest_id: regestId,
+          version: version,
+        }),
+      });
+
+      if (response.success) {
+        if (onRetry) {
+          onRetry();
+          onClose();
+        }
+      } else {
+        setSubmitResult({
+          success: false,
+          message: "Fehler beim Löschen der Ontologie vor Neuversuch. Bitte versuchen Sie es erneut.",
+        });
+      }
+    } catch (err) {
+      setSubmitResult({
+        success: false,
+        message: err instanceof Error ? err.message : "Ein Fehler ist während des erneuten Ontologisierens aufgetreten",
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  if (!isOpen || !generatedData) return null;
+  if (!isOpen) return null;
 
   return (
     <>
@@ -356,7 +407,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                   Verwerfen
                 </button>
                 <button
-                  onClick={handleRegenerate}
+                  onClick={handleRetry}
                   disabled={submitting}
                   className={`rounded-md px-4 py-2 text-sm font-medium ${
                     submitting
@@ -364,7 +415,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                       : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
                   }`}
                 >
-                  Regenerieren
+                  Wiederholen
                 </button>
                 <button
                   onClick={handleAccept}
