@@ -666,6 +666,8 @@ async def get_regests_metadata(
         elif regest_type == "annotated":
 
             pipeline = [
+                # exclude ontologies
+                {"$match": {"ontology.ontology_collection_id": {"$exists": False}}},
                 {"$project": {"regest_id": 1, "version": 1, "created_at": 1, "_id": 0}}
             ]
 
@@ -688,6 +690,13 @@ async def get_regests_metadata(
             page_docs = await cursor.to_list(length=page_size)
 
             count_pipeline = [{"$group": {"_id": "$regest_id"}}]
+
+            # exclude regests that have an ontology since we only want annotated here
+            count_pipeline = [
+                {"$match": {"ontology.ontology_collection_id": {"$exists": False}}},
+                {"$group": {"_id": "$regest_id"}}   
+            ]
+            
             count_cursor = await ann_collection.aggregate(count_pipeline)
             total_docs = await count_cursor.to_list(length=None)
             result["total"] = len(total_docs)
