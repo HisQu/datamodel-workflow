@@ -313,9 +313,14 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   };
 
   const handleGenerationSuccess = (data: any, version: string) => {
-    setGeneratedOntologyData(data);
     setGeneratedVersion(version);
     setReviewDialogOpen(true);
+  }
+
+  const handleRetryGeneration = () => {
+    setReviewDialogOpen(false);
+    setGeneratedVersion("");
+    setGenerationDialogOpen(true);
   }
 
   return (
@@ -733,7 +738,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
         regestId={regestId || ""}
         version={generatedVersion}
         annotationVersion={annotationVersion || ""}
-        generatedData={generatedOntologyData}
+        onRetry={handleRetryGeneration}
         onSuccess={async() => {
           if (onDataUpdate) {
             await onDataUpdate();
