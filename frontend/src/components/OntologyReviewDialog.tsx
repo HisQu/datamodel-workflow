@@ -175,9 +175,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
           success: true,
           message: response.message || "Ontologie verworfen!",
         });
-        setTimeout(() => {
-          onClose();
-        }, 2000);
+        onClose();
       } else {
         setSubmitResult({
           success: false,

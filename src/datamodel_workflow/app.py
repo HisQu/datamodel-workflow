@@ -1259,6 +1259,8 @@ async def generate_ontology(
     #user_id = str(current_user["_id"])
     user_id = "68ff2c2980e11f98302be32a"  # TODO: replace with actual user id from auth
 
+    placeholder_id = None
+    
     try:
         # Validate regest exists
         raw_regest = await rg_raw.get_regest_raw_by_regest_id(regest_id)
@@ -1283,67 +1285,98 @@ async def generate_ontology(
                 status_code=409,
                 detail=f"Ontology for regest {regest_id} v{version} already exists or is being generated"
             )
+        
+        # Create placeholder entry to lock regest
         try:
             ontology_name = f"Ontology for Regest {regest_id} v{version}"
+            placeholder_data = ontologies.OntologyCreate(
+                regest_id=regest_id,
+                ontology_name=ontology_name,
+                explanation="",
+                tbox="",
+                abox="",
+                creator_id=user_id,
+                version=version,
+                annotations=[]
+            )
+            placeholder_id = await ontologies.add_ontology(placeholder_data)
+            if not placeholder_id:
+                raise Exception("Failed to create placeholder ontology entry")
         except Exception as e:
+            if placeholder_id:
+                try:
+                    await ontologies.delete_ontology(placeholder_id)
+                except Exception: 
+                    pass
             raise HTTPException(
                 status_code=500,
                 detail=f"Failed to create placeholder ontology: {str(e)}"
             )
         
-        # Run generation pipeline
-        result = await generate_ontology_snippet(
-            data={
-                "userID": user_id,
-                "regID": regest_id,
-                "message": request.user_input,
+        try:
+            result = await generate_ontology_snippet(
+                data={
+                    "userID": user_id,
+                    "regID": regest_id,
+                    "message": request.user_input,
+                }
+            )
+            
+            if "error" in result:
+                raise Exception(f"Ontology generation failed: {result['error']}")
+            
+            if "result" not in result:
+                raise Exception("Ontology generation returned unexpected response format")
+            
+            generated_data = result["result"]
+            
+        except Exception as e:
+            try:
+                await ontologies.delete_ontology(placeholder_id)
+            except Exception: 
+                pass
+            raise HTTPException(
+                status_code=500,
+                detail=f"Failed to generate ontology: {str(e)}"
+            )
+        
+        try:
+            updates = {
+                "explanation": generated_data.get("explanation", ""),
+                "tbox": generated_data.get("tbox", ""),
+                "abox": generated_data.get("abox", ""),
             }
-        )
-        
-        if "error" in result:
+            
+            success = await ontologies.update_ontology(regest_id, version, updates)
+            if not success:
+                raise Exception("Failed to update ontology entry with generated data")
+            
+        except Exception as e:
+            try:
+                await ontologies.delete_ontology(placeholder_id)
+            except Exception: 
+                pass
             raise HTTPException(
                 status_code=500,
-                detail=f"Ontology generation failed: {result['error']}"
+                detail=f"Failed to save generated ontology: {str(e)}"
             )
-        
-        if "result" not in result:
-            raise HTTPException(
-                status_code=500,
-                detail="Ontology generation returned unexpected response format"
-            )
-        
-        # Update placeholder with generated content
-        generated_data = result["result"]
-        data = ontologies.OntologyCreate(
-                regest_id=regest_id,
-                ontology_name=ontology_name,
-                explanation=generated_data.get("explanation", ""),
-                tbox=generated_data.get("tbox", ""),
-                abox=generated_data.get("abox", ""),
-                creator_id=user_id,
-                version=version,
-                annotations=[] # Workflow: generate blank ontology here, on accept link to annotation
-            )
-        
-        id = await ontologies.add_ontology(data)
-        if not id:
-            raise HTTPException(
-                status_code=500,
-                detail="Failed to update ontology with generated data"
-            )
-        
         
         return {
             "success": True,
             "data": generated_data,
             "message": f"Ontology generated for regest {regest_id} v{version}",
-            "ontology_id": id
+            "ontology_id": placeholder_id
         }
     
     except HTTPException:
         raise
     except Exception as e:
         print(f"Error generating ontology: {e}", file=sys.stderr)
+        if placeholder_id:
+            try:
+                await ontologies.delete_ontology(placeholder_id)
+            except Exception: 
+                pass
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/ontology/generate_test")
