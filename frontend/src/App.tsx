@@ -9,6 +9,7 @@ import ForgotPassword from "./auth/ForgotPassword";
 import ResetPassword from "./auth/ResetPassword";
 import { Routes, Route } from "react-router-dom";
 import Profile from "./components/Profile";
+import LandingPage from "./components/LandingPage";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -264,13 +265,15 @@ const AppInner: React.FC = () => {
 const App: React.FC = () => (
   <AuthProvider>
     <Routes>
+      <Route path="/" element={<LandingPage />} />
+      <Route path="/login" element={<LoginForm />} />
       <Route path="/verify" element={<VerifyEmail />} />
       <Route path="/forgot" element={<ForgotPassword />} />
       <Route path="/reset" element={<ResetPassword />} />
       <Route path="/profile" element={<Profile />} />
-      <Route path="/*" element={<AppInner />} />
+      <Route path="/app/*" element={<AppInner />} />
     </Routes>
-</AuthProvider>
+  </AuthProvider>
 );
 
 export default App;

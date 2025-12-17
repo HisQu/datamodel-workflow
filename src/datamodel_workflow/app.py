@@ -556,7 +556,7 @@ async def get_single_regest(
         for i, subentry_text in enumerate(raw_regest.subentries):
             regesta_data["subentries"][i + 1] = {
                 "text": subentry_text,
-                "entities": entities_by_subentry.get(i, []),
+                "entities": entities_by_subentry.get(i + 1, []),
             }
 
         entry_type = "annotated"
