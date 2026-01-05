@@ -344,7 +344,6 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
         
         {/* Action Bar */}
         <div className="flex space-x-2">
-          {/* Generate Ontology Button */}
           {regestId && annotationVersion && (
             <button
               type="button"
@@ -368,9 +367,15 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
             {ontologyDropdownOpen && (
               <div className="absolute right-0 mt-2 w-80 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-10 border border-gray-200">
                 <div className="py-3 px-4 bg-gradient-to-b from-gray-50 to-white">
-                  <p className="text-sm font-medium text-gray-900 border-b border-gray-100 pb-2">
-                    Version {ontology?.version ? `${ontology.version}` : ''}
-                  </p>
+                  {ontology?.version ? (
+                    <p className="text-sm text-gray-700 mb-2">
+                      Version: <span className="font-medium">{ontology.version}</span>
+                    </p>
+                  ) : (
+                    <p className="text-sm text-gray-400 mb-2">
+                      Noch keine Version vorhanden. Vollansicht liefert die verfügbaren Versionen.
+                    </p>
+                  )}
                   <div className="mt-2 space-y-2">
                     <button
                       type="button"
