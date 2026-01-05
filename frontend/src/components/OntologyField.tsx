@@ -323,6 +323,43 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
     setGenerationDialogOpen(true);
   }
 
+  const [tboxWidth, setTboxWidth] = useState(50);
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const isDraggingRef = React.useRef(false);
+
+  const handleMouseDown = () => {
+    isDraggingRef.current = true;
+  };
+
+  const handleMouseUp = () => {
+    isDraggingRef.current = false;
+  };
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!isDraggingRef.current || !containerRef.current) return;
+
+      const container = containerRef.current;
+      const rect = container.getBoundingClientRect();
+      const newWidth = ((e.clientX - rect.left) / rect.width) * 100;
+
+      // Constrain width between 20% and 80%
+      if (newWidth >= 20 && newWidth <= 80) {
+        setTboxWidth(newWidth);
+      }
+    };
+
+    if (isDraggingRef.current) {
+      document.addEventListener('mousemove', handleMouseMove);
+      document.addEventListener('mouseup', handleMouseUp);
+    }
+
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, []);
+
   return (
     <div>
       <div className="px-4 sm:px-0 flex justify-between items-center">
@@ -402,9 +439,9 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
       {/* Show TBOX/ABOX only if ontology exists */}
       {ontology && ontology.tbox && ontology.tbox.length > 1 && (
         <div className="mt-6 border-t border-gray-100">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
+          <div className="flex h-full gap-2 p-4" ref={containerRef}>
             {/* TBOX Column */}
-            <div className="text-sm text-gray-700">
+            <div className="text-sm text-gray-700 flex flex-col" style={{ width: `${tboxWidth}%` }}>
               <div className="font-medium mb-2">TBOX (Schema)</div>
               {expandedSection ? (
                 <div className="font-mono whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 overflow-y-auto">
@@ -433,8 +470,14 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
               </div>
             </div>
 
+            {/* Divider */}
+            <div
+              onMouseDown={handleMouseDown}
+              className="w-1 bg-gray-300 hover:bg-blue-500 cursor-col-resize transition-colors flex-shrink-0"
+            />
+
             {/* ABOX Column */}
-            <div className="text-sm text-gray-700">
+            <div className="text-sm text-gray-700 flex flex-col" style={{ width: `${100 - tboxWidth}%` }}>
               <div className="font-medium mb-2">ABOX (Instances)</div>
               {expandedSection ? (
                 <div className="font-mono whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 overflow-y-auto">
@@ -677,7 +720,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
               {/* File Content Display */}
               {ontologyFileContent && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {ontologyFileContent.ttl_raw && (
+                  {/* {ontologyFileContent.ttl_raw && (
                     <div className="text-sm text-gray-700">
                       <div className="font-medium mb-2">TTL Raw</div>
                       <div className="font-mono text-xs whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 h-[300px] overflow-y-auto">
@@ -692,8 +735,8 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
                         {ontologyFileContent.omn_raw}
                       </div>
                     </div>
-                  )}
-                  {/* {ontologyFileContent.ttl_processed && (
+                  )} */}
+                  {ontologyFileContent.ttl_processed && (
                     <div className="text-sm text-gray-700">
                       <div className="font-medium mb-2">TTL Processed</div>
                       <div className="font-mono text-xs whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 h-[300px] overflow-y-auto">
@@ -708,7 +751,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
                         {ontologyFileContent.omn_processed}
                       </div>
                     </div>
-                  )} */}
+                  )}
                 </div>
               )}
             </div>
