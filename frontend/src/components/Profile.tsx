@@ -7,26 +7,28 @@ const API_BASE = window.location.hostname === "localhost" ? "http://localhost:80
 type Me = { id: string; username: string; email: string; email_verified: boolean };
 
 const Profile: React.FC = () => {
-  const { fetchJSON, logout, isAuthenticated } = useAuth();
+  const { fetchJSON, logout, isAuthenticated, authInitialized } = useAuth();
   const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
   const [resendState, setResendState] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [resendMsg, setResendMsg] = useState<string | null>(null);
-  const [authInitialized, setAuthInitialized] = useState(false);
   const navigate = useNavigate();
 
-  // Hack to avoid the not logged in error when auth state is not yet initialized, maybe move this
-  // to the auth context later
-  useEffect(() => {
-    const timer = setTimeout(() => {
-        setAuthInitialized(true);
-    }, 100);
-    return () => clearTimeout(timer);
-   }, []);
 
   useEffect(() => {
-    if (!authInitialized) return;
+    // Wait for auth to initialize before checking
+    if (!authInitialized) {
+      return;
+    }
+
+    // Redirect if not authenticated
+    if (!isAuthenticated) {
+      setLoading(false);
+      setErr("Nicht eingeloggt.");
+      return;
+    }
+
     const run = async () => {
       try {
         const data = await fetchJSON<Me>(`${API_BASE}/auth/me`);
@@ -37,11 +39,8 @@ const Profile: React.FC = () => {
         setLoading(false);
       }
     };
-    if (isAuthenticated) run();
-    else {
-      setLoading(false);
-      setErr("Nicht eingeloggt.");
-    }
+    
+    run();
   }, [fetchJSON, isAuthenticated, authInitialized]);
 
   const handleResend = async () => {
@@ -66,7 +65,7 @@ const Profile: React.FC = () => {
     try {
       await logout();
     } finally {
-      navigate("/"); // back to home
+      navigate("/login"); // back to home
     }
   };
 
@@ -82,6 +81,14 @@ const Profile: React.FC = () => {
     return (
       <div className="flex min-h-screen items-center justify-center text-red-600">
         {err}
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-gray-600">
+        Authentifizierung wird überprüft…
       </div>
     );
   }

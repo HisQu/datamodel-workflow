@@ -6,6 +6,7 @@ const API_BASE =
 type AuthContextType = {
   accessToken: string | null;
   isAuthenticated: boolean;
+  authInitialized: boolean;
   login: (login: string, password: string) => Promise<void>;
   register: (username: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -34,6 +35,7 @@ async function refreshAccess(API_BASE: string): Promise<string> {
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [authInitialized, setAuthInitialized] = useState(false);
   const isAuthenticated = !!accessToken;
 
   const login = useCallback(async (login: string, password: string) => {
@@ -112,12 +114,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch {
         // still not authenticated → ok
       }
+      finally {
+        setAuthInitialized(true);
+      }
     };
     maybeRefresh();
   }, []);
 
   return (
-    <AuthContext.Provider value={{ accessToken, isAuthenticated, login, register, logout, fetchJSON }}>
+    <AuthContext.Provider value={{ accessToken, isAuthenticated, login, register, logout, fetchJSON, authInitialized }}>
       {children}
     </AuthContext.Provider>
   );

@@ -1,5 +1,7 @@
 Note: those curls assume that there is no Bearer token needed (just comment out the current_user for testing)
 
+# NER
+# --------------------------------------------------------------------
 curl -X POST "http://localhost:8000/api/ner/review" \
   -H "Content-Type: application/json" \
   -d '{
@@ -28,7 +30,40 @@ curl -X POST "http://localhost:8000/api/ner/reject" \
     "regest_id": "10301011",
     "version": "0.12.1"
   }'
+# --------------------------------------------------------------------
 
+# Ontology versioning
+# --------------------------------------------------------------------
 curl -X GET "http://localhost:8000/api/github_ontology/tags"
 
 curl -X GET "http://localhost:8000/api/github_ontology/files/v1.0.1"
+# --------------------------------------------------------------------
+
+# Ontology generation
+# --------------------------------------------------------------------
+curl -X POST "http://localhost:8000/api/ontology/generate_test"   -H "Content-Type: application/json"   -d '{
+    "regest_id": "99999999",
+    "version": "1.1.0",
+    "annotation_version": "0.12.1",
+    "user_input": "Test prompt for ontology generation"
+  }' | jq
+
+
+curl -X POST "http://localhost:8000/api/ontology/review" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "regest_id": "99999999",
+    "version": "1.1.0"
+  }' | jq
+
+
+  curl -X POST "http://localhost:8000/api/ontology/accept" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "regest_id": "99999999",
+    "version": "1.1.0",
+    "annotation_version": "0.12.1",
+    "explanation": "Modified explanation after review",
+    "tbox": "Modified TBox content",
+    "abox": "Modified ABox content"
+  }' | jq

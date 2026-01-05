@@ -9,6 +9,7 @@ import ForgotPassword from "./auth/ForgotPassword";
 import ResetPassword from "./auth/ResetPassword";
 import { Routes, Route } from "react-router-dom";
 import Profile from "./components/Profile";
+import LandingPage from "./components/LandingPage";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -167,6 +168,54 @@ const AppInner: React.FC = () => {
     }
   };
 
+  const refreshCurrentRegest = useCallback(async () => {
+    if (!selectedRegesta) return;
+    
+    const originalId = selectedRegesta.id.split('_')[0];
+    const regestType = selectedRegesta.type;
+    
+    let version: string | undefined;
+    if (regestType === 'ontology' && selectedRegesta.regesta.ontology?.version)
+      version = selectedRegesta.regesta.ontology.version;
+    else if (regestType === 'annotated' && selectedRegesta.regesta.annotation_guideline_delta?.version)
+      version = selectedRegesta.regesta.annotation_guideline_delta.version;
+
+    const apiURL = version
+      ? `${API_BASE}/api/regest/${originalId}/${version}?regest_type=${regestType}`
+      : `${API_BASE}/api/regest/${originalId}?regest_type=${regestType}`
+
+    console.log(`Refreshing regest data from: ${apiURL}`);
+    try {
+      const data = await fetchJSON<any>(apiURL);
+      
+      if (data.success) {
+        const refreshedEntry: IRegestaEntry = {
+          ...selectedRegesta,
+          regesta: {
+            ...data.data,
+            regest_type: data.type,
+            competency_questions: data.data.competency_questions || []
+          }
+        };
+        setSelectedRegesta(refreshedEntry);
+      }
+    } catch (err) {
+      console.error('Error refreshing regest data:', err);
+    }
+  }, [selectedRegesta, fetchJSON]);
+
+  const refreshDrawerList = useCallback(async() => {
+    await loadRegestsMetadata(1, false);
+  }, [loadRegestsMetadata]);
+
+  // Refresh current regest and drawer
+  const handleDataUpdate = useCallback(async () => {
+    await Promise.all([
+      refreshCurrentRegest(),
+      //refreshDrawerList()
+    ]);
+  }, [refreshCurrentRegest, refreshDrawerList]);
+
 
   const applyFilter = (filters: { type: RegestType; sortBy: 'id' | 'created_at' | 'version' }) => {
     setActiveType(filters.type);
@@ -203,8 +252,12 @@ const AppInner: React.FC = () => {
       activeSortBy={activeSortBy}
       onApplyFilters={applyFilter}
       onLogout={logout}
+      onDataUpdate={handleDataUpdate}
     >
-      <MainContent regestaEntry={selectedRegesta} />
+      <MainContent 
+        regestaEntry={selectedRegesta}
+        onDataUpdate={handleDataUpdate}
+      />
     </NavigationDrawer>
   );
 };
@@ -212,13 +265,15 @@ const AppInner: React.FC = () => {
 const App: React.FC = () => (
   <AuthProvider>
     <Routes>
+      <Route path="/" element={<LandingPage />} />
+      <Route path="/login" element={<LoginForm />} />
       <Route path="/verify" element={<VerifyEmail />} />
       <Route path="/forgot" element={<ForgotPassword />} />
       <Route path="/reset" element={<ResetPassword />} />
       <Route path="/profile" element={<Profile />} />
-      <Route path="/*" element={<AppInner />} />
+      <Route path="/app/*" element={<AppInner />} />
     </Routes>
-</AuthProvider>
+  </AuthProvider>
 );
 
 export default App;

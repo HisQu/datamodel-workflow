@@ -5,12 +5,16 @@ import { XMarkIcon } from '@heroicons/react/24/outline';
 import { calculateNextVersion, formatVersionWithoutPrefix } from "../utils/versionUtils";
 import VersionBumpDialog from "./VersionBump";
 import { useAuth } from "../auth/AuthContext";
+import OntologyGenerationDialog from "./OntologyGenerationDialog";
+import OntologyReviewDialog from "./OntologyReviewDialog";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
 interface OntologyFieldProps {
   ontology?: IOntology;
   regestId?: string;
+  annotationVersion?: string;
+  onDataUpdate?: () => Promise<void>;
 }
 
 interface GitHubTag{
@@ -18,7 +22,12 @@ interface GitHubTag{
   commit: string;
 }
 
-const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => {
+const OntologyField: React.FC<OntologyFieldProps> = ({ 
+  ontology, 
+  regestId, 
+  annotationVersion,
+  onDataUpdate
+ }) => {
   
   const { fetchJSON } = useAuth();
 
@@ -56,6 +65,11 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
     ttl_processed?: string;
     omn_processed?: string;
   } | null>(null);
+
+  const [generationDialogOpen, setGenerationDialogOpen] = useState(false);
+  const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
+  const [generatedOntologyData, setGeneratedOntologyData] = useState<any>(null);
+  const [generatedVersion, setGeneratedVersion] = useState<string>("");
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -298,6 +312,54 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
     }
   };
 
+  const handleGenerationSuccess = (data: any, version: string) => {
+    setGeneratedVersion(version);
+    setReviewDialogOpen(true);
+  }
+
+  const handleRetryGeneration = () => {
+    setReviewDialogOpen(false);
+    setGeneratedVersion("");
+    setGenerationDialogOpen(true);
+  }
+
+  const [tboxWidth, setTboxWidth] = useState(50);
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const isDraggingRef = React.useRef(false);
+
+  const handleMouseDown = () => {
+    isDraggingRef.current = true;
+  };
+
+  const handleMouseUp = () => {
+    isDraggingRef.current = false;
+  };
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!isDraggingRef.current || !containerRef.current) return;
+
+      const container = containerRef.current;
+      const rect = container.getBoundingClientRect();
+      const newWidth = ((e.clientX - rect.left) / rect.width) * 100;
+
+      // Constrain width between 20% and 80%
+      if (newWidth >= 20 && newWidth <= 80) {
+        setTboxWidth(newWidth);
+      }
+    };
+
+    if (isDraggingRef.current) {
+      document.addEventListener('mousemove', handleMouseMove);
+      document.addEventListener('mouseup', handleMouseUp);
+    }
+
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, []);
+
   return (
     <div>
       <div className="px-4 sm:px-0 flex justify-between items-center">
@@ -319,6 +381,15 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
         
         {/* Action Bar */}
         <div className="flex space-x-2">
+          {regestId && annotationVersion && (
+            <button
+              type="button"
+              onClick={() => setGenerationDialogOpen(true)}
+              className="inline-flex items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            >
+              Erzeugen
+            </button>
+          )}
           {/* Ontology Button/Dropdown */}
           <div className="relative" ref={ontologyDropdownRef}>
             <button
@@ -333,9 +404,15 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
             {ontologyDropdownOpen && (
               <div className="absolute right-0 mt-2 w-80 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-10 border border-gray-200">
                 <div className="py-3 px-4 bg-gradient-to-b from-gray-50 to-white">
-                  <p className="text-sm font-medium text-gray-900 border-b border-gray-100 pb-2">
-                    Version {ontology?.version ? `${ontology.version}` : ''}
-                  </p>
+                  {ontology?.version ? (
+                    <p className="text-sm text-gray-700 mb-2">
+                      Version: <span className="font-medium">{ontology.version}</span>
+                    </p>
+                  ) : (
+                    <p className="text-sm text-gray-400 mb-2">
+                      Noch keine Version vorhanden. Vollansicht liefert die verfügbaren Versionen.
+                    </p>
+                  )}
                   <div className="mt-2 space-y-2">
                     <button
                       type="button"
@@ -362,9 +439,9 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
       {/* Show TBOX/ABOX only if ontology exists */}
       {ontology && ontology.tbox && ontology.tbox.length > 1 && (
         <div className="mt-6 border-t border-gray-100">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
+          <div className="flex h-full gap-2 p-4" ref={containerRef}>
             {/* TBOX Column */}
-            <div className="text-sm text-gray-700">
+            <div className="text-sm text-gray-700 flex flex-col" style={{ width: `${tboxWidth}%` }}>
               <div className="font-medium mb-2">TBOX (Schema)</div>
               {expandedSection ? (
                 <div className="font-mono whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 overflow-y-auto">
@@ -393,8 +470,14 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
               </div>
             </div>
 
+            {/* Divider */}
+            <div
+              onMouseDown={handleMouseDown}
+              className="w-1 bg-gray-300 hover:bg-blue-500 cursor-col-resize transition-colors flex-shrink-0"
+            />
+
             {/* ABOX Column */}
-            <div className="text-sm text-gray-700">
+            <div className="text-sm text-gray-700 flex flex-col" style={{ width: `${100 - tboxWidth}%` }}>
               <div className="font-medium mb-2">ABOX (Instances)</div>
               {expandedSection ? (
                 <div className="font-mono whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 overflow-y-auto">
@@ -637,7 +720,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
               {/* File Content Display */}
               {ontologyFileContent && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {ontologyFileContent.ttl_raw && (
+                  {/* {ontologyFileContent.ttl_raw && (
                     <div className="text-sm text-gray-700">
                       <div className="font-medium mb-2">TTL Raw</div>
                       <div className="font-mono text-xs whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 h-[300px] overflow-y-auto">
@@ -652,8 +735,8 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
                         {ontologyFileContent.omn_raw}
                       </div>
                     </div>
-                  )}
-                  {/* {ontologyFileContent.ttl_processed && (
+                  )} */}
+                  {ontologyFileContent.ttl_processed && (
                     <div className="text-sm text-gray-700">
                       <div className="font-medium mb-2">TTL Processed</div>
                       <div className="font-mono text-xs whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 h-[300px] overflow-y-auto">
@@ -668,7 +751,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
                         {ontologyFileContent.omn_processed}
                       </div>
                     </div>
-                  )} */}
+                  )}
                 </div>
               )}
             </div>
@@ -685,6 +768,31 @@ const OntologyField: React.FC<OntologyFieldProps> = ({ ontology, regestId }) => 
           </div>
         </div>
       )}
+      <OntologyGenerationDialog
+        isOpen={generationDialogOpen}
+        onClose={() => setGenerationDialogOpen(false)}
+        regestId={regestId || ""}
+        currentAnnotationVersion={annotationVersion}
+        onGenerationSuccess={handleGenerationSuccess}
+      />
+
+      <OntologyReviewDialog
+        isOpen={reviewDialogOpen}
+        onClose={() => {
+          setReviewDialogOpen(false)
+          setGeneratedOntologyData(null);
+          setGeneratedVersion("");
+        }}
+        regestId={regestId || ""}
+        version={generatedVersion}
+        annotationVersion={annotationVersion || ""}
+        onRetry={handleRetryGeneration}
+        onSuccess={async() => {
+          if (onDataUpdate) {
+            await onDataUpdate();
+          }
+        }}
+      />
     </div>
   );
 };

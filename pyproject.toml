@@ -10,7 +10,7 @@ authors = [
     {name = "Patrick Stahl", email = "patrick.stahl@uni-jena.de"}
 ]
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.100.0",
     "uvicorn>=0.22.0",
@@ -25,10 +25,10 @@ dependencies = [
     "argon2-cffi",
     "resend",
     "python-socketio[asgi]",
-    "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@fix/cleanup",
+    "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@main",
     "ner @ git+https://github.com/HisQu/NER.git@main",
     "rg_ontology_processor @ git+https://github.com/HisQu/Ontology-Development.git@main",
-
+    "opaAPI @ git+https://github.com/HisQu/OPA.git@fix/core-logic",
 ]
 
 [project.optional-dependencies]
