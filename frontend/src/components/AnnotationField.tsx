@@ -240,46 +240,47 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
           )}
           
           {/* Guidelines Button/Dropdown */}
-          {annotation_guideline_delta && (
-            <div className="relative" ref={guidelineDropdownRef}>
-              <button
-                type="button"
-                onClick={() => setGuidelineDropdownOpen(!guidelineDropdownOpen)}
-                className="inline-flex items-center px-3 py-1.5 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
-              >
-                Richtlinien
-                <ChevronDownIcon className={`ml-2 h-4 w-4 transition-transform ${guidelineDropdownOpen ? 'rotate-180' : ''}`} />
-              </button>
-              
-              {guidelineDropdownOpen && (
-              <div className="absolute right-0 mt-2 w-80 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-10 border border-gray-200">
-                <div className="py-3 px-4 bg-gradient-to-b from-gray-50 to-white">
-                  <p className="text-sm font-medium text-gray-900 border-b border-gray-100 pb-2">Annotationsrichtlinien {annotation_guideline_delta.version}</p>
-                  <div className="mt-2 text-sm text-gray-500">
-                    {annotation_guideline_delta.changes_summary && (
-                      <p className="mb-3">
-                        <span className="font-medium">Letzte Änderungen: </span>
-                        <span>{annotation_guideline_delta.changes_summary}</span>
-                      </p>
-                    )}
-                    {annotation_guideline_delta && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          handleOpenGuidelineDialog();
-                          setGuidelineDropdownOpen(false);
-                        }}
-                        className="w-full inline-flex justify-center items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md shadow-sm text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                      >
-                        Vollansicht
-                      </button>
-                    )}
-                  </div>
+          <div className="relative" ref={guidelineDropdownRef}>
+            <button
+              type="button"
+              onClick={() => setGuidelineDropdownOpen(!guidelineDropdownOpen)}
+              className="inline-flex items-center px-3 py-1.5 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
+            >
+              Richtlinien
+              <ChevronDownIcon className={`ml-2 h-4 w-4 transition-transform ${guidelineDropdownOpen ? 'rotate-180' : ''}`} />
+            </button>
+            
+            {guidelineDropdownOpen && (
+            <div className="absolute right-0 mt-2 w-80 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-10 border border-gray-200">
+              <div className="py-3 px-4 bg-gradient-to-b from-gray-50 to-white">
+                <p className="text-sm font-medium text-gray-900 border-b border-gray-100 pb-2">Annotationsrichtlinien {annotation_guideline_delta?.version ? `v${annotation_guideline_delta.version}` : ''}</p>
+                <div className="mt-2 text-sm text-gray-500">
+                  {annotation_guideline_delta?.changes_summary && (
+                    <p className="mb-3">
+                      <span className="font-medium">Letzte Änderungen: </span>
+                      <span>{annotation_guideline_delta.changes_summary}</span>
+                    </p>
+                  )}
+                  {!annotation_guideline_delta && (
+                    <p className="mb-3 text-xs text-gray-400">
+                      Dieses Regest ist noch nicht annotiert. Die aktuelle Guideline-Version wird angezeigt.
+                    </p>
+                  )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleOpenGuidelineDialog();
+                        setGuidelineDropdownOpen(false);
+                      }}
+                      className="w-full inline-flex justify-center items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md shadow-sm text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                    >
+                      Vollansicht
+                    </button>
                 </div>
               </div>
-              )}
             </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
       
