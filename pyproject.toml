@@ -28,7 +28,7 @@ dependencies = [
     "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@main",
     "ner @ git+https://github.com/HisQu/NER.git@main",
     "rg_ontology_processor @ git+https://github.com/HisQu/Ontology-Development.git@main",
-    "opaAPI @ git+https://github.com/HisQu/OPA.git@fix/core-logic",
+    "opa @ git+https://github.com/HisQu/OPA.git@main",
 ]
 
 [project.optional-dependencies]

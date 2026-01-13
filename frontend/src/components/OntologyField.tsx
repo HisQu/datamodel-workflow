@@ -326,9 +326,11 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   const [tboxWidth, setTboxWidth] = useState(50);
   const containerRef = React.useRef<HTMLDivElement>(null);
   const isDraggingRef = React.useRef(false);
+  const [isDragging, setIsDragging] = useState(false);
 
-  const handleMouseDown = () => {
-    isDraggingRef.current = true;
+  const handleMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault();          // avoids text selection
+    setIsDragging(true);
   };
 
   const handleMouseUp = () => {
@@ -336,29 +338,29 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   };
 
   useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!isDraggingRef.current || !containerRef.current) return;
+    if (!isDragging) return;
 
+    const handleMouseMove = (e: MouseEvent) => {
       const container = containerRef.current;
+      if (!container) return;
+
       const rect = container.getBoundingClientRect();
       const newWidth = ((e.clientX - rect.left) / rect.width) * 100;
 
-      // Constrain width between 20% and 80%
-      if (newWidth >= 20 && newWidth <= 80) {
-        setTboxWidth(newWidth);
-      }
+      // constrain between 20% and 80%
+      setTboxWidth(Math.min(80, Math.max(20, newWidth)));
     };
 
-    if (isDraggingRef.current) {
-      document.addEventListener('mousemove', handleMouseMove);
-      document.addEventListener('mouseup', handleMouseUp);
-    }
+    const handleMouseUp = () => setIsDragging(false);
+
+    document.addEventListener("mousemove", handleMouseMove);
+    document.addEventListener("mouseup", handleMouseUp);
 
     return () => {
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
     };
-  }, []);
+  }, [isDragging])
 
   return (
     <div>
@@ -473,7 +475,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
             {/* Divider */}
             <div
               onMouseDown={handleMouseDown}
-              className="w-1 bg-gray-300 hover:bg-blue-500 cursor-col-resize transition-colors flex-shrink-0"
+              className="w-1 bg-gray-300 hover:bg-blue-500 cursor-col-resize transition-colors flex-shrink-0 select-none"
             />
 
             {/* ABOX Column */}
