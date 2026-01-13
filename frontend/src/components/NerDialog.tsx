@@ -55,6 +55,10 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
   const [generatedVersion, setGeneratedVersion] = useState<string>("");
 
+  const [progress, setProgress] = useState(0);
+  const [progressStep, setProgressStep] = useState("");
+  const [sessionId, setSessionId] = useState<string>("");
+
 
   // Set default guideline version when tags are loaded
   useEffect(() => {
@@ -92,6 +96,8 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     try {
       setIsGenerating(true);
       setResult(null);
+      setProgress(0);
+      setProgressStep("Starting...");
 
       // Extract version number from tag (remove 'v' prefix)
       const versionNumber = selectedGuidelineVersion.startsWith('v') 
@@ -117,31 +123,83 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
         body: JSON.stringify(requestBody),
       });
 
-      if (response.success) {
-        if (response.processed_count && response.processed_count > 0){
-          setResult({
-          success: true,
-          message: response.message || "Annotation generation completed successfully!"
+      if (response.success && response.session_id) {
+        setSessionId(response.session_id);
+
+        const pollUntilComplete = (): Promise<any> => {
+          return new Promise((resolve, reject) => {
+            const poll = async () => {
+              try {
+                const progressResponse = await fetch(
+                  `${API_BASE}/api/ner/progress/${response.session_id}`
+                ).then(res => res.json());
+
+                console.log("Progress response:", progressResponse);
+
+                if (progressResponse.success) {
+                  const newPercent = progressResponse.percent * 100;
+                  const newStep = progressResponse.step || "Processing...";
+                  console.log(`Updated: ${newStep} - ${Math.round(newPercent)}%`);
+
+                  setProgress(newPercent);
+                  setProgressStep(newStep);
+
+                  if (progressResponse.percent >= 1.0) {
+                    console.log("Process complete");
+                    // return the result stored in progress if available
+                    resolve(progressResponse.result || { success: true });
+                  } else {
+                    // recursively poll again
+                    setTimeout(poll, 500);
+                  }
+                } else {
+                  // Session not found, might have completed already, try once more after delay
+                  setTimeout(() => {
+                    fetch(`${API_BASE}/api/ner/progress/${response.session_id}`)
+                      .then(res => res.json())
+                      .then(finalResponse => {
+                        if (finalResponse.success && finalResponse.percent >= 1.0) {
+                          resolve(finalResponse.result || { success: true });
+                        } else {
+                          reject(new Error("Session lost or expired"));
+                        }
+                      })
+                      .catch(reject);
+                  }, 1000);
+                }
+              } catch (err) {
+                console.error("Error polling progress:", err);
+                reject(err);
+              }
+            };
+            
+            // Start polling
+            poll();
           });
-          // Store the version for the review dialog
+        };
+
+        const pipelineResult = await pollUntilComplete();
+        
+        if (pipelineResult.success) {
+          setResult({
+            success: true,
+            message: pipelineResult.message || "Annotation generation completed successfully!"
+          });
           setGeneratedVersion(versionNumber);
           setTimeout(() => {
             setReviewDialogOpen(true);
           }, 1000);
-        }
-        else {
-          // no new annotations --> dont open review dialog since
-          //  that would allow to edit already existing annotations
+        } else {
           setResult({
-            success: true,
-            message: "Annotations for this Version already exist; No new annotations were generated."
-          }); 
+            success: false,
+            message: pipelineResult.message || "Pipeline completed with errors"
+          });
         }
         
       } else {
         setResult({
           success: false,
-          message: response.message || "Failed to generate annotations"
+          message: response.message || "Failed to start annotation generation"
         });
       }
 
@@ -312,6 +370,47 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
                 />
               </div>
             </div>
+
+            {/* Progress Bar */}
+            {isGenerating && !result && (
+              <div className="mt-4">
+                <div className="flex justify-between items-center mb-2">
+                  <div className="flex items-center gap-2">
+                    {/* Spinning Loading Circle */}
+                    <svg
+                      className="animate-spin h-4 w-4 text-blue-600"
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      />
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      />
+                    </svg>
+                    <span className="text-sm font-medium text-gray-700">
+                      {progressStep || "Starting..."}
+                    </span>
+                  </div>
+                  <span className="text-sm font-medium text-gray-700">{Math.round(progress)}%</span>
+                </div>
+                <div className="w-full bg-gray-200 rounded-full h-2">
+                  <div
+                    className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                    style={{ width: `${progress}%` }}
+                  />
+                </div>
+              </div>
+            )}
 
             {/* Result Display */}
             {result && (
