@@ -20,6 +20,8 @@ interface GitHubTag {
 const SUPPORTED_MODELS = [
   "gpt-4o",
   "o3-mini",
+  "gpt-5-mini",
+  "gpt-5-nano",
   "gemini-2.5-flash",
   "gemini-2.5-pro",
 ];
