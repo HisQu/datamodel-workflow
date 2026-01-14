@@ -931,6 +931,7 @@ async def run_ner_annotation(
                             }
                         }
                         
+                    # Handle errors during saving generated data
                     except Exception as e:
                         try:
                             await annotated.delete_annotated_regest(regest_id, request.guideline_version)
@@ -948,6 +949,7 @@ async def run_ner_annotation(
                             }
                         }
                 
+                # Handle pipeline failure
                 elif not result.success:
                     try:
                         await annotated.delete_annotated_regest(regest_id, request.guideline_version)
@@ -964,7 +966,8 @@ async def run_ner_annotation(
                             "errors": result.errors,
                         }
                     }
-                    
+                
+            # Handle unexpected exceptions
             except Exception as e:
                 print(f"Background pipeline error: {e}", file=sys.stderr)
                 try:
@@ -1396,72 +1399,170 @@ async def generate_ontology(
                 status_code=500,
                 detail=f"Failed to create placeholder ontology: {str(e)}"
             )
-        
-        try:
-            result = await generate_ontology_snippet(
-                data={
-                    "userID": user_id,
-                    "regID": regest_id,
-                    "message": request.user_input,
+
+        session_id = str(uuid.uuid4())
+        progress_store[session_id] = {
+            "step": "Initializing...",
+            "percent": 0.0,
+            "timestamp": datetime.now(),
+        }
+
+        def update_progress_callback(step: str, percent: float):
+            """Callback function to update progress in the store"""
+            if session_id in progress_store:
+                progress_store[session_id] = {
+                    "step": step,
+                    "percent": percent,
+                    "timestamp": datetime.now(),
                 }
-            )
-            
-            if "error" in result:
-                raise Exception(f"Ontology generation failed: {result['error']}")
-            
-            if "result" not in result:
-                raise Exception("Ontology generation returned unexpected response format")
-            
-            generated_data = result["result"]
-            
-        except Exception as e:
-            try:
-                await ontologies.delete_ontology(placeholder_id)
-            except Exception: 
-                pass
-            raise HTTPException(
-                status_code=500,
-                detail=f"Failed to generate ontology: {str(e)}"
-            )
         
-        try:
-            updates = {
-                "explanation": generated_data.get("explanation", ""),
-                "tbox": generated_data.get("tbox", ""),
-                "abox": generated_data.get("abox", ""),
-            }
-            
-            success = await ontologies.update_ontology(regest_id, version, updates)
-            if not success:
-                raise Exception("Failed to update ontology entry with generated data")
-            
-        except Exception as e:
+        # Run pipeline in background
+        async def run_ontology_pipeline_background():
             try:
-                await ontologies.delete_ontology(placeholder_id)
-            except Exception: 
-                pass
-            raise HTTPException(
-                status_code=500,
-                detail=f"Failed to save generated ontology: {str(e)}"
-            )
-        
+                result = await generate_ontology_snippet(
+                    data={
+                        "userID": user_id,
+                        "regID": regest_id,
+                        "message": request.user_input,
+                    },
+                    progress_callback=update_progress_callback,
+                )
+                
+                # Fallback error handling
+                if "error" in result:
+                    try:
+                        await ontologies.delete_ontology(placeholder_id)
+                    except Exception:
+                        pass
+                    progress_store[session_id] = {
+                        "step": "Error",
+                        "percent": 1.0,
+                        "timestamp": datetime.now(),
+                        "result": {
+                            "success": False,
+                            "message": result["error"],
+                        }
+                    }
+                    return
+                
+                # Fallback no result handling
+                if "result" not in result:
+                    try:
+                        await ontologies.delete_ontology(placeholder_id)
+                    except Exception:
+                        pass
+                    progress_store[session_id] = {
+                        "step": "Error",
+                        "percent": 1.0,
+                        "timestamp": datetime.now(),
+                        "result": {
+                            "success": False,
+                            "message": "Ontology generation returned unexpected response format",
+                        }
+                    }
+                    return
+                
+                generated_data = result["result"]
+                
+                # Update ontology with generated data
+                try:
+                    updates = {
+                        "explanation": generated_data.get("explanation", ""),
+                        "tbox": generated_data.get("tbox", ""),
+                        "abox": generated_data.get("abox", ""),
+                    }
+                    
+                    success = await ontologies.update_ontology(regest_id, version, updates)
+                    if not success:
+                        raise Exception("Failed to update ontology entry with generated data")
+                    
+                    progress_store[session_id] = {
+                        "step": "Complete",
+                        "percent": 1.0,
+                        "timestamp": datetime.now(),
+                        "result": {
+                            "success": True,
+                            "message": f"Ontology generated for regest {regest_id} v{version}",
+                            "data": generated_data,
+                            "ontology_id": placeholder_id,
+                        }
+                    }
+
+                # Handle save errors   
+                except Exception as e:
+                    try:
+                        await ontologies.delete_ontology(placeholder_id)
+                    except Exception:
+                        pass
+                    progress_store[session_id] = {
+                        "step": "Error",
+                        "percent": 1.0,
+                        "timestamp": datetime.now(),
+                        "result": {
+                            "success": False,
+                            "message": f"Failed to save generated ontology: {str(e)}",
+                        }
+                    }
+                    
+            except Exception as e:
+                print(f"Background ontology pipeline error: {e}", file=sys.stderr)
+                try:
+                    await ontologies.delete_ontology(placeholder_id)
+                except Exception:
+                    pass
+                progress_store[session_id] = {
+                    "step": "Error",
+                    "percent": 1.0,
+                    "timestamp": datetime.now(),
+                    "result": {
+                        "success": False,
+                        "message": str(e),
+                    }
+                }
+
+        asyncio.create_task(run_ontology_pipeline_background())
+
+        # Return immediately with session ID
         return {
             "success": True,
-            "data": generated_data,
-            "message": f"Ontology generated for regest {regest_id} v{version}",
-            "ontology_id": placeholder_id
+            "message": "Ontology generation started",
+            "session_id": session_id,
+            "ontology_id": placeholder_id,
         }
     
     except HTTPException:
         raise
     except Exception as e:
-        print(f"Error generating ontology: {e}", file=sys.stderr)
+        print(f"Error starting ontology generation: {e}", file=sys.stderr)
         if placeholder_id:
             try:
                 await ontologies.delete_ontology(placeholder_id)
             except Exception: 
                 pass
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/ontology/progress/{session_id}")
+async def get_ontology_progress(session_id: str):
+    """Get current progress for an ontology generation session."""
+    cleanup_old_progress()
+    progress = progress_store.get(session_id)
+    if not progress:
+        return {
+            "success": False,
+            "message": "Session not found or expired"
+        }
+    
+    response = {
+        "success": True,
+        "step": progress["step"],
+        "percent": progress["percent"]
+    }
+    
+    # Include result if pipeline completed
+    if "result" in progress:
+        response["result"] = progress["result"]
+    
+    return response
 
 @app.post("/api/ontology/generate_test")
 async def generate_ontology_test(

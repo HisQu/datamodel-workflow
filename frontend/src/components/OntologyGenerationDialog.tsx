@@ -18,7 +18,6 @@ interface GitHubTag {
 }
 
 const SUPPORTED_MODELS = [
-  "gpt-4o-2024-08-06",
   "gpt-4o",
   "o3-mini",
   "gemini-2.5-flash",
@@ -42,6 +41,10 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   const [tagsLoading, setTagsLoading] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [result, setResult] = useState<{ success: boolean; message: string } | null>(null);
+
+  const [progress, setProgress] = useState(0);
+  const [progressStep, setProgressStep] = useState("");
+  const [sessionId, setSessionId] = useState<string>("");
 
   // Load ontology tags (not annotation tags!)
   const loadOntologyTags = useCallback(async () => {
@@ -80,6 +83,8 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
     try {
       setIsGenerating(true);
       setResult(null);
+      setProgress(0);
+      setProgressStep("Starting...");
 
       // Extract version number from tag (remove 'v' prefix)
       const ontologyVersionNumber = selectedOntologyVersion.startsWith('v') 
@@ -103,24 +108,85 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         body: JSON.stringify(requestBody),
       });
 
-      if (response.success) {
-        setResult({
-            success: true,
-            message: "Ontologie erfolgreich erstellt!",
-        })
+      if (response.success && response.session_id) {
+        setSessionId(response.session_id);
 
-        if (onGenerationSuccess) {
-            onGenerationSuccess(response.data, ontologyVersionNumber);
+        // Poll for progress until complete
+        const pollUntilComplete = (): Promise<any> => {
+          return new Promise((resolve, reject) => {
+            const poll = async () => {
+              try {
+                const progressResponse = await fetch(
+                  `${API_BASE}/api/ontology/progress/${response.session_id}`
+                ).then(res => res.json());
+
+                console.log("Ontology progress response:", progressResponse);
+
+                if (progressResponse.success) {
+                  const newPercent = progressResponse.percent * 100;
+                  const newStep = progressResponse.step || "Processing...";
+                  console.log(`Updated: ${newStep} - ${Math.round(newPercent)}%`);
+
+                  setProgress(newPercent);
+                  setProgressStep(newStep);
+
+                  // Check if complete
+                  if (progressResponse.percent >= 1.0) {
+                    console.log("Ontology generation complete");
+                    resolve(progressResponse.result || { success: true });
+                  } else {
+                    // Continue polling
+                    setTimeout(poll, 500);
+                  }
+                } else {
+                  // Session not found - might have completed already, try once more
+                  setTimeout(() => {
+                    fetch(`${API_BASE}/api/ontology/progress/${response.session_id}`)
+                      .then(res => res.json())
+                      .then(finalResponse => {
+                        if (finalResponse.success && finalResponse.percent >= 1.0) {
+                          resolve(finalResponse.result || { success: true });
+                        } else {
+                          reject(new Error("Session lost or expired"));
+                        }
+                      })
+                      .catch(reject);
+                  }, 1000);
+                }
+              } catch (err) {
+                console.error("Error polling ontology progress:", err);
+                reject(err);
+              }
+            };
+            
+            // Start polling
+            poll();
+          });
+        };
+
+        // Wait for pipeline to complete
+        const pipelineResult = await pollUntilComplete();
+
+        if (pipelineResult.success) {
+          setResult({
+            success: true,
+            message: pipelineResult.message || "Ontologie erfolgreich erstellt!",
+          });
+
+          if (onGenerationSuccess) {
+            onGenerationSuccess(pipelineResult.data, ontologyVersionNumber);
+          }
+        } else {
+          setResult({
+            success: false,
+            message: pipelineResult.message || "Ontologie-Generierung fehlgeschlagen"
+          });
         }
         
-        // Auto-close after success
-        setTimeout(() => {
-          onClose();
-        }, 1000);
       } else {
         setResult({
           success: false,
-          message: response.error || "Fehler bei der Ontologie-Generierung"
+          message: response.error || response.message || "Fehler beim Starten der Ontologie-Generierung"
         });
       }
 
@@ -201,14 +267,14 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
           </div>
 
           {/* Annotation Version Display (Read-only) */}
-          <div>
+          {/* <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Annotation Version (basierend auf aktueller Ansicht)
             </label>
             <div className="px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-sm text-gray-900">
               {currentAnnotationVersion || "Keine Annotation verfügbar"}
             </div>
-          </div>
+          </div> */}
 
           {/* Model Selection */}
           <div>
@@ -279,6 +345,47 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
               Geben Sie Details an, welche Entitäten, Beziehungen oder Konzepte modelliert werden sollen.
             </p>
           </div>
+
+          {/* Progress Bar */}
+          {isGenerating && !result && (
+            <div className="mt-4">
+              <div className="flex justify-between items-center mb-2">
+                <div className="flex items-center gap-2">
+                  {/* Spinning Loading Circle */}
+                  <svg
+                    className="animate-spin h-4 w-4 text-blue-600"
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    />
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                    />
+                  </svg>
+                  <span className="text-sm font-medium text-gray-700">
+                    {progressStep || "Starting..."}
+                  </span>
+                </div>
+                <span className="text-sm font-medium text-gray-700">{Math.round(progress)}%</span>
+              </div>
+              <div className="w-full bg-gray-200 rounded-full h-2">
+                <div
+                  className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+            </div>
+          )}
 
           {/* Result Display */}
           {result && (
