@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from "react";
 import { XMarkIcon, PencilIcon, TrashIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/AuthContext";
 import ConfirmDialog from "./ConfirmDialog";
-import { on } from "events";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 

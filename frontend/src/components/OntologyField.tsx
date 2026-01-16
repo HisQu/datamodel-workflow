@@ -6,7 +6,6 @@ import { calculateNextVersion, formatVersionWithoutPrefix } from "../utils/versi
 import VersionBumpDialog from "./VersionBump";
 import { useAuth } from "../auth/AuthContext";
 import OntologyGenerationDialog from "./OntologyGenerationDialog";
-import OntologyReviewDialog from "./OntologyReviewDialog";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -317,24 +316,13 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
     setReviewDialogOpen(true);
   }
 
-  const handleRetryGeneration = () => {
-    setReviewDialogOpen(false);
-    setGeneratedVersion("");
-    setGenerationDialogOpen(true);
-  }
-
   const [tboxWidth, setTboxWidth] = useState(50);
   const containerRef = React.useRef<HTMLDivElement>(null);
-  const isDraggingRef = React.useRef(false);
   const [isDragging, setIsDragging] = useState(false);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     e.preventDefault();          // avoids text selection
     setIsDragging(true);
-  };
-
-  const handleMouseUp = () => {
-    isDraggingRef.current = false;
   };
 
   useEffect(() => {
