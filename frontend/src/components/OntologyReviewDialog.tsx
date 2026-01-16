@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { XMarkIcon } from "@heroicons/react/24/outline";
+import { XMarkIcon, ChevronRightIcon, ChevronDownIcon } from "@heroicons/react/24/outline"; // <--- Add Icons
 import { useAuth } from "../auth/AuthContext";
 import ConfirmDialog from "./ConfirmDialog";
 
@@ -11,6 +11,7 @@ interface OntologyReviewDialogProps {
   regestId: string;
   version: string;
   annotationVersion: string;
+  generatedData?: any;
   onRetry?: () => void;
   onSuccess?: () => void;
 }
@@ -21,6 +22,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   regestId,
   version,
   annotationVersion,
+  generatedData,
   onRetry,
   onSuccess,
 }) => {
@@ -34,6 +36,9 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   const [editedExplanation, setEditedExplanation] = useState("");
   const [editedTbox, setEditedTbox] = useState("");
   const [editedAbox, setEditedAbox] = useState("");
+
+  // State for the prompt display
+  const [showPrompts, setShowPrompts] = useState(false);
 
   // Edit mode states
   const [editExplanation, setEditExplanation] = useState(false);
@@ -250,6 +255,49 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
 
           {/* Content */}
           <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
+            {/* prompt section for showing the prompt to the user, potntially for debugging */}
+            {generatedData?.prompts && (
+              <div className="border border-gray-200 rounded-lg overflow-hidden mb-4">
+                <button
+                  onClick={() => setShowPrompts(!showPrompts)}
+                  className="w-full flex items-center justify-between p-3 bg-gray-100 hover:bg-gray-200 transition-colors text-left"
+                >
+                  <div className="flex items-center gap-2 text-sm font-semibold text-gray-700">
+                    {showPrompts ? (
+                      <ChevronDownIcon className="h-4 w-4" />
+                    ) : (
+                      <ChevronRightIcon className="h-4 w-4" />
+                    )}
+                    Debugging: Generierte Prompts
+                  </div>
+                  <span className="text-xs text-gray-500 font-normal">
+                    System & User Instructions
+                  </span>
+                </button>
+                
+                {showPrompts && (
+                  <div className="bg-slate-900 p-4 overflow-x-auto border-t border-gray-300">
+                    <div className="mb-6">
+                      <h4 className="text-xs font-bold text-green-400 uppercase tracking-wider mb-2 border-b border-green-900/50 pb-1">
+                        System Prompt
+                      </h4>
+                      <pre className="text-xs text-green-100 font-mono whitespace-pre-wrap leading-relaxed">
+                        {generatedData.prompts.system}
+                      </pre>
+                    </div>
+                    <div>
+                      <h4 className="text-xs font-bold text-blue-400 uppercase tracking-wider mb-2 border-b border-blue-900/50 pb-1">
+                        Instruction Prompt (User)
+                      </h4>
+                      <pre className="text-xs text-blue-100 font-mono whitespace-pre-wrap leading-relaxed">
+                        {generatedData.prompts.user}
+                      </pre>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Explanation Section */}
             <div className="border border-gray-200 rounded-lg">
               <div
@@ -275,11 +323,10 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                       value={editedExplanation}
                       onChange={(e) => setEditedExplanation(e.target.value)}
                       disabled={submitting}
-                      rows={6}
-                      className="w-full rounded-md border-gray-300 py-2 px-3 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100"
+                      className="w-full rounded-md border-gray-300 py-2 px-3 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 h-[65vh]"
                     />
                   ) : (
-                    <div className="text-sm text-gray-700 whitespace-pre-wrap">
+                    <div className="text-sm text-gray-700 whitespace-pre-wrap max-h-[65vh] overflow-y-auto">
                       {editedExplanation}
                     </div>
                   )}
@@ -312,11 +359,10 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                       value={editedTbox}
                       onChange={(e) => setEditedTbox(e.target.value)}
                       disabled={submitting}
-                      rows={8}
-                      className="w-full font-mono rounded-md border-gray-300 py-2 px-3 text-xs focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100"
+                      className="w-full font-mono rounded-md border-gray-300 py-2 px-3 text-xs focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 h-[65vh]"
                     />
                   ) : (
-                    <div className="font-mono text-xs text-gray-700 whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 max-h-[300px] overflow-y-auto">
+                    <div className="font-mono text-xs text-gray-700 whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 max-h-[65vh] overflow-y-auto">
                       {editedTbox}
                     </div>
                   )}
@@ -349,11 +395,10 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                       value={editedAbox}
                       onChange={(e) => setEditedAbox(e.target.value)}
                       disabled={submitting}
-                      rows={8}
-                      className="w-full font-mono rounded-md border-gray-300 py-2 px-3 text-xs focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100"
+                      className="w-full font-mono rounded-md border-gray-300 py-2 px-3 text-xs focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 h-[65vh]"
                     />
                   ) : (
-                    <div className="font-mono text-xs text-gray-700 whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 max-h-[300px] overflow-y-auto">
+                    <div className="font-mono text-xs text-gray-700 whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 max-h-[65vh] overflow-y-auto">
                       {editedAbox}
                     </div>
                   )}

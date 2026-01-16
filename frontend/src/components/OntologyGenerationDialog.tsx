@@ -18,12 +18,13 @@ interface GitHubTag {
 }
 
 const SUPPORTED_MODELS = [
+  "gpt-5-nano",
+  "gpt-5-mini",
+  "gpt-5.2",
   "gpt-4o",
   "o3-mini",
-  "gpt-5-mini",
-  "gpt-5-nano",
   "gemini-2.5-flash",
-  "gemini-2.5-pro",
+  "gemini-3.0-flash",
 ];
 
 const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
@@ -47,6 +48,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   const [progress, setProgress] = useState(0);
   const [progressStep, setProgressStep] = useState("");
   const [sessionId, setSessionId] = useState<string>("");
+  const [minExampleVersion, setMinExampleVersion] = useState("1.0.0");
 
   // Load ontology tags (not annotation tags!)
   const loadOntologyTags = useCallback(async () => {
@@ -98,6 +100,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         version: ontologyVersionNumber,
         annotation_version: currentAnnotationVersion,
         user_input: userPrompt,
+        min_example_version: minExampleVersion,
       };
 
       console.log("Sending ontology generation request:", requestBody);
@@ -301,32 +304,51 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
           </div>
 
           {/* Ontology Version Selection */}
-          <div>
-            <label htmlFor="ontology-version-select" className="block text-sm font-medium text-gray-700 mb-2">
-              Ontologie Version <span className="text-red-500">*</span>
-            </label>
-            <div className="relative">
-              <select
-                id="ontology-version-select"
-                value={selectedOntologyVersion}
-                onChange={(e) => setSelectedOntologyVersion(e.target.value)}
-                disabled={tagsLoading || ontologyTags.length === 0 || isGenerating || result?.success}
-                className="block w-full rounded-md border-gray-300 py-2 pl-3 pr-10 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
-              >
-                <option value="">Wähle eine Version...</option>
-                {ontologyTags.map((tag) => (
-                  <option key={tag.name} value={tag.name}>
-                    {tag.name.substring(1)}
-                  </option>
-                ))}
-              </select>
+          <div className="grid grid-cols-2 gap-4">
+            {/* Left side: Ontology Version */}
+            <div>
+              <label htmlFor="ontology-version-select" className="block text-sm font-medium text-gray-700 mb-2">
+                Ontologie Version <span className="text-red-500">*</span>
+              </label>
+              <div className="relative">
+                <select
+                  id="ontology-version-select"
+                  value={selectedOntologyVersion}
+                  onChange={(e) => setSelectedOntologyVersion(e.target.value)}
+                  disabled={tagsLoading || ontologyTags.length === 0 || isGenerating || result?.success}
+                  className="block w-full rounded-md border-gray-300 py-2 pl-3 pr-10 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                >
+                  <option value="">Wähle eine Version...</option>
+                  {ontologyTags.map((tag) => (
+                    <option key={tag.name} value={tag.name}>
+                      {tag.name.substring(1)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {tagsLoading && (
+                <p className="mt-1 text-xs text-gray-500">Lade Ontologie-Versionen...</p>
+              )}
             </div>
-            {tagsLoading && (
-              <p className="mt-1 text-xs text-gray-500">Lade Ontologie-Versionen...</p>
-            )}
-            <p className="mt-1 text-xs text-gray-500">
-              Wählen Sie die Version der Ontologie-Richtlinien, die verwendet werden soll.
-            </p>
+
+            {/* Right side: Min Version */}
+            <div>
+              <label htmlFor="min-version-input" className="block text-sm font-medium text-gray-700 mb-2">
+                Min. Beispiel-Version
+              </label>
+              <input
+                id="min-version-input"
+                type="text"
+                value={minExampleVersion}
+                onChange={(e) => setMinExampleVersion(e.target.value)}
+                disabled={isGenerating || result?.success}
+                placeholder="1.0.0"
+                className="block w-full rounded-md border-gray-300 py-2 px-3 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+              />
+              <p className="mt-1 text-xs text-gray-500">
+                Nur Beispiele &ge; Version.
+              </p>
+            </div>
           </div>
 
           {/* User Prompt */}

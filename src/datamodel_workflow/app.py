@@ -5,6 +5,7 @@ import json
 from typing import Dict, Optional
 import os
 import sys
+import logging
 from pydantic import BaseModel
 import requests
 from dotenv import load_dotenv
@@ -37,6 +38,16 @@ DB_NAME = os.getenv("MONGO_DB", "UserData")
 RAW_COLLECTION_NAME = os.getenv("RG_RAW_COLLECTION", "RG_raw")
 ANNOTATED_COLLECTION_NAME = os.getenv("ANNOTATION_COLLECTION", "annotations")
 ONTOLOGY_COLLECTION_NAME = os.getenv("ONTOLOGIES_COLLECTION", "ontologies")
+
+# Configure Logging (Adjust level as needed: INFO or DEBUG)
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    handlers=[
+        logging.StreamHandler(sys.stdout)
+    ]
+)
+logger = logging.getLogger(__name__)
 
 app = FastAPI()
 ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "*").split(",")
@@ -150,11 +161,13 @@ class OntologyUploadRequest(BaseModel):
     commit_prefix: Optional[str] = None
 
 class OntologyGenerateRequest(BaseModel):
-    """Request to generate a new ontology based on regest data and user input."""
+    """Request to generate a new ontology."""
     regest_id: str
     version: str
-    annotation_version: str # anotation the ontology is based on (necessary for linking)
-    user_input: str # Prompt
+    annotation_version: str 
+    user_input: str
+    min_example_version: Optional[str] = "1.0.0" 
+    model_name: str = "gpt5-mini"
 
 class OntologyRegenerateRequest(BaseModel):
     """Request to regenerate and refine an existing ontology."""
@@ -211,7 +224,7 @@ def _get_file_sha(repo_name: str, file_path:str, branch: str = "main") -> str | 
         expire_after=60,
     )
     if r.status_code == 404:
-        print(f"DEBUG: File {file_path} does not exist in {branch}")
+        logger.debug(f"DEBUG: File {file_path} does not exist in {branch}")
         return None
     r.raise_for_status()
     return r.json()["sha"]
@@ -247,7 +260,7 @@ def _get_file_from_branch(repo_name: str, file_path: str, branch: str = "main") 
     # Get file content directly from branch
     file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={branch}"
     file_response = session.get(file_url, headers=_get_github_headers(), expire_after=3600)
-    print(f"GET {file_url} -> from_cache={getattr(file_response, 'from_cache', False)}")
+    logger.info(f"GET {file_url} -> from_cache={getattr(file_response, 'from_cache', False)}")
     file_response.raise_for_status()
     file_content = file_response.json()
 
@@ -265,7 +278,7 @@ def _get_file_from_tag(repo_name: str, file_path: str, tag: str) -> tuple[str, s
     # Get commit SHA for this tag
     url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/refs/tags/{tag}"
     response = session.get(url, headers=_get_github_headers(), expire_after=600)
-    print(f"GET {url} -> from_cache={getattr(response, 'from_cache', False)}")
+    logger.info(f"GET {url} -> from_cache={getattr(response, 'from_cache', False)}")
     response.raise_for_status()
     tag_data = response.json()
     commit_sha = tag_data["object"]["sha"]
@@ -273,7 +286,7 @@ def _get_file_from_tag(repo_name: str, file_path: str, tag: str) -> tuple[str, s
     # Get file content
     file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={commit_sha}"
     file_response = session.get(file_url, headers=_get_github_headers(), expire_after=3600)
-    print(f"GET {file_url} -> from_cache={getattr(file_response, 'from_cache', False)}")
+    logger.info(f"GET {file_url} -> from_cache={getattr(file_response, 'from_cache', False)}")
     file_response.raise_for_status()
     file_content = file_response.json()
 
@@ -301,7 +314,7 @@ def _invalidate_cache_urls(repo_name: str, file_paths: list[str], tag_name: str 
         head_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/ref/heads/main"
         session.cache.delete(head_url)
     except Exception as e:
-        print(f"Warning: Could not invalidate cache: {e}")
+        logger.warning(f"Warning: Could not invalidate cache: {e}")
 
 def _transform_pipeline_result_to_entities(generated_entry: dict) -> tuple[list[dict], list[dict]]:
     """
@@ -348,7 +361,7 @@ async def get_github_tags(current_user=Depends(get_current_user)):
         tag_list = _get_github_tags(ANNOTATION_REPO_NAME)
         return {"success": True, "tags": tag_list}
     except requests.RequestException as e:
-        print(f"Error fetching tags from GitHub: {e}", file=sys.stderr)
+        logger.error(f"Error fetching tags from GitHub: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/github_annotation/file/{tag}")
@@ -364,7 +377,7 @@ async def get_github_file(tag, current_user=Depends(get_current_user)):
         }
 
     except requests.RequestException as e:
-        print(f"Error fetching file from GitHub: {e}", file=sys.stderr)
+        logger.error(f"Error fetching file from GitHub: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/github_annotation/release")
@@ -444,7 +457,7 @@ async def create_release(
             "commit": commit_sha,
         }
     except requests.RequestException as e:
-        print(e, file=sys.stderr)
+        logger.info(e)
         raise HTTPException(status_code=500, detail=str(e))
     
 
@@ -466,7 +479,7 @@ async def get_single_regest(
     If no version is provided, returns the latest version.
     """
     try:
-        print(f"Fetching regest {regest_id} with version {version} / ontology {ontology_version} / annotation {annotation_version}")
+        logger.info(f"Fetching regest {regest_id} with version {version} / ontology {ontology_version} / annotation {annotation_version}")
         raw_regest = await rg_raw.get_regest_raw_by_regest_id(regest_id)
         if not raw_regest:
             raise HTTPException(
@@ -495,7 +508,7 @@ async def get_single_regest(
                 (ann for ann in annotations if ann.version == annotation_version), None
             )
             if not selected_annotation:
-                print(f"Annotation version {annotation_version} not found")
+                logger.info(f"Annotation version {annotation_version} not found")
                 raise HTTPException(
                     status_code=404,
                     detail=f"Annotation version {annotation_version} not found for regest {regest_id}",
@@ -506,7 +519,7 @@ async def get_single_regest(
                 (ont for ont in ont_list if ont.version == ontology_version), None
             )
             if not selected_ontology:
-                print(f"Ontology version {ontology_version} not found")
+                logger.info(f"Ontology version {ontology_version} not found")
                 raise HTTPException(
                     status_code=404,
                     detail=f"Ontology version {ontology_version} not found for regest {regest_id}",
@@ -585,7 +598,7 @@ async def get_single_regest(
             and selected_annotation.ontology
             and selected_annotation.ontology.ontology_collection_id
         ):
-            print("Ontology found for regest:", regest_id)
+            logger.info("Ontology found for regest:", regest_id)
             selected_ontology = await ontologies.get_ontology_by_mongo_id(
                 selected_annotation.ontology.ontology_collection_id
             )
@@ -602,7 +615,7 @@ async def get_single_regest(
         return {"success": True, "type": entry_type, "data": regesta_data}
 
     except Exception as e:
-        print(f"Error fetching regest {regest_id}: {e}", file=sys.stderr)
+        logger.error(f"Error fetching regest {regest_id}: {e}")
         await close_mongo_client()
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -791,7 +804,7 @@ async def get_regests_metadata(
         return result
 
     except Exception as e:
-        print(f"Error fetching regests metadata: {e}", file=sys.stderr)
+        logger.error(f"Error fetching regests metadata: {e}")
         await close_mongo_client()
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -969,7 +982,7 @@ async def run_ner_annotation(
                 
             # Handle unexpected exceptions
             except Exception as e:
-                print(f"Background pipeline error: {e}", file=sys.stderr)
+                logger.error(f"Background pipeline error: {e}")
                 try:
                     await annotated.delete_annotated_regest(regest_id, request.guideline_version)
                 except Exception: 
@@ -1001,7 +1014,7 @@ async def run_ner_annotation(
     except HTTPException:
         raise
     except Exception as e:
-        print(f"Error starting NER pipeline: {e}", file=sys.stderr)
+        logger.error(f"Error starting NER pipeline: {e}")
         raise HTTPException(status_code=500, detail=str(e)) 
 
 @app.get("/api/ner/progress/{session_id}")
@@ -1061,7 +1074,7 @@ async def review_ner_annotation(
     except HTTPException:
         raise
     except Exception as e:
-        print(f"Error reviewing NER annotation: {e}", file=sys.stderr)
+        logger.error(f"Error reviewing NER annotation: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/ner/accept")
@@ -1098,7 +1111,7 @@ async def accept_ner_annotation(
     except HTTPException:
         raise
     except Exception as e:
-        print(f"Error accepting NER annotation: {e}", file=sys.stderr)
+        logger.error(f"Error accepting NER annotation: {e}")
         raise HTTPException(status_code=500, detail=str(e))
     
 @app.post("/api/ner/reject")
@@ -1128,7 +1141,7 @@ async def reject_ner_annotation(
     except HTTPException:
         raise
     except Exception as e:
-        print(f"Error rejecting NER annotation: {e}", file=sys.stderr)
+        logger.error(f"Error rejecting NER annotation: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -1143,7 +1156,7 @@ async def get_ontology_tags(
         tag_list = _get_github_tags(ONTOLOGY_REPO_NAME)
         return {"success": True, "tags": tag_list}
     except requests.RequestException as e:
-        print(f"Error fetching ontology tags from GitHub: {e}", file=sys.stderr)
+        logger.error(f"Error fetching ontology tags from GitHub: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 # TODO: make this into seperate endpoints to fetch individual files so we dont have to fetch all 4 every time
@@ -1171,7 +1184,7 @@ async def get_ontology_files(
                     "commit_sha": commit_sha,
                 }
             except requests.RequestException as e:
-                print(f"Warning: Could not fetch {file_path}: {e}")
+                logger.warning(f"Warning: Could not fetch {file_path}: {e}")
                 files[file_key] = None
         
         return {
@@ -1181,7 +1194,7 @@ async def get_ontology_files(
         }
     
     except requests.RequestException as e:
-        print(f"Error fetching ontology files from GitHub: {e}", file=sys.stderr)
+        logger.error(f"Error fetching ontology files from GitHub: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/github_ontology/upload")
@@ -1205,15 +1218,15 @@ async def upload_ontology_files(
         prefix = payload.commit_prefix or "[RELEASE]"
         ver = payload.version
 
-        print(f"Processing ontology files for version {ver}...")
+        logger.info(f"Processing ontology files for version {ver}...")
         
-        print(f"  Processing TTL content...")
+        logger.info(f"  Processing TTL content...")
         processed_ttl_content = process_ttl_content(payload.ttl_content)
-        print(f"  Processing OMN content...")
+        logger.info(f"  Processing OMN content...")
         processed_omn_content = process_omn_content(payload.omn_content)
 
         # Upload raw files
-        print(f"Uploading raw files...")
+        logger.info(f"Uploading raw files...")
         _put_github_file(
             ONTOLOGY_REPO_NAME,
             ONTOLOGY_TTL_RAW,
@@ -1231,7 +1244,7 @@ async def upload_ontology_files(
         )
 
         # Upload processed files
-        print(f"Uploading processed files...")
+        logger.info(f"Uploading processed files...")
         _put_github_file(
             ONTOLOGY_REPO_NAME,
             ONTOLOGY_TTL_PROCESSED,
@@ -1249,7 +1262,7 @@ async def upload_ontology_files(
         )
 
         # Update version file
-        print(f"Updating version file...")
+        logger.info(f"Updating version file...")
         _put_github_file(
             ONTOLOGY_REPO_NAME,
             VERSION_FILE,
@@ -1259,11 +1272,11 @@ async def upload_ontology_files(
         )
 
         # Update changelog file
-        print(f"Updating changelog...")
+        logger.info(f"Updating changelog...")
         try:
             old_changelog_content, _ = _get_file_from_branch(ONTOLOGY_REPO_NAME, CHANGELOG_FILE, "main")
         except Exception as e:
-            print(f"Warning: Could not fetch existing changelog: {e}")
+            logger.warning(f"Warning: Could not fetch existing changelog: {e}")
             old_changelog_content = ""
 
         today = datetime.date.today().strftime("%Y-%m-%d")
@@ -1279,7 +1292,7 @@ async def upload_ontology_files(
         )
 
         # Create tag
-        print(f"Creating tag v{ver}...")
+        logger.info(f"Creating tag v{ver}...")
         head = session.get(
             f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{ONTOLOGY_REPO_NAME}/git/ref/heads/main",
             headers=_get_github_headers(),
@@ -1324,10 +1337,10 @@ async def upload_ontology_files(
         }
 
     except requests.RequestException as e:
-        print(f"Error uploading ontology files: {e}", file=sys.stderr)
+        logger.error(f"Error uploading ontology files: {e}")
         raise HTTPException(status_code=500, detail=str(e))
     except Exception as e:
-        print(f"Error processing ontology files: {e}", file=sys.stderr)
+        logger.error(f"Error processing ontology files: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -1372,6 +1385,23 @@ async def generate_ontology(
                 status_code=409,
                 detail=f"Ontology for regest {regest_id} v{version} already exists or is being generated"
             )
+        
+        # Fetch Context Ontology from Git for RAG
+        ttl_content = ""
+        try:
+            logger.info(f"Fetching RAG context from {ONTOLOGY_REPO_NAME}/{ONTOLOGY_TTL_PROCESSED}...")
+            fetched_content, _ = _get_file_from_branch(
+                ONTOLOGY_REPO_NAME, 
+                ONTOLOGY_TTL_PROCESSED, 
+                "main"
+            )
+            if fetched_content:
+                ttl_content = fetched_content
+                logger.debug(f"DEBUG: Successfully fetched ontology content. Length: {len(ttl_content)} chars")
+            else:
+                logger.debug("DEBUG: Fetched content was empty or None")
+        except Exception as e:
+            logger.warning(f"Warning: Could not fetch ontology for RAG context: {e}")
         
         # Create placeholder entry to lock regest
         try:
@@ -1424,7 +1454,10 @@ async def generate_ontology(
                         "userID": user_id,
                         "regID": regest_id,
                         "message": request.user_input,
+                        "min_version": request.min_example_version,
+                        "ttl_file_processed": ttl_content 
                     },
+                    model_name=request.model_name,
                     progress_callback=update_progress_callback,
                 )
                 
@@ -1483,7 +1516,7 @@ async def generate_ontology(
                         "result": {
                             "success": True,
                             "message": f"Ontology generated for regest {regest_id} v{version}",
-                            "data": generated_data,
+                            "data": generated_data, 
                             "ontology_id": placeholder_id,
                         }
                     }
@@ -1505,7 +1538,7 @@ async def generate_ontology(
                     }
                     
             except Exception as e:
-                print(f"Background ontology pipeline error: {e}", file=sys.stderr)
+                logger.error(f"Background ontology pipeline error: {e}")
                 try:
                     await ontologies.delete_ontology(placeholder_id)
                 except Exception:
@@ -1533,7 +1566,7 @@ async def generate_ontology(
     except HTTPException:
         raise
     except Exception as e:
-        print(f"Error starting ontology generation: {e}", file=sys.stderr)
+        logger.error(f"Error starting ontology generation: {e}")
         if placeholder_id:
             try:
                 await ontologies.delete_ontology(placeholder_id)
@@ -1658,7 +1691,7 @@ async def generate_ontology_test(
     except HTTPException:
         raise
     except Exception as e:
-        print(f"Error generating test ontology: {e}", file=sys.stderr)
+        logger.error(f"Error generating test ontology: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/ontology/review")
@@ -1695,7 +1728,7 @@ async def review_ontology(
     except HTTPException:
         raise
     except Exception as e:
-        print(f"Error reviewing ontology: {e}", file=sys.stderr)
+        logger.error(f"Error reviewing ontology: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/ontology/accept")
@@ -1767,7 +1800,7 @@ async def accept_ontology(
     except HTTPException:
         raise
     except Exception as e:
-        print(f"Error accepting ontology: {e}", file=sys.stderr)
+        logger.error(f"Error accepting ontology: {e}")
         raise HTTPException(status_code=500, detail=str(e))
     
 @app.post("/api/ontology/regenerate")
@@ -1839,7 +1872,7 @@ async def regenerate_ontology(
     except HTTPException:
         raise
     except Exception as e:
-        print(f"Error regenerating ontology: {e}", file=sys.stderr)
+        logger.error(f"Error regenerating ontology: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/ontology/reject")
@@ -1878,7 +1911,7 @@ async def reject_ontology(
     except HTTPException:
         raise
     except Exception as e:
-        print(f"Error rejecting ontology: {e}", file=sys.stderr)
+        logger.error(f"Error rejecting ontology: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 if __name__ == "__main__":
