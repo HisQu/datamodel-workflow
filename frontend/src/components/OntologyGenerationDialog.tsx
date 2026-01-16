@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/AuthContext";
+import OntologyReviewDialog from "./OntologyReviewDialog";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -10,6 +11,7 @@ interface OntologyGenerationDialogProps {
   regestId: string;
   currentAnnotationVersion?: string;
   onGenerationSuccess?: (data: any, version: string) => void;
+  onDataUpdate?: () => Promise<void>;
 }
 
 interface GitHubTag {
@@ -32,6 +34,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   regestId,
   currentAnnotationVersion,
   onGenerationSuccess,
+  onDataUpdate,
 }) => {
   const { fetchJSON } = useAuth();
   
@@ -47,6 +50,9 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   const [progress, setProgress] = useState(0);
   const [progressStep, setProgressStep] = useState("");
   const [sessionId, setSessionId] = useState<string>("");
+
+  const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
+  const [generatedVersion, setGeneratedVersion] = useState<string>("");
 
   // Load ontology tags (not annotation tags!)
   const loadOntologyTags = useCallback(async () => {
@@ -102,7 +108,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 
       console.log("Sending ontology generation request:", requestBody);
 
-      const response = await fetchJSON(`${API_BASE}/api/ontology/generate`, {
+      const response = await fetchJSON(`${API_BASE}/api/ontology/generate_test`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -175,6 +181,11 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
             message: pipelineResult.message || "Ontologie erfolgreich erstellt!",
           });
 
+          setGeneratedVersion(pipelineResult.data?.version || ontologyVersionNumber);
+          setTimeout(() => {
+            setReviewDialogOpen(true);
+          }, 1000);
+
           if (onGenerationSuccess) {
             onGenerationSuccess(pipelineResult.data, ontologyVersionNumber);
           }
@@ -200,6 +211,26 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       });
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const handleReviewDialogRetry = () => {
+    // Reset form to allow another generation attempt
+    setResult(null);
+    setReviewDialogOpen(false);
+    setIsGenerating(false);
+  };
+
+  const handleReviewDialogClose = () => {
+    setReviewDialogOpen(false);
+  };
+
+  const handleReviewDialogSuccess = () => {
+    setReviewDialogOpen(false);
+    setResult(null);
+    onClose();
+    if (onDataUpdate) {
+      onDataUpdate();
     }
   };
 
@@ -430,6 +461,16 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
           )}
         </div>
       </div>
+      {/* Review Dialog */}
+      <OntologyReviewDialog
+        isOpen={reviewDialogOpen}
+        onClose={handleReviewDialogClose}
+        regestId={regestId}
+        version={generatedVersion}
+        annotationVersion={currentAnnotationVersion || ""}
+        onRetry={handleReviewDialogRetry}
+        onSuccess={handleReviewDialogSuccess}
+      />
     </div>
   );
 };

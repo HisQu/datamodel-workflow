@@ -776,24 +776,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
         regestId={regestId || ""}
         currentAnnotationVersion={annotationVersion}
         onGenerationSuccess={handleGenerationSuccess}
-      />
-
-      <OntologyReviewDialog
-        isOpen={reviewDialogOpen}
-        onClose={() => {
-          setReviewDialogOpen(false)
-          setGeneratedOntologyData(null);
-          setGeneratedVersion("");
-        }}
-        regestId={regestId || ""}
-        version={generatedVersion}
-        annotationVersion={annotationVersion || ""}
-        onRetry={handleRetryGeneration}
-        onSuccess={async() => {
-          if (onDataUpdate) {
-            await onDataUpdate();
-          }
-        }}
+        onDataUpdate={onDataUpdate}
       />
     </div>
   );

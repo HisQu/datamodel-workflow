@@ -1571,12 +1571,15 @@ async def generate_ontology_test(
     """
     Test endpoint that generates a dummy ontology without calling the AI pipeline.
     Useful for efficient testing of the frontend and database operations.
+    Uses session tracking like the real /generate endpoint.
     """
     regest_id = request.regest_id
     version = request.version
     annotation_version = request.annotation_version
     user_id = "68ff2c2980e11f98302be32a"  # Test user ID
 
+    placeholder_id = None
+    
     try:
         # Validate regest exists
         raw_regest = await rg_raw.get_regest_raw_by_regest_id(regest_id)
@@ -1586,6 +1589,7 @@ async def generate_ontology_test(
                 detail=f"Regest with id {regest_id} not found"
             )
         
+        # Validate annotation exists
         annotation = await annotated.get_annotated_regest_by_id_and_version(regest_id, annotation_version)
         if not annotation:
             raise HTTPException(
@@ -1601,9 +1605,60 @@ async def generate_ontology_test(
                 detail=f"Ontology for regest {regest_id} v{version} already exists"
             )
         
-        # Create dummy ontology data
-        dummy_explanation = f"Test ontology explanation for regest {regest_id}"
-        dummy_tbox = """
+        # Create placeholder entry to lock regest
+        try:
+            ontology_name = f"Test Ontology for Regest {regest_id} v{version}"
+            placeholder_data = ontologies.OntologyCreate(
+                regest_id=regest_id,
+                ontology_name=ontology_name,
+                explanation="",
+                tbox="",
+                abox="",
+                creator_id=user_id,
+                version=version,
+                annotations=[]
+            )
+            placeholder_id = await ontologies.add_ontology(placeholder_data)
+            if not placeholder_id:
+                raise Exception("Failed to create placeholder ontology entry")
+        except Exception as e:
+            if placeholder_id:
+                try:
+                    await ontologies.delete_ontology(placeholder_id)
+                except Exception: 
+                    pass
+            raise HTTPException(
+                status_code=500,
+                detail=f"Failed to create placeholder ontology: {str(e)}"
+            )
+
+        session_id = str(uuid.uuid4())
+        progress_store[session_id] = {
+            "step": "Initializing...",
+            "percent": 0.0,
+            "timestamp": datetime.now(),
+        }
+
+        def update_progress_callback(step: str, percent: float):
+            """Callback function to update progress in the store"""
+            if session_id in progress_store:
+                progress_store[session_id] = {
+                    "step": step,
+                    "percent": percent,
+                    "timestamp": datetime.now(),
+                }
+        
+        async def run_test_ontology_background():
+            try:
+                update_progress_callback("Loading test data...", 0.2)
+                
+                # Simulate some work
+                await asyncio.sleep(0.5)
+                
+                update_progress_callback("Generating dummy ontology...", 0.5)
+                
+                dummy_explanation = f"Test ontology explanation for regest {regest_id}"
+                dummy_tbox = """
         @prefix : <http://example.org/test#> .
         @prefix owl: <http://www.w3.org/2002/07/owl#> .
         @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
@@ -1616,49 +1671,118 @@ async def generate_ontology_test(
             rdfs:domain :TestEntity ;
             rdfs:range :TestValue .
         """
-        
-        dummy_abox = """
+                
+                dummy_abox = """
         @prefix : <http://example.org/test#> .
         
         :instance1 a :TestEntity ;
             :hasProperty :value1 .
         """
-        
-        # Create ontology entry
-        ontology_name = f"Test Ontology for Regest {regest_id} v{version}"
-        data = ontologies.OntologyCreate(
-            regest_id=regest_id,
-            ontology_name=ontology_name,
-            explanation=dummy_explanation,
-            tbox=dummy_tbox,
-            abox=dummy_abox,
-            creator_id=user_id,
-            version=version,
-            annotations=[]
-        )
-        
-        ontology_id = await ontologies.add_ontology(data)
-        if not ontology_id:
-            raise HTTPException(
-                status_code=500,
-                detail="Failed to save test ontology to database"
-            )
-        
+                
+                update_progress_callback("Saving to database...", 0.75)
+                
+                # Update ontology with dummy data
+                try:
+                    updates = {
+                        "explanation": dummy_explanation,
+                        "tbox": dummy_tbox,
+                        "abox": dummy_abox,
+                        "annotations": [{"annotations_collection_id": annotation.mongo_id}],
+                    }
+                    
+                    success = await ontologies.update_ontology(regest_id, version, updates)
+                    if not success:
+                        raise Exception("Failed to update ontology entry with dummy data")
+                    
+                    # Get updated ontology entry
+                    ontology_entry = await ontologies.get_ontology_by_id_and_version(
+                        regest_id,
+                        version
+                    )
+
+                    update_progress_callback("Linking to annotation...", 0.9)
+                    
+                    # Create bidirectional link in annotation entry
+                    annotation_updates = {
+                        "ontology": {"ontology_collection_id": ontology_entry.mongo_id}
+                    }
+                    annotation_updated_success = await annotated.update_annotated_regest(
+                        regest_id,
+                        annotation_version,
+                        annotation_updates
+                    )
+
+                    if not annotation_updated_success:
+                        raise Exception("Failed to link ontology in annotation entry")
+                    
+                    # Store final result in progress
+                    progress_store[session_id] = {
+                        "step": "Complete",
+                        "percent": 1.0,
+                        "timestamp": datetime.now(),
+                        "result": {
+                            "success": True,
+                            "message": f"Test ontology generated for regest {regest_id} v{version}",
+                            "data": {
+                                "explanation": dummy_explanation,
+                                "tbox": dummy_tbox,
+                                "abox": dummy_abox,
+                            },
+                            "ontology_id": placeholder_id,
+                        }
+                    }
+                
+                # Handle save errors   
+                except Exception as e:
+                    try:
+                        await ontologies.delete_ontology(placeholder_id)
+                    except Exception:
+                        pass
+                    progress_store[session_id] = {
+                        "step": "Error",
+                        "percent": 1.0,
+                        "timestamp": datetime.now(),
+                        "result": {
+                            "success": False,
+                            "message": f"Failed to save test ontology: {str(e)}",
+                        }
+                    }
+                    
+            except Exception as e:
+                print(f"Background test ontology error: {e}", file=sys.stderr)
+                try:
+                    await ontologies.delete_ontology(placeholder_id)
+                except Exception:
+                    pass
+                progress_store[session_id] = {
+                    "step": "Error",
+                    "percent": 1.0,
+                    "timestamp": datetime.now(),
+                    "result": {
+                        "success": False,
+                        "message": str(e),
+                    }
+                }
+
+        asyncio.create_task(run_test_ontology_background())
+
+        # Return immediately with session ID
         return {
             "success": True,
-            "message": f"Test ontology created for regest {regest_id} v{version}",
-            "ontology_id": ontology_id,
-            "data": {
-                "explanation": dummy_explanation,
-                "tbox": dummy_tbox,
-                "abox": dummy_abox,
-            }
+            "message": "Test ontology generation started",
+            "session_id": session_id,
+            "ontology_id": placeholder_id,
         }
     
     except HTTPException:
         raise
     except Exception as e:
-        print(f"Error generating test ontology: {e}", file=sys.stderr)
+        print(f"Error starting test ontology generation: {e}", file=sys.stderr)
+        if placeholder_id:
+            try:
+                await ontologies.delete_ontology(placeholder_id)
+            except Exception: 
+                pass
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/ontology/review")
