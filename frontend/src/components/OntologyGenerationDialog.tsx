@@ -182,9 +182,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
           });
 
           setGeneratedVersion(pipelineResult.data?.version || ontologyVersionNumber);
-          setTimeout(() => {
-            setReviewDialogOpen(true);
-          }, 1000);
+          setReviewDialogOpen(true);
 
           if (onGenerationSuccess) {
             onGenerationSuccess(pipelineResult.data, ontologyVersionNumber);

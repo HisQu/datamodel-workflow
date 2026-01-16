@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { XMarkIcon, PencilIcon, TrashIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/AuthContext";
 import ConfirmDialog from "./ConfirmDialog";
+import { on } from "events";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -241,14 +242,11 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
           success: true,
           message: response.message || "Annotations accepted successfully!",
         });
-        // Auto-close after success
-        setTimeout(() => {
-          if (onSuccess)
+        if (onSuccess)
           {
             onSuccess();
           }
           onClose();
-        }, 2000);
       } else {
         setSubmitResult({
           success: false,
@@ -291,10 +289,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
           success: true,
           message: response.message || "Annotations rejected successfully!",
         });
-        // Auto-close after success
-        setTimeout(() => {
-          onClose();
-        }, 2000);
+        onClose();
       } else {
         setSubmitResult({
           success: false,

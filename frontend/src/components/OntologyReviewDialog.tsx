@@ -129,10 +129,10 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
           success: true,
           message: response.message || "Ontologie erfolgreich gespeichert!",
         });
-        setTimeout(() => {
-          if (onSuccess) onSuccess();
-          onClose();
-        }, 2000);
+        if (onSuccess) {
+          onSuccess();
+        }
+        onClose();
       } else {
         setSubmitResult({
           success: false,
