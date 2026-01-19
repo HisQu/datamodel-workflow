@@ -598,7 +598,7 @@ async def get_single_regest(
             and selected_annotation.ontology
             and selected_annotation.ontology.ontology_collection_id
         ):
-            logger.info("Ontology found for regest:", regest_id)
+            logger.info(f"Ontology found for regest: {regest_id}")
             selected_ontology = await ontologies.get_ontology_by_mongo_id(
                 selected_annotation.ontology.ontology_collection_id
             )
