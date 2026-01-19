@@ -27,6 +27,9 @@ from rg_ontology_processor import process_file, process_omn_content, process_ttl
 
 from opa.generation_methods import generate_ontology_snippet, regenerate_ontology_snippet
 
+import uuid
+from datetime import datetime, timedelta
+
 
 load_dotenv()
 
@@ -119,6 +122,7 @@ class NERResponse(BaseModel):
     message: str
     processed_count: int
     errors: list[str]
+    session_id: str
 
 class AnnotationReviewRequest(BaseModel):
     """Request to review generated annotations before accepting / rejecting them."""
@@ -186,6 +190,9 @@ class OntologyRejectRequest(BaseModel):
     """Request to reject and delete the generated ontology."""
     regest_id: str
     version: str
+
+# in-memory store for progress tracking
+progress_store: dict[str, dict] = {}
 
 # Helper
 # ---------------------------------------------------------------
@@ -320,6 +327,17 @@ def _transform_pipeline_result_to_entities(generated_entry: dict) -> tuple[list[
             subentry_entities.append(entity_with_index)
     
     return header_entities, subentry_entities
+
+def cleanup_old_progress():
+    """Remove progress entries older than 1 hour."""
+    now = datetime.now()
+    to_delete = [
+        k for k, v in progress_store.items()
+        if now - v.get("timestamp", now) > timedelta(hours=1)
+    ]
+    for k in to_delete:
+        del progress_store[k]
+
 
 # Annotation Endpoints
 # ---------------------------------------------------------------
@@ -783,26 +801,18 @@ async def get_regests_metadata(
 @app.post("/api/ner/generate")
 async def run_ner_annotation(
     request: NERRequest,
-    # removed for developing, TODO: add back later
-    #current_user=Depends(get_current_user),
 ):
     """Run NER pipeline to generate annotations for specified regests."""
-    regest_id = request.regest_ids[0] if request.regest_ids else None # we only pass one regest at a time
-    
+    regest_id = request.regest_ids[0] if request.regest_ids else None
+
     try:
         if not regest_id:
-            raise HTTPException(
-                status_code=400,
-                detail="No regest IDs provided for NER annotation",
-            )
+            raise HTTPException(status_code=400, detail="No regest IDs provided for NER annotation")
+        
         existing = await annotated.get_annotated_regest_by_id_and_version(regest_id, request.guideline_version)
         if existing:
-            raise HTTPException(
-                status_code=409,
-                detail=f"Annotation for regest {regest_id} v{request.guideline_version} already exists or is being generated",
-            )          
+            raise HTTPException(status_code=409, detail=f"Annotation for regest {regest_id} v{request.guideline_version} already exists")
           
-        # Create placeholder entries to lock regests
         placeholder_id = None
         try:
             placeholder_data = AnnotatedRegestCreate(
@@ -814,35 +824,27 @@ async def run_ner_annotation(
             placeholder_id = await annotated.add_annotated_regest(placeholder_data)
             if not placeholder_id:
                 raise Exception("Failed to create placeholder annotation entry")
-                
         except Exception as e:
-            # On failure remove any created placeholders
             if placeholder_id:
                 try:
                     await annotated.delete_annotated_regest(regest_id, request.guideline_version)
                 except Exception: 
                     pass
-                raise HTTPException(
-                    status_code=500,
-                    detail=f"Failed to create placeholder annotations: {str(e)}"
-                )
+            raise HTTPException(status_code=500, detail=f"Failed to create placeholder annotations: {str(e)}")
 
-        # Fetch guideline content for the specified version
+        # Fetch guideline content
         guideline_content = ""
         try:
             headers = {
                 "Authorization": f"token {GITHUB_TOKEN}",
                 "Accept": "application/vnd.github+json",
             }
-
-            # Get commit SHA for the version tag
             tag_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{ANNOTATION_REPO_NAME}/git/refs/tags/v{request.guideline_version}"
             tag_response = session.get(tag_url, headers=headers, expire_after=600)
             tag_response.raise_for_status()
             tag_data = tag_response.json()
             commit_sha = tag_data["object"]["sha"]
 
-            # Get guideline file content
             file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{ANNOTATION_REPO_NAME}/contents/{ANNOTATION_FILE_PATH}?ref={commit_sha}"
             file_response = session.get(file_url, headers=headers, expire_after=3600)
             file_response.raise_for_status()
@@ -854,91 +856,176 @@ async def run_ner_annotation(
                 await annotated.delete_annotated_regest(regest_id, request.guideline_version)
             except Exception: 
                 pass
-            raise HTTPException(
-                status_code=400,
-                detail=f"Failed to fetch guidelines for version {request.guideline_version}: {str(e)}"
-            )
+            raise HTTPException(status_code=400, detail=f"Failed to fetch guidelines: {str(e)}")
 
         if not guideline_content.strip():
             try:
                 await annotated.delete_annotated_regest(regest_id, request.guideline_version)
             except Exception: 
                 pass
-            raise HTTPException(
-                status_code=400,
-                detail="Guidelines content is empty"
-            )
+            raise HTTPException(status_code=400, detail="Guidelines content is empty")
+        
+        session_id = str(uuid.uuid4())
+        progress_store[session_id] = {
+            "step": "initializing",
+            "percent": 0.0,
+            "timestamp": datetime.now(),
+        }
 
-        # Run the NER pipeline
-        result: PipelineResult = await run_ner_pipeline(
-            model=request.model,
-            guideline_version=request.guideline_version,
-            guideline_content=guideline_content,
-            regest_ids=request.regest_ids,
-            min_version=request.min_version,
-            top_n=request.top_n,
-            example_limit=request.example_limit,
-            save_to_mongodb=False, # don't save as the pipeline will try to overwrite the placeholders and fail
-        )
-
-        if result.success and result.processed_data:
-            try:
-                generated_entry = result.processed_data.get(regest_id)
-                if not generated_entry:
-                    raise Exception("No generated data for regest")
-                
-                # Transform output into database format 
-                header_entities, subentry_entities = _transform_pipeline_result_to_entities(generated_entry)
-
-                updates = {
-                    "header_entities": header_entities,
-                    "subentry_entities": subentry_entities,
+        def update_progress_callback(step: str, percent: float):
+            """Callback function to update progress in the store"""
+            if session_id in progress_store:
+                progress_store[session_id] = {
+                    "step": step,
+                    "percent": percent,
+                    "timestamp": datetime.now(),
                 }
 
-                success = await annotated.update_annotated_regest(
-                    regest_id,
-                    request.guideline_version,
-                    updates
+        # actual pipeline run in background
+        async def run_pipeline_background():
+            try:
+                result: PipelineResult = await run_ner_pipeline(
+                    model=request.model,
+                    guideline_version=request.guideline_version,
+                    guideline_content=guideline_content,
+                    regest_ids=request.regest_ids,
+                    min_version=request.min_version,
+                    top_n=request.top_n,
+                    example_limit=request.example_limit,
+                    save_to_mongodb=False,
+                    progress_callback=update_progress_callback,
                 )
 
-                if not success:
-                    raise Exception("Failed to update annotation entry with generated data")
+                if result.success and result.processed_data:
+                    try:
+                        generated_entry = result.processed_data.get(regest_id)
+                        if not generated_entry:
+                            raise Exception("No generated data for regest")
+                        
+                        header_entities, subentry_entities = _transform_pipeline_result_to_entities(generated_entry)
+
+                        updates = {
+                            "header_entities": header_entities,
+                            "subentry_entities": subentry_entities,
+                        }
+
+                        success = await annotated.update_annotated_regest(
+                            regest_id,
+                            request.guideline_version,
+                            updates
+                        )
+
+                        if not success:
+                            raise Exception("Failed to update annotation entry with generated data")
+                        
+                        # Store final result in progress
+                        progress_store[session_id] = {
+                            "step": "Complete",
+                            "percent": 1.0,
+                            "timestamp": datetime.now(),
+                            "result": {
+                                "success": True,
+                                "message": result.message,
+                                "processed_count": len(result.processed_data),
+                                "errors": result.errors,
+                            }
+                        }
+                        
+                    # Handle errors during saving generated data
+                    except Exception as e:
+                        try:
+                            await annotated.delete_annotated_regest(regest_id, request.guideline_version)
+                        except Exception: 
+                            pass
+                        progress_store[session_id] = {
+                            "step": "Error",
+                            "percent": 1.0,
+                            "timestamp": datetime.now(),
+                            "result": {
+                                "success": False,
+                                "message": str(e),
+                                "processed_count": 0,
+                                "errors": [str(e)],
+                            }
+                        }
                 
+                # Handle pipeline failure
+                elif not result.success:
+                    try:
+                        await annotated.delete_annotated_regest(regest_id, request.guideline_version)
+                    except Exception: 
+                        pass
+                    progress_store[session_id] = {
+                        "step": "Error",
+                        "percent": 1.0,
+                        "timestamp": datetime.now(),
+                        "result": {
+                            "success": False,
+                            "message": result.message,
+                            "processed_count": 0,
+                            "errors": result.errors,
+                        }
+                    }
+                
+            # Handle unexpected exceptions
             except Exception as e:
-                # On failure remove placeholder / incomplete entry
+                print(f"Background pipeline error: {e}", file=sys.stderr)
                 try:
-                    await annotated.delete_annotated_regest(regest_id,request.guideline_version)
+                    await annotated.delete_annotated_regest(regest_id, request.guideline_version)
                 except Exception: 
                     pass
-                raise HTTPException(
-                    status_code=500,
-                    detail=f"Failed to save generated annotations: {str(e)}"
-                )
-            
-        elif not result.success:
-            # On failure remove placeholder / incomplete entry
-            try:
-                await annotated.delete_annotated_regest(regest_id, request.guideline_version)
-            except Exception: 
-                pass
+                progress_store[session_id] = {
+                    "step": "Error",
+                    "percent": 1.0,
+                    "timestamp": datetime.now(),
+                    "result": {
+                        "success": False,
+                        "message": str(e),
+                        "processed_count": 0,
+                        "errors": [str(e)],
+                    }
+                }
 
-        return NERResponse(
-            success=result.success,
-            message=result.message,
-            processed_count=len(result.processed_data),
-            errors=result.errors
-        )
+        # Schedule background task
+        asyncio.create_task(run_pipeline_background())
+
+        # Return immediately with session ID
+        return {
+            "success": True,
+            "message": "Pipeline started",
+            "session_id": session_id,
+            "processed_count": 0,
+            "errors": [],
+        }
 
     except HTTPException:
         raise
     except Exception as e:
-        print(f"Error running NER pipeline: {e}", file=sys.stderr)
-        if regest_id and placeholder_id:
-            try:
-                await annotated.delete_annotated_regest(regest_id, request.guideline_version)
-            except Exception: 
-                pass
-        raise HTTPException(status_code=500, detail=str(e))  
+        print(f"Error starting NER pipeline: {e}", file=sys.stderr)
+        raise HTTPException(status_code=500, detail=str(e)) 
+
+@app.get("/api/ner/progress/{session_id}")
+async def get_ner_progress(session_id: str):
+    """Get current progress for a NER generation session."""
+    cleanup_old_progress()
+    progress = progress_store.get(session_id)
+    if not progress:
+        return {
+            "success": False,
+            "message": "Session not found or completed"
+        }
+    
+    response = {
+        "success": True,
+        "step": progress["step"],
+        "percent": progress["percent"]
+    }
+    
+    # Include result if pipeline completed
+    if "result" in progress:
+        response["result"] = progress["result"]
+    
+    return response
 
 @app.post("/api/ner/review")
 async def review_ner_annotation(
@@ -1312,72 +1399,170 @@ async def generate_ontology(
                 status_code=500,
                 detail=f"Failed to create placeholder ontology: {str(e)}"
             )
-        
-        try:
-            result = await generate_ontology_snippet(
-                data={
-                    "userID": user_id,
-                    "regID": regest_id,
-                    "message": request.user_input,
+
+        session_id = str(uuid.uuid4())
+        progress_store[session_id] = {
+            "step": "Initializing...",
+            "percent": 0.0,
+            "timestamp": datetime.now(),
+        }
+
+        def update_progress_callback(step: str, percent: float):
+            """Callback function to update progress in the store"""
+            if session_id in progress_store:
+                progress_store[session_id] = {
+                    "step": step,
+                    "percent": percent,
+                    "timestamp": datetime.now(),
                 }
-            )
-            
-            if "error" in result:
-                raise Exception(f"Ontology generation failed: {result['error']}")
-            
-            if "result" not in result:
-                raise Exception("Ontology generation returned unexpected response format")
-            
-            generated_data = result["result"]
-            
-        except Exception as e:
-            try:
-                await ontologies.delete_ontology(placeholder_id)
-            except Exception: 
-                pass
-            raise HTTPException(
-                status_code=500,
-                detail=f"Failed to generate ontology: {str(e)}"
-            )
         
-        try:
-            updates = {
-                "explanation": generated_data.get("explanation", ""),
-                "tbox": generated_data.get("tbox", ""),
-                "abox": generated_data.get("abox", ""),
-            }
-            
-            success = await ontologies.update_ontology(regest_id, version, updates)
-            if not success:
-                raise Exception("Failed to update ontology entry with generated data")
-            
-        except Exception as e:
+        # Run pipeline in background
+        async def run_ontology_pipeline_background():
             try:
-                await ontologies.delete_ontology(placeholder_id)
-            except Exception: 
-                pass
-            raise HTTPException(
-                status_code=500,
-                detail=f"Failed to save generated ontology: {str(e)}"
-            )
-        
+                result = await generate_ontology_snippet(
+                    data={
+                        "userID": user_id,
+                        "regID": regest_id,
+                        "message": request.user_input,
+                    },
+                    progress_callback=update_progress_callback,
+                )
+                
+                # Fallback error handling
+                if "error" in result:
+                    try:
+                        await ontologies.delete_ontology(placeholder_id)
+                    except Exception:
+                        pass
+                    progress_store[session_id] = {
+                        "step": "Error",
+                        "percent": 1.0,
+                        "timestamp": datetime.now(),
+                        "result": {
+                            "success": False,
+                            "message": result["error"],
+                        }
+                    }
+                    return
+                
+                # Fallback no result handling
+                if "result" not in result:
+                    try:
+                        await ontologies.delete_ontology(placeholder_id)
+                    except Exception:
+                        pass
+                    progress_store[session_id] = {
+                        "step": "Error",
+                        "percent": 1.0,
+                        "timestamp": datetime.now(),
+                        "result": {
+                            "success": False,
+                            "message": "Ontology generation returned unexpected response format",
+                        }
+                    }
+                    return
+                
+                generated_data = result["result"]
+                
+                # Update ontology with generated data
+                try:
+                    updates = {
+                        "explanation": generated_data.get("explanation", ""),
+                        "tbox": generated_data.get("tbox", ""),
+                        "abox": generated_data.get("abox", ""),
+                    }
+                    
+                    success = await ontologies.update_ontology(regest_id, version, updates)
+                    if not success:
+                        raise Exception("Failed to update ontology entry with generated data")
+                    
+                    progress_store[session_id] = {
+                        "step": "Complete",
+                        "percent": 1.0,
+                        "timestamp": datetime.now(),
+                        "result": {
+                            "success": True,
+                            "message": f"Ontology generated for regest {regest_id} v{version}",
+                            "data": generated_data,
+                            "ontology_id": placeholder_id,
+                        }
+                    }
+
+                # Handle save errors   
+                except Exception as e:
+                    try:
+                        await ontologies.delete_ontology(placeholder_id)
+                    except Exception:
+                        pass
+                    progress_store[session_id] = {
+                        "step": "Error",
+                        "percent": 1.0,
+                        "timestamp": datetime.now(),
+                        "result": {
+                            "success": False,
+                            "message": f"Failed to save generated ontology: {str(e)}",
+                        }
+                    }
+                    
+            except Exception as e:
+                print(f"Background ontology pipeline error: {e}", file=sys.stderr)
+                try:
+                    await ontologies.delete_ontology(placeholder_id)
+                except Exception:
+                    pass
+                progress_store[session_id] = {
+                    "step": "Error",
+                    "percent": 1.0,
+                    "timestamp": datetime.now(),
+                    "result": {
+                        "success": False,
+                        "message": str(e),
+                    }
+                }
+
+        asyncio.create_task(run_ontology_pipeline_background())
+
+        # Return immediately with session ID
         return {
             "success": True,
-            "data": generated_data,
-            "message": f"Ontology generated for regest {regest_id} v{version}",
-            "ontology_id": placeholder_id
+            "message": "Ontology generation started",
+            "session_id": session_id,
+            "ontology_id": placeholder_id,
         }
     
     except HTTPException:
         raise
     except Exception as e:
-        print(f"Error generating ontology: {e}", file=sys.stderr)
+        print(f"Error starting ontology generation: {e}", file=sys.stderr)
         if placeholder_id:
             try:
                 await ontologies.delete_ontology(placeholder_id)
             except Exception: 
                 pass
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/ontology/progress/{session_id}")
+async def get_ontology_progress(session_id: str):
+    """Get current progress for an ontology generation session."""
+    cleanup_old_progress()
+    progress = progress_store.get(session_id)
+    if not progress:
+        return {
+            "success": False,
+            "message": "Session not found or expired"
+        }
+    
+    response = {
+        "success": True,
+        "step": progress["step"],
+        "percent": progress["percent"]
+    }
+    
+    # Include result if pipeline completed
+    if "result" in progress:
+        response["result"] = progress["result"]
+    
+    return response
 
 @app.post("/api/ontology/generate_test")
 async def generate_ontology_test(
