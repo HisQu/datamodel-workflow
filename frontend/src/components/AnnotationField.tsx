@@ -99,7 +99,6 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
       const data = await fetchJSON(`${API_BASE}/api/github_annotation/file/${tag}`);
       if (data.success) {
         setGuidelineContent(data.content);
-        setEditedContent(data.content);
       } else {
         throw new Error(data.error || 'Failed to fetch guideline content');
       }
@@ -111,10 +110,6 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
 
   const [guidelineDialogOpen, setGuidelineDialogOpen] = useState(false);
   const [guidelineContent, setGuidelineContent] = useState<string | null>(null);
-
-  const[isEditMode, setIsEditMode] = useState(false);
-  const[editedContent, setEditedContent] = useState<string>("");
-  const[versionBumpDialogOpen, setVersionBumpDialogOpen] = useState(false);
   const[isLatestVersion, setIsLatestVersion] = useState(false);
 
   
@@ -126,68 +121,12 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
 
   const handleOpenGuidelineDialog = () => {
     setGuidelineDialogOpen(true);
-    setIsEditMode(false);
   };
 
   const handleCloseGuidelineDialog = () => {
     setGuidelineDialogOpen(false);
-    setIsEditMode(false);
   };
 
-  const handleEnterEditMode = () => {
-    setIsEditMode(true);
-  }
-
-  // later this should reload the fetched updated guidelines or temporary show mocked edits
-  const handleExitEditMode = () => {
-    setIsEditMode(false);
-    setEditedContent(guidelineContent || "");
-  }
-
-  const handleSaveChanges = () => {
-    setVersionBumpDialogOpen(true);
-  }
-
-  const handleVersionBumpSubmit = async (versionType: 'major' | 'minor' | 'patch', commitMessage: string) => {
-    try {
-      const nextVersion = formatVersionWithoutPrefix(calculateNextVersion(selectedTag, versionType));
-
-      const result = await fetchJSON(`${API_BASE}/api/github_annotation/release`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          version: nextVersion,
-          guide_content: editedContent,
-          changelog_entry: commitMessage,
-          commit_prefix: `[${versionType.toUpperCase()}] `
-        }),
-      });
-
-      if (result.success) {
-        // Update local content with the saved version
-        setGuidelineContent(editedContent);
-        setIsEditMode(false);
-        setVersionBumpDialogOpen(false);
-
-        // Refresh tags to include the new version
-        const tagsData = await fetchJSON(`${API_BASE}/api/github_annotation/tags`);
-          if (tagsData.success) {
-            setTags(tagsData.tags);
-            setSelectedTag(result.tag); // Use the returned tag name
-          }
-      } else {
-        throw new Error(result.error || 'Failed to create new version');
-      }
-    } catch (err) {
-      console.error('Error creating new version:', err);
-    }
-  };
-
-  const handleCloseVersionBumpDialog = () => {
-    setVersionBumpDialogOpen(false);
-  };
 
   useEffect(() => {
     if (tags.length > 0 && selectedTag) {
@@ -408,24 +347,12 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
             <h2 className="text-lg font-semibold text-gray-800">
               Annotationsrichtlinien Version {annotation_guideline_delta?.version}
             </h2>
-            <div className="flex items-center space-x-2">
-              {!isEditMode && isLatestVersion ? (
-                <button
-                  onClick={handleEnterEditMode}
-                  className="inline-flex items-center rounded-md p-2 text-gray-400 hover:text-gray-500 hover:bg-gray-100"
-                  title="Bearbeiten"
-                >
-                  <PencilIcon className="h-5 w-5"></PencilIcon>
-                </button>
-              ): null}
-              <button
-                onClick={handleCloseGuidelineDialog}
-                className="rounded-md p-2 text-gray-400 hover:text-gray-500"
-              >
-              {/* X‑Icon */}
+            <button
+              onClick={handleCloseGuidelineDialog}
+              className="rounded-md p-2 text-gray-400 hover:text-gray-500"
+            >
               <XMarkIcon className="h-6 w-6" />
-              </button>
-            </div>
+            </button>
           </div>
 
           {/* Dialog Content */}
@@ -449,7 +376,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                     setSelectedTag(newTag);
                     if (newTag) fetchGuidelineContent(newTag);
                   }}
-                  disabled={tagsLoading || tags.length === 0 || isEditMode}
+                  disabled={tagsLoading || tags.length === 0}
                 >
                   <option value="">Wähle eine Version...</option>
                   {tags.map((tag) => (
@@ -474,32 +401,14 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                   Error loading versions: {tagsError}
                 </p>
               )}
+              
+              <p className="mt-2 text-xs text-gray-500">
+                Richtlinien werden automatisch aus der Ontologie generiert und können nicht manuell bearbeitet werden.
+              </p>
             </div>
-            {/** Edit Mode */}
-            { isEditMode ? (
-              <div className="space-y-4">
-                <label htmlFor="edit-content" className="block text-sm font-medium text-gray-900">
-                  Inhalt bearbeiten
-                </label>
-                <textarea
-                  id="edit-content"
-                  value={editedContent}
-                  onChange={(e) => setEditedContent(e.target.value)}
-                  className="w-full h-96 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:out"
-                  placeholder="Inhalt hier eingeben">
-                </textarea>
-                <div className="flex justify-between">
-                  <p className="text-sm text-gray-500">
-                    Verwenden Sie Markdown-Syntax für die Formatierung
-                  </p>
-                  <p className="text-sm text-gray-500">
-                    {editedContent.length} Zeichen
-                  </p>
-                </div>
-              </div>
-            ): (
-              /* View Mode */
-              <article className="prose light:prose-light dark:prose-dark w-full max-w-none break-word">
+
+          {/* View Mode Only */}
+            <article className="prose light:prose-light dark:prose-dark w-full max-w-none break-word">
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
                 rehypePlugins={[
@@ -511,43 +420,16 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                 {guidelineContent || ""}
               </ReactMarkdown>
             </article>
-            )}
           </div>
 
           {/* Dialog Footer */}
           <div className="flex justify-end space-x-2 border-t border-gray-200 px-6 py-4">
-            <div className="flex space-x-2">
-              {isEditMode ? (
-                <>
-                  <button
-                    onClick={handleExitEditMode}
-                    className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                  >
-                    Abbrechen
-                  </button>
-                  <button
-                    onClick={handleSaveChanges}
-                    className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                  >
-                    Änderungen speichern
-                  </button>
-                </>
-              ) : (
-                <button
-                  onClick={handleCloseGuidelineDialog}
-                  className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                >
-                  Schließen
-                </button>
-              )}
-            </div>
-            {/* Version Bump Dialog */}
-            <VersionBumpDialog
-              isOpen={versionBumpDialogOpen}
-              onClose={handleCloseVersionBumpDialog}
-              onSubmit={handleVersionBumpSubmit}
-              currentVersion={selectedTag}
-            />
+            <button
+              onClick={handleCloseGuidelineDialog}
+              className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              Schließen
+            </button>
           </div>
         </div>
       </div>

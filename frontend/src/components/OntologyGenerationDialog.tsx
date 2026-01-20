@@ -37,7 +37,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   const { fetchJSON } = useAuth();
   
   const [selectedModel, setSelectedModel] = useState(SUPPORTED_MODELS[0]);
-  const [selectedOntologyVersion, setSelectedOntologyVersion] = useState("");
+  const [latestOntologyVersion, setLatestOntologyVersion] = useState("");
   const [userPrompt, setUserPrompt] = useState("");
   
   const [ontologyTags, setOntologyTags] = useState<GitHubTag[]>([]);
@@ -50,17 +50,15 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   const [sessionId, setSessionId] = useState<string>("");
   const [minExampleVersion, setMinExampleVersion] = useState("1.0.0");
 
-  // Load ontology tags (not annotation tags!)
-  const loadOntologyTags = useCallback(async () => {
+  const loadLatestOntologyVersion = useCallback(async () => {
     try {
       setTagsLoading(true);
       const data = await fetchJSON(`${API_BASE}/api/github_ontology/tags`);
-      if (data.success) {
-        setOntologyTags(data.tags);
-        // Auto-select first/latest version
-        if (data.tags.length > 0) {
-          setSelectedOntologyVersion(data.tags[0].name);
-        }
+      if (data.success && data.tags && data.tags.length > 0) {
+        // Always use the latest version (first tag)
+        const latestTag = data.tags[0].name;
+        const versionNumber = latestTag.startsWith('v') ? latestTag.substring(1) : latestTag;
+        setLatestOntologyVersion(versionNumber);
       }
     } catch (err) {
       console.error("Error loading ontology tags:", err);
@@ -71,9 +69,9 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      loadOntologyTags();
+      loadLatestOntologyVersion();
     }
-  }, [isOpen, loadOntologyTags]);
+  }, [isOpen, loadLatestOntologyVersion]);
 
   const handleGenerate = async () => {
     if (!currentAnnotationVersion) {
@@ -84,20 +82,24 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       return;
     }
 
+    if (!latestOntologyVersion) {
+      setResult({
+        success: false,
+        message: "Konnte keine Ontologie-Version ermitteln."
+      });
+      return;
+    }
+
     try {
       setIsGenerating(true);
       setResult(null);
       setProgress(0);
       setProgressStep("Starting...");
 
-      // Extract version number from tag (remove 'v' prefix)
-      const ontologyVersionNumber = selectedOntologyVersion.startsWith('v') 
-        ? selectedOntologyVersion.substring(1) 
-        : selectedOntologyVersion;
 
       const requestBody = {
         regest_id: regestId,
-        version: ontologyVersionNumber,
+        version: latestOntologyVersion,
         annotation_version: currentAnnotationVersion,
         user_input: userPrompt,
         min_example_version: minExampleVersion,
@@ -179,7 +181,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
           });
 
           if (onGenerationSuccess) {
-            onGenerationSuccess(pipelineResult.data, ontologyVersionNumber);
+            onGenerationSuccess(pipelineResult.data, latestOntologyVersion);
           }
         } else {
           setResult({
@@ -307,28 +309,15 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
           <div className="grid grid-cols-2 gap-4">
             {/* Left side: Ontology Version */}
             <div>
-              <label htmlFor="ontology-version-select" className="block text-sm font-medium text-gray-700 mb-2">
-                Ontologie Version <span className="text-red-500">*</span>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Ontologie Version (aktuellste)
               </label>
-              <div className="relative">
-                <select
-                  id="ontology-version-select"
-                  value={selectedOntologyVersion}
-                  onChange={(e) => setSelectedOntologyVersion(e.target.value)}
-                  disabled={tagsLoading || ontologyTags.length === 0 || isGenerating || result?.success}
-                  className="block w-full rounded-md border-gray-300 py-2 pl-3 pr-10 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
-                >
-                  <option value="">Wähle eine Version...</option>
-                  {ontologyTags.map((tag) => (
-                    <option key={tag.name} value={tag.name}>
-                      {tag.name.substring(1)}
-                    </option>
-                  ))}
-                </select>
+              <div className="px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-sm text-gray-900">
+                {tagsLoading ? "Lade..." : latestOntologyVersion || "Keine Version verfügbar"}
               </div>
-              {tagsLoading && (
-                <p className="mt-1 text-xs text-gray-500">Lade Ontologie-Versionen...</p>
-              )}
+              <p className="mt-1 text-xs text-gray-500">
+                Es wird immer die aktuellste Version verwendet.
+              </p>
             </div>
 
             {/* Right side: Min Version */}
@@ -440,9 +429,9 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
           {!result && (
             <button
               onClick={handleGenerate}
-              disabled={isGenerating || !currentAnnotationVersion || !selectedOntologyVersion || !userPrompt.trim() || tagsLoading}
+              disabled={isGenerating || !currentAnnotationVersion || !latestOntologyVersion || !userPrompt.trim() || tagsLoading}
               className={`rounded-md px-4 py-2 text-sm font-medium text-white ${
-                isGenerating || !currentAnnotationVersion || !selectedOntologyVersion || !userPrompt.trim() || tagsLoading
+                isGenerating || !currentAnnotationVersion || !latestOntologyVersion || !userPrompt.trim() || tagsLoading
                   ? 'bg-gray-400 cursor-not-allowed'
                   : 'bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2'
               }`}

@@ -30,7 +30,7 @@ from rg_ontology_processor.generate_annotation_guidelines import generate_guidel
 from opa.generation_methods import generate_ontology_snippet, regenerate_ontology_snippet
 
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 
 
 load_dotenv()
@@ -201,19 +201,24 @@ class OntologyRejectRequest(BaseModel):
 
 class OntologyMergeRequest(BaseModel):
     """Request to merge generated ontology snippet into base ontology."""
-    regest_id: str
-    version: str
-    annotation_version: str
-    explanation: str
     tbox: str
-    abox: str
 
 class OntologyPublishRequest(BaseModel):
-    """Request to publish merged ontology + auto-generated guidelines to GitHub."""
+    """Request to publish merged ontology + auto-generated guidelines to GitHub.
+    
+    This also updates the database (after successful GitHub push).
+    """
     merged_ttl: str
     new_version: str
     changelog_entry: str
     version_type: str  # 'major', 'minor', 'patch'
+    # Data for final DB update
+    regest_id: str
+    old_version: str  # The placeholder version used during generation
+    annotation_version: str
+    explanation: str
+    tbox: str
+    abox: str
 
 
 # in-memory store for progress tracking
@@ -287,23 +292,21 @@ def _get_file_from_tag(repo_name: str, file_path: str, tag: str) -> tuple[str, s
     Returns:
         Tuple of (content, commit_sha)
     """
-    # Get commit SHA for this tag
-    url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/refs/tags/{tag}"
-    response = session.get(url, headers=_get_github_headers(), expire_after=600)
-    logger.info(f"GET {url} -> from_cache={getattr(response, 'from_cache', False)}")
-    response.raise_for_status()
-    tag_data = response.json()
-    commit_sha = tag_data["object"]["sha"]
-
-    # Get file content
-    file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={commit_sha}"
+    # Use the tag to get the file content
+    file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={tag}"
     file_response = session.get(file_url, headers=_get_github_headers(), expire_after=3600)
     logger.info(f"GET {file_url} -> from_cache={getattr(file_response, 'from_cache', False)}")
+    
+    if file_response.status_code == 404:
+        logger.error(f"File not found at {file_path} in tag {tag}")
+        raise requests.RequestException(f"File {file_path} not found in tag {tag}")
+    
     file_response.raise_for_status()
     file_content = file_response.json()
 
     # GitHub API returns content as base64 encoded
     content = base64.b64decode(file_content["content"]).decode("utf-8")
+    commit_sha = file_content["sha"]
     return content, commit_sha
 
 def _invalidate_cache_urls(repo_name: str, file_paths: list[str], tag_name: str | None = None):
@@ -376,7 +379,7 @@ def merge_ontologies(base_ttl: str, snippet_ttl: str) -> tuple[str, dict]:
 async def get_github_tags(current_user=Depends(get_current_user)):
     """Get all available tags from the GitHub repository."""
     try: 
-        tag_list = _get_github_tags(ANNOTATION_REPO_NAME)
+        tag_list = _get_github_tags(ONTOLOGY_REPO_NAME)
         return {"success": True, "tags": tag_list}
     except requests.RequestException as e:
         logger.error(f"Error fetching tags from GitHub: {e}")
@@ -386,7 +389,7 @@ async def get_github_tags(current_user=Depends(get_current_user)):
 async def get_github_file(tag, current_user=Depends(get_current_user)):
     """Get file content from a tag/version in the GitHub repository."""
     try: 
-        content, commit_sha = _get_file_from_tag(ANNOTATION_REPO_NAME, ANNOTATION_FILE_PATH, tag)
+        content, commit_sha = _get_file_from_tag(ONTOLOGY_REPO_NAME, ANNOTATION_GUIDELINES_PATH, tag)
         return {
             "success": True,
             "content": content,
@@ -786,22 +789,11 @@ async def run_ner_annotation(
         # Fetch guideline content
         guideline_content = ""
         try:
-            headers = {
-                "Authorization": f"token {GITHUB_TOKEN}",
-                "Accept": "application/vnd.github+json",
-            }
-            tag_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{ANNOTATION_REPO_NAME}/git/refs/tags/v{request.guideline_version}"
-            tag_response = session.get(tag_url, headers=headers, expire_after=600)
-            tag_response.raise_for_status()
-            tag_data = tag_response.json()
-            commit_sha = tag_data["object"]["sha"]
-
-            file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{ANNOTATION_REPO_NAME}/contents/{ANNOTATION_FILE_PATH}?ref={commit_sha}"
-            file_response = session.get(file_url, headers=headers, expire_after=3600)
-            file_response.raise_for_status()
-            file_content = file_response.json()
-            guideline_content = base64.b64decode(file_content["content"]).decode("utf-8")
-
+            guideline_content, _ = _get_file_from_tag(
+                ONTOLOGY_REPO_NAME,
+                ANNOTATION_GUIDELINES_PATH,
+                f"v{request.guideline_version}"
+            )
         except Exception as e:
             try:
                 await annotated.delete_annotated_regest(regest_id, request.guideline_version)
@@ -852,8 +844,11 @@ async def run_ner_annotation(
                         generated_entry = result.processed_data.get(regest_id)
                         if not generated_entry:
                             raise Exception("No generated data for regest")
+                        logger.info(f"Generated entry for {regest_id}: {generated_entry}")
                         
                         header_entities, subentry_entities = _transform_pipeline_result_to_entities(generated_entry)
+                        logger.info(f"Transformed header_entities: {header_entities}")
+                        logger.info(f"Transformed subentry_entities: {subentry_entities}")
 
                         updates = {
                             "header_entities": header_entities,
@@ -1217,7 +1212,7 @@ async def upload_ontology_files(
             logger.warning(f"Warning: Could not fetch existing changelog: {e}")
             old_changelog_content = ""
 
-        today = datetime.date.today().strftime("%Y-%m-%d")
+        today = date.today().strftime("%Y-%m-%d")
         new_entry = f"## {ver} ({today})\n{payload.changelog_entry}\n\n"
         new_changelog_content = new_entry + old_changelog_content
 
@@ -1717,67 +1712,13 @@ async def merge_ontology(
     """
     Merge the generated ontology snippet into the base ontology.
     
-    This endpoint:
-    Accepts the ontology (saves to DB with annotation link)
-    Fetches the current base ontology from GitHub (latest/main)
-    Merges the generated snippet (tbox) into the base ontology
-    Returns the merged TTL for the frontend to show VersionBumpDialog
-    
-    The user can then call /api/ontology/publish to push to GitHub.
+    Returns:
+        - merged_ttl: The merged ontology in TTL format
+        - merge_metadata: Information about the merge operation
+        - current_version: Current version from GitHub (for version bump calculation)
     """
     try:
-        # Verify the annotation exists
-        annotation = await annotated.get_annotated_regest_by_id_and_version(
-            request.regest_id,
-            request.annotation_version
-        )
-        if not annotation:
-            raise HTTPException(
-                status_code=404,
-                detail=f"Annotation not found for regest_id='{request.regest_id}', version='{request.annotation_version}'"
-            )
-
-        ontology_updates = {
-            "explanation": request.explanation,
-            "tbox": request.tbox,
-            "abox": request.abox,
-            "annotations": [{"annotations_collection_id": annotation.mongo_id}],
-        }
-        ontology_updated_success = await ontologies.update_ontology(
-            request.regest_id,
-            request.version,
-            ontology_updates
-        )
-        
-        if not ontology_updated_success:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Failed to update ontology for regest_id='{request.regest_id}', version='{request.version}'"
-            )
-        
-        # Get ontology entry for linking
-        ontology_entry = await ontologies.get_ontology_by_id_and_version(
-            request.regest_id,
-            request.version
-        )
-
-        # Create bidirectional link in annotation entry
-        annotation_updates = {
-            "ontology": {"ontology_collection_id": ontology_entry.mongo_id}
-        }
-        annotation_updated_success = await annotated.update_annotated_regest(
-            request.regest_id,
-            request.annotation_version,
-            annotation_updates
-        )
-
-        if not annotation_updated_success:
-            raise HTTPException(
-                status_code=500,
-                detail="Failed to link ontology in annotation entry"
-            )
-
-        # fetch current base ontology from GitHub (processed TTL from main branch)
+        # Fetch current base ontology from GitHub (processed TTL from main branch)
         try:
             base_ttl_content, _ = _get_file_from_branch(
                 ONTOLOGY_REPO_NAME,
@@ -1792,7 +1733,6 @@ async def merge_ontology(
             )
 
         # Merge the generated snippet into the base ontology
-        # The tbox contains the generated ontology snippet in TTL format
         merged_ttl, merge_metadata = merge_ontologies(base_ttl_content, request.tbox)
         logger.info(f"Ontology merge completed: {merge_metadata}")
 
@@ -1810,8 +1750,7 @@ async def merge_ontology(
 
         return {
             "success": True,
-            "message": f"Ontology merged successfully for regest {request.regest_id} v{request.version}",
-            "ontology_id": ontology_entry.mongo_id,
+            "message": "Ontology merged successfully",
             "merged_ttl": merged_ttl,
             "merge_metadata": merge_metadata,
             "current_version": current_version,
@@ -1822,7 +1761,8 @@ async def merge_ontology(
     except Exception as e:
         logger.error(f"Error merging ontology: {e}")
         raise HTTPException(status_code=500, detail=str(e))
-
+    
+    
 @app.post("/api/ontology/publish")
 async def publish_ontology(
     request: OntologyPublishRequest,
@@ -1830,17 +1770,10 @@ async def publish_ontology(
 ):
     """
     Publish the merged ontology and auto-generated guidelines to GitHub.
-    
-    This endpoint:
-    1. Processes the merged TTL (uuid_to_label)
-    2. Generates annotation guidelines from the processed TTL
-    3. Pushes ontology files to GitHub (processed TTL only, no raw/OMN for now)
-    4. Pushes generated guidelines to GitHub
-    5. Updates VERSION and CHANGELOG
-    6. Creates a new tag
-    
-    Note: This simplified flow only updates processed TTL and guidelines.
-    Raw files and OMN conversion can be added later if needed.
+    Proceed merged ttl file (uuid_to_label), maybe redundand?
+    Generate guidelines from processed ttl.
+    Push both to GitHub along with VERSION and CHANGELOG updates.
+    Finally, update the database entry with final data.
     """
     try:
         ver = request.new_version
@@ -1850,7 +1783,7 @@ async def publish_ontology(
 
         # Process the merged TTL content
         logger.info("Processing merged TTL content...")
-        processed_ttl_content = process_ttl_content(request.merged_ttl) # this is idempotent so should not harm to run again
+        processed_ttl_content = process_ttl_content(request.merged_ttl)
 
         # Generate annotation guidelines from processed TTL
         logger.info("Generating annotation guidelines from ontology...")
@@ -1862,7 +1795,7 @@ async def publish_ontology(
                 status_code=500,
                 detail=f"Failed to generate annotation guidelines: {str(e)}"
             )
-
+        
         # Upload processed TTL file
         logger.info("Uploading processed TTL...")
         _put_github_file(
@@ -1903,7 +1836,7 @@ async def publish_ontology(
             logger.warning(f"Could not fetch existing changelog: {e}")
             old_changelog_content = ""
 
-        today = datetime.date.today().strftime("%Y-%m-%d")
+        today = date.today().strftime("%Y-%m-%d")
         new_entry = f"## {ver} ({today})\n{request.changelog_entry}\n\n"
         new_changelog_content = new_entry + old_changelog_content
 
@@ -1944,6 +1877,55 @@ async def publish_ontology(
             tag_name,
         )
 
+        # Database update
+        logger.info(f"Updating database entry for {request.regest_id}...")
+        
+        # Get annotation for linking
+        annotation = await annotated.get_annotated_regest_by_id_and_version(
+            request.regest_id,
+            request.annotation_version
+        )
+        
+        if not annotation:
+            logger.warning(f"Annotation not found for linking: {request.regest_id} v{request.annotation_version}")
+            # Continue anyway - GitHub push succeeded
+        
+        # Update ontology with all final data
+        ontology_updates = {
+            "version": ver,  # Update to new version
+            "explanation": request.explanation,
+            "tbox": request.tbox,
+            "abox": request.abox,
+        }
+        
+        if annotation:
+            ontology_updates["annotations"] = [{"annotations_collection_id": annotation.mongo_id}]
+        
+        ontology_updated = await ontologies.update_ontology(
+            request.regest_id,
+            request.old_version,
+            ontology_updates
+        )
+        
+        if not ontology_updated:
+            logger.error(f"Failed to update ontology in database for {request.regest_id}")
+        
+        # Create bidirectional link in annotation entry
+        if annotation:
+            ontology_entry = await ontologies.get_ontology_by_id_and_version(
+                request.regest_id,
+                ver  # Use new version
+            )
+            if ontology_entry:
+                annotation_updates = {
+                    "ontology": {"ontology_collection_id": ontology_entry.mongo_id}
+                }
+                await annotated.update_annotated_regest(
+                    request.regest_id,
+                    request.annotation_version,
+                    annotation_updates
+                )
+
         logger.info(f"Successfully published ontology version {ver}")
 
         return {
@@ -1966,6 +1948,7 @@ async def publish_ontology(
     except Exception as e:
         logger.error(f"Error publishing ontology: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+    
 
 if __name__ == "__main__":
 
