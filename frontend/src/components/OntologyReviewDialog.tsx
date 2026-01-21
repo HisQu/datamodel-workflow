@@ -186,8 +186,8 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       setSubmitting(true);
       const nextVersion = formatVersionWithoutPrefix(calculateNextVersion(mergeResult.current_version, versionType));
 
-      // Publish includes ALL data for final DB update
-      const response = await fetchJSON(`${API_BASE}/api/ontology/publish`, {
+      //Publish to GitHub
+      const gitResponse = await fetchJSON(`${API_BASE}/api/ontology/publish_to_git`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -197,9 +197,27 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
           new_version: nextVersion,
           changelog_entry: commitMessage,
           version_type: versionType,
-          // Data for final DB update
+        }),
+      });
+
+      if (!gitResponse.success) {
+        setSubmitResult({
+          success: false,
+          message: gitResponse.error || "Fehler beim Veröffentlichen auf GitHub",
+        });
+        return;
+      }
+
+      //Update database
+      const dbResponse = await fetchJSON(`${API_BASE}/api/ontology/update_db`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
           regest_id: regestId,
           old_version: version,  // Placeholder version from generation
+          new_version: nextVersion,
           annotation_version: annotationVersion,
           explanation: pendingPublishData.explanation,
           tbox: pendingPublishData.tbox,
@@ -207,18 +225,18 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
         }),
       });
 
-      if (response.success) {
+      if (dbResponse.success) {
         setVersionBumpDialogOpen(false);
         setSubmitResult({
           success: true,
-          message: `Ontologie und Richtlinien erfolgreich als Version ${response.version} veröffentlicht!`,
+          message: `Ontologie und Richtlinien erfolgreich als Version ${nextVersion} veröffentlicht!`,
         });
         if (onSuccess) onSuccess();
         onClose();
       } else {
         setSubmitResult({
           success: false,
-          message: response.error || "Fehler beim Veröffentlichen",
+          message: dbResponse.error || "GitHub erfolgreich, aber Datenbankaktualisierung fehlgeschlagen",
         });
       }
     } catch (err) {
