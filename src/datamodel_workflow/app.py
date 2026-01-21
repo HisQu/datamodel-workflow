@@ -1883,82 +1883,152 @@ async def merge_ontology(
         logger.error(f"Error merging ontology: {e}")
         raise HTTPException(status_code=500, detail=str(e))
     
-@app.get("/api/ontology/test_guidelines_from_tag/{tag}")
-async def test_guidelines_from_tag(tag: str):
+@app.post("/api/ontology/publish_to_git_debug")
+async def publish_ontology_to_git_debug(
+    request: OntologyPublishToGitRequest,
+    #current_user=Depends(get_current_user),
+):
     """
-    Test endpoint to verify guidelines generation from a specific GitHub tag.
-    Fetches the processed TTL from the tag and generates guidelines.
+    DEBUG endpoint: Simulates publish_to_git but writes all files to a local debug directory instead.
+    Files are written to the project root under ./ontology_publish_debug/
+    """
+    import json
+    from pathlib import Path
     
-    Usage: GET /api/ontology/test_guidelines_from_tag/v1.4.0
-    """
     try:
-        logger.info(f"Testing guidelines generation from tag: {tag}")
+        ver = request.new_version
+        prefix = f"[{request.version_type.upper()}]"
         
-        # Fetch processed TTL from the specified tag
-        ttl_content, commit_sha = _get_file_from_tag(
-            ONTOLOGY_REPO_NAME,
-            ONTOLOGY_TTL_PROCESSED,
-            tag
-        )
+        logger.info(f"DEBUG: Simulating publish of ontology version {ver}...")
+
+        # Process the merged TTL content
+        logger.info("DEBUG: Processing merged TTL content...")
+        processed_ttl_content = process_ttl_content(request.merged_ttl)
+
+        # Generate annotation guidelines from processed TTL
+        logger.info("DEBUG: Generating annotation guidelines from ontology...")
+        try:
+            guidelines_content = generate_guidelines_from_string(processed_ttl_content, ver)
+        except Exception as e:
+            logger.error(f"DEBUG: Failed to generate guidelines: {e}")
+            raise HTTPException(
+                status_code=500,
+                detail=f"Failed to generate annotation guidelines: {str(e)}"
+            )
+
+        # Prepare changelog content
+        today = date.today().strftime("%Y-%m-%d")
+        new_changelog_entry = f"## {ver} ({today})\n{request.changelog_entry}\n\n"
+
+        # Create debug output directory in project root
+        # Get the project root (parent of src directory)
+        project_root = Path(__file__).parent.parent.parent
+        debug_dir = project_root / "ontology_publish_debug"
+        debug_dir.mkdir(parents=True, exist_ok=True)
         
-        input_lines = ttl_content.count('\n')
-        input_chars = len(ttl_content)
-        logger.info(f"Fetched TTL from {tag}: {input_chars} chars, {input_lines} lines")
-        
-        # Parse with rdflib to check for rg:stringInRG
-        from rdflib import Graph, Namespace, RDF, OWL
-        
-        g = Graph()
-        g.parse(data=ttl_content, format="turtle")
-        
-        RG = Namespace("http://hisqu.de/rg_ontology/")
-        SKOS = Namespace("http://www.w3.org/2004/02/skos/core#")
-        
-        owl_classes = len(list(g.subjects(RDF.type, OWL.Class)))
-        string_in_rg_count = len(list(g.subject_objects(RG.stringInRG)))
-        skos_example_count = len(list(g.subject_objects(SKOS.example)))
-        
-        logger.info(f"RDF stats - Classes: {owl_classes}, stringInRG: {string_in_rg_count}, examples: {skos_example_count}")
-        
-        # Generate guidelines (no processing needed - already processed on GitHub)
-        version = tag.lstrip('v')
-        guidelines = generate_guidelines_from_string(ttl_content, version)
-        
-        guidelines_lines = guidelines.count('\n')
-        guidelines_chars = len(guidelines)
-        
-        # Check if we got more than just the static intro/outro (~60 lines)
-        has_dynamic_content = guidelines_lines > 100
-        
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        session_dir = debug_dir / f"publish_{ver}_{timestamp}"
+        session_dir.mkdir(parents=True, exist_ok=True)
+
+        # Store file contents for response
+        files_content = {}
+        files_written = {}
+
+        # 1. Processed TTL
+        ttl_path = session_dir / "rg_ontology_processed.ttl"
+        ttl_path.write_text(processed_ttl_content, encoding="utf-8")
+        files_written["processed_ttl"] = str(ttl_path)
+        files_content["processed_ttl"] = {
+            "filename": "rg_ontology_processed.ttl",
+            "lines": len(processed_ttl_content.split('\n')),
+            "content": processed_ttl_content
+        }
+
+        # 2. Generated guidelines
+        guidelines_path = session_dir / "rg_annotation_guidelines.md"
+        guidelines_path.write_text(guidelines_content, encoding="utf-8")
+        files_written["guidelines"] = str(guidelines_path)
+        files_content["guidelines"] = {
+            "filename": "rg_annotation_guidelines.md",
+            "lines": len(guidelines_content.split('\n')),
+            "content": guidelines_content
+        }
+
+        # 3. VERSION file
+        version_path = session_dir / "VERSION"
+        version_path.write_text(ver + "\n", encoding="utf-8")
+        files_written["version_file"] = str(version_path)
+        files_content["version_file"] = {
+            "filename": "VERSION",
+            "lines": 1,
+            "content": ver + "\n"
+        }
+
+        # 4. CHANGELOG entry (just the new entry, not the full changelog)
+        changelog_path = session_dir / "CHANGELOG_ENTRY.md"
+        changelog_path.write_text(new_changelog_entry, encoding="utf-8")
+        files_written["changelog_entry"] = str(changelog_path)
+        files_content["changelog_entry"] = {
+            "filename": "CHANGELOG_ENTRY.md",
+            "lines": len(new_changelog_entry.split('\n')),
+            "content": new_changelog_entry
+        }
+
+        # 5. Write a summary JSON with metadata
+        summary = {
+            "timestamp": timestamp,
+            "version": ver,
+            "version_type": request.version_type,
+            "tag_name": f"v{ver}",
+            "commit_messages": {
+                "processed_ttl": f"{prefix} update processed TTL to {ver}",
+                "guidelines": f"{prefix} auto-generate guidelines for {ver}",
+                "version_file": f"{prefix} bump VERSION to {ver}",
+                "changelog": f"{prefix} update changelog for {ver}",
+            },
+            "github_paths": {
+                "processed_ttl": ONTOLOGY_TTL_PROCESSED,
+                "guidelines": ANNOTATION_GUIDELINES_PATH,
+                "version_file": VERSION_FILE,
+                "changelog": CHANGELOG_FILE,
+            },
+            "file_sizes": {
+                "processed_ttl_chars": len(processed_ttl_content),
+                "guidelines_chars": len(guidelines_content),
+                "guidelines_lines": guidelines_content.count('\n'),
+            },
+            "files_written": files_written,
+        }
+
+        summary_path = session_dir / "publish_summary.json"
+        summary_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+
+        logger.info(f"DEBUG: All files written to {session_dir}")
+
         return {
             "success": True,
-            "tag": tag,
-            "commit_sha": commit_sha,
-            "input_stats": {
-                "chars": input_chars,
-                "lines": input_lines,
+            "debug": True,
+            "version": ver,
+            "tag": f"v{ver}",
+            "output_directory": str(session_dir),
+            "files_written": files_written,
+            "summary_file": str(summary_path),
+            "files_content": files_content,
+            "file_stats": {
+                "processed_ttl_chars": len(processed_ttl_content),
+                "guidelines_chars": len(guidelines_content),
+                "guidelines_lines": guidelines_content.count('\n'),
             },
-            "rdf_stats": {
-                "triples": len(g),
-                "owl_classes": owl_classes,
-                "string_in_rg_triples": string_in_rg_count,
-                "skos_example_triples": skos_example_count,
-            },
-            "guidelines_stats": {
-                "chars": guidelines_chars,
-                "lines": guidelines_lines,
-                "has_dynamic_content": has_dynamic_content,
-            },
-            "guidelines_preview": guidelines[:3000] + "..." if len(guidelines) > 3000 else guidelines,
-            "status": "✅ Guidelines generation working!" if has_dynamic_content else "❌ Only static content - check rg:stringInRG triples",
+            "message": f"DEBUG: Ontology publish simulated. Files written to {session_dir}",
         }
-        
+
+    except HTTPException:
+        raise
     except Exception as e:
-        logger.error(f"Test failed: {e}")
+        logger.error(f"DEBUG: Error simulating ontology publish: {e}")
         import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
-
     
 @app.post("/api/ontology/publish_to_git")
 async def publish_ontology_to_git(
@@ -2093,7 +2163,6 @@ async def publish_ontology_to_git(
         logger.error(f"Error publishing ontology to GitHub: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
-
 @app.post("/api/ontology/update_db")
 async def update_ontology_db(
     request: OntologyUpdateDBRequest,
@@ -2169,7 +2238,6 @@ async def update_ontology_db(
         logger.error(f"Error updating ontology in database: {e}")
         raise HTTPException(status_code=500, detail=str(e))
     
-
 if __name__ == "__main__":
 
     if not GITHUB_TOKEN:
