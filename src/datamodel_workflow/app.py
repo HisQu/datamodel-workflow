@@ -169,6 +169,7 @@ class OntologyGenerateRequest(BaseModel):
     regest_id: str
     version: str
     annotation_version: str 
+    ontology_version: str
     user_input: str
     min_example_version: Optional[str] = "1.0.0" 
     model_name: str = "gpt5-mini"
@@ -202,6 +203,7 @@ class OntologyRejectRequest(BaseModel):
 class OntologyMergeRequest(BaseModel):
     """Request to merge generated ontology snippet into base ontology."""
     tbox: str
+    ontology_version: str
 
 class OntologyPublishToGitRequest(BaseModel):
     """Request to publish merged ontology + auto-generated guidelines to GitHub."""
@@ -1295,6 +1297,7 @@ async def generate_ontology(
     regest_id = request.regest_id
     version = request.version
     annotation_version = request.annotation_version
+    ontology_version = request.ontology_version
     #user_id = str(current_user["_id"])
     user_id = "68e179682397142944de068c"  # TODO: replace with actual user id from auth
 
@@ -1328,11 +1331,12 @@ async def generate_ontology(
         # Fetch Context Ontology from Git for RAG
         ttl_content = ""
         try:
+            tag_to_fetch = ontology_version if ontology_version.startswith("v") else f"v{ontology_version}"
             logger.info(f"Fetching RAG context from {ONTOLOGY_REPO_NAME}/{ONTOLOGY_TTL_PROCESSED}...")
-            fetched_content, _ = _get_file_from_branch(
+            fetched_content, _ = _get_file_from_tag(
                 ONTOLOGY_REPO_NAME, 
                 ONTOLOGY_TTL_PROCESSED, 
-                "main"
+                tag_to_fetch
             )
             if fetched_content:
                 ttl_content = fetched_content
@@ -1851,10 +1855,11 @@ async def merge_ontology(
     try:
         # Fetch current base ontology from GitHub (processed TTL from main branch)
         try:
+            tag_to_fetch = request.ontology_version if request.ontology_version.startswith('v') else f"v{request.ontology_version}"
             base_ttl_content, _ = _get_file_from_branch(
                 ONTOLOGY_REPO_NAME,
                 ONTOLOGY_TTL_PROCESSED,
-                "main"
+                tag_to_fetch
             )
         except Exception as e:
             logger.error(f"Failed to fetch base ontology from GitHub: {e}")
@@ -1940,7 +1945,7 @@ async def publish_ontology_to_git_debug(
         files_content = {}
         files_written = {}
 
-        # 1. Processed TTL
+        # Processed TTL
         ttl_path = session_dir / "rg_ontology_processed.ttl"
         ttl_path.write_text(processed_ttl_content, encoding="utf-8")
         files_written["processed_ttl"] = str(ttl_path)
@@ -1950,7 +1955,7 @@ async def publish_ontology_to_git_debug(
             "content": processed_ttl_content
         }
 
-        # 2. Generated guidelines
+        # Generated guidelines
         guidelines_path = session_dir / "rg_annotation_guidelines.md"
         guidelines_path.write_text(guidelines_content, encoding="utf-8")
         files_written["guidelines"] = str(guidelines_path)
@@ -1960,7 +1965,7 @@ async def publish_ontology_to_git_debug(
             "content": guidelines_content
         }
 
-        # 3. VERSION file
+        # VERSION file
         version_path = session_dir / "VERSION"
         version_path.write_text(ver + "\n", encoding="utf-8")
         files_written["version_file"] = str(version_path)
@@ -1970,7 +1975,7 @@ async def publish_ontology_to_git_debug(
             "content": ver + "\n"
         }
 
-        # 4. CHANGELOG entry (just the new entry, not the full changelog)
+        # CHANGELOG entry (just the new entry, not the full changelog)
         changelog_path = session_dir / "CHANGELOG_ENTRY.md"
         changelog_path.write_text(new_changelog_entry, encoding="utf-8")
         files_written["changelog_entry"] = str(changelog_path)
@@ -1980,7 +1985,7 @@ async def publish_ontology_to_git_debug(
             "content": new_changelog_entry
         }
 
-        # 5. Write a summary JSON with metadata
+        # Write a summary JSON with metadata
         summary = {
             "timestamp": timestamp,
             "version": ver,

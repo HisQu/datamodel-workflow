@@ -101,13 +101,14 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         regest_id: regestId,
         version: latestOntologyVersion,
         annotation_version: currentAnnotationVersion,
+        ontology_version: latestOntologyVersion,
         user_input: userPrompt,
         min_example_version: minExampleVersion,
       };
 
       console.log("Sending ontology generation request:", requestBody);
 
-      const response = await fetchJSON(`${API_BASE}/api/ontology/generate`, {
+      const response = await fetchJSON(`${API_BASE}/api/ontology/generate_test`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

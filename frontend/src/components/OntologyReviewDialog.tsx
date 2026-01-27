@@ -145,6 +145,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
         },
         body: JSON.stringify({
           tbox: editedTbox,
+          ontology_version: version,
         }),
       });
 
