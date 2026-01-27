@@ -68,3 +68,6 @@ test_ontology*
 
 # External Data
 external_data/
+
+# Debug
+ontology_publish_debug/

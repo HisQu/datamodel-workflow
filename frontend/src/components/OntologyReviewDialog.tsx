@@ -187,7 +187,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       const nextVersion = formatVersionWithoutPrefix(calculateNextVersion(mergeResult.current_version, versionType));
 
       //Publish to GitHub
-      const gitResponse = await fetchJSON(`${API_BASE}/api/ontology/publish_to_git`, {
+      const gitResponse = await fetchJSON(`${API_BASE}/api/ontology/publish_to_git_debug`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
