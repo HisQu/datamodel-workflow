@@ -24,7 +24,7 @@ from MongoDBAPI import ontologies
 from MongoDBAPI.database_connector import close_mongo_client, get_collection
 from ner.scripts.ner_pipeline import run_ner_pipeline, PipelineResult
 
-from rg_ontology_processor import process_file, process_omn_content, process_ttl_content
+from rg_ontology_processor import process_ttl_content
 from rg_ontology_processor.generate_annotation_guidelines import generate_guidelines_from_string
 
 from opa.generation_methods import generate_ontology_snippet, regenerate_ontology_snippet
@@ -80,9 +80,7 @@ ANNOTATION_FILE_PATH = "annotation_guidelines.md"
 # Ontology repo info
 ONTOLOGY_REPO_NAME = "Ontology-Development"
 ONTOLOGY_TTL_RAW = "files/raw/rg_ontology.ttl"
-ONTOLOGY_OMN_RAW = "files/raw/rg_ontology.omn"
 ONTOLOGY_TTL_PROCESSED = "files/processed/rg_ontology.ttl"
-ONTOLOGY_OMN_PROCESSED = "files/processed/rg_ontology.owl" # OMN to OWL is intended
 
 # New annotations that reside in the onto repo
 ANNOTATION_GUIDELINES_PATH = "files/guidelines/rg_annotation_guidelines.md"
@@ -159,7 +157,6 @@ class AnnotationRejectRequest(BaseModel):
 class OntologyUploadRequest(BaseModel):
     """Request to upload and process ontology files."""
     ttl_content: str
-    omn_content: str
     version: str
     changelog_entry: str
     commit_prefix: Optional[str] = None
@@ -1098,14 +1095,12 @@ async def get_ontology_files(
     tag, 
     #current_user=Depends(get_current_user)
 ):
-    """Get all 4 ontology files (raw TTL/OMN and processed TTL/OMN) from a tag/version."""
+    """Get ttl file (raw and processed) from a tag/version."""
     try:
         files = {}
         file_paths = [
             ("ttl_raw", ONTOLOGY_TTL_RAW),
-            ("omn_raw", ONTOLOGY_OMN_RAW),
             ("ttl_processed", ONTOLOGY_TTL_PROCESSED),
-            ("omn_processed", ONTOLOGY_OMN_PROCESSED),
         ]
         
         for file_key, file_path in file_paths:
@@ -1136,11 +1131,11 @@ async def upload_ontology_files(
     #current_user=Depends(get_current_user),
 ):
     """
-    Upload and process ontology files (TTL and OMN).
+    Upload and process ttl ontology files.
     Processes them using uuid_to_label and pushes to the Ontology-Development repository.
     
     Args:
-        payload: Contains raw TTL/OMN content, version, and changelog entry
+        payload: Contains raw content, version, and changelog entry
         current_user: Authenticated user
     
     Returns:
@@ -1155,8 +1150,6 @@ async def upload_ontology_files(
         
         logger.info(f"  Processing TTL content...")
         processed_ttl_content = process_ttl_content(payload.ttl_content)
-        logger.info(f"  Processing OMN content...")
-        processed_omn_content = process_omn_content(payload.omn_content)
 
         # Upload raw files
         logger.info(f"Uploading raw files...")
@@ -1168,14 +1161,6 @@ async def upload_ontology_files(
             _get_file_sha(ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_RAW),
         )
 
-        _put_github_file(
-            ONTOLOGY_REPO_NAME,
-            ONTOLOGY_OMN_RAW,
-            payload.omn_content,
-            f"{prefix} add raw OMN {ver}",
-            _get_file_sha(ONTOLOGY_REPO_NAME, ONTOLOGY_OMN_RAW),
-        )
-
         # Upload processed files
         logger.info(f"Uploading processed files...")
         _put_github_file(
@@ -1184,14 +1169,6 @@ async def upload_ontology_files(
             processed_ttl_content,
             f"{prefix} update processed TTL to {ver}",
             _get_file_sha(ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_PROCESSED),
-        )
-
-        _put_github_file(
-            ONTOLOGY_REPO_NAME,
-            ONTOLOGY_OMN_PROCESSED,
-            processed_omn_content,
-            f"{prefix} update processed OMN to {ver}",
-            _get_file_sha(ONTOLOGY_REPO_NAME, ONTOLOGY_OMN_PROCESSED),
         )
 
         # Update version file
@@ -1246,9 +1223,7 @@ async def upload_ontology_files(
             ONTOLOGY_REPO_NAME,
             [
                 ONTOLOGY_TTL_RAW,
-                ONTOLOGY_OMN_RAW,
                 ONTOLOGY_TTL_PROCESSED,
-                ONTOLOGY_OMN_PROCESSED,
                 VERSION_FILE,
                 CHANGELOG_FILE,
             ],
@@ -1262,9 +1237,7 @@ async def upload_ontology_files(
             "commit": commit_sha,
             "files": {
                 "raw_ttl": ONTOLOGY_TTL_RAW,
-                "raw_omn": ONTOLOGY_OMN_RAW,
                 "processed_ttl": ONTOLOGY_TTL_PROCESSED,
-                "processed_omn": ONTOLOGY_OMN_PROCESSED,
             },
             "message": f"Ontology files successfully uploaded and processed for version {ver}",
         }
