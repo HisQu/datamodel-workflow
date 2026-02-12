@@ -126,133 +126,12 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
     abox: string;
   } | null>(null);
 
-  const handleMerge = async () => {
+  const handleAccept = async () => {
     try {
       setSubmitting(true);
       setSubmitResult(null);
 
-      // Store the edited content for later publish
-      setPendingPublishData({
-        explanation: editedExplanation,
-        tbox: editedTbox,
-        abox: editedAbox,
-      });
-
-      const response = await fetchJSON(`${API_BASE}/api/ontology/merge`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          tbox: editedTbox,
-        }),
-      });
-
-      if (response.success) {
-        setMergeResult({
-          merged_ttl: response.merged_ttl,
-          merge_metadata: response.merge_metadata,
-          current_version: response.current_version,
-        });
-        setShowMergePreview(true);
-        setSubmitResult({
-          success: true,
-          message: "Ontologie erfolgreich gemerged! Überprüfen Sie das Ergebnis und veröffentlichen Sie es.",
-        });
-      } else {
-        setSubmitResult({
-          success: false,
-          message: response.error || "Fehler beim Mergen der Ontologie",
-        });
-      }
-    } catch (err) {
-      setSubmitResult({
-        success: false,
-        message: err instanceof Error ? err.message : "Ein Fehler ist aufgetreten",
-      });
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handlePublish = () => {
-    setVersionBumpDialogOpen(true);
-  };
-
-  const handleVersionBumpSubmit = async (versionType: 'major' | 'minor' | 'patch', commitMessage: string) => {
-    if (!mergeResult || !pendingPublishData) return;
-
-    try {
-      setSubmitting(true);
-      const nextVersion = formatVersionWithoutPrefix(calculateNextVersion(mergeResult.current_version, versionType));
-
-      //Publish to GitHub
-      const gitResponse = await fetchJSON(`${API_BASE}/api/ontology/publish_to_git`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          merged_ttl: mergeResult.merged_ttl,
-          new_version: nextVersion,
-          changelog_entry: commitMessage,
-          version_type: versionType,
-        }),
-      });
-
-      if (!gitResponse.success) {
-        setSubmitResult({
-          success: false,
-          message: gitResponse.error || "Fehler beim Veröffentlichen auf GitHub",
-        });
-        return;
-      }
-
-      //Update database
-      const dbResponse = await fetchJSON(`${API_BASE}/api/ontology/update_db`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          regest_id: regestId,
-          old_version: version,  // Placeholder version from generation
-          new_version: nextVersion,
-          annotation_version: annotationVersion,
-          explanation: pendingPublishData.explanation,
-          tbox: pendingPublishData.tbox,
-          abox: pendingPublishData.abox,
-        }),
-      });
-
-      if (dbResponse.success) {
-        setVersionBumpDialogOpen(false);
-        setSubmitResult({
-          success: true,
-          message: `Ontologie und Richtlinien erfolgreich als Version ${nextVersion} veröffentlicht!`,
-        });
-        if (onSuccess) onSuccess();
-        onClose();
-      } else {
-        setSubmitResult({
-          success: false,
-          message: dbResponse.error || "GitHub erfolgreich, aber Datenbankaktualisierung fehlgeschlagen",
-        });
-      }
-    } catch (err) {
-      setSubmitResult({
-        success: false,
-        message: err instanceof Error ? err.message : "Ein Fehler ist aufgetreten",
-      });
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleCancelAfterMerge = async () => {
-    try {
-      setSubmitting(true);
-      const response = await fetchJSON(`${API_BASE}/api/ontology/reject`, {
+      const response = await fetchJSON(`${API_BASE}/api/ontology/accept`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -260,19 +139,24 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
         body: JSON.stringify({
           regest_id: regestId,
           version: version,
+          annotation_version: annotationVersion,
+          explanation: editedExplanation,
+          tbox: editedTbox,
+          abox: editedAbox,
         }),
       });
 
       if (response.success) {
         setSubmitResult({
           success: true,
-          message: "Vorgang abgebrochen. Die Ontologie wurde nicht veröffentlicht.",
+          message: response.message || "Ontologie erfolgreich akzeptiert!",
         });
+        if (onSuccess) onSuccess();
         onClose();
       } else {
         setSubmitResult({
           success: false,
-          message: "Fehler beim Abbrechen. Bitte versuchen Sie es erneut.",
+          message: response.error || "Fehler beim Akzeptieren der Ontologie",
         });
       }
     } catch (err) {
@@ -605,11 +489,10 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
           {/* Footer */}
           <div className="flex justify-between items-center border-t border-gray-200 px-6 py-4 bg-gray-50">
             <div />
-            {showMergePreview ? (
-              // After merge
+            {!submitResult && (
               <div className="flex space-x-3">
                 <button
-                  onClick={handleCancelAfterMerge}
+                  onClick={handleReject}
                   disabled={submitting}
                   className={`rounded-md px-4 py-2 text-sm font-medium ${
                     submitting
@@ -617,59 +500,31 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                       : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
                   }`}
                 >
-                  Abbrechen
+                  Verwerfen
                 </button>
                 <button
-                  onClick={handlePublish}
+                  onClick={handleRetry}
+                  disabled={submitting}
+                  className={`rounded-md px-4 py-2 text-sm font-medium ${
+                    submitting
+                      ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                      : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
+                  }`}
+                >
+                  Wiederholen
+                </button>
+                <button
+                  onClick={handleAccept}
                   disabled={submitting}
                   className={`rounded-md px-4 py-2 text-sm font-medium text-white ${
                     submitting
                       ? "bg-gray-400 cursor-not-allowed"
-                      : "bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
+                      : "bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
                   }`}
                 >
-                  {submitting ? "Veröffentliche..." : "Veröffentlichen"}
+                  {submitting ? "Akzeptiere..." : "Akzeptieren"}
                 </button>
               </div>
-            ) : (
-              // Before merge
-              !submitResult && (
-                <div className="flex space-x-3">
-                  <button
-                    onClick={handleReject}
-                    disabled={submitting}
-                    className={`rounded-md px-4 py-2 text-sm font-medium ${
-                      submitting
-                        ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                        : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
-                    }`}
-                  >
-                    Verwerfen
-                  </button>
-                  <button
-                    onClick={handleRetry}
-                    disabled={submitting}
-                    className={`rounded-md px-4 py-2 text-sm font-medium ${
-                      submitting
-                        ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                        : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
-                    }`}
-                  >
-                    Wiederholen
-                  </button>
-                  <button
-                    onClick={handleMerge}
-                    disabled={submitting}
-                    className={`rounded-md px-4 py-2 text-sm font-medium text-white ${
-                      submitting
-                        ? "bg-gray-400 cursor-not-allowed"
-                        : "bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                    }`}
-                  >
-                    {submitting ? "Merge..." : "Merge & Weiter"}
-                  </button>
-                </div>
-              )
             )}
           </div>
         </div>
@@ -686,14 +541,6 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
         onConfirm={handleConfirmReject}
         onCancel={() => setConfirmDialogOpen(false)}
         isLoading={submitting}
-      />
-
-      {/* Version Bump Dialog */}
-      <VersionBumpDialog
-        isOpen={versionBumpDialogOpen}
-        onClose={() => setVersionBumpDialogOpen(false)}
-        onSubmit={handleVersionBumpSubmit}
-        currentVersion={mergeResult?.current_version || "1.0.0"}
       />
     </>
   );

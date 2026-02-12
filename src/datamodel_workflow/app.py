@@ -191,6 +191,15 @@ class OntologyReviewRequest(BaseModel):
     regest_id: str
     version: str
 
+class OntologyAcceptRequest(BaseModel):
+    """Request to accept and save modified ontology."""
+    regest_id: str
+    version: str
+    annotation_version: str
+    explanation: str
+    tbox: str
+    abox: str
+
 class OntologyRejectRequest(BaseModel):
     """Request to reject and delete the generated ontology."""
     regest_id: str
@@ -1089,7 +1098,6 @@ async def get_ontology_tags(
         logger.error(f"Error fetching ontology tags from GitHub: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
-# TODO: make this into seperate endpoints to fetch individual files so we dont have to fetch all 4 every time
 @app.get("/api/github_ontology/files/{tag}")
 async def get_ontology_files(
     tag, 
@@ -1125,14 +1133,17 @@ async def get_ontology_files(
         logger.error(f"Error fetching ontology files from GitHub: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+# Ontology generation
+# ---------------------------------------------------------------
 @app.post("/api/github_ontology/upload")
 async def upload_ontology_files(
     payload: OntologyUploadRequest,
     #current_user=Depends(get_current_user),
 ):
     """
-    Upload and process ttl ontology files.
-    Processes them using uuid_to_label and pushes to the Ontology-Development repository.
+    Upload and process ttl ontology file.
+    Processes it using uuid_to_label and pushes to the Ontology-Development repository.
+    Also auto-generates annotation guidelines from the processed ontology.
     
     Args:
         payload: Contains raw content, version, and changelog entry
@@ -1142,17 +1153,25 @@ async def upload_ontology_files(
         Success response with file paths and commit SHA
     """
     try:
-        # TODO: add file validation
         prefix = payload.commit_prefix or "[RELEASE]"
         ver = payload.version
 
-        logger.info(f"Processing ontology files for version {ver}...")
+        logger.info(f"Processing ontology file for version {ver}...")
         
         logger.info(f"  Processing TTL content...")
         processed_ttl_content = process_ttl_content(payload.ttl_content)
 
-        # Upload raw files
-        logger.info(f"Uploading raw files...")
+        logger.info("Generating annotation guidelines from ontology...")
+        try:
+            guidelines_content = generate_guidelines_from_string(processed_ttl_content, ver)
+        except Exception as e:
+            logger.error(f"Failed to generate guidelines: {e}")
+            raise HTTPException(
+                status_code=500,
+                detail=f"Failed to generate annotation guidelines: {str(e)}"
+            )
+
+        logger.info(f"Uploading raw file...")
         _put_github_file(
             ONTOLOGY_REPO_NAME,
             ONTOLOGY_TTL_RAW,
@@ -1161,8 +1180,7 @@ async def upload_ontology_files(
             _get_file_sha(ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_RAW),
         )
 
-        # Upload processed files
-        logger.info(f"Uploading processed files...")
+        logger.info(f"Uploading processed file...")
         _put_github_file(
             ONTOLOGY_REPO_NAME,
             ONTOLOGY_TTL_PROCESSED,
@@ -1171,7 +1189,15 @@ async def upload_ontology_files(
             _get_file_sha(ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_PROCESSED),
         )
 
-        # Update version file
+        logger.info("Uploading annotation guidelines...")
+        _put_github_file(
+            ONTOLOGY_REPO_NAME,
+            ANNOTATION_GUIDELINES_PATH,
+            guidelines_content,
+            f"{prefix} auto-generate guidelines for {ver}",
+            _get_file_sha(ONTOLOGY_REPO_NAME, ANNOTATION_GUIDELINES_PATH),
+        )
+
         logger.info(f"Updating version file...")
         _put_github_file(
             ONTOLOGY_REPO_NAME,
@@ -1181,7 +1207,6 @@ async def upload_ontology_files(
             _get_file_sha(ONTOLOGY_REPO_NAME, VERSION_FILE),
         )
 
-        # Update changelog file
         logger.info(f"Updating changelog...")
         try:
             old_changelog_content, _ = _get_file_from_branch(ONTOLOGY_REPO_NAME, CHANGELOG_FILE, "main")
@@ -1224,6 +1249,7 @@ async def upload_ontology_files(
             [
                 ONTOLOGY_TTL_RAW,
                 ONTOLOGY_TTL_PROCESSED,
+                ANNOTATION_GUIDELINES_PATH,
                 VERSION_FILE,
                 CHANGELOG_FILE,
             ],
@@ -1238,8 +1264,9 @@ async def upload_ontology_files(
             "files": {
                 "raw_ttl": ONTOLOGY_TTL_RAW,
                 "processed_ttl": ONTOLOGY_TTL_PROCESSED,
+                "guidelines": ANNOTATION_GUIDELINES_PATH,
             },
-            "message": f"Ontology files successfully uploaded and processed for version {ver}",
+            "message": f"Ontology files and annotation guidelines successfully uploaded and processed for version {ver}",
         }
 
     except requests.RequestException as e:
@@ -1249,9 +1276,6 @@ async def upload_ontology_files(
         logger.error(f"Error processing ontology files: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
-
-# Ontology generation
-# ---------------------------------------------------------------
 @app.post("/api/ontology/generate")
 async def generate_ontology(
     request: OntologyGenerateRequest,
@@ -1724,7 +1748,6 @@ async def generate_ontology_test(
                 pass
         raise HTTPException(status_code=500, detail=str(e))
     
-
 @app.post("/api/ontology/review")
 async def review_ontology(
     request: OntologyReviewRequest,
@@ -1761,7 +1784,6 @@ async def review_ontology(
     except Exception as e:
         logger.error(f"Error reviewing ontology: {e}")
         raise HTTPException(status_code=500, detail=str(e))
-
 
 @app.post("/api/ontology/reject")
 async def reject_ontology(
@@ -1802,283 +1824,13 @@ async def reject_ontology(
         logger.error(f"Error rejecting ontology: {e}")
         raise HTTPException(status_code=500, detail=str(e))
     
-@app.post("/api/ontology/merge")
-async def merge_ontology(
-    request: OntologyMergeRequest,
+@app.post("/api/ontology/accept")
+async def accept_ontology(
+    request: OntologyAcceptRequest,
     #current_user=Depends(get_current_user),
 ):
-    """
-    Merge the generated ontology snippet into the base ontology.
-    
-    Returns:
-        - merged_ttl: The merged ontology in TTL format
-        - merge_metadata: Information about the merge operation
-        - current_version: Current version from GitHub (for version bump calculation)
-    """
+    """Accept and finalize the generated ontology by updating it with edited content."""
     try:
-        # Fetch current base ontology from GitHub (processed TTL from main branch)
-        try:
-            base_ttl_content, _ = _get_file_from_branch(
-                ONTOLOGY_REPO_NAME,
-                ONTOLOGY_TTL_PROCESSED,
-                "main"
-            )
-        except Exception as e:
-            logger.error(f"Failed to fetch base ontology from GitHub: {e}")
-            raise HTTPException(
-                status_code=500,
-                detail=f"Failed to fetch base ontology from GitHub: {str(e)}"
-            )
-
-        # Merge the generated snippet into the base ontology
-        merged_ttl, merge_metadata = merge_ontologies(base_ttl_content, request.tbox)
-        logger.info(f"Ontology merge completed: {merge_metadata}")
-
-        # Fetch current version from the latest GitHub tag (not the VERSION file on main)
-        try:
-            tags = _get_github_tags(ONTOLOGY_REPO_NAME)
-            current_version = tags[0]["name"].lstrip('v') if tags else "1.0.0"
-        except Exception as e:
-            logger.warning(f"Could not fetch current version from tags: {e}")
-            current_version = "1.0.0"
-
-        return {
-            "success": True,
-            "message": "Ontology merged successfully",
-            "merged_ttl": merged_ttl,
-            "merge_metadata": merge_metadata,
-            "current_version": current_version,
-        }
-    
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Error merging ontology: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
-    
-@app.get("/api/ontology/test_guidelines_from_tag/{tag}")
-async def test_guidelines_from_tag(tag: str):
-    """
-    Test endpoint to verify guidelines generation from a specific GitHub tag.
-    Fetches the processed TTL from the tag and generates guidelines.
-    
-    Usage: GET /api/ontology/test_guidelines_from_tag/v1.4.0
-    """
-    try:
-        logger.info(f"Testing guidelines generation from tag: {tag}")
-        
-        # Fetch processed TTL from the specified tag
-        ttl_content, commit_sha = _get_file_from_tag(
-            ONTOLOGY_REPO_NAME,
-            ONTOLOGY_TTL_PROCESSED,
-            tag
-        )
-        
-        input_lines = ttl_content.count('\n')
-        input_chars = len(ttl_content)
-        logger.info(f"Fetched TTL from {tag}: {input_chars} chars, {input_lines} lines")
-        
-        # Parse with rdflib to check for rg:stringInRG
-        from rdflib import Graph, Namespace, RDF, OWL
-        
-        g = Graph()
-        g.parse(data=ttl_content, format="turtle")
-        
-        RG = Namespace("http://hisqu.de/rg_ontology/")
-        SKOS = Namespace("http://www.w3.org/2004/02/skos/core#")
-        
-        owl_classes = len(list(g.subjects(RDF.type, OWL.Class)))
-        string_in_rg_count = len(list(g.subject_objects(RG.stringInRG)))
-        skos_example_count = len(list(g.subject_objects(SKOS.example)))
-        
-        logger.info(f"RDF stats - Classes: {owl_classes}, stringInRG: {string_in_rg_count}, examples: {skos_example_count}")
-        
-        # Generate guidelines (no processing needed - already processed on GitHub)
-        version = tag.lstrip('v')
-        guidelines = generate_guidelines_from_string(ttl_content, version)
-        
-        guidelines_lines = guidelines.count('\n')
-        guidelines_chars = len(guidelines)
-        
-        # Check if we got more than just the static intro/outro (~60 lines)
-        has_dynamic_content = guidelines_lines > 100
-        
-        return {
-            "success": True,
-            "tag": tag,
-            "commit_sha": commit_sha,
-            "input_stats": {
-                "chars": input_chars,
-                "lines": input_lines,
-            },
-            "rdf_stats": {
-                "triples": len(g),
-                "owl_classes": owl_classes,
-                "string_in_rg_triples": string_in_rg_count,
-                "skos_example_triples": skos_example_count,
-            },
-            "guidelines_stats": {
-                "chars": guidelines_chars,
-                "lines": guidelines_lines,
-                "has_dynamic_content": has_dynamic_content,
-            },
-            "guidelines_preview": guidelines[:3000] + "..." if len(guidelines) > 3000 else guidelines,
-            "status": "✅ Guidelines generation working!" if has_dynamic_content else "❌ Only static content - check rg:stringInRG triples",
-        }
-        
-    except Exception as e:
-        logger.error(f"Test failed: {e}")
-        import traceback
-        traceback.print_exc()
-        raise HTTPException(status_code=500, detail=str(e))
-
-    
-@app.post("/api/ontology/publish_to_git")
-async def publish_ontology_to_git(
-    request: OntologyPublishToGitRequest,
-    #current_user=Depends(get_current_user),
-):
-    """
-    Publish the merged ontology and auto-generated guidelines to GitHub only.
-    """
-    try:
-        ver = request.new_version
-        prefix = f"[{request.version_type.upper()}]"
-        
-        logger.info(f"Publishing ontology version {ver} to GitHub...")
-
-        # Process the merged TTL content
-        logger.info("Processing merged TTL content...")
-        processed_ttl_content = process_ttl_content(request.merged_ttl)
-
-        # Generate annotation guidelines from processed TTL
-        logger.info("Generating annotation guidelines from ontology...")
-        try:
-            guidelines_content = generate_guidelines_from_string(processed_ttl_content, ver)
-        except Exception as e:
-            logger.error(f"Failed to generate guidelines: {e}")
-            raise HTTPException(
-                status_code=500,
-                detail=f"Failed to generate annotation guidelines: {str(e)}"
-            )
-        
-        # Upload processed TTL file
-        logger.info("Uploading processed TTL...")
-        _put_github_file(
-            ONTOLOGY_REPO_NAME,
-            ONTOLOGY_TTL_PROCESSED,
-            processed_ttl_content,
-            f"{prefix} update processed TTL to {ver}",
-            _get_file_sha(ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_PROCESSED),
-        )
-
-        # Upload generated annotation guidelines
-        logger.info("Uploading annotation guidelines...")
-        _put_github_file(
-            ONTOLOGY_REPO_NAME,
-            ANNOTATION_GUIDELINES_PATH,
-            guidelines_content,
-            f"{prefix} auto-generate guidelines for {ver}",
-            _get_file_sha(ONTOLOGY_REPO_NAME, ANNOTATION_GUIDELINES_PATH),
-        )
-
-        # Update VERSION file
-        logger.info("Updating VERSION file...")
-        _put_github_file(
-            ONTOLOGY_REPO_NAME,
-            VERSION_FILE,
-            ver + "\n",
-            f"{prefix} bump VERSION to {ver}",
-            _get_file_sha(ONTOLOGY_REPO_NAME, VERSION_FILE),
-        )
-
-        # Update CHANGELOG
-        logger.info("Updating CHANGELOG...")
-        try:
-            old_changelog_content, _ = _get_file_from_branch(
-                ONTOLOGY_REPO_NAME, CHANGELOG_FILE, "main"
-            )
-        except Exception as e:
-            logger.warning(f"Could not fetch existing changelog: {e}")
-            old_changelog_content = ""
-
-        today = date.today().strftime("%Y-%m-%d")
-        new_entry = f"## {ver} ({today})\n{request.changelog_entry}\n\n"
-        new_changelog_content = new_entry + old_changelog_content
-
-        _put_github_file(
-            ONTOLOGY_REPO_NAME,
-            CHANGELOG_FILE,
-            new_changelog_content,
-            f"{prefix} update changelog for {ver}",
-            _get_file_sha(ONTOLOGY_REPO_NAME, CHANGELOG_FILE),
-        )
-
-        # Create tag
-        logger.info(f"Creating tag v{ver}...")
-        head = session.get(
-            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{ONTOLOGY_REPO_NAME}/git/ref/heads/main",
-            headers=_get_github_headers(),
-            expire_after=0,
-        )
-        head.raise_for_status()
-        commit_sha = head.json()["object"]["sha"]
-
-        tag_name = f"v{ver}"
-        requests.post(
-            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{ONTOLOGY_REPO_NAME}/git/refs",
-            headers=_get_github_headers(),
-            json={"ref": f"refs/tags/{tag_name}", "sha": commit_sha},
-        ).raise_for_status()
-
-        # Invalidate cache
-        _invalidate_cache_urls(
-            ONTOLOGY_REPO_NAME,
-            [
-                ONTOLOGY_TTL_PROCESSED,
-                ANNOTATION_GUIDELINES_PATH,
-                VERSION_FILE,
-                CHANGELOG_FILE,
-            ],
-            tag_name,
-        )
-
-        logger.info(f"Successfully published ontology version {ver} to GitHub")
-
-        return {
-            "success": True,
-            "version": ver,
-            "tag": tag_name,
-            "commit": commit_sha,
-            "files": {
-                "processed_ttl": ONTOLOGY_TTL_PROCESSED,
-                "guidelines": ANNOTATION_GUIDELINES_PATH,
-            },
-            "message": f"Ontology and guidelines successfully published to GitHub for version {ver}",
-        }
-
-    except requests.RequestException as e:
-        logger.error(f"GitHub API error during publish: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Error publishing ontology to GitHub: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@app.post("/api/ontology/update_db")
-async def update_ontology_db(
-    request: OntologyUpdateDBRequest,
-    #current_user=Depends(get_current_user),
-):
-    """
-    Update ontology entry in database with final version and data.
-    Should be called after successful GitHub publish.
-    """
-    try:
-        logger.info(f"Updating database entry for {request.regest_id} from v{request.old_version} to v{request.new_version}...")
-        
         # Get annotation for linking
         annotation = await annotated.get_annotated_regest_by_id_and_version(
             request.regest_id,
@@ -2088,9 +1840,8 @@ async def update_ontology_db(
         if not annotation:
             logger.warning(f"Annotation not found for linking: {request.regest_id} v{request.annotation_version}")
         
-        # Update ontology with all final data including new version
+        # Update ontology with final edited content
         ontology_updates = {
-            "version": request.new_version,
             "explanation": request.explanation,
             "tbox": request.tbox,
             "abox": request.abox,
@@ -2099,23 +1850,23 @@ async def update_ontology_db(
         if annotation:
             ontology_updates["annotations"] = [{"annotations_collection_id": annotation.mongo_id}]
         
-        ontology_updated = await ontologies.update_ontology(
+        success = await ontologies.update_ontology(
             request.regest_id,
-            request.old_version,
+            request.version,
             ontology_updates
         )
         
-        if not ontology_updated:
+        if not success:
             raise HTTPException(
                 status_code=400,
-                detail=f"Failed to update ontology in database for {request.regest_id}"
+                detail=f"Failed to update ontology for regest_id='{request.regest_id}', version='{request.version}'"
             )
         
         # Create bidirectional link in annotation entry
         if annotation:
             ontology_entry = await ontologies.get_ontology_by_id_and_version(
                 request.regest_id,
-                request.new_version
+                request.version
             )
             if ontology_entry:
                 annotation_updates = {
@@ -2127,21 +1878,16 @@ async def update_ontology_db(
                     annotation_updates
                 )
 
-        logger.info(f"Successfully updated database for ontology {request.regest_id} v{request.new_version}")
-
         return {
             "success": True,
-            "regest_id": request.regest_id,
-            "version": request.new_version,
-            "message": f"Database updated successfully for ontology version {request.new_version}",
+            "message": f"Ontologie akzeptiert und gespeichert für Regest {request.regest_id} v{request.version}"
         }
-
+    
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error updating ontology in database: {e}")
+        logger.error(f"Error accepting ontology: {e}")
         raise HTTPException(status_code=500, detail=str(e))
-    
 
 if __name__ == "__main__":
 
@@ -2152,22 +1898,3 @@ if __name__ == "__main__":
         )
 
     uvicorn.run(app, host="0.0.0.0", port=8000)
-
-
-    # # Get a single regest without version
-    # curl -X GET "http://localhost:8000/api/regest/10300057" | jq
-
-    # Get metadata
-    # curl http://localhost:8000/api/regests/metadata?page=292 | jq
-
-    # Annotated regest
-    # curl -X GET "http://localhost:8000/api/regest/10300630" | jq
-
-    # NER
-    # curl -X POST "http://localhost:8000/api/ner/generate"   -H "Content-Type: application/json"   -d '{
-    # "model": "gpt-4o",
-    # "guideline_version": "0.12.1",
-    # "regest_ids": ["10301011"],
-    # "top_n": 3,
-    # "example_limit": 5
-    # }'
