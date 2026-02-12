@@ -101,6 +101,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         regest_id: regestId,
         version: latestOntologyVersion,
         annotation_version: currentAnnotationVersion,
+        ontology_version: latestOntologyVersion,
         user_input: userPrompt,
         min_example_version: minExampleVersion,
       };

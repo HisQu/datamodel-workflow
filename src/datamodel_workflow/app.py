@@ -166,6 +166,7 @@ class OntologyGenerateRequest(BaseModel):
     regest_id: str
     version: str
     annotation_version: str 
+    ontology_version: str
     user_input: str
     min_example_version: Optional[str] = "1.0.0" 
     model_name: str = "gpt5-mini"
@@ -208,6 +209,7 @@ class OntologyRejectRequest(BaseModel):
 class OntologyMergeRequest(BaseModel):
     """Request to merge generated ontology snippet into base ontology."""
     tbox: str
+    ontology_version: str
 
 class OntologyPublishToGitRequest(BaseModel):
     """Request to publish merged ontology + auto-generated guidelines to GitHub."""
@@ -269,7 +271,7 @@ def _put_github_file(repo_name: str, file_path: str, content: str, msg: str, sha
 def _get_github_tags(repo_name: str) -> list[dict]:
     """Get all tags from a GitHub repository."""
     url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/tags"
-    response = session.get(url, headers=_get_github_headers(), expire_after=600)
+    response = session.get(url, headers=_get_github_headers(), expire_after=0)
     response.raise_for_status()
     tags = response.json()
     return [{"name": tag["name"], "commit": tag["commit"]["sha"]} for tag in tags]
@@ -435,9 +437,15 @@ async def get_single_regest(
 
         annotations = await annotated.get_annotated_regests_by_regest_id(regest_id)
 
+        full_text_parts = [raw_regest.header]
+        if raw_regest.subentries:
+            for subentry_text in raw_regest.subentries:
+                full_text_parts.append(subentry_text)
+        full_text = "\n".join(full_text_parts)
+
         if not annotations:  # return raw
             regesta_data = {
-                "full_text": raw_regest.header,
+                "full_text": full_text,
                 "header": {"text": raw_regest.header, "entities": []},
                 "subentries": {},
             }
@@ -509,7 +517,7 @@ async def get_single_regest(
             selected_ontology = None
 
         regesta_data = {
-            "full_text": raw_regest.header,
+            "full_text": full_text,
             "header": {
                 "text": raw_regest.header,
                 "entities": selected_annotation.header_entities,
@@ -1286,8 +1294,9 @@ async def generate_ontology(
     regest_id = request.regest_id
     version = request.version
     annotation_version = request.annotation_version
+    ontology_version = request.ontology_version
     #user_id = str(current_user["_id"])
-    user_id = "68ff2c2980e11f98302be32a"  # TODO: replace with actual user id from auth
+    user_id = "68e179682397142944de068c"  # TODO: replace with actual user id from auth
 
     placeholder_id = None
     
@@ -1319,11 +1328,12 @@ async def generate_ontology(
         # Fetch Context Ontology from Git for RAG
         ttl_content = ""
         try:
+            tag_to_fetch = ontology_version if ontology_version.startswith("v") else f"v{ontology_version}"
             logger.info(f"Fetching RAG context from {ONTOLOGY_REPO_NAME}/{ONTOLOGY_TTL_PROCESSED}...")
-            fetched_content, _ = _get_file_from_branch(
+            fetched_content, _ = _get_file_from_tag(
                 ONTOLOGY_REPO_NAME, 
                 ONTOLOGY_TTL_PROCESSED, 
-                "main"
+                tag_to_fetch
             )
             if fetched_content:
                 ttl_content = fetched_content
@@ -1539,7 +1549,7 @@ async def generate_ontology_test(
     regest_id = request.regest_id
     version = request.version
     annotation_version = request.annotation_version
-    user_id = "68ff2c2980e11f98302be32a"  # Test user ID
+    user_id = "68b4463c2e6b172715465c65"  # Test user ID
 
     placeholder_id = None
     
@@ -1888,7 +1898,6 @@ async def accept_ontology(
     except Exception as e:
         logger.error(f"Error accepting ontology: {e}")
         raise HTTPException(status_code=500, detail=str(e))
-
 if __name__ == "__main__":
 
     if not GITHUB_TOKEN:
