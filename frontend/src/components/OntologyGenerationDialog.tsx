@@ -12,11 +12,6 @@ interface OntologyGenerationDialogProps {
   onGenerationSuccess?: (data: any, version: string) => void;
 }
 
-interface GitHubTag {
-  name: string;
-  commit: string;
-}
-
 const SUPPORTED_MODELS = [
   "gpt-5-nano",
   "gpt-5-mini",
@@ -40,14 +35,12 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   const [latestOntologyVersion, setLatestOntologyVersion] = useState("");
   const [userPrompt, setUserPrompt] = useState("");
   
-  const [ontologyTags, setOntologyTags] = useState<GitHubTag[]>([]);
   const [tagsLoading, setTagsLoading] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [result, setResult] = useState<{ success: boolean; message: string } | null>(null);
 
   const [progress, setProgress] = useState(0);
   const [progressStep, setProgressStep] = useState("");
-  const [sessionId, setSessionId] = useState<string>("");
   const [minExampleVersion, setMinExampleVersion] = useState("1.0.0");
 
   const loadLatestOntologyVersion = useCallback(async () => {
@@ -108,7 +101,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 
       console.log("Sending ontology generation request:", requestBody);
 
-      const response = await fetchJSON(`${API_BASE}/api/ontology/generate_test`, {
+      const response = await fetchJSON(`${API_BASE}/api/ontology/generate`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -117,7 +110,6 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       });
 
       if (response.success && response.session_id) {
-        setSessionId(response.session_id);
 
         // Poll for progress until complete
         const pollUntilComplete = (): Promise<any> => {

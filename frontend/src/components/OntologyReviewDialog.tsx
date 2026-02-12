@@ -2,8 +2,6 @@ import React, { useState, useEffect } from "react";
 import { XMarkIcon, ChevronRightIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/AuthContext";
 import ConfirmDialog from "./ConfirmDialog";
-import { calculateNextVersion, formatVersionWithoutPrefix } from "../utils/versionUtils";
-import VersionBumpDialog from "./VersionBump";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -30,11 +28,6 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
 }) => {
   const { fetchJSON } = useAuth();
 
-  // State for original and edited content
-  const [originalExplanation, setOriginalExplanation] = useState("");
-  const [originalTbox, setOriginalTbox] = useState("");
-  const [originalAbox, setOriginalAbox] = useState("");
-
   const [editedExplanation, setEditedExplanation] = useState("");
   const [editedTbox, setEditedTbox] = useState("");
   const [editedAbox, setEditedAbox] = useState("");
@@ -56,23 +49,8 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [submitResult, setSubmitResult] = useState<{ success: boolean; message: string } | null>(null);
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  // Merge flow states
-  const [mergeResult, setMergeResult] = useState<{
-    merged_ttl: string;
-    merge_metadata: any;
-    current_version: string;
-  } | null>(null);
-  const [showMergePreview, setShowMergePreview] = useState(false);
-  const [versionBumpDialogOpen, setVersionBumpDialogOpen] = useState(false);
 
   const fetchOntologyData = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      
       const response = await fetchJSON(`${API_BASE}/api/ontology/review`, {
         method: "POST",
         headers: {
@@ -85,10 +63,6 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       });
 
       if (response.success && response.data) {
-        setOriginalExplanation(response.data.explanation || "");
-        setOriginalTbox(response.data.tbox || "");
-        setOriginalAbox(response.data.abox || "");
-
         setEditedExplanation(response.data.explanation || "");
         setEditedTbox(response.data.tbox || "");
         setEditedAbox(response.data.abox || "");
@@ -97,14 +71,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
         setEditTbox(false);
         setEditAbox(false);
         setSubmitResult(null);
-      } else {
-        setError(response.error || "Failed to fetch ontology data");
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "An error occurred");
-    } finally {
-      setLoading(false);
-    }
+      } 
   };
 
   useEffect(() => {
@@ -119,12 +86,6 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       [section]: !prev[section],
     }));
   };
-
-  const [pendingPublishData, setPendingPublishData] = useState<{
-    explanation: string;
-    tbox: string;
-    abox: string;
-  } | null>(null);
 
   const handleAccept = async () => {
     try {
@@ -270,41 +231,6 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
 
           {/* Content */}
           <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
-            {/* Show merge preview if available */}
-            {showMergePreview && mergeResult ? (
-              <>
-                {/* Merge Metadata */}
-                <div className="bg-blue-50 border border-blue-200 rounded-md p-4">
-                  <h3 className="text-sm font-semibold text-blue-800 mb-2">Merge-Informationen</h3>
-                  <div className="text-sm text-blue-700">
-                    <p><strong>Aktuelle Version:</strong> {mergeResult.current_version}</p>
-                    <p><strong>Merge-Status:</strong> {mergeResult.merge_metadata?.merged ? "Erfolgreich gemerged" : "Unverändert (NOOP)"}</p>
-                    {mergeResult.merge_metadata?.reason && (
-                      <p><strong>Hinweis:</strong> {mergeResult.merge_metadata.reason}</p>
-                    )}
-                  </div>
-                </div>
-
-                {/* Merged TTL Preview */}
-                <div className="border border-gray-200 rounded-lg">
-                  <div className="p-4 bg-gray-50 border-b border-gray-200">
-                    <h3 className="text-sm font-semibold text-gray-900">Merged TTL (Vorschau)</h3>
-                  </div>
-                  <div className="p-4">
-                    <div className="font-mono text-xs text-gray-700 whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 max-h-[40vh] overflow-y-auto">
-                      {mergeResult.merged_ttl}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="bg-yellow-50 border border-yellow-200 rounded-md p-4">
-                  <p className="text-sm text-yellow-800">
-                    <strong>Hinweis:</strong> Klicken Sie auf "Veröffentlichen", um die Ontologie und die automatisch generierten Richtlinien zu GitHub zu pushen.
-                    Bei "Abbrechen" wird der Datenbankeintrag gelöscht und nichts veröffentlicht.
-                  </p>
-                </div>
-              </>
-            ) : (
               <>
                 {/* prompt section for showing the prompt to the user, potentially for debugging */}
                 {generatedData?.prompts && (
@@ -457,7 +383,6 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                   )}
                 </div>
               </>
-            )}
 
             {/* Submit Result */}
             {submitResult && (

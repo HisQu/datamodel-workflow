@@ -48,7 +48,6 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
 
   // Version tracking
   const [latestOntologyVersion, setLatestOntologyVersion] = useState('');
-  const [isLoadingVersion, setIsLoadingVersion] = useState(false);
 
   // Ontologyversions
   const [ontologyVersions, setOntologyVersions] = useState<GitHubTag[]>([]);
@@ -159,7 +158,6 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   };
 
   const fetchLatestOntologyVersion = async () => {
-    setIsLoadingVersion(true);
     try {
       const response = await fetch(`${API_BASE}/api/github_ontology/tags`);
       const result = await response.json();
@@ -172,8 +170,6 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
       catch (error) {
         console.error('Error fetching latest ontology version:', error);
         setLatestOntologyVersion('0.0.0');
-      } finally {
-        setIsLoadingVersion(false);
       }
   }
 
@@ -281,16 +277,11 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
 
   const [tboxWidth, setTboxWidth] = useState(50);
   const containerRef = React.useRef<HTMLDivElement>(null);
-  const isDraggingRef = React.useRef(false);
   const [isDragging, setIsDragging] = useState(false);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     e.preventDefault();          // avoids text selection
     setIsDragging(true);
-  };
-
-  const handleMouseUp = () => {
-    isDraggingRef.current = false;
   };
 
   useEffect(() => {

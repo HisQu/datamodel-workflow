@@ -1296,7 +1296,7 @@ async def generate_ontology(
     annotation_version = request.annotation_version
     ontology_version = request.ontology_version
     #user_id = str(current_user["_id"])
-    user_id = "68e179682397142944de068c"  # TODO: replace with actual user id from auth
+    user_id = "68ff2c2980e11f98302be32a"  # TODO: replace with actual user id from auth
 
     placeholder_id = None
     
@@ -1549,7 +1549,7 @@ async def generate_ontology_test(
     regest_id = request.regest_id
     version = request.version
     annotation_version = request.annotation_version
-    user_id = "68b4463c2e6b172715465c65"  # Test user ID
+    user_id = "68ff2c2980e11f98302be32a"  # Test user ID
 
     placeholder_id = None
     

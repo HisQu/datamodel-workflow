@@ -1,14 +1,12 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { IHeader, ISubentry, IAnnotationGuidelineDelta } from "../types/regestTypes";
 import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/20/solid";
-import { XMarkIcon, PencilIcon } from '@heroicons/react/24/outline';
+import { XMarkIcon } from '@heroicons/react/24/outline';
 import ReactMarkdown from "react-markdown";
 import remarkGfm from 'remark-gfm';
-import rehypeRaw from 'rehype-raw'; // TODO: check if we really need this
+import rehypeRaw from 'rehype-raw';
 import rehypeSlug from 'rehype-slug';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
-import VersionBumpDialog from "./VersionBump";
-import { calculateNextVersion, formatVersionWithoutPrefix } from "../utils/versionUtils";
 import { useAuth } from '../auth/AuthContext';
 import NERGenerationDialog from "./NerDialog";
 
@@ -110,7 +108,6 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
 
   const [guidelineDialogOpen, setGuidelineDialogOpen] = useState(false);
   const [guidelineContent, setGuidelineContent] = useState<string | null>(null);
-  const[isLatestVersion, setIsLatestVersion] = useState(false);
 
   
   useEffect(() => {
@@ -126,14 +123,6 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   const handleCloseGuidelineDialog = () => {
     setGuidelineDialogOpen(false);
   };
-
-
-  useEffect(() => {
-    if (tags.length > 0 && selectedTag) {
-      const latestTag = tags[0].name; // descending order
-      setIsLatestVersion(selectedTag === latestTag);
-    }
-  }, [tags, selectedTag]);
 
   const guidelineDropdownRef = React.useRef<HTMLDivElement>(null);
   
