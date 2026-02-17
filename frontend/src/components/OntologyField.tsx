@@ -620,7 +620,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
 
               {/* File Content Display */}
               {ontologyFileContent && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="flex justify-end space-x-2 border-t border-gray-200 px-6 py-4">
                   {ontologyFileContent.ttl_processed && (
                     <div className="text-sm text-gray-700">
                       <div className="font-medium mb-2">TTL Processed</div>
