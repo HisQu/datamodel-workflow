@@ -59,7 +59,6 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
 
   const [progress, setProgress] = useState(0);
   const [progressStep, setProgressStep] = useState("");
-  const [sessionId, setSessionId] = useState<string>("");
 
 
   // Set default guideline version when tags are loaded
@@ -126,7 +125,6 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       });
 
       if (response.success && response.session_id) {
-        setSessionId(response.session_id);
 
         const pollUntilComplete = (): Promise<any> => {
           return new Promise((resolve, reject) => {

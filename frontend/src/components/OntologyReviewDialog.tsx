@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { XMarkIcon, ChevronRightIcon, ChevronDownIcon } from "@heroicons/react/24/outline"; // <--- Add Icons
+import { XMarkIcon, ChevronRightIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/AuthContext";
 import ConfirmDialog from "./ConfirmDialog";
 
@@ -28,11 +28,6 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
 }) => {
   const { fetchJSON } = useAuth();
 
-  // State for original and edited content
-  const [originalExplanation, setOriginalExplanation] = useState("");
-  const [originalTbox, setOriginalTbox] = useState("");
-  const [originalAbox, setOriginalAbox] = useState("");
-
   const [editedExplanation, setEditedExplanation] = useState("");
   const [editedTbox, setEditedTbox] = useState("");
   const [editedAbox, setEditedAbox] = useState("");
@@ -54,14 +49,8 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [submitResult, setSubmitResult] = useState<{ success: boolean; message: string } | null>(null);
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const fetchOntologyData = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      
       const response = await fetchJSON(`${API_BASE}/api/ontology/review`, {
         method: "POST",
         headers: {
@@ -74,10 +63,6 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       });
 
       if (response.success && response.data) {
-        setOriginalExplanation(response.data.explanation || "");
-        setOriginalTbox(response.data.tbox || "");
-        setOriginalAbox(response.data.abox || "");
-
         setEditedExplanation(response.data.explanation || "");
         setEditedTbox(response.data.tbox || "");
         setEditedAbox(response.data.abox || "");
@@ -86,14 +71,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
         setEditTbox(false);
         setEditAbox(false);
         setSubmitResult(null);
-      } else {
-        setError(response.error || "Failed to fetch ontology data");
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "An error occurred");
-    } finally {
-      setLoading(false);
-    }
+      } 
   };
 
   useEffect(() => {
@@ -132,16 +110,14 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       if (response.success) {
         setSubmitResult({
           success: true,
-          message: response.message || "Ontologie erfolgreich gespeichert!",
+          message: response.message || "Ontologie erfolgreich akzeptiert!",
         });
-        setTimeout(() => {
-          if (onSuccess) onSuccess();
-          onClose();
-        }, 2000);
+        if (onSuccess) onSuccess();
+        onClose();
       } else {
         setSubmitResult({
           success: false,
-          message: response.error || "Fehler beim Speichern der Ontologie",
+          message: response.error || "Fehler beim Akzeptieren der Ontologie",
         });
       }
     } catch (err) {
@@ -255,156 +231,158 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
 
           {/* Content */}
           <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
-            {/* prompt section for showing the prompt to the user, potntially for debugging */}
-            {generatedData?.prompts && (
-              <div className="border border-gray-200 rounded-lg overflow-hidden mb-4">
-                <button
-                  onClick={() => setShowPrompts(!showPrompts)}
-                  className="w-full flex items-center justify-between p-3 bg-gray-100 hover:bg-gray-200 transition-colors text-left"
-                >
-                  <div className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                    {showPrompts ? (
-                      <ChevronDownIcon className="h-4 w-4" />
-                    ) : (
-                      <ChevronRightIcon className="h-4 w-4" />
+              <>
+                {/* prompt section for showing the prompt to the user, potentially for debugging */}
+                {generatedData?.prompts && (
+                  <div className="border border-gray-200 rounded-lg overflow-hidden mb-4">
+                    <button
+                      onClick={() => setShowPrompts(!showPrompts)}
+                      className="w-full flex items-center justify-between p-3 bg-gray-100 hover:bg-gray-200 transition-colors text-left"
+                    >
+                      <div className="flex items-center gap-2 text-sm font-semibold text-gray-700">
+                        {showPrompts ? (
+                          <ChevronDownIcon className="h-4 w-4" />
+                        ) : (
+                          <ChevronRightIcon className="h-4 w-4" />
+                        )}
+                        Debugging: Generierte Prompts
+                      </div>
+                      <span className="text-xs text-gray-500 font-normal">
+                        System & User Instructions
+                      </span>
+                    </button>
+                    
+                    {showPrompts && (
+                      <div className="bg-slate-900 p-4 overflow-x-auto border-t border-gray-300">
+                        <div className="mb-6">
+                          <h4 className="text-xs font-bold text-green-400 uppercase tracking-wider mb-2 border-b border-green-900/50 pb-1">
+                            System Prompt
+                          </h4>
+                          <pre className="text-xs text-green-100 font-mono whitespace-pre-wrap leading-relaxed">
+                            {generatedData.prompts.system}
+                          </pre>
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-bold text-blue-400 uppercase tracking-wider mb-2 border-b border-blue-900/50 pb-1">
+                            Instruction Prompt (User)
+                          </h4>
+                          <pre className="text-xs text-blue-100 font-mono whitespace-pre-wrap leading-relaxed">
+                            {generatedData.prompts.user}
+                          </pre>
+                        </div>
+                      </div>
                     )}
-                    Debugging: Generierte Prompts
-                  </div>
-                  <span className="text-xs text-gray-500 font-normal">
-                    System & User Instructions
-                  </span>
-                </button>
-                
-                {showPrompts && (
-                  <div className="bg-slate-900 p-4 overflow-x-auto border-t border-gray-300">
-                    <div className="mb-6">
-                      <h4 className="text-xs font-bold text-green-400 uppercase tracking-wider mb-2 border-b border-green-900/50 pb-1">
-                        System Prompt
-                      </h4>
-                      <pre className="text-xs text-green-100 font-mono whitespace-pre-wrap leading-relaxed">
-                        {generatedData.prompts.system}
-                      </pre>
-                    </div>
-                    <div>
-                      <h4 className="text-xs font-bold text-blue-400 uppercase tracking-wider mb-2 border-b border-blue-900/50 pb-1">
-                        Instruction Prompt (User)
-                      </h4>
-                      <pre className="text-xs text-blue-100 font-mono whitespace-pre-wrap leading-relaxed">
-                        {generatedData.prompts.user}
-                      </pre>
-                    </div>
                   </div>
                 )}
-              </div>
-            )}
 
-            {/* Explanation Section */}
-            <div className="border border-gray-200 rounded-lg">
-              <div
-                className="flex items-center justify-between p-4 bg-gray-50 cursor-pointer hover:bg-gray-100"
-                onClick={() => toggleSection("explanation")}
-              >
-                <h3 className="text-sm font-semibold text-gray-900">Erklärung</h3>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setEditExplanation(!editExplanation);
-                  }}
-                  disabled={submitting}
-                  className="text-xs text-blue-600 hover:text-blue-800 disabled:text-gray-400"
-                >
-                  {editExplanation ? "Fertig" : "Bearbeiten"}
-                </button>
-              </div>
-              {expandedSections.explanation && (
-                <div className="p-4 border-t border-gray-200">
-                  {editExplanation ? (
-                    <textarea
-                      value={editedExplanation}
-                      onChange={(e) => setEditedExplanation(e.target.value)}
+                {/* Explanation Section */}
+                <div className="border border-gray-200 rounded-lg">
+                  <div
+                    className="flex items-center justify-between p-4 bg-gray-50 cursor-pointer hover:bg-gray-100"
+                    onClick={() => toggleSection("explanation")}
+                  >
+                    <h3 className="text-sm font-semibold text-gray-900">Erklärung</h3>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditExplanation(!editExplanation);
+                      }}
                       disabled={submitting}
-                      className="w-full rounded-md border-gray-300 py-2 px-3 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 h-[65vh]"
-                    />
-                  ) : (
-                    <div className="text-sm text-gray-700 whitespace-pre-wrap max-h-[65vh] overflow-y-auto">
-                      {editedExplanation}
+                      className="text-xs text-blue-600 hover:text-blue-800 disabled:text-gray-400"
+                    >
+                      {editExplanation ? "Fertig" : "Bearbeiten"}
+                    </button>
+                  </div>
+                  {expandedSections.explanation && (
+                    <div className="p-4 border-t border-gray-200">
+                      {editExplanation ? (
+                        <textarea
+                          value={editedExplanation}
+                          onChange={(e) => setEditedExplanation(e.target.value)}
+                          disabled={submitting}
+                          className="w-full rounded-md border-gray-300 py-2 px-3 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 h-[65vh]"
+                        />
+                      ) : (
+                        <div className="text-sm text-gray-700 whitespace-pre-wrap max-h-[65vh] overflow-y-auto">
+                          {editedExplanation}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
-              )}
-            </div>
 
-            {/* TBOX Section */}
-            <div className="border border-gray-200 rounded-lg">
-              <div
-                className="flex items-center justify-between p-4 bg-gray-50 cursor-pointer hover:bg-gray-100"
-                onClick={() => toggleSection("tbox")}
-              >
-                <h3 className="text-sm font-semibold text-gray-900">TBOX (Schema)</h3>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setEditTbox(!editTbox);
-                  }}
-                  disabled={submitting}
-                  className="text-xs text-blue-600 hover:text-blue-800 disabled:text-gray-400"
-                >
-                  {editTbox ? "Fertig" : "Bearbeiten"}
-                </button>
-              </div>
-              {expandedSections.tbox && (
-                <div className="p-4 border-t border-gray-200">
-                  {editTbox ? (
-                    <textarea
-                      value={editedTbox}
-                      onChange={(e) => setEditedTbox(e.target.value)}
+                {/* TBOX Section */}
+                <div className="border border-gray-200 rounded-lg">
+                  <div
+                    className="flex items-center justify-between p-4 bg-gray-50 cursor-pointer hover:bg-gray-100"
+                    onClick={() => toggleSection("tbox")}
+                  >
+                    <h3 className="text-sm font-semibold text-gray-900">TBOX (Schema)</h3>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditTbox(!editTbox);
+                      }}
                       disabled={submitting}
-                      className="w-full font-mono rounded-md border-gray-300 py-2 px-3 text-xs focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 h-[65vh]"
-                    />
-                  ) : (
-                    <div className="font-mono text-xs text-gray-700 whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 max-h-[65vh] overflow-y-auto">
-                      {editedTbox}
+                      className="text-xs text-blue-600 hover:text-blue-800 disabled:text-gray-400"
+                    >
+                      {editTbox ? "Fertig" : "Bearbeiten"}
+                    </button>
+                  </div>
+                  {expandedSections.tbox && (
+                    <div className="p-4 border-t border-gray-200">
+                      {editTbox ? (
+                        <textarea
+                          value={editedTbox}
+                          onChange={(e) => setEditedTbox(e.target.value)}
+                          disabled={submitting}
+                          className="w-full font-mono rounded-md border-gray-300 py-2 px-3 text-xs focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 h-[65vh]"
+                        />
+                      ) : (
+                        <div className="font-mono text-xs text-gray-700 whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 max-h-[65vh] overflow-y-auto">
+                          {editedTbox}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
-              )}
-            </div>
 
-            {/* ABOX Section */}
-            <div className="border border-gray-200 rounded-lg">
-              <div
-                className="flex items-center justify-between p-4 bg-gray-50 cursor-pointer hover:bg-gray-100"
-                onClick={() => toggleSection("abox")}
-              >
-                <h3 className="text-sm font-semibold text-gray-900">ABOX (Instances)</h3>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setEditAbox(!editAbox);
-                  }}
-                  disabled={submitting}
-                  className="text-xs text-blue-600 hover:text-blue-800 disabled:text-gray-400"
-                >
-                  {editAbox ? "Fertig" : "Bearbeiten"}
-                </button>
-              </div>
-              {expandedSections.abox && (
-                <div className="p-4 border-t border-gray-200">
-                  {editAbox ? (
-                    <textarea
-                      value={editedAbox}
-                      onChange={(e) => setEditedAbox(e.target.value)}
+                {/* ABOX Section */}
+                <div className="border border-gray-200 rounded-lg">
+                  <div
+                    className="flex items-center justify-between p-4 bg-gray-50 cursor-pointer hover:bg-gray-100"
+                    onClick={() => toggleSection("abox")}
+                  >
+                    <h3 className="text-sm font-semibold text-gray-900">ABOX (Instances)</h3>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditAbox(!editAbox);
+                      }}
                       disabled={submitting}
-                      className="w-full font-mono rounded-md border-gray-300 py-2 px-3 text-xs focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 h-[65vh]"
-                    />
-                  ) : (
-                    <div className="font-mono text-xs text-gray-700 whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 max-h-[65vh] overflow-y-auto">
-                      {editedAbox}
+                      className="text-xs text-blue-600 hover:text-blue-800 disabled:text-gray-400"
+                    >
+                      {editAbox ? "Fertig" : "Bearbeiten"}
+                    </button>
+                  </div>
+                  {expandedSections.abox && (
+                    <div className="p-4 border-t border-gray-200">
+                      {editAbox ? (
+                        <textarea
+                          value={editedAbox}
+                          onChange={(e) => setEditedAbox(e.target.value)}
+                          disabled={submitting}
+                          className="w-full font-mono rounded-md border-gray-300 py-2 px-3 text-xs focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 h-[65vh]"
+                        />
+                      ) : (
+                        <div className="font-mono text-xs text-gray-700 whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 max-h-[65vh] overflow-y-auto">
+                          {editedAbox}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
-              )}
-            </div>
+              </>
 
             {/* Submit Result */}
             {submitResult && (
@@ -469,7 +447,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                       : "bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
                   }`}
                 >
-                  {submitting ? "Speichern..." : "Akzeptieren"}
+                  {submitting ? "Akzeptiere..." : "Akzeptieren"}
                 </button>
               </div>
             )}
