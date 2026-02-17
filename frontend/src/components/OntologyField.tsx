@@ -43,13 +43,10 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
 
   // State for file contents
   const [ttlContent, setTtlContent] = useState('');
-  const [omnContent, setOmnContent] = useState('');
   const [ttlFile, setTtlFile] = useState<File | null>(null);
-  const [omnFile, setOmnFile] = useState<File | null>(null);
 
   // Version tracking
   const [latestOntologyVersion, setLatestOntologyVersion] = useState('');
-  const [isLoadingVersion, setIsLoadingVersion] = useState(false);
 
   // Ontologyversions
   const [ontologyVersions, setOntologyVersions] = useState<GitHubTag[]>([]);
@@ -60,9 +57,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   const [ontologyFullViewOpen, setOntologyFullViewOpen] = useState(false);
   const [ontologyFileContent, setOntologyFileContent] = useState<{
     ttl_raw?: string;
-    omn_raw?: string;
     ttl_processed?: string;
-    omn_processed?: string;
   } | null>(null);
 
   const [generationDialogOpen, setGenerationDialogOpen] = useState(false);
@@ -118,12 +113,10 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   try {
     const data = await fetchJSON(`${API_BASE}/api/github_ontology/files/${tag}`);
     if (data.success) {
-      const files: { ttl_raw?: string; omn_raw?: string; ttl_processed?: string; omn_processed?: string } = {};
+      const files: { ttl_raw?: string; ttl_processed?: string; } = {};
       
       if (data.files.ttl_raw?.content) files.ttl_raw = data.files.ttl_raw.content;
-      if (data.files.omn_raw?.content) files.omn_raw = data.files.omn_raw.content;
       if (data.files.ttl_processed?.content) files.ttl_processed = data.files.ttl_processed.content;
-      if (data.files.omn_processed?.content) files.omn_processed = data.files.omn_processed.content;
       
       setOntologyFileContent(files);
     } else {
@@ -160,13 +153,10 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
     setOntologyDialogOpen(false);
     // Clear local file contents when closing
     setTtlContent('');
-    setOmnContent('');
     setTtlFile(null);
-    setOmnFile(null);
   };
 
   const fetchLatestOntologyVersion = async () => {
-    setIsLoadingVersion(true);
     try {
       const response = await fetch(`${API_BASE}/api/github_ontology/tags`);
       const result = await response.json();
@@ -179,8 +169,6 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
       catch (error) {
         console.error('Error fetching latest ontology version:', error);
         setLatestOntologyVersion('0.0.0');
-      } finally {
-        setIsLoadingVersion(false);
       }
   }
 
@@ -190,8 +178,8 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   }
 
   const handleVersionBumpSubmit = async (versionType: 'major' | 'minor' | 'patch', commitMessage: string) => {
-    if (!ttlFile || !omnFile) {
-      console.error('Both files are required');
+    if (!ttlFile) {
+      console.error('TTL file is required');
       return;
     }
 
@@ -206,7 +194,6 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
         },
         body: JSON.stringify({
           ttl_content: ttlContent,
-          omn_content: omnContent,
           version: nextVersion,
           changelog_entry: commitMessage,
           commit_prefix: prefix,
@@ -219,9 +206,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
         console.log('Files uploaded successfully:', result);
         // Clear local files after successful upload
         setTtlFile(null);
-        setOmnFile(null);
         setTtlContent('');
-        setOmnContent('');
         setVersionBumpDialogOpen(false);
         handleCloseOntologyDialog();
         // TODO: Show success message to user
@@ -237,19 +222,6 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   const handleCloseVersionBumpDialog = () => {
     setVersionBumpDialogOpen(false);
   }
-
-  const handleOmnFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      setOmnFile(file);
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const content = e.target?.result as string;
-        setOmnContent(content);
-      };
-      reader.readAsText(file);
-    }
-  };
 
   const handleTtlFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -285,33 +257,13 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
     }
   };
 
-  const handleOmnDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    
-    const file = e.dataTransfer.files?.[0];
-    if (file && (file.name.endsWith('.omn') || file.name.endsWith('.owl'))) {
-      setOmnFile(file);
-      const reader = new FileReader();
-      reader.onload = (evt) => {
-        const content = evt.target?.result as string;
-        setOmnContent(content);
-      };
-      reader.readAsText(file);
-    }
-  };
-
-  const removeFile = (fileType: 'ttl' | 'omn') => {
-    if (fileType === 'ttl') {
+  const removeFile = () => {
       setTtlFile(null);
       setTtlContent('');
-    } else {
-      setOmnFile(null);
-      setOmnContent('');
-    }
   };
 
   const handleGenerationSuccess = (data: any, version: string) => {
+    setGeneratedOntologyData(data); 
     setGeneratedVersion(version);
     setReviewDialogOpen(true);
   }
@@ -543,7 +495,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
                     <div className="flex items-center justify-between bg-green-50 p-3 rounded border border-green-200">
                       <span className="text-sm text-green-700 font-medium">✓ {ttlFile.name}</span>
                       <button
-                        onClick={() => removeFile('ttl')}
+                        onClick={removeFile}
                         className="text-gray-400 hover:text-red-600 transition-colors"
                         title="Remove file"
                       >
@@ -560,57 +512,9 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
                 )}
               </div>
               
-              {/* OMN File Upload */}
-              <div>
-                <label className="block text-sm font-medium text-gray-900 mb-2">
-                  OMN Datei
-                </label>
-                {!omnFile ? (
-                  <div 
-                    className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-gray-400 transition-colors cursor-pointer"
-                    onDragOver={handleDragOver}
-                    onDrop={handleOmnDrop}
-                    onClick={() => document.getElementById('omn-file-input')?.click()}
-                  >
-                    <input
-                      id="omn-file-input"
-                      type="file"
-                      accept=".omn,.owl"
-                      onChange={handleOmnFileChange}
-                      className="hidden"
-                    />
-                    <p className="text-sm text-gray-600">
-                      Klicken oder OMN-Datei hier ablegen
-                    </p>
-                    <p className="text-xs text-gray-500 mt-1">
-                      .omn oder .owl Format
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between bg-green-50 p-3 rounded border border-green-200">
-                      <span className="text-sm text-green-700 font-medium">✓ {omnFile.name}</span>
-                      <button
-                        onClick={() => removeFile('omn')}
-                        className="text-gray-400 hover:text-red-600 transition-colors"
-                        title="Remove file"
-                      >
-                        <TrashIcon className="h-4 w-4" />
-                      </button>
-                    </div>
-                    <div>
-                      <p className="text-xs font-medium text-gray-700 mb-1">Vorschau:</p>
-                      <div className="font-mono text-xs whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 max-h-40 overflow-y-auto">
-                        {omnContent}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-              
               <div className="pt-2">
                 <p className="text-xs text-gray-500">
-                  Hinweis: Die Dateien werden verarbeitet und im GitHub Repository gespeichert.
+                  Hinweis: Die Datei wird verarbeitet und im GitHub Repository gespeichert.
                 </p>
               </div>
             </div>
@@ -623,7 +527,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
               >
                 Schließen
               </button>
-              {ttlFile && omnFile && (
+              {ttlFile && (
                 <button
                   className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
                   onClick={handlePushToGithub}
@@ -709,36 +613,12 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
 
               {/* File Content Display */}
               {ontologyFileContent && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* {ontologyFileContent.ttl_raw && (
-                    <div className="text-sm text-gray-700">
-                      <div className="font-medium mb-2">TTL Raw</div>
-                      <div className="font-mono text-xs whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 h-[300px] overflow-y-auto">
-                        {ontologyFileContent.ttl_raw}
-                      </div>
-                    </div>
-                  )}
-                  {ontologyFileContent.omn_raw && (
-                    <div className="text-sm text-gray-700">
-                      <div className="font-medium mb-2">OMN Raw</div>
-                      <div className="font-mono text-xs whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 h-[300px] overflow-y-auto">
-                        {ontologyFileContent.omn_raw}
-                      </div>
-                    </div>
-                  )} */}
+                <div className="flex justify-end space-x-2 border-t border-gray-200 px-6 py-4">
                   {ontologyFileContent.ttl_processed && (
                     <div className="text-sm text-gray-700">
                       <div className="font-medium mb-2">TTL Processed</div>
                       <div className="font-mono text-xs whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 h-[300px] overflow-y-auto">
                         {ontologyFileContent.ttl_processed}
-                      </div>
-                    </div>
-                  )}
-                  {ontologyFileContent.omn_processed && (
-                    <div className="text-sm text-gray-700">
-                      <div className="font-medium mb-2">OMN Processed</div>
-                      <div className="font-mono text-xs whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 h-[300px] overflow-y-auto">
-                        {ontologyFileContent.omn_processed}
                       </div>
                     </div>
                   )}
@@ -764,7 +644,25 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
         regestId={regestId || ""}
         currentAnnotationVersion={annotationVersion}
         onGenerationSuccess={handleGenerationSuccess}
-        onDataUpdate={onDataUpdate}
+      />
+
+      <OntologyReviewDialog
+        isOpen={reviewDialogOpen}
+        onClose={() => {
+          setReviewDialogOpen(false)
+          setGeneratedOntologyData(null);
+          setGeneratedVersion("");
+        }}
+        regestId={regestId || ""}
+        version={generatedVersion}
+        annotationVersion={annotationVersion || ""}
+        generatedData={generatedOntologyData}
+        onRetry={handleRetryGeneration}
+        onSuccess={async() => {
+          if (onDataUpdate) {
+            await onDataUpdate();
+          }
+        }}
       />
     </div>
   );

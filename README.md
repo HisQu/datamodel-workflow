@@ -140,6 +140,11 @@ The frontend can be loaded independently, but it's recommended to start it toget
    ANNOTATION_COLLECTION="annotations"
    ONTOLOGIES_COLLECTION="ontologies"
 
+   # Ontology Generation
+   OPENAI_API_KEY_KISSKI=your_openai_kisski_key
+   OPENAI_BASE_URL_KISSKI=your_base_kisski_url
+   OPA_RAG_ONTO_STORAGE=path_to_your_ontologyfiles
+
    # Development Settings
    FRONTEND_ORIGIN=http://localhost:3000
    COOKIE_DOMAIN=localhost
