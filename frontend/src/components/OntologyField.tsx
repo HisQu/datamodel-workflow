@@ -6,6 +6,7 @@ import { calculateNextVersion, formatVersionWithoutPrefix } from "../utils/versi
 import VersionBumpDialog from "./VersionBump";
 import { useAuth } from "../auth/AuthContext";
 import OntologyGenerationDialog from "./OntologyGenerationDialog";
+import OntologyReviewDialog from "./OntologyReviewDialog";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -266,6 +267,12 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
     setGeneratedOntologyData(data); 
     setGeneratedVersion(version);
     setReviewDialogOpen(true);
+  }
+
+  const handleRetryGeneration = () => {
+    setReviewDialogOpen(false);
+    setGeneratedVersion("");
+    setGenerationDialogOpen(true);
   }
 
   const [tboxWidth, setTboxWidth] = useState(50);
