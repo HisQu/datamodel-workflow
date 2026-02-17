@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/AuthContext";
+import OntologyReviewDialog from "./OntologyReviewDialog";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -10,6 +11,7 @@ interface OntologyGenerationDialogProps {
   regestId: string;
   currentAnnotationVersion?: string;
   onGenerationSuccess?: (data: any, version: string) => void;
+  onDataUpdate?: () => Promise<void>;
 }
 
 const SUPPORTED_MODELS = [
@@ -28,6 +30,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   regestId,
   currentAnnotationVersion,
   onGenerationSuccess,
+  onDataUpdate,
 }) => {
   const { fetchJSON } = useAuth();
   
@@ -65,6 +68,40 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       loadLatestOntologyVersion();
     }
   }, [isOpen, loadLatestOntologyVersion]);
+
+  // Cleanup function to delete orphaned ontology
+  const cleanupOrphanedOntology = useCallback(async () => {
+    if (hasGeneratedOntology && generatedVersion) {
+      try {
+        await fetchJSON(`${API_BASE}/api/ontology/reject`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            regest_id: regestId,
+            version: generatedVersion,
+          }),
+        });
+        console.log("Cleaned up orphaned ontology");
+      } catch (err) {
+        console.error("Failed to cleanup orphaned ontology:", err);
+      }
+    }
+  }, [hasGeneratedOntology, generatedVersion, regestId, fetchJSON]);
+
+  // Handle browser/tab close
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (hasGeneratedOntology && reviewDialogOpen) {
+        // Show browser warning
+        e.preventDefault();
+      }
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasGeneratedOntology, reviewDialogOpen]);
 
   const handleGenerate = async () => {
     if (!currentAnnotationVersion) {
@@ -173,6 +210,11 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
             message: pipelineResult.message || "Ontologie erfolgreich erstellt!",
           });
 
+          const version = pipelineResult.data?.version || ontologyVersionNumber;
+          setGeneratedVersion(version);
+          setHasGeneratedOntology(true);
+          setReviewDialogOpen(true);
+
           if (onGenerationSuccess) {
             onGenerationSuccess(pipelineResult.data, latestOntologyVersion);
           }
@@ -201,7 +243,39 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
     }
   };
 
-  const handleClose = () => {
+  const handleReviewDialogRetry = () => {
+    setHasGeneratedOntology(false);
+    setGeneratedVersion("");
+    setResult(null);
+    setReviewDialogOpen(false);
+    setIsGenerating(false);
+  };
+
+  const handleReviewDialogClose = async () => {
+    // User closed without accepting --> cleanup orphan
+    await cleanupOrphanedOntology();
+    setHasGeneratedOntology(false);
+    setGeneratedVersion("");
+    setReviewDialogOpen(false);
+  };
+
+  const handleReviewDialogSuccess = () => {
+    setHasGeneratedOntology(false);
+    setGeneratedVersion("");
+    setReviewDialogOpen(false);
+    setResult(null);
+    onClose();
+    if (onDataUpdate) {
+      onDataUpdate();
+    }
+  };
+
+  const handleClose = async() => {
+    if (hasGeneratedOntology && !reviewDialogOpen) {
+      await cleanupOrphanedOntology();
+    }
+    setHasGeneratedOntology(false);
+    setGeneratedVersion("");
     setResult(null);
     setUserPrompt("");
     setIsGenerating(false);
@@ -221,14 +295,19 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
       <div className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-lg bg-white shadow-lg">
-        {/* Dialog Header */}
+         {/* Dialog Header */}
         <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
           <h2 className="text-lg font-semibold text-gray-800">
             Ontologie Generierung
           </h2>
           <button
             onClick={handleClose}
-            className="rounded-md p-2 text-gray-400 hover:text-gray-500"
+            disabled={isGenerating}
+            className={`rounded-md p-2 ${
+              isGenerating
+                ? 'text-gray-300 cursor-not-allowed'
+                : 'text-gray-400 hover:text-gray-500'
+            }`}
           >
             <XMarkIcon className="h-6 w-6" />
           </button>
@@ -434,6 +513,16 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
           )}
         </div>
       </div>
+      {/* Review Dialog */}
+      <OntologyReviewDialog
+        isOpen={reviewDialogOpen}
+        onClose={handleReviewDialogClose}
+        regestId={regestId}
+        version={generatedVersion}
+        annotationVersion={currentAnnotationVersion || ""}
+        onRetry={handleReviewDialogRetry}
+        onSuccess={handleReviewDialogSuccess}
+      />
     </div>
   );
 };

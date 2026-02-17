@@ -186,9 +186,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
             message: pipelineResult.message || "Annotation generation completed successfully!"
           });
           setGeneratedVersion(versionNumber);
-          setTimeout(() => {
-            setReviewDialogOpen(true);
-          }, 1000);
+          setReviewDialogOpen(true);
         } else {
           setResult({
             success: false,

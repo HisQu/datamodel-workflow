@@ -209,6 +209,30 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
     }
   };
 
+  // Cleanup function for when dialog is closed without action
+  const cleanupOnClose = async () => {
+    try {
+      await fetchJSON(`${API_BASE}/api/ontology/reject`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          regest_id: regestId,
+          version: version,
+        }),
+      });
+      console.log("Cleaned up orphaned ontology on dialog close");
+    } catch (err) {
+      console.error("Failed to cleanup ontology on close:", err);
+    }
+  };
+
+  const handleCloseWithCleanup = async () => {
+    await cleanupOnClose();
+    onClose();
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -413,7 +437,17 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
 
           {/* Footer */}
           <div className="flex justify-between items-center border-t border-gray-200 px-6 py-4 bg-gray-50">
-            <div />
+            <button
+              onClick={handleCloseWithCleanup}
+              disabled={submitting}
+              className={`rounded-md px-4 py-2 text-sm font-medium ${
+                submitting
+                  ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                  : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
+              }`}
+            >
+              Abbrechen
+            </button>
             {!submitResult && (
               <div className="flex space-x-3">
                 <button
@@ -422,7 +456,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                   className={`rounded-md px-4 py-2 text-sm font-medium ${
                     submitting
                       ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                      : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
+                      : "border border-red-300 text-red-700 bg-white hover:bg-red-50"
                   }`}
                 >
                   Verwerfen

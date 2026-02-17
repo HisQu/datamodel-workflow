@@ -241,14 +241,11 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
           success: true,
           message: response.message || "Annotations accepted successfully!",
         });
-        // Auto-close after success
-        setTimeout(() => {
-          if (onSuccess)
+        if (onSuccess)
           {
             onSuccess();
           }
           onClose();
-        }, 2000);
       } else {
         setSubmitResult({
           success: false,
@@ -291,10 +288,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
           success: true,
           message: response.message || "Annotations rejected successfully!",
         });
-        // Auto-close after success
-        setTimeout(() => {
-          onClose();
-        }, 2000);
+        onClose();
       } else {
         setSubmitResult({
           success: false,
