@@ -990,7 +990,7 @@ async def get_ner_progress(session_id: str):
 @app.post("/api/ner/review")
 async def review_ner_annotation(
     request: AnnotationReviewRequest,
-    #current_user=Depends(get_current_user),
+    current_user=Depends(get_current_user),
 ):
     """Fetch generated annotations for review before accepting/rejecting."""
     try:
@@ -1027,7 +1027,7 @@ async def review_ner_annotation(
 @app.post("/api/ner/accept")
 async def accept_ner_annotation(
     request: AnnotationAcceptRequest,
-    #current_user=Depends(get_current_user),
+    current_user=Depends(get_current_user),
 ):
     """Accept and save modified annotations to the database."""
     try:
@@ -1064,7 +1064,7 @@ async def accept_ner_annotation(
 @app.post("/api/ner/reject")
 async def reject_ner_annotation(
     request: AnnotationRejectRequest,
-    #current_user=Depends(get_current_user),
+    current_user=Depends(get_current_user),
 ):
     """Reject and delete generated annotations."""
     try:
@@ -1096,7 +1096,7 @@ async def reject_ner_annotation(
 # ---------------------------------------------------------------
 @app.get("/api/github_ontology/tags")
 async def get_ontology_tags(
-    #current_user=Depends(get_current_user)
+    current_user=Depends(get_current_user)
 ):
     """Get all available tags from the Ontology-Development repository."""
     try:
@@ -1109,7 +1109,7 @@ async def get_ontology_tags(
 @app.get("/api/github_ontology/files/{tag}")
 async def get_ontology_files(
     tag, 
-    #current_user=Depends(get_current_user)
+    current_user=Depends(get_current_user)
 ):
     """Get ttl file (raw and processed) from a tag/version."""
     try:
@@ -1146,7 +1146,7 @@ async def get_ontology_files(
 @app.post("/api/github_ontology/upload")
 async def upload_ontology_files(
     payload: OntologyUploadRequest,
-    #current_user=Depends(get_current_user),
+    current_user=Depends(get_current_user),
 ):
     """
     Upload and process ttl ontology file.
@@ -1287,17 +1287,14 @@ async def upload_ontology_files(
 @app.post("/api/ontology/generate")
 async def generate_ontology(
     request: OntologyGenerateRequest,
-    # TODO: add this back and also use the correct user id
-    #current_user=Depends(get_current_user),
+    current_user=Depends(get_current_user),
 ):
     """Generate ontology snippet using AI pipeline."""
     regest_id = request.regest_id
     version = request.version
     annotation_version = request.annotation_version
     ontology_version = request.ontology_version
-    #user_id = str(current_user["_id"])
-    user_id = "68ff2c2980e11f98302be32a"  # TODO: replace with actual user id from auth
-
+    user_id = str(current_user["_id"])
     placeholder_id = None
     
     try:
@@ -1761,7 +1758,7 @@ async def generate_ontology_test(
 @app.post("/api/ontology/review")
 async def review_ontology(
     request: OntologyReviewRequest,
-    #current_user=Depends(get_current_user),
+    current_user=Depends(get_current_user),
 ):
     """Fetch generated ontology for review before accepting/rejecting."""
     try:
@@ -1798,7 +1795,7 @@ async def review_ontology(
 @app.post("/api/ontology/reject")
 async def reject_ontology(
     request: OntologyRejectRequest,
-    #current_user=Depends(get_current_user),
+    current_user=Depends(get_current_user),
 ):
     """Reject and delete generated ontology."""
     try:
@@ -1837,7 +1834,7 @@ async def reject_ontology(
 @app.post("/api/ontology/accept")
 async def accept_ontology(
     request: OntologyAcceptRequest,
-    #current_user=Depends(get_current_user),
+    current_user=Depends(get_current_user),
 ):
     """Accept and finalize the generated ontology by updating it with edited content."""
     try:
