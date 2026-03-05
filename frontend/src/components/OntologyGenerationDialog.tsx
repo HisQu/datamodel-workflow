@@ -97,6 +97,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         ontology_version: latestOntologyVersion,
         user_input: userPrompt,
         min_example_version: minExampleVersion,
+        model_name: selectedModel,
       };
 
       console.log("Sending ontology generation request:", requestBody);
