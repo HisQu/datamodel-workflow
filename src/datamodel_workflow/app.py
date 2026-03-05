@@ -1458,6 +1458,27 @@ async def generate_ontology(
                         }
                     }
 
+                    # DEBUG: store the data in a file for inspection
+                    debug_output_path = f"debug_ontology_{regest_id}_v{version}.json"
+                    debug_dir = "debug_output"
+                    if not os.path.exists(debug_dir):
+                        os.makedirs(debug_dir)
+                    debug_output_path = os.path.join(debug_dir, f"debug_ontology_{regest_id}_v{version}.json")
+                    
+                    debug_data = {
+                        "timestamp": datetime.now().isoformat(),
+                        "annotation_version": annotation_version,
+                        "ontology_version": ontology_version,
+                        "user_input": request.user_input,
+                        "explanation": generated_data.get("explanation", ""),
+                        "tbox": generated_data.get("tbox", ""),
+                        "abox": generated_data.get("abox", ""),
+                        "prompts": generated_data.get("prompts", {})
+                    }
+                    with open(debug_output_path, "w", encoding='utf-8') as debug_file:
+                        json.dump(debug_data, debug_file, indent=2, ensure_ascii=False)
+                    logger.info(f"Debug data written to: {debug_output_path}")
+
                 # Handle save errors   
                 except Exception as e:
                     try:
