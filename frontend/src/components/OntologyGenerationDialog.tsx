@@ -19,6 +19,7 @@ const SUPPORTED_MODELS = [
   "gpt-4o",
   "o3-mini",
   "gemini-2.5-flash",
+  "gemini-2.5-pro",
   "gemini-3.0-flash",
 ];
 
