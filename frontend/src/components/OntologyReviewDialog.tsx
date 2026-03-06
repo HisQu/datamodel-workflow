@@ -2,6 +2,11 @@ import React, { useState, useEffect } from "react";
 import { XMarkIcon, ChevronRightIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/AuthContext";
 import ConfirmDialog from "./ConfirmDialog";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from 'remark-gfm';
+import rehypeRaw from 'rehype-raw';
+import rehypeSlug from 'rehype-slug';
+import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -277,22 +282,40 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                     </button>
                     
                     {showPrompts && (
-                      <div className="bg-slate-900 p-4 overflow-x-auto border-t border-gray-300">
+                      <div className="bg-gray-50 p-4 overflow-x-auto border-t border-gray-200">
                         <div className="mb-6">
-                          <h4 className="text-xs font-bold text-green-400 uppercase tracking-wider mb-2 border-b border-green-900/50 pb-1">
+                          <h4 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-2 border-b border-gray-200 pb-1">
                             System Prompt
                           </h4>
-                          <pre className="text-xs text-green-100 font-mono whitespace-pre-wrap leading-relaxed">
-                            {generatedData.prompts.system}
-                          </pre>
+                          <article className="prose prose-sm w-full max-w-none text-xs">
+                            <ReactMarkdown
+                              remarkPlugins={[remarkGfm]}
+                              rehypePlugins={[
+                                rehypeRaw,
+                                rehypeSlug,
+                                [rehypeAutolinkHeadings, { behavior: 'wrap' }],
+                              ]}
+                            >
+                              {generatedData.prompts.system || ""}
+                            </ReactMarkdown>
+                          </article>
                         </div>
                         <div>
-                          <h4 className="text-xs font-bold text-blue-400 uppercase tracking-wider mb-2 border-b border-blue-900/50 pb-1">
+                          <h4 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-2 border-b border-gray-200 pb-1">
                             Instruction Prompt (User)
                           </h4>
-                          <pre className="text-xs text-blue-100 font-mono whitespace-pre-wrap leading-relaxed">
-                            {generatedData.prompts.user}
-                          </pre>
+                          <article className="prose prose-sm w-full max-w-none text-xs">
+                            <ReactMarkdown
+                              remarkPlugins={[remarkGfm]}
+                              rehypePlugins={[
+                                rehypeRaw,
+                                rehypeSlug,
+                                [rehypeAutolinkHeadings, { behavior: 'wrap' }],
+                              ]}
+                            >
+                              {generatedData.prompts.user || ""}
+                            </ReactMarkdown>
+                          </article>
                         </div>
                       </div>
                     )}
@@ -327,9 +350,18 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                           className="w-full rounded-md border-gray-300 py-2 px-3 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 h-[65vh]"
                         />
                       ) : (
-                        <div className="text-sm text-gray-700 whitespace-pre-wrap max-h-[65vh] overflow-y-auto">
-                          {editedExplanation}
-                        </div>
+                        <article className="prose prose-sm w-full max-w-none break-word max-h-[65vh] overflow-y-auto">
+                          <ReactMarkdown
+                            remarkPlugins={[remarkGfm]}
+                            rehypePlugins={[
+                              rehypeRaw,
+                              rehypeSlug,
+                              [rehypeAutolinkHeadings, { behavior: 'wrap' }],
+                            ]}
+                          >
+                            {editedExplanation || ""}
+                          </ReactMarkdown>
+                        </article>
                       )}
                     </div>
                   )}

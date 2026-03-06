@@ -34,7 +34,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   
   const [selectedModel, setSelectedModel] = useState(SUPPORTED_MODELS[0]);
   const [latestOntologyVersion, setLatestOntologyVersion] = useState("");
-  const [userPrompt, setUserPrompt] = useState("");
+  const [userPrompt, setUserPrompt] = useState(`Bitte formuliere mir basierend auf den Daten des Regests und der Annotation eine Ontologie, die die relevanten Aspekte des Regests abdeckt. Dabei sollst du dich an die vorgegebene Struktur sowie die gegebenen Klassen halten. Arbeite präzise und strukturiert.`);
   
   const [tagsLoading, setTagsLoading] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
