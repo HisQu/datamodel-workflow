@@ -71,3 +71,4 @@ external_data/
 
 # Debug
 ontology_publish_debug/
+debug_output/
