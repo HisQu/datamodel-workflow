@@ -104,18 +104,24 @@ async def test_add_message_uses_set_overwrite_semantics(monkeypatch):
 @pytest.mark.asyncio
 async def test_opa_thread_logging_shim_degrades_only_thread_write_error(monkeypatch):
     """Validates our app-level shim behavior for OPA thread logging failures."""
+    attempts = {"count": 0}
 
     async def _failing_thread_log(**_kwargs):
+        attempts["count"] += 1
         return {
             "status": "error",
             "message": "Error adding message to thread 123.",
         }
+
+    async def _no_sleep(_seconds: float):
+        return None
 
     monkeypatch.setattr(
         app_module,
         "_original_opa_add_message_to_thread",
         _failing_thread_log,
     )
+    monkeypatch.setattr(app_module.asyncio, "sleep", _no_sleep)
 
     result = await app_module._opa_add_message_to_thread_resilient(
         thread_id="123",
@@ -124,8 +130,44 @@ async def test_opa_thread_logging_shim_degrades_only_thread_write_error(monkeypa
         agent="owl_agent",
     )
 
+    assert attempts["count"] == 3
     assert result["status"] == "ok"
     assert "temporarily unavailable" in result["message"].lower()
+
+
+@pytest.mark.asyncio
+async def test_opa_thread_logging_shim_recovers_when_retry_succeeds(monkeypatch):
+    """If a transient write error clears, wrapper should return success from retry."""
+    attempts = {"count": 0}
+
+    async def _flaky_thread_log(**_kwargs):
+        attempts["count"] += 1
+        if attempts["count"] == 1:
+            return {
+                "status": "error",
+                "message": "Error adding message to thread 123.",
+            }
+        return {"status": "ok"}
+
+    async def _no_sleep(_seconds: float):
+        return None
+
+    monkeypatch.setattr(
+        app_module,
+        "_original_opa_add_message_to_thread",
+        _flaky_thread_log,
+    )
+    monkeypatch.setattr(app_module.asyncio, "sleep", _no_sleep)
+
+    result = await app_module._opa_add_message_to_thread_resilient(
+        thread_id="123",
+        message="ttl payload",
+        user_id="user-1",
+        agent="owl_agent",
+    )
+
+    assert attempts["count"] == 2
+    assert result["status"] == "ok"
 
 
 @pytest.mark.asyncio

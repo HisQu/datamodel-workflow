@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { XMarkIcon, ChevronRightIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/AuthContext";
 import ConfirmDialog from "./ConfirmDialog";
@@ -19,6 +19,36 @@ interface OntologyReviewDialogProps {
   generatedData?: any;
   onRetry?: () => void;
   onSuccess?: () => void;
+}
+
+type TboxDiffStatus = "existing" | "new" | "changed" | "removed";
+
+interface TboxDiffProperty {
+  property_iri: string;
+  property_label: string;
+  status: TboxDiffStatus;
+}
+
+interface TboxDiffClass {
+  class_iri: string;
+  class_label: string;
+  status: TboxDiffStatus;
+  properties: TboxDiffProperty[];
+}
+
+interface TboxDiffSummary {
+  new_classes: number;
+  existing_classes: number;
+  changed_classes: number;
+  new_properties: number;
+  existing_properties: number;
+  removed_properties: number;
+}
+
+interface TboxDiffData {
+  ontology_version: string;
+  classes: TboxDiffClass[];
+  summary: TboxDiffSummary;
 }
 
 const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
@@ -54,8 +84,85 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [submitResult, setSubmitResult] = useState<{ success: boolean; message: string } | null>(null);
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+  const [tboxDiff, setTboxDiff] = useState<TboxDiffData | null>(null);
+  const [tboxDiffLoading, setTboxDiffLoading] = useState(false);
+  const [tboxDiffError, setTboxDiffError] = useState<string | null>(null);
 
-  const fetchOntologyData = async () => {
+  const getStatusLabel = (status: TboxDiffStatus): string => {
+    switch (status) {
+      case "existing":
+        return "bestehend";
+      case "new":
+        return "neu";
+      case "changed":
+        return "geaendert";
+      case "removed":
+        return "entfernt";
+      default:
+        return status;
+    }
+  };
+
+  const getStatusClass = (status: TboxDiffStatus): string => {
+    switch (status) {
+      case "existing":
+        return "text-green-800 border-green-200 bg-green-50";
+      case "new":
+        return "text-red-800 border-red-200 bg-red-50";
+      case "changed":
+      case "removed":
+        return "text-blue-800 border-blue-200 bg-blue-50";
+      default:
+        return "text-gray-700 border-gray-200 bg-gray-50";
+    }
+  };
+
+  const getStatusTextClass = (status: TboxDiffStatus): string => {
+    switch (status) {
+      case "existing":
+        return "text-green-800";
+      case "new":
+        return "text-red-800";
+      case "changed":
+      case "removed":
+        return "text-blue-800";
+      default:
+        return "text-gray-700";
+    }
+  };
+
+  const fetchTboxDiff = useCallback(async (tboxOverride?: string) => {
+    try {
+      setTboxDiffLoading(true);
+      setTboxDiffError(null);
+      const response = await fetchJSON(`${API_BASE}/api/ontology/tbox-diff`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          regest_id: regestId,
+          version: version,
+          ontology_version: version,
+          tbox: tboxOverride ?? "",
+        }),
+      });
+
+      if (response.success && response.data) {
+        setTboxDiff(response.data);
+      } else {
+        setTboxDiff(null);
+        setTboxDiffError(response.error || response.message || "Diff konnte nicht berechnet werden.");
+      }
+    } catch (err) {
+      setTboxDiff(null);
+      setTboxDiffError(err instanceof Error ? err.message : "Diff konnte nicht berechnet werden.");
+    } finally {
+      setTboxDiffLoading(false);
+    }
+  }, [fetchJSON, regestId, version]);
+
+  const fetchOntologyData = useCallback(async () => {
       const response = await fetchJSON(`${API_BASE}/api/ontology/review`, {
         method: "POST",
         headers: {
@@ -68,22 +175,24 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       });
 
       if (response.success && response.data) {
+        const loadedTbox = response.data.tbox || "";
         setEditedExplanation(response.data.explanation || "");
-        setEditedTbox(response.data.tbox || "");
+        setEditedTbox(loadedTbox);
         setEditedAbox(response.data.abox || "");
 
         setEditExplanation(false);
         setEditTbox(false);
         setEditAbox(false);
         setSubmitResult(null);
+        await fetchTboxDiff(loadedTbox);
       } 
-  };
+  }, [fetchJSON, regestId, version, fetchTboxDiff]);
 
   useEffect(() => {
     if (isOpen) {
-      fetchOntologyData();
+      void fetchOntologyData();
     }
-  }, [isOpen, regestId, version]);
+  }, [isOpen, fetchOntologyData]);
 
   const toggleSection = (section: "explanation" | "tbox" | "abox") => {
     setExpandedSections((prev) => ({
@@ -374,16 +483,29 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                     onClick={() => toggleSection("tbox")}
                   >
                     <h3 className="text-sm font-semibold text-gray-900">TBOX (Schema)</h3>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setEditTbox(!editTbox);
-                      }}
-                      disabled={submitting}
-                      className="text-xs text-blue-600 hover:text-blue-800 disabled:text-gray-400"
-                    >
-                      {editTbox ? "Fertig" : "Bearbeiten"}
-                    </button>
+                    <div className="flex items-center gap-3">
+                          <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void fetchTboxDiff(editedTbox);
+                        }}
+                        disabled={submitting || tboxDiffLoading}
+                        className="text-xs text-blue-700 hover:text-blue-900 disabled:text-gray-400"
+                        title="Diff gegen Basis-Ontologie neu berechnen"
+                      >
+                        {tboxDiffLoading ? "Diff..." : "Diff aktualisieren"}
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditTbox(!editTbox);
+                        }}
+                        disabled={submitting}
+                        className="text-xs text-blue-600 hover:text-blue-800 disabled:text-gray-400"
+                      >
+                        {editTbox ? "Fertig" : "Bearbeiten"}
+                      </button>
+                    </div>
                   </div>
                   {expandedSections.tbox && (
                     <div className="p-4 border-t border-gray-200">
@@ -399,6 +521,68 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                           {editedTbox}
                         </div>
                       )}
+
+                      <div className="mt-4 border border-gray-200 rounded-md bg-white">
+                        <div className="px-3 py-2 border-b border-gray-200 bg-gray-50">
+                          <div className="text-xs font-semibold text-gray-900">
+                            TBox-Diff gegen Ontologie v{tboxDiff?.ontology_version || version}
+                          </div>
+                          {tboxDiff && (
+                            <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-gray-700">
+                              <span>Klassen neu: {tboxDiff.summary.new_classes}</span>
+                              <span>Klassen geaendert: {tboxDiff.summary.changed_classes}</span>
+                              <span>Klassen bestehend: {tboxDiff.summary.existing_classes}</span>
+                              <span>Properties neu: {tboxDiff.summary.new_properties}</span>
+                              <span>Properties bestehend: {tboxDiff.summary.existing_properties}</span>
+                              <span>Properties entfernt: {tboxDiff.summary.removed_properties}</span>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="max-h-64 overflow-y-auto p-3 space-y-2">
+                          {tboxDiffLoading && (
+                            <p className="text-xs text-gray-600">Diff wird berechnet...</p>
+                          )}
+
+                          {!tboxDiffLoading && tboxDiffError && (
+                            <p className="text-xs text-red-700">{tboxDiffError}</p>
+                          )}
+
+                          {!tboxDiffLoading && !tboxDiffError && tboxDiff && tboxDiff.classes.length === 0 && (
+                            <p className="text-xs text-gray-600">Keine Klassen im TBox-Diff erkannt.</p>
+                          )}
+
+                          {!tboxDiffLoading &&
+                            !tboxDiffError &&
+                            tboxDiff &&
+                            tboxDiff.classes.map((classItem) => (
+                              <div
+                                key={classItem.class_iri}
+                                className={`rounded-md border p-2 ${getStatusClass(classItem.status)}`}
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-mono text-xs break-all">{classItem.class_label}</span>
+                                  <span className="text-[11px] font-semibold uppercase">
+                                    {getStatusLabel(classItem.status)}
+                                  </span>
+                                </div>
+
+                                {classItem.properties.length > 0 && (
+                                  <div className="mt-2 space-y-1">
+                                    {classItem.properties.map((propItem) => (
+                                      <div
+                                        key={`${classItem.class_iri}-${propItem.property_iri}-${propItem.status}`}
+                                        className={`font-mono text-xs ${getStatusTextClass(propItem.status)}`}
+                                      >
+                                        {propItem.property_label} ({getStatusLabel(propItem.status)})
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                        </div>
+                      </div>
                     </div>
                   )}
                 </div>

@@ -11,6 +11,7 @@ const API_BASE = window.location.hostname === "localhost" ? "http://localhost:80
 interface NavigationDrawerProps {
   regestaList: IRegestaEntry[];
   onSelectRegesta: (regestaEntry: IRegestaEntry, fromSearch?: boolean) => void; // callback when regest is selected
+  onSelectRandomRegest?: () => Promise<void>;
   onLoadMore?: () => void;
   hasMore?: boolean;
   loadingMore?: boolean;
@@ -31,6 +32,7 @@ function classNames(...classes: string[]) {
 const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ 
   regestaList, 
   onSelectRegesta,
+  onSelectRandomRegest,
   onLoadMore,
   hasMore = false,
   loadingMore = false,
@@ -186,6 +188,22 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [randomLoading, setRandomLoading] = useState(false);
+  const [randomError, setRandomError] = useState<string | null>(null);
+
+  const handleRandomSelection = async () => {
+    if (!onSelectRandomRegest || randomLoading) return;
+    setRandomLoading(true);
+    setRandomError(null);
+    try {
+      await onSelectRandomRegest();
+    } catch (err) {
+      console.error("Error selecting random regest:", err);
+      setRandomError("Zufaellige Auswahl fehlgeschlagen");
+    } finally {
+      setRandomLoading(false);
+    }
+  };
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -271,7 +289,20 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           open ? 'translate-x-0' : '-translate-x-full'
         )}
       >
-        <div className="flex items-center justify-end h-16 px-4 border-b border-gray-200">
+        <div className="flex items-center justify-between h-16 px-3 border-b border-gray-200">
+          <button
+            onClick={handleRandomSelection}
+            disabled={!onSelectRandomRegest || randomLoading}
+            className={classNames(
+              "rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors",
+              !onSelectRandomRegest || randomLoading
+                ? "border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed"
+                : "border-gray-300 bg-gray-50 text-gray-700 hover:bg-gray-100"
+            )}
+            title="Waehlt ein zufaelliges Regest aus dem Gesamtbestand"
+          >
+            {randomLoading ? "Lade..." : "Zufällig"}
+          </button>
           <button 
             onClick={handleDrawerClose}
             className="p-2 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -307,6 +338,9 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
             </form>
             {searchError && (
               <p className="mt-1 text-xs text-red-600">{searchError}</p>
+            )}
+            {randomError && (
+              <p className="mt-1 text-xs text-red-600">{randomError}</p>
             )}
           </div>
           {/* Filter Button */}

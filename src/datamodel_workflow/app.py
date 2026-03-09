@@ -2,7 +2,9 @@ import asyncio
 import base64
 import concurrent.futures
 import json
-from typing import Dict, Optional
+import random
+from collections import defaultdict
+from typing import Any, Dict, Optional
 import os
 import sys
 import logging
@@ -10,6 +12,8 @@ from types import SimpleNamespace
 from pydantic import BaseModel
 import requests
 from dotenv import load_dotenv
+from rdflib import Graph
+from rdflib.namespace import OWL, RDF, RDFS
 
 from fastapi import Body, Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -73,23 +77,50 @@ _original_opa_add_message_to_thread = opa_generation_methods.add_message_to_thre
 async def _opa_add_message_to_thread_resilient(
     thread_id, message, user_id, agent
 ):
-    result = await _original_opa_add_message_to_thread(
-        thread_id=thread_id,
-        message=message,
-        user_id=user_id,
-        agent=agent,
-    )
-    if isinstance(result, dict) and result.get("status") == "error":
+    max_attempts = 3
+    base_delay_seconds = 0.2
+    last_result = None
+
+    for attempt in range(1, max_attempts + 1):
+        result = await _original_opa_add_message_to_thread(
+            thread_id=thread_id,
+            message=message,
+            user_id=user_id,
+            agent=agent,
+        )
+        last_result = result
+
+        if not (isinstance(result, dict) and result.get("status") == "error"):
+            return result
+
         error_message = str(result.get("message", ""))
-        if error_message.startswith("Error adding message to thread"):
+        if not error_message.startswith("Error adding message to thread"):
+            return result
+
+        if attempt < max_attempts:
+            delay = base_delay_seconds * attempt
             logger.warning(
-                "Non-fatal OPA thread logging failure ignored for thread '%s' (agent=%s): %s",
+                "Transient OPA thread logging failure in thread '%s' (agent=%s), retry %s/%s in %.1fs: %s",
                 thread_id,
                 agent,
+                attempt,
+                max_attempts,
+                delay,
                 error_message,
             )
-            return {"status": "ok", "message": "Thread logging temporarily unavailable."}
-    return result
+            await asyncio.sleep(delay)
+            continue
+
+        logger.warning(
+            "Non-fatal OPA thread logging failure ignored for thread '%s' (agent=%s) after %s attempts: %s",
+            thread_id,
+            agent,
+            max_attempts,
+            error_message,
+        )
+        return {"status": "ok", "message": "Thread logging temporarily unavailable."}
+
+    return last_result
 
 
 opa_generation_methods.add_message_to_thread = _opa_add_message_to_thread_resilient
@@ -253,6 +284,13 @@ class OntologyReviewRequest(BaseModel):
     """Request to review generated ontology before accepting/rejecting."""
     regest_id: str
     version: str
+
+class OntologyTboxDiffRequest(BaseModel):
+    """Request to compare generated/edited TBox against base ontology TBox."""
+    regest_id: str
+    version: str
+    ontology_version: Optional[str] = None
+    tbox: Optional[str] = None
 
 class OntologyAcceptRequest(BaseModel):
     """Request to accept and save modified ontology."""
@@ -560,6 +598,164 @@ def merge_ontologies(base_ttl: str, snippet_ttl: str) -> tuple[str, dict]:
     return base_ttl, {"merged": False, "reason": "noop stub"}
 
 
+def _term_label(term, primary_graph: Graph, fallback_graph: Graph) -> str:
+    for graph in (primary_graph, fallback_graph):
+        try:
+            return graph.qname(term)
+        except Exception:
+            continue
+    return str(term)
+
+
+def _parse_turtle_or_raise(ttl_content: str, label: str) -> Graph:
+    if not ttl_content or not ttl_content.strip():
+        raise ValueError(f"{label} is empty.")
+    graph = Graph()
+    try:
+        graph.parse(data=ttl_content, format="turtle")
+    except Exception as exc:
+        raise ValueError(f"Invalid {label} Turtle content: {exc}") from exc
+    return graph
+
+
+def _extract_class_property_map(graph: Graph) -> tuple[set, dict]:
+    class_types = (OWL.Class, RDFS.Class)
+    property_types = (
+        RDF.Property,
+        OWL.ObjectProperty,
+        OWL.DatatypeProperty,
+        OWL.AnnotationProperty,
+        OWL.FunctionalProperty,
+        OWL.TransitiveProperty,
+        OWL.SymmetricProperty,
+        OWL.AsymmetricProperty,
+        OWL.InverseFunctionalProperty,
+        OWL.ReflexiveProperty,
+        OWL.IrreflexiveProperty,
+    )
+
+    classes = set()
+    class_to_props: dict = defaultdict(set)
+
+    for class_type in class_types:
+        for class_node in graph.subjects(RDF.type, class_type):
+            classes.add(class_node)
+
+    for prop_node, _, class_node in graph.triples((None, RDFS.domain, None)):
+        class_to_props[class_node].add(prop_node)
+        classes.add(class_node)
+
+    for class_node, _, restriction in graph.triples((None, RDFS.subClassOf, None)):
+        if (restriction, RDF.type, OWL.Restriction) in graph:
+            for prop_node in graph.objects(restriction, OWL.onProperty):
+                class_to_props[class_node].add(prop_node)
+                classes.add(class_node)
+
+    for class_node, _, restriction in graph.triples((None, OWL.equivalentClass, None)):
+        if (restriction, RDF.type, OWL.Restriction) in graph:
+            for prop_node in graph.objects(restriction, OWL.onProperty):
+                class_to_props[class_node].add(prop_node)
+                classes.add(class_node)
+
+    for prop_type in property_types:
+        for prop_node in graph.subjects(RDF.type, prop_type):
+            # no-op: this makes sure declared properties are parsed without error,
+            # class assignment remains based on domain/restriction links above.
+            _ = prop_node
+
+    for class_node in classes:
+        class_to_props.setdefault(class_node, set())
+
+    return classes, class_to_props
+
+
+def _build_tbox_diff(base_ttl: str, candidate_ttl: str) -> dict:
+    base_graph = _parse_turtle_or_raise(base_ttl, "base ontology")
+    candidate_graph = _parse_turtle_or_raise(candidate_ttl, "candidate tbox")
+
+    base_classes, base_map = _extract_class_property_map(base_graph)
+    candidate_classes, candidate_map = _extract_class_property_map(candidate_graph)
+
+    classes_payload = []
+    summary = {
+        "new_classes": 0,
+        "existing_classes": 0,
+        "changed_classes": 0,
+        "new_properties": 0,
+        "existing_properties": 0,
+        "removed_properties": 0,
+    }
+
+    for class_node in sorted(
+        candidate_classes,
+        key=lambda value: _term_label(value, candidate_graph, base_graph),
+    ):
+        base_props = base_map.get(class_node, set())
+        candidate_props = candidate_map.get(class_node, set())
+
+        is_new_class = class_node not in base_classes
+        added_props = candidate_props - base_props
+        removed_props = base_props - candidate_props if not is_new_class else set()
+
+        if is_new_class:
+            class_status = "new"
+            summary["new_classes"] += 1
+        elif added_props or removed_props:
+            class_status = "changed"
+            summary["changed_classes"] += 1
+        else:
+            class_status = "existing"
+            summary["existing_classes"] += 1
+
+        properties_payload = []
+
+        for prop_node in sorted(
+            candidate_props,
+            key=lambda value: _term_label(value, candidate_graph, base_graph),
+        ):
+            if is_new_class or prop_node not in base_props:
+                prop_status = "new"
+                summary["new_properties"] += 1
+            else:
+                prop_status = "existing"
+                summary["existing_properties"] += 1
+
+            properties_payload.append(
+                {
+                    "property_iri": str(prop_node),
+                    "property_label": _term_label(prop_node, candidate_graph, base_graph),
+                    "status": prop_status,
+                }
+            )
+
+        for prop_node in sorted(
+            removed_props,
+            key=lambda value: _term_label(value, base_graph, candidate_graph),
+        ):
+            summary["removed_properties"] += 1
+            properties_payload.append(
+                {
+                    "property_iri": str(prop_node),
+                    "property_label": _term_label(prop_node, base_graph, candidate_graph),
+                    "status": "removed",
+                }
+            )
+
+        classes_payload.append(
+            {
+                "class_iri": str(class_node),
+                "class_label": _term_label(class_node, candidate_graph, base_graph),
+                "status": class_status,
+                "properties": properties_payload,
+            }
+        )
+
+    return {
+        "classes": classes_payload,
+        "summary": summary,
+    }
+
+
 def _extract_payload_message(payload: dict) -> Optional[str]:
     for key in ("message", "error", "detail", "reason"):
         value = payload.get(key)
@@ -806,6 +1002,70 @@ async def get_single_regest(
     except Exception as e:
         logger.error(f"Error fetching regest {regest_id}: {e}")
         await close_mongo_client()
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/regest/random")
+async def get_random_regest(
+    seed: Optional[int] = None,
+    current_user=Depends(get_current_user),
+):
+    """Pick a random regest id from the full RG_raw collection and return raw payload."""
+    try:
+        raw_collection = await get_collection(DB_NAME, RAW_COLLECTION_NAME)
+        if raw_collection is None:
+            raise HTTPException(status_code=500, detail="Raw regest collection unavailable.")
+
+        total_regests = await raw_collection.count_documents({})
+        if total_regests <= 0:
+            raise HTTPException(status_code=404, detail="No regests available.")
+
+        if seed is None:
+            seed = random.SystemRandom().randrange(0, 2**31 - 1)
+
+        random_index = seed % total_regests
+        cursor = raw_collection.find({}, {"id": 1, "_id": 0}).sort("id", 1).skip(random_index).limit(1)
+        docs = await cursor.to_list(length=1)
+        if not docs:
+            raise HTTPException(status_code=404, detail="Could not select random regest.")
+
+        regest_id = docs[0]["id"]
+        raw_regest = await rg_raw.get_regest_raw_by_regest_id(regest_id)
+        if not raw_regest:
+            raise HTTPException(status_code=404, detail=f"Regest with id {regest_id} not found.")
+
+        full_text_parts = [raw_regest.header]
+        if raw_regest.subentries:
+            for subentry_text in raw_regest.subentries:
+                full_text_parts.append(subentry_text)
+        full_text = "\n".join(full_text_parts)
+
+        regesta_data = {
+            "full_text": full_text,
+            "header": {"text": raw_regest.header, "entities": []},
+            "subentries": {},
+        }
+
+        for i, subentry_text in enumerate(raw_regest.subentries):
+            regesta_data["subentries"][i + 1] = {
+                "text": subentry_text,
+                "entities": [],
+            }
+
+        return {
+            "success": True,
+            "id": regest_id,
+            "ordinal_index": random_index + 1,
+            "total_regests": total_regests,
+            "seed": seed,
+            "type": "raw",
+            "data": regesta_data,
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error selecting random regest: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/regests/metadata")
@@ -2090,6 +2350,60 @@ async def review_ontology(
         raise
     except Exception as e:
         logger.error(f"Error reviewing ontology: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/ontology/tbox-diff")
+async def ontology_tbox_diff(
+    request: OntologyTboxDiffRequest,
+    current_user=Depends(get_current_user),
+):
+    """Compare review TBox against base ontology TBox from processed ontology file."""
+    try:
+        ontology_entry = await ontologies.get_ontology_by_id_and_version(
+            request.regest_id,
+            request.version,
+        )
+        if not ontology_entry:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Ontology not found for regest_id='{request.regest_id}', version='{request.version}'",
+            )
+
+        candidate_tbox = (request.tbox or "").strip() or str(ontology_entry.tbox or "").strip()
+        if not candidate_tbox:
+            raise HTTPException(
+                status_code=400,
+                detail="No candidate TBox content available for diff.",
+            )
+
+        selected_ontology_version = (request.ontology_version or request.version or "").strip()
+        if not selected_ontology_version:
+            raise HTTPException(status_code=400, detail="ontology_version is missing.")
+
+        tag = selected_ontology_version if selected_ontology_version.startswith("v") else f"v{selected_ontology_version}"
+        base_ttl, _ = _get_file_from_tag(ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_PROCESSED, tag)
+        diff_payload = _build_tbox_diff(base_ttl=base_ttl, candidate_ttl=candidate_tbox)
+
+        return {
+            "success": True,
+            "data": {
+                "regest_id": request.regest_id,
+                "version": request.version,
+                "ontology_version": selected_ontology_version.lstrip("v"),
+                **diff_payload,
+            },
+        }
+
+    except HTTPException:
+        raise
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except requests.RequestException as e:
+        logger.error(f"Error loading base ontology for TBox diff: {e}")
+        raise HTTPException(status_code=502, detail=f"Could not load base ontology version '{request.ontology_version or request.version}'.")
+    except Exception as e:
+        logger.error(f"Error computing ontology TBox diff: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/ontology/reject")
