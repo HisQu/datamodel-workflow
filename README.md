@@ -8,24 +8,49 @@ This project provides a web interface for managing historical regests (charter a
 ```plaintext
 datamodel-workflow/
 |-- README.md
-|-- pyproject.toml
-|-- .env
 |-- SERVER_MAINTAINANCE.md
-|-- src/datamodel_workflow/
-|   |-- __init__.py
-|   |-- app.py
-|   |-- auth.py
-|   `-- progress_sessions.py
+|-- pyproject.toml
+|-- insert_dummy_data.py
+|-- .env
+|-- src/
+|   `-- datamodel_workflow/
+|       |-- __init__.py
+|       |-- app.py
+|       |-- auth.py
+|       |-- progress_sessions.py
+|       `-- curls.txt
 `-- frontend/
     |-- package.json
+    |-- package-lock.json
+    |-- tsconfig.json
+    |-- tailwind.config.js
+    |-- public/
+    |   |-- index.html
+    |   |-- manifest.json
+    |   `-- favicon.ico
     `-- src/
         |-- App.tsx
+        |-- App.css
+        |-- index.tsx
+        |-- index.css
         |-- auth/
+        |   |-- AuthContext.tsx
+        |   |-- ForgotPassword.tsx
+        |   |-- ResetPassword.tsx
+        |   `-- Verify.tsx
         |-- components/
+        |   |-- AnnotationReviewDialog.tsx
+        |   |-- NerDialog.tsx
+        |   |-- OntologyGenerationDialog.tsx
+        |   |-- OntologyReviewDialog.tsx
+        |   `-- ...
         |-- types/
+        |   |-- regestTypes.ts
+        |   `-- workflowTypes.ts
         `-- utils/
             |-- apiError.ts
-            `-- progressPolling.ts
+            |-- progressPolling.ts
+            `-- versionUtils.tsx
 ```
 
 ## Core Functionality
