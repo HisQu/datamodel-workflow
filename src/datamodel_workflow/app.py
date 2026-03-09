@@ -364,6 +364,81 @@ def _transform_pipeline_result_to_entities(generated_entry: dict) -> tuple[list[
     
     return header_entities, subentry_entities
 
+
+def _coerce_subentry_index(value) -> Optional[int]:
+    """Best-effort conversion of a subentry index to int."""
+    try:
+        if value is None:
+            return None
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _infer_subentry_index_base(indices: list[int], total_subentries: Optional[int] = None) -> int:
+    """
+    Infer whether indices are 0-based or 1-based.
+    - If any index is 0 -> 0-based.
+    - Otherwise assume legacy 1-based.
+    """
+    if not indices:
+        return 0
+    if any(idx == 0 for idx in indices):
+        return 0
+    # Heuristic: values reaching/exceeding count are typically 1-based.
+    if total_subentries is not None and total_subentries > 0 and any(
+        idx >= total_subentries for idx in indices
+    ):
+        return 1
+    return 1
+
+
+def _normalize_subentry_entities(
+    subentry_entities, target_base: int, total_subentries: Optional[int] = None
+) -> list[dict]:
+    """
+    Normalize subentry_index base for a list of entities.
+    target_base:
+      - 0 for storage/pipeline usage
+      - 1 for API payload keyed by human-readable subentry numbers
+    """
+    if not isinstance(subentry_entities, list):
+        return []
+
+    normalized_entities: list[dict] = []
+    indices: list[int] = []
+
+    # Convert incoming entities to plain dicts and gather indices.
+    for entity in subentry_entities:
+        if hasattr(entity, "model_dump"):
+            entity_dict = entity.model_dump()
+        elif hasattr(entity, "dict"):
+            entity_dict = entity.dict()
+        elif isinstance(entity, dict):
+            entity_dict = dict(entity)
+        else:
+            entity_dict = dict(getattr(entity, "__dict__", {}))
+
+        idx = _coerce_subentry_index(entity_dict.get("subentry_index"))
+        if idx is not None and idx >= 0:
+            indices.append(idx)
+        normalized_entities.append(entity_dict)
+
+    source_base = _infer_subentry_index_base(indices, total_subentries=total_subentries)
+    shift = target_base - source_base
+
+    for entity_dict in normalized_entities:
+        idx = _coerce_subentry_index(entity_dict.get("subentry_index"))
+        if idx is None:
+            continue
+        normalized_idx = idx + shift
+        if normalized_idx < 0:
+            normalized_idx = 0
+        entity_dict["subentry_index"] = normalized_idx
+
+    return normalized_entities
+
+
 def cleanup_old_progress():
     """Remove progress entries older than 1 hour."""
     now = datetime.now()
@@ -529,9 +604,16 @@ async def get_single_regest(
             },
         }
 
+        # Normalize to 1-based indices for API payload keyed as "1..n"
+        normalized_subentry_entities = _normalize_subentry_entities(
+            selected_annotation.subentry_entities,
+            target_base=1,
+            total_subentries=len(raw_regest.subentries),
+        )
+
         # Group subentry entities by index
         entities_by_subentry = {}
-        for entity in selected_annotation.subentry_entities:
+        for entity in normalized_subentry_entities:
             idx = entity.get("subentry_index", 0)
             if idx not in entities_by_subentry:
                 entities_by_subentry[idx] = []
@@ -1006,6 +1088,12 @@ async def review_ner_annotation(
                 detail=f"Annotation not found for regest_id='{request.regest_id}', version='{request.version}'"
             )
         
+        # Normalize to 0-based indices for editor logic.
+        normalized_subentry_entities = _normalize_subentry_entities(
+            annotation_entry.subentry_entities,
+            target_base=0,
+        )
+
         # Format the response for the review dialog
         return {
             "success": True,
@@ -1013,7 +1101,7 @@ async def review_ner_annotation(
                 "regest_id": annotation_entry.regest_id,
                 "version": annotation_entry.version,
                 "header_entities": annotation_entry.header_entities,
-                "subentry_entities": annotation_entry.subentry_entities,
+                "subentry_entities": normalized_subentry_entities,
                 "created_at": annotation_entry.created_at.isoformat(),
             }
         }
@@ -1031,10 +1119,16 @@ async def accept_ner_annotation(
 ):
     """Accept and save modified annotations to the database."""
     try:
+        # Persist normalized 0-based indices to keep pipeline/indexing consistent.
+        normalized_subentry_entities = _normalize_subentry_entities(
+            request.subentry_entities,
+            target_base=0,
+        )
+
         # Prepare updates
         updates = {
             "header_entities": request.header_entities,
-            "subentry_entities": request.subentry_entities,
+            "subentry_entities": normalized_subentry_entities,
         }
         
         # Update the annotation in database
@@ -1312,6 +1406,23 @@ async def generate_ontology(
             raise HTTPException(
                 status_code=404,
                 detail=f"Annotation for regest {regest_id} v{annotation_version} not found"
+            )
+
+        # Ensure annotation subentry indices are 0-based before OPA prompt generation.
+        normalized_subentry_entities = _normalize_subentry_entities(
+            annotation.subentry_entities,
+            target_base=0,
+            total_subentries=len(raw_regest.subentries),
+        )
+        normalize_success = await annotated.update_annotated_regest(
+            regest_id,
+            annotation_version,
+            {"subentry_entities": normalized_subentry_entities},
+        )
+        if not normalize_success:
+            raise HTTPException(
+                status_code=500,
+                detail=f"Failed to normalize annotation indices for regest {regest_id} v{annotation_version}",
             )
         
         # Check for existing ontology

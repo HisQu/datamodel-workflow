@@ -219,7 +219,8 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
             .map((e) => ({
               type: e.type,
               value: e.value,
-              subentry_index: parseInt(key),
+              // UI keys are 1-based for readability; backend storage is 0-based.
+              subentry_index: Math.max(parseInt(key) - 1, 0),
             }))
         );
 
