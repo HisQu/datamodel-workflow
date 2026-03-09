@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/AuthContext";
 import AnnotationReviewDialog from "./AnnotationReviewDialog";
+import { WorkflowDialogState } from "../types/workflowTypes";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -13,10 +14,10 @@ interface NERGenerationDialogProps {
   headerText?: string;
   subentryTexts?: Record<string, string>;
   onDataUpdate?: () => Promise<void>;
-  workflowState?: "ner-generate" | "ner-review";
+  workflowState?: Extract<WorkflowDialogState, "ner-generate" | "ner-review">;
   reviewVersionFromUrl?: string;
   onWorkflowStateChange?: (
-    nextState: "none" | "ner-generate" | "ner-review",
+    nextState: Extract<WorkflowDialogState, "none" | "ner-generate" | "ner-review">,
     payload?: { reviewVersion?: string }
   ) => void;
 }

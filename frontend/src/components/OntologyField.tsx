@@ -1,5 +1,6 @@
 import React, {useState, useEffect, useCallback} from "react";
 import { IOntology } from "../types/regestTypes";
+import { WorkflowDialogState } from "../types/workflowTypes";
 import { ChevronDownIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { calculateNextVersion, formatVersionWithoutPrefix } from "../utils/versionUtils";
@@ -15,10 +16,10 @@ interface OntologyFieldProps {
   regestId?: string;
   annotationVersion?: string;
   onDataUpdate?: () => Promise<void>;
-  dialogState?: "none" | "ner-generate" | "ner-review" | "ontology-generate" | "ontology-review";
+  dialogState?: WorkflowDialogState;
   ontologyReviewVersionFromUrl?: string;
   onDialogStateChange?: (
-    nextState: "none" | "ner-generate" | "ner-review" | "ontology-generate" | "ontology-review",
+    nextState: WorkflowDialogState,
     payload?: { nerVersion?: string; ontologyVersion?: string }
   ) => void;
 }

@@ -1,5 +1,6 @@
 import React from "react";
 import { IRegestaEntry, RegestType } from "../types/regestTypes";
+import { WorkflowDialogState } from "../types/workflowTypes";
 import TextField from "./TextField";
 import AnnotationField from "./AnnotationField";
 import OntologyField from "./OntologyField";
@@ -9,11 +10,11 @@ import CurationInfo from "./CurrationInfo"
 interface MainContentProps {
   regestaEntry: IRegestaEntry | null;
   onDataUpdate?: () => Promise<void>;
-  dialogState?: "none" | "ner-generate" | "ner-review" | "ontology-generate" | "ontology-review";
+  dialogState?: WorkflowDialogState;
   nerReviewVersionFromUrl?: string;
   ontologyReviewVersionFromUrl?: string;
   onDialogStateChange?: (
-    nextState: "none" | "ner-generate" | "ner-review" | "ontology-generate" | "ontology-review",
+    nextState: WorkflowDialogState,
     payload?: { nerVersion?: string; ontologyVersion?: string }
   ) => void;
 }

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { IRegestaEntry, RegestType } from "./types/regestTypes";
+import { WorkflowDialogState } from "./types/workflowTypes";
 import MainContent from "./components/MainContent";
 import NavigationDrawer from "./components/Drawer";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
@@ -35,13 +36,6 @@ interface MetadataResponse {
 }
 
 type SortBy = 'id' | 'created_at' | 'version';
-type WorkflowDialogState =
-  | "none"
-  | "ner-generate"
-  | "ner-review"
-  | "ontology-generate"
-  | "ontology-review";
-
 const isRegestType = (value: string | null): value is RegestType =>
   value === "raw" || value === "annotated" || value === "ontology";
 
@@ -207,6 +201,12 @@ const AppInner: React.FC = () => {
   };
 
   const handleSelectRegesta = async (regestaEntry: IRegestaEntry, fromSearch: boolean = false) => {
+    // Selecting a different regest should not keep an active workflow dialog from the previous one.
+    updateUrlParams({
+      dialog: null,
+      ner_version: null,
+      ontology_version: null,
+    });
 
     if (fromSearch){
       setSelectedRegesta(regestaEntry);

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { IHeader, ISubentry, IAnnotationGuidelineDelta } from "../types/regestTypes";
+import { WorkflowDialogState } from "../types/workflowTypes";
 import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/20/solid";
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import ReactMarkdown from "react-markdown";
@@ -20,10 +21,10 @@ interface AnnotationFieldProps {
   annotation_guideline_delta?: IAnnotationGuidelineDelta;
   regestId?: string;
   onDataUpdate?: () => Promise<void>;
-  dialogState?: "none" | "ner-generate" | "ner-review" | "ontology-generate" | "ontology-review";
+  dialogState?: WorkflowDialogState;
   nerReviewVersionFromUrl?: string;
   onDialogStateChange?: (
-    nextState: "none" | "ner-generate" | "ner-review" | "ontology-generate" | "ontology-review",
+    nextState: WorkflowDialogState,
     payload?: { nerVersion?: string; ontologyVersion?: string }
   ) => void;
 }
