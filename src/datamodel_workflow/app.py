@@ -4,7 +4,7 @@ import concurrent.futures
 import json
 import random
 from collections import defaultdict
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Literal, Optional
 import os
 import sys
 import logging
@@ -178,6 +178,20 @@ ONTOLOGY_TTL_PROCESSED = "files/processed/rg_ontology.ttl"
 # New annotations that reside in the onto repo
 ANNOTATION_GUIDELINES_PATH = "files/guidelines/rg_annotation_guidelines.md"
 
+CONTEXT_MODE_RAG = "rag"
+CONTEXT_MODE_FULL_ONTOLOGY = "full_ontology"
+DEFAULT_FULL_ONTOLOGY_THRESHOLD_TOKENS = 250_000
+
+# Conservative context window assumptions used for UI/guardrails.
+# If a model is not listed, fallback threshold is used.
+MODEL_CONTEXT_WINDOWS = {
+    "gpt-4o": 128_000,
+    "o3-mini": 200_000,
+    "gemini-2.5-flash": 1_048_576,
+    "gemini-2.5-pro": 1_048_576,
+    "gemini-3.0-flash": 1_048_576,
+}
+
 
 # This could be handy for later if we add user authentication
 COMMITTER = {"name": "Patrick Stahl", "email": "patrick.stahl@uni-jena.de"}
@@ -263,6 +277,7 @@ class OntologyGenerateRequest(BaseModel):
     user_input: str
     min_example_version: Optional[str] = "1.0.0" 
     model_name: str = "gpt5-mini"
+    context_mode: Literal["rag", "full_ontology"] = CONTEXT_MODE_RAG
 
 class OntologyRegenerateRequest(BaseModel):
     """Request to regenerate and refine an existing ontology."""
@@ -616,6 +631,79 @@ def _parse_turtle_or_raise(ttl_content: str, label: str) -> Graph:
     except Exception as exc:
         raise ValueError(f"Invalid {label} Turtle content: {exc}") from exc
     return graph
+
+
+def _estimate_token_count(text: str) -> int:
+    """
+    Coarse token estimate for guardrail decisions.
+    Approximation: 1 token ~= 4 characters.
+    """
+    if not text:
+        return 0
+    return max(1, len(text) // 4)
+
+
+def _get_model_context_window_tokens(model_name: str) -> Optional[int]:
+    return MODEL_CONTEXT_WINDOWS.get((model_name or "").strip().lower())
+
+
+def _resolve_context_mode_policy(
+    *,
+    requested_context_mode: str,
+    model_name: str,
+    ttl_content: str,
+    context_window_override: Optional[int] = None,
+) -> dict[str, Any]:
+    normalized_requested = (
+        CONTEXT_MODE_FULL_ONTOLOGY
+        if requested_context_mode == CONTEXT_MODE_FULL_ONTOLOGY
+        else CONTEXT_MODE_RAG
+    )
+    context_window_tokens = (
+        context_window_override
+        if context_window_override is not None
+        else _get_model_context_window_tokens(model_name)
+    )
+    threshold_tokens = (
+        int(context_window_tokens * 0.5)
+        if context_window_tokens and context_window_tokens > 0
+        else DEFAULT_FULL_ONTOLOGY_THRESHOLD_TOKENS
+    )
+    estimated_ontology_tokens = _estimate_token_count(ttl_content)
+    can_use_full_ontology = estimated_ontology_tokens <= threshold_tokens
+
+    effective_context_mode = normalized_requested
+    fallback_reason = None
+    if (
+        normalized_requested == CONTEXT_MODE_FULL_ONTOLOGY
+        and not can_use_full_ontology
+    ):
+        effective_context_mode = CONTEXT_MODE_RAG
+        fallback_reason = (
+            "Full ontology context exceeds safety threshold; falling back to RAG."
+        )
+
+    return {
+        "requested_context_mode": normalized_requested,
+        "effective_context_mode": effective_context_mode,
+        "context_window_tokens": context_window_tokens,
+        "threshold_tokens": threshold_tokens,
+        "estimated_ontology_tokens": estimated_ontology_tokens,
+        "can_use_full_ontology": can_use_full_ontology,
+        "fallback_reason": fallback_reason,
+    }
+
+
+def _get_processed_ontology_content(ontology_version: str) -> str:
+    tag_to_fetch = (
+        ontology_version if ontology_version.startswith("v") else f"v{ontology_version}"
+    )
+    fetched_content, _ = _get_file_from_tag(
+        ONTOLOGY_REPO_NAME,
+        ONTOLOGY_TTL_PROCESSED,
+        tag_to_fetch,
+    )
+    return fetched_content or ""
 
 
 def _extract_class_property_map(graph: Graph) -> tuple[set, dict]:
@@ -1806,6 +1894,44 @@ async def upload_ontology_files(
         logger.error(f"Error processing ontology files: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+@app.get("/api/ontology/context-mode-capabilities")
+async def get_ontology_context_mode_capabilities(
+    model_name: str,
+    ontology_version: str,
+    current_user=Depends(get_current_user),
+):
+    """Return whether full ontology context is allowed for the selected model/version."""
+    try:
+        ttl_content = _get_processed_ontology_content(ontology_version)
+    except Exception as e:
+        logger.warning(
+            "Could not fetch ontology content for context capability check (version=%s, model=%s): %s",
+            ontology_version,
+            model_name,
+            e,
+        )
+        return {
+            "success": False,
+            "message": f"Failed to load ontology content: {e}",
+        }
+
+    policy = _resolve_context_mode_policy(
+        requested_context_mode=CONTEXT_MODE_FULL_ONTOLOGY,
+        model_name=model_name,
+        ttl_content=ttl_content,
+    )
+
+    return {
+        "success": True,
+        "model_name": model_name,
+        "ontology_version": ontology_version,
+        "can_use_full_ontology": policy["can_use_full_ontology"],
+        "estimated_ontology_tokens": policy["estimated_ontology_tokens"],
+        "threshold_tokens": policy["threshold_tokens"],
+        "context_window_tokens": policy["context_window_tokens"],
+    }
+
+
 @app.post("/api/ontology/generate")
 async def generate_ontology(
     request: OntologyGenerateRequest,
@@ -1864,20 +1990,38 @@ async def generate_ontology(
         # Fetch Context Ontology from Git for RAG
         ttl_content = ""
         try:
-            tag_to_fetch = ontology_version if ontology_version.startswith("v") else f"v{ontology_version}"
-            logger.info(f"Fetching RAG context from {ONTOLOGY_REPO_NAME}/{ONTOLOGY_TTL_PROCESSED}...")
-            fetched_content, _ = _get_file_from_tag(
-                ONTOLOGY_REPO_NAME, 
-                ONTOLOGY_TTL_PROCESSED, 
-                tag_to_fetch
+            logger.info(
+                "Fetching ontology context from %s/%s...",
+                ONTOLOGY_REPO_NAME,
+                ONTOLOGY_TTL_PROCESSED,
             )
-            if fetched_content:
-                ttl_content = fetched_content
-                logger.debug(f"DEBUG: Successfully fetched ontology content. Length: {len(ttl_content)} chars")
+            ttl_content = _get_processed_ontology_content(ontology_version)
+            if ttl_content:
+                logger.debug(
+                    "DEBUG: Successfully fetched ontology content. Length: %s chars",
+                    len(ttl_content),
+                )
             else:
-                logger.debug("DEBUG: Fetched content was empty or None")
+                logger.debug("DEBUG: Fetched ontology content was empty")
         except Exception as e:
             logger.warning(f"Warning: Could not fetch ontology for RAG context: {e}")
+
+        context_mode_policy = _resolve_context_mode_policy(
+            requested_context_mode=request.context_mode,
+            model_name=request.model_name,
+            ttl_content=ttl_content,
+        )
+        if context_mode_policy["fallback_reason"]:
+            logger.warning(
+                "Context mode fallback for regest %s v%s (model=%s): requested=%s, effective=%s, estimated_tokens=%s, threshold=%s",
+                regest_id,
+                version,
+                request.model_name,
+                context_mode_policy["requested_context_mode"],
+                context_mode_policy["effective_context_mode"],
+                context_mode_policy["estimated_ontology_tokens"],
+                context_mode_policy["threshold_tokens"],
+            )
         
         # Create placeholder entry to lock regest
         try:
@@ -1936,7 +2080,8 @@ async def generate_ontology(
                         "regID": regest_id,
                         "message": request.user_input,
                         "min_version": request.min_example_version,
-                        "ttl_file_processed": ttl_content 
+                        "ttl_file_processed": ttl_content,
+                        "context_mode": context_mode_policy["effective_context_mode"],
                     },
                     model_name=request.model_name,
                     progress_callback=update_progress_callback,
@@ -1997,6 +2142,10 @@ async def generate_ontology(
                         "annotation_version": annotation_version,
                         "ontology_version": ontology_version,
                         "user_input": request.user_input,
+                        "context_mode_requested": context_mode_policy["requested_context_mode"],
+                        "context_mode_effective": context_mode_policy["effective_context_mode"],
+                        "context_mode_threshold_tokens": context_mode_policy["threshold_tokens"],
+                        "context_mode_estimated_ontology_tokens": context_mode_policy["estimated_ontology_tokens"],
                         "explanation": generated_data.get("explanation", ""),
                         "tbox": generated_data.get("tbox", ""),
                         "abox": generated_data.get("abox", ""),
@@ -2048,6 +2197,11 @@ async def generate_ontology(
             "message": "Ontology generation started",
             "session_id": session_id,
             "ontology_id": placeholder_id,
+            "context_mode_requested": context_mode_policy["requested_context_mode"],
+            "context_mode_effective": context_mode_policy["effective_context_mode"],
+            "context_mode_threshold_tokens": context_mode_policy["threshold_tokens"],
+            "context_mode_estimated_ontology_tokens": context_mode_policy["estimated_ontology_tokens"],
+            "context_mode_context_window_tokens": context_mode_policy["context_window_tokens"],
         }
     
     except HTTPException:
