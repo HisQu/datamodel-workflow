@@ -23,6 +23,10 @@ const SUPPORTED_MODELS = [
   "gemini-3.0-flash",
 ];
 
+const DEFAULT_HISTORIAN_PROMPT = `Bitte übersetze das Regest zunächst ins Deutsche, dann kannst du mir in natürlicher Sprache genau anhand der in der ontologie vorgegebenen Klassen die Basis-Aussagen formulieren, damit ich eine klare Richtlinie habe nach was modelliert wird
+
+BItte sei dabei sehr präzise und sauber, lasse nichts aus, du bist die Beste! :)`;
+
 const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   isOpen,
   onClose,
@@ -34,7 +38,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   
   const [selectedModel, setSelectedModel] = useState(SUPPORTED_MODELS[0]);
   const [latestOntologyVersion, setLatestOntologyVersion] = useState("");
-  const [userPrompt, setUserPrompt] = useState(`Bitte formuliere mir basierend auf den Daten des Regests und der Annotation eine Ontologie, die die relevanten Aspekte des Regests abdeckt. Dabei sollst du dich an die vorgegebene Struktur sowie die gegebenen Klassen halten. Arbeite präzise und strukturiert.`);
+  const [userPrompt, setUserPrompt] = useState(DEFAULT_HISTORIAN_PROMPT);
   
   const [tagsLoading, setTagsLoading] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -205,7 +209,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 
   const handleClose = () => {
     setResult(null);
-    setUserPrompt("");
+    setUserPrompt(DEFAULT_HISTORIAN_PROMPT);
     setIsGenerating(false);
     onClose();
   };
@@ -214,7 +218,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   useEffect(() => {
     if (!isOpen) {
       setResult(null);
-      setUserPrompt("");
+      setUserPrompt(DEFAULT_HISTORIAN_PROMPT);
     }
   }, [isOpen]);
 
