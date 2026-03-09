@@ -79,13 +79,16 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   useEffect(() => {
     if (dialogState === "ontology-generate") {
       setGenerationDialogOpen(true);
-      setReviewDialogOpen(false);
+      if (!generatedVersion) {
+        setReviewDialogOpen(false);
+      }
       return;
     }
 
     if (dialogState === "ontology-review") {
-      if (ontologyReviewVersionFromUrl) {
-        setGeneratedVersion(ontologyReviewVersionFromUrl);
+      const versionForReview = ontologyReviewVersionFromUrl || generatedVersion;
+      if (versionForReview) {
+        setGeneratedVersion(versionForReview);
         setReviewDialogOpen(true);
       } else {
         setReviewDialogOpen(false);
@@ -96,7 +99,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
 
     setGenerationDialogOpen(false);
     setReviewDialogOpen(false);
-  }, [dialogState, ontologyReviewVersionFromUrl]);
+  }, [dialogState, ontologyReviewVersionFromUrl, generatedVersion]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -298,6 +301,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   const handleGenerationSuccess = (data: any, version: string) => {
     setGeneratedOntologyData(data); 
     setGeneratedVersion(version);
+    setGenerationDialogOpen(false);
     setReviewDialogOpen(true);
     onDialogStateChange?.("ontology-review", { ontologyVersion: version });
   }
@@ -368,6 +372,9 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
             <button
               type="button"
               onClick={() => {
+                setGeneratedOntologyData(null);
+                setGeneratedVersion("");
+                setReviewDialogOpen(false);
                 setGenerationDialogOpen(true);
                 onDialogStateChange?.("ontology-generate");
               }}

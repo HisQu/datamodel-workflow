@@ -7,41 +7,50 @@ This project provides a web interface for managing historical regests (charter a
 ## Project Structure
 ```plaintext
 datamodel-workflow/
-├── .gitignore
-├── README.md
-├── main.py
-├── pyproject.toml
-├── .env                        # Environment configuration
-│
-├── src/datamodel_workflow/
-│       ├── __init__.py
-│       ├── app.py
-│       ├── sockets.py          
-│       └── auth.py                         
-│
-└── frontend/                   # React application
-    ├── public/
-    │   ├── index.html
-    │   └── manifest.json
-    ├── src/
-    │   ├── auth/               # Authentication components
-    │   ├── components/         # React components
-    │   │   ├── AnnotationField.tsx
-    │   │   ├── CQ.tsx
-    │   │   ├── Drawer.tsx
-    │   │   ├── LoginForm.tsx
-    │   │   ├── MainContent.tsx
-    │   │   ├── OntologyField.tsx
-    │   │   └── TextField.tsx   
-    │   ├── types/
-    │   │   └── regestTypes.ts
-    │   ├── App.tsx
-    │   ├── index.tsx
-    │   └── index.css
-    ├── package.json
-    ├── tsconfig.json
-    └── tailwind.config.js
-           
+|-- README.md
+|-- SERVER_MAINTAINANCE.md
+|-- pyproject.toml
+|-- insert_dummy_data.py
+|-- .env
+|-- src/
+|   `-- datamodel_workflow/
+|       |-- __init__.py
+|       |-- app.py
+|       |-- auth.py
+|       |-- progress_sessions.py
+|       `-- curls.txt
+`-- frontend/
+    |-- package.json
+    |-- package-lock.json
+    |-- tsconfig.json
+    |-- tailwind.config.js
+    |-- public/
+    |   |-- index.html
+    |   |-- manifest.json
+    |   `-- favicon.ico
+    `-- src/
+        |-- App.tsx
+        |-- App.css
+        |-- index.tsx
+        |-- index.css
+        |-- auth/
+        |   |-- AuthContext.tsx
+        |   |-- ForgotPassword.tsx
+        |   |-- ResetPassword.tsx
+        |   `-- Verify.tsx
+        |-- components/
+        |   |-- AnnotationReviewDialog.tsx
+        |   |-- NerDialog.tsx
+        |   |-- OntologyGenerationDialog.tsx
+        |   |-- OntologyReviewDialog.tsx
+        |   `-- ...
+        |-- types/
+        |   |-- regestTypes.ts
+        |   `-- workflowTypes.ts
+        `-- utils/
+            |-- apiError.ts
+            |-- progressPolling.ts
+            `-- versionUtils.tsx
 ```
 
 ## Core Functionality
@@ -177,6 +186,8 @@ This backend manages the following MongoDB collections:
 
 - `ontologies`: Manages ontology snippets. Each entry contains `regest_id` (linking to `RG_raw`), `explanation`, `ABox`, `TBox`, `creator_id` (linking to `users`), and optional `version`.
 
+- `workflow_progress`: Stores user-scoped background generation progress (NER + ontology) with TTL cleanup. This enables safe progress polling across multiple backend workers.
+
 ## Starting the Application
 
 Open two terminals, one for the backend and one for the frontend:
@@ -186,6 +197,11 @@ Open two terminals, one for the backend and one for the frontend:
 python -m src.datamodel_workflow.app
 ```
 
+For production, prefer running uvicorn directly with multiple workers:
+```bash
+uvicorn src.datamodel_workflow.app:app --host 0.0.0.0 --port 8000 --workers 2
+```
+
 **2. Start Frontend**
 ```bash
 cd frontend
@@ -193,6 +209,15 @@ npm run start
 ```
 
 The frontend is typically accessible at `http://localhost:3000`, the backend at `http://localhost:8000`.
+
+### Long-running Generation in Production
+
+- Set reverse-proxy timeout values (`read`/`send`) to at least `900s` (15 minutes) for `/api/*`.
+- Keep at least `2` backend workers so progress polling stays responsive while long ontology runs are in flight.
+- Progress sessions are persisted in MongoDB (`workflow_progress`), so polling remains consistent across workers.
+- Optional tuning:
+  - `WORKFLOW_PROGRESS_COLLECTION` (default: `workflow_progress`)
+  - `WORKFLOW_PROGRESS_TTL_SECONDS` (default: `21600`, i.e. 6 hours)
 
 ## Using the Web Interface
 
@@ -224,3 +249,4 @@ The frontend is typically accessible at `http://localhost:3000`, the backend at 
   * Verify that JWT_SECRET is properly set in the .env file
   * Check that email configuration is correct for verification emails
   * Ensure MongoDB is running
+

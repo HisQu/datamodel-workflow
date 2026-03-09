@@ -1,6 +1,6 @@
 import asyncio
 import base64
-import datetime
+import concurrent.futures
 import json
 from typing import Dict, Optional
 import os
@@ -24,6 +24,13 @@ from MongoDBAPI.annotated import AnnotatedRegestCreate
 from MongoDBAPI import ontologies
 from MongoDBAPI.database_connector import close_mongo_client, get_collection
 from ner.scripts.ner_pipeline import run_ner_pipeline, PipelineResult
+from .progress_sessions import (
+    create_progress_session,
+    ensure_progress_indexes,
+    finalize_progress,
+    get_progress,
+    update_progress,
+)
 
 from rg_ontology_processor import process_ttl_content
 from rg_ontology_processor.generate_annotation_guidelines import generate_guidelines_from_string
@@ -32,7 +39,7 @@ from opa.generation_methods import generate_ontology_snippet, regenerate_ontolog
 from gta.AssistantAPI.assistant_api import AssistantAPIClient
 
 import uuid
-from datetime import datetime, timedelta, date
+from datetime import datetime, date
 
 
 load_dotenv()
@@ -78,9 +85,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(auth.router, prefix="/auth", tags=["auth"])
-app.add_event_handler(
-    "startup", lambda: asyncio.create_task(auth.ensure_auth_indexes())
-)
+
+
+@app.on_event("startup")
+async def _ensure_startup_indexes():
+    await auth.ensure_auth_indexes()
+    await ensure_progress_indexes()
 
 # GitHub API configuration
 GITHUB_API_URL = "https://api.github.com"
@@ -247,8 +257,61 @@ class OntologyUpdateDBRequest(BaseModel):
     abox: str
 
 
-# in-memory store for progress tracking
-progress_store: dict[str, dict] = {}
+def _attach_progress_future_logging(
+    future: asyncio.Future | concurrent.futures.Future,
+    *,
+    session_id: str,
+) -> None:
+    """Log unobserved progress-update failures from fire-and-forget scheduling."""
+    def _on_done(done_future):
+        try:
+            done_future.result()
+        except Exception:
+            logger.exception(
+                "Progress update failed for session '%s'",
+                session_id,
+            )
+
+    future.add_done_callback(_on_done)
+
+
+def _schedule_progress_update(
+    *,
+    session_id: str,
+    owner_user_id: str,
+    step: str,
+    percent: float,
+    target_loop: Optional[asyncio.AbstractEventLoop] = None,
+) -> None:
+    """Fire-and-forget progress update from synchronous callbacks."""
+    try:
+        loop = asyncio.get_running_loop()
+        task = loop.create_task(
+            update_progress(
+                session_id=session_id,
+                owner_user_id=owner_user_id,
+                step=step,
+                percent=percent,
+            )
+        )
+        _attach_progress_future_logging(task, session_id=session_id)
+    except RuntimeError:
+        if target_loop and target_loop.is_running():
+            thread_future = asyncio.run_coroutine_threadsafe(
+                update_progress(
+                    session_id=session_id,
+                    owner_user_id=owner_user_id,
+                    step=step,
+                    percent=percent,
+                ),
+                target_loop,
+            )
+            _attach_progress_future_logging(thread_future, session_id=session_id)
+            return
+        logger.warning(
+            "Skipping progress update for session '%s': no running event loop",
+            session_id,
+        )
 
 # Helper
 # ---------------------------------------------------------------
@@ -455,17 +518,6 @@ def _normalize_subentry_entities(
         entity_dict["subentry_index"] = normalized_idx
 
     return normalized_entities
-
-
-def cleanup_old_progress():
-    """Remove progress entries older than 1 hour."""
-    now = datetime.now()
-    to_delete = [
-        k for k, v in progress_store.items()
-        if now - v.get("timestamp", now) > timedelta(hours=1)
-    ]
-    for k in to_delete:
-        del progress_store[k]
 
 
 def merge_ontologies(base_ttl: str, snippet_ttl: str) -> tuple[str, dict]:
@@ -869,9 +921,11 @@ async def get_regests_metadata(
 @app.post("/api/ner/generate")
 async def run_ner_annotation(
     request: NERRequest,
+    current_user=Depends(get_current_user),
 ):
     """Run NER pipeline to generate annotations for specified regests."""
     regest_id = request.regest_ids[0] if request.regest_ids else None
+    owner_user_id = str(current_user["_id"])
 
     try:
         if not regest_id:
@@ -923,20 +977,25 @@ async def run_ner_annotation(
             raise HTTPException(status_code=400, detail="Guidelines content is empty")
         
         session_id = str(uuid.uuid4())
-        progress_store[session_id] = {
-            "step": "initializing",
-            "percent": 0.0,
-            "timestamp": datetime.now(),
-        }
+        await create_progress_session(
+            session_id=session_id,
+            kind="ner",
+            owner_user_id=owner_user_id,
+            step="initializing",
+            percent=0.0,
+        )
+
+        progress_loop = asyncio.get_running_loop()
 
         def update_progress_callback(step: str, percent: float):
-            """Callback function to update progress in the store"""
-            if session_id in progress_store:
-                progress_store[session_id] = {
-                    "step": step,
-                    "percent": percent,
-                    "timestamp": datetime.now(),
-                }
+            """Callback function to update progress asynchronously."""
+            _schedule_progress_update(
+                session_id=session_id,
+                owner_user_id=owner_user_id,
+                step=step,
+                percent=percent,
+                target_loop=progress_loop,
+            )
 
         # actual pipeline run in background
         async def run_pipeline_background():
@@ -979,17 +1038,18 @@ async def run_ner_annotation(
                             raise Exception("Failed to update annotation entry with generated data")
                         
                         # Store final result in progress
-                        progress_store[session_id] = {
-                            "step": "Complete",
-                            "percent": 1.0,
-                            "timestamp": datetime.now(),
-                            "result": {
+                        await finalize_progress(
+                            session_id=session_id,
+                            owner_user_id=owner_user_id,
+                            step="Complete",
+                            percent=1.0,
+                            result={
                                 "success": True,
                                 "message": result.message,
                                 "processed_count": len(result.processed_data),
                                 "errors": result.errors,
-                            }
-                        }
+                            },
+                        )
                         
                     # Handle errors during saving generated data
                     except Exception as e:
@@ -997,17 +1057,18 @@ async def run_ner_annotation(
                             await annotated.delete_annotated_regest(regest_id, request.guideline_version)
                         except Exception: 
                             pass
-                        progress_store[session_id] = {
-                            "step": "Error",
-                            "percent": 1.0,
-                            "timestamp": datetime.now(),
-                            "result": {
+                        await finalize_progress(
+                            session_id=session_id,
+                            owner_user_id=owner_user_id,
+                            step="Error",
+                            percent=1.0,
+                            result={
                                 "success": False,
                                 "message": str(e),
                                 "processed_count": 0,
                                 "errors": [str(e)],
-                            }
-                        }
+                            },
+                        )
                 
                 # Handle pipeline failure
                 elif not result.success:
@@ -1015,17 +1076,18 @@ async def run_ner_annotation(
                         await annotated.delete_annotated_regest(regest_id, request.guideline_version)
                     except Exception: 
                         pass
-                    progress_store[session_id] = {
-                        "step": "Error",
-                        "percent": 1.0,
-                        "timestamp": datetime.now(),
-                        "result": {
+                    await finalize_progress(
+                        session_id=session_id,
+                        owner_user_id=owner_user_id,
+                        step="Error",
+                        percent=1.0,
+                        result={
                             "success": False,
                             "message": result.message,
                             "processed_count": 0,
                             "errors": result.errors,
-                        }
-                    }
+                        },
+                    )
                 
             # Handle unexpected exceptions
             except Exception as e:
@@ -1034,17 +1096,18 @@ async def run_ner_annotation(
                     await annotated.delete_annotated_regest(regest_id, request.guideline_version)
                 except Exception: 
                     pass
-                progress_store[session_id] = {
-                    "step": "Error",
-                    "percent": 1.0,
-                    "timestamp": datetime.now(),
-                    "result": {
+                await finalize_progress(
+                    session_id=session_id,
+                    owner_user_id=owner_user_id,
+                    step="Error",
+                    percent=1.0,
+                    result={
                         "success": False,
                         "message": str(e),
                         "processed_count": 0,
                         "errors": [str(e)],
-                    }
-                }
+                    },
+                )
 
         # Schedule background task
         asyncio.create_task(run_pipeline_background())
@@ -1065,10 +1128,13 @@ async def run_ner_annotation(
         raise HTTPException(status_code=500, detail=str(e)) 
 
 @app.get("/api/ner/progress/{session_id}")
-async def get_ner_progress(session_id: str):
+async def get_ner_progress(
+    session_id: str,
+    current_user=Depends(get_current_user),
+):
     """Get current progress for a NER generation session."""
-    cleanup_old_progress()
-    progress = progress_store.get(session_id)
+    owner_user_id = str(current_user["_id"])
+    progress = await get_progress(session_id=session_id, owner_user_id=owner_user_id)
     if not progress:
         return {
             "success": False,
@@ -1082,7 +1148,7 @@ async def get_ner_progress(session_id: str):
     }
     
     # Include result if pipeline completed
-    if "result" in progress:
+    if progress.get("result") is not None:
         response["result"] = progress["result"]
     
     return response
@@ -1497,20 +1563,25 @@ async def generate_ontology(
             )
 
         session_id = str(uuid.uuid4())
-        progress_store[session_id] = {
-            "step": "Initializing...",
-            "percent": 0.0,
-            "timestamp": datetime.now(),
-        }
+        await create_progress_session(
+            session_id=session_id,
+            kind="ontology",
+            owner_user_id=user_id,
+            step="Initializing...",
+            percent=0.0,
+        )
+
+        progress_loop = asyncio.get_running_loop()
 
         def update_progress_callback(step: str, percent: float):
-            """Callback function to update progress in the store"""
-            if session_id in progress_store:
-                progress_store[session_id] = {
-                    "step": step,
-                    "percent": percent,
-                    "timestamp": datetime.now(),
-                }
+            """Callback function to update progress asynchronously."""
+            _schedule_progress_update(
+                session_id=session_id,
+                owner_user_id=user_id,
+                step=step,
+                percent=percent,
+                target_loop=progress_loop,
+            )
         
         # Run pipeline in background
         async def run_ontology_pipeline_background():
@@ -1533,15 +1604,16 @@ async def generate_ontology(
                         await ontologies.delete_ontology(placeholder_id)
                     except Exception:
                         pass
-                    progress_store[session_id] = {
-                        "step": "Error",
-                        "percent": 1.0,
-                        "timestamp": datetime.now(),
-                        "result": {
+                    await finalize_progress(
+                        session_id=session_id,
+                        owner_user_id=user_id,
+                        step="Error",
+                        percent=1.0,
+                        result={
                             "success": False,
                             "message": result["error"],
-                        }
-                    }
+                        },
+                    )
                     return
                 
                 # Fallback no result handling
@@ -1550,15 +1622,16 @@ async def generate_ontology(
                         await ontologies.delete_ontology(placeholder_id)
                     except Exception:
                         pass
-                    progress_store[session_id] = {
-                        "step": "Error",
-                        "percent": 1.0,
-                        "timestamp": datetime.now(),
-                        "result": {
+                    await finalize_progress(
+                        session_id=session_id,
+                        owner_user_id=user_id,
+                        step="Error",
+                        percent=1.0,
+                        result={
                             "success": False,
                             "message": "Ontology generation returned unexpected response format",
-                        }
-                    }
+                        },
+                    )
                     return
                 
                 generated_data = result["result"]
@@ -1575,17 +1648,18 @@ async def generate_ontology(
                     if not success:
                         raise Exception("Failed to update ontology entry with generated data")
                     
-                    progress_store[session_id] = {
-                        "step": "Complete",
-                        "percent": 1.0,
-                        "timestamp": datetime.now(),
-                        "result": {
+                    await finalize_progress(
+                        session_id=session_id,
+                        owner_user_id=user_id,
+                        step="Complete",
+                        percent=1.0,
+                        result={
                             "success": True,
                             "message": f"Ontology generated for regest {regest_id} v{version}",
-                            "data": generated_data, 
+                            "data": generated_data,
                             "ontology_id": placeholder_id,
-                        }
-                    }
+                        },
+                    )
 
                     # DEBUG: store the data in a file for inspection
                     debug_output_path = f"debug_ontology_{regest_id}_v{version}.json"
@@ -1614,15 +1688,16 @@ async def generate_ontology(
                         await ontologies.delete_ontology(placeholder_id)
                     except Exception:
                         pass
-                    progress_store[session_id] = {
-                        "step": "Error",
-                        "percent": 1.0,
-                        "timestamp": datetime.now(),
-                        "result": {
+                    await finalize_progress(
+                        session_id=session_id,
+                        owner_user_id=user_id,
+                        step="Error",
+                        percent=1.0,
+                        result={
                             "success": False,
                             "message": f"Failed to save generated ontology: {str(e)}",
-                        }
-                    }
+                        },
+                    )
                     
             except Exception as e:
                 logger.error(f"Background ontology pipeline error: {e}")
@@ -1630,15 +1705,16 @@ async def generate_ontology(
                     await ontologies.delete_ontology(placeholder_id)
                 except Exception:
                     pass
-                progress_store[session_id] = {
-                    "step": "Error",
-                    "percent": 1.0,
-                    "timestamp": datetime.now(),
-                    "result": {
+                await finalize_progress(
+                    session_id=session_id,
+                    owner_user_id=user_id,
+                    step="Error",
+                    percent=1.0,
+                    result={
                         "success": False,
                         "message": str(e),
-                    }
-                }
+                    },
+                )
 
         asyncio.create_task(run_ontology_pipeline_background())
 
@@ -1662,10 +1738,13 @@ async def generate_ontology(
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/ontology/progress/{session_id}")
-async def get_ontology_progress(session_id: str):
+async def get_ontology_progress(
+    session_id: str,
+    current_user=Depends(get_current_user),
+):
     """Get current progress for an ontology generation session."""
-    cleanup_old_progress()
-    progress = progress_store.get(session_id)
+    owner_user_id = str(current_user["_id"])
+    progress = await get_progress(session_id=session_id, owner_user_id=owner_user_id)
     if not progress:
         return {
             "success": False,
@@ -1679,7 +1758,7 @@ async def get_ontology_progress(session_id: str):
     }
     
     # Include result if pipeline completed
-    if "result" in progress:
+    if progress.get("result") is not None:
         response["result"] = progress["result"]
     
     return response
@@ -1687,6 +1766,7 @@ async def get_ontology_progress(session_id: str):
 @app.post("/api/ontology/generate_test")
 async def generate_ontology_test(
     request: OntologyGenerateRequest,
+    current_user=Depends(get_current_user),
 ):
     """
     Test endpoint that generates a dummy ontology without calling the AI pipeline.
@@ -1696,7 +1776,7 @@ async def generate_ontology_test(
     regest_id = request.regest_id
     version = request.version
     annotation_version = request.annotation_version
-    user_id = "68ff2c2980e11f98302be32a"  # Test user ID
+    user_id = str(current_user["_id"])
 
     placeholder_id = None
     
@@ -1753,20 +1833,25 @@ async def generate_ontology_test(
             )
 
         session_id = str(uuid.uuid4())
-        progress_store[session_id] = {
-            "step": "Initializing...",
-            "percent": 0.0,
-            "timestamp": datetime.now(),
-        }
+        await create_progress_session(
+            session_id=session_id,
+            kind="ontology-test",
+            owner_user_id=user_id,
+            step="Initializing...",
+            percent=0.0,
+        )
+
+        progress_loop = asyncio.get_running_loop()
 
         def update_progress_callback(step: str, percent: float):
-            """Callback function to update progress in the store"""
-            if session_id in progress_store:
-                progress_store[session_id] = {
-                    "step": step,
-                    "percent": percent,
-                    "timestamp": datetime.now(),
-                }
+            """Callback function to update progress asynchronously."""
+            _schedule_progress_update(
+                session_id=session_id,
+                owner_user_id=user_id,
+                step=step,
+                percent=percent,
+                target_loop=progress_loop,
+            )
         
         async def run_test_ontology_background():
             try:
@@ -1836,11 +1921,12 @@ async def generate_ontology_test(
                         raise Exception("Failed to link ontology in annotation entry")
                     
                     # Store final result in progress
-                    progress_store[session_id] = {
-                        "step": "Complete",
-                        "percent": 1.0,
-                        "timestamp": datetime.now(),
-                        "result": {
+                    await finalize_progress(
+                        session_id=session_id,
+                        owner_user_id=user_id,
+                        step="Complete",
+                        percent=1.0,
+                        result={
                             "success": True,
                             "message": f"Test ontology generated for regest {regest_id} v{version}",
                             "data": {
@@ -1849,8 +1935,8 @@ async def generate_ontology_test(
                                 "abox": dummy_abox,
                             },
                             "ontology_id": placeholder_id,
-                        }
-                    }
+                        },
+                    )
                 
                 # Handle save errors   
                 except Exception as e:
@@ -1858,15 +1944,16 @@ async def generate_ontology_test(
                         await ontologies.delete_ontology(placeholder_id)
                     except Exception:
                         pass
-                    progress_store[session_id] = {
-                        "step": "Error",
-                        "percent": 1.0,
-                        "timestamp": datetime.now(),
-                        "result": {
+                    await finalize_progress(
+                        session_id=session_id,
+                        owner_user_id=user_id,
+                        step="Error",
+                        percent=1.0,
+                        result={
                             "success": False,
                             "message": f"Failed to save test ontology: {str(e)}",
-                        }
-                    }
+                        },
+                    )
                     
             except Exception as e:
                 print(f"Background test ontology error: {e}", file=sys.stderr)
@@ -1874,15 +1961,16 @@ async def generate_ontology_test(
                     await ontologies.delete_ontology(placeholder_id)
                 except Exception:
                     pass
-                progress_store[session_id] = {
-                    "step": "Error",
-                    "percent": 1.0,
-                    "timestamp": datetime.now(),
-                    "result": {
+                await finalize_progress(
+                    session_id=session_id,
+                    owner_user_id=user_id,
+                    step="Error",
+                    percent=1.0,
+                    result={
                         "success": False,
                         "message": str(e),
-                    }
-                }
+                    },
+                )
 
         asyncio.create_task(run_test_ontology_background())
 

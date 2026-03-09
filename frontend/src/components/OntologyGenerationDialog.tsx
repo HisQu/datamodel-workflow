@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/AuthContext";
+import { pollProgressUntilComplete } from "../utils/progressPolling";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -124,86 +125,14 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       });
 
       if (response.success && response.session_id) {
-
-        // Poll for progress until complete
-        const pollUntilComplete = (): Promise<any> => {
-          return new Promise((resolve, reject) => {
-            let completionWithoutResultRetries = 0;
-            let sessionMissingRetries = 0;
-            const maxCompletionWithoutResultRetries = 12;
-            const maxSessionMissingRetries = 6;
-
-            const poll = async () => {
-              try {
-                const progressResponse = await fetchJSON(
-                  `${API_BASE}/api/ontology/progress/${response.session_id}`
-                );
-
-                console.log("Ontology progress response:", progressResponse);
-
-                if (progressResponse.success) {
-                  sessionMissingRetries = 0;
-                  const newPercent = progressResponse.percent * 100;
-                  const newStep = progressResponse.step || "Processing...";
-                  console.log(`Updated: ${newStep} - ${Math.round(newPercent)}%`);
-
-                  setProgress(newPercent);
-                  setProgressStep(newStep);
-
-                  // Check if complete
-                  if (progressResponse.percent >= 1.0) {
-                    if (progressResponse.result) {
-                      console.log("Ontology generation complete");
-                      resolve(progressResponse.result);
-                    } else if (completionWithoutResultRetries < maxCompletionWithoutResultRetries) {
-                      completionWithoutResultRetries += 1;
-                      setProgressStep("Finalisiere Ergebnis...");
-                      setTimeout(poll, 300);
-                    } else {
-                      reject(new Error("Ontology generation completed but no result payload was returned"));
-                    }
-                  } else {
-                    // Continue polling
-                    setTimeout(poll, 500);
-                  }
-                } else {
-                  // Session may be temporarily unavailable while finalizing.
-                  if (sessionMissingRetries < maxSessionMissingRetries) {
-                    sessionMissingRetries += 1;
-                    setTimeout(poll, 600);
-                    return;
-                  }
-
-                  // Final fallback check after repeated misses.
-                  setTimeout(() => {
-                    fetchJSON(`${API_BASE}/api/ontology/progress/${response.session_id}`)
-                      .then(finalResponse => {
-                        if (
-                          finalResponse.success &&
-                          finalResponse.percent >= 1.0 &&
-                          finalResponse.result
-                        ) {
-                          resolve(finalResponse.result);
-                        } else {
-                          reject(new Error("Session lost or expired"));
-                        }
-                      })
-                      .catch(reject);
-                  }, 1000);
-                }
-              } catch (err) {
-                console.error("Error polling ontology progress:", err);
-                reject(err);
-              }
-            };
-            
-            // Start polling
-            poll();
-          });
-        };
-
-        // Wait for pipeline to complete
-        const pipelineResult = await pollUntilComplete();
+        const pipelineResult = await pollProgressUntilComplete({
+          fetchProgress: () =>
+            fetchJSON(`${API_BASE}/api/ontology/progress/${response.session_id}`),
+          onProgress: (step, percent) => {
+            setProgress(percent * 100);
+            setProgressStep(step);
+          },
+        });
 
         if (pipelineResult.success) {
           setResult({

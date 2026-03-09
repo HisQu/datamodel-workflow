@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useCallback, useEffect, useState } from "react";
+import { parseJsonResponse } from "../utils/apiError";
 
 const API_BASE =
   window.location.hostname === "localhost" ? "http://localhost:8000" : "";
@@ -28,8 +29,7 @@ async function refreshAccess(API_BASE: string): Promise<string> {
     headers: { "x-csrf-token": csrf },
     credentials: "include",
   });
-  if (!res.ok) throw new Error(`Refresh failed: ${res.status}`); // 401 if refresh token expired
-  const data = await res.json();
+  const data = await parseJsonResponse<{ access_token: string }>(res);
   return data.access_token as string;
 }
 
@@ -45,8 +45,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       credentials: "include",
       body: JSON.stringify({ login, password }),
     });
-    if (!res.ok) throw new Error("Login failed");
-    const data = await res.json();
+    const data = await parseJsonResponse<{ access_token: string }>(res);
     setAccessToken(data.access_token);
   }, []);
 
@@ -57,10 +56,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       credentials: "include",
       body: JSON.stringify({ username, email, password }),
     });
-    if (!res.ok) {
-      const txt = await res.text();
-      throw new Error(`Register failed: ${res.status} ${txt}`);
-    }
+    await parseJsonResponse<Record<string, unknown>>(res);
   }, []);
 
   const logout = useCallback(async () => {
@@ -87,8 +83,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           retryHeaders.set("Authorization", `Bearer ${newAccess}`);
           // retry original api call with new access token
           const second = await fetch(input, { ...init, headers: retryHeaders, credentials: "include" });
-          if (!second.ok) throw new Error(`HTTP ${second.status}`);
-          return (await second.json()) as T;
+          return await parseJsonResponse<T>(second);
         } catch (e) {
           // refresh token expired / invalid
           setAccessToken(null);
@@ -96,8 +91,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
 
-      if (!first.ok) throw new Error(`HTTP ${first.status}`);
-      return (await first.json()) as T;
+      return await parseJsonResponse<T>(first);
     },
     [accessToken]
   );
