@@ -1,78 +1,104 @@
 # App Management Cheat Sheet
 
-> **Note:** Run these commands from `/home/hisqu/app`. If you are logged in as `root`, switch to the app user first by running `su - hisqu`, or prefix these commands with `sudo -u hisqu`.
+## Root vs app user
 
-## 🔄 1. Standard Updates & Rebuilds
-Use these when you have minor code changes that do not affect dependencies.
+The app is owned by user `hisqu`.  
+If you are logged in as `root`, run commands as `hisqu` and from `/home/hisqu/app`.
 
-* **Rebuild and apply changes:**
-  ```bash
-  docker compose up -d --build
-  ```
-* **Restart the containers (without rebuilding):**
-  ```bash
-  docker compose restart
-  ```
+Use this command pattern:
 
-## 💥 2. Deep Update (New Code + New Venv/Dependencies)
-Use this sequence to pull the latest branches and force Docker to recreate the Python virtual environment from scratch using the newest links in your `pyproject.toml`.
+```bash
+sudo -u hisqu -H bash -lc 'cd /home/hisqu/app && <COMMAND>'
+```
 
-* **Step 1: Get the absolute latest code (Discarding accidental local changes):**
+## 1. Standard update and rebuild
+
+Use this for normal code updates.
+
+* **Pull latest `dev`:**
   ```bash
-  git fetch origin
-  git reset --hard origin/dev
+  sudo -u hisqu -H bash -lc 'cd /home/hisqu/app && git fetch origin && git checkout dev && git pull --ff-only origin dev'
   ```
-* **Step 2: Destroy old containers to prevent conflicts:**
+* **Rebuild and start app:**
   ```bash
-  docker compose down --remove-orphans
-  ```
-* **Step 3: Force a clean build (Ignores cache, triggering a fresh `pip install`):**
-  ```bash
-  docker compose build --no-cache
-  ```
-* **Step 4: Start the app:**
-  ```bash
-  docker compose up -d --force-recreate
+  sudo -u hisqu -H bash -lc 'cd /home/hisqu/app && docker compose up -d --build'
   ```
 
-## 🗑️ 3. Container Management & Deletion
+## 1.1 Runtime settings for long ontology generation
 
-* **Delete containers for THIS app only:**
+For the new worker-safe progress polling to work reliably under load:
+
+* **Run backend with at least 2 workers**
+* **Set proxy read/send timeouts to at least 900 seconds**
+
+Example backend command:
+
+```bash
+uvicorn src.datamodel_workflow.app:app --host 0.0.0.0 --port 8000 --workers 2
+```
+
+## 2. Deep update (force fresh dependencies)
+
+Use this if fixes are not applied after a normal rebuild (for example VCS deps from `pyproject.toml`).
+
+* **Step 1: Hard sync to remote `dev`:**
   ```bash
-  docker compose down
+  sudo -u hisqu -H bash -lc 'cd /home/hisqu/app && git fetch origin && git checkout dev && git reset --hard origin/dev'
   ```
-* **Delete containers AND wipe all local data volumes for this app:**
+* **Step 2: Stop and remove old containers:**
   ```bash
-  docker compose down -v
+  sudo -u hisqu -H bash -lc 'cd /home/hisqu/app && docker compose down --remove-orphans'
+  ```
+* **Step 3: Build with no cache:**
+  ```bash
+  sudo -u hisqu -H bash -lc 'cd /home/hisqu/app && docker compose build --no-cache'
+  ```
+* **Step 4: Recreate and start:**
+  ```bash
+  sudo -u hisqu -H bash -lc 'cd /home/hisqu/app && docker compose up -d --force-recreate'
   ```
 
-## 🔍 4. Monitoring & Status
+## 3. Container management
 
-* **Check status of THIS app's containers:**
+* **Restart app containers:**
   ```bash
-  docker compose ps -a
+  sudo -u hisqu -H bash -lc 'cd /home/hisqu/app && docker compose restart'
   ```
-* **Check status of ALL containers on the entire server:**
+* **Stop/remove app containers only:**
   ```bash
-  docker ps -a
+  sudo -u hisqu -H bash -lc 'cd /home/hisqu/app && docker compose down'
   ```
-* **View real-time logs for this app (Press Ctrl+C to exit):**
+* **Stop/remove app containers and app volumes:**
   ```bash
-  docker compose logs -f
+  sudo -u hisqu -H bash -lc 'cd /home/hisqu/app && docker compose down -v'
   ```
 
-## 🧹 5. Global Server Cleanup (Safe)
-Use these to clear out "trash" from the server without touching running apps.
+## 4. Monitoring and logs
 
-* **Delete all dangling `<none>` images:**
+* **App container status:**
   ```bash
-  docker image prune
+  sudo -u hisqu -H bash -lc 'cd /home/hisqu/app && docker compose ps -a'
   ```
-* **Delete all stopped containers across the server:**
+* **App logs (live):**
   ```bash
-  docker container prune
+  sudo -u hisqu -H bash -lc 'cd /home/hisqu/app && docker compose logs -f'
   ```
-* **The "All-in-One" Safe Clean (Removes stopped containers, dangling images, and build cache):**
+* **All server containers:**
   ```bash
-  docker system prune
+  sudo -u hisqu -H bash -lc 'docker ps -a'
+  ```
+
+## 5. Safe global Docker cleanup
+
+* **Remove dangling images:**
+  ```bash
+  sudo -u hisqu -H bash -lc 'docker image prune -f'
+  ```
+* **Remove stopped containers:**
+  ```bash
+  sudo -u hisqu -H bash -lc 'docker container prune -f'
+  ```
+* **Safe combined cleanup:**
+  ```bash
+  sudo -u hisqu -H bash -lc 'docker system prune -f'
   ```

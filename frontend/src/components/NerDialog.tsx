@@ -3,6 +3,7 @@ import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/AuthContext";
 import AnnotationReviewDialog from "./AnnotationReviewDialog";
 import { WorkflowDialogState } from "../types/workflowTypes";
+import { pollProgressUntilComplete } from "../utils/progressPolling";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -159,59 +160,14 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       });
 
       if (response.success && response.session_id) {
-
-        const pollUntilComplete = (): Promise<any> => {
-          return new Promise((resolve, reject) => {
-            const poll = async () => {
-              try {
-                const progressResponse = await fetchJSON(
-                  `${API_BASE}/api/ner/progress/${response.session_id}`
-                );
-
-                console.log("Progress response:", progressResponse);
-
-                if (progressResponse.success) {
-                  const newPercent = progressResponse.percent * 100;
-                  const newStep = progressResponse.step || "Processing...";
-                  console.log(`Updated: ${newStep} - ${Math.round(newPercent)}%`);
-
-                  setProgress(newPercent);
-                  setProgressStep(newStep);
-
-                  if (progressResponse.percent >= 1.0) {
-                    console.log("Process complete");
-                    // return the result stored in progress if available
-                    resolve(progressResponse.result || { success: true });
-                  } else {
-                    // recursively poll again
-                    setTimeout(poll, 500);
-                  }
-                } else {
-                  // Session not found, might have completed already, try once more after delay
-                  setTimeout(() => {
-                    fetchJSON(`${API_BASE}/api/ner/progress/${response.session_id}`)
-                      .then(finalResponse => {
-                        if (finalResponse.success && finalResponse.percent >= 1.0) {
-                          resolve(finalResponse.result || { success: true });
-                        } else {
-                          reject(new Error("Session lost or expired"));
-                        }
-                      })
-                      .catch(reject);
-                  }, 1000);
-                }
-              } catch (err) {
-                console.error("Error polling progress:", err);
-                reject(err);
-              }
-            };
-            
-            // Start polling
-            poll();
-          });
-        };
-
-        const pipelineResult = await pollUntilComplete();
+        const pipelineResult = await pollProgressUntilComplete({
+          fetchProgress: () =>
+            fetchJSON(`${API_BASE}/api/ner/progress/${response.session_id}`),
+          onProgress: (step, percent) => {
+            setProgress(percent * 100);
+            setProgressStep(step);
+          },
+        });
         
         if (pipelineResult.success) {
           setResult({
