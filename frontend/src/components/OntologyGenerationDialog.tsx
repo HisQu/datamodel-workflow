@@ -68,6 +68,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   const [contextCapabilities, setContextCapabilities] = useState<ContextModeCapabilities | null>(null);
   const [contextCapabilitiesLoading, setContextCapabilitiesLoading] = useState(false);
   const [contextCapabilitiesError, setContextCapabilitiesError] = useState<string | null>(null);
+  const [useOnlyExistingOntologyTerms, setUseOnlyExistingOntologyTerms] = useState(false);
 
   const loadLatestOntologyVersion = useCallback(async () => {
     try {
@@ -191,6 +192,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         min_example_version: minExampleVersion,
         model_name: selectedModel,
         context_mode: contextMode,
+        use_only_existing_ontology_terms: useOnlyExistingOntologyTerms,
       };
 
       console.log("Sending ontology generation request:", requestBody);
@@ -295,6 +297,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
     setMinExampleVersion(latestOntologyVersion || "");
     setIsGenerating(false);
     setContextMode("rag");
+    setUseOnlyExistingOntologyTerms(false);
     setContextCapabilities(null);
     setContextCapabilitiesError(null);
     onClose();
@@ -308,6 +311,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       setIsMinExampleVersionDirty(false);
       setMinExampleVersion(latestOntologyVersion || "");
       setContextMode("rag");
+      setUseOnlyExistingOntologyTerms(false);
       setContextCapabilities(null);
       setContextCapabilitiesError(null);
     }
@@ -430,6 +434,18 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
                   : " (Fallback-Grenze)"}
               </p>
             )}
+          </div>
+
+          <div className="rounded-md border border-gray-200 p-3 bg-gray-50">
+            <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
+              <input
+                type="checkbox"
+                checked={useOnlyExistingOntologyTerms}
+                onChange={(e) => setUseOnlyExistingOntologyTerms(e.target.checked)}
+                disabled={isGenerating || !!result?.success}
+              />
+              Nur bekannte Terme
+            </label>
           </div>
 
           {contextMode === "full_ontology" &&

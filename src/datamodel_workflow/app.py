@@ -370,6 +370,7 @@ class OntologyGenerateRequest(BaseModel):
     min_example_version: Optional[str] = "1.0.0" 
     model_name: str = "gpt5-mini"
     context_mode: Literal["rag", "full_ontology"] = CONTEXT_MODE_RAG
+    use_only_existing_ontology_terms: Optional[bool] = False
 
 class OntologyRegenerateRequest(BaseModel):
     """Request to regenerate and refine an existing ontology."""
@@ -1115,6 +1116,27 @@ def _normalize_ontology_generation_payload(raw_result) -> tuple[Optional[dict], 
         "Ontology generation returned unexpected response format. "
         f"Received keys: {known_keys}"
     )
+
+
+def _build_ontology_generation_request_data(
+    *,
+    user_id: str,
+    regest_id: str,
+    user_input: str,
+    min_example_version: Optional[str],
+    ttl_content: str,
+    context_mode: str,
+    use_only_existing_ontology_terms: Optional[bool],
+) -> dict[str, Any]:
+    return {
+        "userID": user_id,
+        "regID": regest_id,
+        "message": user_input,
+        "min_version": min_example_version,
+        "ttl_file_processed": ttl_content,
+        "context_mode": context_mode,
+        "use_only_existing_ontology_terms": bool(use_only_existing_ontology_terms),
+    }
 
 
 def _is_transient_generation_unavailable_error(message: Optional[str]) -> bool:
@@ -2380,15 +2402,17 @@ async def generate_ontology(
         # Run pipeline in background
         async def run_ontology_pipeline_background():
             try:
+                generation_request_data = _build_ontology_generation_request_data(
+                    user_id=user_id,
+                    regest_id=regest_id,
+                    user_input=request.user_input,
+                    min_example_version=request.min_example_version,
+                    ttl_content=ttl_content,
+                    context_mode=context_mode_policy["effective_context_mode"],
+                    use_only_existing_ontology_terms=request.use_only_existing_ontology_terms,
+                )
                 generated_data, pipeline_error = await _run_generate_ontology_with_unavailable_retries(
-                    request_data={
-                        "userID": user_id,
-                        "regID": regest_id,
-                        "message": request.user_input,
-                        "min_version": request.min_example_version,
-                        "ttl_file_processed": ttl_content,
-                        "context_mode": context_mode_policy["effective_context_mode"],
-                    },
+                    request_data=generation_request_data,
                     model_name=request.model_name,
                     progress_callback=update_progress_callback,
                 )
@@ -2454,6 +2478,7 @@ async def generate_ontology(
                         "context_mode_opa_limit_before_chars": opa_limit_adjustment["limit_before"],
                         "context_mode_opa_limit_after_chars": opa_limit_adjustment["limit_after"],
                         "context_mode_opa_limit_auto_raised": opa_limit_adjustment["auto_raised"],
+                        "use_only_existing_ontology_terms": bool(request.use_only_existing_ontology_terms),
                         "explanation": generated_data.get("explanation", ""),
                         "tbox": generated_data.get("tbox", ""),
                         "abox": generated_data.get("abox", ""),
@@ -2505,6 +2530,7 @@ async def generate_ontology(
             "message": "Ontology generation started",
             "session_id": session_id,
             "ontology_id": placeholder_id,
+            "use_only_existing_ontology_terms": bool(request.use_only_existing_ontology_terms),
             "context_mode_requested": context_mode_policy["requested_context_mode"],
             "context_mode_effective": context_mode_policy["effective_context_mode"],
             "context_mode_threshold_tokens": context_mode_policy["threshold_tokens"],
