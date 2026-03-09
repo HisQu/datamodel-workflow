@@ -20,6 +20,11 @@ interface ContextModeCapabilities {
   estimated_ontology_tokens: number;
   threshold_tokens: number;
   context_window_tokens: number | null;
+  context_window_source?: string;
+  token_count_source?: string;
+  context_exceeded?: boolean;
+  show_overflow_warning?: boolean;
+  overflow_warning_message?: string | null;
 }
 
 const SUPPORTED_MODELS = [
@@ -63,7 +68,6 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   const [contextCapabilities, setContextCapabilities] = useState<ContextModeCapabilities | null>(null);
   const [contextCapabilitiesLoading, setContextCapabilitiesLoading] = useState(false);
   const [contextCapabilitiesError, setContextCapabilitiesError] = useState<string | null>(null);
-  const [contextModeNotice, setContextModeNotice] = useState<string | null>(null);
 
   const loadLatestOntologyVersion = useCallback(async () => {
     try {
@@ -98,7 +102,6 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
     if (!latestOntologyVersion) {
       setContextCapabilities(null);
       setContextCapabilitiesError(null);
-      setContextMode("rag");
       return;
     }
 
@@ -118,20 +121,29 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
             typeof response.context_window_tokens === "number"
               ? response.context_window_tokens
               : null,
+          context_window_source:
+            typeof response.context_window_source === "string"
+              ? response.context_window_source
+              : undefined,
+          token_count_source:
+            typeof response.token_count_source === "string"
+              ? response.token_count_source
+              : undefined,
+          context_exceeded: Boolean(response.context_exceeded),
+          show_overflow_warning: Boolean(response.show_overflow_warning),
+          overflow_warning_message:
+            typeof response.overflow_warning_message === "string"
+              ? response.overflow_warning_message
+              : null,
         });
-        if (!response.can_use_full_ontology) {
-          setContextMode("rag");
-        }
       } else {
         setContextCapabilities(null);
-        setContextMode("rag");
         setContextCapabilitiesError(
           response?.message || "Kontextkapazität konnte nicht ermittelt werden."
         );
       }
     } catch (err) {
       setContextCapabilities(null);
-      setContextMode("rag");
       setContextCapabilitiesError(
         err instanceof Error ? err.message : "Kontextkapazität konnte nicht ermittelt werden."
       );
@@ -168,7 +180,6 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       setResult(null);
       setProgress(0);
       setProgressStep("Starting...");
-      setContextModeNotice(null);
 
 
       const requestBody = {
@@ -193,15 +204,6 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       });
 
       if (response.success && response.session_id) {
-        if (
-          response.context_mode_requested === "full_ontology" &&
-          response.context_mode_effective === "rag"
-        ) {
-          setContextModeNotice(
-            "Voller Ontologie-Kontext wurde wegen Kontextgrenze automatisch auf RAG zurückgesetzt."
-          );
-        }
-
         const tryRecoverCompletedReview = async (): Promise<boolean> => {
           try {
             const reviewResponse = await fetchJSON(`${API_BASE}/api/ontology/review`, {
@@ -295,7 +297,6 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
     setContextMode("rag");
     setContextCapabilities(null);
     setContextCapabilitiesError(null);
-    setContextModeNotice(null);
     onClose();
   };
 
@@ -309,7 +310,6 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       setContextMode("rag");
       setContextCapabilities(null);
       setContextCapabilitiesError(null);
-      setContextModeNotice(null);
     }
   }, [isOpen, latestOntologyVersion]);
 
@@ -407,8 +407,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
                 disabled={
                   isGenerating ||
                   !!result?.success ||
-                  contextCapabilitiesLoading ||
-                  !contextCapabilities?.can_use_full_ontology
+                  contextCapabilitiesLoading
                 }
               />
               Ganze Ontologie als Kontext verwenden (ohne RAG)
@@ -433,11 +432,15 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
             )}
           </div>
 
-          {contextModeNotice && (
-            <div className="bg-amber-50 border border-amber-200 rounded-md p-3">
-              <p className="text-xs text-amber-800">{contextModeNotice}</p>
-            </div>
-          )}
+          {contextMode === "full_ontology" &&
+            contextCapabilities?.show_overflow_warning &&
+            contextCapabilities?.overflow_warning_message && (
+              <div className="bg-amber-50 border border-amber-200 rounded-md p-3">
+                <p className="text-xs text-amber-800">
+                  {contextCapabilities.overflow_warning_message}
+                </p>
+              </div>
+            )}
 
           {/* Ontology Version Selection */}
           <div className="grid grid-cols-2 gap-4">

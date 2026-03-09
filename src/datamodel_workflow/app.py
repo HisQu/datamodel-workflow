@@ -643,8 +643,18 @@ def _estimate_token_count(text: str) -> int:
     return max(1, len(text) // 4)
 
 
-def _get_model_context_window_tokens(model_name: str) -> Optional[int]:
-    return MODEL_CONTEXT_WINDOWS.get((model_name or "").strip().lower())
+def _get_model_context_window_info(model_name: str) -> tuple[Optional[int], str]:
+    """
+    Return (context_window_tokens, source).
+    source:
+      - "assumed": configured/static value
+      - "unknown": no value available
+      - "exact": exact runtime model metadata (reserved for future)
+    """
+    context_window_tokens = MODEL_CONTEXT_WINDOWS.get((model_name or "").strip().lower())
+    if context_window_tokens is None:
+        return None, "unknown"
+    return context_window_tokens, "assumed"
 
 
 def _resolve_context_mode_policy(
@@ -659,11 +669,13 @@ def _resolve_context_mode_policy(
         if requested_context_mode == CONTEXT_MODE_FULL_ONTOLOGY
         else CONTEXT_MODE_RAG
     )
-    context_window_tokens = (
-        context_window_override
-        if context_window_override is not None
-        else _get_model_context_window_tokens(model_name)
-    )
+    if context_window_override is not None:
+        context_window_tokens = context_window_override
+        context_window_source = "assumed"
+    else:
+        context_window_tokens, context_window_source = _get_model_context_window_info(
+            model_name
+        )
     threshold_tokens = (
         int(context_window_tokens * 0.5)
         if context_window_tokens and context_window_tokens > 0
@@ -672,25 +684,38 @@ def _resolve_context_mode_policy(
     estimated_ontology_tokens = _estimate_token_count(ttl_content)
     can_use_full_ontology = estimated_ontology_tokens <= threshold_tokens
 
+    # User choice is never overridden. Guardrails are advisory only.
     effective_context_mode = normalized_requested
-    fallback_reason = None
-    if (
-        normalized_requested == CONTEXT_MODE_FULL_ONTOLOGY
-        and not can_use_full_ontology
-    ):
-        effective_context_mode = CONTEXT_MODE_RAG
-        fallback_reason = (
-            "Full ontology context exceeds safety threshold; falling back to RAG."
-        )
+
+    # We currently use estimated token count. Overflow warning is shown only
+    # when both context window and token count are exact.
+    token_count_source = "estimated"
+    context_exceeded = bool(
+        context_window_tokens and estimated_ontology_tokens > context_window_tokens
+    )
+    has_exact_context_window = context_window_source == "exact"
+    has_exact_token_count = token_count_source == "exact"
+    show_overflow_warning = bool(
+        has_exact_context_window and has_exact_token_count and context_exceeded
+    )
+    overflow_warning_message = (
+        "Model context window is exceeded with full ontology context."
+        if show_overflow_warning
+        else None
+    )
 
     return {
         "requested_context_mode": normalized_requested,
         "effective_context_mode": effective_context_mode,
         "context_window_tokens": context_window_tokens,
+        "context_window_source": context_window_source,
+        "token_count_source": token_count_source,
         "threshold_tokens": threshold_tokens,
         "estimated_ontology_tokens": estimated_ontology_tokens,
         "can_use_full_ontology": can_use_full_ontology,
-        "fallback_reason": fallback_reason,
+        "context_exceeded": context_exceeded,
+        "show_overflow_warning": show_overflow_warning,
+        "overflow_warning_message": overflow_warning_message,
     }
 
 
@@ -1932,6 +1957,11 @@ async def get_ontology_context_mode_capabilities(
         "estimated_ontology_tokens": policy["estimated_ontology_tokens"],
         "threshold_tokens": policy["threshold_tokens"],
         "context_window_tokens": policy["context_window_tokens"],
+        "context_window_source": policy["context_window_source"],
+        "token_count_source": policy["token_count_source"],
+        "context_exceeded": policy["context_exceeded"],
+        "show_overflow_warning": policy["show_overflow_warning"],
+        "overflow_warning_message": policy["overflow_warning_message"],
     }
 
 
@@ -2014,17 +2044,6 @@ async def generate_ontology(
             model_name=request.model_name,
             ttl_content=ttl_content,
         )
-        if context_mode_policy["fallback_reason"]:
-            logger.warning(
-                "Context mode fallback for regest %s v%s (model=%s): requested=%s, effective=%s, estimated_tokens=%s, threshold=%s",
-                regest_id,
-                version,
-                request.model_name,
-                context_mode_policy["requested_context_mode"],
-                context_mode_policy["effective_context_mode"],
-                context_mode_policy["estimated_ontology_tokens"],
-                context_mode_policy["threshold_tokens"],
-            )
         
         # Create placeholder entry to lock regest
         try:
@@ -2205,6 +2224,10 @@ async def generate_ontology(
             "context_mode_threshold_tokens": context_mode_policy["threshold_tokens"],
             "context_mode_estimated_ontology_tokens": context_mode_policy["estimated_ontology_tokens"],
             "context_mode_context_window_tokens": context_mode_policy["context_window_tokens"],
+            "context_mode_context_window_source": context_mode_policy["context_window_source"],
+            "context_mode_token_count_source": context_mode_policy["token_count_source"],
+            "context_mode_context_exceeded": context_mode_policy["context_exceeded"],
+            "context_mode_show_overflow_warning": context_mode_policy["show_overflow_warning"],
         }
     
     except HTTPException:
