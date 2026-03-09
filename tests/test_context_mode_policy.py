@@ -1,3 +1,5 @@
+import os
+
 import src.datamodel_workflow.app as app_module
 
 
@@ -57,3 +59,38 @@ def test_context_mode_policy_uses_fallback_threshold_for_unknown_model():
     assert policy["context_window_source"] == "unknown"
     assert policy["threshold_tokens"] == 250_000
     assert policy["effective_context_mode"] == "full_ontology"
+
+
+def test_token_estimate_is_char_based_heuristic():
+    chars = 659_453
+    estimated_tokens = app_module._estimate_token_count("x" * chars)
+    assert estimated_tokens == chars // 4
+    assert estimated_tokens == 164_863
+
+
+def test_ensure_opa_limit_not_changed_for_rag(monkeypatch):
+    monkeypatch.setenv("OPA_FULL_ONTOLOGY_MAX_CHARS", "500000")
+    adjustment = app_module._ensure_opa_full_ontology_char_limit(
+        requested_context_mode="rag",
+        ontology_chars=659_453,
+    )
+
+    assert adjustment["auto_raised"] is False
+    assert adjustment["limit_before"] == 500000
+    assert adjustment["limit_after"] == 500000
+    assert os.getenv("OPA_FULL_ONTOLOGY_MAX_CHARS") == "500000"
+
+
+def test_ensure_opa_limit_auto_raised_for_full_ontology(monkeypatch):
+    monkeypatch.setenv("OPA_FULL_ONTOLOGY_MAX_CHARS", "500000")
+    adjustment = app_module._ensure_opa_full_ontology_char_limit(
+        requested_context_mode="full_ontology",
+        ontology_chars=659_453,
+    )
+
+    assert adjustment["auto_raised"] is True
+    assert adjustment["limit_before"] == 500000
+    assert adjustment["limit_after"] > 659_453
+    assert os.getenv("OPA_FULL_ONTOLOGY_MAX_CHARS") == str(
+        adjustment["limit_after"]
+    )

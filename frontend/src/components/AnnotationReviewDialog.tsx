@@ -242,11 +242,11 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
           success: true,
           message: response.message || "Annotations accepted successfully!",
         });
-        if (onSuccess)
-          {
-            onSuccess();
-          }
+        if (onSuccess) {
+          onSuccess();
+        } else {
           onClose();
+        }
       } else {
         setSubmitResult({
           success: false,

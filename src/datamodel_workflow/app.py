@@ -181,6 +181,8 @@ ANNOTATION_GUIDELINES_PATH = "files/guidelines/rg_annotation_guidelines.md"
 CONTEXT_MODE_RAG = "rag"
 CONTEXT_MODE_FULL_ONTOLOGY = "full_ontology"
 DEFAULT_FULL_ONTOLOGY_THRESHOLD_TOKENS = 250_000
+DEFAULT_OPA_FULL_ONTOLOGY_MAX_CHARS = 2_000_000
+OPA_FULL_ONTOLOGY_CHAR_HEADROOM = 50_000
 
 # Conservative context window assumptions used for UI/guardrails.
 # If a model is not listed, fallback threshold is used.
@@ -191,6 +193,16 @@ MODEL_CONTEXT_WINDOWS = {
     "gemini-2.5-pro": 1_048_576,
     "gemini-3.0-flash": 1_048_576,
 }
+
+try:
+    OPA_FULL_ONTOLOGY_MAX_CHARS = int(
+        os.getenv("OPA_FULL_ONTOLOGY_MAX_CHARS", str(DEFAULT_OPA_FULL_ONTOLOGY_MAX_CHARS))
+    )
+except ValueError:
+    OPA_FULL_ONTOLOGY_MAX_CHARS = DEFAULT_OPA_FULL_ONTOLOGY_MAX_CHARS
+
+# Keep OPA's own runtime guardrail in sync with the parsed startup value.
+os.environ["OPA_FULL_ONTOLOGY_MAX_CHARS"] = str(OPA_FULL_ONTOLOGY_MAX_CHARS)
 
 
 # This could be handy for later if we add user authentication
@@ -641,6 +653,54 @@ def _estimate_token_count(text: str) -> int:
     if not text:
         return 0
     return max(1, len(text) // 4)
+
+
+def _current_opa_full_ontology_max_chars() -> int:
+    raw = os.getenv("OPA_FULL_ONTOLOGY_MAX_CHARS", str(OPA_FULL_ONTOLOGY_MAX_CHARS))
+    try:
+        value = int(raw)
+    except ValueError:
+        value = OPA_FULL_ONTOLOGY_MAX_CHARS
+    if value <= 0:
+        value = OPA_FULL_ONTOLOGY_MAX_CHARS
+    return value
+
+
+def _ensure_opa_full_ontology_char_limit(
+    *,
+    requested_context_mode: str,
+    ontology_chars: int,
+) -> dict[str, Any]:
+    """
+    Ensure OPA's internal full-ontology char guardrail does not block an explicit
+    user choice for full ontology context. This is advisory/safety tuning, not a
+    request rejection mechanism.
+    """
+    limit_before = _current_opa_full_ontology_max_chars()
+    limit_after = limit_before
+    auto_raised = False
+
+    if (
+        requested_context_mode == CONTEXT_MODE_FULL_ONTOLOGY
+        and ontology_chars > limit_before
+    ):
+        limit_after = ontology_chars + OPA_FULL_ONTOLOGY_CHAR_HEADROOM
+        os.environ["OPA_FULL_ONTOLOGY_MAX_CHARS"] = str(limit_after)
+        auto_raised = True
+
+    warning = (
+        "Full ontology context was explicitly selected. OPA_FULL_ONTOLOGY_MAX_CHARS "
+        f"was auto-raised from {limit_before} to {limit_after} chars for this run."
+        if auto_raised
+        else None
+    )
+
+    return {
+        "limit_before": limit_before,
+        "limit_after": limit_after,
+        "auto_raised": auto_raised,
+        "warning": warning,
+    }
 
 
 def _get_model_context_window_info(model_name: str) -> tuple[Optional[int], str]:
@@ -1948,6 +2008,19 @@ async def get_ontology_context_mode_capabilities(
         model_name=model_name,
         ttl_content=ttl_content,
     )
+    ontology_chars = len(ttl_content or "")
+    opa_full_ontology_max_chars = _current_opa_full_ontology_max_chars()
+    exceeds_opa_full_ontology_char_limit = (
+        ontology_chars > opa_full_ontology_max_chars
+    )
+    full_ontology_hard_limit_message = (
+        "Hinweis: Die Ontologiegroesse liegt ueber der aktuellen OPA-Zeichen-Grenze "
+        f"({ontology_chars} chars > {opa_full_ontology_max_chars} chars). "
+        "Bei expliziter Auswahl von Vollkontext wird die OPA-Grenze fuer den Lauf "
+        "automatisch angehoben (auf eigenes Risiko bzgl. Modellkontext)."
+        if exceeds_opa_full_ontology_char_limit
+        else None
+    )
 
     return {
         "success": True,
@@ -1962,6 +2035,10 @@ async def get_ontology_context_mode_capabilities(
         "context_exceeded": policy["context_exceeded"],
         "show_overflow_warning": policy["show_overflow_warning"],
         "overflow_warning_message": policy["overflow_warning_message"],
+        "ontology_chars": ontology_chars,
+        "opa_full_ontology_max_chars": opa_full_ontology_max_chars,
+        "exceeds_opa_full_ontology_char_limit": exceeds_opa_full_ontology_char_limit,
+        "full_ontology_hard_limit_message": full_ontology_hard_limit_message,
     }
 
 
@@ -2043,6 +2120,11 @@ async def generate_ontology(
             requested_context_mode=request.context_mode,
             model_name=request.model_name,
             ttl_content=ttl_content,
+        )
+        ontology_chars = len(ttl_content or "")
+        opa_limit_adjustment = _ensure_opa_full_ontology_char_limit(
+            requested_context_mode=request.context_mode,
+            ontology_chars=ontology_chars,
         )
         
         # Create placeholder entry to lock regest
@@ -2168,6 +2250,10 @@ async def generate_ontology(
                         "context_mode_effective": context_mode_policy["effective_context_mode"],
                         "context_mode_threshold_tokens": context_mode_policy["threshold_tokens"],
                         "context_mode_estimated_ontology_tokens": context_mode_policy["estimated_ontology_tokens"],
+                        "context_mode_ontology_chars": ontology_chars,
+                        "context_mode_opa_limit_before_chars": opa_limit_adjustment["limit_before"],
+                        "context_mode_opa_limit_after_chars": opa_limit_adjustment["limit_after"],
+                        "context_mode_opa_limit_auto_raised": opa_limit_adjustment["auto_raised"],
                         "explanation": generated_data.get("explanation", ""),
                         "tbox": generated_data.get("tbox", ""),
                         "abox": generated_data.get("abox", ""),
@@ -2228,6 +2314,12 @@ async def generate_ontology(
             "context_mode_token_count_source": context_mode_policy["token_count_source"],
             "context_mode_context_exceeded": context_mode_policy["context_exceeded"],
             "context_mode_show_overflow_warning": context_mode_policy["show_overflow_warning"],
+            "context_mode_ontology_chars": ontology_chars,
+            "context_mode_opa_full_ontology_max_chars": opa_limit_adjustment["limit_after"],
+            "context_mode_opa_limit_before_chars": opa_limit_adjustment["limit_before"],
+            "context_mode_opa_limit_after_chars": opa_limit_adjustment["limit_after"],
+            "context_mode_opa_limit_auto_raised": opa_limit_adjustment["auto_raised"],
+            "context_mode_opa_limit_warning": opa_limit_adjustment["warning"],
         }
     
     except HTTPException:

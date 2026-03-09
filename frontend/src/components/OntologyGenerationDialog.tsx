@@ -20,6 +20,10 @@ interface ContextModeCapabilities {
   estimated_ontology_tokens: number;
   threshold_tokens: number;
   context_window_tokens: number | null;
+  ontology_chars: number;
+  opa_full_ontology_max_chars: number;
+  exceeds_opa_full_ontology_char_limit: boolean;
+  full_ontology_hard_limit_message?: string | null;
   context_window_source?: string;
   token_count_source?: string;
   context_exceeded?: boolean;
@@ -117,6 +121,15 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
           can_use_full_ontology: Boolean(response.can_use_full_ontology),
           estimated_ontology_tokens: Number(response.estimated_ontology_tokens || 0),
           threshold_tokens: Number(response.threshold_tokens || 0),
+          ontology_chars: Number(response.ontology_chars || 0),
+          opa_full_ontology_max_chars: Number(response.opa_full_ontology_max_chars || 0),
+          exceeds_opa_full_ontology_char_limit: Boolean(
+            response.exceeds_opa_full_ontology_char_limit
+          ),
+          full_ontology_hard_limit_message:
+            typeof response.full_ontology_hard_limit_message === "string"
+              ? response.full_ontology_hard_limit_message
+              : null,
           context_window_tokens:
             typeof response.context_window_tokens === "number"
               ? response.context_window_tokens
@@ -413,7 +426,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
               Ganze Ontologie als Kontext verwenden (ohne RAG)
             </label>
             <p className="mt-1 text-xs text-gray-600">
-              Standard ist RAG. Vollkontext wird nur aktiviert, wenn die geschätzte Ontologiegröße innerhalb der Sicherheitsgrenze liegt.
+              Standard ist RAG. Vollkontext kann explizit aktiviert werden (auf eigenes Risiko bzgl. Modellkontext).
             </p>
             {contextCapabilitiesLoading && (
               <p className="mt-1 text-xs text-gray-500">Prüfe Kontextkapazität...</p>
@@ -423,8 +436,10 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
             )}
             {!contextCapabilitiesLoading && contextCapabilities && (
               <p className="mt-1 text-xs text-gray-600">
-                Geschätzt: ~{contextCapabilities.estimated_ontology_tokens.toLocaleString()} Tokens, Grenze:{" "}
-                {contextCapabilities.threshold_tokens.toLocaleString()} Tokens
+                Geschätzt: ~{contextCapabilities.estimated_ontology_tokens.toLocaleString()} Tokens
+                {" "}bei {contextCapabilities.ontology_chars.toLocaleString()} Zeichen
+                {" "}({contextCapabilities.token_count_source === "estimated" ? "Heuristik: 1 Token ≈ 4 Zeichen" : "Tokenzählung"})
+                , Grenze: {contextCapabilities.threshold_tokens.toLocaleString()} Tokens
                 {contextCapabilities.context_window_tokens
                   ? ` (50% von ${contextCapabilities.context_window_tokens.toLocaleString()})`
                   : " (Fallback-Grenze)"}
@@ -433,12 +448,31 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
           </div>
 
           {contextMode === "full_ontology" &&
-            contextCapabilities?.show_overflow_warning &&
-            contextCapabilities?.overflow_warning_message && (
+            contextCapabilities &&
+            (
+              contextCapabilities.show_overflow_warning ||
+              contextCapabilities.context_exceeded ||
+              !contextCapabilities.can_use_full_ontology ||
+              contextCapabilities.exceeds_opa_full_ontology_char_limit ||
+              !!contextCapabilities.overflow_warning_message ||
+              !!contextCapabilities.full_ontology_hard_limit_message
+            ) && (
               <div className="bg-amber-50 border border-amber-200 rounded-md p-3">
-                <p className="text-xs text-amber-800">
-                  {contextCapabilities.overflow_warning_message}
-                </p>
+                {contextCapabilities.overflow_warning_message && (
+                  <p className="text-xs text-amber-800">
+                    {contextCapabilities.overflow_warning_message}
+                  </p>
+                )}
+                {!contextCapabilities.can_use_full_ontology && (
+                  <p className="text-xs text-amber-800 mt-1">
+                    Hinweis: Die geschätzte Ontologiegröße liegt über der empfohlenen 50%-Schwelle des Modell-Kontextfensters.
+                  </p>
+                )}
+                {contextCapabilities.full_ontology_hard_limit_message && (
+                  <p className="text-xs text-amber-800 mt-1">
+                    {contextCapabilities.full_ontology_hard_limit_message}
+                  </p>
+                )}
               </div>
             )}
 
