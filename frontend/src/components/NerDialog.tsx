@@ -263,15 +263,13 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   };
 
   const handleReviewDialogSuccess = () => {
-    // Close the review dialog
     setReviewDialogOpen(false);
-    // Close the generation dialog
+    setGeneratedVersion("");
     setResult(null);
     onWorkflowStateChange?.("none");
     onClose();
-    // Reload window to update drawer
     if (onDataUpdate) {
-      onDataUpdate();
+      void onDataUpdate();
     }
   };
 

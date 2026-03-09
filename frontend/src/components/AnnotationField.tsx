@@ -66,15 +66,11 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   const [tagsLoading, setTagsLoading] = useState(true);
   const [tagsError, setTagsError] = useState<string | null>(null);
 
-  const [nerDialogOpen, setNerDialogOpen] = useState(false);
-
-  useEffect(() => {
-    if (dialogState === "ner-generate" || dialogState === "ner-review") {
-      setNerDialogOpen(true);
-      return;
-    }
-    setNerDialogOpen(false);
-  }, [dialogState]);
+  const [nerDialogOpenFallback, setNerDialogOpenFallback] = useState(false);
+  const isDialogStateControlled = typeof onDialogStateChange === "function";
+  const nerDialogOpen = isDialogStateControlled
+    ? dialogState === "ner-generate" || dialogState === "ner-review"
+    : nerDialogOpenFallback;
 
   // on mount/versionchange fetch all tags, if possible select the provided one, if not default to the latest one
   useEffect(() => {
@@ -179,8 +175,11 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
             <button
               type="button"
               onClick={() => {
-                setNerDialogOpen(true);
-                onDialogStateChange?.("ner-generate");
+                if (isDialogStateControlled) {
+                  onDialogStateChange?.("ner-generate");
+                } else {
+                  setNerDialogOpenFallback(true);
+                }
               }}
               className="inline-flex items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
             >
@@ -449,8 +448,11 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
     <NERGenerationDialog
       isOpen={nerDialogOpen}
       onClose={() => {
-        setNerDialogOpen(false);
-        onDialogStateChange?.("none");
+        if (isDialogStateControlled) {
+          onDialogStateChange?.("none");
+        } else {
+          setNerDialogOpenFallback(false);
+        }
       }}
       regestId={regestId || ""}
       currentGuidelineVersion={annotation_guideline_delta?.version}

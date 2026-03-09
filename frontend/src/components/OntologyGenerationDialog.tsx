@@ -444,8 +444,12 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
                 onChange={(e) => setUseOnlyExistingOntologyTerms(e.target.checked)}
                 disabled={isGenerating || !!result?.success}
               />
-              Nur bekannte Terme
+              Nix Neues! (nur vorhandene Klassen/Properties)
             </label>
+            <p className="mt-1 text-xs text-gray-600">
+              Aktiviert: OPA soll keine neuen Klassen/Properties vorschlagen und
+              keine Defizit-/Erweiterungsabschnitte fÃ¼r neue Terme erzeugen.
+            </p>
           </div>
 
           {contextMode === "full_ontology" &&
