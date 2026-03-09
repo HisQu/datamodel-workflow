@@ -1,14 +1,18 @@
 import os
+import asyncio
+import logging
 from datetime import datetime, timedelta
 from typing import Any, Optional
 
 from MongoDBAPI.database_connector import get_collection
+from pymongo.errors import PyMongoError
 
 
 DB_NAME = os.getenv("MONGO_DB", "UserData")
 PROGRESS_COLLECTION = os.getenv("WORKFLOW_PROGRESS_COLLECTION", "workflow_progress")
 PROGRESS_TTL_SECONDS = int(os.getenv("WORKFLOW_PROGRESS_TTL_SECONDS", "21600"))
 TTL_INDEX_NAME = "workflow_progress_expires_at_ttl"
+logger = logging.getLogger(__name__)
 
 
 def _now_utc() -> datetime:
@@ -18,6 +22,41 @@ def _now_utc() -> datetime:
 def _expires_at(now: Optional[datetime] = None) -> datetime:
     base = now or _now_utc()
     return base + timedelta(seconds=PROGRESS_TTL_SECONDS)
+
+
+async def _run_with_retry(
+    operation_name: str,
+    operation,
+    *,
+    retries: int = 3,
+    initial_delay_seconds: float = 0.2,
+    raise_on_failure: bool = True,
+):
+    """Run a Mongo operation with retry on transient pymongo errors."""
+    delay = initial_delay_seconds
+    last_error: Optional[Exception] = None
+
+    for attempt in range(1, retries + 1):
+        try:
+            return await operation()
+        except PyMongoError as exc:
+            last_error = exc
+            if attempt >= retries:
+                break
+            await asyncio.sleep(delay)
+            delay = min(delay * 2.0, 1.5)
+
+    if raise_on_failure and last_error is not None:
+        raise last_error
+
+    if last_error is not None:
+        logger.warning(
+            "Progress operation '%s' failed after %s attempts: %s",
+            operation_name,
+            retries,
+            last_error,
+        )
+    return None
 
 
 async def ensure_progress_indexes() -> None:
@@ -56,20 +95,25 @@ async def create_progress_session(
     """Create or replace a progress session."""
     coll = await get_collection(DB_NAME, PROGRESS_COLLECTION)
     now = _now_utc()
-    await coll.replace_one(
-        {"_id": session_id},
-        {
-            "_id": session_id,
-            "kind": kind,
-            "owner_user_id": owner_user_id,
-            "step": step,
-            "percent": percent,
-            "result": None,
-            "created_at": now,
-            "updated_at": now,
-            "expires_at": _expires_at(now),
-        },
-        upsert=True,
+    await _run_with_retry(
+        "create_progress_session",
+        lambda: coll.replace_one(
+            {"_id": session_id},
+            {
+                "_id": session_id,
+                "kind": kind,
+                "owner_user_id": owner_user_id,
+                "step": step,
+                "percent": percent,
+                "result": None,
+                "created_at": now,
+                "updated_at": now,
+                "expires_at": _expires_at(now),
+            },
+            upsert=True,
+        ),
+        retries=5,
+        raise_on_failure=True,
     )
 
 
@@ -83,16 +127,21 @@ async def update_progress(
     """Update progress for an existing session owned by the current user."""
     coll = await get_collection(DB_NAME, PROGRESS_COLLECTION)
     now = _now_utc()
-    await coll.update_one(
-        {"_id": session_id, "owner_user_id": owner_user_id},
-        {
-            "$set": {
-                "step": step,
-                "percent": percent,
-                "updated_at": now,
-                "expires_at": _expires_at(now),
-            }
-        },
+    await _run_with_retry(
+        "update_progress",
+        lambda: coll.update_one(
+            {"_id": session_id, "owner_user_id": owner_user_id},
+            {
+                "$set": {
+                    "step": step,
+                    "percent": percent,
+                    "updated_at": now,
+                    "expires_at": _expires_at(now),
+                }
+            },
+        ),
+        retries=4,
+        raise_on_failure=False,
     )
 
 
@@ -107,17 +156,22 @@ async def finalize_progress(
     """Finalize a session with result payload."""
     coll = await get_collection(DB_NAME, PROGRESS_COLLECTION)
     now = _now_utc()
-    await coll.update_one(
-        {"_id": session_id, "owner_user_id": owner_user_id},
-        {
-            "$set": {
-                "step": step,
-                "percent": percent,
-                "result": result,
-                "updated_at": now,
-                "expires_at": _expires_at(now),
-            }
-        },
+    await _run_with_retry(
+        "finalize_progress",
+        lambda: coll.update_one(
+            {"_id": session_id, "owner_user_id": owner_user_id},
+            {
+                "$set": {
+                    "step": step,
+                    "percent": percent,
+                    "result": result,
+                    "updated_at": now,
+                    "expires_at": _expires_at(now),
+                }
+            },
+        ),
+        retries=5,
+        raise_on_failure=False,
     )
 
 
@@ -128,4 +182,9 @@ async def get_progress(
 ) -> Optional[dict[str, Any]]:
     """Fetch progress for the given user/session."""
     coll = await get_collection(DB_NAME, PROGRESS_COLLECTION)
-    return await coll.find_one({"_id": session_id, "owner_user_id": owner_user_id})
+    return await _run_with_retry(
+        "get_progress",
+        lambda: coll.find_one({"_id": session_id, "owner_user_id": owner_user_id}),
+        retries=3,
+        raise_on_failure=True,
+    )

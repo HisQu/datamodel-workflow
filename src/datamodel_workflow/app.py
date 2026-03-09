@@ -526,6 +526,51 @@ def merge_ontologies(base_ttl: str, snippet_ttl: str) -> tuple[str, dict]:
     return base_ttl, {"merged": False, "reason": "noop stub"}
 
 
+def _extract_payload_message(payload: dict) -> Optional[str]:
+    for key in ("message", "error", "detail", "reason"):
+        value = payload.get(key)
+        if isinstance(value, str) and value.strip():
+            return value
+    return None
+
+
+def _normalize_ontology_generation_payload(raw_result) -> tuple[Optional[dict], Optional[str]]:
+    """
+    Normalize different return shapes from OPA generation to one payload shape.
+    Returns: (generated_data, error_message)
+    """
+    if not isinstance(raw_result, dict):
+        return None, f"Ontology generation returned invalid type: {type(raw_result).__name__}"
+
+    if raw_result.get("error"):
+        return None, str(raw_result["error"])
+
+    candidate = raw_result.get("result")
+    if isinstance(candidate, dict):
+        return candidate, None
+
+    candidate = raw_result.get("data")
+    if isinstance(candidate, dict):
+        return candidate, None
+
+    if all(key in raw_result for key in ("explanation", "tbox", "abox")):
+        return {
+            "explanation": raw_result.get("explanation", ""),
+            "tbox": raw_result.get("tbox", ""),
+            "abox": raw_result.get("abox", ""),
+            "prompts": raw_result.get("prompts", {}),
+        }, None
+
+    if raw_result.get("success") is False:
+        return None, _extract_payload_message(raw_result) or "Ontology generation failed."
+
+    known_keys = ", ".join(sorted(raw_result.keys())) if raw_result else "<empty>"
+    return None, (
+        "Ontology generation returned unexpected response format. "
+        f"Received keys: {known_keys}"
+    )
+
+
 # Annotation Endpoints
 # ---------------------------------------------------------------
 @app.get("/api/github_annotation/tags")
@@ -1597,9 +1642,9 @@ async def generate_ontology(
                     model_name=request.model_name,
                     progress_callback=update_progress_callback,
                 )
-                
-                # Fallback error handling
-                if "error" in result:
+
+                generated_data, pipeline_error = _normalize_ontology_generation_payload(result)
+                if pipeline_error:
                     try:
                         await ontologies.delete_ontology(placeholder_id)
                     except Exception:
@@ -1611,30 +1656,10 @@ async def generate_ontology(
                         percent=1.0,
                         result={
                             "success": False,
-                            "message": result["error"],
+                            "message": pipeline_error,
                         },
                     )
                     return
-                
-                # Fallback no result handling
-                if "result" not in result:
-                    try:
-                        await ontologies.delete_ontology(placeholder_id)
-                    except Exception:
-                        pass
-                    await finalize_progress(
-                        session_id=session_id,
-                        owner_user_id=user_id,
-                        step="Error",
-                        percent=1.0,
-                        result={
-                            "success": False,
-                            "message": "Ontology generation returned unexpected response format",
-                        },
-                    )
-                    return
-                
-                generated_data = result["result"]
                 
                 # Update ontology with generated data
                 try:
