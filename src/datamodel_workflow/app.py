@@ -2008,19 +2008,6 @@ async def get_ontology_context_mode_capabilities(
         model_name=model_name,
         ttl_content=ttl_content,
     )
-    ontology_chars = len(ttl_content or "")
-    opa_full_ontology_max_chars = _current_opa_full_ontology_max_chars()
-    exceeds_opa_full_ontology_char_limit = (
-        ontology_chars > opa_full_ontology_max_chars
-    )
-    full_ontology_hard_limit_message = (
-        "Hinweis: Die Ontologiegroesse liegt ueber der aktuellen OPA-Zeichen-Grenze "
-        f"({ontology_chars} chars > {opa_full_ontology_max_chars} chars). "
-        "Bei expliziter Auswahl von Vollkontext wird die OPA-Grenze fuer den Lauf "
-        "automatisch angehoben (auf eigenes Risiko bzgl. Modellkontext)."
-        if exceeds_opa_full_ontology_char_limit
-        else None
-    )
 
     return {
         "success": True,
@@ -2035,10 +2022,6 @@ async def get_ontology_context_mode_capabilities(
         "context_exceeded": policy["context_exceeded"],
         "show_overflow_warning": policy["show_overflow_warning"],
         "overflow_warning_message": policy["overflow_warning_message"],
-        "ontology_chars": ontology_chars,
-        "opa_full_ontology_max_chars": opa_full_ontology_max_chars,
-        "exceeds_opa_full_ontology_char_limit": exceeds_opa_full_ontology_char_limit,
-        "full_ontology_hard_limit_message": full_ontology_hard_limit_message,
     }
 
 
@@ -2314,12 +2297,6 @@ async def generate_ontology(
             "context_mode_token_count_source": context_mode_policy["token_count_source"],
             "context_mode_context_exceeded": context_mode_policy["context_exceeded"],
             "context_mode_show_overflow_warning": context_mode_policy["show_overflow_warning"],
-            "context_mode_ontology_chars": ontology_chars,
-            "context_mode_opa_full_ontology_max_chars": opa_limit_adjustment["limit_after"],
-            "context_mode_opa_limit_before_chars": opa_limit_adjustment["limit_before"],
-            "context_mode_opa_limit_after_chars": opa_limit_adjustment["limit_after"],
-            "context_mode_opa_limit_auto_raised": opa_limit_adjustment["auto_raised"],
-            "context_mode_opa_limit_warning": opa_limit_adjustment["warning"],
         }
     
     except HTTPException:
