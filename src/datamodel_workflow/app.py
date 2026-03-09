@@ -35,6 +35,7 @@ from .progress_sessions import (
 from rg_ontology_processor import process_ttl_content
 from rg_ontology_processor.generate_annotation_guidelines import generate_guidelines_from_string
 
+import opa.generation_methods as opa_generation_methods
 from opa.generation_methods import generate_ontology_snippet, regenerate_ontology_snippet
 from gta.AssistantAPI.assistant_api import AssistantAPIClient
 
@@ -59,6 +60,39 @@ async def _wait_for_run_completion_compat(self):
 
 
 AssistantAPIClient.wait_for_run_completion = _wait_for_run_completion_compat
+
+
+# Temporary resilience shim:
+# OPA currently treats thread-message persistence failures as fatal for generation,
+# even when Stage 1+2 generation succeeded. We degrade these specific errors to
+# non-fatal "ok" so ontology generation can complete while MongoDB thread logging
+# is temporarily impaired.
+_original_opa_add_message_to_thread = opa_generation_methods.add_message_to_thread
+
+
+async def _opa_add_message_to_thread_resilient(
+    thread_id, message, user_id, agent
+):
+    result = await _original_opa_add_message_to_thread(
+        thread_id=thread_id,
+        message=message,
+        user_id=user_id,
+        agent=agent,
+    )
+    if isinstance(result, dict) and result.get("status") == "error":
+        error_message = str(result.get("message", ""))
+        if error_message.startswith("Error adding message to thread"):
+            logger.warning(
+                "Non-fatal OPA thread logging failure ignored for thread '%s' (agent=%s): %s",
+                thread_id,
+                agent,
+                error_message,
+            )
+            return {"status": "ok", "message": "Thread logging temporarily unavailable."}
+    return result
+
+
+opa_generation_methods.add_message_to_thread = _opa_add_message_to_thread_resilient
 
 DB_NAME = os.getenv("MONGO_DB", "UserData")
 RAW_COLLECTION_NAME = os.getenv("RG_RAW_COLLECTION", "RG_raw")
@@ -560,6 +594,9 @@ def _normalize_ontology_generation_payload(raw_result) -> tuple[Optional[dict], 
             "abox": raw_result.get("abox", ""),
             "prompts": raw_result.get("prompts", {}),
         }, None
+
+    if raw_result.get("status") == "error":
+        return None, _extract_payload_message(raw_result) or "Ontology generation failed."
 
     if raw_result.get("success") is False:
         return None, _extract_payload_message(raw_result) or "Ontology generation failed."
