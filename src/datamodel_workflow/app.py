@@ -1,5 +1,6 @@
 import asyncio
 import base64
+import concurrent.futures
 import json
 from typing import Dict, Optional
 import os
@@ -256,6 +257,24 @@ class OntologyUpdateDBRequest(BaseModel):
     abox: str
 
 
+def _attach_progress_future_logging(
+    future: asyncio.Future | concurrent.futures.Future,
+    *,
+    session_id: str,
+) -> None:
+    """Log unobserved progress-update failures from fire-and-forget scheduling."""
+    def _on_done(done_future):
+        try:
+            done_future.result()
+        except Exception:
+            logger.exception(
+                "Progress update failed for session '%s'",
+                session_id,
+            )
+
+    future.add_done_callback(_on_done)
+
+
 def _schedule_progress_update(
     *,
     session_id: str,
@@ -267,7 +286,7 @@ def _schedule_progress_update(
     """Fire-and-forget progress update from synchronous callbacks."""
     try:
         loop = asyncio.get_running_loop()
-        loop.create_task(
+        task = loop.create_task(
             update_progress(
                 session_id=session_id,
                 owner_user_id=owner_user_id,
@@ -275,9 +294,10 @@ def _schedule_progress_update(
                 percent=percent,
             )
         )
+        _attach_progress_future_logging(task, session_id=session_id)
     except RuntimeError:
         if target_loop and target_loop.is_running():
-            asyncio.run_coroutine_threadsafe(
+            thread_future = asyncio.run_coroutine_threadsafe(
                 update_progress(
                     session_id=session_id,
                     owner_user_id=owner_user_id,
@@ -286,6 +306,7 @@ def _schedule_progress_update(
                 ),
                 target_loop,
             )
+            _attach_progress_future_logging(thread_future, session_id=session_id)
             return
         logger.warning(
             "Skipping progress update for session '%s': no running event loop",

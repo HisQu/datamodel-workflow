@@ -55,20 +55,21 @@ export async function pollProgressUntilComplete<T = any>(
   options: PollProgressOptions<T>
 ): Promise<T> {
   const merged = { ...DEFAULT_OPTIONS, ...options };
+  const { fetchProgress, onProgress } = merged;
   let completionWithoutResultRetries = 0;
   let sessionMissingRetries = 0;
   let transientErrorRetries = 0;
 
   while (true) {
     try {
-      const progressResponse = await options.fetchProgress();
+      const progressResponse = await fetchProgress();
       if (progressResponse.success) {
         sessionMissingRetries = 0;
         transientErrorRetries = 0;
 
         const step = progressResponse.step || "Processing...";
         const percent = typeof progressResponse.percent === "number" ? progressResponse.percent : 0;
-        options.onProgress?.(step, percent);
+        onProgress?.(step, percent);
 
         if (percent >= 1.0) {
           if (progressResponse.result !== undefined) {
@@ -84,7 +85,7 @@ export async function pollProgressUntilComplete<T = any>(
           }
 
           completionWithoutResultRetries += 1;
-          options.onProgress?.("Finalisiere Ergebnis...", percent);
+          onProgress?.("Finalisiere Ergebnis...", percent);
           await sleep(merged.finalizingDelayMs);
           continue;
         }

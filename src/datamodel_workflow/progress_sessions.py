@@ -8,6 +8,7 @@ from MongoDBAPI.database_connector import get_collection
 DB_NAME = os.getenv("MONGO_DB", "UserData")
 PROGRESS_COLLECTION = os.getenv("WORKFLOW_PROGRESS_COLLECTION", "workflow_progress")
 PROGRESS_TTL_SECONDS = int(os.getenv("WORKFLOW_PROGRESS_TTL_SECONDS", "21600"))
+TTL_INDEX_NAME = "workflow_progress_expires_at_ttl"
 
 
 def _now_utc() -> datetime:
@@ -25,11 +26,23 @@ async def ensure_progress_indexes() -> None:
     await coll.create_index("owner_user_id")
     await coll.create_index("kind")
     await coll.create_index("updated_at")
-    try:
-        await coll.create_index("expires_at", expireAfterSeconds=0)
-    except Exception:
-        # Index may already exist with compatible settings.
-        pass
+
+    existing_indexes = await coll.index_information()
+    for index_name, index_data in existing_indexes.items():
+        if index_data.get("key") == [("expires_at", 1)]:
+            existing_ttl = index_data.get("expireAfterSeconds")
+            if existing_ttl != 0:
+                raise RuntimeError(
+                    "Found incompatible TTL index on 'expires_at': "
+                    f"index '{index_name}' has expireAfterSeconds={existing_ttl}, expected 0."
+                )
+            return
+
+    await coll.create_index(
+        [("expires_at", 1)],
+        expireAfterSeconds=0,
+        name=TTL_INDEX_NAME,
+    )
 
 
 async def create_progress_session(

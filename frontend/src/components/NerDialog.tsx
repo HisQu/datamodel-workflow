@@ -120,13 +120,16 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       return;
     }
 
-    if (workflowState === "ner-review" && reviewVersionFromUrl) {
-      setGeneratedVersion(reviewVersionFromUrl);
+    if (workflowState === "ner-review") {
+      const versionForReview = reviewVersionFromUrl || generatedVersion;
+      if (versionForReview) {
+        setGeneratedVersion(versionForReview);
+      }
       setReviewDialogOpen(true);
-    } else if (workflowState === "ner-generate") {
+    } else if (workflowState === "ner-generate" && !generatedVersion) {
       setReviewDialogOpen(false);
     }
-  }, [isOpen, workflowState, reviewVersionFromUrl]);
+  }, [isOpen, workflowState, reviewVersionFromUrl, generatedVersion]);
 
   const handleGenerate = async () => {
     try {
@@ -204,6 +207,8 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
 
   const handleReviewDialogClose = () => {
     setReviewDialogOpen(false);
+    setGeneratedVersion("");
+    setResult(null);
     onWorkflowStateChange?.("ner-generate");
   };
 
@@ -211,6 +216,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     // Reset form to allow another generation attempt
     setResult(null);
     setReviewDialogOpen(false);
+    setGeneratedVersion("");
     setIsGenerating(false);
     onWorkflowStateChange?.("ner-generate");
   };
