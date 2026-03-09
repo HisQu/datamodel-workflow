@@ -125,14 +125,55 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       });
 
       if (response.success && response.session_id) {
-        const pipelineResult = await pollProgressUntilComplete({
-          fetchProgress: () =>
-            fetchJSON(`${API_BASE}/api/ontology/progress/${response.session_id}`),
-          onProgress: (step, percent) => {
-            setProgress(percent * 100);
-            setProgressStep(step);
-          },
-        });
+        const tryRecoverCompletedReview = async (): Promise<boolean> => {
+          try {
+            const reviewResponse = await fetchJSON(`${API_BASE}/api/ontology/review`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                regest_id: regestId,
+                version: latestOntologyVersion,
+              }),
+            });
+
+            if (reviewResponse?.success) {
+              setResult({
+                success: true,
+                message: "Ontologie wurde fertiggestellt. Öffne Überprüfung.",
+              });
+              if (onGenerationSuccess) {
+                onGenerationSuccess(reviewResponse.data || {}, latestOntologyVersion);
+              }
+              return true;
+            }
+          } catch (recoveryError) {
+            console.warn("Ontology review recovery probe failed:", recoveryError);
+          }
+          return false;
+        };
+
+        let pipelineResult: any;
+        try {
+          pipelineResult = await pollProgressUntilComplete({
+            fetchProgress: () =>
+              fetchJSON(`${API_BASE}/api/ontology/progress/${response.session_id}`),
+            onProgress: (step, percent) => {
+              setProgress(percent * 100);
+              setProgressStep(step);
+            },
+            maxUnchangedRetries: 240,
+          });
+        } catch (pollError) {
+          const isStalled =
+            pollError instanceof Error &&
+            pollError.message.toLowerCase().includes("stalled");
+          if (isStalled && (await tryRecoverCompletedReview())) {
+            return;
+          }
+          throw pollError;
+        }
 
         if (pipelineResult.success) {
           setResult({

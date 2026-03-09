@@ -163,14 +163,55 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       });
 
       if (response.success && response.session_id) {
-        const pipelineResult = await pollProgressUntilComplete({
-          fetchProgress: () =>
-            fetchJSON(`${API_BASE}/api/ner/progress/${response.session_id}`),
-          onProgress: (step, percent) => {
-            setProgress(percent * 100);
-            setProgressStep(step);
-          },
-        });
+        const tryRecoverCompletedReview = async (): Promise<boolean> => {
+          try {
+            const reviewResponse = await fetchJSON(`${API_BASE}/api/ner/review`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                regest_id: regestId,
+                version: versionNumber,
+              }),
+            });
+
+            if (reviewResponse?.success) {
+              setResult({
+                success: true,
+                message: "Annotation wurde fertiggestellt. Öffne Überprüfung.",
+              });
+              setGeneratedVersion(versionNumber);
+              setReviewDialogOpen(true);
+              onWorkflowStateChange?.("ner-review", { reviewVersion: versionNumber });
+              return true;
+            }
+          } catch (recoveryError) {
+            console.warn("NER review recovery probe failed:", recoveryError);
+          }
+          return false;
+        };
+
+        let pipelineResult: any;
+        try {
+          pipelineResult = await pollProgressUntilComplete({
+            fetchProgress: () =>
+              fetchJSON(`${API_BASE}/api/ner/progress/${response.session_id}`),
+            onProgress: (step, percent) => {
+              setProgress(percent * 100);
+              setProgressStep(step);
+            },
+            maxUnchangedRetries: 120,
+          });
+        } catch (pollError) {
+          const isStalled =
+            pollError instanceof Error &&
+            pollError.message.toLowerCase().includes("stalled");
+          if (isStalled && (await tryRecoverCompletedReview())) {
+            return;
+          }
+          throw pollError;
+        }
         
         if (pipelineResult.success) {
           setResult({

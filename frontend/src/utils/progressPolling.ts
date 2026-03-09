@@ -18,6 +18,7 @@ interface PollProgressOptions<T = any> {
   maxCompletionWithoutResultRetries?: number;
   maxSessionMissingRetries?: number;
   maxTransientErrorRetries?: number;
+  maxUnchangedRetries?: number;
 }
 
 const TRANSIENT_HTTP_STATUSES = new Set([408, 425, 429, 500, 502, 503, 504]);
@@ -25,13 +26,14 @@ const TRANSIENT_HTTP_STATUSES = new Set([408, 425, 429, 500, 502, 503, 504]);
 const DEFAULT_OPTIONS: Required<
   Omit<PollProgressOptions<any>, "fetchProgress" | "onProgress">
 > = {
-  inProgressDelayMs: 500,
+  inProgressDelayMs: 1000,
   finalizingDelayMs: 400,
   sessionMissingDelayMs: 700,
   transientErrorDelayMs: 900,
   maxCompletionWithoutResultRetries: 25,
   maxSessionMissingRetries: 12,
   maxTransientErrorRetries: 15,
+  maxUnchangedRetries: 600,
 };
 
 function sleep(ms: number): Promise<void> {
@@ -59,6 +61,10 @@ export async function pollProgressUntilComplete<T = any>(
   let completionWithoutResultRetries = 0;
   let sessionMissingRetries = 0;
   let transientErrorRetries = 0;
+  let unchangedRetries = 0;
+  let previousStep: string | null = null;
+  let previousPercent: number | null = null;
+  let previousHasResult = false;
 
   while (true) {
     try {
@@ -69,6 +75,25 @@ export async function pollProgressUntilComplete<T = any>(
 
         const step = progressResponse.step || "Processing...";
         const percent = typeof progressResponse.percent === "number" ? progressResponse.percent : 0;
+        const hasResult = progressResponse.result !== undefined;
+
+        if (
+          percent < 1.0 &&
+          previousStep === step &&
+          previousPercent === percent &&
+          previousHasResult === hasResult
+        ) {
+          unchangedRetries += 1;
+          if (unchangedRetries >= merged.maxUnchangedRetries) {
+            throw new Error("Progress appears stalled without updates.");
+          }
+        } else {
+          unchangedRetries = 0;
+        }
+        previousStep = step;
+        previousPercent = percent;
+        previousHasResult = hasResult;
+
         onProgress?.(step, percent);
 
         if (percent >= 1.0) {
