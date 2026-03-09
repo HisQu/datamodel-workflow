@@ -164,9 +164,9 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
           return new Promise((resolve, reject) => {
             const poll = async () => {
               try {
-                const progressResponse = await fetch(
+                const progressResponse = await fetchJSON(
                   `${API_BASE}/api/ner/progress/${response.session_id}`
-                ).then(res => res.json());
+                );
 
                 console.log("Progress response:", progressResponse);
 
@@ -189,8 +189,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
                 } else {
                   // Session not found, might have completed already, try once more after delay
                   setTimeout(() => {
-                    fetch(`${API_BASE}/api/ner/progress/${response.session_id}`)
-                      .then(res => res.json())
+                    fetchJSON(`${API_BASE}/api/ner/progress/${response.session_id}`)
                       .then(finalResponse => {
                         if (finalResponse.success && finalResponse.percent >= 1.0) {
                           resolve(finalResponse.result || { success: true });

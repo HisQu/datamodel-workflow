@@ -6,6 +6,7 @@ from typing import Dict, Optional
 import os
 import sys
 import logging
+from types import SimpleNamespace
 from pydantic import BaseModel
 import requests
 from dotenv import load_dotenv
@@ -28,12 +29,29 @@ from rg_ontology_processor import process_ttl_content
 from rg_ontology_processor.generate_annotation_guidelines import generate_guidelines_from_string
 
 from opa.generation_methods import generate_ontology_snippet, regenerate_ontology_snippet
+from gta.AssistantAPI.assistant_api import AssistantAPIClient
 
 import uuid
 from datetime import datetime, timedelta, date
 
 
 load_dotenv()
+
+# Temporary compatibility shim:
+# Some GTA versions return a dict for Gemini runs, while OPA currently expects
+# an object exposing ".status". Normalize dict runs to SimpleNamespace so both
+# access styles continue to work.
+_original_wait_for_run_completion = AssistantAPIClient.wait_for_run_completion
+
+
+async def _wait_for_run_completion_compat(self):
+    run_obj = await _original_wait_for_run_completion(self)
+    if isinstance(run_obj, dict):
+        return SimpleNamespace(**run_obj)
+    return run_obj
+
+
+AssistantAPIClient.wait_for_run_completion = _wait_for_run_completion_compat
 
 DB_NAME = os.getenv("MONGO_DB", "UserData")
 RAW_COLLECTION_NAME = os.getenv("RG_RAW_COLLECTION", "RG_raw")

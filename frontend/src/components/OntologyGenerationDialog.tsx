@@ -135,9 +135,9 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 
             const poll = async () => {
               try {
-                const progressResponse = await fetch(
+                const progressResponse = await fetchJSON(
                   `${API_BASE}/api/ontology/progress/${response.session_id}`
-                ).then(res => res.json());
+                );
 
                 console.log("Ontology progress response:", progressResponse);
 
@@ -176,8 +176,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 
                   // Final fallback check after repeated misses.
                   setTimeout(() => {
-                    fetch(`${API_BASE}/api/ontology/progress/${response.session_id}`)
-                      .then(res => res.json())
+                    fetchJSON(`${API_BASE}/api/ontology/progress/${response.session_id}`)
                       .then(finalResponse => {
                         if (
                           finalResponse.success &&
