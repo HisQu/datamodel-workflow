@@ -4,7 +4,7 @@ import concurrent.futures
 import json
 import random
 from collections import defaultdict
-from typing import Any, Dict, Literal, Optional
+from typing import Any, Awaitable, Callable, Dict, Literal, Optional
 import os
 import sys
 import logging
@@ -234,6 +234,8 @@ CONTEXT_MODE_FULL_ONTOLOGY = "full_ontology"
 DEFAULT_FULL_ONTOLOGY_THRESHOLD_TOKENS = 250_000
 DEFAULT_OPA_FULL_ONTOLOGY_MAX_CHARS = 2_000_000
 OPA_FULL_ONTOLOGY_CHAR_HEADROOM = 50_000
+DEFAULT_ONTOLOGY_UNAVAILABLE_MAX_ATTEMPTS = 3
+DEFAULT_ONTOLOGY_UNAVAILABLE_BASE_DELAY_SECONDS = 2.0
 
 # Conservative context window assumptions used for UI/guardrails.
 # If a model is not listed, fallback threshold is used.
@@ -251,6 +253,32 @@ try:
     )
 except ValueError:
     OPA_FULL_ONTOLOGY_MAX_CHARS = DEFAULT_OPA_FULL_ONTOLOGY_MAX_CHARS
+
+try:
+    ONTOLOGY_UNAVAILABLE_MAX_ATTEMPTS = max(
+        1,
+        int(
+            os.getenv(
+                "ONTOLOGY_UNAVAILABLE_MAX_ATTEMPTS",
+                str(DEFAULT_ONTOLOGY_UNAVAILABLE_MAX_ATTEMPTS),
+            )
+        ),
+    )
+except ValueError:
+    ONTOLOGY_UNAVAILABLE_MAX_ATTEMPTS = DEFAULT_ONTOLOGY_UNAVAILABLE_MAX_ATTEMPTS
+
+try:
+    ONTOLOGY_UNAVAILABLE_BASE_DELAY_SECONDS = max(
+        0.0,
+        float(
+            os.getenv(
+                "ONTOLOGY_UNAVAILABLE_BASE_DELAY_SECONDS",
+                str(DEFAULT_ONTOLOGY_UNAVAILABLE_BASE_DELAY_SECONDS),
+            )
+        ),
+    )
+except ValueError:
+    ONTOLOGY_UNAVAILABLE_BASE_DELAY_SECONDS = DEFAULT_ONTOLOGY_UNAVAILABLE_BASE_DELAY_SECONDS
 
 # Keep OPA's own runtime guardrail in sync with the parsed startup value.
 os.environ["OPA_FULL_ONTOLOGY_MAX_CHARS"] = str(OPA_FULL_ONTOLOGY_MAX_CHARS)
@@ -1028,6 +1056,87 @@ def _normalize_ontology_generation_payload(raw_result) -> tuple[Optional[dict], 
         "Ontology generation returned unexpected response format. "
         f"Received keys: {known_keys}"
     )
+
+
+def _is_transient_generation_unavailable_error(message: Optional[str]) -> bool:
+    if not message:
+        return False
+
+    lowered = message.lower()
+    transient_markers = (
+        "503",
+        "unavailable",
+        "service unavailable",
+        "high demand",
+        "resource exhausted",
+        "try again later",
+        "temporarily unavailable",
+        "backend error",
+    )
+    return any(marker in lowered for marker in transient_markers)
+
+
+async def _run_generate_ontology_with_unavailable_retries(
+    *,
+    request_data: Dict[str, Any],
+    model_name: str,
+    progress_callback: Optional[Callable[[str, float], None]] = None,
+    max_attempts: int = ONTOLOGY_UNAVAILABLE_MAX_ATTEMPTS,
+    base_delay_seconds: float = ONTOLOGY_UNAVAILABLE_BASE_DELAY_SECONDS,
+    generator: Callable[..., Awaitable[Any]] = generate_ontology_snippet,
+) -> tuple[Optional[dict], Optional[str]]:
+    attempts = max(1, max_attempts)
+
+    for attempt in range(1, attempts + 1):
+        try:
+            raw_result = await generator(
+                data=request_data,
+                model_name=model_name,
+                progress_callback=progress_callback,
+            )
+            generated_data, pipeline_error = _normalize_ontology_generation_payload(raw_result)
+            if not pipeline_error:
+                return generated_data, None
+
+            if _is_transient_generation_unavailable_error(pipeline_error) and attempt < attempts:
+                delay = base_delay_seconds * attempt
+                logger.warning(
+                    "Transient ontology generation unavailability, retry %s/%s in %.1fs: %s",
+                    attempt,
+                    attempts,
+                    delay,
+                    pipeline_error,
+                )
+                if progress_callback:
+                    progress_callback(
+                        f"Model temporarily unavailable, retrying (attempt {attempt + 1}/{attempts})",
+                        55.0,
+                    )
+                await asyncio.sleep(delay)
+                continue
+
+            return None, pipeline_error
+        except Exception as exc:
+            error_message = str(exc)
+            if _is_transient_generation_unavailable_error(error_message) and attempt < attempts:
+                delay = base_delay_seconds * attempt
+                logger.warning(
+                    "Transient ontology generation exception, retry %s/%s in %.1fs: %s",
+                    attempt,
+                    attempts,
+                    delay,
+                    error_message,
+                )
+                if progress_callback:
+                    progress_callback(
+                        f"Model temporarily unavailable, retrying (attempt {attempt + 1}/{attempts})",
+                        55.0,
+                    )
+                await asyncio.sleep(delay)
+                continue
+            return None, error_message
+
+    return None, "Ontology generation failed after retries."
 
 
 # Annotation Endpoints
@@ -2212,8 +2321,8 @@ async def generate_ontology(
         # Run pipeline in background
         async def run_ontology_pipeline_background():
             try:
-                result = await generate_ontology_snippet(
-                    data={
+                generated_data, pipeline_error = await _run_generate_ontology_with_unavailable_retries(
+                    request_data={
                         "userID": user_id,
                         "regID": regest_id,
                         "message": request.user_input,
@@ -2224,8 +2333,6 @@ async def generate_ontology(
                     model_name=request.model_name,
                     progress_callback=update_progress_callback,
                 )
-
-                generated_data, pipeline_error = _normalize_ontology_generation_payload(result)
                 if pipeline_error:
                     try:
                         await ontologies.delete_ontology(placeholder_id)
