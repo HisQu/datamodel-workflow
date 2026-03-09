@@ -15,6 +15,12 @@ interface OntologyFieldProps {
   regestId?: string;
   annotationVersion?: string;
   onDataUpdate?: () => Promise<void>;
+  dialogState?: "none" | "ner-generate" | "ner-review" | "ontology-generate" | "ontology-review";
+  ontologyReviewVersionFromUrl?: string;
+  onDialogStateChange?: (
+    nextState: "none" | "ner-generate" | "ner-review" | "ontology-generate" | "ontology-review",
+    payload?: { nerVersion?: string; ontologyVersion?: string }
+  ) => void;
 }
 
 interface GitHubTag{
@@ -26,7 +32,10 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   ontology, 
   regestId, 
   annotationVersion,
-  onDataUpdate
+  onDataUpdate,
+  dialogState = "none",
+  ontologyReviewVersionFromUrl = "",
+  onDialogStateChange,
  }) => {
   
   const { fetchJSON } = useAuth();
@@ -65,6 +74,28 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
   const [generatedOntologyData, setGeneratedOntologyData] = useState<any>(null);
   const [generatedVersion, setGeneratedVersion] = useState<string>("");
+
+  useEffect(() => {
+    if (dialogState === "ontology-generate") {
+      setGenerationDialogOpen(true);
+      setReviewDialogOpen(false);
+      return;
+    }
+
+    if (dialogState === "ontology-review") {
+      if (ontologyReviewVersionFromUrl) {
+        setGeneratedVersion(ontologyReviewVersionFromUrl);
+        setReviewDialogOpen(true);
+      } else {
+        setReviewDialogOpen(false);
+      }
+      setGenerationDialogOpen(false);
+      return;
+    }
+
+    setGenerationDialogOpen(false);
+    setReviewDialogOpen(false);
+  }, [dialogState, ontologyReviewVersionFromUrl]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -267,12 +298,14 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
     setGeneratedOntologyData(data); 
     setGeneratedVersion(version);
     setReviewDialogOpen(true);
+    onDialogStateChange?.("ontology-review", { ontologyVersion: version });
   }
 
   const handleRetryGeneration = () => {
     setReviewDialogOpen(false);
     setGeneratedVersion("");
     setGenerationDialogOpen(true);
+    onDialogStateChange?.("ontology-generate");
   }
 
   const [tboxWidth, setTboxWidth] = useState(50);
@@ -333,7 +366,10 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
           {regestId && annotationVersion && (
             <button
               type="button"
-              onClick={() => setGenerationDialogOpen(true)}
+              onClick={() => {
+                setGenerationDialogOpen(true);
+                onDialogStateChange?.("ontology-generate");
+              }}
               className="inline-flex items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
             >
               Erzeugen
@@ -647,7 +683,10 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
       )}
       <OntologyGenerationDialog
         isOpen={generationDialogOpen}
-        onClose={() => setGenerationDialogOpen(false)}
+        onClose={() => {
+          setGenerationDialogOpen(false);
+          onDialogStateChange?.("none");
+        }}
         regestId={regestId || ""}
         currentAnnotationVersion={annotationVersion}
         onGenerationSuccess={handleGenerationSuccess}
@@ -659,6 +698,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
           setReviewDialogOpen(false)
           setGeneratedOntologyData(null);
           setGeneratedVersion("");
+          onDialogStateChange?.("none");
         }}
         regestId={regestId || ""}
         version={generatedVersion}
@@ -669,6 +709,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
           if (onDataUpdate) {
             await onDataUpdate();
           }
+          onDialogStateChange?.("none");
         }}
       />
     </div>

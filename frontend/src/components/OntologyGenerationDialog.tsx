@@ -22,6 +22,7 @@ const SUPPORTED_MODELS = [
   "gemini-2.5-pro",
   "gemini-3.0-flash",
 ];
+const DEFAULT_MODEL = "gemini-2.5-pro";
 
 const DEFAULT_HISTORIAN_PROMPT = `Bitte übersetze das Regest zunächst ins Deutsche, dann kannst du mir in natürlicher Sprache genau anhand der in der ontologie vorgegebenen Klassen die Basis-Aussagen formulieren, damit ich eine klare Richtlinie habe nach was modelliert wird
 
@@ -36,7 +37,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 }) => {
   const { fetchJSON } = useAuth();
   
-  const [selectedModel, setSelectedModel] = useState(SUPPORTED_MODELS[0]);
+  const [selectedModel, setSelectedModel] = useState(DEFAULT_MODEL);
   const [latestOntologyVersion, setLatestOntologyVersion] = useState("");
   const [userPrompt, setUserPrompt] = useState(DEFAULT_HISTORIAN_PROMPT);
   
@@ -46,7 +47,8 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 
   const [progress, setProgress] = useState(0);
   const [progressStep, setProgressStep] = useState("");
-  const [minExampleVersion, setMinExampleVersion] = useState("1.0.0");
+  const [minExampleVersion, setMinExampleVersion] = useState("");
+  const [isMinExampleVersionDirty, setIsMinExampleVersionDirty] = useState(false);
 
   const loadLatestOntologyVersion = useCallback(async () => {
     try {
@@ -70,6 +72,12 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       loadLatestOntologyVersion();
     }
   }, [isOpen, loadLatestOntologyVersion]);
+
+  useEffect(() => {
+    if (latestOntologyVersion && !isMinExampleVersionDirty) {
+      setMinExampleVersion(latestOntologyVersion);
+    }
+  }, [latestOntologyVersion, isMinExampleVersionDirty]);
 
   const handleGenerate = async () => {
     if (!currentAnnotationVersion) {
@@ -120,6 +128,11 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         // Poll for progress until complete
         const pollUntilComplete = (): Promise<any> => {
           return new Promise((resolve, reject) => {
+            let completionWithoutResultRetries = 0;
+            let sessionMissingRetries = 0;
+            const maxCompletionWithoutResultRetries = 12;
+            const maxSessionMissingRetries = 6;
+
             const poll = async () => {
               try {
                 const progressResponse = await fetch(
@@ -129,6 +142,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
                 console.log("Ontology progress response:", progressResponse);
 
                 if (progressResponse.success) {
+                  sessionMissingRetries = 0;
                   const newPercent = progressResponse.percent * 100;
                   const newStep = progressResponse.step || "Processing...";
                   console.log(`Updated: ${newStep} - ${Math.round(newPercent)}%`);
@@ -138,20 +152,39 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 
                   // Check if complete
                   if (progressResponse.percent >= 1.0) {
-                    console.log("Ontology generation complete");
-                    resolve(progressResponse.result || { success: true });
+                    if (progressResponse.result) {
+                      console.log("Ontology generation complete");
+                      resolve(progressResponse.result);
+                    } else if (completionWithoutResultRetries < maxCompletionWithoutResultRetries) {
+                      completionWithoutResultRetries += 1;
+                      setProgressStep("Finalisiere Ergebnis...");
+                      setTimeout(poll, 300);
+                    } else {
+                      reject(new Error("Ontology generation completed but no result payload was returned"));
+                    }
                   } else {
                     // Continue polling
                     setTimeout(poll, 500);
                   }
                 } else {
-                  // Session not found - might have completed already, try once more
+                  // Session may be temporarily unavailable while finalizing.
+                  if (sessionMissingRetries < maxSessionMissingRetries) {
+                    sessionMissingRetries += 1;
+                    setTimeout(poll, 600);
+                    return;
+                  }
+
+                  // Final fallback check after repeated misses.
                   setTimeout(() => {
                     fetch(`${API_BASE}/api/ontology/progress/${response.session_id}`)
                       .then(res => res.json())
                       .then(finalResponse => {
-                        if (finalResponse.success && finalResponse.percent >= 1.0) {
-                          resolve(finalResponse.result || { success: true });
+                        if (
+                          finalResponse.success &&
+                          finalResponse.percent >= 1.0 &&
+                          finalResponse.result
+                        ) {
+                          resolve(finalResponse.result);
                         } else {
                           reject(new Error("Session lost or expired"));
                         }
@@ -210,6 +243,8 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   const handleClose = () => {
     setResult(null);
     setUserPrompt(DEFAULT_HISTORIAN_PROMPT);
+    setIsMinExampleVersionDirty(false);
+    setMinExampleVersion(latestOntologyVersion || "");
     setIsGenerating(false);
     onClose();
   };
@@ -219,8 +254,10 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
     if (!isOpen) {
       setResult(null);
       setUserPrompt(DEFAULT_HISTORIAN_PROMPT);
+      setIsMinExampleVersionDirty(false);
+      setMinExampleVersion(latestOntologyVersion || "");
     }
-  }, [isOpen]);
+  }, [isOpen, latestOntologyVersion]);
 
   if (!isOpen) return null;
 
@@ -328,7 +365,10 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
                 id="min-version-input"
                 type="text"
                 value={minExampleVersion}
-                onChange={(e) => setMinExampleVersion(e.target.value)}
+                onChange={(e) => {
+                  setMinExampleVersion(e.target.value);
+                  setIsMinExampleVersionDirty(true);
+                }}
                 disabled={isGenerating || result?.success}
                 placeholder="1.0.0"
                 className="block w-full rounded-md border-gray-300 py-2 px-3 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed"

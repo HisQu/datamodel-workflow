@@ -12,7 +12,13 @@ interface NERGenerationDialogProps {
   currentGuidelineVersion?: string;
   headerText?: string;
   subentryTexts?: Record<string, string>;
-  onDataUpdate?: () => Promise<void>; 
+  onDataUpdate?: () => Promise<void>;
+  workflowState?: "ner-generate" | "ner-review";
+  reviewVersionFromUrl?: string;
+  onWorkflowStateChange?: (
+    nextState: "none" | "ner-generate" | "ner-review",
+    payload?: { reviewVersion?: string }
+  ) => void;
 }
 
 interface GitHubTag {
@@ -31,6 +37,7 @@ const SUPPORTED_MODELS = [
   "gemini-2.5-pro",
   "gemini-3.0-flash",
 ];
+const DEFAULT_MODEL = "gemini-2.5-pro";
 
 const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   isOpen,
@@ -40,12 +47,16 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   headerText,
   subentryTexts,
   onDataUpdate,
+  workflowState = "ner-generate",
+  reviewVersionFromUrl = "",
+  onWorkflowStateChange,
 }) => {
   const { fetchJSON } = useAuth();
   
-  const [selectedModel, setSelectedModel] = useState(SUPPORTED_MODELS[0]);
+  const [selectedModel, setSelectedModel] = useState(DEFAULT_MODEL);
   const [selectedGuidelineVersion, setSelectedGuidelineVersion] = useState("");
   const [minVersion, setMinVersion] = useState("");
+  const [isMinVersionDirty, setIsMinVersionDirty] = useState(false);
   const [topN, setTopN] = useState(5);
   const [exampleLimit, setExampleLimit] = useState(10);
   
@@ -92,6 +103,28 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       loadGitHubTags();
     }
   }, [isOpen, loadGitHubTags]);
+
+  useEffect(() => {
+    if (selectedGuidelineVersion && !isMinVersionDirty) {
+      const versionNumber = selectedGuidelineVersion.startsWith('v')
+        ? selectedGuidelineVersion.substring(1)
+        : selectedGuidelineVersion;
+      setMinVersion(versionNumber);
+    }
+  }, [selectedGuidelineVersion, isMinVersionDirty]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+
+    if (workflowState === "ner-review" && reviewVersionFromUrl) {
+      setGeneratedVersion(reviewVersionFromUrl);
+      setReviewDialogOpen(true);
+    } else if (workflowState === "ner-generate") {
+      setReviewDialogOpen(false);
+    }
+  }, [isOpen, workflowState, reviewVersionFromUrl]);
 
   const handleGenerate = async () => {
     try {
@@ -187,6 +220,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
           });
           setGeneratedVersion(versionNumber);
           setReviewDialogOpen(true);
+          onWorkflowStateChange?.("ner-review", { reviewVersion: versionNumber });
         } else {
           setResult({
             success: false,
@@ -214,6 +248,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
 
   const handleReviewDialogClose = () => {
     setReviewDialogOpen(false);
+    onWorkflowStateChange?.("ner-generate");
   };
 
   const handleReviewDialogRetry = () => {
@@ -221,6 +256,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     setResult(null);
     setReviewDialogOpen(false);
     setIsGenerating(false);
+    onWorkflowStateChange?.("ner-generate");
   };
 
   const handleReviewDialogSuccess = () => {
@@ -228,6 +264,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     setReviewDialogOpen(false);
     // Close the generation dialog
     setResult(null);
+    onWorkflowStateChange?.("none");
     onClose();
     // Reload window to update drawer
     if (onDataUpdate) {
@@ -237,6 +274,18 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
 
   const handleClose = () => {
     setResult(null);
+    setReviewDialogOpen(false);
+    setGeneratedVersion("");
+    setIsMinVersionDirty(false);
+    if (selectedGuidelineVersion) {
+      const versionNumber = selectedGuidelineVersion.startsWith('v')
+        ? selectedGuidelineVersion.substring(1)
+        : selectedGuidelineVersion;
+      setMinVersion(versionNumber);
+    } else {
+      setMinVersion("");
+    }
+    onWorkflowStateChange?.("none");
     onClose();
   };
 
@@ -329,7 +378,10 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
                   id="min-version"
                   type="text"
                   value={minVersion}
-                  onChange={(e) => setMinVersion(e.target.value)}
+                  onChange={(e) => {
+                    setMinVersion(e.target.value);
+                    setIsMinVersionDirty(true);
+                  }}
                   disabled={isGenerating || result?.success}
                   placeholder="e.g., 0.10.0"
                   className="block w-full rounded-md border-gray-300 py-2 px-3 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed"

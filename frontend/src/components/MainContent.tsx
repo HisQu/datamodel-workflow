@@ -9,11 +9,22 @@ import CurationInfo from "./CurrationInfo"
 interface MainContentProps {
   regestaEntry: IRegestaEntry | null;
   onDataUpdate?: () => Promise<void>;
+  dialogState?: "none" | "ner-generate" | "ner-review" | "ontology-generate" | "ontology-review";
+  nerReviewVersionFromUrl?: string;
+  ontologyReviewVersionFromUrl?: string;
+  onDialogStateChange?: (
+    nextState: "none" | "ner-generate" | "ner-review" | "ontology-generate" | "ontology-review",
+    payload?: { nerVersion?: string; ontologyVersion?: string }
+  ) => void;
 }
 
 const MainContent: React.FC<MainContentProps> = ({ 
   regestaEntry,
-  onDataUpdate 
+  onDataUpdate,
+  dialogState = "none",
+  nerReviewVersionFromUrl,
+  ontologyReviewVersionFromUrl,
+  onDialogStateChange,
 }) => {
   if (!regestaEntry) {
     return (
@@ -61,6 +72,9 @@ const MainContent: React.FC<MainContentProps> = ({
           annotation_guideline_delta={'annotation_guideline_delta' in regesta ? regesta.annotation_guideline_delta : undefined}
           regestId = {originalRegestId}
           onDataUpdate={onDataUpdate}
+          dialogState={dialogState}
+          nerReviewVersionFromUrl={nerReviewVersionFromUrl}
+          onDialogStateChange={onDialogStateChange}
         />
 
         {'curation' in regesta && regesta.curation && (
@@ -76,6 +90,9 @@ const MainContent: React.FC<MainContentProps> = ({
           regestId={originalRegestId}
           annotationVersion={regesta.annotation_guideline_delta?.version}
           onDataUpdate={onDataUpdate}
+          dialogState={dialogState}
+          ontologyReviewVersionFromUrl={ontologyReviewVersionFromUrl}
+          onDialogStateChange={onDialogStateChange}
         />
       </div>
     
