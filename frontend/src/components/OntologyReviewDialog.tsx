@@ -21,18 +21,19 @@ interface OntologyReviewDialogProps {
   onSuccess?: () => void;
 }
 
-type TboxDiffStatus = "existing" | "new" | "changed" | "removed";
+type TboxDiffClassStatus = "existing" | "new" | "changed";
+type TboxDiffPropertyStatus = TboxDiffClassStatus | "removed";
 
 interface TboxDiffProperty {
   property_iri: string;
   property_label: string;
-  status: TboxDiffStatus;
+  status: TboxDiffPropertyStatus;
 }
 
 interface TboxDiffClass {
   class_iri: string;
   class_label: string;
-  status: TboxDiffStatus;
+  status: TboxDiffClassStatus;
   properties: TboxDiffProperty[];
 }
 
@@ -87,8 +88,9 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   const [tboxDiff, setTboxDiff] = useState<TboxDiffData | null>(null);
   const [tboxDiffLoading, setTboxDiffLoading] = useState(false);
   const [tboxDiffError, setTboxDiffError] = useState<string | null>(null);
+  const [reviewLoadError, setReviewLoadError] = useState<string | null>(null);
 
-  const getStatusLabel = (status: TboxDiffStatus): string => {
+  const getStatusLabel = (status: TboxDiffPropertyStatus): string => {
     switch (status) {
       case "existing":
         return "bestehend";
@@ -103,7 +105,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
     }
   };
 
-  const getStatusClass = (status: TboxDiffStatus): string => {
+  const getStatusClass = (status: TboxDiffPropertyStatus): string => {
     switch (status) {
       case "existing":
         return "text-green-800 border-green-200 bg-green-50";
@@ -117,7 +119,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
     }
   };
 
-  const getStatusTextClass = (status: TboxDiffStatus): string => {
+  const getStatusTextClass = (status: TboxDiffPropertyStatus): string => {
     switch (status) {
       case "existing":
         return "text-green-800";
@@ -163,6 +165,9 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   }, [fetchJSON, regestId, version]);
 
   const fetchOntologyData = useCallback(async () => {
+    try {
+      setReviewLoadError(null);
+      setSubmitResult(null);
       const response = await fetchJSON(`${API_BASE}/api/ontology/review`, {
         method: "POST",
         headers: {
@@ -185,7 +190,25 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
         setEditAbox(false);
         setSubmitResult(null);
         await fetchTboxDiff(loadedTbox);
-      } 
+        return;
+      }
+
+      setEditedExplanation("");
+      setEditedTbox("");
+      setEditedAbox("");
+      setTboxDiff(null);
+      setTboxDiffError(null);
+      setReviewLoadError(response.error || response.message || "Ontologie-Reviewdaten konnten nicht geladen werden.");
+    } catch (err) {
+      setEditedExplanation("");
+      setEditedTbox("");
+      setEditedAbox("");
+      setTboxDiff(null);
+      setTboxDiffError(null);
+      setReviewLoadError(
+        err instanceof Error ? err.message : "Ontologie-Reviewdaten konnten nicht geladen werden."
+      );
+    }
   }, [fetchJSON, regestId, version, fetchTboxDiff]);
 
   useEffect(() => {
@@ -369,6 +392,12 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
 
           {/* Content */}
           <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
+              {reviewLoadError && (
+                <div className="p-4 rounded-md bg-red-50 border border-red-200">
+                  <p className="text-sm font-medium text-red-800">Fehler beim Laden</p>
+                  <p className="mt-1 text-sm text-red-700">{reviewLoadError}</p>
+                </div>
+              )}
               <>
                 {/* prompt section for showing the prompt to the user, potentially for debugging */}
                 {generatedData?.prompts && (

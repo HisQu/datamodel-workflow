@@ -686,6 +686,8 @@ def _build_tbox_diff(base_ttl: str, candidate_ttl: str) -> dict:
         "removed_properties": 0,
     }
 
+    # Intentionally compare only classes present in the candidate snippet.
+    # This endpoint is used for merge/addition review; base-only classes are omitted.
     for class_node in sorted(
         candidate_classes,
         key=lambda value: _term_label(value, candidate_graph, base_graph),

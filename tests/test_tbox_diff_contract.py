@@ -53,6 +53,7 @@ def test_build_tbox_diff_detects_new_existing_changed_and_removed_properties():
 
     person = classes_by_iri["http://example.org/Person"]
     cleric = classes_by_iri["http://example.org/Cleric"]
+    assert "http://example.org/City" not in classes_by_iri
 
     assert person["status"] == "changed"
     assert cleric["status"] == "new"
@@ -77,3 +78,13 @@ def test_build_tbox_diff_detects_new_existing_changed_and_removed_properties():
 def test_build_tbox_diff_raises_on_invalid_turtle():
     with pytest.raises(ValueError):
         app_module._build_tbox_diff(BASE_TTL, "not valid turtle")
+
+
+def test_build_tbox_diff_raises_on_invalid_base_turtle():
+    with pytest.raises(ValueError):
+        app_module._build_tbox_diff("not valid turtle", CANDIDATE_TTL)
+
+
+def test_build_tbox_diff_raises_on_empty_candidate_tbox():
+    with pytest.raises(ValueError, match="candidate tbox is empty"):
+        app_module._build_tbox_diff(BASE_TTL, "")
