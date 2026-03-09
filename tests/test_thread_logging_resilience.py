@@ -195,3 +195,52 @@ async def test_opa_thread_logging_shim_keeps_real_errors(monkeypatch):
 
     assert result["status"] == "error"
     assert result["message"] == "Thread ID is missing."
+
+
+@pytest.mark.asyncio
+async def test_opa_thread_logging_shim_degrades_transient_exceptions(monkeypatch):
+    attempts = {"count": 0}
+
+    async def _raising_thread_log(**_kwargs):
+        attempts["count"] += 1
+        raise AutoReconnect("connection pool paused")
+
+    async def _no_sleep(_seconds: float):
+        return None
+
+    monkeypatch.setattr(
+        app_module,
+        "_original_opa_add_message_to_thread",
+        _raising_thread_log,
+    )
+    monkeypatch.setattr(app_module.asyncio, "sleep", _no_sleep)
+
+    result = await app_module._opa_add_message_to_thread_resilient(
+        thread_id="123",
+        message="ttl payload",
+        user_id="user-1",
+        agent="owl_agent",
+    )
+
+    assert attempts["count"] == 3
+    assert result["status"] == "ok"
+
+
+@pytest.mark.asyncio
+async def test_opa_thread_logging_shim_reraises_non_mongo_exceptions(monkeypatch):
+    async def _raising_thread_log(**_kwargs):
+        raise ValueError("unexpected bug")
+
+    monkeypatch.setattr(
+        app_module,
+        "_original_opa_add_message_to_thread",
+        _raising_thread_log,
+    )
+
+    with pytest.raises(ValueError, match="unexpected bug"):
+        await app_module._opa_add_message_to_thread_resilient(
+            thread_id="123",
+            message="ttl payload",
+            user_id="user-1",
+            agent="owl_agent",
+        )

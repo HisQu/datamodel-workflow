@@ -49,6 +49,23 @@ from datetime import datetime, date
 
 load_dotenv()
 
+try:
+    from pymongo.errors import (
+        AutoReconnect,
+        ConnectionFailure,
+        NetworkTimeout,
+        ServerSelectionTimeoutError,
+    )
+
+    TRANSIENT_MONGO_WRITE_ERRORS = (
+        AutoReconnect,
+        ConnectionFailure,
+        NetworkTimeout,
+        ServerSelectionTimeoutError,
+    )
+except Exception:  # pragma: no cover
+    TRANSIENT_MONGO_WRITE_ERRORS = tuple()
+
 # Temporary compatibility shim:
 # Some GTA versions return a dict for Gemini runs, while OPA currently expects
 # an object exposing ".status". Normalize dict runs to SimpleNamespace so both
@@ -82,12 +99,46 @@ async def _opa_add_message_to_thread_resilient(
     last_result = None
 
     for attempt in range(1, max_attempts + 1):
-        result = await _original_opa_add_message_to_thread(
-            thread_id=thread_id,
-            message=message,
-            user_id=user_id,
-            agent=agent,
-        )
+        try:
+            result = await _original_opa_add_message_to_thread(
+                thread_id=thread_id,
+                message=message,
+                user_id=user_id,
+                agent=agent,
+            )
+        except Exception as exc:
+            error_message = str(exc)
+            is_transient_mongo_error = isinstance(exc, TRANSIENT_MONGO_WRITE_ERRORS) or (
+                "connection pool paused" in error_message.lower()
+                or "autoreconnect" in error_message.lower()
+            )
+
+            if not is_transient_mongo_error:
+                raise
+
+            if attempt < max_attempts:
+                delay = base_delay_seconds * attempt
+                logger.warning(
+                    "Transient OPA thread logging exception in thread '%s' (agent=%s), retry %s/%s in %.1fs: %s",
+                    thread_id,
+                    agent,
+                    attempt,
+                    max_attempts,
+                    delay,
+                    error_message,
+                )
+                await asyncio.sleep(delay)
+                continue
+
+            logger.warning(
+                "Non-fatal OPA thread logging exception ignored for thread '%s' (agent=%s) after %s attempts: %s",
+                thread_id,
+                agent,
+                max_attempts,
+                error_message,
+            )
+            return {"status": "ok", "message": "Thread logging temporarily unavailable."}
+
         last_result = result
 
         if not (isinstance(result, dict) and result.get("status") == "error"):
