@@ -255,7 +255,7 @@ const AppInner: React.FC = () => {
       ontology_version: null,
     });
 
-    const response = await fetchJSON<any>(`${API_BASE}/api/regest/random`);
+    const response = await fetchJSON<any>(`${API_BASE}/api/regests/random`);
     if (!response?.success || !response?.data || !response?.id) {
       throw new Error(response?.error || response?.message || "Random regest selection failed.");
     }

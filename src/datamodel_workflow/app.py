@@ -1089,12 +1089,15 @@ async def get_single_regest(
 
         return {"success": True, "type": entry_type, "data": regesta_data}
 
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error fetching regest {regest_id}: {e}")
         await close_mongo_client()
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@app.get("/api/regests/random")
 @app.get("/api/regest/random")
 async def get_random_regest(
     seed: Optional[int] = None,
