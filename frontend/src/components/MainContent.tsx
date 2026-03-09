@@ -1,5 +1,6 @@
 import React from "react";
 import { IRegestaEntry, RegestType } from "../types/regestTypes";
+import { WorkflowDialogState } from "../types/workflowTypes";
 import TextField from "./TextField";
 import AnnotationField from "./AnnotationField";
 import OntologyField from "./OntologyField";
@@ -9,11 +10,22 @@ import CurationInfo from "./CurrationInfo"
 interface MainContentProps {
   regestaEntry: IRegestaEntry | null;
   onDataUpdate?: () => Promise<void>;
+  dialogState?: WorkflowDialogState;
+  nerReviewVersionFromUrl?: string;
+  ontologyReviewVersionFromUrl?: string;
+  onDialogStateChange?: (
+    nextState: WorkflowDialogState,
+    payload?: { nerVersion?: string; ontologyVersion?: string }
+  ) => void;
 }
 
 const MainContent: React.FC<MainContentProps> = ({ 
   regestaEntry,
-  onDataUpdate 
+  onDataUpdate,
+  dialogState = "none",
+  nerReviewVersionFromUrl,
+  ontologyReviewVersionFromUrl,
+  onDialogStateChange,
 }) => {
   if (!regestaEntry) {
     return (
@@ -61,6 +73,9 @@ const MainContent: React.FC<MainContentProps> = ({
           annotation_guideline_delta={'annotation_guideline_delta' in regesta ? regesta.annotation_guideline_delta : undefined}
           regestId = {originalRegestId}
           onDataUpdate={onDataUpdate}
+          dialogState={dialogState}
+          nerReviewVersionFromUrl={nerReviewVersionFromUrl}
+          onDialogStateChange={onDialogStateChange}
         />
 
         {'curation' in regesta && regesta.curation && (
@@ -76,6 +91,9 @@ const MainContent: React.FC<MainContentProps> = ({
           regestId={originalRegestId}
           annotationVersion={regesta.annotation_guideline_delta?.version}
           onDataUpdate={onDataUpdate}
+          dialogState={dialogState}
+          ontologyReviewVersionFromUrl={ontologyReviewVersionFromUrl}
+          onDialogStateChange={onDialogStateChange}
         />
       </div>
     

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { IHeader, ISubentry, IAnnotationGuidelineDelta } from "../types/regestTypes";
+import { WorkflowDialogState } from "../types/workflowTypes";
 import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/20/solid";
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import ReactMarkdown from "react-markdown";
@@ -20,6 +21,12 @@ interface AnnotationFieldProps {
   annotation_guideline_delta?: IAnnotationGuidelineDelta;
   regestId?: string;
   onDataUpdate?: () => Promise<void>;
+  dialogState?: WorkflowDialogState;
+  nerReviewVersionFromUrl?: string;
+  onDialogStateChange?: (
+    nextState: WorkflowDialogState,
+    payload?: { nerVersion?: string; ontologyVersion?: string }
+  ) => void;
 }
 
 interface GitHubTag{
@@ -33,6 +40,9 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   annotation_guideline_delta,
   regestId,
   onDataUpdate,
+  dialogState = "none",
+  nerReviewVersionFromUrl = "",
+  onDialogStateChange,
 }) => {
   const { fetchJSON } = useAuth();
   const [headerExpanded, setHeaderExpanded] = useState(false);
@@ -57,6 +67,14 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   const [tagsError, setTagsError] = useState<string | null>(null);
 
   const [nerDialogOpen, setNerDialogOpen] = useState(false);
+
+  useEffect(() => {
+    if (dialogState === "ner-generate" || dialogState === "ner-review") {
+      setNerDialogOpen(true);
+      return;
+    }
+    setNerDialogOpen(false);
+  }, [dialogState]);
 
   // on mount/versionchange fetch all tags, if possible select the provided one, if not default to the latest one
   useEffect(() => {
@@ -160,7 +178,10 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
           {regestId && (
             <button
               type="button"
-              onClick={() => setNerDialogOpen(true)}
+              onClick={() => {
+                setNerDialogOpen(true);
+                onDialogStateChange?.("ner-generate");
+              }}
               className="inline-flex items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
             >
               Erzeugen
@@ -427,7 +448,10 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
     {/* NER Generation Dialog */}
     <NERGenerationDialog
       isOpen={nerDialogOpen}
-      onClose={() => setNerDialogOpen(false)}
+      onClose={() => {
+        setNerDialogOpen(false);
+        onDialogStateChange?.("none");
+      }}
       regestId={regestId || ""}
       currentGuidelineVersion={annotation_guideline_delta?.version}
       headerText={header.text}
@@ -435,6 +459,11 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
         Object.entries(subentries).map(([key, sub]) => [key, sub.text])
       )}
       onDataUpdate={onDataUpdate}
+      workflowState={dialogState === "ner-review" ? "ner-review" : "ner-generate"}
+      reviewVersionFromUrl={nerReviewVersionFromUrl}
+      onWorkflowStateChange={(state, payload) => {
+        onDialogStateChange?.(state, { nerVersion: payload?.reviewVersion });
+      }}
     />
 
     </div>

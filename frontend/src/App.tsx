@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { IRegestaEntry, RegestType } from "./types/regestTypes";
+import { WorkflowDialogState } from "./types/workflowTypes";
 import MainContent from "./components/MainContent";
 import NavigationDrawer from "./components/Drawer";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
@@ -7,7 +8,7 @@ import LoginForm from "./components/LoginForm";
 import VerifyEmail from "./auth/Verify";
 import ForgotPassword from "./auth/ForgotPassword";
 import ResetPassword from "./auth/ResetPassword";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, useSearchParams } from "react-router-dom";
 import Profile from "./components/Profile";
 import LandingPage from "./components/LandingPage";
 
@@ -34,8 +35,28 @@ interface MetadataResponse {
   has_next: boolean;
 }
 
+type SortBy = 'id' | 'created_at' | 'version';
+const isRegestType = (value: string | null): value is RegestType =>
+  value === "raw" || value === "annotated" || value === "ontology";
+
+const isSortBy = (value: string | null): value is SortBy =>
+  value === "id" || value === "created_at" || value === "version";
+
+const parseDialogState = (value: string | null): WorkflowDialogState => {
+  if (
+    value === "ner-generate" ||
+    value === "ner-review" ||
+    value === "ontology-generate" ||
+    value === "ontology-review"
+  ) {
+    return value;
+  }
+  return "none";
+};
+
 const AppInner: React.FC = () => {
   const {isAuthenticated, fetchJSON, logout} = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [regests, setRegests] = useState<IRegestaEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -48,8 +69,42 @@ const AppInner: React.FC = () => {
   const [hasNext, setHasNext] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   
-  const [activeType, setActiveType] = useState<RegestType>("raw");
-  const [activeSortBy, setActiveSortBy] = useState<'id' | 'created_at' | 'version' >("id")
+  const [activeType, setActiveType] = useState<RegestType>(() => {
+    const params = new URLSearchParams(window.location.search);
+    const typeParam = params.get("type") || params.get("sel_type");
+    return isRegestType(typeParam) ? typeParam : "raw";
+  });
+  const [activeSortBy, setActiveSortBy] = useState<SortBy>(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sortParam = params.get("sort");
+    return isSortBy(sortParam) ? sortParam : "id";
+  });
+
+  const restoredSelectionKeyRef = useRef<string>("");
+
+  const updateUrlParams = useCallback(
+    (updates: Record<string, string | null | undefined>) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          Object.entries(updates).forEach(([key, value]) => {
+            if (!value) {
+              next.delete(key);
+            } else {
+              next.set(key, value);
+            }
+          });
+          return next;
+        },
+        { replace: true }
+      );
+    },
+    [setSearchParams]
+  );
+
+  const dialogStateFromUrl = parseDialogState(searchParams.get("dialog"));
+  const dialogNerReviewVersionFromUrl = searchParams.get("ner_version") || "";
+  const dialogOntologyReviewVersionFromUrl = searchParams.get("ontology_version") || "";
 
   const loadRegestsMetadata = useCallback( async (page: number = 1, append: boolean = false) => {
     try {
@@ -120,6 +175,25 @@ const AppInner: React.FC = () => {
     }
   }, [activeType, activeSortBy, isAuthenticated, loadRegestsMetadata]);
 
+  useEffect(() => {
+    const typeFromUrl = searchParams.get("type") || searchParams.get("sel_type");
+    const sortFromUrl = searchParams.get("sort");
+
+    if (isRegestType(typeFromUrl) && typeFromUrl !== activeType) {
+      setActiveType(typeFromUrl);
+    }
+    if (isSortBy(sortFromUrl) && sortFromUrl !== activeSortBy) {
+      setActiveSortBy(sortFromUrl);
+    }
+  }, [searchParams, activeType, activeSortBy]);
+
+  useEffect(() => {
+    updateUrlParams({
+      type: activeType,
+      sort: activeSortBy,
+    });
+  }, [activeType, activeSortBy, updateUrlParams]);
+
   const loadMoreRegests = () => {
     if (hasNext && !loadingMore) {
       loadRegestsMetadata(currentPage + 1, true);
@@ -127,6 +201,12 @@ const AppInner: React.FC = () => {
   };
 
   const handleSelectRegesta = async (regestaEntry: IRegestaEntry, fromSearch: boolean = false) => {
+    // Selecting a different regest should not keep an active workflow dialog from the previous one.
+    updateUrlParams({
+      dialog: null,
+      ner_version: null,
+      ontology_version: null,
+    });
 
     if (fromSearch){
       setSelectedRegesta(regestaEntry);
@@ -167,6 +247,97 @@ const AppInner: React.FC = () => {
       setSelectedRegesta(regestaEntry);
     }
   };
+
+  useEffect(() => {
+    const regestId = searchParams.get("rid");
+    if (!regestId) {
+      return;
+    }
+
+    const selectedTypeParam = searchParams.get("sel_type");
+    const selectedType = isRegestType(selectedTypeParam) ? selectedTypeParam : activeType;
+    const version = searchParams.get("version") || "";
+    const annotationVersion = searchParams.get("ann_version") || "";
+    const selectionKey = `${regestId}|${selectedType}|${version}|${annotationVersion}`;
+
+    if (restoredSelectionKeyRef.current === selectionKey) {
+      return;
+    }
+
+    const restoreSelectedRegest = async () => {
+      try {
+        const apiURL =
+          selectedType === "ontology" && version && annotationVersion
+            ? `${API_BASE}/api/regest/${regestId}/${version}/${annotationVersion}?regest_type=ontology`
+            : version
+            ? `${API_BASE}/api/regest/${regestId}/${version}?regest_type=${selectedType}`
+            : `${API_BASE}/api/regest/${regestId}?regest_type=${selectedType}`;
+
+        const data = await fetchJSON<any>(apiURL);
+        if (!data.success) {
+          return;
+        }
+
+        const restoredEntry: IRegestaEntry = {
+          id: version ? `${regestId}_v${version}` : regestId,
+          type: data.type as RegestType,
+          regesta: {
+            ...data.data,
+            regest_type: data.type,
+            competency_questions: data.data.competency_questions || [],
+          },
+          hasConflicts: !!mockConflicts[regestId],
+        };
+
+        restoredSelectionKeyRef.current = selectionKey;
+        setSelectedRegesta(restoredEntry);
+      } catch (err) {
+        console.error("Error restoring selected regest from URL:", err);
+      }
+    };
+
+    if (isAuthenticated) {
+      restoreSelectedRegest();
+    }
+  }, [searchParams, activeType, fetchJSON, isAuthenticated]);
+
+  useEffect(() => {
+    if (!selectedRegesta) {
+      if (searchParams.get("rid")) {
+        return;
+      }
+      updateUrlParams({
+        rid: null,
+        sel_type: null,
+        version: null,
+        ann_version: null,
+      });
+      return;
+    }
+
+    const originalId = selectedRegesta.id.split("_")[0];
+    const selectedType = selectedRegesta.type;
+    const version =
+      selectedType === "ontology"
+        ? selectedRegesta.regesta.ontology?.version
+        : selectedType === "annotated"
+        ? selectedRegesta.regesta.annotation_guideline_delta?.version
+        : undefined;
+    const annotationVersion =
+      selectedType === "ontology"
+        ? selectedRegesta.regesta.annotation_guideline_delta?.version
+        : undefined;
+
+    const selectionKey = `${originalId}|${selectedType}|${version || ""}|${annotationVersion || ""}`;
+    restoredSelectionKeyRef.current = selectionKey;
+
+    updateUrlParams({
+      rid: originalId,
+      sel_type: selectedType,
+      version: version || null,
+      ann_version: annotationVersion || null,
+    });
+  }, [selectedRegesta, searchParams, updateUrlParams]);
 
   const refreshCurrentRegest = useCallback(async () => {
     if (!selectedRegesta) return;
@@ -222,6 +393,47 @@ const AppInner: React.FC = () => {
     setActiveSortBy(filters.sortBy);
   };
 
+  const handleDialogStateChange = useCallback(
+    (
+      nextState: WorkflowDialogState,
+      payload?: { nerVersion?: string; ontologyVersion?: string }
+    ) => {
+      if (nextState === "ner-review") {
+        updateUrlParams({
+          dialog: nextState,
+          ner_version: payload?.nerVersion || null,
+          ontology_version: null,
+        });
+        return;
+      }
+
+      if (nextState === "ontology-review") {
+        updateUrlParams({
+          dialog: nextState,
+          ontology_version: payload?.ontologyVersion || null,
+          ner_version: null,
+        });
+        return;
+      }
+
+      if (nextState === "none") {
+        updateUrlParams({
+          dialog: null,
+          ner_version: null,
+          ontology_version: null,
+        });
+        return;
+      }
+
+      updateUrlParams({
+        dialog: nextState,
+        ner_version: null,
+        ontology_version: null,
+      });
+    },
+    [updateUrlParams]
+  );
+
   if (!isAuthenticated) {
     return <LoginForm />;
   }
@@ -257,6 +469,10 @@ const AppInner: React.FC = () => {
       <MainContent 
         regestaEntry={selectedRegesta}
         onDataUpdate={handleDataUpdate}
+        dialogState={dialogStateFromUrl}
+        nerReviewVersionFromUrl={dialogNerReviewVersionFromUrl}
+        ontologyReviewVersionFromUrl={dialogOntologyReviewVersionFromUrl}
+        onDialogStateChange={handleDialogStateChange}
       />
     </NavigationDrawer>
   );
