@@ -39,6 +39,17 @@ CANDIDATE_TTL = """
 """
 
 
+CANDIDATE_TTL_WITHOUT_PREFIX_BLOCK = """
+# --- Classes ---
+:Person a owl:Class .
+:Cleric a owl:Class .
+
+# --- Properties ---
+:hasName a owl:DatatypeProperty ;
+  rdfs:domain :Person .
+"""
+
+
 def _index_by_label(entries: list[dict], key: str) -> dict[str, dict]:
     return {entry[key]: entry for entry in entries}
 
@@ -88,3 +99,11 @@ def test_build_tbox_diff_raises_on_invalid_base_turtle():
 def test_build_tbox_diff_raises_on_empty_candidate_tbox():
     with pytest.raises(ValueError, match="candidate tbox is empty"):
         app_module._build_tbox_diff(BASE_TTL, "")
+
+
+def test_build_tbox_diff_accepts_candidate_without_prefix_declarations():
+    diff = app_module._build_tbox_diff(BASE_TTL, CANDIDATE_TTL_WITHOUT_PREFIX_BLOCK)
+    classes_by_iri = _index_by_label(diff["classes"], "class_iri")
+
+    assert "http://example.org/Person" in classes_by_iri
+    assert "http://example.org/Cleric" in classes_by_iri

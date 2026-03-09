@@ -3,6 +3,7 @@ import base64
 import concurrent.futures
 import json
 import random
+import re
 from collections import defaultdict
 from typing import Any, Awaitable, Callable, Dict, Literal, Optional
 import os
@@ -713,6 +714,58 @@ def _term_label(term, primary_graph: Graph, fallback_graph: Graph) -> str:
     return str(term)
 
 
+_TURTLE_AT_PREFIX_PATTERN = re.compile(
+    r"^\s*@prefix\s+([^:\s]*)\s*:\s*<([^>]+)>\s*\.\s*$",
+    re.IGNORECASE,
+)
+_TURTLE_PREFIX_PATTERN = re.compile(
+    r"^\s*prefix\s+([^:\s]*)\s*:\s*<([^>]+)>\s*$",
+    re.IGNORECASE,
+)
+
+
+def _extract_turtle_prefixes(ttl_content: str) -> dict[str, str]:
+    prefixes: dict[str, str] = {}
+    for raw_line in (ttl_content or "").splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+
+        match = _TURTLE_AT_PREFIX_PATTERN.match(line)
+        if match:
+            prefix_name = (match.group(1) or "").strip()
+            iri = match.group(2).strip()
+            prefixes[prefix_name] = f"@prefix {prefix_name}: <{iri}> ."
+            continue
+
+        match = _TURTLE_PREFIX_PATTERN.match(line)
+        if match:
+            prefix_name = (match.group(1) or "").strip()
+            iri = match.group(2).strip()
+            prefixes[prefix_name] = f"@prefix {prefix_name}: <{iri}> ."
+
+    return prefixes
+
+
+def _augment_candidate_tbox_with_base_prefixes(candidate_ttl: str, base_ttl: str) -> str:
+    base_prefixes = _extract_turtle_prefixes(base_ttl)
+    if not base_prefixes:
+        return candidate_ttl
+
+    candidate_prefixes = _extract_turtle_prefixes(candidate_ttl)
+    missing_prefix_decls = [
+        prefix_decl
+        for prefix_name, prefix_decl in base_prefixes.items()
+        if prefix_name not in candidate_prefixes
+    ]
+
+    if not missing_prefix_decls:
+        return candidate_ttl
+
+    prefix_block = "\n".join(missing_prefix_decls)
+    return f"{prefix_block}\n\n{candidate_ttl}"
+
+
 def _parse_turtle_or_raise(ttl_content: str, label: str) -> Graph:
     if not ttl_content or not ttl_content.strip():
         raise ValueError(f"{label} is empty.")
@@ -923,7 +976,13 @@ def _extract_class_property_map(graph: Graph) -> tuple[set, dict]:
 
 def _build_tbox_diff(base_ttl: str, candidate_ttl: str) -> dict:
     base_graph = _parse_turtle_or_raise(base_ttl, "base ontology")
-    candidate_graph = _parse_turtle_or_raise(candidate_ttl, "candidate tbox")
+    if not candidate_ttl or not candidate_ttl.strip():
+        raise ValueError("candidate tbox is empty.")
+    candidate_with_prefixes = _augment_candidate_tbox_with_base_prefixes(
+        candidate_ttl,
+        base_ttl,
+    )
+    candidate_graph = _parse_turtle_or_raise(candidate_with_prefixes, "candidate tbox")
 
     base_classes, base_map = _extract_class_property_map(base_graph)
     candidate_classes, candidate_map = _extract_class_property_map(candidate_graph)

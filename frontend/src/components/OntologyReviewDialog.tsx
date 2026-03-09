@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { XMarkIcon, ChevronRightIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/AuthContext";
 import ConfirmDialog from "./ConfirmDialog";
@@ -52,6 +52,36 @@ interface TboxDiffData {
   summary: TboxDiffSummary;
 }
 
+interface TboxLineMatcher {
+  status: TboxDiffPropertyStatus;
+  tokens: string[];
+}
+
+const toLocalName = (iri: string): string => {
+  const hashIndex = iri.lastIndexOf("#");
+  const slashIndex = iri.lastIndexOf("/");
+  const cutIndex = Math.max(hashIndex, slashIndex);
+  return cutIndex >= 0 ? iri.slice(cutIndex + 1) : iri;
+};
+
+const toMatcherTokens = (label: string, iri: string): string[] => {
+  const localName = toLocalName(iri);
+  const rawTokens = [
+    label,
+    iri,
+    `<${iri}>`,
+    localName,
+    `:${localName}`,
+  ];
+  return Array.from(
+    new Set(
+      rawTokens
+        .map((token) => token.trim().toLowerCase())
+        .filter((token) => token.length > 1)
+    )
+  );
+};
+
 const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   isOpen,
   onClose,
@@ -90,48 +120,78 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   const [tboxDiffError, setTboxDiffError] = useState<string | null>(null);
   const [reviewLoadError, setReviewLoadError] = useState<string | null>(null);
 
-  const getStatusLabel = (status: TboxDiffPropertyStatus): string => {
+  const getLineStatusClass = (status: TboxDiffPropertyStatus | null): string => {
     switch (status) {
       case "existing":
-        return "bestehend";
+        return "text-green-900 bg-green-100/60";
       case "new":
-        return "neu";
-      case "changed":
-        return "geaendert";
-      case "removed":
-        return "entfernt";
-      default:
-        return status;
-    }
-  };
-
-  const getStatusClass = (status: TboxDiffPropertyStatus): string => {
-    switch (status) {
-      case "existing":
-        return "text-green-800 border-green-200 bg-green-50";
-      case "new":
-        return "text-red-800 border-red-200 bg-red-50";
+        return "text-red-900 bg-red-100/60";
       case "changed":
       case "removed":
-        return "text-blue-800 border-blue-200 bg-blue-50";
-      default:
-        return "text-gray-700 border-gray-200 bg-gray-50";
-    }
-  };
-
-  const getStatusTextClass = (status: TboxDiffPropertyStatus): string => {
-    switch (status) {
-      case "existing":
-        return "text-green-800";
-      case "new":
-        return "text-red-800";
-      case "changed":
-      case "removed":
-        return "text-blue-800";
+        return "text-blue-900 bg-blue-100/60";
       default:
         return "text-gray-700";
     }
   };
+
+  const tboxLineMatchers = useMemo<TboxLineMatcher[]>(() => {
+    if (!tboxDiff) {
+      return [];
+    }
+
+    const matchers: TboxLineMatcher[] = [];
+
+    for (const classItem of tboxDiff.classes) {
+      matchers.push({
+        status: classItem.status,
+        tokens: toMatcherTokens(classItem.class_label, classItem.class_iri),
+      });
+
+      for (const propItem of classItem.properties) {
+        matchers.push({
+          status: propItem.status,
+          tokens: toMatcherTokens(propItem.property_label, propItem.property_iri),
+        });
+      }
+    }
+
+    return matchers;
+  }, [tboxDiff]);
+
+  const getLineStatus = useCallback(
+    (line: string): TboxDiffPropertyStatus | null => {
+      const loweredLine = line.toLowerCase();
+      if (!loweredLine.trim()) {
+        return null;
+      }
+
+      const priority: Record<TboxDiffPropertyStatus, number> = {
+        existing: 1,
+        changed: 2,
+        removed: 2,
+        new: 3,
+      };
+
+      let selectedStatus: TboxDiffPropertyStatus | null = null;
+      let selectedPriority = 0;
+
+      for (const matcher of tboxLineMatchers) {
+        const matchesLine = matcher.tokens.some((token) => loweredLine.includes(token));
+        if (!matchesLine) {
+          continue;
+        }
+
+        const matcherPriority = priority[matcher.status];
+        if (matcherPriority > selectedPriority) {
+          selectedStatus = matcher.status;
+          selectedPriority = matcherPriority;
+        }
+      }
+
+      return selectedStatus;
+    },
+    [tboxLineMatchers]
+  );
 
   const fetchTboxDiff = useCallback(async (tboxOverride?: string) => {
     try {
@@ -513,21 +573,14 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                   >
                     <h3 className="text-sm font-semibold text-gray-900">TBOX (Schema)</h3>
                     <div className="flex items-center gap-3">
-                          <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void fetchTboxDiff(editedTbox);
-                        }}
-                        disabled={submitting || tboxDiffLoading}
-                        className="text-xs text-blue-700 hover:text-blue-900 disabled:text-gray-400"
-                        title="Diff gegen Basis-Ontologie neu berechnen"
-                      >
-                        {tboxDiffLoading ? "Diff..." : "Diff aktualisieren"}
-                      </button>
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          setEditTbox(!editTbox);
+                          const nextEdit = !editTbox;
+                          setEditTbox(nextEdit);
+                          if (!nextEdit) {
+                            void fetchTboxDiff(editedTbox);
+                          }
                         }}
                         disabled={submitting}
                         className="text-xs text-blue-600 hover:text-blue-800 disabled:text-gray-400"
@@ -546,72 +599,54 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                           className="w-full font-mono rounded-md border-gray-300 py-2 px-3 text-xs focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 h-[65vh]"
                         />
                       ) : (
-                        <div className="font-mono text-xs text-gray-700 whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 max-h-[65vh] overflow-y-auto">
-                          {editedTbox}
+                        <div>
+                          <p className="mb-2 text-[11px] font-semibold text-gray-700">
+                            TBox-Diff gegen Ontologie v{tboxDiff?.ontology_version || version}
+                          </p>
+                          <div className="mb-2 flex flex-wrap items-center gap-3 text-[11px]">
+                            <span className="rounded border border-green-300 bg-green-100/60 px-2 py-0.5 text-green-900">
+                              Bestehend
+                            </span>
+                            <span className="rounded border border-blue-300 bg-blue-100/60 px-2 py-0.5 text-blue-900">
+                              Geaendert
+                            </span>
+                            <span className="rounded border border-red-300 bg-red-100/60 px-2 py-0.5 text-red-900">
+                              Neu
+                            </span>
+                            {tboxDiff && (
+                              <>
+                                <span className="text-gray-700">Klassen neu: {tboxDiff.summary.new_classes}</span>
+                                <span className="text-gray-700">Klassen geaendert: {tboxDiff.summary.changed_classes}</span>
+                                <span className="text-gray-700">Klassen bestehend: {tboxDiff.summary.existing_classes}</span>
+                                <span className="text-gray-700">Properties neu: {tboxDiff.summary.new_properties}</span>
+                                <span className="text-gray-700">Properties bestehend: {tboxDiff.summary.existing_properties}</span>
+                                <span className="text-gray-700">Properties entfernt: {tboxDiff.summary.removed_properties}</span>
+                              </>
+                            )}
+                          </div>
+
+                          {tboxDiffLoading && (
+                            <p className="mb-2 text-xs text-gray-600">Diff wird berechnet...</p>
+                          )}
+                          {!tboxDiffLoading && tboxDiffError && (
+                            <p className="mb-2 text-xs text-red-700">{tboxDiffError}</p>
+                          )}
+
+                          <div className="font-mono text-xs bg-gray-50 p-3 rounded border border-gray-200 max-h-[65vh] overflow-y-auto">
+                            {editedTbox.split(/\r?\n/).map((line, index) => {
+                              const lineStatus = getLineStatus(line);
+                              return (
+                                <div
+                                  key={`${index}-${line.length}`}
+                                  className={`whitespace-pre-wrap rounded px-1 ${getLineStatusClass(lineStatus)}`}
+                                >
+                                  {line || " "}
+                                </div>
+                              );
+                            })}
+                          </div>
                         </div>
                       )}
-
-                      <div className="mt-4 border border-gray-200 rounded-md bg-white">
-                        <div className="px-3 py-2 border-b border-gray-200 bg-gray-50">
-                          <div className="text-xs font-semibold text-gray-900">
-                            TBox-Diff gegen Ontologie v{tboxDiff?.ontology_version || version}
-                          </div>
-                          {tboxDiff && (
-                            <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-gray-700">
-                              <span>Klassen neu: {tboxDiff.summary.new_classes}</span>
-                              <span>Klassen geaendert: {tboxDiff.summary.changed_classes}</span>
-                              <span>Klassen bestehend: {tboxDiff.summary.existing_classes}</span>
-                              <span>Properties neu: {tboxDiff.summary.new_properties}</span>
-                              <span>Properties bestehend: {tboxDiff.summary.existing_properties}</span>
-                              <span>Properties entfernt: {tboxDiff.summary.removed_properties}</span>
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="max-h-64 overflow-y-auto p-3 space-y-2">
-                          {tboxDiffLoading && (
-                            <p className="text-xs text-gray-600">Diff wird berechnet...</p>
-                          )}
-
-                          {!tboxDiffLoading && tboxDiffError && (
-                            <p className="text-xs text-red-700">{tboxDiffError}</p>
-                          )}
-
-                          {!tboxDiffLoading && !tboxDiffError && tboxDiff && tboxDiff.classes.length === 0 && (
-                            <p className="text-xs text-gray-600">Keine Klassen im TBox-Diff erkannt.</p>
-                          )}
-
-                          {!tboxDiffLoading &&
-                            !tboxDiffError &&
-                            tboxDiff &&
-                            tboxDiff.classes.map((classItem) => (
-                              <div
-                                key={classItem.class_iri}
-                                className={`rounded-md border p-2 ${getStatusClass(classItem.status)}`}
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="font-mono text-xs break-all">{classItem.class_label}</span>
-                                  <span className="text-[11px] font-semibold uppercase">
-                                    {getStatusLabel(classItem.status)}
-                                  </span>
-                                </div>
-
-                                {classItem.properties.length > 0 && (
-                                  <div className="mt-2 space-y-1">
-                                    {classItem.properties.map((propItem) => (
-                                      <div
-                                        key={`${classItem.class_iri}-${propItem.property_iri}-${propItem.status}`}
-                                        className={`font-mono text-xs ${getStatusTextClass(propItem.status)}`}
-                                      >
-                                        {propItem.property_label} ({getStatusLabel(propItem.status)})
-                                      </div>
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
-                            ))}
-                        </div>
-                      </div>
                     </div>
                   )}
                 </div>
