@@ -248,6 +248,33 @@ const AppInner: React.FC = () => {
     }
   };
 
+  const handleSelectRandomRegest = useCallback(async () => {
+    updateUrlParams({
+      dialog: null,
+      ner_version: null,
+      ontology_version: null,
+    });
+
+    const response = await fetchJSON<any>(`${API_BASE}/api/regest/random`);
+    if (!response?.success || !response?.data || !response?.id) {
+      throw new Error(response?.error || response?.message || "Random regest selection failed.");
+    }
+
+    const randomEntry: IRegestaEntry = {
+      id: String(response.id),
+      type: (response.type as RegestType) || "raw",
+      regesta: {
+        ...response.data,
+        regest_type: (response.type as RegestType) || "raw",
+        competency_questions: response.data.competency_questions || [],
+      },
+      hasConflicts: !!mockConflicts[String(response.id)],
+    };
+
+    setActiveType("raw");
+    setSelectedRegesta(randomEntry);
+  }, [fetchJSON, updateUrlParams]);
+
   useEffect(() => {
     const regestId = searchParams.get("rid");
     if (!regestId) {
@@ -455,6 +482,7 @@ const AppInner: React.FC = () => {
     <NavigationDrawer 
       regestaList={regests}
       onSelectRegesta={handleSelectRegesta}
+      onSelectRandomRegest={handleSelectRandomRegest}
       onLoadMore={loadMoreRegests}
       hasMore={hasNext}
       loadingMore={loadingMore}
