@@ -249,7 +249,15 @@ const AppInner: React.FC = () => {
   };
 
   const handleSelectRandomRegest = useCallback(async () => {
+    // Clear stale selection params first to prevent URL-restore race
+    // from briefly reloading the previously selected regest.
+    restoredSelectionKeyRef.current = "";
     updateUrlParams({
+      rid: null,
+      sel_type: null,
+      version: null,
+      ann_version: null,
+      type: "raw",
       dialog: null,
       ner_version: null,
       ontology_version: null,
@@ -271,7 +279,6 @@ const AppInner: React.FC = () => {
       hasConflicts: !!mockConflicts[String(response.id)],
     };
 
-    setActiveType("raw");
     setSelectedRegesta(randomEntry);
   }, [fetchJSON, updateUrlParams]);
 
