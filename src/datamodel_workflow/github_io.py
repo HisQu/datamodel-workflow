@@ -151,3 +151,30 @@ def create_tag_ref(repo_name: str, tag_name: str, commit_sha: str) -> None:
         headers=_get_github_headers(),
         json={"ref": f"refs/tags/{tag_name}", "sha": commit_sha},
     ).raise_for_status()
+
+
+def get_processed_ontology_content(
+    ontology_version: str,
+    *,
+    repo_name: str = ONTOLOGY_REPO_NAME,
+    processed_path: str = ONTOLOGY_TTL_PROCESSED,
+) -> str:
+    tag_to_fetch = (
+        ontology_version if ontology_version.startswith("v") else f"v{ontology_version}"
+    )
+    fetched_content, _ = _get_file_from_tag(repo_name, processed_path, tag_to_fetch)
+    return fetched_content or ""
+
+
+def _get_processed_ontology_content(
+    ontology_version: str,
+    *,
+    repo_name: str = ONTOLOGY_REPO_NAME,
+    processed_path: str = ONTOLOGY_TTL_PROCESSED,
+) -> str:
+    # Backward-compatible helper name for existing callsites.
+    return get_processed_ontology_content(
+        ontology_version,
+        repo_name=repo_name,
+        processed_path=processed_path,
+    )

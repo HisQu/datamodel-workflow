@@ -73,6 +73,7 @@ from .github_io import (
     VERSION_FILE,
     _get_file_from_branch,
     _get_file_from_tag,
+    _get_processed_ontology_content,
     _get_file_sha,
     _get_github_tags,
     _invalidate_cache_urls,
