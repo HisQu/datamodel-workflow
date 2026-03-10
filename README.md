@@ -17,7 +17,16 @@ datamodel-workflow/
 |       |-- __init__.py
 |       |-- app.py
 |       |-- auth.py
+|       |-- api_models.py
+|       |-- annotation_entities.py
+|       |-- github_io.py
+|       |-- ontology_contracts.py
+|       |-- ontology_helpers.py
 |       |-- progress_sessions.py
+|       |-- routes/
+|       |   |-- __init__.py
+|       |   |-- ner.py
+|       |   `-- ontology.py
 |       `-- curls.txt
 `-- frontend/
     |-- package.json
@@ -45,6 +54,7 @@ datamodel-workflow/
         |   |-- OntologyReviewDialog.tsx
         |   `-- ...
         |-- types/
+        |   |-- ontologyContracts.ts
         |   |-- regestTypes.ts
         |   `-- workflowTypes.ts
         `-- utils/
@@ -58,10 +68,29 @@ datamodel-workflow/
 * **Web Interface:** Browser-based interface for data management with secure user authentication.
 * **User Management:** Complete authentication system with email verification, password reset, and JWT-based sessions.
 * **View Operations:** Browse and filter regests by type (raw, annotated, ontology) with pagination support.
+* **Random Regest Selection:** Drawer button for deterministic random regest selection via backend endpoint.
 * **Annotation Management:** View and edit entity annotations with version tracking.
-* **Ontology Integration:** Manage ontological modeling with TBox/ABox definitions and version control.
+* **Ontology Integration:** Manage ontological modeling with TBox/ABox definitions, review/accept/reject flow, and version control.
+* **Ontology Context Modes:** Supports `rag` and `full_ontology` generation context with model-aware token budget estimates.
+* **Strict-Term Toggle:** Optional "existing terms only" signal (`use_only_existing_ontology_terms`) passed to OPA for prompt behavior.
+* **TBox Diff Review:** RDF-based TBox diff against processed ontology with class/property status highlighting.
+* **Progress Sessions:** Durable MongoDB-backed progress polling for long-running NER/Ontology runs across workers.
 * **Version Control:** Annotation guidelines are versioned through GitHub integration with automated release management.
 * **Security:** Email verification, secure password handling with Argon2, CSRF protection, and refresh token rotation.
+
+## Backend Architecture
+
+The backend is split by concern:
+
+* `app.py`: FastAPI app setup, middleware, auth router registration, shared runtime shims/retries, and top-level DB endpoints.
+* `routes/ner.py`: NER generation/review/accept/reject endpoints.
+* `routes/ontology.py`: Ontology generation/review/accept/reject, context capabilities, upload/publish, and TBox diff endpoints.
+* `ontology_contracts.py`: Shared request/response contracts and payload normalization.
+* `api_models.py`: Pydantic API request/response models.
+* `ontology_helpers.py`: Context-mode policy, token estimation, ontology/TBox parsing, and diff helpers.
+* `github_io.py`: GitHub repository IO helpers (tags, files, cache invalidation, uploads).
+* `annotation_entities.py`: Annotation index normalization helpers (0-based/1-based conversion consistency).
+* `progress_sessions.py`: Mongo-backed progress session lifecycle + TTL management.
 
 ## Data Format
 
@@ -84,7 +113,7 @@ The system manages regests with the following structure:
 
 ## Requirements
 
-* Python 3.11+
+* Python 3.12+
 * Docker (recommended for VM/deployment)
 * Node.js (including npm) 23.11.0
 * MongoDB (for data storage)
@@ -209,6 +238,16 @@ npm run start
 ```
 
 The frontend is typically accessible at `http://localhost:3000`, the backend at `http://localhost:8000`.
+
+## API Highlights
+
+Important endpoints added/used by current frontend flows:
+
+* `GET /api/regest/random` and `GET /api/regests/random`
+* `POST /api/ner/generate`, `GET /api/ner/progress/{session_id}`, `POST /api/ner/review`
+* `POST /api/ontology/generate`, `GET /api/ontology/progress/{session_id}`, `POST /api/ontology/review`
+* `GET /api/ontology/context-mode-capabilities`
+* `POST /api/ontology/tbox-diff`
 
 ### Long-running Generation in Production
 
