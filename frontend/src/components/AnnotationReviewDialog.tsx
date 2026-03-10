@@ -285,11 +285,13 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
       });
 
       if (response.success) {
-        setSubmitResult({
-          success: true,
-          message: response.message || "Annotations rejected successfully!",
-        });
-        onClose();
+        // Mirror the accept flow: fully exit review + generation workflow.
+        // Only closing this dialog can leave the parent NER dialog open.
+        if (onSuccess) {
+          onSuccess();
+        } else {
+          onClose();
+        }
       } else {
         setSubmitResult({
           success: false,
