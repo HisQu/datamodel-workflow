@@ -2,6 +2,7 @@ import os
 import datetime
 import hashlib
 import secrets
+import logging
 from datetime import timedelta
 from typing import Optional
 
@@ -15,10 +16,29 @@ import time
 import resend
 
 from MongoDBAPI.database_connector import get_collection
+try:
+    from pymongo.errors import (
+        AutoReconnect,
+        ConnectionFailure,
+        NetworkTimeout,
+        ServerSelectionTimeoutError,
+        InvalidOperation,
+    )
+
+    TRANSIENT_AUTH_MONGO_ERRORS = (
+        AutoReconnect,
+        ConnectionFailure,
+        NetworkTimeout,
+        ServerSelectionTimeoutError,
+        InvalidOperation,
+    )
+except Exception:  # pragma: no cover
+    TRANSIENT_AUTH_MONGO_ERRORS = tuple()
 
 DB_NAME = os.getenv("MONGO_DB", "UserData")
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 # --- Collections
 USERS_COLLECTION = "users"
@@ -275,7 +295,26 @@ async def get_current_user(Authorization: Optional[str] = Header(default=None)):
     if not user_id:
         raise HTTPException(status_code=401, detail="Invalid token (no sub)")
     users = await get_collection(DB_NAME, USERS_COLLECTION)
-    user = await users.find_one({"_id": ObjectId(user_id)})
+    if users is None:
+        raise HTTPException(status_code=503, detail="Auth database unavailable")
+
+    user = None
+    for attempt in range(1, 3):
+        try:
+            user = await users.find_one({"_id": ObjectId(user_id)})
+            break
+        except TRANSIENT_AUTH_MONGO_ERRORS as exc:
+            if attempt >= 2:
+                logger.error("Auth DB lookup failed after retry: %s", exc)
+                raise HTTPException(status_code=503, detail="Auth database temporarily unavailable")
+            logger.warning("Transient auth DB failure, retrying once: %s", exc)
+            users = await get_collection(DB_NAME, USERS_COLLECTION)
+            if users is None:
+                raise HTTPException(status_code=503, detail="Auth database unavailable")
+        except Exception as exc:
+            logger.error("Unexpected auth DB failure: %s", exc)
+            raise HTTPException(status_code=500, detail="Authentication backend error")
+
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
     return user

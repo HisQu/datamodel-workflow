@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from MongoDBAPI import annotated
 from MongoDBAPI.annotated import AnnotatedRegestCreate
+import ner.scripts.ner_pipeline as ner_pipeline_module
 from ner.scripts.ner_pipeline import PipelineResult, run_ner_pipeline
 
 from ..annotation_entities import (
@@ -27,15 +28,57 @@ from ..progress_sessions import create_progress_session, finalize_progress, get_
 logger = logging.getLogger(__name__)
 
 
+async def _noop_mongo_close_for_ner_pipeline():
+    # NER pipeline runs in a worker thread but shares process-wide Mongo state.
+    # Closing the global client here can break concurrent auth/progress requests.
+    logger.warning(
+        "Suppressed close_mongo_client call from NER pipeline to keep shared Mongo client alive."
+    )
+
+
+_NER_MONGO_CLOSE_GUARD_INSTALLED = False
+
+
+def _install_ner_pipeline_mongo_close_guard():
+    global _NER_MONGO_CLOSE_GUARD_INSTALLED
+    if _NER_MONGO_CLOSE_GUARD_INSTALLED:
+        return
+
+    patched_count = 0
+    for module_ref in (
+        getattr(ner_pipeline_module, "RG_raw", None),
+        getattr(ner_pipeline_module, "annotated", None),
+    ):
+        if module_ref is None:
+            continue
+
+        close_fn = getattr(module_ref, "close_mongo_client", None)
+        if callable(close_fn) and close_fn is not _noop_mongo_close_for_ner_pipeline:
+            setattr(module_ref, "close_mongo_client", _noop_mongo_close_for_ner_pipeline)
+            patched_count += 1
+
+    if patched_count:
+        logger.info(
+            "Installed NER pipeline Mongo close guard (patched %s close hooks).",
+            patched_count,
+        )
+    _NER_MONGO_CLOSE_GUARD_INSTALLED = True
+
+
+_install_ner_pipeline_mongo_close_guard()
+
+
 async def _run_ner_pipeline_isolated(**kwargs) -> PipelineResult:
     """
-    Run NER pipeline in a dedicated thread+event loop so long-running or
-    blocking internals do not starve the API event loop (progress polling).
+    Run NER pipeline in the current event loop.
+    Using a separate loop/thread breaks MongoDBAPI's global client lifecycle
+    (loop-bound), which can close the shared client for concurrent requests.
     """
-    return await asyncio.to_thread(lambda: asyncio.run(run_ner_pipeline(**kwargs)))
+    return await run_ner_pipeline(**kwargs)
 
 
 def create_ner_router(*, schedule_progress_update: Callable[..., None]) -> APIRouter:
+    _install_ner_pipeline_mongo_close_guard()
     router = APIRouter()
     # NER
     # ---------------------------------------------------------------
