@@ -423,19 +423,31 @@ const AppInner: React.FC = () => {
 
 
   const applyFilter = (filters: { type: RegestType; sortBy: 'id' | 'created_at' | 'version' }) => {
+    const shouldClearSelection =
+      !!selectedRegesta && selectedRegesta.type !== filters.type;
+
     setActiveType(filters.type);
     setActiveSortBy(filters.sortBy);
 
+    // Keep URL filter params in sync immediately to avoid URL->state race
+    // where stale `type=raw` can overwrite a freshly selected filter.
+    updateUrlParams({
+      type: filters.type,
+      sort: filters.sortBy,
+      ...(shouldClearSelection
+        ? {
+            rid: null,
+            sel_type: null,
+            version: null,
+            ann_version: null,
+          }
+        : {}),
+    });
+
     // Keep filter state independent from current selection URL params.
-    if (selectedRegesta && selectedRegesta.type !== filters.type) {
+    if (shouldClearSelection) {
       setSelectedRegesta(null);
       restoredSelectionKeyRef.current = "";
-      updateUrlParams({
-        rid: null,
-        sel_type: null,
-        version: null,
-        ann_version: null,
-      });
     }
   };
 

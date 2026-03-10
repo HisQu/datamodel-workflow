@@ -126,7 +126,9 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
         setGeneratedVersion(versionForReview);
       }
       setReviewDialogOpen(true);
-    } else if (workflowState === "ner-generate" && !generatedVersion) {
+    } else if (workflowState === "ner-generate") {
+      // Always close review when we are in generate mode.
+      // A stale review version can otherwise keep both dialogs open.
       setReviewDialogOpen(false);
     }
   }, [isOpen, workflowState, reviewVersionFromUrl, generatedVersion]);
