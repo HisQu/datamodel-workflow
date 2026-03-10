@@ -3,18 +3,13 @@ import base64
 import concurrent.futures
 import json
 import random
-import re
-from collections import defaultdict
-from typing import Any, Awaitable, Callable, Dict, Literal, Optional
+from typing import Any, Awaitable, Callable, Dict, Optional
 import os
 import sys
 import logging
 from types import SimpleNamespace
-from pydantic import BaseModel
 import requests
 from dotenv import load_dotenv
-from rdflib import Graph
-from rdflib.namespace import OWL, RDF, RDFS
 
 from fastapi import Body, Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -43,6 +38,39 @@ from .ontology_contracts import (
     OntologyProgressResponse,
     build_ontology_generation_request_data,
     normalize_ontology_generation_payload,
+)
+from .api_models import (
+    AnnotationAcceptRequest,
+    AnnotationRejectRequest,
+    AnnotationReviewRequest,
+    NERRequest,
+    PaginatedResponse,
+    OntologyAcceptRequest,
+    OntologyGenerateRequest,
+    OntologyMergeRequest,
+    OntologyPublishToGitRequest,
+    OntologyRejectRequest,
+    OntologyRegenerateRequest,
+    OntologyReviewRequest,
+    OntologyTboxDiffRequest,
+    OntologyUpdateDBRequest,
+    OntologyUploadRequest,
+    RegestMetadata,
+    RegestUpdate,
+)
+from .annotation_entities import (
+    normalize_subentry_entities as _normalize_subentry_entities,
+    transform_pipeline_result_to_entities as _transform_pipeline_result_to_entities,
+)
+from .ontology_helpers import (
+    CONTEXT_MODE_FULL_ONTOLOGY,
+    CONTEXT_MODE_RAG,
+    OPA_FULL_ONTOLOGY_MAX_CHARS,
+    _build_tbox_diff,
+    _ensure_opa_full_ontology_char_limit,
+    _estimate_token_count,
+    _resolve_context_mode_policy,
+    merge_ontologies,
 )
 
 from rg_ontology_processor import process_ttl_content
@@ -238,30 +266,8 @@ ONTOLOGY_TTL_PROCESSED = "files/processed/rg_ontology.ttl"
 # New annotations that reside in the onto repo
 ANNOTATION_GUIDELINES_PATH = "files/guidelines/rg_annotation_guidelines.md"
 
-CONTEXT_MODE_RAG = "rag"
-CONTEXT_MODE_FULL_ONTOLOGY = "full_ontology"
-DEFAULT_FULL_ONTOLOGY_THRESHOLD_TOKENS = 250_000
-DEFAULT_OPA_FULL_ONTOLOGY_MAX_CHARS = 2_000_000
-OPA_FULL_ONTOLOGY_CHAR_HEADROOM = 50_000
 DEFAULT_ONTOLOGY_UNAVAILABLE_MAX_ATTEMPTS = 3
 DEFAULT_ONTOLOGY_UNAVAILABLE_BASE_DELAY_SECONDS = 2.0
-
-# Conservative context window assumptions used for UI/guardrails.
-# If a model is not listed, fallback threshold is used.
-MODEL_CONTEXT_WINDOWS = {
-    "gpt-4o": 128_000,
-    "o3-mini": 200_000,
-    "gemini-2.5-flash": 1_048_576,
-    "gemini-2.5-pro": 1_048_576,
-    "gemini-3.0-flash": 1_048_576,
-}
-
-try:
-    OPA_FULL_ONTOLOGY_MAX_CHARS = int(
-        os.getenv("OPA_FULL_ONTOLOGY_MAX_CHARS", str(DEFAULT_OPA_FULL_ONTOLOGY_MAX_CHARS))
-    )
-except ValueError:
-    OPA_FULL_ONTOLOGY_MAX_CHARS = DEFAULT_OPA_FULL_ONTOLOGY_MAX_CHARS
 
 try:
     ONTOLOGY_UNAVAILABLE_MAX_ATTEMPTS = max(
@@ -303,146 +309,6 @@ session = requests_cache.CachedSession(
     allowable_codes=(200, 203, 300, 301, 308),
     stale_if_error=True,
 )
-
-
-# Pydantic models for request/response validation
-class RegestUpdate(BaseModel):
-    header: Optional[Dict] = None
-    full_text: Optional[str] = None
-    subentries: Optional[Dict] = None
-    ontology: Optional[Dict] = None
-    competency_questions: Optional[list] = None
-    annotation_guideline_delta: Optional[Dict] = None
-
-class RegestMetadata(BaseModel):
-    id: str
-    type: str  # 'raw', 'annotated', or 'ontology'
-    version: Optional[str] = None
-    has_conflicts: bool = False
-    annotation_count: int = 0
-    latest_version: Optional[str] = None
-
-class PaginatedResponse(BaseModel):
-    items: list[RegestMetadata]
-    total: int
-    page: int
-    page_size: int
-    has_next: bool
-
-class NERRequest(BaseModel):
-    model: str
-    guideline_version: str
-    regest_ids: list[str]
-    min_version: Optional[str] = None
-    top_n: int = 5
-    example_limit: int = 10
-
-class NERResponse(BaseModel):
-    success: bool
-    message: str
-    processed_count: int
-    errors: list[str]
-    session_id: str
-
-class AnnotationReviewRequest(BaseModel):
-    """Request to review generated annotations before accepting / rejecting them."""
-    regest_id: str
-    version: str
-
-class AnnotationAcceptRequest(BaseModel):
-    """Request to accept and safe the modified annotations."""
-    regest_id: str
-    version:str
-    header_entities: list[dict]
-    subentry_entities: list[dict]
-
-class AnnotationRejectRequest(BaseModel):
-    """Request to reject and delete the generated annotations."""
-    regest_id: str
-    version: str
-
-class OntologyUploadRequest(BaseModel):
-    """Request to upload and process ontology files."""
-    ttl_content: str
-    version: str
-    changelog_entry: str
-    commit_prefix: Optional[str] = None
-
-class OntologyGenerateRequest(BaseModel):
-    """Request to generate a new ontology."""
-    regest_id: str
-    version: str
-    annotation_version: str 
-    ontology_version: str
-    user_input: str
-    min_example_version: Optional[str] = "1.0.0" 
-    model_name: str = "gpt5-mini"
-    context_mode: Literal["rag", "full_ontology"] = CONTEXT_MODE_RAG
-    use_only_existing_ontology_terms: Optional[bool] = False
-
-class OntologyRegenerateRequest(BaseModel):
-    """Request to regenerate and refine an existing ontology."""
-    regest_id: str
-    version: str
-    explanation: str
-    tbox: str
-    abox: str
-    modified_explanation: str
-    modified_tbox: str
-    modified_abox: str
-    regest_structured_data: dict
-    user_input: str
-    context_examples: list
-    user_id: str
-    thread_id: str
-
-class OntologyReviewRequest(BaseModel):
-    """Request to review generated ontology before accepting/rejecting."""
-    regest_id: str
-    version: str
-
-class OntologyTboxDiffRequest(BaseModel):
-    """Request to compare generated/edited TBox against base ontology TBox."""
-    regest_id: str
-    version: str
-    ontology_version: Optional[str] = None
-    tbox: Optional[str] = None
-
-class OntologyAcceptRequest(BaseModel):
-    """Request to accept and save modified ontology."""
-    regest_id: str
-    version: str
-    annotation_version: str
-    explanation: str
-    tbox: str
-    abox: str
-
-class OntologyRejectRequest(BaseModel):
-    """Request to reject and delete the generated ontology."""
-    regest_id: str
-    version: str
-
-class OntologyMergeRequest(BaseModel):
-    """Request to merge generated ontology snippet into base ontology."""
-    tbox: str
-    ontology_version: str
-
-class OntologyPublishToGitRequest(BaseModel):
-    """Request to publish merged ontology + auto-generated guidelines to GitHub."""
-    merged_ttl: str
-    new_version: str
-    changelog_entry: str
-    version_type: str  # 'major', 'minor', 'patch'
-
-class OntologyUpdateDBRequest(BaseModel):
-    """Request to update ontology entry in database after successful GitHub push."""
-    regest_id: str
-    old_version: str  # The placeholder version used during generation
-    new_version: str  # The published version
-    annotation_version: str
-    explanation: str
-    tbox: str
-    abox: str
 
 
 def _attach_progress_future_logging(
@@ -608,476 +474,6 @@ def _invalidate_cache_urls(repo_name: str, file_paths: list[str], tag_name: str 
     except Exception as e:
         logger.warning(f"Warning: Could not invalidate cache: {e}")
 
-def _transform_pipeline_result_to_entities(generated_entry: dict) -> tuple[list[dict], list[dict]]:
-    """
-    Transform NER pipeline output to database format.
-    
-    Returns:
-        Tuple of (header_entities, subentry_entities)
-    """
-    # Extract header entities
-    header_entities = generated_entry.get("header", {}).get("entities", [])
-    
-    # Transform subentry entities from dict structure to flat list with subentry_index
-    subentry_entities = []
-    for subentry_key, subentry_data in generated_entry.get("subentries", {}).items():
-        # Extract subentry index from key (e.g., "subentry_0" -> 0)
-        subentry_index = int(subentry_key.split("_")[-1])
-        entities = subentry_data.get("entities", [])
-        
-        # Add subentry_index to each entity
-        for entity in entities:
-            entity_with_index = entity.copy()
-            entity_with_index["subentry_index"] = subentry_index
-            subentry_entities.append(entity_with_index)
-    
-    return header_entities, subentry_entities
-
-
-def _coerce_subentry_index(value) -> Optional[int]:
-    """Best-effort conversion of a subentry index to int."""
-    try:
-        if value is None:
-            return None
-        return int(value)
-    except (TypeError, ValueError):
-        return None
-
-
-def _infer_subentry_index_base(indices: list[int], total_subentries: Optional[int] = None) -> int:
-    """
-    Infer whether indices are 0-based or 1-based.
-    - If any index is 0 -> 0-based.
-    - Otherwise assume legacy 1-based.
-    """
-    if not indices:
-        return 0
-    if any(idx == 0 for idx in indices):
-        return 0
-    # Heuristic: values reaching/exceeding count are typically 1-based.
-    if total_subentries is not None and total_subentries > 0 and any(
-        idx >= total_subentries for idx in indices
-    ):
-        return 1
-    return 1
-
-
-def _normalize_subentry_entities(
-    subentry_entities, target_base: int, total_subentries: Optional[int] = None
-) -> list[dict]:
-    """
-    Normalize subentry_index base for a list of entities.
-    target_base:
-      - 0 for storage/pipeline usage
-      - 1 for API payload keyed by human-readable subentry numbers
-    """
-    if not isinstance(subentry_entities, list):
-        return []
-
-    normalized_entities: list[dict] = []
-    indices: list[int] = []
-
-    # Convert incoming entities to plain dicts and gather indices.
-    for entity in subentry_entities:
-        if hasattr(entity, "model_dump"):
-            entity_dict = entity.model_dump()
-        elif hasattr(entity, "dict"):
-            entity_dict = entity.dict()
-        elif isinstance(entity, dict):
-            entity_dict = dict(entity)
-        else:
-            entity_dict = dict(getattr(entity, "__dict__", {}))
-
-        idx = _coerce_subentry_index(entity_dict.get("subentry_index"))
-        if idx is not None and idx >= 0:
-            indices.append(idx)
-        normalized_entities.append(entity_dict)
-
-    source_base = _infer_subentry_index_base(indices, total_subentries=total_subentries)
-    shift = target_base - source_base
-
-    for entity_dict in normalized_entities:
-        idx = _coerce_subentry_index(entity_dict.get("subentry_index"))
-        if idx is None:
-            continue
-        normalized_idx = idx + shift
-        if normalized_idx < 0:
-            normalized_idx = 0
-        entity_dict["subentry_index"] = normalized_idx
-
-    return normalized_entities
-
-
-def merge_ontologies(base_ttl: str, snippet_ttl: str) -> tuple[str, dict]:
-    """Merge generated ontology snippet into base ontology."""
-    # NOOP for now - returns base unchanged
-    return base_ttl, {"merged": False, "reason": "noop stub"}
-
-
-def _term_label(term, primary_graph: Graph, fallback_graph: Graph) -> str:
-    for graph in (primary_graph, fallback_graph):
-        try:
-            return graph.qname(term)
-        except Exception:
-            continue
-    return str(term)
-
-
-_TURTLE_AT_PREFIX_PATTERN = re.compile(
-    r"^\s*@prefix\s+([^:\s]*)\s*:\s*<([^>]+)>\s*\.\s*$",
-    re.IGNORECASE,
-)
-_TURTLE_PREFIX_PATTERN = re.compile(
-    r"^\s*prefix\s+([^:\s]*)\s*:\s*<([^>]+)>\s*$",
-    re.IGNORECASE,
-)
-
-
-def _extract_turtle_prefixes(ttl_content: str) -> dict[str, str]:
-    prefixes: dict[str, str] = {}
-    for raw_line in (ttl_content or "").splitlines():
-        line = raw_line.strip()
-        if not line:
-            continue
-
-        match = _TURTLE_AT_PREFIX_PATTERN.match(line)
-        if match:
-            prefix_name = (match.group(1) or "").strip()
-            iri = match.group(2).strip()
-            prefixes[prefix_name] = f"@prefix {prefix_name}: <{iri}> ."
-            continue
-
-        match = _TURTLE_PREFIX_PATTERN.match(line)
-        if match:
-            prefix_name = (match.group(1) or "").strip()
-            iri = match.group(2).strip()
-            prefixes[prefix_name] = f"@prefix {prefix_name}: <{iri}> ."
-
-    return prefixes
-
-
-def _augment_candidate_tbox_with_base_prefixes(candidate_ttl: str, base_ttl: str) -> str:
-    base_prefixes = _extract_turtle_prefixes(base_ttl)
-    if not base_prefixes:
-        return candidate_ttl
-
-    candidate_prefixes = _extract_turtle_prefixes(candidate_ttl)
-    missing_prefix_decls = [
-        prefix_decl
-        for prefix_name, prefix_decl in base_prefixes.items()
-        if prefix_name not in candidate_prefixes
-    ]
-
-    if not missing_prefix_decls:
-        return candidate_ttl
-
-    prefix_block = "\n".join(missing_prefix_decls)
-    return f"{prefix_block}\n\n{candidate_ttl}"
-
-
-def _parse_turtle_or_raise(ttl_content: str, label: str) -> Graph:
-    if not ttl_content or not ttl_content.strip():
-        raise ValueError(f"{label} is empty.")
-    graph = Graph()
-    try:
-        graph.parse(data=ttl_content, format="turtle")
-    except Exception as exc:
-        raise ValueError(f"Invalid {label} Turtle content: {exc}") from exc
-    return graph
-
-
-def _estimate_token_count(text: str) -> int:
-    """
-    Coarse token estimate for guardrail decisions.
-    Approximation: 1 token ~= 4 characters.
-    """
-    if not text:
-        return 0
-    return max(1, len(text) // 4)
-
-
-def _current_opa_full_ontology_max_chars() -> int:
-    raw = os.getenv("OPA_FULL_ONTOLOGY_MAX_CHARS", str(OPA_FULL_ONTOLOGY_MAX_CHARS))
-    try:
-        value = int(raw)
-    except ValueError:
-        value = OPA_FULL_ONTOLOGY_MAX_CHARS
-    if value <= 0:
-        value = OPA_FULL_ONTOLOGY_MAX_CHARS
-    return value
-
-
-def _ensure_opa_full_ontology_char_limit(
-    *,
-    requested_context_mode: str,
-    ontology_chars: int,
-) -> dict[str, Any]:
-    """
-    Ensure OPA's internal full-ontology char guardrail does not block an explicit
-    user choice for full ontology context. This is advisory/safety tuning, not a
-    request rejection mechanism.
-    """
-    limit_before = _current_opa_full_ontology_max_chars()
-    limit_after = limit_before
-    auto_raised = False
-
-    if (
-        requested_context_mode == CONTEXT_MODE_FULL_ONTOLOGY
-        and ontology_chars > limit_before
-    ):
-        limit_after = ontology_chars + OPA_FULL_ONTOLOGY_CHAR_HEADROOM
-        os.environ["OPA_FULL_ONTOLOGY_MAX_CHARS"] = str(limit_after)
-        auto_raised = True
-
-    warning = (
-        "Full ontology context was explicitly selected. OPA_FULL_ONTOLOGY_MAX_CHARS "
-        f"was auto-raised from {limit_before} to {limit_after} chars for this run."
-        if auto_raised
-        else None
-    )
-
-    return {
-        "limit_before": limit_before,
-        "limit_after": limit_after,
-        "auto_raised": auto_raised,
-        "warning": warning,
-    }
-
-
-def _get_model_context_window_info(model_name: str) -> tuple[Optional[int], str]:
-    """
-    Return (context_window_tokens, source).
-    source:
-      - "assumed": configured/static value
-      - "unknown": no value available
-      - "exact": exact runtime model metadata (reserved for future)
-    """
-    context_window_tokens = MODEL_CONTEXT_WINDOWS.get((model_name or "").strip().lower())
-    if context_window_tokens is None:
-        return None, "unknown"
-    return context_window_tokens, "assumed"
-
-
-def _resolve_context_mode_policy(
-    *,
-    requested_context_mode: str,
-    model_name: str,
-    ttl_content: str,
-    context_window_override: Optional[int] = None,
-) -> dict[str, Any]:
-    normalized_requested = (
-        CONTEXT_MODE_FULL_ONTOLOGY
-        if requested_context_mode == CONTEXT_MODE_FULL_ONTOLOGY
-        else CONTEXT_MODE_RAG
-    )
-    if context_window_override is not None:
-        context_window_tokens = context_window_override
-        context_window_source = "assumed"
-    else:
-        context_window_tokens, context_window_source = _get_model_context_window_info(
-            model_name
-        )
-    threshold_tokens = (
-        int(context_window_tokens * 0.5)
-        if context_window_tokens and context_window_tokens > 0
-        else DEFAULT_FULL_ONTOLOGY_THRESHOLD_TOKENS
-    )
-    estimated_ontology_tokens = _estimate_token_count(ttl_content)
-    can_use_full_ontology = estimated_ontology_tokens <= threshold_tokens
-
-    # User choice is never overridden. Guardrails are advisory only.
-    effective_context_mode = normalized_requested
-
-    # We currently use estimated token count. Overflow warning is shown only
-    # when both context window and token count are exact.
-    token_count_source = "estimated"
-    context_exceeded = bool(
-        context_window_tokens and estimated_ontology_tokens > context_window_tokens
-    )
-    has_exact_context_window = context_window_source == "exact"
-    has_exact_token_count = token_count_source == "exact"
-    show_overflow_warning = bool(
-        has_exact_context_window and has_exact_token_count and context_exceeded
-    )
-    overflow_warning_message = (
-        "Model context window is exceeded with full ontology context."
-        if show_overflow_warning
-        else None
-    )
-
-    return {
-        "requested_context_mode": normalized_requested,
-        "effective_context_mode": effective_context_mode,
-        "context_window_tokens": context_window_tokens,
-        "context_window_source": context_window_source,
-        "token_count_source": token_count_source,
-        "threshold_tokens": threshold_tokens,
-        "estimated_ontology_tokens": estimated_ontology_tokens,
-        "can_use_full_ontology": can_use_full_ontology,
-        "context_exceeded": context_exceeded,
-        "show_overflow_warning": show_overflow_warning,
-        "overflow_warning_message": overflow_warning_message,
-    }
-
-
-def _get_processed_ontology_content(ontology_version: str) -> str:
-    tag_to_fetch = (
-        ontology_version if ontology_version.startswith("v") else f"v{ontology_version}"
-    )
-    fetched_content, _ = _get_file_from_tag(
-        ONTOLOGY_REPO_NAME,
-        ONTOLOGY_TTL_PROCESSED,
-        tag_to_fetch,
-    )
-    return fetched_content or ""
-
-
-def _extract_class_property_map(graph: Graph) -> tuple[set, dict]:
-    class_types = (OWL.Class, RDFS.Class)
-    property_types = (
-        RDF.Property,
-        OWL.ObjectProperty,
-        OWL.DatatypeProperty,
-        OWL.AnnotationProperty,
-        OWL.FunctionalProperty,
-        OWL.TransitiveProperty,
-        OWL.SymmetricProperty,
-        OWL.AsymmetricProperty,
-        OWL.InverseFunctionalProperty,
-        OWL.ReflexiveProperty,
-        OWL.IrreflexiveProperty,
-    )
-
-    classes = set()
-    class_to_props: dict = defaultdict(set)
-
-    for class_type in class_types:
-        for class_node in graph.subjects(RDF.type, class_type):
-            classes.add(class_node)
-
-    for prop_node, _, class_node in graph.triples((None, RDFS.domain, None)):
-        class_to_props[class_node].add(prop_node)
-        classes.add(class_node)
-
-    for class_node, _, restriction in graph.triples((None, RDFS.subClassOf, None)):
-        if (restriction, RDF.type, OWL.Restriction) in graph:
-            for prop_node in graph.objects(restriction, OWL.onProperty):
-                class_to_props[class_node].add(prop_node)
-                classes.add(class_node)
-
-    for class_node, _, restriction in graph.triples((None, OWL.equivalentClass, None)):
-        if (restriction, RDF.type, OWL.Restriction) in graph:
-            for prop_node in graph.objects(restriction, OWL.onProperty):
-                class_to_props[class_node].add(prop_node)
-                classes.add(class_node)
-
-    for prop_type in property_types:
-        for prop_node in graph.subjects(RDF.type, prop_type):
-            # no-op: this makes sure declared properties are parsed without error,
-            # class assignment remains based on domain/restriction links above.
-            _ = prop_node
-
-    for class_node in classes:
-        class_to_props.setdefault(class_node, set())
-
-    return classes, class_to_props
-
-
-def _build_tbox_diff(base_ttl: str, candidate_ttl: str) -> dict:
-    base_graph = _parse_turtle_or_raise(base_ttl, "base ontology")
-    if not candidate_ttl or not candidate_ttl.strip():
-        raise ValueError("candidate tbox is empty.")
-    candidate_with_prefixes = _augment_candidate_tbox_with_base_prefixes(
-        candidate_ttl,
-        base_ttl,
-    )
-    candidate_graph = _parse_turtle_or_raise(candidate_with_prefixes, "candidate tbox")
-
-    base_classes, base_map = _extract_class_property_map(base_graph)
-    candidate_classes, candidate_map = _extract_class_property_map(candidate_graph)
-
-    classes_payload = []
-    summary = {
-        "new_classes": 0,
-        "existing_classes": 0,
-        "changed_classes": 0,
-        "new_properties": 0,
-        "existing_properties": 0,
-        "removed_properties": 0,
-    }
-
-    # Intentionally compare only classes present in the candidate snippet.
-    # This endpoint is used for merge/addition review; base-only classes are omitted.
-    for class_node in sorted(
-        candidate_classes,
-        key=lambda value: _term_label(value, candidate_graph, base_graph),
-    ):
-        base_props = base_map.get(class_node, set())
-        candidate_props = candidate_map.get(class_node, set())
-
-        is_new_class = class_node not in base_classes
-        added_props = candidate_props - base_props
-        removed_props = base_props - candidate_props if not is_new_class else set()
-
-        if is_new_class:
-            class_status = "new"
-            summary["new_classes"] += 1
-        elif added_props or removed_props:
-            class_status = "changed"
-            summary["changed_classes"] += 1
-        else:
-            class_status = "existing"
-            summary["existing_classes"] += 1
-
-        properties_payload = []
-
-        for prop_node in sorted(
-            candidate_props,
-            key=lambda value: _term_label(value, candidate_graph, base_graph),
-        ):
-            if is_new_class or prop_node not in base_props:
-                prop_status = "new"
-                summary["new_properties"] += 1
-            else:
-                prop_status = "existing"
-                summary["existing_properties"] += 1
-
-            properties_payload.append(
-                {
-                    "property_iri": str(prop_node),
-                    "property_label": _term_label(prop_node, candidate_graph, base_graph),
-                    "status": prop_status,
-                }
-            )
-
-        for prop_node in sorted(
-            removed_props,
-            key=lambda value: _term_label(value, base_graph, candidate_graph),
-        ):
-            summary["removed_properties"] += 1
-            properties_payload.append(
-                {
-                    "property_iri": str(prop_node),
-                    "property_label": _term_label(prop_node, base_graph, candidate_graph),
-                    "status": "removed",
-                }
-            )
-
-        classes_payload.append(
-            {
-                "class_iri": str(class_node),
-                "class_label": _term_label(class_node, candidate_graph, base_graph),
-                "status": class_status,
-                "properties": properties_payload,
-            }
-        )
-
-    return {
-        "classes": classes_payload,
-        "summary": summary,
-    }
-
-
 def _is_transient_generation_unavailable_error(message: Optional[str]) -> bool:
     if not message:
         return False
@@ -1104,7 +500,7 @@ async def _run_generate_ontology_with_unavailable_retries(
     max_attempts: int = ONTOLOGY_UNAVAILABLE_MAX_ATTEMPTS,
     base_delay_seconds: float = ONTOLOGY_UNAVAILABLE_BASE_DELAY_SECONDS,
     generator: Callable[..., Awaitable[Any]] = generate_ontology_snippet,
-) -> tuple[Optional[OntologyGeneratedData], Optional[str]]:
+) -> tuple[Optional[dict], Optional[str]]:
     attempts = max(1, max_attempts)
 
     for attempt in range(1, attempts + 1):
@@ -1116,7 +512,7 @@ async def _run_generate_ontology_with_unavailable_retries(
             )
             generated_data, pipeline_error = normalize_ontology_generation_payload(raw_result)
             if not pipeline_error:
-                return generated_data, None
+                return generated_data.model_dump() if generated_data else None, None
 
             if _is_transient_generation_unavailable_error(pipeline_error) and attempt < attempts:
                 delay = base_delay_seconds * attempt
@@ -2387,13 +1783,14 @@ async def generate_ontology(
                         },
                     )
                     return
+                generated_payload = OntologyGeneratedData.model_validate(generated_data)
                 
                 # Update ontology with generated data
                 try:
                     updates = {
-                        "explanation": generated_data.explanation,
-                        "tbox": generated_data.tbox,
-                        "abox": generated_data.abox,
+                        "explanation": generated_payload.explanation,
+                        "tbox": generated_payload.tbox,
+                        "abox": generated_payload.abox,
                     }
                     
                     success = await ontologies.update_ontology(regest_id, version, updates)
@@ -2408,7 +1805,7 @@ async def generate_ontology(
                         result={
                             "success": True,
                             "message": f"Ontology generated for regest {regest_id} v{version}",
-                            "data": generated_data.model_dump(),
+                            "data": generated_payload.model_dump(),
                             "ontology_id": str(placeholder_id),
                         },
                     )
@@ -2434,10 +1831,10 @@ async def generate_ontology(
                         "context_mode_opa_limit_after_chars": opa_limit_adjustment["limit_after"],
                         "context_mode_opa_limit_auto_raised": opa_limit_adjustment["auto_raised"],
                         "use_only_existing_ontology_terms": bool(request.use_only_existing_ontology_terms),
-                        "explanation": generated_data.explanation,
-                        "tbox": generated_data.tbox,
-                        "abox": generated_data.abox,
-                        "prompts": generated_data.prompts.model_dump(),
+                        "explanation": generated_payload.explanation,
+                        "tbox": generated_payload.tbox,
+                        "abox": generated_payload.abox,
+                        "prompts": generated_payload.prompts.model_dump(),
                     }
                     with open(debug_output_path, "w", encoding='utf-8') as debug_file:
                         json.dump(debug_data, debug_file, indent=2, ensure_ascii=False)
@@ -2972,3 +2369,5 @@ if __name__ == "__main__":
         )
 
     uvicorn.run(app, host="0.0.0.0", port=8000)
+
+
