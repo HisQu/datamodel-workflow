@@ -71,7 +71,7 @@ const AppInner: React.FC = () => {
   
   const [activeType, setActiveType] = useState<RegestType>(() => {
     const params = new URLSearchParams(window.location.search);
-    const typeParam = params.get("type") || params.get("sel_type");
+    const typeParam = params.get("type");
     return isRegestType(typeParam) ? typeParam : "raw";
   });
   const [activeSortBy, setActiveSortBy] = useState<SortBy>(() => {
@@ -176,7 +176,7 @@ const AppInner: React.FC = () => {
   }, [activeType, activeSortBy, isAuthenticated, loadRegestsMetadata]);
 
   useEffect(() => {
-    const typeFromUrl = searchParams.get("type") || searchParams.get("sel_type");
+    const typeFromUrl = searchParams.get("type");
     const sortFromUrl = searchParams.get("sort");
 
     if (isRegestType(typeFromUrl) && typeFromUrl !== activeType) {
@@ -425,6 +425,18 @@ const AppInner: React.FC = () => {
   const applyFilter = (filters: { type: RegestType; sortBy: 'id' | 'created_at' | 'version' }) => {
     setActiveType(filters.type);
     setActiveSortBy(filters.sortBy);
+
+    // Keep filter state independent from current selection URL params.
+    if (selectedRegesta && selectedRegesta.type !== filters.type) {
+      setSelectedRegesta(null);
+      restoredSelectionKeyRef.current = "";
+      updateUrlParams({
+        rid: null,
+        sel_type: null,
+        version: null,
+        ann_version: null,
+      });
+    }
   };
 
   const handleDialogStateChange = useCallback(
