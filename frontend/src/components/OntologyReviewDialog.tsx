@@ -83,6 +83,26 @@ const toMatcherTokens = (label: string, iri: string): string[] => {
   );
 };
 
+const formatTboxDiffErrorMessage = (rawMessage?: string): string => {
+  const message = (rawMessage || "").trim();
+  const lowered = message.toLowerCase();
+
+  if (!message) {
+    return "Diff konnte nicht berechnet werden.";
+  }
+  if (lowered.includes("candidate tbox is empty")) {
+    return "Die TBox ist leer. Bitte Inhalt eintragen, um den Diff zu berechnen.";
+  }
+  if (lowered.includes("prefix \":\" not bound")) {
+    return "Die TBox nutzt ':' ohne gueltiges Prefix. Bitte Prefix-Block pruefen.";
+  }
+  if (lowered.includes("invalid candidate tbox turtle content")) {
+    return "Die TBox ist syntaktisch ungueltig (Turtle). Bitte Syntax und Prefixe pruefen.";
+  }
+
+  return message;
+};
+
 const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   isOpen,
   onClose,
@@ -214,12 +234,16 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       if (response.success && response.data) {
         setTboxDiff(response.data);
       } else {
-        setTboxDiff(null);
-        setTboxDiffError(response.error || response.message || "Diff konnte nicht berechnet werden.");
+        setTboxDiffError(
+          formatTboxDiffErrorMessage(response.error || response.message || "Diff konnte nicht berechnet werden.")
+        );
       }
     } catch (err) {
-      setTboxDiff(null);
-      setTboxDiffError(err instanceof Error ? err.message : "Diff konnte nicht berechnet werden.");
+      setTboxDiffError(
+        formatTboxDiffErrorMessage(
+          err instanceof Error ? err.message : "Diff konnte nicht berechnet werden."
+        )
+      );
     } finally {
       setTboxDiffLoading(false);
     }
@@ -604,6 +628,16 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                           <p className="mb-2 text-[11px] font-semibold text-gray-700">
                             TBox-Diff gegen Ontologie v{tboxDiff?.ontology_version || version}
                           </p>
+                          <div className="mb-2">
+                            <button
+                              type="button"
+                              onClick={() => void fetchTboxDiff(editedTbox)}
+                              disabled={submitting || tboxDiffLoading}
+                              className="rounded border border-gray-300 bg-white px-2 py-1 text-[11px] text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                              Diff neu berechnen
+                            </button>
+                          </div>
                           <div className="mb-2 flex flex-wrap items-center gap-3 text-[11px]">
                             <span className="rounded border border-green-300 bg-green-100/60 px-2 py-0.5 text-green-900">
                               Bestehend

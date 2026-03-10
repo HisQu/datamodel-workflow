@@ -49,6 +49,32 @@ CANDIDATE_TTL_WITHOUT_PREFIX_BLOCK = """
   rdfs:domain :Person .
 """
 
+FENCED_CANDIDATE_TTL = """
+```ttl
+# --- Classes ---
+:Person a owl:Class .
+:Cleric a owl:Class .
+
+# --- Properties ---
+:hasName a owl:DatatypeProperty ;
+  rdfs:domain :Person .
+```
+"""
+
+BASE_TTL_WITHOUT_DEFAULT_PREFIX = """
+@prefix ex: <http://example.org/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+ex:Person a owl:Class .
+"""
+
+CANDIDATE_TTL_WITH_DEFAULT_PREFIX_ONLY = """
+# --- Classes ---
+:Person a owl:Class .
+:Cleric a owl:Class .
+"""
+
 
 def _index_by_label(entries: list[dict], key: str) -> dict[str, dict]:
     return {entry[key]: entry for entry in entries}
@@ -103,6 +129,25 @@ def test_build_tbox_diff_raises_on_empty_candidate_tbox():
 
 def test_build_tbox_diff_accepts_candidate_without_prefix_declarations():
     diff = app_module._build_tbox_diff(BASE_TTL, CANDIDATE_TTL_WITHOUT_PREFIX_BLOCK)
+    classes_by_iri = _index_by_label(diff["classes"], "class_iri")
+
+    assert "http://example.org/Person" in classes_by_iri
+    assert "http://example.org/Cleric" in classes_by_iri
+
+
+def test_build_tbox_diff_accepts_markdown_fenced_turtle_candidate():
+    diff = app_module._build_tbox_diff(BASE_TTL, FENCED_CANDIDATE_TTL)
+    classes_by_iri = _index_by_label(diff["classes"], "class_iri")
+
+    assert "http://example.org/Person" in classes_by_iri
+    assert "http://example.org/Cleric" in classes_by_iri
+
+
+def test_build_tbox_diff_infers_default_prefix_from_base_when_missing():
+    diff = app_module._build_tbox_diff(
+        BASE_TTL_WITHOUT_DEFAULT_PREFIX,
+        CANDIDATE_TTL_WITH_DEFAULT_PREFIX_ONLY,
+    )
     classes_by_iri = _index_by_label(diff["classes"], "class_iri")
 
     assert "http://example.org/Person" in classes_by_iri

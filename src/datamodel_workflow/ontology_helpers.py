@@ -55,6 +55,23 @@ _TURTLE_PREFIX_PATTERN = re.compile(
     r"^\s*prefix\s+([^:\s]*)\s*:\s*<([^>]+)>\s*$",
     re.IGNORECASE,
 )
+_TURTLE_FENCE_PATTERN = re.compile(
+    r"```(?:ttl|turtle)?\s*(.*?)```",
+    re.IGNORECASE | re.DOTALL,
+)
+_USES_DEFAULT_PREFIX_PATTERN = re.compile(
+    r"(^|[\s\(\[\{;,]):[A-Za-z_][\w\-]*",
+    re.IGNORECASE,
+)
+
+_COMMON_FALLBACK_PREFIXES = {
+    "owl": "http://www.w3.org/2002/07/owl#",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+}
+_STANDARD_PREFIXES = {"", "owl", "rdf", "rdfs", "xsd", "xml"}
+_DEFAULT_ONTOLOGY_PREFIX_FALLBACK = "http://hisqu.de/rg_ontology/ontology/"
 
 
 def _extract_turtle_prefixes(ttl_content: str) -> dict[str, str]:
@@ -68,35 +85,103 @@ def _extract_turtle_prefixes(ttl_content: str) -> dict[str, str]:
         if match:
             prefix_name = (match.group(1) or "").strip()
             iri = match.group(2).strip()
-            prefixes[prefix_name] = f"@prefix {prefix_name}: <{iri}> ."
+            prefixes[prefix_name] = iri
             continue
 
         match = _TURTLE_PREFIX_PATTERN.match(line)
         if match:
             prefix_name = (match.group(1) or "").strip()
             iri = match.group(2).strip()
-            prefixes[prefix_name] = f"@prefix {prefix_name}: <{iri}> ."
+            prefixes[prefix_name] = iri
 
     return prefixes
 
 
-def _augment_candidate_tbox_with_base_prefixes(candidate_ttl: str, base_ttl: str) -> str:
-    base_prefixes = _extract_turtle_prefixes(base_ttl)
-    if not base_prefixes:
-        return candidate_ttl
+def _format_prefix_declaration(prefix_name: str, iri: str) -> str:
+    if prefix_name:
+        return f"@prefix {prefix_name}: <{iri}> ."
+    return f"@prefix : <{iri}> ."
 
-    candidate_prefixes = _extract_turtle_prefixes(candidate_ttl)
-    missing_prefix_decls = [
-        prefix_decl
-        for prefix_name, prefix_decl in base_prefixes.items()
-        if prefix_name not in candidate_prefixes
+
+def _prepend_prefixes(ttl_content: str, prefixes: dict[str, str]) -> str:
+    if not prefixes:
+        return ttl_content
+    prefix_lines = [
+        _format_prefix_declaration(prefix_name, prefixes[prefix_name])
+        for prefix_name in sorted(prefixes.keys(), key=lambda name: (name != "", name))
     ]
+    prefix_block = "\n".join(prefix_lines)
+    return f"{prefix_block}\n\n{ttl_content}"
 
-    if not missing_prefix_decls:
-        return candidate_ttl
 
-    prefix_block = "\n".join(missing_prefix_decls)
-    return f"{prefix_block}\n\n{candidate_ttl}"
+def _infer_default_prefix_iri(base_prefixes: dict[str, str]) -> str:
+    for prefix_name in sorted(base_prefixes.keys()):
+        if prefix_name in _STANDARD_PREFIXES:
+            continue
+        iri = base_prefixes[prefix_name]
+        if iri:
+            return iri
+    return _DEFAULT_ONTOLOGY_PREFIX_FALLBACK
+
+
+def _infer_required_prefixes(
+    candidate_ttl: str,
+    *,
+    known_prefixes: dict[str, str],
+    default_prefix_iri: str,
+) -> dict[str, str]:
+    required: dict[str, str] = {}
+    if _USES_DEFAULT_PREFIX_PATTERN.search(candidate_ttl) and "" not in known_prefixes:
+        required[""] = default_prefix_iri
+
+    for prefix_name, prefix_iri in _COMMON_FALLBACK_PREFIXES.items():
+        if prefix_name in known_prefixes:
+            continue
+        if re.search(rf"\b{re.escape(prefix_name)}:[A-Za-z_][\w\-]*", candidate_ttl):
+            required[prefix_name] = prefix_iri
+
+    return required
+
+
+def _normalize_candidate_tbox(candidate_ttl: str) -> str:
+    stripped = (candidate_ttl or "").strip()
+    if not stripped:
+        return stripped
+
+    fence_match = _TURTLE_FENCE_PATTERN.search(stripped)
+    if fence_match and fence_match.group(1).strip():
+        return fence_match.group(1).strip()
+
+    return stripped
+
+
+def _augment_candidate_tbox_with_base_prefixes(candidate_ttl: str, base_ttl: str) -> str:
+    candidate_ttl = _normalize_candidate_tbox(candidate_ttl)
+    base_prefixes = _extract_turtle_prefixes(base_ttl)
+    candidate_prefixes = _extract_turtle_prefixes(candidate_ttl)
+    effective_prefixes = dict(candidate_prefixes)
+
+    missing_prefixes = {
+        prefix_name: iri
+        for prefix_name, iri in base_prefixes.items()
+        if prefix_name not in candidate_prefixes
+    }
+    effective_prefixes.update(missing_prefixes)
+
+    inferred_prefixes = _infer_required_prefixes(
+        candidate_ttl,
+        known_prefixes=effective_prefixes,
+        default_prefix_iri=_infer_default_prefix_iri(base_prefixes),
+    )
+    missing_prefixes.update(
+        {
+            prefix_name: iri
+            for prefix_name, iri in inferred_prefixes.items()
+            if prefix_name not in effective_prefixes
+        }
+    )
+
+    return _prepend_prefixes(candidate_ttl, missing_prefixes)
 
 
 def _parse_turtle_or_raise(ttl_content: str, label: str) -> Graph:
