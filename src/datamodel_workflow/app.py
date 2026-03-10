@@ -1089,27 +1089,13 @@ def _normalize_ontology_generation_payload(raw_result) -> tuple[Optional[dict], 
     if raw_result.get("error"):
         return None, str(raw_result["error"])
 
-    top_level_prompts = raw_result.get("prompts")
-
     candidate = raw_result.get("result")
     if isinstance(candidate, dict):
-        normalized_candidate = dict(candidate)
-        if (
-            isinstance(top_level_prompts, dict)
-            and "prompts" not in normalized_candidate
-        ):
-            normalized_candidate["prompts"] = top_level_prompts
-        return normalized_candidate, None
+        return candidate, None
 
     candidate = raw_result.get("data")
     if isinstance(candidate, dict):
-        normalized_candidate = dict(candidate)
-        if (
-            isinstance(top_level_prompts, dict)
-            and "prompts" not in normalized_candidate
-        ):
-            normalized_candidate["prompts"] = top_level_prompts
-        return normalized_candidate, None
+        return candidate, None
 
     if all(key in raw_result for key in ("explanation", "tbox", "abox")):
         return {

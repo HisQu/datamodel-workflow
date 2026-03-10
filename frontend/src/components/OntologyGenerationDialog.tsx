@@ -207,6 +207,28 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 
       if (response.success && response.session_id) {
         const tryRecoverCompletedReview = async (): Promise<boolean> => {
+          // First recovery strategy: read the terminal payload from progress session.
+          // This preserves debug prompts, which are not part of /api/ontology/review.
+          try {
+            const progressResponse = await fetchJSON(
+              `${API_BASE}/api/ontology/progress/${response.session_id}`
+            );
+            const terminalResult = progressResponse?.result;
+            if (progressResponse?.success && terminalResult?.success && terminalResult?.data) {
+              setResult({
+                success: true,
+                message: "Ontologie wurde fertiggestellt. Öffne Überprüfung.",
+              });
+              if (onGenerationSuccess) {
+                onGenerationSuccess(terminalResult.data, latestOntologyVersion);
+              }
+              return true;
+            }
+          } catch (progressRecoveryError) {
+            console.warn("Ontology progress recovery probe failed:", progressRecoveryError);
+          }
+
+          // Fallback recovery strategy: load persisted ontology review data.
           try {
             const reviewResponse = await fetchJSON(`${API_BASE}/api/ontology/review`, {
               method: "POST",
