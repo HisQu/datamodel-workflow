@@ -1,5 +1,4 @@
 import asyncio
-import base64
 import concurrent.futures
 import json
 import random
@@ -14,7 +13,6 @@ from dotenv import load_dotenv
 from fastapi import Body, Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
-import requests_cache
 from . import auth
 from .auth import get_current_user
 
@@ -44,19 +42,13 @@ from .api_models import (
     AnnotationRejectRequest,
     AnnotationReviewRequest,
     NERRequest,
-    PaginatedResponse,
     OntologyAcceptRequest,
     OntologyGenerateRequest,
-    OntologyMergeRequest,
-    OntologyPublishToGitRequest,
     OntologyRejectRequest,
     OntologyRegenerateRequest,
     OntologyReviewRequest,
     OntologyTboxDiffRequest,
-    OntologyUpdateDBRequest,
     OntologyUploadRequest,
-    RegestMetadata,
-    RegestUpdate,
 )
 from .annotation_entities import (
     normalize_subentry_entities as _normalize_subentry_entities,
@@ -70,7 +62,23 @@ from .ontology_helpers import (
     _ensure_opa_full_ontology_char_limit,
     _estimate_token_count,
     _resolve_context_mode_policy,
-    merge_ontologies,
+)
+from .github_io import (
+    ANNOTATION_GUIDELINES_PATH,
+    CHANGELOG_FILE,
+    GITHUB_TOKEN,
+    ONTOLOGY_REPO_NAME,
+    ONTOLOGY_TTL_PROCESSED,
+    ONTOLOGY_TTL_RAW,
+    VERSION_FILE,
+    _get_file_from_branch,
+    _get_file_from_tag,
+    _get_file_sha,
+    _get_github_tags,
+    _invalidate_cache_urls,
+    _put_github_file,
+    create_tag_ref,
+    get_head_commit_sha,
 )
 
 from rg_ontology_processor import process_ttl_content
@@ -245,27 +253,6 @@ async def _ensure_startup_indexes():
     await auth.ensure_auth_indexes()
     await ensure_progress_indexes()
 
-# GitHub API configuration
-GITHUB_API_URL = "https://api.github.com"
-GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
-
-# Same for annotion and ontology repo
-REPO_OWNER = "HisQu"
-VERSION_FILE = "VERSION"
-CHANGELOG_FILE = "CHANGELOG.md"
-
-# Annotation repo info
-ANNOTATION_REPO_NAME = "annotation_guidelines"
-ANNOTATION_FILE_PATH = "annotation_guidelines.md"
-
-# Ontology repo info
-ONTOLOGY_REPO_NAME = "Ontology-Development"
-ONTOLOGY_TTL_RAW = "files/raw/rg_ontology.ttl"
-ONTOLOGY_TTL_PROCESSED = "files/processed/rg_ontology.ttl"
-
-# New annotations that reside in the onto repo
-ANNOTATION_GUIDELINES_PATH = "files/guidelines/rg_annotation_guidelines.md"
-
 DEFAULT_ONTOLOGY_UNAVAILABLE_MAX_ATTEMPTS = 3
 DEFAULT_ONTOLOGY_UNAVAILABLE_BASE_DELAY_SECONDS = 2.0
 
@@ -297,18 +284,6 @@ except ValueError:
 
 # Keep OPA's own runtime guardrail in sync with the parsed startup value.
 os.environ["OPA_FULL_ONTOLOGY_MAX_CHARS"] = str(OPA_FULL_ONTOLOGY_MAX_CHARS)
-
-
-# This could be handy for later if we add user authentication
-COMMITTER = {"name": "Patrick Stahl", "email": "patrick.stahl@uni-jena.de"}
-CACHE_PATH = os.getenv("GITHUB_CACHE_PATH", "/tmp/github_cache.sqlite")
-session = requests_cache.CachedSession(
-    CACHE_PATH,
-    expire_after=1800,
-    allowable_methods=("GET, "),
-    allowable_codes=(200, 203, 300, 301, 308),
-    stale_if_error=True,
-)
 
 
 def _attach_progress_future_logging(
@@ -366,113 +341,6 @@ def _schedule_progress_update(
             "Skipping progress update for session '%s': no running event loop",
             session_id,
         )
-
-# Helper
-# ---------------------------------------------------------------
-def _get_github_headers() -> dict:
-    """Get common GitHub API headers."""
-    return {
-        "Authorization": f"token {GITHUB_TOKEN}",
-        "Accept": "application/vnd.github+json",
-    }
-
-def _get_file_sha(repo_name: str, file_path:str, branch: str = "main") -> str | None:
-    """Get the SHA of a file in a GitHub repository."""
-    r = session.get(
-        f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={branch}",
-        headers=_get_github_headers(),
-        expire_after=60,
-    )
-    if r.status_code == 404:
-        logger.debug(f"DEBUG: File {file_path} does not exist in {branch}")
-        return None
-    r.raise_for_status()
-    return r.json()["sha"]
-
-def _put_github_file(repo_name: str, file_path: str, content: str, msg: str, sha: str | None = None, branch: str = "main"):
-    """Put a file to a GitHub repository."""
-    requests.put(
-        f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}",
-        headers=_get_github_headers(),
-        json={
-            "message": msg,
-            "content": base64.b64encode(content.encode()).decode(),
-            "branch": branch,
-            **({"sha": sha} if sha else {}),
-            "committer": COMMITTER,
-        },
-    ).raise_for_status()
-
-def _get_github_tags(repo_name: str) -> list[dict]:
-    """Get all tags from a GitHub repository."""
-    url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/tags"
-    response = session.get(url, headers=_get_github_headers(), expire_after=60)
-    response.raise_for_status()
-    tags = response.json()
-    return [{"name": tag["name"], "commit": tag["commit"]["sha"]} for tag in tags]
-
-def _get_file_from_branch(repo_name: str, file_path: str, branch: str = "main") -> tuple[str, str]:
-    """Get file content from a branch in a GitHub repository.
-    
-    Returns:
-        Tuple of (content, commit_sha)
-    """
-    # Get file content directly from branch
-    file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={branch}"
-    file_response = session.get(file_url, headers=_get_github_headers(), expire_after=60)
-    logger.info(f"GET {file_url} -> from_cache={getattr(file_response, 'from_cache', False)}")
-    file_response.raise_for_status()
-    file_content = file_response.json()
-
-    # GitHub API returns content as base64 encoded
-    content = base64.b64decode(file_content["content"]).decode("utf-8")
-    commit_sha = file_content["sha"]
-    return content, commit_sha
-
-def _get_file_from_tag(repo_name: str, file_path: str, tag: str) -> tuple[str, str]:
-    """Get file content from a tag/version in a GitHub repository.
-    
-    Returns:
-        Tuple of (content, commit_sha)
-    """
-    # Use the tag to get the file content
-    file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={tag}"
-    file_response = session.get(file_url, headers=_get_github_headers(), expire_after=60)
-    logger.info(f"GET {file_url} -> from_cache={getattr(file_response, 'from_cache', False)}")
-    
-    if file_response.status_code == 404:
-        logger.error(f"File not found at {file_path} in tag {tag}")
-        raise requests.RequestException(f"File {file_path} not found in tag {tag}")
-    
-    file_response.raise_for_status()
-    file_content = file_response.json()
-
-    # GitHub API returns content as base64 encoded
-    content = base64.b64decode(file_content["content"]).decode("utf-8")
-    commit_sha = file_content["sha"]
-    return content, commit_sha
-
-def _invalidate_cache_urls(repo_name: str, file_paths: list[str], tag_name: str | None = None):
-    """Invalidate cache for multiple URLs."""
-    try:
-        for file_path in file_paths:
-            session.cache.delete(
-                f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref=main"
-            )
-        
-        if tag_name:
-            ref_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/refs/tags/{tag_name}"
-            session.cache.delete(ref_url)
-        
-        # Invalidate tags list
-        tags_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/tags"
-        session.cache.delete(tags_url)
-        
-        # Invalidate head reference
-        head_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/ref/heads/main"
-        session.cache.delete(head_url)
-    except Exception as e:
-        logger.warning(f"Warning: Could not invalidate cache: {e}")
 
 def _is_transient_generation_unavailable_error(message: Optional[str]) -> bool:
     if not message:
@@ -1510,20 +1378,10 @@ async def upload_ontology_files(
 
         # Create tag
         logger.info(f"Creating tag v{ver}...")
-        head = session.get(
-            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{ONTOLOGY_REPO_NAME}/git/ref/heads/main",
-            headers=_get_github_headers(),
-            expire_after=60,
-        )
-        head.raise_for_status()
-        commit_sha = head.json()["object"]["sha"]
+        commit_sha = get_head_commit_sha(ONTOLOGY_REPO_NAME, "main")
 
         tag_name = f"v{ver}"
-        requests.post(
-            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{ONTOLOGY_REPO_NAME}/git/refs",
-            headers=_get_github_headers(),
-            json={"ref": f"refs/tags/{tag_name}", "sha": commit_sha},
-        ).raise_for_status()
+        create_tag_ref(ONTOLOGY_REPO_NAME, tag_name, commit_sha)
 
         # Invalidate cache
         _invalidate_cache_urls(
