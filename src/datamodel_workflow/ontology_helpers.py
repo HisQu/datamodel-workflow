@@ -64,14 +64,7 @@ _USES_DEFAULT_PREFIX_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
-_COMMON_FALLBACK_PREFIXES = {
-    "owl": "http://www.w3.org/2002/07/owl#",
-    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
-    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
-    "xsd": "http://www.w3.org/2001/XMLSchema#",
-}
 _STANDARD_PREFIXES = {"", "owl", "rdf", "rdfs", "xsd", "xml"}
-_DEFAULT_ONTOLOGY_PREFIX_FALLBACK = "http://hisqu.de/rg_ontology/ontology/"
 
 
 def _extract_turtle_prefixes(ttl_content: str) -> dict[str, str]:
@@ -114,31 +107,34 @@ def _prepend_prefixes(ttl_content: str, prefixes: dict[str, str]) -> str:
     return f"{prefix_block}\n\n{ttl_content}"
 
 
-def _infer_default_prefix_iri(base_prefixes: dict[str, str]) -> str:
+def _infer_default_prefix_iri(base_prefixes: dict[str, str]) -> Optional[str]:
+    # Prefer explicit default prefix from the base ontology.
+    if "" in base_prefixes and base_prefixes[""]:
+        return base_prefixes[""]
+
+    # Otherwise derive from the first non-standard prefix in the base ontology.
     for prefix_name in sorted(base_prefixes.keys()):
         if prefix_name in _STANDARD_PREFIXES:
             continue
         iri = base_prefixes[prefix_name]
         if iri:
             return iri
-    return _DEFAULT_ONTOLOGY_PREFIX_FALLBACK
+    return None
 
 
 def _infer_required_prefixes(
     candidate_ttl: str,
     *,
     known_prefixes: dict[str, str],
-    default_prefix_iri: str,
+    default_prefix_iri: Optional[str],
 ) -> dict[str, str]:
     required: dict[str, str] = {}
-    if _USES_DEFAULT_PREFIX_PATTERN.search(candidate_ttl) and "" not in known_prefixes:
+    if (
+        _USES_DEFAULT_PREFIX_PATTERN.search(candidate_ttl)
+        and "" not in known_prefixes
+        and default_prefix_iri
+    ):
         required[""] = default_prefix_iri
-
-    for prefix_name, prefix_iri in _COMMON_FALLBACK_PREFIXES.items():
-        if prefix_name in known_prefixes:
-            continue
-        if re.search(rf"\b{re.escape(prefix_name)}:[A-Za-z_][\w\-]*", candidate_ttl):
-            required[prefix_name] = prefix_iri
 
     return required
 

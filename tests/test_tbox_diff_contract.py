@@ -75,6 +75,35 @@ CANDIDATE_TTL_WITH_DEFAULT_PREFIX_ONLY = """
 :Cleric a owl:Class .
 """
 
+BASE_TTL_WITH_CRM_AND_DCTERMS_PREFIX = """
+@prefix rg: <http://hisqu.de/rg_ontology/ontology/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix crm: <http://www.cidoc-crm.org/cidoc-crm/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+rg:AdministrativeAct a rdfs:Class .
+"""
+
+CANDIDATE_TTL_WITH_COMMON_UNBOUND_PREFIXES = """
+# --- Classes ---
+rg:AdministrativeAct a rdfs:Class .
+crm:E52_Time-Span a rdfs:Class .
+
+# --- Properties ---
+crm:P4_has_time-span a rdf:Property ;
+  rdfs:domain rg:AdministrativeAct .
+
+dcterms:source a rdf:Property ;
+  rdfs:domain rg:AdministrativeAct .
+"""
+
+CANDIDATE_TTL_WITH_UNKNOWN_UNBOUND_PREFIX = """
+# --- Classes ---
+foo:Bar a rdfs:Class .
+"""
+
 
 def _index_by_label(entries: list[dict], key: str) -> dict[str, dict]:
     return {entry[key]: entry for entry in entries}
@@ -152,3 +181,29 @@ def test_build_tbox_diff_infers_default_prefix_from_base_when_missing():
 
     assert "http://example.org/Person" in classes_by_iri
     assert "http://example.org/Cleric" in classes_by_iri
+
+
+def test_build_tbox_diff_uses_base_prefixes_for_unbound_candidate_prefixes():
+    diff = app_module._build_tbox_diff(
+        BASE_TTL_WITH_CRM_AND_DCTERMS_PREFIX,
+        CANDIDATE_TTL_WITH_COMMON_UNBOUND_PREFIXES,
+    )
+    classes_by_iri = _index_by_label(diff["classes"], "class_iri")
+
+    assert "http://hisqu.de/rg_ontology/ontology/AdministrativeAct" in classes_by_iri
+    assert "http://www.cidoc-crm.org/cidoc-crm/E52_Time-Span" in classes_by_iri
+
+    admin_props = _index_by_label(
+        classes_by_iri["http://hisqu.de/rg_ontology/ontology/AdministrativeAct"]["properties"],
+        "property_iri",
+    )
+    assert "http://www.cidoc-crm.org/cidoc-crm/P4_has_time-span" in admin_props
+    assert "http://purl.org/dc/terms/source" in admin_props
+
+
+def test_build_tbox_diff_does_not_inject_prefixes_missing_in_base():
+    with pytest.raises(ValueError, match="Invalid candidate tbox Turtle content"):
+        app_module._build_tbox_diff(
+            BASE_TTL_WITH_CRM_AND_DCTERMS_PREFIX,
+            CANDIDATE_TTL_WITH_UNKNOWN_UNBOUND_PREFIX,
+        )

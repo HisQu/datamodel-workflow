@@ -201,7 +201,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       if (response.success && response.session_id) {
         const tryRecoverCompletedReview = async (): Promise<boolean> => {
           // First recovery strategy: read the terminal payload from progress session.
-          // This preserves debug prompts, which are not part of /api/ontology/review.
+          // This is the preferred source because it reflects the exact final run output.
           try {
             const progressResponse = await fetchJSON<OntologyProgressResponse>(
               `${API_BASE}/api/ontology/progress/${response.session_id}`

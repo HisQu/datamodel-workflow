@@ -1,10 +1,12 @@
 import src.datamodel_workflow.app as app_module
+from src.datamodel_workflow.api_models import OntologyReviewResponse
 from src.datamodel_workflow.ontology_contracts import (
     OntologyGenerationTerminalResult,
     OntologyProgressResponse,
     build_ontology_generation_request_data,
     normalize_ontology_generation_payload,
 )
+from src.datamodel_workflow.routes.ontology import _build_generated_data_from_ontology_entry
 
 
 def test_ontology_generate_request_defaults_use_only_existing_to_false():
@@ -116,3 +118,33 @@ def test_progress_contract_keeps_terminal_payload_shape():
     payload = response.model_dump()
     assert payload["result"]["ontology_id"] == "oid-1"
     assert payload["result"]["data"]["prompts"]["system"] == "sys"
+
+
+def test_review_contract_defaults_prompts_when_missing():
+    response = OntologyReviewResponse.model_validate(
+        {
+            "success": True,
+            "data": {
+                "explanation": "exp",
+                "tbox": "tbox",
+                "abox": "abox",
+            },
+        }
+    )
+
+    assert response.data.prompts.system == ""
+    assert response.data.prompts.user == ""
+
+
+def test_build_generated_data_from_entry_parses_stringified_prompts():
+    class _Entry:
+        explanation = "exp"
+        tbox = "tbox"
+        abox = "abox"
+        prompts = '{"system": "sys prompt", "user": "usr prompt"}'
+
+    payload = _build_generated_data_from_ontology_entry(_Entry())
+
+    assert payload.explanation == "exp"
+    assert payload.prompts.system == "sys prompt"
+    assert payload.prompts.user == "usr prompt"

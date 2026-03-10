@@ -19,6 +19,7 @@ from ..api_models import (
     OntologyGenerateRequest,
     OntologyRejectRequest,
     OntologyReviewRequest,
+    OntologyReviewResponse,
     OntologyTboxDiffRequest,
     OntologyUploadRequest,
 )
@@ -59,6 +60,35 @@ from rg_ontology_processor import process_ttl_content
 from rg_ontology_processor.generate_annotation_guidelines import generate_guidelines_from_string
 
 logger = logging.getLogger(__name__)
+
+
+def _build_generated_data_from_ontology_entry(ontology_entry: Any) -> OntologyGeneratedData:
+    """Normalize ontology DB entry into the shared generated-data contract."""
+    raw_prompts = getattr(ontology_entry, "prompts", None)
+    if raw_prompts is None and isinstance(ontology_entry, dict):
+        raw_prompts = ontology_entry.get("prompts")
+
+    # Backward-compatible guard: tolerate stringified prompt payloads.
+    if isinstance(raw_prompts, str):
+        try:
+            raw_prompts = json.loads(raw_prompts)
+        except json.JSONDecodeError:
+            raw_prompts = {}
+
+    return OntologyGeneratedData.model_validate(
+        {
+            "explanation": getattr(ontology_entry, "explanation", "")
+            if not isinstance(ontology_entry, dict)
+            else ontology_entry.get("explanation", ""),
+            "tbox": getattr(ontology_entry, "tbox", "")
+            if not isinstance(ontology_entry, dict)
+            else ontology_entry.get("tbox", ""),
+            "abox": getattr(ontology_entry, "abox", "")
+            if not isinstance(ontology_entry, dict)
+            else ontology_entry.get("abox", ""),
+            "prompts": raw_prompts or {},
+        }
+    )
 
 
 def create_ontology_router(
@@ -484,6 +514,7 @@ def create_ontology_router(
                             "explanation": generated_payload.explanation,
                             "tbox": generated_payload.tbox,
                             "abox": generated_payload.abox,
+                            "prompts": generated_payload.prompts.model_dump(),
                         }
                         
                         success = await ontologies.update_ontology(regest_id, version, updates)
@@ -859,7 +890,7 @@ def create_ontology_router(
                     pass
             raise HTTPException(status_code=500, detail=str(e))
         
-    @router.post("/api/ontology/review")
+    @router.post("/api/ontology/review", response_model=OntologyReviewResponse)
     async def review_ontology(
         request: OntologyReviewRequest,
         current_user=Depends(get_current_user),
@@ -878,17 +909,10 @@ def create_ontology_router(
                     detail=f"Ontology not found for regest_id='{request.regest_id}', version='{request.version}'"
                 )
             
-            # Format the response for the review dialog
-            return {
-                "success": True,
-                "data": {
-                    "regest_id": ontology_entry.regest_id,
-                    "version": ontology_entry.version,
-                    "explanation": ontology_entry.explanation,
-                    "tbox": ontology_entry.tbox,
-                    "abox": ontology_entry.abox,
-                }
-            }
+            generated_payload = _build_generated_data_from_ontology_entry(ontology_entry)
+
+            # Return shared contract shape used by progress terminal payload.
+            return OntologyReviewResponse(success=True, data=generated_payload)
         
         except HTTPException:
             raise

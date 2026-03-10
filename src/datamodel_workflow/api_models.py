@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Literal, Optional
 
 from pydantic import BaseModel
+from .ontology_contracts import OntologyGeneratedData
 
 
 class RegestUpdate(BaseModel):
@@ -103,6 +104,11 @@ class OntologyRegenerateRequest(BaseModel):
 class OntologyReviewRequest(BaseModel):
     regest_id: str
     version: str
+
+
+class OntologyReviewResponse(BaseModel):
+    success: bool
+    data: OntologyGeneratedData
 
 
 class OntologyTboxDiffRequest(BaseModel):
