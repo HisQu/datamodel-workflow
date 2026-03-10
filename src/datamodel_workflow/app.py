@@ -312,6 +312,10 @@ def _is_transient_generation_unavailable_error(message: Optional[str]) -> bool:
         "try again later",
         "temporarily unavailable",
         "backend error",
+        "failed to get owl conversion response",
+        "failed to get final owl code from assistant",
+        "failed to get ontology modeling response",
+        "failed to get initial ontology modeling response",
     )
     return any(marker in lowered for marker in transient_markers)
 

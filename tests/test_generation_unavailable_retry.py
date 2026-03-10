@@ -124,3 +124,41 @@ async def test_retry_wrapper_does_not_retry_non_transient_payload_error(monkeypa
     assert generated_data is None
     assert pipeline_error == "Validation failed: malformed response"
     assert attempts["count"] == 1
+
+
+@pytest.mark.asyncio
+async def test_retry_wrapper_retries_on_opa_stage2_response_failure(monkeypatch):
+    attempts = {"count": 0}
+
+    async def _fake_generator(**_kwargs):
+        attempts["count"] += 1
+        if attempts["count"] == 1:
+            return {
+                "success": False,
+                "message": "Failed to get OWL conversion response.",
+            }
+        return {
+            "result": {
+                "explanation": "ok",
+                "tbox": "t",
+                "abox": "a",
+            }
+        }
+
+    async def _no_sleep(_seconds: float):
+        return None
+
+    monkeypatch.setattr(app_module.asyncio, "sleep", _no_sleep)
+
+    generated_data, pipeline_error = await app_module._run_generate_ontology_with_unavailable_retries(
+        request_data={"regID": "10204170"},
+        model_name="gemini-2.5-pro",
+        max_attempts=3,
+        base_delay_seconds=0.0,
+        generator=_fake_generator,
+    )
+
+    assert pipeline_error is None
+    assert generated_data is not None
+    assert generated_data["tbox"] == "t"
+    assert attempts["count"] == 2
