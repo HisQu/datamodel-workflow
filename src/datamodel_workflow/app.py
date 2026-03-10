@@ -269,9 +269,33 @@ def _schedule_progress_update(
     target_loop: Optional[asyncio.AbstractEventLoop] = None,
 ) -> None:
     """Fire-and-forget progress update from synchronous callbacks."""
+    def _dispatch_to_loop(loop: asyncio.AbstractEventLoop) -> None:
+        thread_future = asyncio.run_coroutine_threadsafe(
+            update_progress(
+                session_id=session_id,
+                owner_user_id=owner_user_id,
+                step=step,
+                percent=percent,
+            ),
+            loop,
+        )
+        _attach_progress_future_logging(thread_future, session_id=session_id)
+
     try:
-        loop = asyncio.get_running_loop()
-        task = loop.create_task(
+        current_loop = asyncio.get_running_loop()
+
+        # If caller provided an explicit target loop and we're currently on a
+        # different loop/thread, dispatch there to avoid dropping updates on
+        # short-lived worker loops.
+        if (
+            target_loop
+            and target_loop.is_running()
+            and target_loop is not current_loop
+        ):
+            _dispatch_to_loop(target_loop)
+            return
+
+        task = current_loop.create_task(
             update_progress(
                 session_id=session_id,
                 owner_user_id=owner_user_id,
@@ -282,16 +306,7 @@ def _schedule_progress_update(
         _attach_progress_future_logging(task, session_id=session_id)
     except RuntimeError:
         if target_loop and target_loop.is_running():
-            thread_future = asyncio.run_coroutine_threadsafe(
-                update_progress(
-                    session_id=session_id,
-                    owner_user_id=owner_user_id,
-                    step=step,
-                    percent=percent,
-                ),
-                target_loop,
-            )
-            _attach_progress_future_logging(thread_future, session_id=session_id)
+            _dispatch_to_loop(target_loop)
             return
         logger.warning(
             "Skipping progress update for session '%s': no running event loop",

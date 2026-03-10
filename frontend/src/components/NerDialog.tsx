@@ -204,10 +204,15 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
             maxUnchangedRetries: 120,
           });
         } catch (pollError) {
-          const isStalled =
-            pollError instanceof Error &&
-            pollError.message.toLowerCase().includes("stalled");
-          if (isStalled && (await tryRecoverCompletedReview())) {
+          const pollMessage =
+            pollError instanceof Error ? pollError.message.toLowerCase() : "";
+          const shouldAttemptRecovery =
+            pollMessage.includes("stalled") ||
+            pollMessage.includes("session lost") ||
+            pollMessage.includes("expired") ||
+            pollMessage.includes("completed but no result");
+
+          if (shouldAttemptRecovery && (await tryRecoverCompletedReview())) {
             return;
           }
           throw pollError;

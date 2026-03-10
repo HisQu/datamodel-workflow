@@ -27,6 +27,14 @@ from ..progress_sessions import create_progress_session, finalize_progress, get_
 logger = logging.getLogger(__name__)
 
 
+async def _run_ner_pipeline_isolated(**kwargs) -> PipelineResult:
+    """
+    Run NER pipeline in a dedicated thread+event loop so long-running or
+    blocking internals do not starve the API event loop (progress polling).
+    """
+    return await asyncio.to_thread(lambda: asyncio.run(run_ner_pipeline(**kwargs)))
+
+
 def create_ner_router(*, schedule_progress_update: Callable[..., None]) -> APIRouter:
     router = APIRouter()
     # NER
@@ -113,7 +121,7 @@ def create_ner_router(*, schedule_progress_update: Callable[..., None]) -> APIRo
             # actual pipeline run in background
             async def run_pipeline_background():
                 try:
-                    result: PipelineResult = await run_ner_pipeline(
+                    result: PipelineResult = await _run_ner_pipeline_isolated(
                         model=request.model,
                         guideline_version=request.guideline_version,
                         guideline_content=guideline_content,
