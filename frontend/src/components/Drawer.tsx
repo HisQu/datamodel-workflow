@@ -5,6 +5,7 @@ import { IRegestaEntry, RegestType } from '../types/regestTypes';
 import { ExclamationCircleIcon, ChevronDownIcon, FunnelIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid'
 import Filter, {FilterSettings} from "./Filter"
 import { useAuth } from "../auth/AuthContext";
+import { compareVersionLikeDesc } from "../utils/versionSort";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -94,16 +95,18 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       })));
 
       versions.sort((a, b) => {
-        const versionA = parseInt(a.regesta.ontology?.version || '0');
-        const versionB = parseInt(b.regesta.ontology?.version || '0');
-        return versionB - versionA; // Latest version first
+        return compareVersionLikeDesc(
+          a.regesta.ontology?.version || "",
+          b.regesta.ontology?.version || ""
+        );
       });
     } else {
       versions.sort((a, b) => {
         if (a.regesta.annotation_guideline_delta && b.regesta.annotation_guideline_delta) {
-          const versionA = parseInt(a.regesta.annotation_guideline_delta?.version || '0');
-          const versionB = parseInt(b.regesta.annotation_guideline_delta?.version || '0');
-          return versionB - versionA; // Latest version first
+          return compareVersionLikeDesc(
+            a.regesta.annotation_guideline_delta?.version || "",
+            b.regesta.annotation_guideline_delta?.version || ""
+          );
         }
         return 0;
       });

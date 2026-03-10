@@ -24,6 +24,7 @@ from ..api_models import (
 from ..auth import get_current_user
 from ..github_io import ANNOTATION_GUIDELINES_PATH, ONTOLOGY_REPO_NAME, _get_file_from_tag
 from ..progress_sessions import create_progress_session, finalize_progress, get_progress
+from ..workflow_events import append_workflow_event
 
 logger = logging.getLogger(__name__)
 
@@ -80,6 +81,35 @@ async def _run_ner_pipeline_isolated(**kwargs) -> PipelineResult:
 def create_ner_router(*, schedule_progress_update: Callable[..., None]) -> APIRouter:
     _install_ner_pipeline_mongo_close_guard()
     router = APIRouter()
+
+    async def _finalize_progress_and_emit_event(
+        *,
+        session_id: str,
+        owner_user_id: str,
+        step: str,
+        result_payload: dict,
+    ) -> None:
+        await finalize_progress(
+            session_id=session_id,
+            owner_user_id=owner_user_id,
+            step=step,
+            percent=1.0,
+            result=result_payload,
+        )
+        try:
+            await append_workflow_event(
+                session_id=session_id,
+                owner_user_id=owner_user_id,
+                kind="ner",
+                status="complete" if result_payload.get("success") else "error",
+                payload=result_payload,
+            )
+        except Exception:
+            logger.exception(
+                "Failed to append NER workflow event for session '%s'.",
+                session_id,
+            )
+
     # NER
     # ---------------------------------------------------------------
     @router.post("/api/ner/generate")
@@ -148,6 +178,22 @@ def create_ner_router(*, schedule_progress_update: Callable[..., None]) -> APIRo
                 step="initializing",
                 percent=0.0,
             )
+            try:
+                await append_workflow_event(
+                    session_id=session_id,
+                    owner_user_id=owner_user_id,
+                    kind="ner",
+                    status="started",
+                    payload={
+                        "success": True,
+                        "message": "NER generation started.",
+                    },
+                )
+            except Exception:
+                logger.exception(
+                    "Failed to append NER start event for session '%s'.",
+                    session_id,
+                )
     
             progress_loop = asyncio.get_running_loop()
     
@@ -202,12 +248,11 @@ def create_ner_router(*, schedule_progress_update: Callable[..., None]) -> APIRo
                                 raise Exception("Failed to update annotation entry with generated data")
                             
                             # Store final result in progress
-                            await finalize_progress(
+                            await _finalize_progress_and_emit_event(
                                 session_id=session_id,
                                 owner_user_id=owner_user_id,
                                 step="Complete",
-                                percent=1.0,
-                                result={
+                                result_payload={
                                     "success": True,
                                     "message": result.message,
                                     "processed_count": len(result.processed_data),
@@ -221,12 +266,11 @@ def create_ner_router(*, schedule_progress_update: Callable[..., None]) -> APIRo
                                 await annotated.delete_annotated_regest(regest_id, request.guideline_version)
                             except Exception: 
                                 pass
-                            await finalize_progress(
+                            await _finalize_progress_and_emit_event(
                                 session_id=session_id,
                                 owner_user_id=owner_user_id,
                                 step="Error",
-                                percent=1.0,
-                                result={
+                                result_payload={
                                     "success": False,
                                     "message": str(e),
                                     "processed_count": 0,
@@ -240,12 +284,11 @@ def create_ner_router(*, schedule_progress_update: Callable[..., None]) -> APIRo
                             await annotated.delete_annotated_regest(regest_id, request.guideline_version)
                         except Exception: 
                             pass
-                        await finalize_progress(
+                        await _finalize_progress_and_emit_event(
                             session_id=session_id,
                             owner_user_id=owner_user_id,
                             step="Error",
-                            percent=1.0,
-                            result={
+                            result_payload={
                                 "success": False,
                                 "message": result.message,
                                 "processed_count": 0,
@@ -260,12 +303,11 @@ def create_ner_router(*, schedule_progress_update: Callable[..., None]) -> APIRo
                         await annotated.delete_annotated_regest(regest_id, request.guideline_version)
                     except Exception: 
                         pass
-                    await finalize_progress(
+                    await _finalize_progress_and_emit_event(
                         session_id=session_id,
                         owner_user_id=owner_user_id,
                         step="Error",
-                        percent=1.0,
-                        result={
+                        result_payload={
                             "success": False,
                             "message": str(e),
                             "processed_count": 0,

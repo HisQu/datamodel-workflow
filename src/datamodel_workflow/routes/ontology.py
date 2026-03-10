@@ -55,6 +55,7 @@ from ..ontology_helpers import (
     _resolve_context_mode_policy,
 )
 from ..progress_sessions import create_progress_session, finalize_progress, get_progress
+from ..workflow_events import append_workflow_event
 
 from rg_ontology_processor import process_ttl_content
 from rg_ontology_processor.generate_annotation_guidelines import generate_guidelines_from_string
@@ -126,6 +127,37 @@ def create_ontology_router(
     ],
 ) -> APIRouter:
     router = APIRouter()
+
+    async def _finalize_progress_and_emit_event(
+        *,
+        session_id: str,
+        owner_user_id: str,
+        kind: str,
+        step: str,
+        result_payload: dict,
+    ) -> None:
+        await finalize_progress(
+            session_id=session_id,
+            owner_user_id=owner_user_id,
+            step=step,
+            percent=1.0,
+            result=result_payload,
+        )
+        try:
+            await append_workflow_event(
+                session_id=session_id,
+                owner_user_id=owner_user_id,
+                kind=kind,
+                status="complete" if result_payload.get("success") else "error",
+                payload=result_payload,
+            )
+        except Exception:
+            logger.exception(
+                "Failed to append ontology workflow event for session '%s' (kind=%s).",
+                session_id,
+                kind,
+            )
+
     # Ontology versioning
     # ---------------------------------------------------------------
     @router.get("/api/github_ontology/tags")
@@ -471,6 +503,22 @@ def create_ontology_router(
                 step="Initializing...",
                 percent=0.0,
             )
+            try:
+                await append_workflow_event(
+                    session_id=session_id,
+                    owner_user_id=user_id,
+                    kind="ontology",
+                    status="started",
+                    payload={
+                        "success": True,
+                        "message": "Ontology generation started.",
+                    },
+                )
+            except Exception:
+                logger.exception(
+                    "Failed to append ontology start event for session '%s'.",
+                    session_id,
+                )
     
             progress_loop = asyncio.get_running_loop()
     
@@ -506,12 +554,12 @@ def create_ontology_router(
                             await ontologies.delete_ontology(placeholder_id)
                         except Exception:
                             pass
-                        await finalize_progress(
+                        await _finalize_progress_and_emit_event(
                             session_id=session_id,
                             owner_user_id=user_id,
+                            kind="ontology",
                             step="Error",
-                            percent=1.0,
-                            result={
+                            result_payload={
                                 "success": False,
                                 "message": pipeline_error,
                             },
@@ -522,12 +570,12 @@ def create_ontology_router(
                             await ontologies.delete_ontology(placeholder_id)
                         except Exception:
                             pass
-                        await finalize_progress(
+                        await _finalize_progress_and_emit_event(
                             session_id=session_id,
                             owner_user_id=user_id,
+                            kind="ontology",
                             step="Error",
-                            percent=1.0,
-                            result={
+                            result_payload={
                                 "success": False,
                                 "message": "Ontology generation finished without payload.",
                             },
@@ -547,12 +595,12 @@ def create_ontology_router(
                         if not success:
                             raise Exception("Failed to update ontology entry with generated data")
                         
-                        await finalize_progress(
+                        await _finalize_progress_and_emit_event(
                             session_id=session_id,
                             owner_user_id=user_id,
+                            kind="ontology",
                             step="Complete",
-                            percent=1.0,
-                            result={
+                            result_payload={
                                 "success": True,
                                 "message": f"Ontology generated for regest {regest_id} v{version}",
                                 "data": generated_payload.model_dump(),
@@ -596,12 +644,12 @@ def create_ontology_router(
                             await ontologies.delete_ontology(placeholder_id)
                         except Exception:
                             pass
-                        await finalize_progress(
+                        await _finalize_progress_and_emit_event(
                             session_id=session_id,
                             owner_user_id=user_id,
+                            kind="ontology",
                             step="Error",
-                            percent=1.0,
-                            result={
+                            result_payload={
                                 "success": False,
                                 "message": f"Failed to save generated ontology: {str(e)}",
                             },
@@ -613,12 +661,12 @@ def create_ontology_router(
                         await ontologies.delete_ontology(placeholder_id)
                     except Exception:
                         pass
-                    await finalize_progress(
+                    await _finalize_progress_and_emit_event(
                         session_id=session_id,
                         owner_user_id=user_id,
+                        kind="ontology",
                         step="Error",
-                        percent=1.0,
-                        result={
+                        result_payload={
                             "success": False,
                             "message": str(e),
                         },
@@ -763,6 +811,22 @@ def create_ontology_router(
                 step="Initializing...",
                 percent=0.0,
             )
+            try:
+                await append_workflow_event(
+                    session_id=session_id,
+                    owner_user_id=user_id,
+                    kind="ontology-test",
+                    status="started",
+                    payload={
+                        "success": True,
+                        "message": "Test ontology generation started.",
+                    },
+                )
+            except Exception:
+                logger.exception(
+                    "Failed to append ontology-test start event for session '%s'.",
+                    session_id,
+                )
     
             progress_loop = asyncio.get_running_loop()
     
@@ -844,12 +908,12 @@ def create_ontology_router(
                             raise Exception("Failed to link ontology in annotation entry")
                         
                         # Store final result in progress
-                        await finalize_progress(
+                        await _finalize_progress_and_emit_event(
                             session_id=session_id,
                             owner_user_id=user_id,
+                            kind="ontology-test",
                             step="Complete",
-                            percent=1.0,
-                            result={
+                            result_payload={
                                 "success": True,
                                 "message": f"Test ontology generated for regest {regest_id} v{version}",
                                 "data": {
@@ -867,12 +931,12 @@ def create_ontology_router(
                             await ontologies.delete_ontology(placeholder_id)
                         except Exception:
                             pass
-                        await finalize_progress(
+                        await _finalize_progress_and_emit_event(
                             session_id=session_id,
                             owner_user_id=user_id,
+                            kind="ontology-test",
                             step="Error",
-                            percent=1.0,
-                            result={
+                            result_payload={
                                 "success": False,
                                 "message": f"Failed to save test ontology: {str(e)}",
                             },
@@ -884,12 +948,12 @@ def create_ontology_router(
                         await ontologies.delete_ontology(placeholder_id)
                     except Exception:
                         pass
-                    await finalize_progress(
+                    await _finalize_progress_and_emit_event(
                         session_id=session_id,
                         owner_user_id=user_id,
+                        kind="ontology-test",
                         step="Error",
-                        percent=1.0,
-                        result={
+                        result_payload={
                             "success": False,
                             "message": str(e),
                         },

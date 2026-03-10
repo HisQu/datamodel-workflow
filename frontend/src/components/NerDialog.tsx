@@ -4,6 +4,7 @@ import { useAuth } from "../auth/AuthContext";
 import AnnotationReviewDialog from "./AnnotationReviewDialog";
 import { WorkflowDialogState } from "../types/workflowTypes";
 import { pollProgressUntilComplete } from "../utils/progressPolling";
+import { waitForWorkflowTerminalEvent } from "../utils/workflowEvents";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -203,6 +204,38 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
         };
 
         let pipelineResult: any;
+        const tryWaitForLiveCompletion = async (): Promise<any | null> => {
+          try {
+            setProgressStep("Warte auf Live-Abschluss...");
+            const terminalEvent = await waitForWorkflowTerminalEvent<any>({
+              apiBase: API_BASE,
+              sessionId: response.session_id,
+              kind: "ner",
+            });
+
+            if (terminalEvent.event_id) {
+              try {
+                await fetchJSON(`${API_BASE}/api/workflow/events/ack`, {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                  },
+                  body: JSON.stringify({ event_id: terminalEvent.event_id }),
+                });
+              } catch (ackError) {
+                console.warn("Failed to ack NER workflow event:", ackError);
+              }
+            }
+
+            return terminalEvent.payload ?? null;
+          } catch (liveError) {
+            console.warn("NER live completion stream unavailable, falling back to polling:", liveError);
+            return null;
+          }
+        };
+
+        pipelineResult = await tryWaitForLiveCompletion();
+        if (!pipelineResult) {
         try {
           pipelineResult = await pollProgressUntilComplete({
             fetchProgress: () =>
@@ -226,6 +259,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
             return;
           }
           throw pollError;
+        }
         }
         
         if (pipelineResult.success) {

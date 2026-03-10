@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/AuthContext";
 import { pollProgressUntilComplete } from "../utils/progressPolling";
+import { waitForWorkflowTerminalEvent } from "../utils/workflowEvents";
 import {
   ContextMode,
   ContextModeCapabilities,
@@ -251,6 +252,41 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         };
 
         let pipelineResult;
+        const tryWaitForLiveCompletion = async (): Promise<any | null> => {
+          try {
+            setProgressStep("Warte auf Live-Abschluss...");
+            const terminalEvent = await waitForWorkflowTerminalEvent<OntologyProgressResponse["result"]>({
+              apiBase: API_BASE,
+              sessionId: response.session_id,
+              kind: "ontology",
+            });
+
+            if (terminalEvent.event_id) {
+              try {
+                await fetchJSON(`${API_BASE}/api/workflow/events/ack`, {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                  },
+                  body: JSON.stringify({ event_id: terminalEvent.event_id }),
+                });
+              } catch (ackError) {
+                console.warn("Failed to ack ontology workflow event:", ackError);
+              }
+            }
+
+            return terminalEvent.payload ?? null;
+          } catch (liveError) {
+            console.warn(
+              "Ontology live completion stream unavailable, falling back to polling:",
+              liveError
+            );
+            return null;
+          }
+        };
+
+        pipelineResult = await tryWaitForLiveCompletion();
+        if (!pipelineResult) {
         try {
           pipelineResult = await pollProgressUntilComplete<OntologyProgressResponse["result"]>({
             fetchProgress: () =>
@@ -278,6 +314,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
             console.warn("Ontology polling stalled and review recovery failed.");
           }
           throw pollError;
+        }
         }
 
         if (pipelineResult?.success) {

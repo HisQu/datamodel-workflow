@@ -24,12 +24,27 @@ Use this for normal code updates.
   sudo -u hisqu -H bash -lc 'cd /home/hisqu/app && docker compose up -d --build'
   ```
 
-## 1.1 Runtime settings for long ontology generation
+## 1.1 Runtime settings for long ontology generation and live completion events
 
-For the new worker-safe progress polling to work reliably under load:
+For the worker-safe progress tracking and SSE completion stream to work reliably under load:
 
 * **Run backend with at least 2 workers**
 * **Set proxy read/send timeouts to at least 900 seconds**
+* **Disable proxy buffering for `/api/workflow/events/stream`**
+
+Example Nginx location for SSE:
+
+```nginx
+location /api/workflow/events/stream {
+    proxy_pass http://127.0.0.1:8000;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_buffering off;
+    proxy_cache off;
+    proxy_read_timeout 900s;
+    proxy_send_timeout 900s;
+}
+```
 
 Example backend command:
 
