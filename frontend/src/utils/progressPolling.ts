@@ -40,6 +40,21 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function normalizePercent(percent: number): number {
+  if (!Number.isFinite(percent)) {
+    return 0;
+  }
+  // Be tolerant to backends that occasionally return 0..100 instead of 0..1.
+  const scaled = percent > 1 ? percent / 100 : percent;
+  if (scaled < 0) {
+    return 0;
+  }
+  if (scaled > 1) {
+    return 1;
+  }
+  return scaled;
+}
+
 function isTransientError(error: unknown): boolean {
   if (error instanceof ApiError) {
     return TRANSIENT_HTTP_STATUSES.has(error.status);
@@ -74,8 +89,11 @@ export async function pollProgressUntilComplete<T = any>(
         transientErrorRetries = 0;
 
         const step = progressResponse.step || "Processing...";
-        const percent = typeof progressResponse.percent === "number" ? progressResponse.percent : 0;
+        const rawPercent =
+          typeof progressResponse.percent === "number" ? progressResponse.percent : 0;
+        const percent = normalizePercent(rawPercent);
         const hasResult = progressResponse.result !== undefined;
+        const isStepComplete = step.trim().toLowerCase() === "complete";
 
         if (
           percent < 1.0 &&
@@ -96,7 +114,7 @@ export async function pollProgressUntilComplete<T = any>(
 
         onProgress?.(step, percent);
 
-        if (percent >= 1.0) {
+        if (percent >= 1.0 || (isStepComplete && percent >= 0.9)) {
           if (progressResponse.result !== undefined) {
             return progressResponse.result;
           }
