@@ -18,6 +18,10 @@ OPA_FULL_ONTOLOGY_CHAR_HEADROOM = 50_000
 MODEL_CONTEXT_WINDOWS = {
     "gpt-4o": 128_000,
     "o3-mini": 200_000,
+    "gpt-5-nano": 400_000,
+    "gpt-5-mini": 400_000,
+    "gpt-5.2": 400_000,
+    "gpt-5-2": 400_000,
     "gemini-2.5-flash": 1_048_576,
     "gemini-2.5-pro": 1_048_576,
     "gemini-3.0-flash": 1_048_576,

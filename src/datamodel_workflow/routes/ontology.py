@@ -62,6 +62,27 @@ from rg_ontology_processor.generate_annotation_guidelines import generate_guidel
 logger = logging.getLogger(__name__)
 
 
+def _load_prompts_from_debug_output(regest_id: str, version: str) -> dict[str, str]:
+    debug_path = os.path.join(
+        "debug_output",
+        f"debug_ontology_{regest_id}_v{version}.json",
+    )
+    if not os.path.exists(debug_path):
+        return {}
+    try:
+        with open(debug_path, "r", encoding="utf-8") as debug_file:
+            payload = json.load(debug_file)
+        prompts = payload.get("prompts")
+        if isinstance(prompts, dict):
+            return {
+                "system": str(prompts.get("system") or ""),
+                "user": str(prompts.get("user") or ""),
+            }
+    except Exception:
+        logger.warning("Could not read prompts from debug output '%s'.", debug_path)
+    return {}
+
+
 def _build_generated_data_from_ontology_entry(ontology_entry: Any) -> OntologyGeneratedData:
     """Normalize ontology DB entry into the shared generated-data contract."""
     raw_prompts = getattr(ontology_entry, "prompts", None)
@@ -74,6 +95,12 @@ def _build_generated_data_from_ontology_entry(ontology_entry: Any) -> OntologyGe
             raw_prompts = json.loads(raw_prompts)
         except json.JSONDecodeError:
             raw_prompts = {}
+
+    if not raw_prompts:
+        regest_id = getattr(ontology_entry, "regest_id", "")
+        version = getattr(ontology_entry, "version", "")
+        if regest_id and version:
+            raw_prompts = _load_prompts_from_debug_output(regest_id, version)
 
     return OntologyGeneratedData.model_validate(
         {
@@ -514,7 +541,6 @@ def create_ontology_router(
                             "explanation": generated_payload.explanation,
                             "tbox": generated_payload.tbox,
                             "abox": generated_payload.abox,
-                            "prompts": generated_payload.prompts.model_dump(),
                         }
                         
                         success = await ontologies.update_ontology(regest_id, version, updates)

@@ -6,7 +6,10 @@ from src.datamodel_workflow.ontology_contracts import (
     build_ontology_generation_request_data,
     normalize_ontology_generation_payload,
 )
-from src.datamodel_workflow.routes.ontology import _build_generated_data_from_ontology_entry
+from src.datamodel_workflow.routes.ontology import (
+    _build_generated_data_from_ontology_entry,
+    _load_prompts_from_debug_output,
+)
 
 
 def test_ontology_generate_request_defaults_use_only_existing_to_false():
@@ -148,3 +151,8 @@ def test_build_generated_data_from_entry_parses_stringified_prompts():
     assert payload.explanation == "exp"
     assert payload.prompts.system == "sys prompt"
     assert payload.prompts.user == "usr prompt"
+
+
+def test_load_prompts_from_debug_output_returns_empty_for_missing_file():
+    prompts = _load_prompts_from_debug_output("missing-regest", "0.0.0")
+    assert prompts == {}

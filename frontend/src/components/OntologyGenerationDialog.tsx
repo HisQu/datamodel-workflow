@@ -262,11 +262,20 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
             maxUnchangedRetries: 240,
           });
         } catch (pollError) {
+          const pollMessage =
+            pollError instanceof Error ? pollError.message.toLowerCase() : "";
+          const isRecoverablePollingError =
+            pollMessage.includes("stalled") ||
+            pollMessage.includes("completed but no result payload");
+
           const isStalled =
             pollError instanceof Error &&
             pollError.message.toLowerCase().includes("stalled");
-          if (isStalled && (await tryRecoverCompletedReview())) {
+          if (isRecoverablePollingError && (await tryRecoverCompletedReview())) {
             return;
+          }
+          if (isStalled) {
+            console.warn("Ontology polling stalled and review recovery failed.");
           }
           throw pollError;
         }
