@@ -541,6 +541,25 @@ async def get_single_regest(
                     selected_annotation = ann
                     break
 
+            if not selected_annotation:
+                selected_annotation = next(
+                    (ann for ann in annotations if ann.version == version),
+                    annotations[-1] if annotations else None,
+                )
+                if selected_annotation:
+                    logger.warning(
+                        "No annotation linked to ontology %s for regest %s; "
+                        "falling back to annotation version %s.",
+                        version,
+                        regest_id,
+                        selected_annotation.version,
+                    )
+                else:
+                    raise HTTPException(
+                        status_code=404,
+                        detail=f"No annotation found for regest {regest_id}",
+                    )
+
         else:
             # Get latest version by default
             selected_annotation = annotations[-1]
