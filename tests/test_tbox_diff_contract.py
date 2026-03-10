@@ -109,7 +109,7 @@ def _index_by_label(entries: list[dict], key: str) -> dict[str, dict]:
     return {entry[key]: entry for entry in entries}
 
 
-def test_build_tbox_diff_detects_new_existing_changed_and_removed_properties():
+def test_build_tbox_diff_detects_new_existing_and_changed_properties():
     diff = app_module._build_tbox_diff(BASE_TTL, CANDIDATE_TTL)
 
     assert "classes" in diff
@@ -127,8 +127,6 @@ def test_build_tbox_diff_detects_new_existing_changed_and_removed_properties():
     person_props = _index_by_label(person["properties"], "property_iri")
     assert person_props["http://example.org/hasName"]["status"] == "existing"
     assert person_props["http://example.org/hasRank"]["status"] == "new"
-    assert person_props["http://example.org/livesIn"]["status"] == "removed"
-
     cleric_props = _index_by_label(cleric["properties"], "property_iri")
     assert cleric_props["http://example.org/servesCity"]["status"] == "new"
 
@@ -138,7 +136,6 @@ def test_build_tbox_diff_detects_new_existing_changed_and_removed_properties():
     assert summary["existing_classes"] == 0
     assert summary["new_properties"] >= 2
     assert summary["existing_properties"] >= 1
-    assert summary["removed_properties"] >= 1
 
 
 def test_build_tbox_diff_raises_on_invalid_turtle():

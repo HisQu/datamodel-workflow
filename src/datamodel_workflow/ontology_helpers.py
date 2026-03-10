@@ -358,7 +358,6 @@ def _build_tbox_diff(base_ttl: str, candidate_ttl: str) -> dict:
         "changed_classes": 0,
         "new_properties": 0,
         "existing_properties": 0,
-        "removed_properties": 0,
     }
 
     for class_node in sorted(
@@ -371,12 +370,10 @@ def _build_tbox_diff(base_ttl: str, candidate_ttl: str) -> dict:
 
         new_props = candidate_props - base_props
         existing_props = candidate_props & base_props
-        removed_props = base_props - candidate_props if in_base else set()
-
         if not in_base:
             class_status = "new"
             summary["new_classes"] += 1
-        elif new_props or removed_props:
+        elif new_props:
             class_status = "changed"
             summary["changed_classes"] += 1
         else:
@@ -401,19 +398,6 @@ def _build_tbox_diff(base_ttl: str, candidate_ttl: str) -> dict:
                     "property_iri": str(prop_node),
                     "property_label": _term_label(prop_node, candidate_graph, base_graph),
                     "status": prop_status,
-                }
-            )
-
-        for prop_node in sorted(
-            removed_props,
-            key=lambda value: _term_label(value, base_graph, candidate_graph),
-        ):
-            summary["removed_properties"] += 1
-            properties_payload.append(
-                {
-                    "property_iri": str(prop_node),
-                    "property_label": _term_label(prop_node, base_graph, candidate_graph),
-                    "status": "removed",
                 }
             )
 

@@ -23,7 +23,7 @@ interface OntologyReviewDialogProps {
 }
 
 type TboxDiffClassStatus = "existing" | "new" | "changed";
-type TboxDiffPropertyStatus = TboxDiffClassStatus | "removed";
+type TboxDiffPropertyStatus = TboxDiffClassStatus;
 
 interface TboxDiffProperty {
   property_iri: string;
@@ -44,7 +44,6 @@ interface TboxDiffSummary {
   changed_classes: number;
   new_properties: number;
   existing_properties: number;
-  removed_properties: number;
 }
 
 interface TboxDiffData {
@@ -148,7 +147,6 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       case "new":
         return "text-red-900 bg-red-100/60";
       case "changed":
-      case "removed":
         return "text-blue-900 bg-blue-100/60";
       default:
         return "text-gray-700";
@@ -189,7 +187,6 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       const priority: Record<TboxDiffPropertyStatus, number> = {
         existing: 1,
         changed: 2,
-        removed: 2,
         new: 3,
       };
 
@@ -655,7 +652,6 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                                 <span className="text-gray-700">Klassen bestehend: {tboxDiff.summary.existing_classes}</span>
                                 <span className="text-gray-700">Properties neu: {tboxDiff.summary.new_properties}</span>
                                 <span className="text-gray-700">Properties bestehend: {tboxDiff.summary.existing_properties}</span>
-                                <span className="text-gray-700">Properties entfernt: {tboxDiff.summary.removed_properties}</span>
                               </>
                             )}
                           </div>
