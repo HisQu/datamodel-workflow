@@ -19,10 +19,13 @@ from .auth import get_current_user
 from MongoDBAPI import RG_raw as rg_raw
 from MongoDBAPI import annotated
 from MongoDBAPI import ontologies
-from MongoDBAPI.database_connector import close_mongo_client, get_collection
+from MongoDBAPI.database_connector import get_collection
 from .progress_sessions import ensure_progress_indexes, update_progress
 from .ontology_contracts import normalize_ontology_generation_payload
 from .api_models import OntologyGenerateRequest
+from .annotation_entities import (
+    normalize_subentry_entities as _normalize_subentry_entities,
+)
 from .ontology_helpers import (
     OPA_FULL_ONTOLOGY_MAX_CHARS,
     _build_tbox_diff,
@@ -588,7 +591,6 @@ async def get_single_regest(
         raise
     except Exception as e:
         logger.error(f"Error fetching regest {regest_id}: {e}")
-        await close_mongo_client()
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -842,7 +844,6 @@ async def get_regests_metadata(
 
     except Exception as e:
         logger.error(f"Error fetching regests metadata: {e}")
-        await close_mongo_client()
         raise HTTPException(status_code=500, detail=str(e))
 
 
