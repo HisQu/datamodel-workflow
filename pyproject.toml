@@ -38,7 +38,8 @@ dev = [
     "pytest-asyncio",
     "black",
     "flake8",
-    "mypy"
+    "mypy",
+    "ruff",
 ]
 
 [tool.setuptools.packages.find]
