@@ -451,7 +451,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
             )}
             {!contextCapabilitiesLoading && contextCapabilities && (
               <p className="mt-1 text-xs text-gray-600">
-                Geschätzt: ~{contextCapabilities.estimated_ontology_tokens.toLocaleString()} Tokens
+                Geschaetzt: ~{contextCapabilities.estimated_ontology_tokens.toLocaleString()} Tokens
                 , Grenze: {contextCapabilities.threshold_tokens.toLocaleString()} Tokens
                 {contextCapabilities.context_window_tokens
                   ? ` (50% von ${contextCapabilities.context_window_tokens.toLocaleString()})`
@@ -472,7 +472,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
             </label>
             <p className="mt-1 text-xs text-gray-600">
               Aktiviert: OPA soll keine neuen Klassen/Properties vorschlagen und
-              keine Defizit-/Erweiterungsabschnitte für neue Terme erzeugen.
+              keine Defizit-/Erweiterungsabschnitte fuer neue Terme erzeugen.
             </p>
           </div>
 
@@ -492,7 +492,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
                 )}
                 {!contextCapabilities.can_use_full_ontology && (
                   <p className="text-xs text-amber-800 mt-1">
-                    Hinweis: Die geschätzte Ontologiegröße liegt über der empfohlenen 50%-Schwelle des Modell-Kontextfensters.
+                    Hinweis: Die geschaetzte Ontologiegroesse liegt ueber der empfohlenen 50%-Schwelle des Modell-Kontextfensters.
                   </p>
                 )}
               </div>
