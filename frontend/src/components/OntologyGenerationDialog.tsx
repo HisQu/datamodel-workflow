@@ -2,6 +2,13 @@ import React, { useState, useEffect, useCallback } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/AuthContext";
 import { pollProgressUntilComplete } from "../utils/progressPolling";
+import {
+  ContextMode,
+  ContextModeCapabilities,
+  OntologyGeneratedData,
+  OntologyGenerateStartResponse,
+  OntologyProgressResponse,
+} from "../types/ontologyContracts";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -10,21 +17,7 @@ interface OntologyGenerationDialogProps {
   onClose: () => void;
   regestId: string;
   currentAnnotationVersion?: string;
-  onGenerationSuccess?: (data: any, version: string) => void;
-}
-
-type ContextMode = "rag" | "full_ontology";
-
-interface ContextModeCapabilities {
-  can_use_full_ontology: boolean;
-  estimated_ontology_tokens: number;
-  threshold_tokens: number;
-  context_window_tokens: number | null;
-  context_window_source?: string;
-  token_count_source?: string;
-  context_exceeded?: boolean;
-  show_overflow_warning?: boolean;
-  overflow_warning_message?: string | null;
+  onGenerationSuccess?: (data: OntologyGeneratedData, version: string) => void;
 }
 
 const SUPPORTED_MODELS = [
@@ -197,7 +190,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 
       console.log("Sending ontology generation request:", requestBody);
 
-      const response = await fetchJSON(`${API_BASE}/api/ontology/generate`, {
+      const response = await fetchJSON<OntologyGenerateStartResponse>(`${API_BASE}/api/ontology/generate`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -210,7 +203,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
           // First recovery strategy: read the terminal payload from progress session.
           // This preserves debug prompts, which are not part of /api/ontology/review.
           try {
-            const progressResponse = await fetchJSON(
+            const progressResponse = await fetchJSON<OntologyProgressResponse>(
               `${API_BASE}/api/ontology/progress/${response.session_id}`
             );
             const terminalResult = progressResponse?.result;
@@ -246,8 +239,8 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
                 success: true,
                 message: "Ontologie wurde fertiggestellt. Öffne Überprüfung.",
               });
-              if (onGenerationSuccess) {
-                onGenerationSuccess(reviewResponse.data || {}, latestOntologyVersion);
+              if (onGenerationSuccess && reviewResponse?.data) {
+                onGenerationSuccess(reviewResponse.data, latestOntologyVersion);
               }
               return true;
             }
@@ -257,11 +250,11 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
           return false;
         };
 
-        let pipelineResult: any;
+        let pipelineResult;
         try {
-          pipelineResult = await pollProgressUntilComplete({
+          pipelineResult = await pollProgressUntilComplete<OntologyProgressResponse["result"]>({
             fetchProgress: () =>
-              fetchJSON(`${API_BASE}/api/ontology/progress/${response.session_id}`),
+              fetchJSON<OntologyProgressResponse>(`${API_BASE}/api/ontology/progress/${response.session_id}`),
             onProgress: (step, percent) => {
               setProgress(percent * 100);
               setProgressStep(step);
@@ -278,26 +271,26 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
           throw pollError;
         }
 
-        if (pipelineResult.success) {
+        if (pipelineResult?.success) {
           setResult({
             success: true,
             message: pipelineResult.message || "Ontologie erfolgreich erstellt!",
           });
 
-          if (onGenerationSuccess) {
+          if (onGenerationSuccess && pipelineResult.data) {
             onGenerationSuccess(pipelineResult.data, latestOntologyVersion);
           }
         } else {
           setResult({
             success: false,
-            message: pipelineResult.message || "Ontologie-Generierung fehlgeschlagen"
+            message: pipelineResult?.message || "Ontologie-Generierung fehlgeschlagen"
           });
         }
         
       } else {
         setResult({
           success: false,
-          message: response.error || response.message || "Fehler beim Starten der Ontologie-Generierung"
+          message: response.message || "Fehler beim Starten der Ontologie-Generierung"
         });
       }
 
@@ -640,3 +633,4 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 };
 
 export default OntologyGenerationDialog;
+

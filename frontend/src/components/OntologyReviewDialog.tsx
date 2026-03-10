@@ -7,6 +7,7 @@ import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
 import rehypeSlug from 'rehype-slug';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
+import { OntologyGeneratedData } from "../types/ontologyContracts";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -16,7 +17,7 @@ interface OntologyReviewDialogProps {
   regestId: string;
   version: string;
   annotationVersion: string;
-  generatedData?: any;
+  generatedData?: OntologyGeneratedData | null;
   onRetry?: () => void;
   onSuccess?: () => void;
 }

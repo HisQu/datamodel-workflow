@@ -36,6 +36,14 @@ from .progress_sessions import (
     get_progress,
     update_progress,
 )
+from .ontology_contracts import (
+    OntologyGeneratedData,
+    OntologyGenerateStartResponse,
+    OntologyGenerationTerminalResult,
+    OntologyProgressResponse,
+    build_ontology_generation_request_data,
+    normalize_ontology_generation_payload,
+)
 
 from rg_ontology_processor import process_ttl_content
 from rg_ontology_processor.generate_annotation_guidelines import generate_guidelines_from_string
@@ -1070,75 +1078,6 @@ def _build_tbox_diff(base_ttl: str, candidate_ttl: str) -> dict:
     }
 
 
-def _extract_payload_message(payload: dict) -> Optional[str]:
-    for key in ("message", "error", "detail", "reason"):
-        value = payload.get(key)
-        if isinstance(value, str) and value.strip():
-            return value
-    return None
-
-
-def _normalize_ontology_generation_payload(raw_result) -> tuple[Optional[dict], Optional[str]]:
-    """
-    Normalize different return shapes from OPA generation to one payload shape.
-    Returns: (generated_data, error_message)
-    """
-    if not isinstance(raw_result, dict):
-        return None, f"Ontology generation returned invalid type: {type(raw_result).__name__}"
-
-    if raw_result.get("error"):
-        return None, str(raw_result["error"])
-
-    candidate = raw_result.get("result")
-    if isinstance(candidate, dict):
-        return candidate, None
-
-    candidate = raw_result.get("data")
-    if isinstance(candidate, dict):
-        return candidate, None
-
-    if all(key in raw_result for key in ("explanation", "tbox", "abox")):
-        return {
-            "explanation": raw_result.get("explanation", ""),
-            "tbox": raw_result.get("tbox", ""),
-            "abox": raw_result.get("abox", ""),
-            "prompts": raw_result.get("prompts", {}),
-        }, None
-
-    if raw_result.get("status") == "error":
-        return None, _extract_payload_message(raw_result) or "Ontology generation failed."
-
-    if raw_result.get("success") is False:
-        return None, _extract_payload_message(raw_result) or "Ontology generation failed."
-
-    known_keys = ", ".join(sorted(raw_result.keys())) if raw_result else "<empty>"
-    return None, (
-        "Ontology generation returned unexpected response format. "
-        f"Received keys: {known_keys}"
-    )
-
-
-def _build_ontology_generation_request_data(
-    *,
-    user_id: str,
-    regest_id: str,
-    user_input: str,
-    min_example_version: Optional[str],
-    ttl_content: str,
-    context_mode: str,
-    use_only_existing_ontology_terms: Optional[bool],
-) -> dict[str, Any]:
-    return {
-        "userID": user_id,
-        "regID": regest_id,
-        "message": user_input,
-        "min_version": min_example_version,
-        "ttl_file_processed": ttl_content,
-        "context_mode": context_mode,
-        "use_only_existing_ontology_terms": bool(use_only_existing_ontology_terms),
-    }
-
-
 def _is_transient_generation_unavailable_error(message: Optional[str]) -> bool:
     if not message:
         return False
@@ -1165,7 +1104,7 @@ async def _run_generate_ontology_with_unavailable_retries(
     max_attempts: int = ONTOLOGY_UNAVAILABLE_MAX_ATTEMPTS,
     base_delay_seconds: float = ONTOLOGY_UNAVAILABLE_BASE_DELAY_SECONDS,
     generator: Callable[..., Awaitable[Any]] = generate_ontology_snippet,
-) -> tuple[Optional[dict], Optional[str]]:
+) -> tuple[Optional[OntologyGeneratedData], Optional[str]]:
     attempts = max(1, max_attempts)
 
     for attempt in range(1, attempts + 1):
@@ -1175,7 +1114,7 @@ async def _run_generate_ontology_with_unavailable_retries(
                 model_name=model_name,
                 progress_callback=progress_callback,
             )
-            generated_data, pipeline_error = _normalize_ontology_generation_payload(raw_result)
+            generated_data, pipeline_error = normalize_ontology_generation_payload(raw_result)
             if not pipeline_error:
                 return generated_data, None
 
@@ -2266,7 +2205,7 @@ async def get_ontology_context_mode_capabilities(
     }
 
 
-@app.post("/api/ontology/generate")
+@app.post("/api/ontology/generate", response_model=OntologyGenerateStartResponse)
 async def generate_ontology(
     request: OntologyGenerateRequest,
     current_user=Depends(get_current_user),
@@ -2402,7 +2341,7 @@ async def generate_ontology(
         # Run pipeline in background
         async def run_ontology_pipeline_background():
             try:
-                generation_request_data = _build_ontology_generation_request_data(
+                generation_request_data = build_ontology_generation_request_data(
                     user_id=user_id,
                     regest_id=regest_id,
                     user_input=request.user_input,
@@ -2432,13 +2371,29 @@ async def generate_ontology(
                         },
                     )
                     return
+                if generated_data is None:
+                    try:
+                        await ontologies.delete_ontology(placeholder_id)
+                    except Exception:
+                        pass
+                    await finalize_progress(
+                        session_id=session_id,
+                        owner_user_id=user_id,
+                        step="Error",
+                        percent=1.0,
+                        result={
+                            "success": False,
+                            "message": "Ontology generation finished without payload.",
+                        },
+                    )
+                    return
                 
                 # Update ontology with generated data
                 try:
                     updates = {
-                        "explanation": generated_data.get("explanation", ""),
-                        "tbox": generated_data.get("tbox", ""),
-                        "abox": generated_data.get("abox", ""),
+                        "explanation": generated_data.explanation,
+                        "tbox": generated_data.tbox,
+                        "abox": generated_data.abox,
                     }
                     
                     success = await ontologies.update_ontology(regest_id, version, updates)
@@ -2453,8 +2408,8 @@ async def generate_ontology(
                         result={
                             "success": True,
                             "message": f"Ontology generated for regest {regest_id} v{version}",
-                            "data": generated_data,
-                            "ontology_id": placeholder_id,
+                            "data": generated_data.model_dump(),
+                            "ontology_id": str(placeholder_id),
                         },
                     )
 
@@ -2479,10 +2434,10 @@ async def generate_ontology(
                         "context_mode_opa_limit_after_chars": opa_limit_adjustment["limit_after"],
                         "context_mode_opa_limit_auto_raised": opa_limit_adjustment["auto_raised"],
                         "use_only_existing_ontology_terms": bool(request.use_only_existing_ontology_terms),
-                        "explanation": generated_data.get("explanation", ""),
-                        "tbox": generated_data.get("tbox", ""),
-                        "abox": generated_data.get("abox", ""),
-                        "prompts": generated_data.get("prompts", {})
+                        "explanation": generated_data.explanation,
+                        "tbox": generated_data.tbox,
+                        "abox": generated_data.abox,
+                        "prompts": generated_data.prompts.model_dump(),
                     }
                     with open(debug_output_path, "w", encoding='utf-8') as debug_file:
                         json.dump(debug_data, debug_file, indent=2, ensure_ascii=False)
@@ -2525,22 +2480,22 @@ async def generate_ontology(
         asyncio.create_task(run_ontology_pipeline_background())
 
         # Return immediately with session ID
-        return {
-            "success": True,
-            "message": "Ontology generation started",
-            "session_id": session_id,
-            "ontology_id": placeholder_id,
-            "use_only_existing_ontology_terms": bool(request.use_only_existing_ontology_terms),
-            "context_mode_requested": context_mode_policy["requested_context_mode"],
-            "context_mode_effective": context_mode_policy["effective_context_mode"],
-            "context_mode_threshold_tokens": context_mode_policy["threshold_tokens"],
-            "context_mode_estimated_ontology_tokens": context_mode_policy["estimated_ontology_tokens"],
-            "context_mode_context_window_tokens": context_mode_policy["context_window_tokens"],
-            "context_mode_context_window_source": context_mode_policy["context_window_source"],
-            "context_mode_token_count_source": context_mode_policy["token_count_source"],
-            "context_mode_context_exceeded": context_mode_policy["context_exceeded"],
-            "context_mode_show_overflow_warning": context_mode_policy["show_overflow_warning"],
-        }
+        return OntologyGenerateStartResponse(
+            success=True,
+            message="Ontology generation started",
+            session_id=session_id,
+            ontology_id=str(placeholder_id),
+            use_only_existing_ontology_terms=bool(request.use_only_existing_ontology_terms),
+            context_mode_requested=context_mode_policy["requested_context_mode"],
+            context_mode_effective=context_mode_policy["effective_context_mode"],
+            context_mode_threshold_tokens=context_mode_policy["threshold_tokens"],
+            context_mode_estimated_ontology_tokens=context_mode_policy["estimated_ontology_tokens"],
+            context_mode_context_window_tokens=context_mode_policy["context_window_tokens"],
+            context_mode_context_window_source=context_mode_policy["context_window_source"],
+            context_mode_token_count_source=context_mode_policy["token_count_source"],
+            context_mode_context_exceeded=context_mode_policy["context_exceeded"],
+            context_mode_show_overflow_warning=context_mode_policy["show_overflow_warning"],
+        )
     
     except HTTPException:
         raise
@@ -2553,7 +2508,7 @@ async def generate_ontology(
                 pass
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.get("/api/ontology/progress/{session_id}")
+@app.get("/api/ontology/progress/{session_id}", response_model=OntologyProgressResponse)
 async def get_ontology_progress(
     session_id: str,
     current_user=Depends(get_current_user),
@@ -2562,22 +2517,27 @@ async def get_ontology_progress(
     owner_user_id = str(current_user["_id"])
     progress = await get_progress(session_id=session_id, owner_user_id=owner_user_id)
     if not progress:
-        return {
-            "success": False,
-            "message": "Session not found or expired"
-        }
-    
-    response = {
-        "success": True,
-        "step": progress["step"],
-        "percent": progress["percent"]
-    }
-    
-    # Include result if pipeline completed
+        return OntologyProgressResponse(
+            success=False,
+            message="Session not found or expired",
+        )
+
+    terminal_result = None
     if progress.get("result") is not None:
-        response["result"] = progress["result"]
-    
-    return response
+        try:
+            terminal_result = OntologyGenerationTerminalResult.model_validate(progress["result"])
+        except Exception:
+            logger.warning(
+                "Ontology progress session '%s' contains invalid terminal result payload.",
+                session_id,
+            )
+
+    return OntologyProgressResponse(
+        success=True,
+        step=progress["step"],
+        percent=progress["percent"],
+        result=terminal_result,
+    )
 
 @app.post("/api/ontology/generate_test")
 async def generate_ontology_test(

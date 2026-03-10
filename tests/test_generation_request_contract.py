@@ -1,4 +1,10 @@
 import src.datamodel_workflow.app as app_module
+from src.datamodel_workflow.ontology_contracts import (
+    OntologyGenerationTerminalResult,
+    OntologyProgressResponse,
+    build_ontology_generation_request_data,
+    normalize_ontology_generation_payload,
+)
 
 
 def test_ontology_generate_request_defaults_use_only_existing_to_false():
@@ -14,7 +20,7 @@ def test_ontology_generate_request_defaults_use_only_existing_to_false():
 
 
 def test_build_generation_request_data_includes_toggle_true():
-    payload = app_module._build_ontology_generation_request_data(
+    payload = build_ontology_generation_request_data(
         user_id="u1",
         regest_id="10100011",
         user_input="Modelliere das Regest.",
@@ -29,7 +35,7 @@ def test_build_generation_request_data_includes_toggle_true():
 
 
 def test_build_generation_request_data_defaults_toggle_to_false_for_none():
-    payload = app_module._build_ontology_generation_request_data(
+    payload = build_ontology_generation_request_data(
         user_id="u1",
         regest_id="10100011",
         user_input="Modelliere das Regest.",
@@ -43,7 +49,7 @@ def test_build_generation_request_data_defaults_toggle_to_false_for_none():
 
 
 def test_normalize_payload_keeps_nested_prompts_for_result_shape():
-    generated_data, error = app_module._normalize_ontology_generation_payload(
+    generated_data, error = normalize_ontology_generation_payload(
         {
             "result": {
                 "explanation": "exp",
@@ -59,7 +65,54 @@ def test_normalize_payload_keeps_nested_prompts_for_result_shape():
 
     assert error is None
     assert generated_data is not None
-    assert generated_data["prompts"] == {
-        "system": "nested sys",
-        "user": "nested user",
-    }
+    assert generated_data.prompts.system == "nested sys"
+    assert generated_data.prompts.user == "nested user"
+
+
+def test_normalize_payload_supports_legacy_flat_shape():
+    generated_data, error = normalize_ontology_generation_payload(
+        {
+            "explanation": "exp",
+            "tbox": "tbox",
+            "abox": "abox",
+            "prompts": {
+                "system": "legacy sys",
+                "user": "legacy user",
+            },
+        }
+    )
+
+    assert error is None
+    assert generated_data is not None
+    assert generated_data.explanation == "exp"
+    assert generated_data.prompts.system == "legacy sys"
+
+
+def test_normalize_payload_returns_error_for_unexpected_shape():
+    generated_data, error = normalize_ontology_generation_payload({"foo": "bar"})
+    assert generated_data is None
+    assert error is not None
+    assert "unexpected response format" in error.lower()
+
+
+def test_progress_contract_keeps_terminal_payload_shape():
+    response = OntologyProgressResponse(
+        success=True,
+        step="Complete",
+        percent=1.0,
+        result=OntologyGenerationTerminalResult(
+            success=True,
+            message="done",
+            data={
+                "explanation": "exp",
+                "tbox": "tbox",
+                "abox": "abox",
+                "prompts": {"system": "sys", "user": "usr"},
+            },
+            ontology_id="oid-1",
+        ),
+    )
+
+    payload = response.model_dump()
+    assert payload["result"]["ontology_id"] == "oid-1"
+    assert payload["result"]["data"]["prompts"]["system"] == "sys"

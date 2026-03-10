@@ -8,6 +8,7 @@ import VersionBumpDialog from "./VersionBump";
 import { useAuth } from "../auth/AuthContext";
 import OntologyGenerationDialog from "./OntologyGenerationDialog";
 import OntologyReviewDialog from "./OntologyReviewDialog";
+import { OntologyGeneratedData } from "../types/ontologyContracts";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -73,7 +74,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
 
   const [generationDialogOpen, setGenerationDialogOpen] = useState(false);
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
-  const [generatedOntologyData, setGeneratedOntologyData] = useState<any>(null);
+  const [generatedOntologyData, setGeneratedOntologyData] = useState<OntologyGeneratedData | null>(null);
   const [generatedVersion, setGeneratedVersion] = useState<string>("");
 
   useEffect(() => {
@@ -298,7 +299,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
       setTtlContent('');
   };
 
-  const handleGenerationSuccess = (data: any, version: string) => {
+  const handleGenerationSuccess = (data: OntologyGeneratedData, version: string) => {
     setGeneratedOntologyData(data); 
     setGeneratedVersion(version);
     setGenerationDialogOpen(false);
