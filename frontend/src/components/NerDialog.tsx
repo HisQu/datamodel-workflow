@@ -69,6 +69,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
 
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
   const [generatedVersion, setGeneratedVersion] = useState<string>("");
+  const isWorkflowStateControlled = typeof onWorkflowStateChange === "function";
 
   const [progress, setProgress] = useState(0);
   const [progressStep, setProgressStep] = useState("");
@@ -117,6 +118,9 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
 
   useEffect(() => {
     if (!isOpen) {
+      // Ensure stale review state cannot leak into the next dialog open.
+      setReviewDialogOpen(false);
+      setGeneratedVersion("");
       return;
     }
 
@@ -132,6 +136,10 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       setReviewDialogOpen(false);
     }
   }, [isOpen, workflowState, reviewVersionFromUrl, generatedVersion]);
+
+  const shouldShowReviewDialog =
+    reviewDialogOpen &&
+    (!isWorkflowStateControlled || workflowState === "ner-review");
 
   const handleGenerate = async () => {
     try {
@@ -515,7 +523,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
 
       {/* Review Dialog */}
       <AnnotationReviewDialog
-        isOpen={reviewDialogOpen}
+        isOpen={shouldShowReviewDialog}
         onClose={handleReviewDialogClose}
         regestId={regestId}
         guideline_version={generatedVersion}
