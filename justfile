@@ -5,22 +5,39 @@ default:
     @just --list
 
 sync:
-    set -euo pipefail; export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=true SSH_ASKPASS=true GIT_SSH_COMMAND='ssh -oBatchMode=yes'; NPM_BIN="$(command -v npm 2>/dev/null || true)"; if [ -z "$NPM_BIN" ] && [ "{{os_family()}}" = "windows" ]; then NPM_WIN="$(cmd.exe /c where npm.cmd 2>/dev/null | tr -d '\r' | head -n1 || true)"; [ -n "$NPM_WIN" ] && NPM_BIN="$(echo "$NPM_WIN" | sed -E 's#^([A-Za-z]):#/\L\1#; s#\\\\#/#g; s#\\#/#g')"; fi; if [ -z "$NPM_BIN" ]; then for p in '/c/Program Files/nodejs/npm.cmd' '/c/Program Files (x86)/nodejs/npm.cmd' '/mnt/c/Program Files/nodejs/npm.cmd' '/mnt/c/Program Files (x86)/nodejs/npm.cmd'; do [ -x "$p" ] && NPM_BIN="$p" && break; done; fi; [ -n "$NPM_BIN" ] || { echo "npm not found"; exit 1; }; UV_BIN="$(command -v uv 2>/dev/null || true)"; if [ -z "$UV_BIN" ] && [ "{{os_family()}}" = "windows" ]; then UV_WIN="$(cmd.exe /c where uv.exe 2>/dev/null | tr -d '\r' | head -n1 || true)"; [ -n "$UV_WIN" ] && UV_BIN="$(echo "$UV_WIN" | sed -E 's#^([A-Za-z]):#/\L\1#; s#\\\\#/#g; s#\\#/#g')"; fi; [ -n "$UV_BIN" ] || { echo "uv not found"; exit 1; }; "$UV_BIN" lock --python 3.12; "$UV_BIN" sync --python 3.12 --dev; "$NPM_BIN" --prefix frontend install
+    command -v uv >/dev/null 2>&1 || { echo "uv not found in PATH"; exit 1; }
+    command -v npm >/dev/null 2>&1 || { echo "npm not found in PATH"; exit 1; }
+    export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=true SSH_ASKPASS=true GIT_SSH_COMMAND='ssh -oBatchMode=yes' && uv lock --python 3.12
+    export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=true SSH_ASKPASS=true GIT_SSH_COMMAND='ssh -oBatchMode=yes' && uv sync --python 3.12 --dev
+    npm --prefix frontend install
 
 update: sync
-    set -euo pipefail; export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=true SSH_ASKPASS=true GIT_SSH_COMMAND='ssh -oBatchMode=yes'; NPM_BIN="$(command -v npm 2>/dev/null || true)"; if [ -z "$NPM_BIN" ] && [ "{{os_family()}}" = "windows" ]; then NPM_WIN="$(cmd.exe /c where npm.cmd 2>/dev/null | tr -d '\r' | head -n1 || true)"; [ -n "$NPM_WIN" ] && NPM_BIN="$(echo "$NPM_WIN" | sed -E 's#^([A-Za-z]):#/\L\1#; s#\\\\#/#g; s#\\#/#g')"; fi; if [ -z "$NPM_BIN" ]; then for p in '/c/Program Files/nodejs/npm.cmd' '/c/Program Files (x86)/nodejs/npm.cmd' '/mnt/c/Program Files/nodejs/npm.cmd' '/mnt/c/Program Files (x86)/nodejs/npm.cmd'; do [ -x "$p" ] && NPM_BIN="$p" && break; done; fi; [ -n "$NPM_BIN" ] || { echo "npm not found"; exit 1; }; UV_BIN="$(command -v uv 2>/dev/null || true)"; if [ -z "$UV_BIN" ] && [ "{{os_family()}}" = "windows" ]; then UV_WIN="$(cmd.exe /c where uv.exe 2>/dev/null | tr -d '\r' | head -n1 || true)"; [ -n "$UV_WIN" ] && UV_BIN="$(echo "$UV_WIN" | sed -E 's#^([A-Za-z]):#/\L\1#; s#\\\\#/#g; s#\\#/#g')"; fi; [ -n "$UV_BIN" ] || { echo "uv not found"; exit 1; }; "$UV_BIN" lock --upgrade --python 3.12; "$UV_BIN" sync --python 3.12 --dev; "$NPM_BIN" --prefix frontend update
+    command -v uv >/dev/null 2>&1 || { echo "uv not found in PATH"; exit 1; }
+    command -v npm >/dev/null 2>&1 || { echo "npm not found in PATH"; exit 1; }
+    export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=true SSH_ASKPASS=true GIT_SSH_COMMAND='ssh -oBatchMode=yes' && uv lock --upgrade --python 3.12
+    export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=true SSH_ASKPASS=true GIT_SSH_COMMAND='ssh -oBatchMode=yes' && uv sync --python 3.12 --dev
+    npm --prefix frontend update
 
 test:
-    set -euo pipefail; NPM_BIN="$(command -v npm 2>/dev/null || true)"; if [ -z "$NPM_BIN" ] && [ "{{os_family()}}" = "windows" ]; then NPM_WIN="$(cmd.exe /c where npm.cmd 2>/dev/null | tr -d '\r' | head -n1 || true)"; [ -n "$NPM_WIN" ] && NPM_BIN="$(echo "$NPM_WIN" | sed -E 's#^([A-Za-z]):#/\L\1#; s#\\\\#/#g; s#\\#/#g')"; fi; if [ -z "$NPM_BIN" ]; then for p in '/c/Program Files/nodejs/npm.cmd' '/c/Program Files (x86)/nodejs/npm.cmd' '/mnt/c/Program Files/nodejs/npm.cmd' '/mnt/c/Program Files (x86)/nodejs/npm.cmd'; do [ -x "$p" ] && NPM_BIN="$p" && break; done; fi; [ -n "$NPM_BIN" ] || { echo "npm not found"; exit 1; }; UV_BIN="$(command -v uv 2>/dev/null || true)"; if [ -z "$UV_BIN" ] && [ "{{os_family()}}" = "windows" ]; then UV_WIN="$(cmd.exe /c where uv.exe 2>/dev/null | tr -d '\r' | head -n1 || true)"; [ -n "$UV_WIN" ] && UV_BIN="$(echo "$UV_WIN" | sed -E 's#^([A-Za-z]):#/\L\1#; s#\\\\#/#g; s#\\#/#g')"; fi; [ -n "$UV_BIN" ] || { echo "uv not found"; exit 1; }; RAGATHA_D_STORAGE=.tmp_rag "$UV_BIN" run --python 3.12 pytest -q tests/test_workflow_events_contract.py tests/test_progress_sessions_contract.py tests/test_generation_request_contract.py tests/test_generation_unavailable_retry.py tests/test_regest_endpoint_resilience.py; CI=true "$NPM_BIN" --prefix frontend test -- --watchAll=false --runInBand src/utils/versionSort.test.ts src/utils/workflowEvents.test.ts
+    command -v uv >/dev/null 2>&1 || { echo "uv not found in PATH"; exit 1; }
+    command -v npm >/dev/null 2>&1 || { echo "npm not found in PATH"; exit 1; }
+    RAGATHA_D_STORAGE=.tmp_rag uv run --python 3.12 pytest -q tests/test_workflow_events_contract.py tests/test_progress_sessions_contract.py tests/test_generation_request_contract.py tests/test_generation_unavailable_retry.py tests/test_regest_endpoint_resilience.py
+    CI=true npm --prefix frontend test -- --watchAll=false --runInBand src/utils/versionSort.test.ts src/utils/workflowEvents.test.ts
 
 build:
-    set -euo pipefail; NPM_BIN="$(command -v npm 2>/dev/null || true)"; if [ -z "$NPM_BIN" ] && [ "{{os_family()}}" = "windows" ]; then NPM_WIN="$(cmd.exe /c where npm.cmd 2>/dev/null | tr -d '\r' | head -n1 || true)"; [ -n "$NPM_WIN" ] && NPM_BIN="$(echo "$NPM_WIN" | sed -E 's#^([A-Za-z]):#/\L\1#; s#\\\\#/#g; s#\\#/#g')"; fi; if [ -z "$NPM_BIN" ]; then for p in '/c/Program Files/nodejs/npm.cmd' '/c/Program Files (x86)/nodejs/npm.cmd' '/mnt/c/Program Files/nodejs/npm.cmd' '/mnt/c/Program Files (x86)/nodejs/npm.cmd'; do [ -x "$p" ] && NPM_BIN="$p" && break; done; fi; [ -n "$NPM_BIN" ] || { echo "npm not found"; exit 1; }; "$NPM_BIN" --prefix frontend run build
+    command -v npm >/dev/null 2>&1 || { echo "npm not found in PATH"; exit 1; }
+    npm --prefix frontend run build
 
 run-backend:
-    set -euo pipefail; UV_BIN="$(command -v uv 2>/dev/null || true)"; if [ -z "$UV_BIN" ] && [ "{{os_family()}}" = "windows" ]; then UV_WIN="$(cmd.exe /c where uv.exe 2>/dev/null | tr -d '\r' | head -n1 || true)"; [ -n "$UV_WIN" ] && UV_BIN="$(echo "$UV_WIN" | sed -E 's#^([A-Za-z]):#/\L\1#; s#\\\\#/#g; s#\\#/#g')"; fi; [ -n "$UV_BIN" ] || { echo "uv not found"; exit 1; }; RAGATHA_D_STORAGE=.tmp_rag "$UV_BIN" run --python 3.12 uvicorn src.datamodel_workflow.app:app --host 0.0.0.0 --port 8000 --workers 2
+    command -v uv >/dev/null 2>&1 || { echo "uv not found in PATH"; exit 1; }
+    RAGATHA_D_STORAGE=.tmp_rag uv run --python 3.12 uvicorn src.datamodel_workflow.app:app --host 0.0.0.0 --port 8000 --workers 2
 
 run-frontend:
-    set -euo pipefail; NPM_BIN="$(command -v npm 2>/dev/null || true)"; if [ -z "$NPM_BIN" ] && [ "{{os_family()}}" = "windows" ]; then NPM_WIN="$(cmd.exe /c where npm.cmd 2>/dev/null | tr -d '\r' | head -n1 || true)"; [ -n "$NPM_WIN" ] && NPM_BIN="$(echo "$NPM_WIN" | sed -E 's#^([A-Za-z]):#/\L\1#; s#\\\\#/#g; s#\\#/#g')"; fi; if [ -z "$NPM_BIN" ]; then for p in '/c/Program Files/nodejs/npm.cmd' '/c/Program Files (x86)/nodejs/npm.cmd' '/mnt/c/Program Files/nodejs/npm.cmd' '/mnt/c/Program Files (x86)/nodejs/npm.cmd'; do [ -x "$p" ] && NPM_BIN="$p" && break; done; fi; [ -n "$NPM_BIN" ] || { echo "npm not found"; exit 1; }; "$NPM_BIN" --prefix frontend run start
+    command -v npm >/dev/null 2>&1 || { echo "npm not found in PATH"; exit 1; }
+    npm --prefix frontend run start
 
 run: update test build
-    set -euo pipefail; NPM_BIN="$(command -v npm 2>/dev/null || true)"; if [ -z "$NPM_BIN" ] && [ "{{os_family()}}" = "windows" ]; then NPM_WIN="$(cmd.exe /c where npm.cmd 2>/dev/null | tr -d '\r' | head -n1 || true)"; [ -n "$NPM_WIN" ] && NPM_BIN="$(echo "$NPM_WIN" | sed -E 's#^([A-Za-z]):#/\L\1#; s#\\\\#/#g; s#\\#/#g')"; fi; if [ -z "$NPM_BIN" ]; then for p in '/c/Program Files/nodejs/npm.cmd' '/c/Program Files (x86)/nodejs/npm.cmd' '/mnt/c/Program Files/nodejs/npm.cmd' '/mnt/c/Program Files (x86)/nodejs/npm.cmd'; do [ -x "$p" ] && NPM_BIN="$p" && break; done; fi; [ -n "$NPM_BIN" ] || { echo "npm not found"; exit 1; }; UV_BIN="$(command -v uv 2>/dev/null || true)"; if [ -z "$UV_BIN" ] && [ "{{os_family()}}" = "windows" ]; then UV_WIN="$(cmd.exe /c where uv.exe 2>/dev/null | tr -d '\r' | head -n1 || true)"; [ -n "$UV_WIN" ] && UV_BIN="$(echo "$UV_WIN" | sed -E 's#^([A-Za-z]):#/\L\1#; s#\\\\#/#g; s#\\#/#g')"; fi; [ -n "$UV_BIN" ] || { echo "uv not found"; exit 1; }; RAGATHA_D_STORAGE=.tmp_rag "$UV_BIN" run --python 3.12 uvicorn src.datamodel_workflow.app:app --host 0.0.0.0 --port 8000 --workers 2 & backend_pid=$!; "$NPM_BIN" --prefix frontend run start & frontend_pid=$!; trap 'kill "$backend_pid" "$frontend_pid" 2>/dev/null || true' EXIT INT TERM; wait "$backend_pid" "$frontend_pid"
+    command -v uv >/dev/null 2>&1 || { echo "uv not found in PATH"; exit 1; }
+    command -v npm >/dev/null 2>&1 || { echo "npm not found in PATH"; exit 1; }
+    RAGATHA_D_STORAGE=.tmp_rag uv run --python 3.12 uvicorn src.datamodel_workflow.app:app --host 0.0.0.0 --port 8000 --workers 2 & npm --prefix frontend run start
+
