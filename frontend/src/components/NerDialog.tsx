@@ -174,6 +174,47 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       });
 
       if (response.success && response.session_id) {
+        const progressMirrorController = new AbortController();
+        const progressMirrorTask = (async () => {
+          const normalizePercent = (percent: number): number => {
+            if (!Number.isFinite(percent)) {
+              return 0;
+            }
+            const scaled = percent > 1 ? percent / 100 : percent;
+            if (scaled < 0) {
+              return 0;
+            }
+            if (scaled > 1) {
+              return 1;
+            }
+            return scaled;
+          };
+
+          while (!progressMirrorController.signal.aborted) {
+            try {
+              const progressResponse = await fetchJSON<{
+                success: boolean;
+                step?: string;
+                percent?: number;
+              }>(`${API_BASE}/api/ner/progress/${response.session_id}`);
+
+              if (progressResponse?.success) {
+                const rawPercent =
+                  typeof progressResponse.percent === "number"
+                    ? progressResponse.percent
+                    : 0;
+                const normalizedPercent = normalizePercent(rawPercent);
+                setProgress(normalizedPercent * 100);
+                setProgressStep(progressResponse.step || "Processing...");
+              }
+            } catch {
+              // SSE remains the primary completion signal; ignore mirror polling errors.
+            }
+
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+          }
+        })();
+
         const tryRecoverCompletedReview = async (): Promise<boolean> => {
           try {
             const reviewResponse = await fetchJSON(`${API_BASE}/api/ner/review`, {
@@ -236,6 +277,8 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
         };
 
         pipelineResult = await tryWaitForLiveCompletion();
+        progressMirrorController.abort();
+        await progressMirrorTask;
         if (!pipelineResult) {
         try {
           pipelineResult = await pollProgressUntilComplete({
