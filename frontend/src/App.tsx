@@ -250,20 +250,6 @@ const AppInner: React.FC = () => {
   };
 
   const handleSelectRandomRegest = useCallback(async () => {
-    // Clear stale selection params first to prevent URL-restore race
-    // from briefly reloading the previously selected regest.
-    restoredSelectionKeyRef.current = "";
-    updateUrlParams({
-      rid: null,
-      sel_type: null,
-      version: null,
-      ann_version: null,
-      type: "raw",
-      dialog: null,
-      ner_version: null,
-      ontology_version: null,
-    });
-
     const response = await fetchJSON<any>(`${API_BASE}/api/regests/random`);
     if (!response?.success || !response?.data || !response?.id) {
       throw new Error(response?.error || response?.message || "Random regest selection failed.");
@@ -280,6 +266,13 @@ const AppInner: React.FC = () => {
       hasConflicts: !!mockConflicts[String(response.id)],
     };
 
+    // Keep drawer filters untouched; only close active dialog state.
+    restoredSelectionKeyRef.current = "";
+    updateUrlParams({
+      dialog: null,
+      ner_version: null,
+      ontology_version: null,
+    });
     setSelectedRegesta(randomEntry);
   }, [fetchJSON, updateUrlParams]);
 
