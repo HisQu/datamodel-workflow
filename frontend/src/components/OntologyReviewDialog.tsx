@@ -502,12 +502,12 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                     </button>
                     
                     {showPrompts && (
-                      <div className="bg-gray-50 p-4 overflow-x-auto border-t border-gray-200">
+                      <div className="bg-gray-50 p-4 border-t border-gray-200">
                         <div className="mb-6">
                           <h4 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-2 border-b border-gray-200 pb-1">
                             System Prompt
                           </h4>
-                          <article className="prose prose-sm w-full max-w-none text-xs">
+                          <article className="prose prose-sm w-full max-w-none text-xs break-word rounded border border-gray-200 bg-white p-3 max-h-[65vh] overflow-y-auto">
                             <ReactMarkdown
                               remarkPlugins={[remarkGfm]}
                               rehypePlugins={[
@@ -524,7 +524,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                           <h4 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-2 border-b border-gray-200 pb-1">
                             Instruction Prompt (User)
                           </h4>
-                          <article className="prose prose-sm w-full max-w-none text-xs">
+                          <article className="prose prose-sm w-full max-w-none text-xs break-word rounded border border-gray-200 bg-white p-3 max-h-[65vh] overflow-y-auto">
                             <ReactMarkdown
                               remarkPlugins={[remarkGfm]}
                               rehypePlugins={[
