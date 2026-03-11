@@ -53,6 +53,27 @@ run-frontend:
 
 # One-command workflow: update deps, test, build, then launch both servers.
 run: update test build
+    #!/usr/bin/env sh
+    set -eu
     command -v {{uv_exec}} >/dev/null 2>&1 || { echo "uv not found in PATH"; exit 1; }
     command -v npm >/dev/null 2>&1 || { echo "npm not found in PATH"; exit 1; }
-    RAGATHA_D_STORAGE=.tmp_rag {{uv_exec}} run --python 3.12 uvicorn src.datamodel_workflow.app:app --host 0.0.0.0 --port 8000 --workers 2 & cd frontend && npm run start
+    FRONTEND_PORT="${PORT:-3000}"
+    BACKEND_PORT="8000"
+    echo "Backend API:  http://localhost:${BACKEND_PORT}"
+    echo "Frontend UI:  http://localhost:${FRONTEND_PORT}"
+    echo "Set OPEN_BROWSER=0 to disable auto-open."
+    if [ "${OPEN_BROWSER:-1}" = "1" ]; then
+        (
+            sleep 2
+            if [ "{{os_family()}}" = "windows" ]; then
+                explorer.exe "http://localhost:${FRONTEND_PORT}" >/dev/null 2>&1 || true
+            elif [ "$(uname -s)" = "Darwin" ]; then
+                open "http://localhost:${FRONTEND_PORT}" >/dev/null 2>&1 || true
+            elif command -v xdg-open >/dev/null 2>&1; then
+                xdg-open "http://localhost:${FRONTEND_PORT}" >/dev/null 2>&1 || true
+            fi
+        ) &
+    fi
+    RAGATHA_D_STORAGE=.tmp_rag {{uv_exec}} run --python 3.12 uvicorn src.datamodel_workflow.app:app --host 0.0.0.0 --port "${BACKEND_PORT}" --workers 2 &
+    cd frontend
+    npm run start
