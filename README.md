@@ -251,6 +251,26 @@ npm run start
 
 The frontend is typically accessible at `http://localhost:3000`, the backend at `http://localhost:8000`.
 
+### Local Workflow with `just` + `uv` (Windows / Git Bash)
+
+If you have `just`, `uv`, Node.js and npm installed, you can use:
+
+```bash
+just sync
+```
+
+This creates `.venv` (if needed), installs backend deps via `uv`, and installs frontend npm deps.
+The repository `justfile` is configured to run recipes with `bash -lc` (Git Bash).
+
+Useful commands:
+
+```bash
+just update      # upgrade installed backend/frontend dependencies
+just test        # backend + targeted frontend tests
+just build       # production frontend build
+just run         # full pipeline: sync + update + test + build, then starts backend + frontend
+```
+
 ## API Highlights
 
 Important endpoints added/used by current frontend flows:
