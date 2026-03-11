@@ -32,7 +32,8 @@ update: sync
 test:
     command -v {{uv_exec}} >/dev/null 2>&1 || { echo "uv not found in PATH"; exit 1; }
     command -v npm >/dev/null 2>&1 || { echo "npm not found in PATH"; exit 1; }
-    RAGATHA_D_STORAGE=.tmp_rag {{uv_exec}} run --python 3.12 pytest -q tests/test_workflow_events_contract.py tests/test_progress_sessions_contract.py tests/test_generation_request_contract.py tests/test_generation_unavailable_retry.py tests/test_regest_endpoint_resilience.py
+    # Use `python -m pytest` so project root is on sys.path (required for `src.*` imports on Windows).
+    RAGATHA_D_STORAGE=.tmp_rag {{uv_exec}} run --python 3.12 python -m pytest -q tests/test_workflow_events_contract.py tests/test_progress_sessions_contract.py tests/test_generation_request_contract.py tests/test_generation_unavailable_retry.py tests/test_regest_endpoint_resilience.py
     cd frontend && CI=true npm test -- --watchAll=false --runInBand src/utils/versionSort.test.ts src/utils/workflowEvents.test.ts
 
 # Build the production frontend bundle.
