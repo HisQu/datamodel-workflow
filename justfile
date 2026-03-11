@@ -1,43 +1,57 @@
-set shell := ["bash", "-lc"]
+# Use POSIX `sh` to avoid resolving to WSL `bash.exe` on Windows.
+# In Git Bash this resolves to the bundled MSYS shell; on Linux it uses system `sh`.
+set shell := ["sh", "-lc"]
+# Load variables from `.env` automatically for all recipes.
 set dotenv-load := true
+# Use `uv.exe` on Windows and `uv` elsewhere.
+uv_exec := if os_family() == "windows" { "uv.exe" } else { "uv" }
 
+# Show available recipes when running plain `just`.
 default:
     @just --list
 
+# Install/sync backend + frontend dependencies from lockfiles.
 sync:
-    command -v uv >/dev/null 2>&1 || { echo "uv not found in PATH"; exit 1; }
+    # Fail fast if required tools are missing in the active shell.
+    command -v {{uv_exec}} >/dev/null 2>&1 || { echo "uv not found in PATH"; exit 1; }
     command -v npm >/dev/null 2>&1 || { echo "npm not found in PATH"; exit 1; }
-    export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=true SSH_ASKPASS=true GIT_SSH_COMMAND='ssh -oBatchMode=yes' && uv lock --python 3.12
-    export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=true SSH_ASKPASS=true GIT_SSH_COMMAND='ssh -oBatchMode=yes' && uv sync --python 3.12 --dev
-    npm --prefix frontend install
+    # Disable interactive Git auth prompts during dependency resolution.
+    export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=true SSH_ASKPASS=true GIT_SSH_COMMAND='ssh -oBatchMode=yes' && {{uv_exec}} lock --python 3.12
+    export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=true SSH_ASKPASS=true GIT_SSH_COMMAND='ssh -oBatchMode=yes' && {{uv_exec}} sync --python 3.12 --dev
+    cd frontend && npm install
 
+# Refresh lock/dependency versions, then sync/install updated packages.
 update: sync
-    command -v uv >/dev/null 2>&1 || { echo "uv not found in PATH"; exit 1; }
+    command -v {{uv_exec}} >/dev/null 2>&1 || { echo "uv not found in PATH"; exit 1; }
     command -v npm >/dev/null 2>&1 || { echo "npm not found in PATH"; exit 1; }
-    export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=true SSH_ASKPASS=true GIT_SSH_COMMAND='ssh -oBatchMode=yes' && uv lock --upgrade --python 3.12
-    export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=true SSH_ASKPASS=true GIT_SSH_COMMAND='ssh -oBatchMode=yes' && uv sync --python 3.12 --dev
-    npm --prefix frontend update
+    export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=true SSH_ASKPASS=true GIT_SSH_COMMAND='ssh -oBatchMode=yes' && {{uv_exec}} lock --upgrade --python 3.12
+    export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=true SSH_ASKPASS=true GIT_SSH_COMMAND='ssh -oBatchMode=yes' && {{uv_exec}} sync --python 3.12 --dev
+    cd frontend && npm update
 
+# Run backend contract/resilience tests and focused frontend unit tests.
 test:
-    command -v uv >/dev/null 2>&1 || { echo "uv not found in PATH"; exit 1; }
+    command -v {{uv_exec}} >/dev/null 2>&1 || { echo "uv not found in PATH"; exit 1; }
     command -v npm >/dev/null 2>&1 || { echo "npm not found in PATH"; exit 1; }
-    RAGATHA_D_STORAGE=.tmp_rag uv run --python 3.12 pytest -q tests/test_workflow_events_contract.py tests/test_progress_sessions_contract.py tests/test_generation_request_contract.py tests/test_generation_unavailable_retry.py tests/test_regest_endpoint_resilience.py
-    CI=true npm --prefix frontend test -- --watchAll=false --runInBand src/utils/versionSort.test.ts src/utils/workflowEvents.test.ts
+    RAGATHA_D_STORAGE=.tmp_rag {{uv_exec}} run --python 3.12 pytest -q tests/test_workflow_events_contract.py tests/test_progress_sessions_contract.py tests/test_generation_request_contract.py tests/test_generation_unavailable_retry.py tests/test_regest_endpoint_resilience.py
+    cd frontend && CI=true npm test -- --watchAll=false --runInBand src/utils/versionSort.test.ts src/utils/workflowEvents.test.ts
 
+# Build the production frontend bundle.
 build:
     command -v npm >/dev/null 2>&1 || { echo "npm not found in PATH"; exit 1; }
-    npm --prefix frontend run build
+    cd frontend && npm run build
 
+# Start backend API locally (production-like uvicorn invocation).
 run-backend:
-    command -v uv >/dev/null 2>&1 || { echo "uv not found in PATH"; exit 1; }
-    RAGATHA_D_STORAGE=.tmp_rag uv run --python 3.12 uvicorn src.datamodel_workflow.app:app --host 0.0.0.0 --port 8000 --workers 2
+    command -v {{uv_exec}} >/dev/null 2>&1 || { echo "uv not found in PATH"; exit 1; }
+    RAGATHA_D_STORAGE=.tmp_rag {{uv_exec}} run --python 3.12 uvicorn src.datamodel_workflow.app:app --host 0.0.0.0 --port 8000 --workers 2
 
+# Start frontend dev server.
 run-frontend:
     command -v npm >/dev/null 2>&1 || { echo "npm not found in PATH"; exit 1; }
-    npm --prefix frontend run start
+    cd frontend && npm run start
 
+# One-command workflow: update deps, test, build, then launch both servers.
 run: update test build
-    command -v uv >/dev/null 2>&1 || { echo "uv not found in PATH"; exit 1; }
+    command -v {{uv_exec}} >/dev/null 2>&1 || { echo "uv not found in PATH"; exit 1; }
     command -v npm >/dev/null 2>&1 || { echo "npm not found in PATH"; exit 1; }
-    RAGATHA_D_STORAGE=.tmp_rag uv run --python 3.12 uvicorn src.datamodel_workflow.app:app --host 0.0.0.0 --port 8000 --workers 2 & npm --prefix frontend run start
-
+    RAGATHA_D_STORAGE=.tmp_rag {{uv_exec}} run --python 3.12 uvicorn src.datamodel_workflow.app:app --host 0.0.0.0 --port 8000 --workers 2 & cd frontend && npm run start
