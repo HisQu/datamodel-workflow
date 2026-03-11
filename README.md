@@ -260,7 +260,7 @@ just sync
 ```
 
 This creates `.venv` (if needed), installs backend deps via `uv`, and installs frontend npm deps.
-The repository `justfile` is configured to run recipes with `bash -lc` (Git Bash).
+The repository `justfile` is configured to run recipes with `sh -lc` (Git Bash).
 
 Useful commands:
 

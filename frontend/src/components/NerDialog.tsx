@@ -54,7 +54,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   reviewVersionFromUrl = "",
   onWorkflowStateChange,
 }) => {
-  const { fetchJSON } = useAuth();
+  const { fetchJSON, accessToken } = useAuth();
   
   const [selectedModel, setSelectedModel] = useState(DEFAULT_MODEL);
   const [selectedGuidelineVersion, setSelectedGuidelineVersion] = useState("");
@@ -211,6 +211,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
               apiBase: API_BASE,
               sessionId: response.session_id,
               kind: "ner",
+              accessToken,
             });
 
             if (terminalEvent.event_id) {

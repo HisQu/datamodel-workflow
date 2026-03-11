@@ -13,6 +13,7 @@ interface WaitWorkflowTerminalEventOptions {
   apiBase: string;
   sessionId: string;
   kind: string;
+  accessToken?: string | null;
   timeoutMs?: number;
 }
 
@@ -28,50 +29,118 @@ export function waitForWorkflowTerminalEvent<T = any>({
   apiBase,
   sessionId,
   kind,
+  accessToken,
   timeoutMs = 20 * 60 * 1000,
 }: WaitWorkflowTerminalEventOptions): Promise<WorkflowTerminalEvent<T>> {
-  return new Promise((resolve, reject) => {
-    const streamUrl = buildStreamUrl(apiBase, sessionId, kind);
-    const source = new EventSource(streamUrl, { withCredentials: true });
+  const streamUrl = buildStreamUrl(apiBase, sessionId, kind);
+  const controller = new AbortController();
+  const headers = new Headers({ Accept: "text/event-stream" });
+  if (accessToken) {
+    headers.set("Authorization", `Bearer ${accessToken}`);
+  }
 
-    const timeoutHandle = window.setTimeout(() => {
-      source.close();
-      reject(new Error("Timed out while waiting for workflow terminal event."));
-    }, timeoutMs);
+  const timeoutHandle = window.setTimeout(() => {
+    controller.abort();
+  }, timeoutMs);
 
-    const finalize = (handler: () => void) => {
+  const parseTerminalEvent = (rawEvent: string): WorkflowTerminalEvent<T> | null => {
+    const lines = rawEvent.split(/\r?\n/);
+    let eventName = "message";
+    const dataLines: string[] = [];
+
+    for (const line of lines) {
+      if (!line || line.startsWith(":")) {
+        continue;
+      }
+
+      const separator = line.indexOf(":");
+      const field = separator >= 0 ? line.slice(0, separator) : line;
+      const rawValue = separator >= 0 ? line.slice(separator + 1) : "";
+      const value = rawValue.startsWith(" ") ? rawValue.slice(1) : rawValue;
+
+      if (field === "event") {
+        eventName = value || "message";
+      } else if (field === "data") {
+        dataLines.push(value);
+      }
+    }
+
+    if (!dataLines.length || (eventName !== "workflow" && eventName !== "message")) {
+      return null;
+    }
+
+    let parsed: WorkflowTerminalEvent<T>;
+    try {
+      parsed = JSON.parse(dataLines.join("\n")) as WorkflowTerminalEvent<T>;
+    } catch {
+      return null;
+    }
+
+    if (!parsed || parsed.session_id !== sessionId || parsed.kind !== kind) {
+      return null;
+    }
+    if (parsed.status !== "complete" && parsed.status !== "error") {
+      return null;
+    }
+
+    return parsed;
+  };
+
+  return fetch(streamUrl, {
+    method: "GET",
+    headers,
+    credentials: "include",
+    signal: controller.signal,
+  })
+    .then(async (response) => {
+      if (!response.ok) {
+        throw new Error(
+          `Workflow event stream request failed with status ${response.status}.`
+        );
+      }
+      if (!response.body) {
+        throw new Error("Workflow event stream has no response body.");
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) {
+          break;
+        }
+
+        buffer += decoder.decode(value, { stream: true });
+        const chunks = buffer.split(/\r?\n\r?\n/);
+        buffer = chunks.pop() || "";
+
+        for (const chunk of chunks) {
+          const terminal = parseTerminalEvent(chunk);
+          if (terminal) {
+            await reader.cancel();
+            return terminal;
+          }
+        }
+      }
+
+      if (buffer.trim()) {
+        const terminal = parseTerminalEvent(buffer);
+        if (terminal) {
+          return terminal;
+        }
+      }
+
+      throw new Error("Workflow event stream disconnected before completion.");
+    })
+    .catch((error: any) => {
+      if (error?.name === "AbortError") {
+        throw new Error("Timed out while waiting for workflow terminal event.");
+      }
+      throw error;
+    })
+    .finally(() => {
       window.clearTimeout(timeoutHandle);
-      source.close();
-      handler();
-    };
-
-    const handleIncoming = (event: MessageEvent<string>) => {
-      let parsed: WorkflowTerminalEvent<T>;
-      try {
-        parsed = JSON.parse(event.data) as WorkflowTerminalEvent<T>;
-      } catch (error) {
-        return;
-      }
-
-      if (!parsed || parsed.session_id !== sessionId || parsed.kind !== kind) {
-        return;
-      }
-
-      if (parsed.status === "complete" || parsed.status === "error") {
-        finalize(() => resolve(parsed));
-      }
-    };
-
-    source.onmessage = handleIncoming;
-    source.addEventListener("workflow", handleIncoming as EventListener);
-
-    source.onerror = () => {
-      if (source.readyState !== EventSource.CLOSED) {
-        return;
-      }
-      finalize(() =>
-        reject(new Error("Workflow event stream disconnected before completion."))
-      );
-    };
-  });
+    });
 }

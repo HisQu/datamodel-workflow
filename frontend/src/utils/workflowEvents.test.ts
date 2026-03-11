@@ -1,60 +1,62 @@
 import { waitForWorkflowTerminalEvent } from "./workflowEvents";
+import { TextDecoder } from "util";
 
-class MockEventSource {
-  static CONNECTING = 0;
-  static OPEN = 1;
-  static CLOSED = 2;
-  static instances: MockEventSource[] = [];
+function buildSseChunk(payload: unknown, eventName = "workflow"): string {
+  return `event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`;
+}
 
-  readyState = MockEventSource.OPEN;
-  onmessage: ((event: MessageEvent<string>) => void) | null = null;
-  onerror: ((event: Event) => void) | null = null;
-  private listeners: Record<string, Array<(event: MessageEvent<string>) => void>> = {};
+function createReadableFromChunks(chunks: string[]) {
+  let index = 0;
 
-  constructor(_url: string, _init?: EventSourceInit) {
-    MockEventSource.instances.push(this);
-  }
-
-  addEventListener(type: string, listener: EventListenerOrEventListenerObject): void {
-    if (!this.listeners[type]) {
-      this.listeners[type] = [];
-    }
-    if (typeof listener === "function") {
-      this.listeners[type].push(listener as (event: MessageEvent<string>) => void);
-      return;
-    }
-    this.listeners[type].push((event) => listener.handleEvent(event));
-  }
-
-  close(): void {
-    this.readyState = MockEventSource.CLOSED;
-  }
-
-  emit(type: string, payload: unknown): void {
-    const event = { data: JSON.stringify(payload) } as MessageEvent<string>;
-    if (type === "message" && this.onmessage) {
-      this.onmessage(event);
-    }
-    (this.listeners[type] || []).forEach((listener) => listener(event));
-  }
+  return {
+    getReader: () => ({
+      read: async () => {
+        if (index >= chunks.length) {
+          return { done: true, value: undefined };
+        }
+        const value = new Uint8Array(Buffer.from(chunks[index], "utf-8"));
+        index += 1;
+        return { done: false, value };
+      },
+      cancel: async () => undefined,
+    }),
+  };
 }
 
 describe("waitForWorkflowTerminalEvent", () => {
   beforeEach(() => {
-    MockEventSource.instances = [];
-    (global as any).EventSource = MockEventSource;
+    (global as any).TextDecoder = TextDecoder;
+    (global as any).fetch = jest.fn();
   });
 
-  it("resolves when a named workflow event reaches terminal status", async () => {
-    const pending = waitForWorkflowTerminalEvent<{ success: boolean }>({
-      apiBase: "",
-      sessionId: "sess-1",
-      kind: "ner",
-      timeoutMs: 1000,
+  afterEach(() => {
+    jest.resetAllMocks();
+  });
+
+  it("resolves when a workflow terminal event arrives", async () => {
+    (global as any).fetch.mockResolvedValue({
+      ok: true,
+      status: 200,
+      body: createReadableFromChunks([
+        buildSseChunk({
+          event_id: "evt-1",
+          session_id: "sess-1",
+          kind: "ner",
+          status: "complete",
+          payload: { success: true },
+        }),
+      ]),
     });
 
-    const source = MockEventSource.instances[0];
-    source.emit("workflow", {
+    await expect(
+      waitForWorkflowTerminalEvent<{ success: boolean }>({
+        apiBase: "",
+        sessionId: "sess-1",
+        kind: "ner",
+        accessToken: "token-abc",
+        timeoutMs: 1000,
+      })
+    ).resolves.toMatchObject({
       event_id: "evt-1",
       session_id: "sess-1",
       kind: "ner",
@@ -62,45 +64,46 @@ describe("waitForWorkflowTerminalEvent", () => {
       payload: { success: true },
     });
 
-    await expect(pending).resolves.toMatchObject({
-      event_id: "evt-1",
-      session_id: "sess-1",
-      kind: "ner",
-      status: "complete",
-      payload: { success: true },
-    });
-    expect(source.readyState).toBe(MockEventSource.CLOSED);
+    const call = (global as any).fetch.mock.calls[0];
+    expect(call[0]).toContain("/api/workflow/events/stream?");
+    expect(call[1].headers.get("Authorization")).toBe("Bearer token-abc");
   });
 
-  it("ignores non-matching events before resolving matching terminal event", async () => {
-    const pending = waitForWorkflowTerminalEvent<{ success: boolean }>({
-      apiBase: "",
-      sessionId: "sess-2",
-      kind: "ontology",
-      timeoutMs: 1000,
+  it("ignores non-matching events before resolving the matching one", async () => {
+    (global as any).fetch.mockResolvedValue({
+      ok: true,
+      status: 200,
+      body: createReadableFromChunks([
+        buildSseChunk({
+          event_id: "evt-ignore",
+          session_id: "sess-2",
+          kind: "ner",
+          status: "complete",
+          payload: { success: true },
+        }),
+        buildSseChunk({
+          event_id: "evt-2",
+          session_id: "sess-2",
+          kind: "ontology",
+          status: "error",
+          payload: { success: false },
+        }),
+      ]),
     });
 
-    const source = MockEventSource.instances[0];
-    source.emit("workflow", {
-      event_id: "evt-ignored",
-      session_id: "sess-2",
-      kind: "ner",
-      status: "complete",
-      payload: { success: true },
-    });
-    source.emit("workflow", {
+    await expect(
+      waitForWorkflowTerminalEvent<{ success: boolean }>({
+        apiBase: "",
+        sessionId: "sess-2",
+        kind: "ontology",
+        timeoutMs: 1000,
+      })
+    ).resolves.toMatchObject({
       event_id: "evt-2",
       session_id: "sess-2",
       kind: "ontology",
       status: "error",
       payload: { success: false },
     });
-
-    await expect(pending).resolves.toMatchObject({
-      event_id: "evt-2",
-      kind: "ontology",
-      status: "error",
-    });
   });
 });
-

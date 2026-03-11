@@ -44,7 +44,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   currentAnnotationVersion,
   onGenerationSuccess,
 }) => {
-  const { fetchJSON } = useAuth();
+  const { fetchJSON, accessToken } = useAuth();
   
   const [selectedModel, setSelectedModel] = useState(DEFAULT_MODEL);
   const [latestOntologyVersion, setLatestOntologyVersion] = useState("");
@@ -259,6 +259,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
               apiBase: API_BASE,
               sessionId: response.session_id,
               kind: "ontology",
+              accessToken,
             });
 
             if (terminalEvent.event_id) {
