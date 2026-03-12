@@ -1,5 +1,6 @@
 import asyncio
 import concurrent.futures
+import importlib.util
 import json
 import random
 from typing import Any, Awaitable, Callable, Dict, Optional
@@ -9,6 +10,36 @@ import logging
 from types import SimpleNamespace
 import requests
 from dotenv import load_dotenv
+
+
+def _ensure_stdlib_uuid_preload() -> None:
+    """
+    Force stdlib `uuid` into sys.modules before importing FastAPI/Pydantic.
+    Some environments accidentally install the legacy PyPI `uuid` package
+    (Python 2 syntax), which crashes Python 3.12 imports with `32L` literals.
+    """
+    loaded_uuid = sys.modules.get("uuid")
+    loaded_uuid_path = str(getattr(loaded_uuid, "__file__", "")).replace("\\", "/").lower()
+    if loaded_uuid is not None and "/site-packages/uuid.py" not in loaded_uuid_path:
+        return
+
+    if loaded_uuid is not None:
+        sys.modules.pop("uuid", None)
+
+    stdlib_uuid_path = os.path.join(os.path.dirname(os.__file__), "uuid.py")
+    spec = importlib.util.spec_from_file_location("uuid", stdlib_uuid_path)
+    if spec is None or spec.loader is None:
+        import uuid as stdlib_uuid  # noqa: PLC0415
+
+        sys.modules["uuid"] = stdlib_uuid
+        return
+
+    uuid_module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(uuid_module)
+    sys.modules["uuid"] = uuid_module
+
+
+_ensure_stdlib_uuid_preload()
 
 from fastapi import Body, Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
