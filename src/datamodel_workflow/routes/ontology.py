@@ -25,6 +25,7 @@ from ..api_models import (
 )
 from ..auth import get_current_user
 from ..background_workers import submit_ontology_generation
+from ..env_utils import parse_positive_int
 from ..github_io import (
     ANNOTATION_GUIDELINES_PATH,
     CHANGELOG_FILE,
@@ -55,6 +56,7 @@ from ..ontology_helpers import (
     _ensure_opa_full_ontology_char_limit,
     _resolve_context_mode_policy,
 )
+from ..model_catalog import build_model_catalog, get_model_context_window
 from ..progress_sessions import create_progress_session, finalize_progress, get_progress
 from ..workflow_events import append_workflow_event
 
@@ -62,6 +64,15 @@ from rg_ontology_processor import process_ttl_content
 from rg_ontology_processor.generate_annotation_guidelines import generate_guidelines_from_string
 
 logger = logging.getLogger(__name__)
+
+DEFAULT_ONTOLOGY_WORKER_TIMEOUT_SECONDS = 20 * 60
+
+
+def _get_ontology_worker_timeout_seconds() -> int:
+    return parse_positive_int(
+        os.getenv("ONTOLOGY_WORKER_TIMEOUT_SECONDS"),
+        DEFAULT_ONTOLOGY_WORKER_TIMEOUT_SECONDS,
+    )
 
 
 def _load_prompts_from_debug_output(regest_id: str, version: str) -> dict[str, str]:
@@ -359,10 +370,17 @@ def create_ontology_router(
                 "message": f"Failed to load ontology content: {e}",
             }
     
+        context_window_tokens, context_window_source = await get_model_context_window(
+            model_name,
+            prefer_live=True,
+        )
+
         policy = _resolve_context_mode_policy(
             requested_context_mode=CONTEXT_MODE_FULL_ONTOLOGY,
             model_name=model_name,
             ttl_content=ttl_content,
+            context_window_override=context_window_tokens,
+            context_window_source_override=context_window_source,
         )
     
         return {
@@ -379,6 +397,28 @@ def create_ontology_router(
             "show_overflow_warning": policy["show_overflow_warning"],
             "overflow_warning_message": policy["overflow_warning_message"],
         }
+
+    @router.get("/api/models/catalog")
+    async def get_model_catalog(
+        use_case: str = "general",
+        current_user=Depends(get_current_user),
+    ):
+        """Return GTA-backed model catalog + capabilities for frontend model selection."""
+        try:
+            payload = await build_model_catalog(
+                use_case=use_case,
+                prefer_live_capabilities=False,
+            )
+            return {"success": True, **payload}
+        except Exception as e:
+            logger.exception("Failed to build model catalog for use_case='%s'.", use_case)
+            return {
+                "success": False,
+                "message": f"Could not load model catalog: {e}",
+                "use_case": use_case,
+                "default_model": None,
+                "models": [],
+            }
     
     
     @router.post("/api/ontology/generate", response_model=OntologyGenerateStartResponse)
@@ -394,6 +434,17 @@ def create_ontology_router(
         include_annotations = bool(request.include_annotations)
         user_id = str(current_user["_id"])
         placeholder_id = None
+        worker_timeout_seconds = _get_ontology_worker_timeout_seconds()
+
+        logger.info(
+            "Starting ontology generation request regest_id=%s version=%s include_annotations=%s model=%s context_mode=%s timeout_s=%s",
+            regest_id,
+            version,
+            include_annotations,
+            request.model_name,
+            request.context_mode,
+            worker_timeout_seconds,
+        )
         
         try:
             # Validate regest exists
@@ -467,10 +518,17 @@ def create_ontology_router(
             except Exception as e:
                 logger.warning(f"Warning: Could not fetch ontology for RAG context: {e}")
     
+            context_window_tokens, context_window_source = await get_model_context_window(
+                request.model_name,
+                prefer_live=True,
+            )
+
             context_mode_policy = _resolve_context_mode_policy(
                 requested_context_mode=request.context_mode,
                 model_name=request.model_name,
                 ttl_content=ttl_content,
+                context_window_override=context_window_tokens,
+                context_window_source_override=context_window_source,
             )
             ontology_chars = len(ttl_content or "")
             opa_limit_adjustment = _ensure_opa_full_ontology_char_limit(
@@ -543,14 +601,23 @@ def create_ontology_router(
                         use_only_existing_ontology_terms=request.use_only_existing_ontology_terms,
                         include_annotations=request.include_annotations,
                     )
-                    worker_result = await submit_ontology_generation(
-                        {
-                            "session_id": session_id,
-                            "owner_user_id": user_id,
-                            "request_data": generation_request_data,
-                            "model_name": request.model_name,
-                        }
-                    )
+                    try:
+                        worker_result = await asyncio.wait_for(
+                            submit_ontology_generation(
+                                {
+                                    "session_id": session_id,
+                                    "owner_user_id": user_id,
+                                    "request_data": generation_request_data,
+                                    "model_name": request.model_name,
+                                }
+                            ),
+                            timeout=worker_timeout_seconds,
+                        )
+                    except asyncio.TimeoutError as exc:
+                        raise RuntimeError(
+                            "Background ontology worker timed out after "
+                            f"{worker_timeout_seconds}s."
+                        ) from exc
                     generated_data = worker_result.get("generated_data")
                     pipeline_error = worker_result.get("pipeline_error")
                     if pipeline_error:

@@ -369,7 +369,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
         
         {/* Action Bar */}
         <div className="flex space-x-2">
-          {regestId && annotationVersion && (
+          {regestId && (
             <button
               type="button"
               onClick={() => {

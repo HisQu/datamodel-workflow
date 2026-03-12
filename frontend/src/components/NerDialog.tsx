@@ -5,6 +5,7 @@ import AnnotationReviewDialog from "./AnnotationReviewDialog";
 import { WorkflowDialogState } from "../types/workflowTypes";
 import { pollProgressUntilComplete } from "../utils/progressPolling";
 import { waitForWorkflowTerminalEvent } from "../utils/workflowEvents";
+import { ModelCatalogEntry, ModelCatalogResponse } from "../types/modelCatalog";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -29,19 +30,6 @@ interface GitHubTag {
   commit: string;
 }
 
-const SUPPORTED_MODELS = [
-  // OpenAI models
-  "gpt-4o",
-  "o3-mini",
-  "gpt-5-mini",
-  "gpt-5-nano",
-  // Gemini models
-  "gemini-2.5-flash",
-  "gemini-2.5-pro",
-  "gemini-3.0-flash",
-];
-const DEFAULT_MODEL = "gemini-2.5-pro";
-
 const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   isOpen,
   onClose,
@@ -56,7 +44,10 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
 }) => {
   const { fetchJSON, accessToken } = useAuth();
   
-  const [selectedModel, setSelectedModel] = useState(DEFAULT_MODEL);
+  const [selectedModel, setSelectedModel] = useState("");
+  const [modelOptions, setModelOptions] = useState<ModelCatalogEntry[]>([]);
+  const [modelsLoading, setModelsLoading] = useState(false);
+  const [modelsError, setModelsError] = useState<string | null>(null);
   const [selectedGuidelineVersion, setSelectedGuidelineVersion] = useState("");
   const [minVersion, setMinVersion] = useState("");
   const [isMinVersionDirty, setIsMinVersionDirty] = useState(false);
@@ -102,11 +93,49 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     }
   }, [fetchJSON]);
 
+  const loadModelCatalog = useCallback(async () => {
+    try {
+      setModelsLoading(true);
+      setModelsError(null);
+      const data = await fetchJSON<ModelCatalogResponse>(
+        `${API_BASE}/api/models/catalog?use_case=ner`
+      );
+      const models = Array.isArray(data?.models) ? data.models : [];
+      setModelOptions(models);
+
+      if (models.length === 0) {
+        setSelectedModel("");
+        setModelsError("Keine passenden Modelle verfuegbar.");
+        return;
+      }
+
+      const requestedDefault = data?.default_model || models[0].input_name;
+      setSelectedModel((previousValue) => {
+        if (models.some((item) => item.input_name === previousValue)) {
+          return previousValue;
+        }
+        if (models.some((item) => item.input_name === requestedDefault)) {
+          return requestedDefault;
+        }
+        return models[0].input_name;
+      });
+    } catch (err) {
+      setModelOptions([]);
+      setSelectedModel("");
+      setModelsError(
+        err instanceof Error ? err.message : "Modelle konnten nicht geladen werden."
+      );
+    } finally {
+      setModelsLoading(false);
+    }
+  }, [fetchJSON]);
+
   useEffect(() => {
     if (isOpen) {
       loadGitHubTags();
+      void loadModelCatalog();
     }
-  }, [isOpen, loadGitHubTags]);
+  }, [isOpen, loadGitHubTags, loadModelCatalog]);
 
   useEffect(() => {
     if (selectedGuidelineVersion && !isMinVersionDirty) {
@@ -143,6 +172,14 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     (!isWorkflowStateControlled || workflowState === "ner-review");
 
   const handleGenerate = async () => {
+    if (!selectedModel) {
+      setResult({
+        success: false,
+        message: "Please select a model first."
+      });
+      return;
+    }
+
     try {
       setIsGenerating(true);
       setResult(null);
@@ -231,7 +268,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
             if (reviewResponse?.success) {
               setResult({
                 success: true,
-                message: "Annotation wurde fertiggestellt. Öffne Überprüfung.",
+                message: "Annotation wurde fertiggestellt. Oeffne Ueberpruefung.",
               });
               setGeneratedVersion(versionNumber);
               setReviewDialogOpen(true);
@@ -370,6 +407,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     setResult(null);
     setReviewDialogOpen(false);
     setGeneratedVersion("");
+    setModelsError(null);
     setIsMinVersionDirty(false);
     if (selectedGuidelineVersion) {
       const versionNumber = selectedGuidelineVersion.startsWith('v')
@@ -424,16 +462,27 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
                   id="model-select"
                   value={selectedModel}
                   onChange={(e) => setSelectedModel(e.target.value)}
-                  disabled={isGenerating || result?.success}
+                  disabled={
+                    isGenerating ||
+                    !!result?.success ||
+                    modelsLoading ||
+                    modelOptions.length === 0
+                  }
                   className="block w-full rounded-md border-gray-300 py-2 pl-3 pr-10 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
                 >
-                  {SUPPORTED_MODELS.map((model) => (
-                    <option key={model} value={model}>
-                      {model}
+                  {modelOptions.map((model) => (
+                    <option key={model.input_name} value={model.input_name}>
+                      {model.display_name}
                     </option>
                   ))}
                 </select>
               </div>
+              {modelsLoading && (
+                <p className="mt-1 text-xs text-gray-500">Lade Modelle...</p>
+              )}
+              {!modelsLoading && modelsError && (
+                <p className="mt-1 text-xs text-red-700">{modelsError}</p>
+              )}
             </div>
 
             {/* Guideline Version Selection */}
@@ -449,7 +498,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
                   disabled={tagsLoading || tags.length === 0 || isGenerating || result?.success}
                   className="block w-full rounded-md border-gray-300 py-2 pl-3 pr-10 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
                 >
-                  <option value="">Wähle eine Version...</option>
+                  <option value="">Waehle eine Version...</option>
                   {tags.map((tag) => (
                     <option key={tag.name} value={tag.name}>
                       {tag.name.substring(1)}
@@ -580,14 +629,19 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
                   : 'text-gray-700 bg-white hover:bg-gray-50'
               }`}
             >
-              {result ? 'Schließen' : 'Abbrechen'}
+              {result ? 'Schliessen' : 'Abbrechen'}
             </button>
             {!result && (
               <button
                 onClick={handleGenerate}
-                disabled={isGenerating || !selectedGuidelineVersion || tagsLoading}
+                disabled={
+                  isGenerating ||
+                  !selectedModel ||
+                  !selectedGuidelineVersion ||
+                  tagsLoading
+                }
                 className={`rounded-md px-4 py-2 text-sm font-medium text-white ${
-                  isGenerating || !selectedGuidelineVersion || tagsLoading
+                  isGenerating || !selectedModel || !selectedGuidelineVersion || tagsLoading
                     ? 'bg-gray-400 cursor-not-allowed'
                     : 'bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2'
                 }`}
@@ -615,3 +669,4 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
 };
 
 export default NERGenerationDialog;
+

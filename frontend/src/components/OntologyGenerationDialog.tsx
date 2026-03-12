@@ -10,6 +10,7 @@ import {
   OntologyGenerateStartResponse,
   OntologyProgressResponse,
 } from "../types/ontologyContracts";
+import { ModelCatalogEntry, ModelCatalogResponse } from "../types/modelCatalog";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -21,17 +22,6 @@ interface OntologyGenerationDialogProps {
   onGenerationSuccess?: (data: OntologyGeneratedData, version: string) => void;
 }
 
-const SUPPORTED_MODELS = [
-  "gpt-5-nano",
-  "gpt-5-mini",
-  "gpt-5.2",
-  "gpt-4o",
-  "o3-mini",
-  "gemini-2.5-flash",
-  "gemini-2.5-pro",
-  "gemini-3.0-flash",
-];
-const DEFAULT_MODEL = "gemini-2.5-pro";
 
 const DEFAULT_HISTORIAN_PROMPT = `Bitte übersetze das Regest zunächst ins Deutsche, dann kannst du mir in natürlicher Sprache genau anhand der in der ontologie vorgegebenen Klassen die Basis-Aussagen formulieren, damit ich eine klare Richtlinie habe nach was modelliert wird
 
@@ -46,7 +36,10 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 }) => {
   const { fetchJSON, accessToken } = useAuth();
   
-  const [selectedModel, setSelectedModel] = useState(DEFAULT_MODEL);
+  const [selectedModel, setSelectedModel] = useState("");
+  const [modelOptions, setModelOptions] = useState<ModelCatalogEntry[]>([]);
+  const [modelsLoading, setModelsLoading] = useState(false);
+  const [modelsError, setModelsError] = useState<string | null>(null);
   const [latestOntologyVersion, setLatestOntologyVersion] = useState("");
   const [userPrompt, setUserPrompt] = useState(DEFAULT_HISTORIAN_PROMPT);
   
@@ -63,6 +56,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   const [contextCapabilitiesLoading, setContextCapabilitiesLoading] = useState(false);
   const [contextCapabilitiesError, setContextCapabilitiesError] = useState<string | null>(null);
   const [useOnlyExistingOntologyTerms, setUseOnlyExistingOntologyTerms] = useState(false);
+  const [includeAnnotations, setIncludeAnnotations] = useState(true);
 
   const loadLatestOntologyVersion = useCallback(async () => {
     try {
@@ -87,6 +81,49 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
     }
   }, [isOpen, loadLatestOntologyVersion]);
 
+  const loadModelCatalog = useCallback(async () => {
+    try {
+      setModelsLoading(true);
+      setModelsError(null);
+      const data = await fetchJSON<ModelCatalogResponse>(
+        `${API_BASE}/api/models/catalog?use_case=ontology`
+      );
+      const models = Array.isArray(data?.models) ? data.models : [];
+      setModelOptions(models);
+
+      if (models.length === 0) {
+        setSelectedModel("");
+        setModelsError("Keine passenden Modelle verfuegbar.");
+        return;
+      }
+
+      const requestedDefault = data?.default_model || models[0].input_name;
+      setSelectedModel((previousValue) => {
+        if (models.some((item) => item.input_name === previousValue)) {
+          return previousValue;
+        }
+        if (models.some((item) => item.input_name === requestedDefault)) {
+          return requestedDefault;
+        }
+        return models[0].input_name;
+      });
+    } catch (err) {
+      setModelOptions([]);
+      setSelectedModel("");
+      setModelsError(
+        err instanceof Error ? err.message : "Modelle konnten nicht geladen werden."
+      );
+    } finally {
+      setModelsLoading(false);
+    }
+  }, [fetchJSON]);
+
+  useEffect(() => {
+    if (isOpen) {
+      void loadModelCatalog();
+    }
+  }, [isOpen, loadModelCatalog]);
+
   useEffect(() => {
     if (latestOntologyVersion && !isMinExampleVersionDirty) {
       setMinExampleVersion(latestOntologyVersion);
@@ -94,7 +131,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   }, [latestOntologyVersion, isMinExampleVersionDirty]);
 
   const loadContextModeCapabilities = useCallback(async () => {
-    if (!latestOntologyVersion) {
+    if (!latestOntologyVersion || !selectedModel) {
       setContextCapabilities(null);
       setContextCapabilitiesError(null);
       return;
@@ -154,7 +191,15 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   }, [isOpen, loadContextModeCapabilities]);
 
   const handleGenerate = async () => {
-    if (!currentAnnotationVersion) {
+    if (!selectedModel) {
+      setResult({
+        success: false,
+        message: "Bitte zuerst ein Modell auswaehlen."
+      });
+      return;
+    }
+
+    if (includeAnnotations && !currentAnnotationVersion) {
       setResult({
         success: false,
         message: "Keine Annotation-Version verfügbar. Bitte zuerst eine Annotation erstellen."
@@ -180,16 +225,22 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       const requestBody = {
         regest_id: regestId,
         version: latestOntologyVersion,
-        annotation_version: currentAnnotationVersion,
+        annotation_version: includeAnnotations ? (currentAnnotationVersion || "") : "",
         ontology_version: latestOntologyVersion,
         user_input: userPrompt,
         min_example_version: minExampleVersion,
         model_name: selectedModel,
         context_mode: contextMode,
         use_only_existing_ontology_terms: useOnlyExistingOntologyTerms,
+        include_annotations: includeAnnotations,
       };
 
       console.log("Sending ontology generation request:", requestBody);
+
+      const startRequestAbortController = new AbortController();
+      const startRequestTimeout = window.setTimeout(() => {
+        startRequestAbortController.abort();
+      }, 90_000);
 
       const response = await fetchJSON<OntologyGenerateStartResponse>(`${API_BASE}/api/ontology/generate`, {
         method: 'POST',
@@ -197,6 +248,9 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(requestBody),
+        signal: startRequestAbortController.signal,
+      }).finally(() => {
+        window.clearTimeout(startRequestTimeout);
       });
 
       if (response.success && response.session_id) {
@@ -358,6 +412,13 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         }
         }
 
+        if (pipelineResult?.success && !pipelineResult.data) {
+          const recovered = await tryRecoverCompletedReview();
+          if (recovered) {
+            return;
+          }
+        }
+
         if (pipelineResult?.success) {
           setResult({
             success: true,
@@ -383,9 +444,16 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 
     } catch (err) {
       console.error("Error generating ontology:", err);
+      const isAbortError =
+        err instanceof Error &&
+        (err.name === "AbortError" || err.message.toLowerCase().includes("aborted"));
       setResult({
         success: false,
-        message: err instanceof Error ? err.message : "Ein Fehler ist aufgetreten"
+        message: isAbortError
+          ? "Start der Ontologie-Generierung hat zu lange gedauert (Timeout bei /api/ontology/generate)."
+          : err instanceof Error
+            ? err.message
+            : "Ein Fehler ist aufgetreten"
       });
     } finally {
       setIsGenerating(false);
@@ -400,8 +468,10 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
     setIsGenerating(false);
     setContextMode("rag");
     setUseOnlyExistingOntologyTerms(false);
+    setIncludeAnnotations(true);
     setContextCapabilities(null);
     setContextCapabilitiesError(null);
+    setModelsError(null);
     onClose();
   };
 
@@ -414,8 +484,10 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       setMinExampleVersion(latestOntologyVersion || "");
       setContextMode("rag");
       setUseOnlyExistingOntologyTerms(false);
+      setIncludeAnnotations(true);
       setContextCapabilities(null);
       setContextCapabilitiesError(null);
+      setModelsError(null);
     }
   }, [isOpen, latestOntologyVersion]);
 
@@ -448,7 +520,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
           </div>
 
           {/* Validation Error */}
-          {!currentAnnotationVersion && (
+          {includeAnnotations && !currentAnnotationVersion && (
             <div className="bg-red-50 border border-red-200 rounded-md p-4">
               <p className="text-sm text-red-800 font-medium">
                 Keine Annotation verfügbar
@@ -489,16 +561,27 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
                 id="model-select"
                 value={selectedModel}
                 onChange={(e) => setSelectedModel(e.target.value)}
-                disabled={isGenerating || result?.success}
+                disabled={
+                  isGenerating ||
+                  !!result?.success ||
+                  modelsLoading ||
+                  modelOptions.length === 0
+                }
                 className="block w-full rounded-md border-gray-300 py-2 pl-3 pr-10 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
               >
-                {SUPPORTED_MODELS.map((model) => (
-                  <option key={model} value={model}>
-                    {model}
+                {modelOptions.map((model) => (
+                  <option key={model.input_name} value={model.input_name}>
+                    {model.display_name}
                   </option>
                 ))}
               </select>
             </div>
+            {modelsLoading && (
+              <p className="mt-1 text-xs text-gray-500">Lade Modelle...</p>
+            )}
+            {!modelsLoading && modelsError && (
+              <p className="mt-1 text-xs text-red-700">{modelsError}</p>
+            )}
           </div>
 
           {/* Context Mode */}
@@ -536,6 +619,21 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
                   : " (Fallback-Grenze)"}
               </p>
             )}
+          </div>
+
+          <div className="rounded-md border border-gray-200 p-3 bg-gray-50">
+            <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
+              <input
+                type="checkbox"
+                checked={includeAnnotations}
+                onChange={(e) => setIncludeAnnotations(e.target.checked)}
+                disabled={isGenerating || !!result?.success}
+              />
+              Include annotations
+            </label>
+            <p className="mt-1 text-xs text-gray-600">
+              Aktiviert: Annotationen werden in den Prompt aufgenommen. Deaktiviert: Ontologie-Generierung ohne Annotationen.
+            </p>
           </div>
 
           <div className="rounded-md border border-gray-200 p-3 bg-gray-50">
@@ -700,12 +798,24 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
           >
             {result ? 'Schließen' : 'Abbrechen'}
           </button>
-          {!result && (
+          {(!result || !result.success) && (
             <button
               onClick={handleGenerate}
-              disabled={isGenerating || !currentAnnotationVersion || !latestOntologyVersion || !userPrompt.trim() || tagsLoading}
+              disabled={
+                isGenerating ||
+                (includeAnnotations && !currentAnnotationVersion) ||
+                !selectedModel ||
+                !latestOntologyVersion ||
+                !userPrompt.trim() ||
+                tagsLoading
+              }
               className={`rounded-md px-4 py-2 text-sm font-medium text-white ${
-                isGenerating || !currentAnnotationVersion || !latestOntologyVersion || !userPrompt.trim() || tagsLoading
+                isGenerating ||
+                (includeAnnotations && !currentAnnotationVersion) ||
+                !selectedModel ||
+                !latestOntologyVersion ||
+                !userPrompt.trim() ||
+                tagsLoading
                   ? 'bg-gray-400 cursor-not-allowed'
                   : 'bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2'
               }`}

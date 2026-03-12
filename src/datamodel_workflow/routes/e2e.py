@@ -34,6 +34,8 @@ from ..ontology_helpers import (
     _ensure_opa_full_ontology_char_limit,
     _resolve_context_mode_policy,
 )
+from ..model_catalog import get_model_context_window
+from ..progress_sessions import create_progress_session
 
 logger = logging.getLogger(__name__)
 
@@ -129,6 +131,19 @@ def create_e2e_router() -> APIRouter:
                     raise HTTPException(status_code=400, detail="Guidelines content is empty")
 
                 annotation_session_id = str(uuid.uuid4())
+                try:
+                    await create_progress_session(
+                        session_id=annotation_session_id,
+                        kind="e2e-annotation",
+                        owner_user_id=user_id,
+                        step="Initializing...",
+                        percent=0.0,
+                    )
+                except Exception:
+                    logger.warning(
+                        "Could not initialize e2e annotation progress session '%s'.",
+                        annotation_session_id,
+                    )
                 ner_worker_payload = await submit_ner_generation(
                     {
                         "session_id": annotation_session_id,
@@ -252,10 +267,16 @@ def create_e2e_router() -> APIRouter:
         ontology_placeholder_id = None
         try:
             ttl_content = _get_processed_ontology_content(ontology_context_version)
+            context_window_tokens, context_window_source = await get_model_context_window(
+                request.ontology.model_name,
+                prefer_live=True,
+            )
             context_mode_policy = _resolve_context_mode_policy(
                 requested_context_mode=request.ontology.context_mode,
                 model_name=request.ontology.model_name,
                 ttl_content=ttl_content,
+                context_window_override=context_window_tokens,
+                context_window_source_override=context_window_source,
             )
             ontology_chars = len(ttl_content or "")
             opa_limit_adjustment = _ensure_opa_full_ontology_char_limit(
@@ -292,6 +313,19 @@ def create_e2e_router() -> APIRouter:
             )
 
             ontology_session_id = str(uuid.uuid4())
+            try:
+                await create_progress_session(
+                    session_id=ontology_session_id,
+                    kind="e2e-ontology",
+                    owner_user_id=user_id,
+                    step="Initializing...",
+                    percent=0.0,
+                )
+            except Exception:
+                logger.warning(
+                    "Could not initialize e2e ontology progress session '%s'.",
+                    ontology_session_id,
+                )
             ontology_worker_payload = await submit_ontology_generation(
                 {
                     "session_id": ontology_session_id,
@@ -366,6 +400,8 @@ def create_e2e_router() -> APIRouter:
                 "context_mode_estimated_ontology_tokens": context_mode_policy[
                     "estimated_ontology_tokens"
                 ],
+                "context_mode_context_window_tokens": context_mode_policy["context_window_tokens"],
+                "context_mode_context_window_source": context_mode_policy["context_window_source"],
                 "context_mode_ontology_chars": ontology_chars,
                 "context_mode_opa_limit_before_chars": opa_limit_adjustment["limit_before"],
                 "context_mode_opa_limit_after_chars": opa_limit_adjustment["limit_after"],

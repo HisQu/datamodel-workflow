@@ -32,6 +32,7 @@ export interface OntologyGenerateStartResponse {
   message: string;
   session_id: string;
   ontology_id: string;
+  include_annotations: boolean;
   use_only_existing_ontology_terms: boolean;
   context_mode_requested: ContextMode;
   context_mode_effective: ContextMode;

@@ -5,7 +5,12 @@ import os
 from concurrent.futures import ProcessPoolExecutor
 from typing import Any, Optional
 
+from .env_utils import parse_positive_int
 from .runtime_bootstrap import ensure_stdlib_uuid_preload
+
+ensure_stdlib_uuid_preload()
+
+from .upstream_compat import install_all_upstream_compat_patches
 
 logger = logging.getLogger(__name__)
 
@@ -14,18 +19,8 @@ _BACKGROUND_EXECUTOR: Optional[ProcessPoolExecutor] = None
 DEFAULT_BACKGROUND_WORKER_PROCESSES = max(2, min(8, os.cpu_count() or 2))
 
 
-def _parse_positive_int(value: str | None, default: int) -> int:
-    if value is None:
-        return default
-    try:
-        parsed = int(value)
-    except ValueError:
-        return default
-    return parsed if parsed > 0 else default
-
-
 def _get_background_worker_processes() -> int:
-    return _parse_positive_int(
+    return parse_positive_int(
         os.getenv("BACKGROUND_WORKER_PROCESSES"),
         DEFAULT_BACKGROUND_WORKER_PROCESSES,
     )
@@ -142,6 +137,7 @@ def _run_ontology_generation_sync(payload: dict[str, Any]) -> dict[str, Any]:
 
 async def _run_ontology_generation_async(payload: dict[str, Any]) -> dict[str, Any]:
     ensure_stdlib_uuid_preload()
+    install_all_upstream_compat_patches()
     from .generation_retry import run_generate_ontology_with_unavailable_retries
 
     session_id = payload["session_id"]
@@ -184,6 +180,3 @@ async def submit_ontology_generation(payload: dict[str, Any]) -> dict[str, Any]:
         _run_ontology_generation_sync,
         payload,
     )
-
-
-ensure_stdlib_uuid_preload()

@@ -109,6 +109,9 @@ The backend is split by concern:
 * `annotation_entities.py`: Annotation index normalization helpers (0-based/1-based conversion consistency).
 * `progress_sessions.py`: Mongo-backed progress session lifecycle + TTL management.
 * `workflow_events.py`: Mongo-backed outbox/replay/ack helpers for workflow completion events.
+* `model_catalog.py`: GTA-backed model and capability catalog resolution used by backend and frontend model selection.
+* `upstream_compat.py`: Centralized runtime resilience adapters for upstream OPA integration points.
+* `runtime_bootstrap.py`: Startup safeguards for stdlib module loading and global log redaction.
 
 ## Data Format
 
@@ -214,6 +217,7 @@ The frontend can be loaded independently, but it's recommended to start it toget
    DANGEROUSLY_DISABLE_HOST_CHECK=true
    UVICORN_WORKERS=1
    BACKGROUND_WORKER_PROCESSES=4
+   ONTOLOGY_WORKER_TIMEOUT_SECONDS=1200
    ```
 
    **Development Testing Hints:**
@@ -297,7 +301,14 @@ Important endpoints added/used by current frontend flows:
 * `GET /api/workflow/events/stream`, `POST /api/workflow/events/ack`
 * `POST /api/workflow/e2e/run` (backend-only full pipeline orchestration)
 * `GET /api/ontology/context-mode-capabilities`
+* `GET /api/models/catalog`
 * `POST /api/ontology/tbox-diff`
+
+### Model Catalog Endpoint
+
+* `GET /api/models/catalog?use_case=ontology|ner|general`
+* Returns provider-resolved model entries with `context_window_tokens`, `max_output_tokens`, `supports_tools`, capability source, and availability hints.
+* Frontend dialogs consume this endpoint for dynamic model selection.
 
 ### Annotation Toggle Behavior
 
@@ -380,6 +391,7 @@ Batch output JSON contains per-regest request/response payloads and timing field
   - `WORKFLOW_PROGRESS_TTL_SECONDS` (default: `21600`, i.e. 6 hours)
   - `WORKFLOW_EVENTS_COLLECTION` (default: `workflow_events`)
   - `WORKFLOW_EVENTS_TTL_SECONDS` (default: `604800`, i.e. 7 days)
+  - `ONTOLOGY_WORKER_TIMEOUT_SECONDS` (default: `1200`, i.e. 20 minutes)
 
 ## Using the Web Interface
 

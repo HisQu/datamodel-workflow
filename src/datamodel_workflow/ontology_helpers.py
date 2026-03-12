@@ -262,6 +262,7 @@ def _resolve_context_mode_policy(
     model_name: str,
     ttl_content: str,
     context_window_override: Optional[int] = None,
+    context_window_source_override: Optional[str] = None,
 ) -> dict[str, Any]:
     normalized_requested = (
         CONTEXT_MODE_FULL_ONTOLOGY
@@ -270,7 +271,11 @@ def _resolve_context_mode_policy(
     )
     if context_window_override is not None:
         context_window_tokens = context_window_override
-        context_window_source = "assumed"
+        context_window_source = (
+            str(context_window_source_override).strip().lower()
+            if context_window_source_override
+            else "assumed"
+        )
     else:
         context_window_tokens, context_window_source = _get_model_context_window_info(
             model_name

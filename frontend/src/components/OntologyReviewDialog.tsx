@@ -16,7 +16,7 @@ interface OntologyReviewDialogProps {
   onClose: () => void;
   regestId: string;
   version: string;
-  annotationVersion: string;
+  annotationVersion?: string;
   generatedData?: OntologyGeneratedData | null;
   onRetry?: () => void;
   onSuccess?: () => void;
@@ -319,7 +319,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
         body: JSON.stringify({
           regest_id: regestId,
           version: version,
-          annotation_version: annotationVersion,
+          annotation_version: annotationVersion || null,
           explanation: editedExplanation,
           tbox: editedTbox,
           abox: editedAbox,

@@ -5,12 +5,13 @@ from typing import Optional
 import os
 import sys
 import logging
-from types import SimpleNamespace
 from dotenv import load_dotenv
 
 from .runtime_bootstrap import ensure_stdlib_uuid_preload, install_global_log_redaction
 
 ensure_stdlib_uuid_preload()
+
+from .upstream_compat import install_all_upstream_compat_patches
 
 install_global_log_redaction()
 
@@ -32,72 +33,8 @@ from .routes.events import create_workflow_events_router
 from .routes.e2e import create_e2e_router
 from .routes.github_annotation import create_github_annotation_router
 from .routes.regests import create_regests_router
-from .thread_logging_resilience import resilient_add_message_to_thread
-
-import opa.generation_methods as opa_generation_methods
-from gta.AssistantAPI.assistant_api import AssistantAPIClient
-
 
 load_dotenv()
-
-try:
-    from pymongo.errors import (
-        AutoReconnect,
-        ConnectionFailure,
-        NetworkTimeout,
-        ServerSelectionTimeoutError,
-    )
-
-    TRANSIENT_MONGO_WRITE_ERRORS = (
-        AutoReconnect,
-        ConnectionFailure,
-        NetworkTimeout,
-        ServerSelectionTimeoutError,
-    )
-except Exception:  # pragma: no cover
-    TRANSIENT_MONGO_WRITE_ERRORS = tuple()
-
-# Temporary compatibility shim:
-# Some GTA versions return a dict for Gemini runs, while OPA currently expects
-# an object exposing ".status". Normalize dict runs to SimpleNamespace so both
-# access styles continue to work.
-_original_wait_for_run_completion = AssistantAPIClient.wait_for_run_completion
-
-
-async def _wait_for_run_completion_compat(self):
-    run_obj = await _original_wait_for_run_completion(self)
-    if isinstance(run_obj, dict):
-        return SimpleNamespace(**run_obj)
-    return run_obj
-
-
-AssistantAPIClient.wait_for_run_completion = _wait_for_run_completion_compat
-
-
-# Temporary resilience shim:
-# OPA currently treats thread-message persistence failures as fatal for generation,
-# even when Stage 1+2 generation succeeded. We degrade these specific errors to
-# non-fatal "ok" so ontology generation can complete while MongoDB thread logging
-# is temporarily impaired.
-_original_opa_add_message_to_thread = opa_generation_methods.add_message_to_thread
-
-
-async def _opa_add_message_to_thread_resilient(
-    thread_id, message, user_id, agent
-):
-    return await resilient_add_message_to_thread(
-        original_add_message=_original_opa_add_message_to_thread,
-        thread_id=thread_id,
-        message=message,
-        user_id=user_id,
-        agent=agent,
-        transient_errors=TRANSIENT_MONGO_WRITE_ERRORS,
-        logger=logger,
-        sleep=asyncio.sleep,
-    )
-
-
-opa_generation_methods.add_message_to_thread = _opa_add_message_to_thread_resilient
 
 DB_NAME = os.getenv("MONGO_DB", "UserData")
 RAW_COLLECTION_NAME = os.getenv("RG_RAW_COLLECTION", "RG_raw")
@@ -113,6 +50,7 @@ logging.basicConfig(
     ]
 )
 logger = logging.getLogger(__name__)
+install_all_upstream_compat_patches()
 
 @asynccontextmanager
 async def _app_lifespan(_app: FastAPI):
