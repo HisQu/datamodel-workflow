@@ -52,6 +52,12 @@ Example backend command:
 uvicorn src.datamodel_workflow.app:app --host 0.0.0.0 --port 8000 --workers 2
 ```
 
+If backend workers repeatedly die and frontend shows `502 Bad Gateway`, set:
+
+```bash
+UVICORN_WORKERS=1
+```
+
 ## 2. Deep update (force fresh dependencies)
 
 Use this if fixes are not applied after a normal rebuild (for example VCS deps from `pyproject.toml`).
@@ -97,6 +103,14 @@ Use this if fixes are not applied after a normal rebuild (for example VCS deps f
 * **App logs (live):**
   ```bash
   sudo -u hisqu -H bash -lc 'cd /home/hisqu/app && docker compose logs -f'
+  ```
+* **Backend logs only (live, compose service):**
+  ```bash
+  sudo -u hisqu -H bash -lc 'cd /home/hisqu/app && docker compose logs -f backend'
+  ```
+* **Backend logs only (direct container name):**
+  ```bash
+  sudo docker logs -f hisqu_datamodel-backend-1
   ```
 * **All server containers:**
   ```bash
