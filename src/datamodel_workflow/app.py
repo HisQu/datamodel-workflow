@@ -45,6 +45,7 @@ from .background_workers import shutdown_background_workers
 from .routes.ner import create_ner_router
 from .routes.ontology import create_ontology_router
 from .routes.events import create_workflow_events_router
+from .routes.e2e import create_e2e_router
 
 import opa.generation_methods as opa_generation_methods
 from opa.generation_methods import generate_ontology_snippet
@@ -420,6 +421,10 @@ app.include_router(
 app.include_router(
     create_workflow_events_router(),
     tags=["workflow-events"],
+)
+app.include_router(
+    create_e2e_router(),
+    tags=["workflow-e2e"],
 )
 
 

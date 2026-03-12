@@ -85,6 +85,31 @@ class OntologyGenerateRequest(BaseModel):
     use_only_existing_ontology_terms: Optional[bool] = False
 
 
+class E2EAnnotationConfig(BaseModel):
+    model: str
+    guideline_version: str
+    min_version: Optional[str] = None
+    top_n: int = 5
+    example_limit: int = 10
+
+
+class E2EOntologyConfig(BaseModel):
+    version: str
+    ontology_version: str
+    user_input: str
+    min_example_version: Optional[str] = "1.0.0"
+    model_name: str = "gpt5-mini"
+    context_mode: Literal["rag", "full_ontology"] = "rag"
+    use_only_existing_ontology_terms: Optional[bool] = False
+
+
+class E2ERunRequest(BaseModel):
+    regest_id: str
+    annotation: E2EAnnotationConfig
+    ontology: E2EOntologyConfig
+    persist_debug_output: bool = True
+
+
 class OntologyRegenerateRequest(BaseModel):
     regest_id: str
     version: str

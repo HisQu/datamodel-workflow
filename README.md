@@ -27,9 +27,12 @@ datamodel-workflow/
 |       |-- routes/
 |       |   |-- __init__.py
 |       |   |-- events.py
+|       |   |-- e2e.py
 |       |   |-- ner.py
 |       |   `-- ontology.py
 |       `-- curls.txt
+|-- scripts/
+|   `-- run_e2e_batch.py
 `-- frontend/
     |-- package.json
     |-- package-lock.json
@@ -81,6 +84,7 @@ datamodel-workflow/
 * **Progress Sessions:** Durable MongoDB-backed progress state for long-running NER/Ontology runs across workers.
 * **Workflow Event Stream:** Worker-safe SSE terminal events (`started` / `complete` / `error`) with replay + acknowledge support, used by frontend as primary completion signal (polling remains fallback).
 * **Process-Isolated Background Jobs:** NER and ontology generation run in dedicated background worker processes, so long-running model calls do not block API request handling.
+* **Backend-Only E2E Workflow:** Single endpoint chains NER generation/accept and ontology generation/accept without frontend state handling.
 * **Version Control:** Annotation guidelines are versioned through GitHub integration with automated release management.
 * **Security:** Email verification, secure password handling with Argon2, CSRF protection, and refresh token rotation.
 
@@ -284,8 +288,40 @@ Important endpoints added/used by current frontend flows:
 * `POST /api/ner/generate`, `GET /api/ner/progress/{session_id}`, `POST /api/ner/review`
 * `POST /api/ontology/generate`, `GET /api/ontology/progress/{session_id}`, `POST /api/ontology/review`
 * `GET /api/workflow/events/stream`, `POST /api/workflow/events/ack`
+* `POST /api/workflow/e2e/run` (backend-only full pipeline orchestration)
 * `GET /api/ontology/context-mode-capabilities`
 * `POST /api/ontology/tbox-diff`
+
+### Batch E2E Runner Script
+
+Use `scripts/run_e2e_batch.py` to process many regests from a file containing single IDs and ranges:
+
+```text
+10300567-10301843
+10500837
+10900001-10903924
+```
+
+Example:
+
+```bash
+python scripts/run_e2e_batch.py \
+  --base-url http://localhost:8000 \
+  --login your_user \
+  --password your_password \
+  --ids-file ids.txt \
+  --output-file e2e_results.json \
+  --workers 6 \
+  --annotation-model gemini-2.5-pro \
+  --annotation-guideline-version 1.5.8 \
+  --ontology-version 1.5.8 \
+  --ontology-context-version 1.5.8 \
+  --ontology-model-name gemini-2.5-pro \
+  --ontology-context-mode full_ontology \
+  --ontology-user-input-file planner_prompt.md \
+  --use-only-existing-ontology-terms \
+  --persist-debug-output
+```
 
 ### Long-running Generation in Production
 
