@@ -98,6 +98,14 @@ Use this if fixes are not applied after a normal rebuild (for example VCS deps f
   ```bash
   sudo -u hisqu -H bash -lc 'cd /home/hisqu/app && docker compose logs -f'
   ```
+* **Backend logs only (live, compose service):**
+  ```bash
+  sudo -u hisqu -H bash -lc 'cd /home/hisqu/app && docker compose logs -f backend'
+  ```
+* **Backend logs only (direct container name):**
+  ```bash
+  sudo docker logs -f hisqu_datamodel-backend-1
+  ```
 * **All server containers:**
   ```bash
   sudo -u hisqu -H bash -lc 'docker ps -a'
