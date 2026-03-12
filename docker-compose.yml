@@ -1,0 +1,38 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      secrets:
+        - github_token
+    restart: always
+    user: "1000:1000"
+    env_file:
+      - .env
+    environment:
+      HOME: /home/appuser
+      XDG_CACHE_HOME: /home/appuser/.cache
+      HF_HOME: /home/appuser/.cache/huggingface
+      TRANSFORMERS_CACHE: /home/appuser/.cache/huggingface/transformers
+      TORCH_HOME: /home/appuser/.cache/torch
+      TORCHINDUCTOR_CACHE_DIR: /tmp/torchinductor
+    volumes:
+      - /home/general/ner_assi/Faiss_Vectorstore:/home/general/ner_assi/Faiss_Vectorstore:ro
+      - /home/general/opa_files/current_ontology:/home/general/opa_files/current_ontology
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    restart: always
+    user: "1000:1000"
+    ports:
+      - "3002:8080"
+    depends_on:
+      - backend
+
+secrets:
+  github_token:
+    environment: "GITHUB_BUILD_TOKEN"
