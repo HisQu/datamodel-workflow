@@ -5,7 +5,7 @@ import os
 import sys
 import uuid
 from datetime import date, datetime
-from typing import Any, Awaitable, Callable, Dict, Optional
+from typing import Any, Callable, Dict, Optional
 
 import requests
 from fastapi import APIRouter, Depends, HTTPException
@@ -24,6 +24,7 @@ from ..api_models import (
     OntologyUploadRequest,
 )
 from ..auth import get_current_user
+from ..background_workers import submit_ontology_generation
 from ..github_io import (
     ANNOTATION_GUIDELINES_PATH,
     CHANGELOG_FILE,
@@ -122,9 +123,6 @@ def _build_generated_data_from_ontology_entry(ontology_entry: Any) -> OntologyGe
 def create_ontology_router(
     *,
     schedule_progress_update: Callable[..., None],
-    run_generate_ontology_with_unavailable_retries: Callable[
-        ..., Awaitable[tuple[Optional[dict], Optional[str]]]
-    ],
 ) -> APIRouter:
     router = APIRouter()
 
@@ -519,19 +517,7 @@ def create_ontology_router(
                     "Failed to append ontology start event for session '%s'.",
                     session_id,
                 )
-    
-            progress_loop = asyncio.get_running_loop()
-    
-            def update_progress_callback(step: str, percent: float):
-                """Callback function to update progress asynchronously."""
-                schedule_progress_update(
-                    session_id=session_id,
-                    owner_user_id=user_id,
-                    step=step,
-                    percent=percent,
-                    target_loop=progress_loop,
-                )
-            
+             
             # Run pipeline in background
             async def run_ontology_pipeline_background():
                 try:
@@ -544,11 +530,16 @@ def create_ontology_router(
                         context_mode=context_mode_policy["effective_context_mode"],
                         use_only_existing_ontology_terms=request.use_only_existing_ontology_terms,
                     )
-                    generated_data, pipeline_error = await run_generate_ontology_with_unavailable_retries(
-                        request_data=generation_request_data,
-                        model_name=request.model_name,
-                        progress_callback=update_progress_callback,
+                    worker_result = await submit_ontology_generation(
+                        {
+                            "session_id": session_id,
+                            "owner_user_id": user_id,
+                            "request_data": generation_request_data,
+                            "model_name": request.model_name,
+                        }
                     )
+                    generated_data = worker_result.get("generated_data")
+                    pipeline_error = worker_result.get("pipeline_error")
                     if pipeline_error:
                         try:
                             await ontologies.delete_ontology(placeholder_id)

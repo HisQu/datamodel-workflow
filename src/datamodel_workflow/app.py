@@ -41,6 +41,7 @@ from .github_io import (
     _get_file_from_tag,
     _get_github_tags,
 )
+from .background_workers import shutdown_background_workers
 from .routes.ner import create_ner_router
 from .routes.ontology import create_ontology_router
 from .routes.events import create_workflow_events_router
@@ -211,6 +212,11 @@ async def _ensure_startup_indexes():
     await auth.ensure_auth_indexes()
     await ensure_progress_indexes()
     await ensure_workflow_event_indexes()
+
+
+@app.on_event("shutdown")
+async def _shutdown_background_worker_pool():
+    await asyncio.to_thread(shutdown_background_workers)
 
 DEFAULT_ONTOLOGY_UNAVAILABLE_MAX_ATTEMPTS = 3
 DEFAULT_ONTOLOGY_UNAVAILABLE_BASE_DELAY_SECONDS = 2.0
@@ -402,13 +408,12 @@ async def _run_generate_ontology_with_unavailable_retries(
 
 
 app.include_router(
-    create_ner_router(schedule_progress_update=_schedule_progress_update),
+    create_ner_router(),
     tags=["ner"],
 )
 app.include_router(
     create_ontology_router(
         schedule_progress_update=_schedule_progress_update,
-        run_generate_ontology_with_unavailable_retries=_run_generate_ontology_with_unavailable_retries,
     ),
     tags=["ontology"],
 )
@@ -902,7 +907,17 @@ if __name__ == "__main__":
             file=sys.stderr,
         )
 
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    try:
+        uvicorn_workers = max(1, int(os.getenv("UVICORN_WORKERS", "2")))
+    except ValueError:
+        uvicorn_workers = 2
+
+    uvicorn.run(
+        "src.datamodel_workflow.app:app",
+        host="0.0.0.0",
+        port=8000,
+        workers=uvicorn_workers,
+    )
 
 
 

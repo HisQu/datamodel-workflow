@@ -80,6 +80,7 @@ datamodel-workflow/
 * **TBox Diff Review:** RDF-based TBox diff against processed ontology with class/property status highlighting.
 * **Progress Sessions:** Durable MongoDB-backed progress state for long-running NER/Ontology runs across workers.
 * **Workflow Event Stream:** Worker-safe SSE terminal events (`started` / `complete` / `error`) with replay + acknowledge support, used by frontend as primary completion signal (polling remains fallback).
+* **Process-Isolated Background Jobs:** NER and ontology generation run in dedicated background worker processes, so long-running model calls do not block API request handling.
 * **Version Control:** Annotation guidelines are versioned through GitHub integration with automated release management.
 * **Security:** Email verification, secure password handling with Argon2, CSRF protection, and refresh token rotation.
 
@@ -200,6 +201,8 @@ The frontend can be loaded independently, but it's recommended to start it toget
    ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1,http://localhost:5173
    SEND_EMAILS=false
    DANGEROUSLY_DISABLE_HOST_CHECK=true
+   UVICORN_WORKERS=2
+   BACKGROUND_WORKER_PROCESSES=4
    ```
 
    **Development Testing Hints:**
@@ -237,6 +240,8 @@ Open two terminals, one for the backend and one for the frontend:
 ```bash
 python -m src.datamodel_workflow.app
 ```
+`UVICORN_WORKERS` controls API worker count for this command (default: `2`).
+`BACKGROUND_WORKER_PROCESSES` controls process-isolated long-running job workers (default: adaptive 2..8).
 
 For production, prefer running uvicorn directly with multiple workers:
 ```bash

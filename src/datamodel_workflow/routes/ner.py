@@ -1,7 +1,6 @@
 import asyncio
 import logging
 import uuid
-from typing import Callable
 
 import requests
 from fastapi import APIRouter, Depends, HTTPException
@@ -22,6 +21,7 @@ from ..api_models import (
     NERRequest,
 )
 from ..auth import get_current_user
+from ..background_workers import submit_ner_generation
 from ..github_io import ANNOTATION_GUIDELINES_PATH, ONTOLOGY_REPO_NAME, _get_file_from_tag
 from ..progress_sessions import create_progress_session, finalize_progress, get_progress
 from ..workflow_events import append_workflow_event
@@ -30,8 +30,8 @@ logger = logging.getLogger(__name__)
 
 
 async def _noop_mongo_close_for_ner_pipeline():
-    # NER pipeline runs in a worker thread but shares process-wide Mongo state.
-    # Closing the global client here can break concurrent auth/progress requests.
+    # Legacy compatibility helper for tests; runtime path now uses process-isolated
+    # background workers and does not install this guard.
     logger.warning(
         "Suppressed close_mongo_client call from NER pipeline to keep shared Mongo client alive."
     )
@@ -66,20 +66,14 @@ def _install_ner_pipeline_mongo_close_guard():
     _NER_MONGO_CLOSE_GUARD_INSTALLED = True
 
 
-_install_ner_pipeline_mongo_close_guard()
-
-
 async def _run_ner_pipeline_isolated(**kwargs) -> PipelineResult:
     """
-    Run NER pipeline in the current event loop.
-    Using a separate loop/thread breaks MongoDBAPI's global client lifecycle
-    (loop-bound), which can close the shared client for concurrent requests.
+    Legacy direct-call helper retained for compatibility tests.
     """
     return await run_ner_pipeline(**kwargs)
 
 
-def create_ner_router(*, schedule_progress_update: Callable[..., None]) -> APIRouter:
-    _install_ner_pipeline_mongo_close_guard()
+def create_ner_router() -> APIRouter:
     router = APIRouter()
 
     async def _finalize_progress_and_emit_event(
@@ -195,33 +189,29 @@ def create_ner_router(*, schedule_progress_update: Callable[..., None]) -> APIRo
                     session_id,
                 )
     
-            progress_loop = asyncio.get_running_loop()
-    
-            def update_progress_callback(step: str, percent: float):
-                """Callback function to update progress asynchronously."""
-                schedule_progress_update(
-                    session_id=session_id,
-                    owner_user_id=owner_user_id,
-                    step=step,
-                    percent=percent,
-                    target_loop=progress_loop,
-                )
-    
             # actual pipeline run in background
             async def run_pipeline_background():
                 try:
-                    result: PipelineResult = await _run_ner_pipeline_isolated(
-                        model=request.model,
-                        guideline_version=request.guideline_version,
-                        guideline_content=guideline_content,
-                        regest_ids=request.regest_ids,
-                        min_version=request.min_version,
-                        top_n=request.top_n,
-                        example_limit=request.example_limit,
-                        save_to_mongodb=False,
-                        progress_callback=update_progress_callback,
+                    result_payload = await submit_ner_generation(
+                        {
+                            "session_id": session_id,
+                            "owner_user_id": owner_user_id,
+                            "model": request.model,
+                            "guideline_version": request.guideline_version,
+                            "guideline_content": guideline_content,
+                            "regest_ids": request.regest_ids,
+                            "min_version": request.min_version,
+                            "top_n": request.top_n,
+                            "example_limit": request.example_limit,
+                        }
                     )
-    
+                    result = PipelineResult(
+                        success=bool(result_payload.get("success")),
+                        message=str(result_payload.get("message", "")),
+                        processed_data=result_payload.get("processed_data") or {},
+                        errors=result_payload.get("errors") or [],
+                    )
+
                     if result.success and result.processed_data:
                         try:
                             generated_entry = result.processed_data.get(regest_id)
@@ -279,7 +269,10 @@ def create_ner_router(*, schedule_progress_update: Callable[..., None]) -> APIRo
                             )
                     
                     # Handle pipeline failure
-                    elif not result.success:
+                    else:
+                        error_message = result.message or "NER generation failed."
+                        if result.success and not result.processed_data:
+                            error_message = "NER generation completed without output payload."
                         try:
                             await annotated.delete_annotated_regest(regest_id, request.guideline_version)
                         except Exception: 
@@ -290,9 +283,9 @@ def create_ner_router(*, schedule_progress_update: Callable[..., None]) -> APIRo
                             step="Error",
                             result_payload={
                                 "success": False,
-                                "message": result.message,
+                                "message": error_message,
                                 "processed_count": 0,
-                                "errors": result.errors,
+                                "errors": result.errors or [error_message],
                             },
                         )
                     
@@ -314,7 +307,7 @@ def create_ner_router(*, schedule_progress_update: Callable[..., None]) -> APIRo
                             "errors": [str(e)],
                         },
                     )
-    
+
             # Schedule background task
             asyncio.create_task(run_pipeline_background())
     
