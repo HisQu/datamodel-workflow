@@ -39,6 +39,11 @@ if OPA_FULL_ONTOLOGY_MAX_CHARS <= 0:
 
 
 def merge_ontologies(base_ttl: str, snippet_ttl: str) -> tuple[str, dict]:
+    """
+    Placeholder for future ontology merge strategy.
+    Current behavior is intentionally non-destructive until TBox/ABox merge
+    semantics are finalized (single file vs. modularized outputs).
+    """
     return base_ttl, {"merged": False, "reason": "noop stub"}
 
 

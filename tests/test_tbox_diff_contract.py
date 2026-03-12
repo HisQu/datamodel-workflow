@@ -1,6 +1,6 @@
 import pytest
 
-import src.datamodel_workflow.app as app_module
+import src.datamodel_workflow.ontology_helpers as helper_module
 
 
 BASE_TTL = """
@@ -110,7 +110,7 @@ def _index_by_label(entries: list[dict], key: str) -> dict[str, dict]:
 
 
 def test_build_tbox_diff_detects_new_existing_and_changed_properties():
-    diff = app_module._build_tbox_diff(BASE_TTL, CANDIDATE_TTL)
+    diff = helper_module._build_tbox_diff(BASE_TTL, CANDIDATE_TTL)
 
     assert "classes" in diff
     assert "summary" in diff
@@ -140,21 +140,21 @@ def test_build_tbox_diff_detects_new_existing_and_changed_properties():
 
 def test_build_tbox_diff_raises_on_invalid_turtle():
     with pytest.raises(ValueError):
-        app_module._build_tbox_diff(BASE_TTL, "not valid turtle")
+        helper_module._build_tbox_diff(BASE_TTL, "not valid turtle")
 
 
 def test_build_tbox_diff_raises_on_invalid_base_turtle():
     with pytest.raises(ValueError):
-        app_module._build_tbox_diff("not valid turtle", CANDIDATE_TTL)
+        helper_module._build_tbox_diff("not valid turtle", CANDIDATE_TTL)
 
 
 def test_build_tbox_diff_raises_on_empty_candidate_tbox():
     with pytest.raises(ValueError, match="candidate tbox is empty"):
-        app_module._build_tbox_diff(BASE_TTL, "")
+        helper_module._build_tbox_diff(BASE_TTL, "")
 
 
 def test_build_tbox_diff_accepts_candidate_without_prefix_declarations():
-    diff = app_module._build_tbox_diff(BASE_TTL, CANDIDATE_TTL_WITHOUT_PREFIX_BLOCK)
+    diff = helper_module._build_tbox_diff(BASE_TTL, CANDIDATE_TTL_WITHOUT_PREFIX_BLOCK)
     classes_by_iri = _index_by_label(diff["classes"], "class_iri")
 
     assert "http://example.org/Person" in classes_by_iri
@@ -162,7 +162,7 @@ def test_build_tbox_diff_accepts_candidate_without_prefix_declarations():
 
 
 def test_build_tbox_diff_accepts_markdown_fenced_turtle_candidate():
-    diff = app_module._build_tbox_diff(BASE_TTL, FENCED_CANDIDATE_TTL)
+    diff = helper_module._build_tbox_diff(BASE_TTL, FENCED_CANDIDATE_TTL)
     classes_by_iri = _index_by_label(diff["classes"], "class_iri")
 
     assert "http://example.org/Person" in classes_by_iri
@@ -170,7 +170,7 @@ def test_build_tbox_diff_accepts_markdown_fenced_turtle_candidate():
 
 
 def test_build_tbox_diff_infers_default_prefix_from_base_when_missing():
-    diff = app_module._build_tbox_diff(
+    diff = helper_module._build_tbox_diff(
         BASE_TTL_WITHOUT_DEFAULT_PREFIX,
         CANDIDATE_TTL_WITH_DEFAULT_PREFIX_ONLY,
     )
@@ -181,7 +181,7 @@ def test_build_tbox_diff_infers_default_prefix_from_base_when_missing():
 
 
 def test_build_tbox_diff_uses_base_prefixes_for_unbound_candidate_prefixes():
-    diff = app_module._build_tbox_diff(
+    diff = helper_module._build_tbox_diff(
         BASE_TTL_WITH_CRM_AND_DCTERMS_PREFIX,
         CANDIDATE_TTL_WITH_COMMON_UNBOUND_PREFIXES,
     )
@@ -200,7 +200,7 @@ def test_build_tbox_diff_uses_base_prefixes_for_unbound_candidate_prefixes():
 
 def test_build_tbox_diff_does_not_inject_prefixes_missing_in_base():
     with pytest.raises(ValueError, match="Invalid candidate tbox Turtle content"):
-        app_module._build_tbox_diff(
+        helper_module._build_tbox_diff(
             BASE_TTL_WITH_CRM_AND_DCTERMS_PREFIX,
             CANDIDATE_TTL_WITH_UNKNOWN_UNBOUND_PREFIX,
         )

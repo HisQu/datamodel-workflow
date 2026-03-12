@@ -7,8 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from MongoDBAPI import annotated
 from MongoDBAPI.annotated import AnnotatedRegestCreate
-import ner.scripts.ner_pipeline as ner_pipeline_module
-from ner.scripts.ner_pipeline import PipelineResult, run_ner_pipeline
+from ner.scripts.ner_pipeline import PipelineResult
 
 from ..annotation_entities import (
     normalize_subentry_entities as _normalize_subentry_entities,
@@ -27,50 +26,6 @@ from ..progress_sessions import create_progress_session, finalize_progress, get_
 from ..workflow_events import append_workflow_event
 
 logger = logging.getLogger(__name__)
-
-
-async def _noop_mongo_close_for_ner_pipeline():
-    # Legacy compatibility helper for tests; runtime path now uses process-isolated
-    # background workers and does not install this guard.
-    logger.warning(
-        "Suppressed close_mongo_client call from NER pipeline to keep shared Mongo client alive."
-    )
-
-
-_NER_MONGO_CLOSE_GUARD_INSTALLED = False
-
-
-def _install_ner_pipeline_mongo_close_guard():
-    global _NER_MONGO_CLOSE_GUARD_INSTALLED
-    if _NER_MONGO_CLOSE_GUARD_INSTALLED:
-        return
-
-    patched_count = 0
-    for module_ref in (
-        getattr(ner_pipeline_module, "RG_raw", None),
-        getattr(ner_pipeline_module, "annotated", None),
-    ):
-        if module_ref is None:
-            continue
-
-        close_fn = getattr(module_ref, "close_mongo_client", None)
-        if callable(close_fn) and close_fn is not _noop_mongo_close_for_ner_pipeline:
-            setattr(module_ref, "close_mongo_client", _noop_mongo_close_for_ner_pipeline)
-            patched_count += 1
-
-    if patched_count:
-        logger.info(
-            "Installed NER pipeline Mongo close guard (patched %s close hooks).",
-            patched_count,
-        )
-    _NER_MONGO_CLOSE_GUARD_INSTALLED = True
-
-
-async def _run_ner_pipeline_isolated(**kwargs) -> PipelineResult:
-    """
-    Legacy direct-call helper retained for compatibility tests.
-    """
-    return await run_ner_pipeline(**kwargs)
 
 
 def create_ner_router() -> APIRouter:
@@ -138,8 +93,12 @@ def create_ner_router() -> APIRouter:
                 if placeholder_id:
                     try:
                         await annotated.delete_annotated_regest(regest_id, request.guideline_version)
-                    except Exception: 
-                        pass
+                    except Exception:
+                        logger.warning(
+                            "Failed to rollback annotation placeholder for regest '%s' v%s after placeholder creation error.",
+                            regest_id,
+                            request.guideline_version,
+                        )
                 raise HTTPException(status_code=500, detail=f"Failed to create placeholder annotations: {str(e)}")
     
             # Fetch guideline content
@@ -153,15 +112,23 @@ def create_ner_router() -> APIRouter:
             except Exception as e:
                 try:
                     await annotated.delete_annotated_regest(regest_id, request.guideline_version)
-                except Exception: 
-                    pass
+                except Exception:
+                    logger.warning(
+                        "Failed to rollback annotation placeholder for regest '%s' v%s after guideline fetch error.",
+                        regest_id,
+                        request.guideline_version,
+                    )
                 raise HTTPException(status_code=400, detail=f"Failed to fetch guidelines: {str(e)}")
     
             if not guideline_content.strip():
                 try:
                     await annotated.delete_annotated_regest(regest_id, request.guideline_version)
-                except Exception: 
-                    pass
+                except Exception:
+                    logger.warning(
+                        "Failed to rollback annotation placeholder for regest '%s' v%s after empty guideline content.",
+                        regest_id,
+                        request.guideline_version,
+                    )
                 raise HTTPException(status_code=400, detail="Guidelines content is empty")
             
             session_id = str(uuid.uuid4())
@@ -254,8 +221,12 @@ def create_ner_router() -> APIRouter:
                         except Exception as e:
                             try:
                                 await annotated.delete_annotated_regest(regest_id, request.guideline_version)
-                            except Exception: 
-                                pass
+                            except Exception:
+                                logger.warning(
+                                    "Failed to rollback annotation placeholder for regest '%s' v%s after save error.",
+                                    regest_id,
+                                    request.guideline_version,
+                                )
                             await _finalize_progress_and_emit_event(
                                 session_id=session_id,
                                 owner_user_id=owner_user_id,
@@ -275,8 +246,12 @@ def create_ner_router() -> APIRouter:
                             error_message = "NER generation completed without output payload."
                         try:
                             await annotated.delete_annotated_regest(regest_id, request.guideline_version)
-                        except Exception: 
-                            pass
+                        except Exception:
+                            logger.warning(
+                                "Failed to rollback annotation placeholder for regest '%s' v%s after pipeline failure.",
+                                regest_id,
+                                request.guideline_version,
+                            )
                         await _finalize_progress_and_emit_event(
                             session_id=session_id,
                             owner_user_id=owner_user_id,
@@ -294,8 +269,12 @@ def create_ner_router() -> APIRouter:
                     logger.error(f"Background pipeline error: {e}")
                     try:
                         await annotated.delete_annotated_regest(regest_id, request.guideline_version)
-                    except Exception: 
-                        pass
+                    except Exception:
+                        logger.warning(
+                            "Failed to rollback annotation placeholder for regest '%s' v%s after unexpected error.",
+                            regest_id,
+                            request.guideline_version,
+                        )
                     await _finalize_progress_and_emit_event(
                         session_id=session_id,
                         owner_user_id=owner_user_id,

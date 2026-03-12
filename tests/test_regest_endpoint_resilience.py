@@ -1,13 +1,28 @@
 from types import SimpleNamespace
 
-import pytest
-from fastapi import HTTPException
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
-import src.datamodel_workflow.app as app_module
+from src.datamodel_workflow.auth import get_current_user
+from src.datamodel_workflow.routes.regests import create_regests_router
+from src.datamodel_workflow.routes import regests as regests_module
 
 
-@pytest.mark.asyncio
-async def test_get_single_regest_returns_annotated_payload_after_accept_flow(monkeypatch):
+def _build_test_client() -> TestClient:
+    app = FastAPI()
+    app.include_router(
+        create_regests_router(
+            db_name="UserData",
+            raw_collection_name="RG_raw",
+            annotated_collection_name="annotations",
+            ontology_collection_name="ontologies",
+        )
+    )
+    app.dependency_overrides[get_current_user] = lambda: {"_id": "user-1"}
+    return TestClient(app)
+
+
+def test_get_single_regest_returns_annotated_payload_after_accept_flow(monkeypatch):
     raw_regest = SimpleNamespace(
         header="Header text",
         subentries=["Subentry one", "Subentry two"],
@@ -25,34 +40,27 @@ async def test_get_single_regest_returns_annotated_payload_after_accept_flow(mon
     async def _fake_get_annotations(_regest_id):
         return [annotation]
 
-    monkeypatch.setattr(app_module.rg_raw, "get_regest_raw_by_regest_id", _fake_get_raw)
+    monkeypatch.setattr(regests_module.rg_raw, "get_regest_raw_by_regest_id", _fake_get_raw)
     monkeypatch.setattr(
-        app_module.annotated,
+        regests_module.annotated,
         "get_annotated_regests_by_regest_id",
         _fake_get_annotations,
     )
 
-    result = await app_module.get_single_regest(
-        regest_id="10206519",
-        version=None,
-        ontology_version=None,
-        annotation_version=None,
-        regest_type=None,
-        current_user={"_id": "user-1"},
-    )
+    client = _build_test_client()
+    response = client.get("/api/regest/10206519")
 
-    assert result["success"] is True
-    assert result["type"] == "annotated"
-    assert result["data"]["header"]["entities"] == annotation.header_entities
-    assert result["data"]["subentries"][1]["entities"] == [
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["success"] is True
+    assert payload["type"] == "annotated"
+    assert payload["data"]["header"]["entities"] == annotation.header_entities
+    assert payload["data"]["subentries"]["1"]["entities"] == [
         {"type": "Ort", "value": "Rom"}
     ]
 
 
-@pytest.mark.asyncio
-async def test_get_single_regest_ontology_payload_falls_back_when_annotation_not_linked(
-    monkeypatch,
-):
+def test_get_single_regest_ontology_payload_falls_back_when_annotation_not_linked(monkeypatch):
     raw_regest = SimpleNamespace(
         header="Header text",
         subentries=["Subentry one"],
@@ -80,38 +88,32 @@ async def test_get_single_regest_ontology_payload_falls_back_when_annotation_not
     async def _fake_get_ontology_by_regest_id(_regest_id):
         return [ontology]
 
-    monkeypatch.setattr(app_module.rg_raw, "get_regest_raw_by_regest_id", _fake_get_raw)
+    monkeypatch.setattr(regests_module.rg_raw, "get_regest_raw_by_regest_id", _fake_get_raw)
     monkeypatch.setattr(
-        app_module.annotated,
+        regests_module.annotated,
         "get_annotated_regests_by_regest_id",
         _fake_get_annotations,
     )
     monkeypatch.setattr(
-        app_module.ontologies,
+        regests_module.ontologies,
         "get_ontology_by_regest_id",
         _fake_get_ontology_by_regest_id,
     )
 
-    result = await app_module.get_single_regest(
-        regest_id="10206519",
-        version="1.5.8",
-        ontology_version=None,
-        annotation_version=None,
-        regest_type="ontology",
-        current_user={"_id": "user-1"},
-    )
+    client = _build_test_client()
+    response = client.get("/api/regest/10206519/1.5.8", params={"regest_type": "ontology"})
 
-    assert result["success"] is True
-    assert result["type"] == "ontology"
-    assert result["data"]["header"]["entities"] == annotation.header_entities
-    assert result["data"]["annotation_guideline_delta"]["version"] == "1.5.8"
-    assert result["data"]["ontology"]["version"] == "1.5.8"
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["success"] is True
+    assert payload["type"] == "ontology"
+    assert payload["data"]["header"]["entities"] == annotation.header_entities
+    assert payload["data"]["annotation_guideline_delta"]["version"] == "1.5.8"
+    assert payload["data"]["ontology"]["version"] == "1.5.8"
 
 
-@pytest.mark.asyncio
-async def test_get_single_regest_does_not_close_shared_mongo_client_on_error(monkeypatch):
+def test_get_single_regest_returns_500_when_annotation_read_fails(monkeypatch):
     raw_regest = SimpleNamespace(header="Header text", subentries=[])
-    close_called = {"value": False}
 
     async def _fake_get_raw(_regest_id):
         return raw_regest
@@ -119,62 +121,31 @@ async def test_get_single_regest_does_not_close_shared_mongo_client_on_error(mon
     async def _boom_annotations(_regest_id):
         raise RuntimeError("annotation read failed")
 
-    async def _fake_close_client():
-        close_called["value"] = True
-
-    monkeypatch.setattr(app_module.rg_raw, "get_regest_raw_by_regest_id", _fake_get_raw)
+    monkeypatch.setattr(regests_module.rg_raw, "get_regest_raw_by_regest_id", _fake_get_raw)
     monkeypatch.setattr(
-        app_module.annotated,
+        regests_module.annotated,
         "get_annotated_regests_by_regest_id",
         _boom_annotations,
     )
-    monkeypatch.setattr(
-        app_module,
-        "close_mongo_client",
-        _fake_close_client,
-        raising=False,
-    )
 
-    with pytest.raises(HTTPException) as exc_info:
-        await app_module.get_single_regest(
-            regest_id="10206519",
-            version=None,
-            ontology_version=None,
-            annotation_version=None,
-            regest_type=None,
-            current_user={"_id": "user-1"},
-        )
+    client = _build_test_client()
+    response = client.get("/api/regest/10206519")
 
-    assert exc_info.value.status_code == 500
-    assert close_called["value"] is False
+    assert response.status_code == 500
+    assert "annotation read failed" in response.json()["detail"]
 
 
-@pytest.mark.asyncio
-async def test_get_regests_metadata_does_not_close_shared_mongo_client_on_error(monkeypatch):
-    close_called = {"value": False}
-
+def test_get_regests_metadata_returns_500_when_collection_read_fails(monkeypatch):
     async def _boom_get_collection(*_args, **_kwargs):
         raise RuntimeError("db unavailable")
 
-    async def _fake_close_client():
-        close_called["value"] = True
+    monkeypatch.setattr(regests_module, "get_collection", _boom_get_collection)
 
-    monkeypatch.setattr(app_module, "get_collection", _boom_get_collection)
-    monkeypatch.setattr(
-        app_module,
-        "close_mongo_client",
-        _fake_close_client,
-        raising=False,
+    client = _build_test_client()
+    response = client.get(
+        "/api/regests/metadata",
+        params={"page": 1, "page_size": 50, "regest_type": "raw", "sort_by": "id"},
     )
 
-    with pytest.raises(HTTPException) as exc_info:
-        await app_module.get_regests_metadata(
-            page=1,
-            page_size=50,
-            regest_type="raw",
-            sort_by="id",
-            current_user={"_id": "user-1"},
-        )
-
-    assert exc_info.value.status_code == 500
-    assert close_called["value"] is False
+    assert response.status_code == 500
+    assert "db unavailable" in response.json()["detail"]

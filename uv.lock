@@ -2523,8 +2523,8 @@ wheels = [
 
 [[package]]
 name = "opa"
-version = "1.2.8"
-source = { git = "https://github.com/HisQu/OPA.git?rev=main#4b59b98440672bcd08762911982820e7c681d7cc" }
+version = "1.2.9"
+source = { git = "https://github.com/HisQu/OPA.git?rev=main#6f670f5540539af2b4e65f5bf3249d3265f272f2" }
 dependencies = [
     { name = "annotated-types" },
     { name = "anyio" },

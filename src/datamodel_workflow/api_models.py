@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Literal, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from .ontology_contracts import OntologyGeneratedData
 
 
@@ -76,13 +76,46 @@ class OntologyUploadRequest(BaseModel):
 class OntologyGenerateRequest(BaseModel):
     regest_id: str
     version: str
-    annotation_version: str
+    annotation_version: Optional[str] = None
     ontology_version: str
     user_input: str
     min_example_version: Optional[str] = "1.0.0"
     model_name: str = "gpt5-mini"
     context_mode: Literal["rag", "full_ontology"] = "rag"
     use_only_existing_ontology_terms: Optional[bool] = False
+    include_annotations: bool = True
+
+    @field_validator("annotation_version", mode="before")
+    @classmethod
+    def _normalize_annotation_version(cls, value):
+        if value is None:
+            return None
+        if isinstance(value, str):
+            normalized = value.strip()
+            return normalized or None
+        if isinstance(value, dict):
+            nested = value.get("version")
+            if nested is None:
+                return None
+            normalized = str(nested).strip()
+            return normalized or None
+        normalized = str(value).strip()
+        return normalized or None
+
+    @field_validator("include_annotations", mode="before")
+    @classmethod
+    def _normalize_include_annotations(cls, value):
+        if value is None:
+            return True
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, str):
+            normalized = value.strip().lower()
+            if normalized in {"1", "true", "yes", "on"}:
+                return True
+            if normalized in {"0", "false", "no", "off", ""}:
+                return False
+        return bool(value)
 
 
 class E2EAnnotationConfig(BaseModel):
@@ -101,6 +134,7 @@ class E2EOntologyConfig(BaseModel):
     model_name: str = "gpt5-mini"
     context_mode: Literal["rag", "full_ontology"] = "rag"
     use_only_existing_ontology_terms: Optional[bool] = False
+    include_annotations: bool = True
 
 
 class E2ERunRequest(BaseModel):
@@ -146,10 +180,18 @@ class OntologyTboxDiffRequest(BaseModel):
 class OntologyAcceptRequest(BaseModel):
     regest_id: str
     version: str
-    annotation_version: str
+    annotation_version: Optional[str] = None
     explanation: str
     tbox: str
     abox: str
+
+    @field_validator("annotation_version", mode="before")
+    @classmethod
+    def _normalize_annotation_version(cls, value):
+        if value is None:
+            return None
+        normalized = str(value).strip()
+        return normalized or None
 
 
 class OntologyRejectRequest(BaseModel):

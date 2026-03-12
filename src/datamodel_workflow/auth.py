@@ -63,6 +63,8 @@ MAIL_FROM = os.getenv("MAIL_FROM", "noreply@hisqu.de")
 FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "http://localhost:3000")
 
 ph = PasswordHasher()
+if RESEND_API_KEY:
+    resend.api_key = RESEND_API_KEY
 
 
 def _now_utc():
@@ -82,24 +84,24 @@ async def ensure_auth_indexes():
     # TTL-Index: delete expired tokens automatically
     try:
         await refresh.create_index("expires_at", expireAfterSeconds=0)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Could not ensure TTL index on refresh_tokens.expires_at: %s", exc)
 
     verify = await get_collection(DB_NAME, VERIFICATION_TOKENS_COLLECTION)
     await verify.create_index("token", unique=True)
     await verify.create_index("expires_at")
     try:
         await verify.create_index("expires_at", expireAfterSeconds=0)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Could not ensure TTL index on verification_tokens.expires_at: %s", exc)
 
     reset = await get_collection(DB_NAME, PASSWORD_RESET_TOKENS_COLLECTION)
     await reset.create_index("token", unique=True)
     await reset.create_index("expires_at")
     try:
         await reset.create_index("expires_at", expireAfterSeconds=0)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Could not ensure TTL index on password_reset_tokens.expires_at: %s", exc)
 
 
 #  Utils
@@ -321,12 +323,6 @@ async def get_current_user(Authorization: Optional[str] = Header(default=None)):
 
 
 #  Routes
-
-
-@router.on_event("startup")
-async def _init_resend():
-    if RESEND_API_KEY:
-        resend.api_key = RESEND_API_KEY
 
 
 async def _send_verification_email(to_email: str, token: str):

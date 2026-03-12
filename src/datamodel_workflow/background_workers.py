@@ -1,11 +1,11 @@
 import asyncio
-import importlib.util
 import logging
 import multiprocessing
 import os
-import sys
 from concurrent.futures import ProcessPoolExecutor
 from typing import Any, Optional
+
+from .runtime_bootstrap import ensure_stdlib_uuid_preload
 
 logger = logging.getLogger(__name__)
 
@@ -46,32 +46,6 @@ def _get_executor() -> ProcessPoolExecutor:
             max_workers,
         )
     return _BACKGROUND_EXECUTOR
-
-
-def _ensure_stdlib_uuid() -> None:
-    """
-    Some third-party deps mutate sys.path at runtime and can shadow stdlib `uuid`
-    with the legacy PyPI `uuid` package (Python 2 syntax). Pin stdlib uuid here.
-    """
-    loaded_uuid = sys.modules.get("uuid")
-    loaded_uuid_path = str(getattr(loaded_uuid, "__file__", "")).lower()
-    if loaded_uuid and "site-packages/uuid.py" not in loaded_uuid_path.replace("\\", "/"):
-        return
-
-    if loaded_uuid is not None:
-        sys.modules.pop("uuid", None)
-
-    stdlib_uuid_path = os.path.join(os.path.dirname(os.__file__), "uuid.py")
-    spec = importlib.util.spec_from_file_location("uuid", stdlib_uuid_path)
-    if spec is None or spec.loader is None:
-        import uuid as stdlib_uuid  # noqa: PLC0415
-
-        sys.modules["uuid"] = stdlib_uuid
-        return
-
-    uuid_module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(uuid_module)
-    sys.modules["uuid"] = uuid_module
 
 
 def shutdown_background_workers() -> None:
@@ -123,7 +97,7 @@ def _run_ner_generation_sync(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 async def _run_ner_generation_async(payload: dict[str, Any]) -> dict[str, Any]:
-    _ensure_stdlib_uuid()
+    ensure_stdlib_uuid_preload()
     from ner.scripts.ner_pipeline import run_ner_pipeline
 
     session_id = payload["session_id"]
@@ -167,9 +141,8 @@ def _run_ontology_generation_sync(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 async def _run_ontology_generation_async(payload: dict[str, Any]) -> dict[str, Any]:
-    _ensure_stdlib_uuid()
-    # Import inside worker so we reuse the exact same resilience wrappers as API runtime.
-    from . import app as app_module
+    ensure_stdlib_uuid_preload()
+    from .generation_retry import run_generate_ontology_with_unavailable_retries
 
     session_id = payload["session_id"]
     owner_user_id = payload["owner_user_id"]
@@ -184,7 +157,7 @@ async def _run_ontology_generation_async(payload: dict[str, Any]) -> dict[str, A
             pending_tasks=pending_progress_tasks,
         )
 
-    generated_data, pipeline_error = await app_module._run_generate_ontology_with_unavailable_retries(
+    generated_data, pipeline_error = await run_generate_ontology_with_unavailable_retries(
         request_data=payload["request_data"],
         model_name=payload["model_name"],
         progress_callback=_progress_callback,
@@ -213,4 +186,4 @@ async def submit_ontology_generation(payload: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-_ensure_stdlib_uuid()
+ensure_stdlib_uuid_preload()

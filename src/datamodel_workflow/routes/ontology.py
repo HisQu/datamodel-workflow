@@ -389,8 +389,9 @@ def create_ontology_router(
         """Generate ontology snippet using AI pipeline."""
         regest_id = request.regest_id
         version = request.version
-        annotation_version = request.annotation_version
+        annotation_version = (request.annotation_version or "").strip()
         ontology_version = request.ontology_version
+        include_annotations = bool(request.include_annotations)
         user_id = str(current_user["_id"])
         placeholder_id = None
         
@@ -403,30 +404,41 @@ def create_ontology_router(
                     detail=f"Regest with id {regest_id} not found"
                 )
             
-            # Validate annotation exists
-            annotation = await annotated.get_annotated_regest_by_id_and_version(regest_id, annotation_version)
-            if not annotation:
-                raise HTTPException(
-                    status_code=404,
-                    detail=f"Annotation for regest {regest_id} v{annotation_version} not found"
+            annotation = None
+            if include_annotations:
+                if not annotation_version:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="annotation_version is required when include_annotations=true",
+                    )
+
+                # Validate annotation exists
+                annotation = await annotated.get_annotated_regest_by_id_and_version(
+                    regest_id,
+                    annotation_version,
                 )
-    
-            # Ensure annotation subentry indices are 0-based before OPA prompt generation.
-            normalized_subentry_entities = _normalize_subentry_entities(
-                annotation.subentry_entities,
-                target_base=0,
-                total_subentries=len(raw_regest.subentries),
-            )
-            normalize_success = await annotated.update_annotated_regest(
-                regest_id,
-                annotation_version,
-                {"subentry_entities": normalized_subentry_entities},
-            )
-            if not normalize_success:
-                raise HTTPException(
-                    status_code=500,
-                    detail=f"Failed to normalize annotation indices for regest {regest_id} v{annotation_version}",
+                if not annotation:
+                    raise HTTPException(
+                        status_code=404,
+                        detail=f"Annotation for regest {regest_id} v{annotation_version} not found"
+                    )
+
+                # Ensure annotation subentry indices are 0-based before OPA prompt generation.
+                normalized_subentry_entities = _normalize_subentry_entities(
+                    annotation.subentry_entities,
+                    target_base=0,
+                    total_subentries=len(raw_regest.subentries),
                 )
+                normalize_success = await annotated.update_annotated_regest(
+                    regest_id,
+                    annotation_version,
+                    {"subentry_entities": normalized_subentry_entities},
+                )
+                if not normalize_success:
+                    raise HTTPException(
+                        status_code=500,
+                        detail=f"Failed to normalize annotation indices for regest {regest_id} v{annotation_version}",
+                    )
             
             # Check for existing ontology
             existing = await ontologies.get_ontology_by_id_and_version(regest_id, version)
@@ -529,6 +541,7 @@ def create_ontology_router(
                         ttl_content=ttl_content,
                         context_mode=context_mode_policy["effective_context_mode"],
                         use_only_existing_ontology_terms=request.use_only_existing_ontology_terms,
+                        include_annotations=request.include_annotations,
                     )
                     worker_result = await submit_ontology_generation(
                         {
@@ -619,6 +632,7 @@ def create_ontology_router(
                             "context_mode_opa_limit_before_chars": opa_limit_adjustment["limit_before"],
                             "context_mode_opa_limit_after_chars": opa_limit_adjustment["limit_after"],
                             "context_mode_opa_limit_auto_raised": opa_limit_adjustment["auto_raised"],
+                            "include_annotations": include_annotations,
                             "use_only_existing_ontology_terms": bool(request.use_only_existing_ontology_terms),
                             "explanation": generated_payload.explanation,
                             "tbox": generated_payload.tbox,
@@ -671,6 +685,7 @@ def create_ontology_router(
                 message="Ontology generation started",
                 session_id=session_id,
                 ontology_id=str(placeholder_id),
+                include_annotations=include_annotations,
                 use_only_existing_ontology_terms=bool(request.use_only_existing_ontology_terms),
                 context_mode_requested=context_mode_policy["requested_context_mode"],
                 context_mode_effective=context_mode_policy["effective_context_mode"],
@@ -737,9 +752,10 @@ def create_ontology_router(
         """
         regest_id = request.regest_id
         version = request.version
-        annotation_version = request.annotation_version
+        annotation_version = (request.annotation_version or "").strip()
+        include_annotations = bool(request.include_annotations)
         user_id = str(current_user["_id"])
-    
+
         placeholder_id = None
         
         try:
@@ -751,13 +767,22 @@ def create_ontology_router(
                     detail=f"Regest with id {regest_id} not found"
                 )
             
-            # Validate annotation exists
-            annotation = await annotated.get_annotated_regest_by_id_and_version(regest_id, annotation_version)
-            if not annotation:
-                raise HTTPException(
-                    status_code=404,
-                    detail=f"Annotation for regest {regest_id} v{annotation_version} not found"
+            annotation = None
+            if include_annotations:
+                if not annotation_version:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="annotation_version is required when include_annotations=true",
+                    )
+                annotation = await annotated.get_annotated_regest_by_id_and_version(
+                    regest_id,
+                    annotation_version,
                 )
+                if not annotation:
+                    raise HTTPException(
+                        status_code=404,
+                        detail=f"Annotation for regest {regest_id} v{annotation_version} not found",
+                    )
             
             # Check for existing ontology
             existing = await ontologies.get_ontology_by_id_and_version(regest_id, version)
@@ -870,8 +895,11 @@ def create_ontology_router(
                             "explanation": dummy_explanation,
                             "tbox": dummy_tbox,
                             "abox": dummy_abox,
-                            "annotations": [{"annotations_collection_id": annotation.mongo_id}],
                         }
+                        if include_annotations and annotation:
+                            updates["annotations"] = [
+                                {"annotations_collection_id": annotation.mongo_id}
+                            ]
                         
                         success = await ontologies.update_ontology(regest_id, version, updates)
                         if not success:
@@ -883,20 +911,19 @@ def create_ontology_router(
                             version
                         )
     
-                        update_progress_callback("Linking to annotation...", 0.9)
-                        
-                        # Create bidirectional link in annotation entry
-                        annotation_updates = {
-                            "ontology": {"ontology_collection_id": ontology_entry.mongo_id}
-                        }
-                        annotation_updated_success = await annotated.update_annotated_regest(
-                            regest_id,
-                            annotation_version,
-                            annotation_updates
-                        )
-    
-                        if not annotation_updated_success:
-                            raise Exception("Failed to link ontology in annotation entry")
+                        if include_annotations and annotation and ontology_entry:
+                            update_progress_callback("Linking to annotation...", 0.9)
+                            annotation_updates = {
+                                "ontology": {"ontology_collection_id": ontology_entry.mongo_id}
+                            }
+                            annotation_updated_success = await annotated.update_annotated_regest(
+                                regest_id,
+                                annotation_version,
+                                annotation_updates
+                            )
+
+                            if not annotation_updated_success:
+                                raise Exception("Failed to link ontology in annotation entry")
                         
                         # Store final result in progress
                         await _finalize_progress_and_emit_event(
@@ -958,6 +985,7 @@ def create_ontology_router(
                 "message": "Test ontology generation started",
                 "session_id": session_id,
                 "ontology_id": placeholder_id,
+                "include_annotations": include_annotations,
             }
         
         except HTTPException:
@@ -1105,14 +1133,19 @@ def create_ontology_router(
     ):
         """Accept and finalize the generated ontology by updating it with edited content."""
         try:
-            # Get annotation for linking
-            annotation = await annotated.get_annotated_regest_by_id_and_version(
-                request.regest_id,
-                request.annotation_version
-            )
-            
-            if not annotation:
-                logger.warning(f"Annotation not found for linking: {request.regest_id} v{request.annotation_version}")
+            annotation_version = (request.annotation_version or "").strip()
+            annotation = None
+            if annotation_version:
+                annotation = await annotated.get_annotated_regest_by_id_and_version(
+                    request.regest_id,
+                    annotation_version,
+                )
+                if not annotation:
+                    logger.warning(
+                        "Annotation not found for linking: %s v%s",
+                        request.regest_id,
+                        annotation_version,
+                    )
             
             # Update ontology with final edited content
             ontology_updates = {
@@ -1148,7 +1181,7 @@ def create_ontology_router(
                     }
                     await annotated.update_annotated_regest(
                         request.regest_id,
-                        request.annotation_version,
+                        annotation_version,
                         annotation_updates
                     )
     

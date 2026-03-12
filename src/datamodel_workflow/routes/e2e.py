@@ -58,6 +58,7 @@ def create_e2e_router() -> APIRouter:
         annotation_version = request.annotation.guideline_version.strip().lstrip("v")
         ontology_record_version = request.ontology.version.strip().lstrip("v")
         ontology_context_version = request.ontology.ontology_version.strip().lstrip("v")
+        include_annotations = bool(request.ontology.include_annotations)
 
         if not regest_id:
             raise HTTPException(status_code=400, detail="regest_id is required")
@@ -69,15 +70,25 @@ def create_e2e_router() -> APIRouter:
                 detail=f"Regest with id {regest_id} not found",
             )
 
-        existing_annotation = await annotated.get_annotated_regest_by_id_and_version(
-            regest_id,
-            annotation_version,
-        )
-        if existing_annotation:
-            raise HTTPException(
-                status_code=409,
-                detail=f"Annotation for regest {regest_id} v{annotation_version} already exists",
+        annotation_session_id: str | None = None
+        annotation_entry = None
+        annotation_review_payload: dict[str, object] = {
+            "success": True,
+            "skipped": not include_annotations,
+            "message": "Annotation stage skipped (include_annotations=false).",
+            "data": None,
+        }
+
+        if include_annotations:
+            existing_annotation = await annotated.get_annotated_regest_by_id_and_version(
+                regest_id,
+                annotation_version,
             )
+            if existing_annotation:
+                raise HTTPException(
+                    status_code=409,
+                    detail=f"Annotation for regest {regest_id} v{annotation_version} already exists",
+                )
 
         existing_ontology = await ontologies.get_ontology_by_id_and_version(
             regest_id,
@@ -89,151 +100,153 @@ def create_e2e_router() -> APIRouter:
                 detail=f"Ontology for regest {regest_id} v{ontology_record_version} already exists",
             )
 
-        # Annotation stage
-        annotation_placeholder_created = False
-        try:
-            annotation_placeholder_data = AnnotatedRegestCreate(
-                regest_id=regest_id,
-                version=annotation_version,
-                header_entities=[],
-                subentry_entities=[],
+        # Annotation stage (optional)
+        if include_annotations:
+            annotation_placeholder_created = False
+            try:
+                annotation_placeholder_data = AnnotatedRegestCreate(
+                    regest_id=regest_id,
+                    version=annotation_version,
+                    header_entities=[],
+                    subentry_entities=[],
+                )
+                created_annotation_id = await annotated.add_annotated_regest(
+                    annotation_placeholder_data
+                )
+                if not created_annotation_id:
+                    raise HTTPException(
+                        status_code=500,
+                        detail="Failed to create placeholder annotation entry",
+                    )
+                annotation_placeholder_created = True
+
+                guideline_content, _ = _get_file_from_tag(
+                    ONTOLOGY_REPO_NAME,
+                    ANNOTATION_GUIDELINES_PATH,
+                    f"v{annotation_version}",
+                )
+                if not guideline_content.strip():
+                    raise HTTPException(status_code=400, detail="Guidelines content is empty")
+
+                annotation_session_id = str(uuid.uuid4())
+                ner_worker_payload = await submit_ner_generation(
+                    {
+                        "session_id": annotation_session_id,
+                        "owner_user_id": user_id,
+                        "model": request.annotation.model,
+                        "guideline_version": annotation_version,
+                        "guideline_content": guideline_content,
+                        "regest_ids": [regest_id],
+                        "min_version": request.annotation.min_version,
+                        "top_n": request.annotation.top_n,
+                        "example_limit": request.annotation.example_limit,
+                    }
+                )
+
+                pipeline_result = PipelineResult(
+                    success=bool(ner_worker_payload.get("success")),
+                    message=str(ner_worker_payload.get("message", "")),
+                    processed_data=ner_worker_payload.get("processed_data") or {},
+                    errors=ner_worker_payload.get("errors") or [],
+                )
+                if not pipeline_result.success:
+                    raise HTTPException(
+                        status_code=502,
+                        detail=pipeline_result.message or "NER generation failed",
+                    )
+
+                generated_annotation = pipeline_result.processed_data.get(regest_id)
+                if not generated_annotation:
+                    raise HTTPException(
+                        status_code=502,
+                        detail="NER generation completed without regest output",
+                    )
+
+                header_entities, subentry_entities = _transform_pipeline_result_to_entities(
+                    generated_annotation
+                )
+                normalized_subentry_entities = _normalize_subentry_entities(
+                    subentry_entities,
+                    target_base=0,
+                    total_subentries=len(raw_regest.subentries),
+                )
+
+                annotation_saved = await annotated.update_annotated_regest(
+                    regest_id,
+                    annotation_version,
+                    {
+                        "header_entities": header_entities,
+                        "subentry_entities": normalized_subentry_entities,
+                    },
+                )
+                if not annotation_saved:
+                    raise HTTPException(
+                        status_code=500,
+                        detail="Failed to save generated annotation",
+                    )
+            except HTTPException:
+                if annotation_placeholder_created:
+                    try:
+                        await annotated.delete_annotated_regest(regest_id, annotation_version)
+                    except Exception:
+                        logger.exception(
+                            "Failed to rollback annotation placeholder for regest '%s' v%s",
+                            regest_id,
+                            annotation_version,
+                        )
+                raise
+            except Exception as exc:
+                if annotation_placeholder_created:
+                    try:
+                        await annotated.delete_annotated_regest(regest_id, annotation_version)
+                    except Exception:
+                        logger.exception(
+                            "Failed to rollback annotation placeholder for regest '%s' v%s",
+                            regest_id,
+                            annotation_version,
+                        )
+                raise HTTPException(status_code=500, detail=str(exc))
+
+            annotation_entry = await annotated.get_annotated_regest_by_id_and_version(
+                regest_id,
+                annotation_version,
             )
-            created_annotation_id = await annotated.add_annotated_regest(
-                annotation_placeholder_data
-            )
-            if not created_annotation_id:
+            if not annotation_entry:
                 raise HTTPException(
                     status_code=500,
-                    detail="Failed to create placeholder annotation entry",
-                )
-            annotation_placeholder_created = True
-
-            guideline_content, _ = _get_file_from_tag(
-                ONTOLOGY_REPO_NAME,
-                ANNOTATION_GUIDELINES_PATH,
-                f"v{annotation_version}",
-            )
-            if not guideline_content.strip():
-                raise HTTPException(status_code=400, detail="Guidelines content is empty")
-
-            annotation_session_id = str(uuid.uuid4())
-            ner_worker_payload = await submit_ner_generation(
-                {
-                    "session_id": annotation_session_id,
-                    "owner_user_id": user_id,
-                    "model": request.annotation.model,
-                    "guideline_version": annotation_version,
-                    "guideline_content": guideline_content,
-                    "regest_ids": [regest_id],
-                    "min_version": request.annotation.min_version,
-                    "top_n": request.annotation.top_n,
-                    "example_limit": request.annotation.example_limit,
-                }
-            )
-
-            pipeline_result = PipelineResult(
-                success=bool(ner_worker_payload.get("success")),
-                message=str(ner_worker_payload.get("message", "")),
-                processed_data=ner_worker_payload.get("processed_data") or {},
-                errors=ner_worker_payload.get("errors") or [],
-            )
-            if not pipeline_result.success:
-                raise HTTPException(
-                    status_code=502,
-                    detail=pipeline_result.message or "NER generation failed",
+                    detail="Annotation disappeared after successful generation",
                 )
 
-            generated_annotation = pipeline_result.processed_data.get(regest_id)
-            if not generated_annotation:
-                raise HTTPException(
-                    status_code=502,
-                    detail="NER generation completed without regest output",
-                )
-
-            header_entities, subentry_entities = _transform_pipeline_result_to_entities(
-                generated_annotation
-            )
-            normalized_subentry_entities = _normalize_subentry_entities(
-                subentry_entities,
+            accepted_annotation_entities = _normalize_subentry_entities(
+                annotation_entry.subentry_entities,
                 target_base=0,
                 total_subentries=len(raw_regest.subentries),
             )
-
-            annotation_saved = await annotated.update_annotated_regest(
+            annotation_accepted = await annotated.update_annotated_regest(
                 regest_id,
                 annotation_version,
                 {
-                    "header_entities": header_entities,
-                    "subentry_entities": normalized_subentry_entities,
+                    "header_entities": annotation_entry.header_entities,
+                    "subentry_entities": accepted_annotation_entities,
                 },
             )
-            if not annotation_saved:
+            if not annotation_accepted:
                 raise HTTPException(
                     status_code=500,
-                    detail="Failed to save generated annotation",
+                    detail="Failed to accept generated annotation",
                 )
-        except HTTPException:
-            if annotation_placeholder_created:
-                try:
-                    await annotated.delete_annotated_regest(regest_id, annotation_version)
-                except Exception:
-                    logger.exception(
-                        "Failed to rollback annotation placeholder for regest '%s' v%s",
-                        regest_id,
-                        annotation_version,
-                    )
-            raise
-        except Exception as exc:
-            if annotation_placeholder_created:
-                try:
-                    await annotated.delete_annotated_regest(regest_id, annotation_version)
-                except Exception:
-                    logger.exception(
-                        "Failed to rollback annotation placeholder for regest '%s' v%s",
-                        regest_id,
-                        annotation_version,
-                    )
-            raise HTTPException(status_code=500, detail=str(exc))
 
-        annotation_entry = await annotated.get_annotated_regest_by_id_and_version(
-            regest_id,
-            annotation_version,
-        )
-        if not annotation_entry:
-            raise HTTPException(
-                status_code=500,
-                detail="Annotation disappeared after successful generation",
-            )
-
-        accepted_annotation_entities = _normalize_subentry_entities(
-            annotation_entry.subentry_entities,
-            target_base=0,
-            total_subentries=len(raw_regest.subentries),
-        )
-        annotation_accepted = await annotated.update_annotated_regest(
-            regest_id,
-            annotation_version,
-            {
-                "header_entities": annotation_entry.header_entities,
-                "subentry_entities": accepted_annotation_entities,
-            },
-        )
-        if not annotation_accepted:
-            raise HTTPException(
-                status_code=500,
-                detail="Failed to accept generated annotation",
-            )
-
-        annotation_review_payload = {
-            "success": True,
-            "data": {
-                "regest_id": annotation_entry.regest_id,
-                "version": annotation_entry.version,
-                "header_entities": annotation_entry.header_entities,
-                "subentry_entities": accepted_annotation_entities,
-                "created_at": annotation_entry.created_at.isoformat(),
-            },
-        }
+            annotation_review_payload = {
+                "success": True,
+                "skipped": False,
+                "data": {
+                    "regest_id": annotation_entry.regest_id,
+                    "version": annotation_entry.version,
+                    "header_entities": annotation_entry.header_entities,
+                    "subentry_entities": accepted_annotation_entities,
+                    "created_at": annotation_entry.created_at.isoformat(),
+                },
+            }
 
         # Ontology stage
         ontology_placeholder_id = None
@@ -275,6 +288,7 @@ def create_e2e_router() -> APIRouter:
                 ttl_content=ttl_content,
                 context_mode=context_mode_policy["effective_context_mode"],
                 use_only_existing_ontology_terms=request.ontology.use_only_existing_ontology_terms,
+                include_annotations=request.ontology.include_annotations,
             )
 
             ontology_session_id = str(uuid.uuid4())
@@ -299,17 +313,19 @@ def create_e2e_router() -> APIRouter:
                 )
 
             generated_payload = OntologyGeneratedData.model_validate(generated_data)
+            ontology_updates = {
+                "explanation": generated_payload.explanation,
+                "tbox": generated_payload.tbox,
+                "abox": generated_payload.abox,
+            }
+            if include_annotations and annotation_entry:
+                ontology_updates["annotations"] = [
+                    {"annotations_collection_id": annotation_entry.mongo_id}
+                ]
             ontology_saved = await ontologies.update_ontology(
                 regest_id,
                 ontology_record_version,
-                {
-                    "explanation": generated_payload.explanation,
-                    "tbox": generated_payload.tbox,
-                    "abox": generated_payload.abox,
-                    "annotations": [
-                        {"annotations_collection_id": annotation_entry.mongo_id}
-                    ],
-                },
+                ontology_updates,
             )
             if not ontology_saved:
                 raise HTTPException(
@@ -327,16 +343,17 @@ def create_e2e_router() -> APIRouter:
                     detail="Ontology disappeared after successful generation",
                 )
 
-            annotation_linked = await annotated.update_annotated_regest(
-                regest_id,
-                annotation_version,
-                {"ontology": {"ontology_collection_id": ontology_entry.mongo_id}},
-            )
-            if not annotation_linked:
-                raise HTTPException(
-                    status_code=500,
-                    detail="Failed to link ontology in annotation entry",
+            if include_annotations and annotation_entry:
+                annotation_linked = await annotated.update_annotated_regest(
+                    regest_id,
+                    annotation_version,
+                    {"ontology": {"ontology_collection_id": ontology_entry.mongo_id}},
                 )
+                if not annotation_linked:
+                    raise HTTPException(
+                        status_code=500,
+                        detail="Failed to link ontology in annotation entry",
+                    )
 
             debug_data = {
                 "timestamp": datetime.now().isoformat(),
@@ -353,6 +370,7 @@ def create_e2e_router() -> APIRouter:
                 "context_mode_opa_limit_before_chars": opa_limit_adjustment["limit_before"],
                 "context_mode_opa_limit_after_chars": opa_limit_adjustment["limit_after"],
                 "context_mode_opa_limit_auto_raised": opa_limit_adjustment["auto_raised"],
+                "include_annotations": include_annotations,
                 "use_only_existing_ontology_terms": bool(
                     request.ontology.use_only_existing_ontology_terms
                 ),
@@ -385,7 +403,8 @@ def create_e2e_router() -> APIRouter:
                 "success": True,
                 "message": "E2E workflow completed successfully.",
                 "regest_id": regest_id,
-                "annotation_version": annotation_version,
+                "annotation_version": annotation_version if include_annotations else None,
+                "include_annotations": include_annotations,
                 "ontology_record_version": ontology_record_version,
                 "ontology_context_version": ontology_context_version,
                 "worker_sessions": {

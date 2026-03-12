@@ -17,9 +17,6 @@ REPO_OWNER = "HisQu"
 VERSION_FILE = "VERSION"
 CHANGELOG_FILE = "CHANGELOG.md"
 
-ANNOTATION_REPO_NAME = "annotation_guidelines"
-ANNOTATION_FILE_PATH = "annotation_guidelines.md"
-
 ONTOLOGY_REPO_NAME = "Ontology-Development"
 ONTOLOGY_TTL_RAW = "files/raw/rg_ontology.ttl"
 ONTOLOGY_TTL_PROCESSED = "files/processed/rg_ontology.ttl"
@@ -31,7 +28,7 @@ CACHE_PATH = os.getenv("GITHUB_CACHE_PATH", "/tmp/github_cache.sqlite")
 session = requests_cache.CachedSession(
     CACHE_PATH,
     expire_after=1800,
-    allowable_methods=("GET, "),
+    allowable_methods=("GET",),
     allowable_codes=(200, 203, 300, 301, 308),
     stale_if_error=True,
 )

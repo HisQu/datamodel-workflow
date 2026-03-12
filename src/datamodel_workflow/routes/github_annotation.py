@@ -1,0 +1,49 @@
+from __future__ import annotations
+
+import logging
+
+import requests
+from fastapi import APIRouter, Depends, HTTPException
+
+from ..auth import get_current_user
+from ..github_io import (
+    ANNOTATION_GUIDELINES_PATH,
+    ONTOLOGY_REPO_NAME,
+    _get_file_from_tag,
+    _get_github_tags,
+)
+
+logger = logging.getLogger(__name__)
+
+
+def create_github_annotation_router() -> APIRouter:
+    router = APIRouter()
+
+    @router.get("/api/github_annotation/tags")
+    async def get_github_tags(current_user=Depends(get_current_user)):
+        """Get all available tags from the GitHub repository."""
+        try:
+            tag_list = _get_github_tags(ONTOLOGY_REPO_NAME)
+            return {"success": True, "tags": tag_list}
+        except requests.RequestException as exc:
+            logger.error("Error fetching tags from GitHub: %s", exc)
+            raise HTTPException(status_code=500, detail=str(exc))
+
+    @router.get("/api/github_annotation/file/{tag}")
+    async def get_github_file(tag, current_user=Depends(get_current_user)):
+        """Get file content from a tag/version in the GitHub repository."""
+        try:
+            content, commit_sha = _get_file_from_tag(
+                ONTOLOGY_REPO_NAME, ANNOTATION_GUIDELINES_PATH, tag
+            )
+            return {
+                "success": True,
+                "content": content,
+                "version": tag,
+                "commit_sha": commit_sha,
+            }
+        except requests.RequestException as exc:
+            logger.error("Error fetching file from GitHub: %s", exc)
+            raise HTTPException(status_code=500, detail=str(exc))
+
+    return router

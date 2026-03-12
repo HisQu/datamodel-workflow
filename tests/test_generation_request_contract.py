@@ -1,5 +1,5 @@
-import src.datamodel_workflow.app as app_module
 from src.datamodel_workflow.api_models import OntologyReviewResponse
+from src.datamodel_workflow.api_models import OntologyGenerateRequest
 from src.datamodel_workflow.ontology_contracts import (
     OntologyGenerationTerminalResult,
     OntologyProgressResponse,
@@ -13,7 +13,7 @@ from src.datamodel_workflow.routes.ontology import (
 
 
 def test_ontology_generate_request_defaults_use_only_existing_to_false():
-    request = app_module.OntologyGenerateRequest(
+    request = OntologyGenerateRequest(
         regest_id="10100011",
         version="1.5.8",
         annotation_version="1.5.8",
@@ -22,6 +22,7 @@ def test_ontology_generate_request_defaults_use_only_existing_to_false():
     )
 
     assert request.use_only_existing_ontology_terms is False
+    assert request.include_annotations is True
 
 
 def test_build_generation_request_data_includes_toggle_true():
@@ -33,9 +34,11 @@ def test_build_generation_request_data_includes_toggle_true():
         ttl_content="ttl",
         context_mode="rag",
         use_only_existing_ontology_terms=True,
+        include_annotations=True,
     )
 
     assert payload["use_only_existing_ontology_terms"] is True
+    assert payload["include_annotations"] is True
     assert payload["context_mode"] == "rag"
 
 
@@ -48,9 +51,26 @@ def test_build_generation_request_data_defaults_toggle_to_false_for_none():
         ttl_content="ttl",
         context_mode="rag",
         use_only_existing_ontology_terms=None,
+        include_annotations=None,
     )
 
     assert payload["use_only_existing_ontology_terms"] is False
+    assert payload["include_annotations"] is True
+
+
+def test_build_generation_request_data_respects_include_annotations_false():
+    payload = build_ontology_generation_request_data(
+        user_id="u1",
+        regest_id="10100011",
+        user_input="Modelliere das Regest.",
+        min_example_version="0.0.0",
+        ttl_content="ttl",
+        context_mode="rag",
+        use_only_existing_ontology_terms=False,
+        include_annotations=False,
+    )
+
+    assert payload["include_annotations"] is False
 
 
 def test_normalize_payload_keeps_nested_prompts_for_result_shape():

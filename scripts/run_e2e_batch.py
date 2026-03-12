@@ -148,6 +148,7 @@ def _build_request_payload(args: argparse.Namespace, regest_id: str) -> dict[str
             "use_only_existing_ontology_terms": bool(
                 args.use_only_existing_ontology_terms
             ),
+            "include_annotations": bool(args.include_annotations),
         },
         "persist_debug_output": bool(args.persist_debug_output),
     }
@@ -184,8 +185,8 @@ def main() -> int:
         help="Per-request timeout in seconds",
     )
 
-    parser.add_argument("--annotation-model", required=True)
-    parser.add_argument("--annotation-guideline-version", required=True)
+    parser.add_argument("--annotation-model", default="gemini-2.5-pro")
+    parser.add_argument("--annotation-guideline-version", default="1.5.8")
     parser.add_argument("--annotation-min-version", default=None)
     parser.add_argument("--annotation-top-n", type=int, default=5)
     parser.add_argument("--annotation-example-limit", type=int, default=10)
@@ -214,6 +215,19 @@ def main() -> int:
         action="store_true",
         help="Enable strict term reuse in ontology generation",
     )
+    parser.set_defaults(include_annotations=True)
+    parser.add_argument(
+        "--include-annotations",
+        dest="include_annotations",
+        action="store_true",
+        help="Run annotation generation/acceptance before ontology generation (default).",
+    )
+    parser.add_argument(
+        "--no-include-annotations",
+        dest="include_annotations",
+        action="store_false",
+        help="Skip annotation stage and generate ontology without annotation context.",
+    )
     parser.add_argument(
         "--persist-debug-output",
         action="store_true",
@@ -230,6 +244,13 @@ def main() -> int:
         raise SystemExit(
             "Provide exactly one of --ontology-user-input or --ontology-user-input-file."
         )
+    if args.include_annotations:
+        if not args.annotation_model.strip():
+            raise SystemExit("--annotation-model is required when --include-annotations is enabled.")
+        if not args.annotation_guideline_version.strip():
+            raise SystemExit(
+                "--annotation-guideline-version is required when --include-annotations is enabled."
+            )
     args.ontology_user_input = _resolve_ontology_user_input(args)
 
     regest_ids = _parse_ids_file(args.ids_file)

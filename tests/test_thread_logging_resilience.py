@@ -1,7 +1,8 @@
+import logging
 import pytest
 from pymongo.errors import AutoReconnect
 
-import src.datamodel_workflow.app as app_module
+import src.datamodel_workflow.thread_logging_resilience as resilience_module
 from MongoDBAPI import thread_manager
 
 
@@ -102,7 +103,7 @@ async def test_add_message_uses_set_overwrite_semantics(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_opa_thread_logging_shim_degrades_only_thread_write_error(monkeypatch):
+async def test_opa_thread_logging_shim_degrades_only_thread_write_error():
     """Validates our app-level shim behavior for OPA thread logging failures."""
     attempts = {"count": 0}
 
@@ -110,24 +111,21 @@ async def test_opa_thread_logging_shim_degrades_only_thread_write_error(monkeypa
         attempts["count"] += 1
         return {
             "status": "error",
-            "message": "Error adding message to thread 123.",
+            "message": "Error adding message to thread 123: connection pool paused.",
         }
 
     async def _no_sleep(_seconds: float):
         return None
 
-    monkeypatch.setattr(
-        app_module,
-        "_original_opa_add_message_to_thread",
-        _failing_thread_log,
-    )
-    monkeypatch.setattr(app_module.asyncio, "sleep", _no_sleep)
-
-    result = await app_module._opa_add_message_to_thread_resilient(
+    result = await resilience_module.resilient_add_message_to_thread(
+        original_add_message=_failing_thread_log,
         thread_id="123",
         message="ttl payload",
         user_id="user-1",
         agent="owl_agent",
+        transient_errors=(AutoReconnect,),
+        logger=logging.getLogger(__name__),
+        sleep=_no_sleep,
     )
 
     assert attempts["count"] == 3
@@ -136,7 +134,7 @@ async def test_opa_thread_logging_shim_degrades_only_thread_write_error(monkeypa
 
 
 @pytest.mark.asyncio
-async def test_opa_thread_logging_shim_recovers_when_retry_succeeds(monkeypatch):
+async def test_opa_thread_logging_shim_recovers_when_retry_succeeds():
     """If a transient write error clears, wrapper should return success from retry."""
     attempts = {"count": 0}
 
@@ -145,25 +143,22 @@ async def test_opa_thread_logging_shim_recovers_when_retry_succeeds(monkeypatch)
         if attempts["count"] == 1:
             return {
                 "status": "error",
-                "message": "Error adding message to thread 123.",
+                "message": "Error adding message to thread 123: connection pool paused.",
             }
         return {"status": "ok"}
 
     async def _no_sleep(_seconds: float):
         return None
 
-    monkeypatch.setattr(
-        app_module,
-        "_original_opa_add_message_to_thread",
-        _flaky_thread_log,
-    )
-    monkeypatch.setattr(app_module.asyncio, "sleep", _no_sleep)
-
-    result = await app_module._opa_add_message_to_thread_resilient(
+    result = await resilience_module.resilient_add_message_to_thread(
+        original_add_message=_flaky_thread_log,
         thread_id="123",
         message="ttl payload",
         user_id="user-1",
         agent="owl_agent",
+        transient_errors=(AutoReconnect,),
+        logger=logging.getLogger(__name__),
+        sleep=_no_sleep,
     )
 
     assert attempts["count"] == 2
@@ -171,7 +166,7 @@ async def test_opa_thread_logging_shim_recovers_when_retry_succeeds(monkeypatch)
 
 
 @pytest.mark.asyncio
-async def test_opa_thread_logging_shim_keeps_real_errors(monkeypatch):
+async def test_opa_thread_logging_shim_keeps_real_errors():
     """Thread ID / validation errors remain fatal and are not swallowed."""
 
     async def _real_error(**_kwargs):
@@ -180,17 +175,14 @@ async def test_opa_thread_logging_shim_keeps_real_errors(monkeypatch):
             "message": "Thread ID is missing.",
         }
 
-    monkeypatch.setattr(
-        app_module,
-        "_original_opa_add_message_to_thread",
-        _real_error,
-    )
-
-    result = await app_module._opa_add_message_to_thread_resilient(
+    result = await resilience_module.resilient_add_message_to_thread(
+        original_add_message=_real_error,
         thread_id="",
         message="ttl payload",
         user_id="user-1",
         agent="owl_agent",
+        transient_errors=(AutoReconnect,),
+        logger=logging.getLogger(__name__),
     )
 
     assert result["status"] == "error"
@@ -198,7 +190,29 @@ async def test_opa_thread_logging_shim_keeps_real_errors(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_opa_thread_logging_shim_degrades_transient_exceptions(monkeypatch):
+async def test_opa_thread_logging_shim_does_not_degrade_non_transient_thread_error():
+    async def _thread_log_non_transient_error(**_kwargs):
+        return {
+            "status": "error",
+            "message": "Error adding message to thread 123: validation failed.",
+        }
+
+    result = await resilience_module.resilient_add_message_to_thread(
+        original_add_message=_thread_log_non_transient_error,
+        thread_id="123",
+        message="ttl payload",
+        user_id="user-1",
+        agent="owl_agent",
+        transient_errors=(AutoReconnect,),
+        logger=logging.getLogger(__name__),
+    )
+
+    assert result["status"] == "error"
+    assert "validation failed" in result["message"]
+
+
+@pytest.mark.asyncio
+async def test_opa_thread_logging_shim_degrades_transient_exceptions():
     attempts = {"count": 0}
 
     async def _raising_thread_log(**_kwargs):
@@ -208,18 +222,15 @@ async def test_opa_thread_logging_shim_degrades_transient_exceptions(monkeypatch
     async def _no_sleep(_seconds: float):
         return None
 
-    monkeypatch.setattr(
-        app_module,
-        "_original_opa_add_message_to_thread",
-        _raising_thread_log,
-    )
-    monkeypatch.setattr(app_module.asyncio, "sleep", _no_sleep)
-
-    result = await app_module._opa_add_message_to_thread_resilient(
+    result = await resilience_module.resilient_add_message_to_thread(
+        original_add_message=_raising_thread_log,
         thread_id="123",
         message="ttl payload",
         user_id="user-1",
         agent="owl_agent",
+        transient_errors=(AutoReconnect,),
+        logger=logging.getLogger(__name__),
+        sleep=_no_sleep,
     )
 
     assert attempts["count"] == 3
@@ -227,20 +238,17 @@ async def test_opa_thread_logging_shim_degrades_transient_exceptions(monkeypatch
 
 
 @pytest.mark.asyncio
-async def test_opa_thread_logging_shim_reraises_non_mongo_exceptions(monkeypatch):
+async def test_opa_thread_logging_shim_reraises_non_mongo_exceptions():
     async def _raising_thread_log(**_kwargs):
         raise ValueError("unexpected bug")
 
-    monkeypatch.setattr(
-        app_module,
-        "_original_opa_add_message_to_thread",
-        _raising_thread_log,
-    )
-
     with pytest.raises(ValueError, match="unexpected bug"):
-        await app_module._opa_add_message_to_thread_resilient(
+        await resilience_module.resilient_add_message_to_thread(
+            original_add_message=_raising_thread_log,
             thread_id="123",
             message="ttl payload",
             user_id="user-1",
             agent="owl_agent",
+            transient_errors=(AutoReconnect,),
+            logger=logging.getLogger(__name__),
         )

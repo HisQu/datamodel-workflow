@@ -32,7 +32,13 @@ datamodel-workflow/
 |       |   `-- ontology.py
 |       `-- curls.txt
 |-- scripts/
-|   `-- run_e2e_batch.py
+|   |-- run_e2e_batch.py
+|   |-- run_e2e_sample_with_annotations.sh
+|   |-- run_e2e_sample_without_annotations.sh
+|   `-- testdata/
+|       |-- e2e_ids_sample.txt
+|       |-- e2e_ids_no_annotations_sample.txt
+|       `-- e2e_user_input.txt
 `-- frontend/
     |-- package.json
     |-- package-lock.json
@@ -80,11 +86,12 @@ datamodel-workflow/
 * **Ontology Integration:** Manage ontological modeling with TBox/ABox definitions, review/accept/reject flow, and version control.
 * **Ontology Context Modes:** Supports `rag` and `full_ontology` generation context with model-aware token budget estimates.
 * **Strict-Term Toggle:** Optional "existing terms only" signal (`use_only_existing_ontology_terms`) passed to OPA for prompt behavior.
+* **Annotation Inclusion Toggle:** Ontology generation supports `include_annotations` (default `true`) so runs can be performed with or without annotation context.
 * **TBox Diff Review:** RDF-based TBox diff against processed ontology with class/property status highlighting.
 * **Progress Sessions:** Durable MongoDB-backed progress state for long-running NER/Ontology runs across workers.
 * **Workflow Event Stream:** Worker-safe SSE terminal events (`started` / `complete` / `error`) with replay + acknowledge support, used by frontend as primary completion signal (polling remains fallback).
 * **Process-Isolated Background Jobs:** NER and ontology generation run in dedicated background worker processes, so long-running model calls do not block API request handling.
-* **Backend-Only E2E Workflow:** Single endpoint chains NER generation/accept and ontology generation/accept without frontend state handling.
+* **Backend-Only E2E Workflow:** Single endpoint chains NER generation/accept and ontology generation/accept without frontend state handling, with optional annotation-stage skipping.
 * **Version Control:** Annotation guidelines are versioned through GitHub integration with automated release management.
 * **Security:** Email verification, secure password handling with Argon2, CSRF protection, and refresh token rotation.
 
@@ -292,6 +299,14 @@ Important endpoints added/used by current frontend flows:
 * `GET /api/ontology/context-mode-capabilities`
 * `POST /api/ontology/tbox-diff`
 
+### Annotation Toggle Behavior
+
+* `include_annotations` controls whether ontology prompts include annotation sections.
+* Default behavior: if omitted, `include_annotations=true`.
+* When `include_annotations=true`, `annotation_version` is required for `/api/ontology/generate`.
+* When `include_annotations=false`, ontology generation runs without annotation lookup/linking.
+* The frontend exposes this as the **Include annotations** checkbox (default on).
+
 ### Batch E2E Runner Script
 
 Use `scripts/run_e2e_batch.py` to process many regests from a file containing single IDs and ranges:
@@ -320,8 +335,38 @@ python scripts/run_e2e_batch.py \
   --ontology-context-mode full_ontology \
   --ontology-user-input-file planner_prompt.md \
   --use-only-existing-ontology-terms \
+  --include-annotations \
   --persist-debug-output
 ```
+
+For ontology-only runs without annotation context:
+
+```bash
+python scripts/run_e2e_batch.py \
+  --base-url http://localhost:8000 \
+  --login your_user \
+  --password your_password \
+  --ids-file ids.txt \
+  --output-file e2e_results_without_annotations.json \
+  --ontology-version 1.5.8 \
+  --ontology-context-version 1.5.8 \
+  --ontology-model-name gemini-2.5-pro \
+  --ontology-context-mode full_ontology \
+  --ontology-user-input-file planner_prompt.md \
+  --use-only-existing-ontology-terms \
+  --no-include-annotations \
+  --persist-debug-output
+```
+
+Convenience scripts and test data are included:
+
+* `scripts/run_e2e_sample_with_annotations.sh`
+* `scripts/run_e2e_sample_without_annotations.sh`
+* `scripts/testdata/e2e_ids_sample.txt`
+* `scripts/testdata/e2e_ids_no_annotations_sample.txt`
+* `scripts/testdata/e2e_user_input.txt`
+
+Batch output JSON contains per-regest request/response payloads and timing fields (`started_at`, `finished_at`, `duration_seconds`) to support reproducible run tracking.
 
 ### Long-running Generation in Production
 

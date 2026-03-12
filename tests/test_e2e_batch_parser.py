@@ -3,10 +3,12 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 import os
+from argparse import Namespace
 
 import pytest
 
 from scripts.run_e2e_batch import _parse_ids_file
+from scripts.run_e2e_batch import _build_request_payload
 from src.datamodel_workflow.api_models import E2ERunRequest
 
 
@@ -78,3 +80,48 @@ def test_e2e_request_contract_defaults_persist_debug_output_true():
     assert request.annotation.top_n == 5
     assert request.annotation.example_limit == 10
     assert request.ontology.context_mode == "rag"
+    assert request.ontology.include_annotations is True
+
+
+def test_build_request_payload_sets_include_annotations_true_by_default():
+    args = Namespace(
+        annotation_model="gemini-2.5-pro",
+        annotation_guideline_version="1.5.8",
+        annotation_min_version=None,
+        annotation_top_n=5,
+        annotation_example_limit=10,
+        ontology_version="1.5.8",
+        ontology_context_version="1.5.8",
+        ontology_user_input="Modelliere.",
+        ontology_min_example_version="1.0.0",
+        ontology_model_name="gemini-2.5-pro",
+        ontology_context_mode="rag",
+        use_only_existing_ontology_terms=False,
+        include_annotations=True,
+        persist_debug_output=False,
+    )
+
+    payload = _build_request_payload(args, "10100003")
+    assert payload["ontology"]["include_annotations"] is True
+
+
+def test_build_request_payload_sets_include_annotations_false_when_toggled_off():
+    args = Namespace(
+        annotation_model="gemini-2.5-pro",
+        annotation_guideline_version="1.5.8",
+        annotation_min_version=None,
+        annotation_top_n=5,
+        annotation_example_limit=10,
+        ontology_version="1.5.8",
+        ontology_context_version="1.5.8",
+        ontology_user_input="Modelliere.",
+        ontology_min_example_version="1.0.0",
+        ontology_model_name="gemini-2.5-pro",
+        ontology_context_mode="rag",
+        use_only_existing_ontology_terms=False,
+        include_annotations=False,
+        persist_debug_output=False,
+    )
+
+    payload = _build_request_payload(args, "10100003")
+    assert payload["ontology"]["include_annotations"] is False
