@@ -4,6 +4,7 @@ import { useAuth } from "../auth/AuthContext";
 import AnnotationReviewDialog from "./AnnotationReviewDialog";
 import { WorkflowDialogState } from "../types/workflowTypes";
 import { pollProgressUntilComplete } from "../utils/progressPolling";
+import { waitForWorkflowTerminalEvent } from "../utils/workflowEvents";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
 
@@ -53,7 +54,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   reviewVersionFromUrl = "",
   onWorkflowStateChange,
 }) => {
-  const { fetchJSON } = useAuth();
+  const { fetchJSON, accessToken } = useAuth();
   
   const [selectedModel, setSelectedModel] = useState(DEFAULT_MODEL);
   const [selectedGuidelineVersion, setSelectedGuidelineVersion] = useState("");
@@ -173,6 +174,47 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       });
 
       if (response.success && response.session_id) {
+        const progressMirrorController = new AbortController();
+        const progressMirrorTask = (async () => {
+          const normalizePercent = (percent: number): number => {
+            if (!Number.isFinite(percent)) {
+              return 0;
+            }
+            const scaled = percent > 1 ? percent / 100 : percent;
+            if (scaled < 0) {
+              return 0;
+            }
+            if (scaled > 1) {
+              return 1;
+            }
+            return scaled;
+          };
+
+          while (!progressMirrorController.signal.aborted) {
+            try {
+              const progressResponse = await fetchJSON<{
+                success: boolean;
+                step?: string;
+                percent?: number;
+              }>(`${API_BASE}/api/ner/progress/${response.session_id}`);
+
+              if (progressResponse?.success) {
+                const rawPercent =
+                  typeof progressResponse.percent === "number"
+                    ? progressResponse.percent
+                    : 0;
+                const normalizedPercent = normalizePercent(rawPercent);
+                setProgress(normalizedPercent * 100);
+                setProgressStep(progressResponse.step || "Processing...");
+              }
+            } catch {
+              // SSE remains the primary completion signal; ignore mirror polling errors.
+            }
+
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+          }
+        })();
+
         const tryRecoverCompletedReview = async (): Promise<boolean> => {
           try {
             const reviewResponse = await fetchJSON(`${API_BASE}/api/ner/review`, {
@@ -203,6 +245,41 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
         };
 
         let pipelineResult: any;
+        const tryWaitForLiveCompletion = async (): Promise<any | null> => {
+          try {
+            setProgressStep("Warte auf Live-Abschluss...");
+            const terminalEvent = await waitForWorkflowTerminalEvent<any>({
+              apiBase: API_BASE,
+              sessionId: response.session_id,
+              kind: "ner",
+              accessToken,
+            });
+
+            if (terminalEvent.event_id) {
+              try {
+                await fetchJSON(`${API_BASE}/api/workflow/events/ack`, {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                  },
+                  body: JSON.stringify({ event_id: terminalEvent.event_id }),
+                });
+              } catch (ackError) {
+                console.warn("Failed to ack NER workflow event:", ackError);
+              }
+            }
+
+            return terminalEvent.payload ?? null;
+          } catch (liveError) {
+            console.warn("NER live completion stream unavailable, falling back to polling:", liveError);
+            return null;
+          }
+        };
+
+        pipelineResult = await tryWaitForLiveCompletion();
+        progressMirrorController.abort();
+        await progressMirrorTask;
+        if (!pipelineResult) {
         try {
           pipelineResult = await pollProgressUntilComplete({
             fetchProgress: () =>
@@ -226,6 +303,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
             return;
           }
           throw pollError;
+        }
         }
         
         if (pipelineResult.success) {

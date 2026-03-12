@@ -105,6 +105,7 @@ const AppInner: React.FC = () => {
   const dialogStateFromUrl = parseDialogState(searchParams.get("dialog"));
   const dialogNerReviewVersionFromUrl = searchParams.get("ner_version") || "";
   const dialogOntologyReviewVersionFromUrl = searchParams.get("ontology_version") || "";
+  const hasRidInUrl = Boolean(searchParams.get("rid"));
 
   const loadRegestsMetadata = useCallback( async (page: number = 1, append: boolean = false) => {
     try {
@@ -179,13 +180,13 @@ const AppInner: React.FC = () => {
     const typeFromUrl = searchParams.get("type");
     const sortFromUrl = searchParams.get("sort");
 
-    if (isRegestType(typeFromUrl) && typeFromUrl !== activeType) {
-      setActiveType(typeFromUrl);
+    if (isRegestType(typeFromUrl)) {
+      setActiveType((prev) => (prev === typeFromUrl ? prev : typeFromUrl));
     }
-    if (isSortBy(sortFromUrl) && sortFromUrl !== activeSortBy) {
-      setActiveSortBy(sortFromUrl);
+    if (isSortBy(sortFromUrl)) {
+      setActiveSortBy((prev) => (prev === sortFromUrl ? prev : sortFromUrl));
     }
-  }, [searchParams, activeType, activeSortBy]);
+  }, [searchParams]);
 
   useEffect(() => {
     updateUrlParams({
@@ -249,20 +250,6 @@ const AppInner: React.FC = () => {
   };
 
   const handleSelectRandomRegest = useCallback(async () => {
-    // Clear stale selection params first to prevent URL-restore race
-    // from briefly reloading the previously selected regest.
-    restoredSelectionKeyRef.current = "";
-    updateUrlParams({
-      rid: null,
-      sel_type: null,
-      version: null,
-      ann_version: null,
-      type: "raw",
-      dialog: null,
-      ner_version: null,
-      ontology_version: null,
-    });
-
     const response = await fetchJSON<any>(`${API_BASE}/api/regests/random`);
     if (!response?.success || !response?.data || !response?.id) {
       throw new Error(response?.error || response?.message || "Random regest selection failed.");
@@ -279,6 +266,13 @@ const AppInner: React.FC = () => {
       hasConflicts: !!mockConflicts[String(response.id)],
     };
 
+    // Keep drawer filters untouched; only close active dialog state.
+    restoredSelectionKeyRef.current = "";
+    updateUrlParams({
+      dialog: null,
+      ner_version: null,
+      ontology_version: null,
+    });
     setSelectedRegesta(randomEntry);
   }, [fetchJSON, updateUrlParams]);
 
@@ -289,7 +283,9 @@ const AppInner: React.FC = () => {
     }
 
     const selectedTypeParam = searchParams.get("sel_type");
-    const selectedType = isRegestType(selectedTypeParam) ? selectedTypeParam : activeType;
+    const selectedType = isRegestType(selectedTypeParam)
+      ? selectedTypeParam
+      : selectedRegesta?.type || activeType;
     const version = searchParams.get("version") || "";
     const annotationVersion = searchParams.get("ann_version") || "";
     const selectionKey = `${regestId}|${selectedType}|${version}|${annotationVersion}`;
@@ -333,11 +329,11 @@ const AppInner: React.FC = () => {
     if (isAuthenticated) {
       restoreSelectedRegest();
     }
-  }, [searchParams, activeType, fetchJSON, isAuthenticated]);
+  }, [searchParams, activeType, selectedRegesta?.type, fetchJSON, isAuthenticated]);
 
   useEffect(() => {
     if (!selectedRegesta) {
-      if (searchParams.get("rid")) {
+      if (hasRidInUrl) {
         return;
       }
       updateUrlParams({
@@ -371,7 +367,7 @@ const AppInner: React.FC = () => {
       version: version || null,
       ann_version: annotationVersion || null,
     });
-  }, [selectedRegesta, searchParams, updateUrlParams]);
+  }, [selectedRegesta, hasRidInUrl, updateUrlParams]);
 
   const refreshCurrentRegest = useCallback(async () => {
     if (!selectedRegesta) return;
@@ -409,23 +405,16 @@ const AppInner: React.FC = () => {
     }
   }, [selectedRegesta, fetchJSON]);
 
-  const refreshDrawerList = useCallback(async() => {
-    await loadRegestsMetadata(1, false);
-  }, [loadRegestsMetadata]);
-
   // Refresh current regest and drawer
   const handleDataUpdate = useCallback(async () => {
     await Promise.all([
       refreshCurrentRegest(),
       //refreshDrawerList()
     ]);
-  }, [refreshCurrentRegest, refreshDrawerList]);
+  }, [refreshCurrentRegest]);
 
 
   const applyFilter = (filters: { type: RegestType; sortBy: 'id' | 'created_at' | 'version' }) => {
-    const shouldClearSelection =
-      !!selectedRegesta && selectedRegesta.type !== filters.type;
-
     setActiveType(filters.type);
     setActiveSortBy(filters.sortBy);
 
@@ -434,21 +423,7 @@ const AppInner: React.FC = () => {
     updateUrlParams({
       type: filters.type,
       sort: filters.sortBy,
-      ...(shouldClearSelection
-        ? {
-            rid: null,
-            sel_type: null,
-            version: null,
-            ann_version: null,
-          }
-        : {}),
     });
-
-    // Keep filter state independent from current selection URL params.
-    if (shouldClearSelection) {
-      setSelectedRegesta(null);
-      restoredSelectionKeyRef.current = "";
-    }
   };
 
   const handleDialogStateChange = useCallback(

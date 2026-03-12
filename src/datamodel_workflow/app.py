@@ -21,6 +21,7 @@ from MongoDBAPI import annotated
 from MongoDBAPI import ontologies
 from MongoDBAPI.database_connector import get_collection
 from .progress_sessions import ensure_progress_indexes, update_progress
+from .workflow_events import ensure_workflow_event_indexes
 from .ontology_contracts import normalize_ontology_generation_payload
 from .api_models import OntologyGenerateRequest
 from .annotation_entities import (
@@ -42,6 +43,7 @@ from .github_io import (
 )
 from .routes.ner import create_ner_router
 from .routes.ontology import create_ontology_router
+from .routes.events import create_workflow_events_router
 
 import opa.generation_methods as opa_generation_methods
 from opa.generation_methods import generate_ontology_snippet
@@ -208,6 +210,7 @@ app.include_router(auth.router, prefix="/auth", tags=["auth"])
 async def _ensure_startup_indexes():
     await auth.ensure_auth_indexes()
     await ensure_progress_indexes()
+    await ensure_workflow_event_indexes()
 
 DEFAULT_ONTOLOGY_UNAVAILABLE_MAX_ATTEMPTS = 3
 DEFAULT_ONTOLOGY_UNAVAILABLE_BASE_DELAY_SECONDS = 2.0
@@ -408,6 +411,10 @@ app.include_router(
         run_generate_ontology_with_unavailable_retries=_run_generate_ontology_with_unavailable_retries,
     ),
     tags=["ontology"],
+)
+app.include_router(
+    create_workflow_events_router(),
+    tags=["workflow-events"],
 )
 
 

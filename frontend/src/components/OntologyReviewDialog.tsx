@@ -502,12 +502,12 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                     </button>
                     
                     {showPrompts && (
-                      <div className="bg-gray-50 p-4 overflow-x-auto border-t border-gray-200">
+                      <div className="bg-gray-50 p-4 border-t border-gray-200">
                         <div className="mb-6">
                           <h4 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-2 border-b border-gray-200 pb-1">
                             System Prompt
                           </h4>
-                          <article className="prose prose-sm w-full max-w-none text-xs">
+                          <article className="prose prose-sm w-full max-w-none text-xs break-words rounded border border-gray-200 bg-white p-3 max-h-[65vh] overflow-y-auto overflow-x-auto">
                             <ReactMarkdown
                               remarkPlugins={[remarkGfm]}
                               rehypePlugins={[
@@ -524,7 +524,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                           <h4 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-2 border-b border-gray-200 pb-1">
                             Instruction Prompt (User)
                           </h4>
-                          <article className="prose prose-sm w-full max-w-none text-xs">
+                          <article className="prose prose-sm w-full max-w-none text-xs break-words rounded border border-gray-200 bg-white p-3 max-h-[65vh] overflow-y-auto overflow-x-auto">
                             <ReactMarkdown
                               remarkPlugins={[remarkGfm]}
                               rehypePlugins={[
@@ -570,7 +570,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                           className="w-full rounded-md border-gray-300 py-2 px-3 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 h-[65vh]"
                         />
                       ) : (
-                        <article className="prose prose-sm w-full max-w-none break-word max-h-[65vh] overflow-y-auto">
+                        <article className="prose prose-sm w-full max-w-none break-words max-h-[65vh] overflow-y-auto overflow-x-auto">
                           <ReactMarkdown
                             remarkPlugins={[remarkGfm]}
                             rehypePlugins={[
