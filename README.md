@@ -201,7 +201,7 @@ The frontend can be loaded independently, but it's recommended to start it toget
    ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1,http://localhost:5173
    SEND_EMAILS=false
    DANGEROUSLY_DISABLE_HOST_CHECK=true
-   UVICORN_WORKERS=2
+   UVICORN_WORKERS=1
    BACKGROUND_WORKER_PROCESSES=4
    ```
 
@@ -240,7 +240,7 @@ Open two terminals, one for the backend and one for the frontend:
 ```bash
 python -m src.datamodel_workflow.app
 ```
-`UVICORN_WORKERS` controls API worker count for this command (default: `2`).
+`UVICORN_WORKERS` controls API worker count for this command (default: `1`).
 `BACKGROUND_WORKER_PROCESSES` controls process-isolated long-running job workers (default: adaptive 2..8).
 
 For production, prefer running uvicorn directly with multiple workers:

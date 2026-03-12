@@ -7,6 +7,7 @@ from typing import Any, Awaitable, Callable, Dict, Optional
 import os
 import sys
 import logging
+import re
 from types import SimpleNamespace
 import requests
 from dotenv import load_dotenv
@@ -40,6 +41,49 @@ def _ensure_stdlib_uuid_preload() -> None:
 
 
 _ensure_stdlib_uuid_preload()
+
+
+_MONGO_URI_CREDENTIALS_PATTERN = re.compile(
+    r"(mongodb(?:\+srv)?://[^:/\s@]+:)([^@\s/]+)(@)",
+    re.IGNORECASE,
+)
+
+
+def _redact_sensitive_text(value: str) -> str:
+    return _MONGO_URI_CREDENTIALS_PATTERN.sub(r"\1***\3", value)
+
+
+def _install_global_log_redaction() -> None:
+    if getattr(logging, "_datamodel_log_redaction_installed", False):
+        return
+
+    original_factory = logging.getLogRecordFactory()
+
+    def _redacting_factory(*args, **kwargs):
+        record = original_factory(*args, **kwargs)
+        if isinstance(record.msg, str):
+            record.msg = _redact_sensitive_text(record.msg)
+
+        if isinstance(record.args, tuple):
+            record.args = tuple(
+                _redact_sensitive_text(arg) if isinstance(arg, str) else arg
+                for arg in record.args
+            )
+        elif isinstance(record.args, dict):
+            record.args = {
+                key: _redact_sensitive_text(arg) if isinstance(arg, str) else arg
+                for key, arg in record.args.items()
+            }
+        elif isinstance(record.args, str):
+            record.args = _redact_sensitive_text(record.args)
+
+        return record
+
+    logging.setLogRecordFactory(_redacting_factory)
+    setattr(logging, "_datamodel_log_redaction_installed", True)
+
+
+_install_global_log_redaction()
 
 from fastapi import Body, Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -939,9 +983,16 @@ if __name__ == "__main__":
         )
 
     try:
-        uvicorn_workers = max(1, int(os.getenv("UVICORN_WORKERS", "2")))
+        uvicorn_workers = max(1, int(os.getenv("UVICORN_WORKERS", "1")))
     except ValueError:
-        uvicorn_workers = 2
+        uvicorn_workers = 1
+
+    if uvicorn_workers > 1:
+        logger.warning(
+            "UVICORN_WORKERS=%s configured. If backend child processes keep dying, "
+            "set UVICORN_WORKERS=1 (common on memory-constrained hosts).",
+            uvicorn_workers,
+        )
 
     uvicorn.run(
         "src.datamodel_workflow.app:app",
