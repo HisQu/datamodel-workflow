@@ -2,6 +2,7 @@ from bson import ObjectId
 import pytest
 
 from src.datamodel_workflow import workflow_events
+from src.datamodel_workflow.workflow_events import AckResult
 
 
 class _FakeInsertResult:
@@ -154,12 +155,12 @@ async def test_acknowledge_workflow_event_marks_event_as_acked(monkeypatch):
         event_id=event_id,
     )
 
-    assert acked is True
+    assert acked == AckResult.SUCCESS
     assert coll.docs[0]["acked_at"] is not None
 
 
 @pytest.mark.asyncio
-async def test_acknowledge_workflow_event_returns_false_for_invalid_id(monkeypatch):
+async def test_acknowledge_workflow_event_returns_invalid_id_for_malformed_id(monkeypatch):
     coll = _RecordingCollection()
 
     async def _fake_get_collection(_db_name, _collection_name):
@@ -172,4 +173,23 @@ async def test_acknowledge_workflow_event_returns_false_for_invalid_id(monkeypat
         event_id="not-an-object-id",
     )
 
-    assert acked is False
+    assert acked == AckResult.INVALID_ID
+
+
+@pytest.mark.asyncio
+async def test_acknowledge_workflow_event_returns_not_found_for_missing_event(monkeypatch):
+    coll = _RecordingCollection()
+
+    async def _fake_get_collection(_db_name, _collection_name):
+        return coll
+
+    monkeypatch.setattr(workflow_events, "get_collection", _fake_get_collection)
+
+    # Use a valid ObjectId format that doesn't exist in the collection
+    valid_but_absent_id = str(ObjectId())
+    result = await workflow_events.acknowledge_workflow_event(
+        owner_user_id="user-5",
+        event_id=valid_but_absent_id,
+    )
+
+    assert result == AckResult.NOT_FOUND

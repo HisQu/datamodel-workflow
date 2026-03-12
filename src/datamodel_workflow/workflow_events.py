@@ -2,6 +2,7 @@ import asyncio
 import os
 import logging
 from datetime import datetime, timedelta
+from enum import Enum
 from typing import Any, Optional
 
 from bson import ObjectId
@@ -167,14 +168,21 @@ async def list_workflow_events(
     return [_serialize_event(doc) for doc in docs or []]
 
 
+class AckResult(str, Enum):
+    SUCCESS = "success"
+    NOT_FOUND = "not_found"
+    INVALID_ID = "invalid_id"
+
+
 async def acknowledge_workflow_event(
     *,
     owner_user_id: str,
     event_id: str,
-) -> bool:
+) -> AckResult:
+    """Return one of AckResult.SUCCESS, AckResult.NOT_FOUND, or AckResult.INVALID_ID."""
     object_id = _normalize_object_id(event_id)
     if object_id is None:
-        return False
+        return AckResult.INVALID_ID
 
     coll = await get_collection(DB_NAME, WORKFLOW_EVENTS_COLLECTION)
     now = _now_utc()
@@ -196,6 +204,6 @@ async def acknowledge_workflow_event(
     )
 
     if result is None:
-        return False
+        return AckResult.NOT_FOUND
     matched_count = getattr(result, "matched_count", 0)
-    return matched_count > 0
+    return AckResult.SUCCESS if matched_count > 0 else AckResult.NOT_FOUND
