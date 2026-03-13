@@ -13,6 +13,7 @@ import {
 import { ModelCatalogEntry, ModelCatalogResponse } from "../types/modelCatalog";
 
 const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
+const FALLBACK_DEFAULT_MODEL = "gemini-2.5-pro";
 
 interface OntologyGenerationDialogProps {
   isOpen: boolean;
@@ -97,7 +98,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         return;
       }
 
-      const requestedDefault = data?.default_model || models[0].input_name;
+      const requestedDefault = data?.default_model || FALLBACK_DEFAULT_MODEL;
       setSelectedModel((previousValue) => {
         if (models.some((item) => item.input_name === previousValue)) {
           return previousValue;
