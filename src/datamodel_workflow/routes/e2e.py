@@ -5,6 +5,7 @@ import logging
 import os
 import uuid
 from datetime import datetime
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 
@@ -36,12 +37,62 @@ from ..ontology_helpers import (
 )
 from ..model_catalog import get_model_context_window
 from ..progress_sessions import create_progress_session
+from ..settings import (
+    BATCH_ESTIMATED_MINUTES_PER_REGEST,
+    BATCH_WARNING_REGEST_THRESHOLD,
+)
 
 logger = logging.getLogger(__name__)
 
 
+def _build_annotation_review_payload(annotation_entry: Any) -> dict[str, object]:
+    return {
+        "success": True,
+        "skipped": False,
+        "data": {
+            "regest_id": annotation_entry.regest_id,
+            "version": annotation_entry.version,
+            "header_entities": annotation_entry.header_entities,
+            "subentry_entities": annotation_entry.subentry_entities,
+            "created_at": annotation_entry.created_at.isoformat(),
+        },
+    }
+
+
+def _build_existing_ontology_review_payload(existing_ontology: Any) -> dict[str, object]:
+    raw_prompts = getattr(existing_ontology, "prompts", {}) or {}
+    if isinstance(raw_prompts, str):
+        try:
+            raw_prompts = json.loads(raw_prompts)
+        except json.JSONDecodeError:
+            raw_prompts = {}
+
+    generated_payload = OntologyGeneratedData.model_validate(
+        {
+            "explanation": getattr(existing_ontology, "explanation", ""),
+            "tbox": getattr(existing_ontology, "tbox", ""),
+            "abox": getattr(existing_ontology, "abox", ""),
+            "prompts": raw_prompts if isinstance(raw_prompts, dict) else {},
+        }
+    )
+    return {
+        "success": True,
+        "data": generated_payload.model_dump(),
+    }
+
+
 def create_e2e_router() -> APIRouter:
     router = APIRouter()
+
+    @router.get("/api/workflow/e2e/config")
+    async def get_e2e_workflow_config(
+        current_user=Depends(get_current_user),
+    ):
+        return {
+            "success": True,
+            "batch_warning_regest_threshold": BATCH_WARNING_REGEST_THRESHOLD,
+            "batch_estimated_minutes_per_regest": BATCH_ESTIMATED_MINUTES_PER_REGEST,
+        }
 
     @router.post("/api/workflow/e2e/run")
     async def run_e2e_workflow(
@@ -61,6 +112,7 @@ def create_e2e_router() -> APIRouter:
         ontology_record_version = request.ontology.version.strip().lstrip("v")
         ontology_context_version = request.ontology.ontology_version.strip().lstrip("v")
         include_annotations = bool(request.ontology.include_annotations)
+        existing_data_policy = request.existing_data_policy
 
         if not regest_id:
             raise HTTPException(status_code=400, detail="regest_id is required")
@@ -74,6 +126,7 @@ def create_e2e_router() -> APIRouter:
 
         annotation_session_id: str | None = None
         annotation_entry = None
+        existing_annotation = None
         annotation_review_payload: dict[str, object] = {
             "success": True,
             "skipped": not include_annotations,
@@ -86,24 +139,95 @@ def create_e2e_router() -> APIRouter:
                 regest_id,
                 annotation_version,
             )
-            if existing_annotation:
-                raise HTTPException(
-                    status_code=409,
-                    detail=f"Annotation for regest {regest_id} v{annotation_version} already exists",
-                )
 
         existing_ontology = await ontologies.get_ontology_by_id_and_version(
             regest_id,
             ontology_record_version,
         )
-        if existing_ontology:
-            raise HTTPException(
-                status_code=409,
-                detail=f"Ontology for regest {regest_id} v{ontology_record_version} already exists",
-            )
+
+        if existing_data_policy == "reuse" and existing_ontology:
+            if include_annotations and existing_annotation:
+                annotation_review_payload = _build_annotation_review_payload(existing_annotation)
+            elif include_annotations:
+                annotation_review_payload = {
+                    "success": True,
+                    "skipped": True,
+                    "message": "No existing annotation found for reuse.",
+                    "data": None,
+                }
+
+            return {
+                "success": True,
+                "message": (
+                    "E2E workflow skipped: existing ontology for this version "
+                    "was reused."
+                ),
+                "regest_id": regest_id,
+                "annotation_version": annotation_version if include_annotations else None,
+                "include_annotations": include_annotations,
+                "ontology_record_version": ontology_record_version,
+                "ontology_context_version": ontology_context_version,
+                "existing_data_policy": existing_data_policy,
+                "reused_existing_data": True,
+                "worker_sessions": {
+                    "annotation_session_id": None,
+                    "ontology_session_id": None,
+                },
+                "annotation_review": annotation_review_payload,
+                "ontology_review": _build_existing_ontology_review_payload(existing_ontology),
+                "debug_output_path": None,
+                "debug_output": None,
+            }
+
+        if existing_data_policy == "recreate":
+            if include_annotations and existing_annotation:
+                deleted_annotation = await annotated.delete_annotated_regest(
+                    regest_id,
+                    annotation_version,
+                )
+                if not deleted_annotation:
+                    raise HTTPException(
+                        status_code=500,
+                        detail=(
+                            f"Failed to delete existing annotation for regest {regest_id} "
+                            f"v{annotation_version} before recreation"
+                        ),
+                    )
+                existing_annotation = None
+
+            if existing_ontology:
+                deleted_ontology = await ontologies.delete_ontology(existing_ontology.mongo_id)
+                if not deleted_ontology:
+                    raise HTTPException(
+                        status_code=500,
+                        detail=(
+                            f"Failed to delete existing ontology for regest {regest_id} "
+                            f"v{ontology_record_version} before recreation"
+                        ),
+                    )
+                existing_ontology = None
 
         # Annotation stage (optional)
-        if include_annotations:
+        if include_annotations and existing_data_policy == "reuse" and existing_annotation:
+            annotation_entry = existing_annotation
+            normalized_subentry_entities = _normalize_subentry_entities(
+                annotation_entry.subentry_entities,
+                target_base=0,
+                total_subentries=len(raw_regest.subentries),
+            )
+            annotation_review_payload = {
+                "success": True,
+                "skipped": True,
+                "message": "Existing annotation reused.",
+                "data": {
+                    "regest_id": annotation_entry.regest_id,
+                    "version": annotation_entry.version,
+                    "header_entities": annotation_entry.header_entities,
+                    "subentry_entities": normalized_subentry_entities,
+                    "created_at": annotation_entry.created_at.isoformat(),
+                },
+            }
+        elif include_annotations:
             annotation_placeholder_created = False
             try:
                 annotation_placeholder_data = AnnotatedRegestCreate(
@@ -443,6 +567,8 @@ def create_e2e_router() -> APIRouter:
                 "include_annotations": include_annotations,
                 "ontology_record_version": ontology_record_version,
                 "ontology_context_version": ontology_context_version,
+                "existing_data_policy": existing_data_policy,
+                "reused_existing_data": False,
                 "worker_sessions": {
                     "annotation_session_id": annotation_session_id,
                     "ontology_session_id": ontology_session_id,

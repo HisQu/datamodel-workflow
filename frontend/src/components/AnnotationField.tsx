@@ -9,9 +9,10 @@ import rehypeRaw from 'rehype-raw';
 import rehypeSlug from 'rehype-slug';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import { useAuth } from '../auth/AuthContext';
+import { useTranslation } from "react-i18next";
 import NERGenerationDialog from "./NerDialog";
 
-const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
+const API_BASE = ["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname) ? "http://localhost:8000" : "";
 
 //TODO: add response when update succeeds or fails
 
@@ -44,6 +45,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   nerReviewVersionFromUrl = "",
   onDialogStateChange,
 }) => {
+  const { t } = useTranslation();
   const { fetchJSON } = useAuth();
   const [headerExpanded, setHeaderExpanded] = useState(false);
   const toggleHeader = () => setHeaderExpanded(!headerExpanded);
@@ -93,17 +95,17 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
             }
           }
         } else {
-          throw new Error(data.error || 'Failed to fetch tags');
+          throw new Error(data.error || t("annotationField.errors.fetchTags"));
         }
       } catch (err) {
-        setTagsError(err instanceof Error ? err.message : 'An error occurred');
+        setTagsError(err instanceof Error ? err.message : t("annotationField.errors.unknown"));
       } finally {
         setTagsLoading(false);
       }
     };
 
     fetchTags();
-  }, [annotation_guideline_delta?.version, fetchJSON]);
+  }, [annotation_guideline_delta?.version, fetchJSON, t]);
 
 
   const fetchGuidelineContent = useCallback( async (tag: string) => {
@@ -112,13 +114,13 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
       if (data.success) {
         setGuidelineContent(data.content);
       } else {
-        throw new Error(data.error || 'Failed to fetch guideline content');
+        throw new Error(data.error || t("annotationField.errors.fetchGuideline"));
       }
     } catch (err) {
       console.error("Error fetching guideline content:", err);
       setGuidelineContent(`# Error loading guideline file: ${err instanceof Error ? err.message : String(err)}`);
     }
-  }, [fetchJSON]);
+  }, [fetchJSON, t]);
 
   const [guidelineDialogOpen, setGuidelineDialogOpen] = useState(false);
   const [guidelineContent, setGuidelineContent] = useState<string | null>(null);
@@ -160,7 +162,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
     <div>
       <div className="px-4 sm:px-0 flex justify-between items-center">
         <h3 className="text-base font-semibold text-gray-900">
-          Annotationen
+          {t("annotationField.title")}
           {annotation_guideline_delta?.version && (
             <span className="ml-2 text-sm text-gray-500 font-normal">
               v{annotation_guideline_delta.version}
@@ -183,7 +185,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
               }}
               className="inline-flex items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
             >
-              Erzeugen
+              {t("annotationField.generate")}
             </button>
           )}
           
@@ -194,24 +196,28 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
               onClick={() => setGuidelineDropdownOpen(!guidelineDropdownOpen)}
               className="inline-flex items-center px-3 py-1.5 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
             >
-              Richtlinien
+              {t("annotationField.guidelines")}
               <ChevronDownIcon className={`ml-2 h-4 w-4 transition-transform ${guidelineDropdownOpen ? 'rotate-180' : ''}`} />
             </button>
             
             {guidelineDropdownOpen && (
             <div className="absolute right-0 mt-2 w-80 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-10 border border-gray-200">
               <div className="py-3 px-4 bg-gradient-to-b from-gray-50 to-white">
-                <p className="text-sm font-medium text-gray-900 border-b border-gray-100 pb-2">Annotationsrichtlinien {annotation_guideline_delta?.version ? `v${annotation_guideline_delta.version}` : ''}</p>
+                <p className="text-sm font-medium text-gray-900 border-b border-gray-100 pb-2">
+                  {t("annotationField.guidelineVersion", {
+                    version: annotation_guideline_delta?.version ? `v${annotation_guideline_delta.version}` : "",
+                  })}
+                </p>
                 <div className="mt-2 text-sm text-gray-500">
                   {annotation_guideline_delta?.changes_summary && (
                     <p className="mb-3">
-                      <span className="font-medium">Letzte Änderungen: </span>
+                      <span className="font-medium">{t("annotationField.latestChanges")} </span>
                       <span>{annotation_guideline_delta.changes_summary}</span>
                     </p>
                   )}
                   {!annotation_guideline_delta && (
                     <p className="mb-3 text-xs text-gray-400">
-                      Dieses Regest ist noch nicht annotiert. Die aktuelle Guideline-Version wird angezeigt.
+                      {t("annotationField.notAnnotatedHint")}
                     </p>
                   )}
                     <button
@@ -222,7 +228,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                       }}
                       className="w-full inline-flex justify-center items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md shadow-sm text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
                     >
-                      Vollansicht
+                      {t("annotationField.fullView")}
                     </button>
                 </div>
               </div>
@@ -236,7 +242,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
         <dl className="divide-y divide-gray-100">
           {/* Header */}
           <div className="px-4 py-6 sm:px-0">
-            <dt className="text-sm font-medium text-gray-900 flex items-center gap-1 flex-wrap">Header</dt>
+            <dt className="text-sm font-medium text-gray-900 flex items-center gap-1 flex-wrap">{t("annotationField.header")}</dt>
             <dd className="mt-1 text-sm text-gray-500">
               <div className="flex items-center justify-between gap-1 flex-wrap">
                 <span>{header.text}</span>
@@ -248,12 +254,12 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                     >
                     {headerExpanded ? (
                       <>
-                      Weniger
+                      {t("annotationField.less")}
                       <ChevronUpIcon className="h-4 w-4 text-gray-500" />
                       </> 
                     ) : (
                       <>
-                      Mehr
+                      {t("annotationField.more")}
                       <ChevronDownIcon className="ml-2 h-4 w-4 text-gray-500" />
                       </>
                     )}
@@ -267,8 +273,8 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                 <table className="min-w-full divide-y divide-gray-300">
                   <thead>
                     <tr>
-                      <th className="py-3.5 pl-4 pr-3 text-left text-sm font-semibold text-gray-900">Entität</th>
-                      <th className="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Instanz</th>
+                      <th className="py-3.5 pl-4 pr-3 text-left text-sm font-semibold text-gray-900">{t("annotationField.entity")}</th>
+                      <th className="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">{t("annotationField.instance")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">
@@ -292,7 +298,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
           {Object.entries(subentries).map(([key, sub]) => (
             <div key={key} className="px-4 py-6 sm:px-0">
               <dt className="text-sm font-medium text-gray-900">
-                Untereintrag {key}
+                {t("annotationField.subentry", { key })}
               </dt>
               <dd className="mt-1 text-sm text-gray-500">
                 <div className="flex items-center justify-between gap-1 flex-wrap">
@@ -305,12 +311,12 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                         >
                         {expandedSubentryKeys.has(key) ? (
                           <>
-                          Weniger
+                          {t("annotationField.less")}
                           <ChevronUpIcon className="ml-2 h-4 w-4 text-gray-500 " />
                           </> 
                         ) : (
                           <>
-                          Mehr
+                          {t("annotationField.more")}
                           <ChevronDownIcon className="ml-2 h-4 w-4 text-gray-500" />
                           </>
                         )}
@@ -323,8 +329,8 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                   <table className="min-w-full divide-y divide-gray-300">
                     <thead>
                       <tr>
-                        <th className="py-3.5 pl-4 pr-3 text-left text-sm font-semibold text-gray-900">Entität</th>
-                        <th className="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Instanz</th>
+                        <th className="py-3.5 pl-4 pr-3 text-left text-sm font-semibold text-gray-900">{t("annotationField.entity")}</th>
+                        <th className="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">{t("annotationField.instance")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200">
@@ -354,7 +360,9 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
           {/* Dialog Header */}
           <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
             <h2 className="text-lg font-semibold text-gray-800">
-              Annotationsrichtlinien Version {annotation_guideline_delta?.version}
+              {t("annotationField.guidelineDialogTitle", {
+                version: annotation_guideline_delta?.version || "",
+              })}
             </h2>
             <button
               onClick={handleCloseGuidelineDialog}
@@ -371,7 +379,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                 htmlFor="version-select"
                 className="block text-sm/6 font-medium text-gray-900"
               >
-                Version auswählen
+                {t("annotationField.selectVersion")}
               </label>
               <div className="relative mt-2">
                 <select
@@ -387,10 +395,10 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
                   }}
                   disabled={tagsLoading || tags.length === 0}
                 >
-                  <option value="">Wähle eine Version...</option>
+                  <option value="">{t("annotationField.chooseVersion")}</option>
                   {tags.map((tag) => (
                     <option key={tag.name.substring(1)} value={tag.name}>
-                      Version {tag.name.substring(1)}
+                      {t("annotationField.versionLabel", { version: tag.name.substring(1) })}
                     </option>
                   ))}
                 </select>
@@ -402,17 +410,17 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
               </div>
 
               {tagsLoading && (
-                <p className="mt-2 text-sm text-gray-500">Lade Versionen...</p>
+                <p className="mt-2 text-sm text-gray-500">{t("annotationField.loadingVersions")}</p>
               )}
 
               {tagsError && (
                 <p className="mt-2 text-sm text-red-600">
-                  Error loading versions: {tagsError}
+                  {t("annotationField.errorLoadingVersions", { error: tagsError })}
                 </p>
               )}
               
               <p className="mt-2 text-xs text-gray-500">
-                Richtlinien werden automatisch aus der Ontologie generiert und können nicht manuell bearbeitet werden.
+                {t("annotationField.guidelineReadOnlyHint")}
               </p>
             </div>
 
@@ -437,7 +445,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
               onClick={handleCloseGuidelineDialog}
               className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
             >
-              Schließen
+              {t("common.close")}
             </button>
           </div>
         </div>

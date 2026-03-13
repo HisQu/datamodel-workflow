@@ -22,6 +22,7 @@ datamodel-workflow/
 |       |-- github_io.py
 |       |-- ontology_contracts.py
 |       |-- ontology_helpers.py
+|       |-- e2e_batch_runner.py
 |       |-- progress_sessions.py
 |       |-- workflow_events.py
 |       |-- routes/
@@ -136,7 +137,7 @@ The system manages regests with the following structure:
 
 * Python 3.12+
 * Docker (recommended for VM/deployment)
-* Node.js (including npm) 23.11.0
+* Node.js (including npm) 20+ (tested with 23.11.0)
 * MongoDB (for data storage)
 
 ## Setup
@@ -192,6 +193,7 @@ The frontend can be loaded independently, but it's recommended to start it toget
    ASSISTANT_ID=use_default
    GOOGLE_API_KEY=your_google_api_key
    FAISS_INDEX_PATH=path_to_your_vectorstore
+   DEFAULT_MODEL_NAME=gemini-2.5-pro
 
    # Database Configuration
    MONGO_DB="UserData"
@@ -207,6 +209,8 @@ The frontend can be loaded independently, but it's recommended to start it toget
    # Workflow Event Stream (SSE outbox)
    WORKFLOW_EVENTS_COLLECTION="workflow_events"
    WORKFLOW_EVENTS_TTL_SECONDS=604800
+   BATCH_WARNING_REGEST_THRESHOLD=15
+   BATCH_ESTIMATED_MINUTES_PER_REGEST=5
 
    # Development Settings
    FRONTEND_ORIGIN=http://localhost:3000
@@ -300,14 +304,33 @@ Important endpoints added/used by current frontend flows:
 * `POST /api/ontology/generate`, `GET /api/ontology/progress/{session_id}`, `POST /api/ontology/review`
 * `GET /api/workflow/events/stream`, `POST /api/workflow/events/ack`
 * `POST /api/workflow/e2e/run` (backend-only full pipeline orchestration)
+* `GET /api/workflow/e2e/config` (batch warning/estimate defaults for frontend)
 * `GET /api/ontology/context-mode-capabilities`
 * `GET /api/models/catalog`
 * `POST /api/ontology/tbox-diff`
+
+### Process Actions (Drawer)
+
+The drawer section **Prozessaktionen** provides two actions:
+
+1. `Batch`
+- Open `Prozessaktionen -> Batch`.
+- Enter regest IDs line-by-line (`10300077`) or as ranges (`10300077-10300078`).
+- Configure options (e.g. `include_annotations`, `full_ontology`, reuse/recreate existing data, parallel workers/start delay).
+- Start the run. Backend endpoint: `POST /api/workflow/e2e/run`.
+
+2. `Export`
+- Open `Prozessaktionen -> Export`.
+- Enter regest IDs line-by-line or as ranges.
+- Click `Export starten`.
+- Browser downloads one JSON file containing, per regest, merged DB data from `RG_raw`, `annotations`, and `ontologies` (without duplicate documents). Missing IDs are listed in the response.
+- Backend endpoint: `POST /api/regests/export` (max `2000` IDs per request).
 
 ### Model Catalog Endpoint
 
 * `GET /api/models/catalog?use_case=ontology|ner|general`
 * Returns provider-resolved model entries with `context_window_tokens`, `max_output_tokens`, `supports_tools`, capability source, and availability hints.
+* `default_model` is resolved server-side from `DEFAULT_MODEL_NAME` (fallback: `gemini-2.5-pro`).
 * Frontend dialogs consume this endpoint for dynamic model selection.
 
 ### Annotation Toggle Behavior
@@ -321,6 +344,9 @@ Important endpoints added/used by current frontend flows:
 ### Batch E2E Runner Script
 
 Use `scripts/run_e2e_batch.py` to process many regests from a file containing single IDs and ranges:
+
+The script is a thin CLI wrapper; the reusable batch logic lives in
+`src/datamodel_workflow/e2e_batch_runner.py`.
 
 ```text
 10300567-10301843

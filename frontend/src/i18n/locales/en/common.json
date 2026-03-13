@@ -1,0 +1,578 @@
+{
+  "common": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "loading": "Loading...",
+    "errorUnknown": "Unknown error."
+  },
+  "app": {
+    "title": "Regest Viewer",
+    "profile": "Profile",
+    "language": "Language",
+    "german": "DE",
+    "english": "EN",
+    "pageInfo": "Page {{currentPage}} of {{totalPages}} • {{count}} entries loaded",
+    "loadErrorFallback": "An error occurred.",
+    "loadingRegests": "Loading regests...",
+    "errorPrefix": "Error: {{error}}"
+  },
+  "drawer": {
+    "openAria": "Open navigation",
+    "random": "Random",
+    "randomTitle": "Selects a random regest from the full dataset",
+    "randomFailed": "Random selection failed",
+    "searchPlaceholder": "Search Regest ID...",
+    "searchFailed": "Error searching regest",
+    "processActions": "Process Actions",
+    "batch": "Batch",
+    "export": "Export",
+    "navigation": "Navigation",
+    "filter": "Filter",
+    "regestConflict": "Regest is in conflict with other regests",
+    "regestLabel": "Regest {{id}}",
+    "versionLabel": "Version {{version}}",
+    "annotationVersionLabel": "→ Annotation v{{version}}",
+    "na": "N/A",
+    "loadMore": "Load more",
+    "loadingMore": "Loading..."
+  },
+  "batch": {
+    "title": "Batch Processing",
+    "subtitle": "Process multiple regests in one run through the E2E workflow.",
+    "regestIds": "Regest IDs",
+    "idsHint": "One ID or range per line. Example: 10300077-10300078",
+    "warningTitle": "Warning: {{count}} regests entered (threshold: {{threshold}}).",
+    "warningRuntime": "Estimated runtime: about {{parallel}} with parallelism {{workers}} (serial about {{serial}}).",
+    "warningCosts": "Rate limits can significantly increase runtime. This run can incur notable model costs. Consider using a smaller batch.",
+    "options": "Options",
+    "includeAnnotations": "Include annotations",
+    "includeAnnotationsHint": "If enabled, annotation (NER) is processed for each regest before ontology generation.",
+    "recreate": "Recreate instead of reuse",
+    "recreateHint": "Default is reuse: existing annotation/ontology of the same version is not regenerated.",
+    "onlyExistingTerms": "Use existing ontology terms only",
+    "fullOntology": "Use full ontology",
+    "persistDebug": "Store debug output on server",
+    "parallelism": "Parallelism",
+    "startDelayMs": "Start delay (ms)",
+    "annotation": "Annotation",
+    "ontology": "Ontology",
+    "model": "Model",
+    "guidelineVersion": "Guideline version",
+    "minVersionOptional": "Min version (optional)",
+    "topN": "Top N",
+    "exampleLimit": "Example limit",
+    "targetVersion": "Target version (entry)",
+    "contextVersion": "Context version",
+    "minExampleVersion": "Min example version",
+    "userInput": "User input",
+    "choose": "Please select...",
+    "progress": "Done: {{done}}/{{total}}",
+    "active": "Active",
+    "results": "Results",
+    "exportJson": "Export JSON",
+    "summary": "Success: {{success}} | Skipped: {{skipped}} | Error: {{error}}",
+    "statusRegest": "Regest",
+    "status": "Status",
+    "duration": "Duration",
+    "message": "Message",
+    "start": "Start batch",
+    "running": "Running...",
+    "statusValue": {
+      "success": "Success",
+      "skipped": "Skipped",
+      "error": "Error"
+    },
+    "messages": {
+      "completed": "E2E workflow completed successfully.",
+      "reusedOntology": "E2E workflow skipped: existing ontology for this version was reused.",
+      "existingAnnotationReused": "Existing annotation reused.",
+      "annotationStageSkipped": "Annotation stage skipped (include_annotations=false).",
+      "noExistingAnnotationForReuse": "No existing annotation found for reuse."
+    },
+    "validation": {
+      "idsRequired": "Please provide at least one regest ID.",
+      "annotationModelRequired": "Please select an annotation model.",
+      "ontologyModelRequired": "Please select an ontology model.",
+      "annotationGuidelineRequired": "Please select an annotation guideline version.",
+      "targetVersionRequired": "Please select a target ontology entry version.",
+      "contextVersionRequired": "Please select an ontology context version.",
+      "minExampleVersionRequired": "Please select a minimum example version.",
+      "userInputRequired": "Please provide ontology user input.",
+      "topNMin": "top_n must be at least 1.",
+      "exampleLimitMin": "example_limit must be at least 1.",
+      "parallelismMin": "Parallelism must be at least 1.",
+      "parallelismMax": "Parallelism must be at most 8.",
+      "startDelayMin": "Start delay must not be negative.",
+      "idsInvalid": "Regest IDs are invalid.",
+      "optionsLoadFailed": "Could not load options."
+    }
+  },
+  "exportDialog": {
+    "title": "Regest Export",
+    "subtitle": "Exports existing MongoDB data (raw, annotations, ontologies) for ID lists or ranges as JSON.",
+    "regestIds": "Regest IDs",
+    "hint": "One ID or range per line. Duplicate IDs are removed automatically.",
+    "created": "Export created. Found: {{found}} / {{requested}}",
+    "missing": "missing: {{ids}}",
+    "start": "Start export",
+    "running": "Export running...",
+    "errors": {
+      "idsInvalid": "Regest IDs are invalid.",
+      "idsRequired": "Please provide at least one regest ID.",
+      "startFailed": "Could not start export."
+    }
+  },
+  "textField": {
+    "title": "Full text"
+  },
+  "curation": {
+    "title": "Curation Information",
+    "by": "Curated by {{curator}}",
+    "on": "on {{date}}"
+  },
+  "mainContent": {
+    "noneSelected": "No regest selected. Use the button above to select one.",
+    "regestTitle": "Regest {{id}}",
+    "noFullText": "No full text available",
+    "type": {
+      "raw": "Raw",
+      "annotated": "Annotated",
+      "ontology": "Ontology"
+    }
+  },
+  "cq": {
+    "title": "Competency Questions",
+    "loadQuestions": "Load questions",
+    "removeQuestionTitle": "Remove question",
+    "newQuestionPlaceholder": "Add new question here",
+    "add": "Add",
+    "errorNoRegestId": "No regest ID provided for update.",
+    "updatedSuccess": "Questions updated successfully",
+    "updatedError": "Error: {{error}}",
+    "updatedErrorFallback": "Failed to update questions",
+    "unknownError": "Unknown error"
+  },
+  "filter": {
+    "title": "Filter Regests",
+    "regestType": "Regest type",
+    "sortBy": "Sort by",
+    "apply": "Apply",
+    "type": {
+      "raw": "Raw regests",
+      "annotated": "Annotated regests",
+      "ontology": "Ontology regests"
+    },
+    "sort": {
+      "id": "Regest ID",
+      "created_at": "Date",
+      "version": "Version"
+    }
+  },
+  "login": {
+    "title": "Login",
+    "registerTitle": "Register",
+    "emailOrUsername": "Email or username",
+    "username": "Username",
+    "email": "Email",
+    "password": "Password",
+    "forgotPassword": "Forgot password?",
+    "submit": "Sign in",
+    "registerSubmit": "Register",
+    "pleaseWait": "Please wait...",
+    "noAccount": "No account yet?",
+    "registerNow": "Register now",
+    "hasAccount": "Already have an account?",
+    "backToLogin": "Back to login",
+    "failed": "Login failed"
+  },
+  "forgot": {
+    "title": "Forgot Password",
+    "email": "Email address",
+    "requestLink": "Request link",
+    "sent": "If the email exists, a message has been sent.",
+    "failed": "Sending failed. Please try again later.",
+    "back": "Back"
+  },
+  "reset": {
+    "title": "New Password",
+    "noToken": "No token found in URL.",
+    "passwordMismatch": "Passwords do not match.",
+    "successTitle": "Password changed successfully! Redirecting to login...",
+    "successMessage": "Password changed. You can now log in.",
+    "invalidToken": "Token invalid or expired.",
+    "loginNow": "Log in now",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm password",
+    "submit": "Set password",
+    "backToLogin": "Back to login"
+  },
+  "verify": {
+    "title": "Email Verification",
+    "wait": "Please wait...",
+    "noToken": "No token found.",
+    "success": "Email verified successfully.",
+    "invalid": "Token invalid or expired.",
+    "toApp": "Continue to app"
+  },
+  "profile": {
+    "title": "Profile",
+    "username": "Username",
+    "email": "Email",
+    "status": "Status",
+    "verified": "verified",
+    "unverified": "not verified",
+    "resendAction": "Resend email",
+    "resendSending": "Sending...",
+    "resendDone": "Email sent",
+    "resendSent": "Verification email was sent. Please check your inbox.",
+    "resendFailed": "Sending failed. Please try again later.",
+    "back": "Back",
+    "logout": "Logout",
+    "loading": "Loading profile...",
+    "checkingAuth": "Checking authentication...",
+    "notLoggedIn": "Not logged in.",
+    "loadFailed": "Could not load profile."
+  },
+  "landing": {
+    "header": {
+      "title": "Datamodel Workflow",
+      "subtitle": "Platform for processing historical regests",
+      "login": "Sign in"
+    },
+    "hero": {
+      "title": "Structure historical documents",
+      "line1": "Work with medieval regests in a structured, collaborative environment.",
+      "line2": "Annotate entities, build knowledge models, and ask meaningful questions about your historical sources.",
+      "start": "Get started",
+      "more": "Learn more"
+    },
+    "heroCard": {
+      "doc": "Medieval charter",
+      "annotatedTitle": "Annotated entities",
+      "annotatedDesc": "Places, persons, dates...",
+      "modelTitle": "Knowledge model",
+      "modelDesc": "Relations & structure"
+    },
+    "workflow": {
+      "title": "The Regest Workflow",
+      "steps": [
+        {
+          "title": "Raw regests",
+          "desc": "Start from the original abstracted charter text. Browse and navigate the complete medieval regest collection."
+        },
+        {
+          "title": "Annotate entities",
+          "desc": "Identify and mark key entities: people, places, dates, and events. Build a structured understanding of each document."
+        },
+        {
+          "title": "Build knowledge models",
+          "desc": "Define relationships and create ontologies. Ask competency questions to validate your models against the sources."
+        }
+      ]
+    },
+    "features": {
+      "title": "What you can do",
+      "items": [
+        {
+          "title": "Search your documents",
+          "desc": "Navigate regests by processing stage (raw, annotated, modeled) or jump directly to a specific regest number."
+        },
+        {
+          "title": "Annotate precisely",
+          "desc": "Mark entities consistently using shared annotation guidelines. Track multiple versions as understanding evolves."
+        },
+        {
+          "title": "Model knowledge",
+          "desc": "Create formal ontologies that capture structure and relationships in your documents. Represent what you know."
+        },
+        {
+          "title": "Collaborate",
+          "desc": "Work with other researchers. Shared guidelines and versioning ensure team-wide consistency."
+        }
+      ]
+    },
+    "cta": {
+      "title": "Ready to process your regests?",
+      "desc": "Join colleagues in analyzing medieval regests with structured annotation and knowledge modeling.",
+      "action": "Sign in or create account"
+    },
+    "footer": {
+      "project": "Part of the HisQu project for Digital Humanities",
+      "prod": "Production:"
+    }
+  },
+  "annotationField": {
+    "title": "Annotations",
+    "generate": "Generate",
+    "guidelines": "Guidelines",
+    "guidelineVersion": "Annotation guidelines {{version}}",
+    "latestChanges": "Latest changes:",
+    "notAnnotatedHint": "This regest is not annotated yet. The current guideline version is shown.",
+    "fullView": "Full view",
+    "header": "Header",
+    "less": "Less",
+    "more": "More",
+    "entity": "Entity",
+    "instance": "Instance",
+    "subentry": "Subentry {{key}}",
+    "guidelineDialogTitle": "Annotation guidelines version {{version}}",
+    "selectVersion": "Select version",
+    "chooseVersion": "Choose a version...",
+    "versionLabel": "Version {{version}}",
+    "loadingVersions": "Loading versions...",
+    "errorLoadingVersions": "Error loading: {{error}}",
+    "guidelineReadOnlyHint": "Guidelines are generated from ontology and cannot be edited manually.",
+    "errors": {
+      "fetchTags": "Could not fetch tags.",
+      "fetchGuideline": "Could not fetch guideline content.",
+      "unknown": "An error occurred."
+    }
+  },
+  "annotationReview": {
+    "title": "Review generated annotations",
+    "loading": "Loading annotations...",
+    "noEntitiesTitle": "No annotations were generated.",
+    "noEntitiesBody": "Validation of AI output failed. You can add entities manually or retry.",
+    "headerEntities": "Header entities",
+    "addEntity": "Add entity",
+    "noHeaderEntities": "No header entities",
+    "subentryEntities": "Subentry entities",
+    "subentry": "Subentry {{key}}",
+    "add": "Add",
+    "noEntities": "No entities",
+    "type": "Type",
+    "value": "Value",
+    "action": "Action",
+    "save": "Save",
+    "edit": "Edit",
+    "delete": "Delete",
+    "success": "Success!",
+    "error": "Error!",
+    "curated": "Curated",
+    "requestCuration": "Request curation",
+    "processing": "Processing...",
+    "reject": {
+      "failed": "Failed to reject annotations."
+    },
+    "retry": {
+      "deleteFailed": "Failed to delete annotation before retry. Please try again.",
+      "failed": "Error during retry."
+    },
+    "accept": {
+      "success": "Annotations accepted successfully!",
+      "failed": "Failed to accept annotations."
+    },
+    "confirmRejectTitle": "Reject annotations",
+    "confirmRejectMessage": "Are you sure you want to reject these annotations? This cannot be undone.",
+    "defaultEntityType": "Entity",
+    "defaultEntityValue": "Value",
+    "errors": {
+      "fetchFailed": "Failed to fetch annotations.",
+      "unknown": "An error occurred.",
+      "typeValueRequired": "Type and value cannot be empty."
+    }
+  },
+  "ner": {
+    "title": "NER Annotation Generation",
+    "regestId": "Regest ID",
+    "model": "Model",
+    "loadingModels": "Loading models...",
+    "guidelineVersion": "Guideline version",
+    "chooseVersion": "Choose a version...",
+    "loadingVersions": "Loading versions...",
+    "minVersionOptional": "Min version (optional)",
+    "minVersionExample": "e.g., 0.10.0",
+    "topNExamples": "Top N examples",
+    "exampleLimit": "Example limit",
+    "generate": "Generate annotations",
+    "generating": "Generating...",
+    "result": {
+      "success": "Success!",
+      "error": "Error!"
+    },
+    "progress": {
+      "starting": "Starting...",
+      "processing": "Processing...",
+      "completedOpenReview": "Annotation completed. Opening review.",
+      "waitLive": "Waiting for live completion..."
+    },
+    "success": {
+      "generationDone": "Annotation generation completed successfully!"
+    },
+    "errors": {
+      "noModels": "No matching models available.",
+      "modelsLoadFailed": "Could not load models.",
+      "modelRequired": "Please select a model first.",
+      "pipelineFailed": "Pipeline completed with errors.",
+      "startFailed": "Failed to start annotation generation.",
+      "generationFailed": "An error occurred while generating annotations."
+    }
+  },
+  "ontologyGen": {
+    "title": "Ontology Generation",
+    "explanation": "Generate an ontology based on regest data and your requirements. Describe which aspects should be covered.",
+    "regestId": "Regest ID",
+    "model": "Model",
+    "loadingModels": "Loading models...",
+    "fullContextToggle": "Use full ontology as context (without RAG)",
+    "fullContextHint": "Default is RAG. Full context can be enabled explicitly (at your own context-window risk).",
+    "loadingContextCapabilities": "Checking context capacity...",
+    "contextEstimate": "Estimated: ~{{estimated}} tokens, threshold: {{threshold}} tokens{{window, select, null { (fallback threshold)} other { (50% of {{window}})}}}",
+    "includeAnnotations": "Include annotations",
+    "includeAnnotationsHint": "Enabled: annotations are included in prompt. Disabled: ontology generation without annotations.",
+    "onlyExistingTerms": "Use existing classes/properties only",
+    "onlyExistingTermsHint": "Enabled: OPA should not propose new classes/properties or generate extension sections for new terms.",
+    "warningContextSize": "Warning: estimated ontology size is above the recommended 50% context-window threshold.",
+    "ontologyVersionLatest": "Ontology version (latest)",
+    "noVersion": "No version available",
+    "latestVersionHint": "The latest version is always used.",
+    "minExampleVersion": "Min example version",
+    "minExamplePlaceholder": "1.0.0",
+    "minExampleHint": "Use examples >= version.",
+    "userPrompt": "Your requirements",
+    "userPromptPlaceholder": "Describe what aspects should be modeled by the ontology...",
+    "userPromptHint": "Provide details about entities, relations, or concepts to model.",
+    "generating": "Generating...",
+    "generate": "Generate ontology",
+    "result": {
+      "success": "Success!",
+      "error": "Error!"
+    },
+    "validation": {
+      "noAnnotationTitle": "No annotation available",
+      "noAnnotationBody": "This regest must be annotated before ontology generation can run."
+    },
+    "progress": {
+      "starting": "Starting...",
+      "processing": "Processing...",
+      "waitLive": "Waiting for live completion..."
+    },
+    "success": {
+      "openReview": "Ontology completed. Opening review.",
+      "created": "Ontology generated successfully!"
+    },
+    "errors": {
+      "noModels": "No matching models available.",
+      "modelsLoadFailed": "Could not load models.",
+      "contextCapabilitiesFailed": "Could not determine context capacity.",
+      "modelRequired": "Please select a model first.",
+      "annotationRequired": "No annotation version available. Please create annotation first.",
+      "noOntologyVersion": "Could not determine ontology version.",
+      "pipelineFailed": "Ontology generation failed.",
+      "startFailed": "Failed to start ontology generation.",
+      "startTimeout": "Starting ontology generation took too long (timeout at /api/ontology/generate).",
+      "unknown": "An error occurred."
+    }
+  },
+  "ontologyReview": {
+    "title": "Review generated ontology",
+    "loadErrorTitle": "Load error",
+    "debugPrompts": "Debugging: Generated prompts",
+    "systemUserInstructions": "System & user instructions",
+    "systemPrompt": "System prompt",
+    "userPrompt": "Instruction prompt (user)",
+    "explanation": "Explanation",
+    "done": "Done",
+    "edit": "Edit",
+    "tboxSchema": "TBOX (Schema)",
+    "tboxDiffAgainst": "TBox diff against ontology v{{version}}",
+    "recalculateDiff": "Recalculate diff",
+    "diffCalculating": "Calculating diff...",
+    "aboxInstances": "ABOX (Instances)",
+    "result": {
+      "success": "Success!",
+      "error": "Error!"
+    },
+    "confirmRejectTitle": "Reject ontology",
+    "confirmRejectMessage": "Are you sure you want to reject this ontology? This cannot be undone.",
+    "legend": {
+      "existing": "Existing",
+      "changed": "Changed",
+      "new": "New"
+    },
+    "summary": {
+      "newClasses": "New classes: {{count}}",
+      "changedClasses": "Changed classes: {{count}}",
+      "existingClasses": "Existing classes: {{count}}",
+      "newProperties": "New properties: {{count}}",
+      "existingProperties": "Existing properties: {{count}}"
+    },
+    "accept": {
+      "action": "Accept",
+      "pending": "Accepting...",
+      "success": "Ontology accepted successfully!",
+      "failed": "Failed to accept ontology"
+    },
+    "reject": {
+      "action": "Reject",
+      "success": "Ontology rejected!",
+      "failed": "Failed to reject ontology"
+    },
+    "retry": {
+      "action": "Retry",
+      "deleteFailed": "Failed to delete ontology before retry. Please try again.",
+      "failed": "An error occurred during retrying ontology generation"
+    },
+    "errors": {
+      "unknown": "An error occurred"
+    }
+  },
+  "ontologyField": {
+    "generate": "Generate",
+    "versioning": "Versioning",
+    "version": "Version: {{version}}",
+    "noVersionHint": "No version available yet. Full view provides available versions.",
+    "import": "Import",
+    "fullView": "Full view",
+    "tboxSchema": "TBOX (Schema)",
+    "showLess": "Show less",
+    "showMore": "Show more",
+    "hideReasoning": "Hide reasoning",
+    "showReasoning": "Show reasoning",
+    "aboxInstances": "ABOX (Instances)",
+    "modelingDecisions": "Modeling Decisions & Reasoning:",
+    "createdAt": "Created at: {{date}}",
+    "importTitle": "Ontology Import",
+    "ttlFile": "TTL file",
+    "ttlDropzone": "Click or drop TTL file here",
+    "ttlFormat": ".ttl format",
+    "removeFile": "Remove file",
+    "preview": "Preview",
+    "importHint": "Note: File will be processed and stored in GitHub repository.",
+    "pushGithub": "Push to GitHub",
+    "ontologyVersions": "Ontology versions",
+    "selectVersion": "Select version",
+    "chooseVersion": "Choose a version...",
+    "loadingVersions": "Loading versions...",
+    "errorLoading": "Error loading: {{error}}",
+    "ttlProcessed": "TTL Processed",
+    "errors": {
+      "fetchVersions": "Failed to fetch ontology versions.",
+      "fetchFiles": "Failed to fetch ontology files.",
+      "unknown": "An error occurred."
+    }
+  },
+  "versionBump": {
+    "title": "Create new version",
+    "currentVersion": "Current version:",
+    "nextVersion": "Next version:",
+    "changeType": "Select change type",
+    "commitMessage": "Commit message",
+    "commitPlaceholder": "Describe applied changes in markdown format.",
+    "counter": "{{count}}/500 characters",
+    "creating": "Creating...",
+    "create": "Create version",
+    "example": "Example",
+    "examplePlaceholder": "Placeholder",
+    "type": {
+      "patch": "Patch",
+      "minor": "Minor",
+      "major": "Major"
+    },
+    "typeDesc": {
+      "patch": "Small fixes, typo corrections",
+      "minor": "New guidelines, additional examples",
+      "major": "Fundamental structural changes"
+    }
+  }
+}

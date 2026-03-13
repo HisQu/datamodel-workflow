@@ -11,8 +11,9 @@ import ResetPassword from "./auth/ResetPassword";
 import { Routes, Route, useSearchParams } from "react-router-dom";
 import Profile from "./components/Profile";
 import LandingPage from "./components/LandingPage";
+import { useTranslation } from "react-i18next";
 
-const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
+const API_BASE = ["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname) ? "http://localhost:8000" : "";
 
 const mockConflicts: Record<string, string[]> = {
   // "110110110": ["regest2", "regest3"],
@@ -56,6 +57,7 @@ const parseDialogState = (value: string | null): WorkflowDialogState => {
 
 const AppInner: React.FC = () => {
   const {isAuthenticated, fetchJSON, logout} = useAuth();
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [regests, setRegests] = useState<IRegestaEntry[]>([]);
@@ -162,13 +164,13 @@ const AppInner: React.FC = () => {
       setTotalPages(Math.ceil(data.total / data.page_size));
 
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      setError(err instanceof Error ? err.message : t("app.loadErrorFallback"));
       console.error('Error fetching regests metadata:', err);
     } finally {
       setLoading(false);
       setLoadingMore(false);
     }
-  }, [activeType, activeSortBy, fetchJSON]);
+  }, [activeType, activeSortBy, fetchJSON, t]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -474,13 +476,13 @@ const AppInner: React.FC = () => {
 
   if (loading) {
     return <div className="flex h-screen items-center justify-center">
-      <div className="text-lg text-gray-600">Loading regests...</div>
+      <div className="text-lg text-gray-600">{t("app.loadingRegests")}</div>
     </div>;
   }
 
   if (error) {
     return <div className="flex h-screen items-center justify-center">
-      <div className="text-lg text-red-600">Error: {error}</div>
+      <div className="text-lg text-red-600">{t("app.errorPrefix", { error })}</div>
     </div>;
   }
 
@@ -527,3 +529,4 @@ const App: React.FC = () => (
 );
 
 export default App;
+

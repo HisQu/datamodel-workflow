@@ -44,7 +44,7 @@ build:
 # Start backend API locally (production-like uvicorn invocation).
 run-backend:
     command -v {{uv_exec}} >/dev/null 2>&1 || { echo "uv not found in PATH"; exit 1; }
-    {{uv_exec}} run --python 3.12 uvicorn src.datamodel_workflow.app:app --host 0.0.0.0 --port 8000 --workers 2
+    {{uv_exec}} run --python 3.12 uvicorn src.datamodel_workflow.app:app --host 0.0.0.0 --port 8000 --workers "${UVICORN_WORKERS:-1}"
 
 # Start frontend dev server.
 run-frontend:
@@ -59,6 +59,22 @@ run: update test build
     command -v npm >/dev/null 2>&1 || { echo "npm not found in PATH"; exit 1; }
     FRONTEND_PORT="${PORT:-3000}"
     BACKEND_PORT="8000"
+    BACKEND_PID=""
+
+    cleanup() {
+        if [ -n "${BACKEND_PID}" ] && kill -0 "${BACKEND_PID}" >/dev/null 2>&1; then
+            kill "${BACKEND_PID}" >/dev/null 2>&1 || true
+            wait "${BACKEND_PID}" >/dev/null 2>&1 || true
+        fi
+    }
+    trap cleanup EXIT INT TERM
+
+    if ! {{uv_exec}} run --python 3.12 python -c "import socket,sys; s=socket.socket(socket.AF_INET, socket.SOCK_STREAM); rc=s.connect_ex(('127.0.0.1', 8000)); s.close(); sys.exit(1 if rc == 0 else 0)"
+    then
+        echo "Backend port ${BACKEND_PORT} is already in use. Stop old backend processes and retry."
+        exit 1
+    fi
+
     echo "Backend API:  http://localhost:${BACKEND_PORT}"
     echo "Frontend UI:  http://localhost:${FRONTEND_PORT}"
     echo "Set OPEN_BROWSER=0 to disable auto-open."
@@ -74,6 +90,7 @@ run: update test build
             fi
         ) &
     fi
-    {{uv_exec}} run --python 3.12 uvicorn src.datamodel_workflow.app:app --host 0.0.0.0 --port "${BACKEND_PORT}" --workers 2 &
+    {{uv_exec}} run --python 3.12 uvicorn src.datamodel_workflow.app:app --host 0.0.0.0 --port "${BACKEND_PORT}" --workers "${UVICORN_WORKERS:-1}" &
+    BACKEND_PID=$!
     cd frontend
     npm run start

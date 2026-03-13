@@ -4,10 +4,13 @@ import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import { IRegestaEntry, RegestType } from '../types/regestTypes';
 import { ExclamationCircleIcon, ChevronDownIcon, FunnelIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid'
 import Filter, {FilterSettings} from "./Filter"
+import BatchE2EDialog from "./BatchE2EDialog";
+import RegestExportDialog from "./RegestExportDialog";
 import { useAuth } from "../auth/AuthContext";
 import { compareVersionLikeDesc } from "../utils/versionSort";
+import { useTranslation } from "react-i18next";
 
-const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
+const API_BASE = ["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname) ? "http://localhost:8000" : "";
 
 interface NavigationDrawerProps {
   regestaList: IRegestaEntry[];
@@ -47,6 +50,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   children }) => {
   
   const {fetchJSON} = useAuth();
+  const { t, i18n } = useTranslation();
 
   // use localstorage to store drawerstate on reloads
   const [open, setOpen] = React.useState(() => {
@@ -193,6 +197,8 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   const [searchError, setSearchError] = useState<string | null>(null);
   const [randomLoading, setRandomLoading] = useState(false);
   const [randomError, setRandomError] = useState<string | null>(null);
+  const [batchDialogOpen, setBatchDialogOpen] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
 
   const handleRandomSelection = async () => {
     if (!onSelectRandomRegest || randomLoading) return;
@@ -202,7 +208,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       await onSelectRandomRegest();
     } catch (err) {
       console.error("Error selecting random regest:", err);
-      setRandomError("Zufaellige Auswahl fehlgeschlagen");
+      setRandomError(t("drawer.randomFailed"));
     } finally {
       setRandomLoading(false);
     }
@@ -242,10 +248,20 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       }
     } catch (err) {
       console.error('Error searching regest:', err);
-      setSearchError('Fehler beim Suchen des Regests');
+      setSearchError(t("drawer.searchFailed"));
     } finally {
       setSearchLoading(false);
     }
+  };
+
+  const handleLanguageChange = async (
+    event: React.ChangeEvent<HTMLSelectElement>
+  ) => {
+    const nextLanguage = event.target.value;
+    if (nextLanguage !== "de" && nextLanguage !== "en") {
+      return;
+    }
+    await i18n.changeLanguage(nextLanguage);
   };
 
   return (
@@ -267,19 +283,39 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
             'hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-white',
             open ? 'hidden' : 'block'
           )}
-          aria-label="open drawer"
+          aria-label={t("drawer.openAria")}
         >
           <MenuIcon className="h-6 w-6" />
         </button>
-        <h1 className="text-xl font-semibold ml-4">Regest Viewer</h1>
+        <h1 className="text-xl font-semibold ml-4">{t("app.title")}</h1>
         <div className="ml-auto mr-4 text-sm">
-          Seite {currentPage} von {totalPages} • {regestaList.length} Einträge geladen
+          {t("app.pageInfo", {
+            currentPage,
+            totalPages,
+            count: regestaList.length,
+          })}
         </div>
+        <label className="mr-2 flex items-center gap-2 rounded-md bg-white/20 px-2 py-1.5 text-sm">
+          <span className="hidden sm:inline">{t("app.language")}</span>
+          <select
+            value={i18n.resolvedLanguage?.startsWith("en") ? "en" : "de"}
+            onChange={handleLanguageChange}
+            className="rounded bg-transparent text-white focus:outline-none"
+            aria-label={t("app.language")}
+          >
+            <option value="de" className="text-gray-900">
+              {t("app.german")}
+            </option>
+            <option value="en" className="text-gray-900">
+              {t("app.english")}
+            </option>
+          </select>
+        </label>
         <a
           href="/profile"
           className="mr-2 rounded-md bg-white/20 px-3 py-1.5 text-sm hover:bg-white/30"
         >
-          Profil
+          {t("app.profile")}
         </a>
       </header>
 
@@ -302,9 +338,9 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                 ? "border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed"
                 : "border-gray-300 bg-gray-50 text-gray-700 hover:bg-gray-100"
             )}
-            title="Waehlt ein zufaelliges Regest aus dem Gesamtbestand"
+            title={t("drawer.randomTitle")}
           >
-            {randomLoading ? "Lade..." : "Zufällig"}
+            {randomLoading ? t("common.loading") : t("drawer.random")}
           </button>
           <button 
             onClick={handleDrawerClose}
@@ -313,11 +349,37 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
             <ChevronLeftIcon className="h-6 w-6" />
           </button>
         </div>
+
+        <div className="border-b border-gray-200 px-2 py-3">
+          <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+            {t("drawer.processActions")}
+          </p>
+          <button
+            onClick={() => setBatchDialogOpen(true)}
+            className="w-full rounded-md border border-blue-300 bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100"
+          >
+            {t("drawer.batch")}
+          </button>
+          <button
+            onClick={() => setExportDialogOpen(true)}
+            className="mt-2 w-full rounded-md border border-gray-300 bg-gray-50 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100"
+          >
+            {t("drawer.export")}
+          </button>
+        </div>
         
         <nav className="flex-1 min-h-0 px-2 py-4 overflow-y-auto">
-
-          {/* Search Bar */}
           <div className="mb-4 px-2">
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+              {t("drawer.navigation")}
+            </p>
+            <button
+              onClick={() => setFilterOpen(true)}
+              className="mb-2 w-full flex items-center justify-center gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+            >
+              <FunnelIcon className="h-4 w-4" />
+              {t("drawer.filter")}
+            </button>
             <form onSubmit={handleSearch} className="relative">
               <div className="relative">
                 <MagnifyingGlassIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
@@ -325,7 +387,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Regest ID suchen..."
+                  placeholder={t("drawer.searchPlaceholder")}
                   className="w-full rounded-md border border-gray-300 pl-9 pr-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                   disabled={searchLoading}
                 />
@@ -346,16 +408,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
               <p className="mt-1 text-xs text-red-600">{randomError}</p>
             )}
           </div>
-          {/* Filter Button */}
-          <div className="mb-4 px-2">
-            <button
-              onClick={() => setFilterOpen(true)}
-              className="w-full flex items-center justify-center gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
-            >
-              <FunnelIcon className="h-4 w-4" />
-              Filter
-            </button>
-          </div>
+
           <ul className="space-y-1">
             {Array.from(groupedRegests.entries()).map(([originalID, versions]) => (
               <li key={originalID}>
@@ -372,7 +425,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                         'text-sm font-semibold transition-colors duration-150 ease-in-out'
                       )}
                     >
-                    <span className="truncate">Regest {originalID}</span> 
+                    <span className="truncate">{t("drawer.regestLabel", { id: originalID })}</span> 
                     <div className="flex items-center">
                       {versions[0].hasConflicts && (
                         <div className="relative group inline-block mr-2">
@@ -381,7 +434,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                             aria-hidden="true"
                           />
                           <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 w-48 hidden group-hover:block bg-gray-800 text-white text-xs rounded px-2 py-1 shadow-lg z-10">
-                            Regest steht in Konflikt mit anderen Regesten
+                            {t("drawer.regestConflict")}
                           </div>
                         </div>
                       )}
@@ -438,7 +491,9 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                                     )}
                                   >
                                     <span className="truncate">
-                                      Version {version.regesta.ontology?.version || 'N/A'}
+                                      {t("drawer.versionLabel", {
+                                        version: version.regesta.ontology?.version || t("drawer.na"),
+                                      })}
                                     </span>
                                   </button>
                                   
@@ -479,7 +534,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                                       )}
                                     >
                                       <span className="truncate">
-                                        ↳ Annotation v{annotationVersion}
+                                        {t("drawer.annotationVersionLabel", { version: annotationVersion })}
                                       </span>
                                     </button>
                                   ))}
@@ -500,7 +555,10 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                             )}
                           >
                             <span className="truncate">
-                              Version {version.regesta.annotation_guideline_delta?.version || 'N/A'}
+                              {t("drawer.versionLabel", {
+                                version:
+                                  version.regesta.annotation_guideline_delta?.version || t("drawer.na"),
+                              })}
                             </span>
                           </button>
                         ))
@@ -518,7 +576,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                   disabled={loadingMore}
                   className="px-4 py-2 text-sm bg-blue-50 text-blue-600 rounded-md hover:bg-blue-100 disabled:opacity-50"
                 >
-                  {loadingMore ? 'Ladevorgang...' : 'Mehr laden'}
+                  {loadingMore ? t("drawer.loadingMore") : t("drawer.loadMore")}
                 </button>
               </li>
             )}
@@ -537,6 +595,15 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
               setFilterOpen(false);
             }}
         />
+      <BatchE2EDialog
+        isOpen={batchDialogOpen}
+        onClose={() => setBatchDialogOpen(false)}
+        onDataUpdate={onDataUpdate}
+      />
+      <RegestExportDialog
+        isOpen={exportDialogOpen}
+        onClose={() => setExportDialogOpen(false)}
+      />
 
       {/* Main Content */}
       <main 

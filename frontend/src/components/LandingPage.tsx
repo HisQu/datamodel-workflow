@@ -1,8 +1,10 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../auth/AuthContext";
 
 const LandingPage: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
 
@@ -12,66 +14,73 @@ const LandingPage: React.FC = () => {
     }
   }, [isAuthenticated, navigate]);
 
+  const workflowSteps = [
+    { number: "1", icon: "📄", titleKey: "landing.workflow.steps.0.title", descKey: "landing.workflow.steps.0.desc" },
+    { number: "2", icon: "🏷️", titleKey: "landing.workflow.steps.1.title", descKey: "landing.workflow.steps.1.desc" },
+    { number: "3", icon: "🧠", titleKey: "landing.workflow.steps.2.title", descKey: "landing.workflow.steps.2.desc" },
+  ];
+
+  const features = [
+    { icon: "🔍", titleKey: "landing.features.items.0.title", descKey: "landing.features.items.0.desc" },
+    { icon: "✏️", titleKey: "landing.features.items.1.title", descKey: "landing.features.items.1.desc" },
+    { icon: "🗂️", titleKey: "landing.features.items.2.title", descKey: "landing.features.items.2.desc" },
+    { icon: "👥", titleKey: "landing.features.items.3.title", descKey: "landing.features.items.3.desc" },
+  ];
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-blue-50">
-      {/* Header */}
-      <header className="border-b border-blue-200 bg-white/80 backdrop-blur-sm sticky top-0 z-50">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
+      <header className="sticky top-0 z-50 border-b border-blue-200 bg-white/80 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Datamodel Workflow</h1>
-            <p className="text-sm text-gray-600">Plattform zur historischen Regest-Verarbeitung</p>
+            <h1 className="text-2xl font-bold text-gray-900">{t("landing.header.title")}</h1>
+            <p className="text-sm text-gray-600">{t("landing.header.subtitle")}</p>
           </div>
           <button
             onClick={() => navigate("/login")}
-            className="rounded-md bg-blue-600 hover:bg-blue-700 px-4 py-2 text-sm text-white font-semibold transition-colors"
+            className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
           >
-            Anmelden
+            {t("landing.header.login")}
           </button>
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-        <div className="grid md:grid-cols-2 gap-12 items-center">
+      <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8">
+        <div className="grid items-center gap-12 md:grid-cols-2">
           <div>
-            <h2 className="text-5xl md:text-6xl font-bold mb-6 leading-tight text-gray-900">
-              Historische Dokumente strukturiert erfassen
+            <h2 className="mb-6 text-5xl font-bold leading-tight text-gray-900 md:text-6xl">
+              {t("landing.hero.title")}
             </h2>
-            <p className="text-xl text-gray-700 mb-4 leading-relaxed">
-              Arbeiten Sie mit mittelalterlichen Regesten in einer strukturierten, kollaborativen Umgebung.
-            </p>
-            <p className="text-lg text-gray-600 mb-8 leading-relaxed">
-              Annotieren Sie Entitäten, bauen Sie Wissensmodelle auf und stellen Sie aussagekräftige Fragen zu Ihren historischen Quellen.
-            </p>
+            <p className="mb-4 text-xl leading-relaxed text-gray-700">{t("landing.hero.line1")}</p>
+            <p className="mb-8 text-lg leading-relaxed text-gray-600">{t("landing.hero.line2")}</p>
             <div className="flex gap-4">
               <button
                 onClick={() => navigate("/login")}
-                className="rounded-lg bg-blue-600 hover:bg-blue-700 px-8 py-3 font-semibold text-white transition-colors"
+                className="rounded-lg bg-blue-600 px-8 py-3 font-semibold text-white transition-colors hover:bg-blue-700"
               >
-                Jetzt starten
+                {t("landing.hero.start")}
               </button>
               <button
                 onClick={() => document.getElementById("workflow")?.scrollIntoView({ behavior: "smooth" })}
-                className="rounded-lg border-2 border-blue-600 text-blue-600 hover:bg-blue-50 px-8 py-3 font-semibold transition-colors"
+                className="rounded-lg border-2 border-blue-600 px-8 py-3 font-semibold text-blue-600 transition-colors hover:bg-blue-50"
               >
-                Mehr erfahren
+                {t("landing.hero.more")}
               </button>
             </div>
           </div>
           <div className="hidden md:block">
-            <div className="bg-gradient-to-br from-blue-100 to-blue-50 rounded-lg p-8 border-2 border-blue-200">
+            <div className="rounded-lg border-2 border-blue-200 bg-gradient-to-br from-blue-100 to-blue-50 p-8">
               <div className="space-y-4 text-center">
-                <div className="text-5xl mb-4">📜</div>
-                <p className="text-gray-700 font-semibold">Mittelalterliche Urkunde</p>
+                <div className="mb-4 text-5xl">📜</div>
+                <p className="font-semibold text-gray-700">{t("landing.heroCard.doc")}</p>
                 <div className="my-4 text-2xl">↓</div>
-                <div className="bg-white rounded p-3 border border-blue-200 text-sm text-gray-700">
-                  <p className="font-semibold mb-2">Annotierte Entitäten</p>
-                  <p className="text-xs">Orte, Personen, Daten...</p>
+                <div className="rounded border border-blue-200 bg-white p-3 text-sm text-gray-700">
+                  <p className="mb-2 font-semibold">{t("landing.heroCard.annotatedTitle")}</p>
+                  <p className="text-xs">{t("landing.heroCard.annotatedDesc")}</p>
                 </div>
                 <div className="my-4 text-2xl">↓</div>
-                <div className="bg-white rounded p-3 border border-blue-200 text-sm text-gray-700">
-                  <p className="font-semibold mb-2">Wissensmodell</p>
-                  <p className="text-xs">Beziehungen & Struktur</p>
+                <div className="rounded border border-blue-200 bg-white p-3 text-sm text-gray-700">
+                  <p className="mb-2 font-semibold">{t("landing.heroCard.modelTitle")}</p>
+                  <p className="text-xs">{t("landing.heroCard.modelDesc")}</p>
                 </div>
               </div>
             </div>
@@ -79,79 +88,39 @@ const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Workflow Section */}
-      <section id="workflow" className="bg-white border-t-2 border-b-2 border-blue-200 py-16">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h3 className="text-4xl font-bold mb-12 text-center text-gray-900">Der Regest-Arbeitsablauf</h3>
-          <div className="grid md:grid-cols-3 gap-8">
-            {[
-              {
-                number: "1",
-                title: "Rohregeste",
-                description: "Beginnen Sie mit dem Text der ursprünglichen Urkundenabstraktion. Durchsuchen und navigieren Sie die komplette Sammlung von mittelalterlichen Regesten.",
-                icon: "📄"
-              },
-              {
-                number: "2",
-                title: "Entitäten annotieren",
-                description: "Identifizieren und kennzeichnen Sie wichtige Entitäten: Personen, Orte, Daten und Ereignisse. Bauen Sie ein strukturiertes Verständnis jedes Dokuments auf.",
-                icon: "🏷️"
-              },
-              {
-                number: "3",
-                title: "Wissensmodelle erstellen",
-                description: "Definieren Sie Beziehungen und erstellen Sie Ontologien. Stellen Sie Kompetenzfragen, um Ihre Modelle gegen das Quellenmaterial zu validieren.",
-                icon: "🧠"
-              }
-            ].map((step, idx) => (
-              <div key={idx} className="bg-blue-50 rounded-lg p-6 border-2 border-blue-200">
-                <div className="flex items-start gap-4 mb-4">
+      <section id="workflow" className="border-y-2 border-blue-200 bg-white py-16">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <h3 className="mb-12 text-center text-4xl font-bold text-gray-900">{t("landing.workflow.title")}</h3>
+          <div className="grid gap-8 md:grid-cols-3">
+            {workflowSteps.map((step, idx) => (
+              <div key={idx} className="rounded-lg border-2 border-blue-200 bg-blue-50 p-6">
+                <div className="mb-4 flex items-start gap-4">
                   <div className="text-4xl">{step.icon}</div>
-                  <div className="bg-blue-600 text-white rounded-full w-10 h-10 flex items-center justify-center font-bold text-lg flex-shrink-0">
+                  <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-blue-600 text-lg font-bold text-white">
                     {step.number}
                   </div>
                 </div>
-                <h4 className="text-lg font-semibold text-gray-900 mb-2">{step.title}</h4>
-                <p className="text-gray-700 text-sm">{step.description}</p>
+                <h4 className="mb-2 text-lg font-semibold text-gray-900">{t(step.titleKey)}</h4>
+                <p className="text-sm text-gray-700">{t(step.descKey)}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Features Section */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <h3 className="text-4xl font-bold mb-12 text-center text-gray-900">Das können Sie tun</h3>
-        <div className="grid md:grid-cols-2 gap-8">
-          {[
-            {
-              title: "Ihre Dokumente durchsuchen",
-              description: "Navigieren Sie durch Regeste, gefiltert nach Verarbeitungsstufe (Rohtext, annotiert, modelliert) oder suchen sie per Regestnummer direkt nach dem gewünschten Eintrag.",
-              icon: "🔍"
-            },
-            {
-              title: "Präzise annotieren",
-              description: "Kennzeichnen Sie Entitäten konsistent unter Verwendung gemeinsamer Annotationsrichtlinien. Verfolgen Sie mehrere Versionen, während sich Ihr Verständnis entwickelt.",
-              icon: "✏️"
-            },
-            {
-              title: "Wissen modellieren",
-              description: "Erstellen Sie formale Ontologien, die die Struktur und Beziehungen in Ihren Dokumenten beschreiben. Repräsentieren Sie, was Sie wissen.",
-              icon: "🗂️"
-            },
-            {
-              title: "Zusammenarbeiten",
-              description: "Arbeiten Sie mit anderen Forschern. Gemeinsame Annotationsrichtlinien und Versionskontrolle gewährleisten Konsistenz im Team.",
-              icon: "👥"
-            },
-            
-          ].map((feature, idx) => (
-            <div key={idx} className="bg-white rounded-lg p-6 border-2 border-blue-100 hover:border-blue-300 transition-colors">
+      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
+        <h3 className="mb-12 text-center text-4xl font-bold text-gray-900">{t("landing.features.title")}</h3>
+        <div className="grid gap-8 md:grid-cols-2">
+          {features.map((feature, idx) => (
+            <div
+              key={idx}
+              className="rounded-lg border-2 border-blue-100 bg-white p-6 transition-colors hover:border-blue-300"
+            >
               <div className="flex items-start gap-4">
-                <div className="text-3xl flex-shrink-0">{feature.icon}</div>
+                <div className="flex-shrink-0 text-3xl">{feature.icon}</div>
                 <div>
-                  <h4 className="text-lg font-semibold text-gray-900 mb-2">{feature.title}</h4>
-                  <p className="text-gray-700 text-sm">{feature.description}</p>
+                  <h4 className="mb-2 text-lg font-semibold text-gray-900">{t(feature.titleKey)}</h4>
+                  <p className="text-sm text-gray-700">{t(feature.descKey)}</p>
                 </div>
               </div>
             </div>
@@ -159,27 +128,25 @@ const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="bg-blue-600 text-white py-16">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h3 className="text-4xl font-bold mb-4">Bereit, Ihre Regeste zu verarbeiten?</h3>
-          <p className="text-lg text-blue-50 mb-8">Treten Sie Kollegen bei der Analyse mittelalterlicher Regeste mit strukturierter Annotation und Wissenmodellierung bei.</p>
+      <section className="bg-blue-600 py-16 text-white">
+        <div className="mx-auto max-w-6xl px-4 text-center sm:px-6 lg:px-8">
+          <h3 className="mb-4 text-4xl font-bold">{t("landing.cta.title")}</h3>
+          <p className="mb-8 text-lg text-blue-50">{t("landing.cta.desc")}</p>
           <button
             onClick={() => navigate("/login")}
-            className="rounded-lg bg-white text-blue-600 hover:bg-blue-50 px-8 py-3 font-bold transition-colors text-lg"
+            className="rounded-lg bg-white px-8 py-3 text-lg font-bold text-blue-600 transition-colors hover:bg-blue-50"
           >
-            Anmelden oder Konto erstellen
+            {t("landing.cta.action")}
           </button>
         </div>
       </section>
 
-      {/* Footer */}
       <footer className="border-t-2 border-blue-200 bg-white py-8">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-gray-600 text-sm">
-          <p className="mb-2">Teil des HisQu-Projekts für Digital Humanities</p>
+        <div className="mx-auto max-w-6xl px-4 text-center text-sm text-gray-600 sm:px-6 lg:px-8">
+          <p className="mb-2">{t("landing.footer.project")}</p>
           <p>
-            Produktionsversion:{" "}
-            <a href="https://datamodel.hisqu.de" className="text-blue-600 hover:text-blue-700 font-semibold">
+            {t("landing.footer.prod")}{" "}
+            <a href="https://datamodel.hisqu.de" className="font-semibold text-blue-600 hover:text-blue-700">
               datamodel.hisqu.de
             </a>
           </p>

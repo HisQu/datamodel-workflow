@@ -11,8 +11,10 @@ import {
   OntologyProgressResponse,
 } from "../types/ontologyContracts";
 import { ModelCatalogEntry, ModelCatalogResponse } from "../types/modelCatalog";
+import { DEFAULT_ONTOLOGY_USER_PROMPT } from "../config/defaultPrompts";
+import { useTranslation } from "react-i18next";
 
-const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
+const API_BASE = ["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname) ? "http://localhost:8000" : "";
 const FALLBACK_DEFAULT_MODEL = "gemini-2.5-pro";
 
 interface OntologyGenerationDialogProps {
@@ -24,10 +26,6 @@ interface OntologyGenerationDialogProps {
 }
 
 
-const DEFAULT_HISTORIAN_PROMPT = `Bitte übersetze das Regest zunächst ins Deutsche, dann kannst du mir in natürlicher Sprache genau anhand der in der ontologie vorgegebenen Klassen die Basis-Aussagen formulieren, damit ich eine klare Richtlinie habe nach was modelliert wird
-
-BItte sei dabei sehr präzise und sauber, lasse nichts aus, du bist die Beste! :)`;
-
 const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   isOpen,
   onClose,
@@ -36,13 +34,14 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   onGenerationSuccess,
 }) => {
   const { fetchJSON, accessToken } = useAuth();
+  const { t } = useTranslation();
   
   const [selectedModel, setSelectedModel] = useState("");
   const [modelOptions, setModelOptions] = useState<ModelCatalogEntry[]>([]);
   const [modelsLoading, setModelsLoading] = useState(false);
   const [modelsError, setModelsError] = useState<string | null>(null);
   const [latestOntologyVersion, setLatestOntologyVersion] = useState("");
-  const [userPrompt, setUserPrompt] = useState(DEFAULT_HISTORIAN_PROMPT);
+  const [userPrompt, setUserPrompt] = useState(DEFAULT_ONTOLOGY_USER_PROMPT);
   
   const [tagsLoading, setTagsLoading] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -94,7 +93,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 
       if (models.length === 0) {
         setSelectedModel("");
-        setModelsError("Keine passenden Modelle verfuegbar.");
+        setModelsError(t("ontologyGen.errors.noModels"));
         return;
       }
 
@@ -112,12 +111,12 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       setModelOptions([]);
       setSelectedModel("");
       setModelsError(
-        err instanceof Error ? err.message : "Modelle konnten nicht geladen werden."
+        err instanceof Error ? err.message : t("ontologyGen.errors.modelsLoadFailed")
       );
     } finally {
       setModelsLoading(false);
     }
-  }, [fetchJSON]);
+  }, [fetchJSON, t]);
 
   useEffect(() => {
     if (isOpen) {
@@ -172,18 +171,18 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       } else {
         setContextCapabilities(null);
         setContextCapabilitiesError(
-          response?.message || "Kontextkapazität konnte nicht ermittelt werden."
+          response?.message || t("ontologyGen.errors.contextCapabilitiesFailed")
         );
       }
     } catch (err) {
       setContextCapabilities(null);
       setContextCapabilitiesError(
-        err instanceof Error ? err.message : "Kontextkapazität konnte nicht ermittelt werden."
+        err instanceof Error ? err.message : t("ontologyGen.errors.contextCapabilitiesFailed")
       );
     } finally {
       setContextCapabilitiesLoading(false);
     }
-  }, [fetchJSON, latestOntologyVersion, selectedModel]);
+  }, [fetchJSON, latestOntologyVersion, selectedModel, t]);
 
   useEffect(() => {
     if (isOpen) {
@@ -195,7 +194,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
     if (!selectedModel) {
       setResult({
         success: false,
-        message: "Bitte zuerst ein Modell auswaehlen."
+        message: t("ontologyGen.errors.modelRequired"),
       });
       return;
     }
@@ -203,7 +202,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
     if (includeAnnotations && !currentAnnotationVersion) {
       setResult({
         success: false,
-        message: "Keine Annotation-Version verfügbar. Bitte zuerst eine Annotation erstellen."
+        message: t("ontologyGen.errors.annotationRequired"),
       });
       return;
     }
@@ -211,7 +210,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
     if (!latestOntologyVersion) {
       setResult({
         success: false,
-        message: "Konnte keine Ontologie-Version ermitteln."
+        message: t("ontologyGen.errors.noOntologyVersion"),
       });
       return;
     }
@@ -220,7 +219,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       setIsGenerating(true);
       setResult(null);
       setProgress(0);
-      setProgressStep("Starting...");
+      setProgressStep(t("ontologyGen.progress.starting"));
 
 
       const requestBody = {
@@ -283,7 +282,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
                     : 0;
                 const normalizedPercent = normalizePercent(rawPercent);
                 setProgress(normalizedPercent * 100);
-                setProgressStep(progressResponse.step || "Processing...");
+                setProgressStep(progressResponse.step || t("ontologyGen.progress.processing"));
               }
             } catch {
               // SSE remains the primary completion signal; ignore mirror polling errors.
@@ -304,7 +303,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
             if (progressResponse?.success && terminalResult?.success && terminalResult?.data) {
               setResult({
                 success: true,
-                message: "Ontologie wurde fertiggestellt. Öffne Überprüfung.",
+                message: t("ontologyGen.success.openReview"),
               });
               if (onGenerationSuccess) {
                 onGenerationSuccess(terminalResult.data, latestOntologyVersion);
@@ -331,7 +330,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
             if (reviewResponse?.success) {
               setResult({
                 success: true,
-                message: "Ontologie wurde fertiggestellt. Öffne Überprüfung.",
+                message: t("ontologyGen.success.openReview"),
               });
               if (onGenerationSuccess && reviewResponse?.data) {
                 onGenerationSuccess(reviewResponse.data, latestOntologyVersion);
@@ -347,7 +346,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         let pipelineResult;
         const tryWaitForLiveCompletion = async (): Promise<any | null> => {
           try {
-            setProgressStep("Warte auf Live-Abschluss...");
+            setProgressStep(t("ontologyGen.progress.waitLive"));
             const terminalEvent = await waitForWorkflowTerminalEvent<OntologyProgressResponse["result"]>({
               apiBase: API_BASE,
               sessionId: response.session_id,
@@ -369,7 +368,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
               }
             }
 
-            return terminalEvent.payload ?? null;
+            return terminalEvent.payload || null;
           } catch (liveError) {
             console.warn(
               "Ontology live completion stream unavailable, falling back to polling:",
@@ -423,7 +422,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         if (pipelineResult?.success) {
           setResult({
             success: true,
-            message: pipelineResult.message || "Ontologie erfolgreich erstellt!",
+            message: pipelineResult.message || t("ontologyGen.success.created"),
           });
 
           if (onGenerationSuccess && pipelineResult.data) {
@@ -432,14 +431,14 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         } else {
           setResult({
             success: false,
-            message: pipelineResult?.message || "Ontologie-Generierung fehlgeschlagen"
+            message: pipelineResult?.message || t("ontologyGen.errors.pipelineFailed"),
           });
         }
         
       } else {
         setResult({
           success: false,
-          message: response.message || "Fehler beim Starten der Ontologie-Generierung"
+          message: response.message || t("ontologyGen.errors.startFailed"),
         });
       }
 
@@ -451,10 +450,10 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       setResult({
         success: false,
         message: isAbortError
-          ? "Start der Ontologie-Generierung hat zu lange gedauert (Timeout bei /api/ontology/generate)."
+          ? t("ontologyGen.errors.startTimeout")
           : err instanceof Error
             ? err.message
-            : "Ein Fehler ist aufgetreten"
+            : t("ontologyGen.errors.unknown")
       });
     } finally {
       setIsGenerating(false);
@@ -463,7 +462,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 
   const handleClose = () => {
     setResult(null);
-    setUserPrompt(DEFAULT_HISTORIAN_PROMPT);
+    setUserPrompt(DEFAULT_ONTOLOGY_USER_PROMPT);
     setIsMinExampleVersionDirty(false);
     setMinExampleVersion(latestOntologyVersion || "");
     setIsGenerating(false);
@@ -480,7 +479,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   useEffect(() => {
     if (!isOpen) {
       setResult(null);
-      setUserPrompt(DEFAULT_HISTORIAN_PROMPT);
+      setUserPrompt(DEFAULT_ONTOLOGY_USER_PROMPT);
       setIsMinExampleVersionDirty(false);
       setMinExampleVersion(latestOntologyVersion || "");
       setContextMode("rag");
@@ -500,7 +499,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         {/* Dialog Header */}
         <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
           <h2 className="text-lg font-semibold text-gray-800">
-            Ontologie Generierung
+            {t("ontologyGen.title")}
           </h2>
           <button
             onClick={handleClose}
@@ -515,8 +514,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
           {/* Explanation */}
           <div className="bg-blue-50 border border-blue-200 rounded-md p-4">
             <p className="text-sm text-blue-800">
-              Generieren Sie eine Ontologie basierend auf den Regest-Daten und Ihren Anforderungen. 
-              Beschreiben Sie, welche Aspekte die Ontologie abdecken soll.
+              {t("ontologyGen.explanation")}
             </p>
           </div>
 
@@ -524,10 +522,10 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
           {includeAnnotations && !currentAnnotationVersion && (
             <div className="bg-red-50 border border-red-200 rounded-md p-4">
               <p className="text-sm text-red-800 font-medium">
-                Keine Annotation verfügbar
+                {t("ontologyGen.validation.noAnnotationTitle")}
               </p>
               <p className="text-sm text-red-700 mt-1">
-                Dieser Regest muss zuerst annotiert werden, bevor eine Ontologie generiert werden kann.
+                {t("ontologyGen.validation.noAnnotationBody")}
               </p>
             </div>
           )}
@@ -535,7 +533,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
           {/* Regest ID Display */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Regest ID
+              {t("ontologyGen.regestId")}
             </label>
             <div className="px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-sm text-gray-900">
               {regestId}
@@ -555,7 +553,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
           {/* Model Selection */}
           <div>
             <label htmlFor="model-select" className="block text-sm font-medium text-gray-700 mb-2">
-              Model
+              {t("ontologyGen.model")}
             </label>
             <div className="relative">
               <select
@@ -578,7 +576,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
               </select>
             </div>
             {modelsLoading && (
-              <p className="mt-1 text-xs text-gray-500">Lade Modelle...</p>
+              <p className="mt-1 text-xs text-gray-500">{t("ontologyGen.loadingModels")}</p>
             )}
             {!modelsLoading && modelsError && (
               <p className="mt-1 text-xs text-red-700">{modelsError}</p>
@@ -600,24 +598,26 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
                   contextCapabilitiesLoading
                 }
               />
-              Ganze Ontologie als Kontext verwenden (ohne RAG)
+              {t("ontologyGen.fullContextToggle")}
             </label>
             <p className="mt-1 text-xs text-gray-600">
-              Standard ist RAG. Vollkontext kann explizit aktiviert werden (auf eigenes Risiko bzgl. Modellkontext).
+              {t("ontologyGen.fullContextHint")}
             </p>
             {contextCapabilitiesLoading && (
-              <p className="mt-1 text-xs text-gray-500">Prüfe Kontextkapazität...</p>
+              <p className="mt-1 text-xs text-gray-500">{t("ontologyGen.loadingContextCapabilities")}</p>
             )}
             {!contextCapabilitiesLoading && contextCapabilitiesError && (
               <p className="mt-1 text-xs text-red-700">{contextCapabilitiesError}</p>
             )}
             {!contextCapabilitiesLoading && contextCapabilities && (
               <p className="mt-1 text-xs text-gray-600">
-                Geschaetzt: ~{contextCapabilities.estimated_ontology_tokens.toLocaleString()} Tokens
-                , Grenze: {contextCapabilities.threshold_tokens.toLocaleString()} Tokens
-                {contextCapabilities.context_window_tokens
-                  ? ` (50% von ${contextCapabilities.context_window_tokens.toLocaleString()})`
-                  : " (Fallback-Grenze)"}
+                {t("ontologyGen.contextEstimate", {
+                  estimated: contextCapabilities.estimated_ontology_tokens.toLocaleString(),
+                  threshold: contextCapabilities.threshold_tokens.toLocaleString(),
+                  window: contextCapabilities.context_window_tokens
+                    ? contextCapabilities.context_window_tokens.toLocaleString()
+                    : null,
+                })}
               </p>
             )}
           </div>
@@ -630,10 +630,10 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
                 onChange={(e) => setIncludeAnnotations(e.target.checked)}
                 disabled={isGenerating || !!result?.success}
               />
-              Include annotations
+              {t("ontologyGen.includeAnnotations")}
             </label>
             <p className="mt-1 text-xs text-gray-600">
-              Aktiviert: Annotationen werden in den Prompt aufgenommen. Deaktiviert: Ontologie-Generierung ohne Annotationen.
+              {t("ontologyGen.includeAnnotationsHint")}
             </p>
           </div>
 
@@ -645,11 +645,10 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
                 onChange={(e) => setUseOnlyExistingOntologyTerms(e.target.checked)}
                 disabled={isGenerating || !!result?.success}
               />
-              Nix Neues! (nur vorhandene Klassen/Properties)
+              {t("ontologyGen.onlyExistingTerms")}
             </label>
             <p className="mt-1 text-xs text-gray-600">
-              Aktiviert: OPA soll keine neuen Klassen/Properties vorschlagen und
-              keine Defizit-/Erweiterungsabschnitte fuer neue Terme erzeugen.
+              {t("ontologyGen.onlyExistingTermsHint")}
             </p>
           </div>
 
@@ -669,7 +668,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
                 )}
                 {!contextCapabilities.can_use_full_ontology && (
                   <p className="text-xs text-amber-800 mt-1">
-                    Hinweis: Die geschaetzte Ontologiegroesse liegt ueber der empfohlenen 50%-Schwelle des Modell-Kontextfensters.
+                    {t("ontologyGen.warningContextSize")}
                   </p>
                 )}
               </div>
@@ -680,20 +679,20 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
             {/* Left side: Ontology Version */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Ontologie Version (aktuellste)
+                {t("ontologyGen.ontologyVersionLatest")}
               </label>
               <div className="px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-sm text-gray-900">
-                {tagsLoading ? "Lade..." : latestOntologyVersion || "Keine Version verfügbar"}
+                {tagsLoading ? t("common.loading") : latestOntologyVersion || t("ontologyGen.noVersion")}
               </div>
               <p className="mt-1 text-xs text-gray-500">
-                Es wird immer die aktuellste Version verwendet.
+                {t("ontologyGen.latestVersionHint")}
               </p>
             </div>
 
             {/* Right side: Min Version */}
             <div>
               <label htmlFor="min-version-input" className="block text-sm font-medium text-gray-700 mb-2">
-                Min. Beispiel-Version
+                {t("ontologyGen.minExampleVersion")}
               </label>
               <input
                 id="min-version-input"
@@ -704,31 +703,31 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
                   setIsMinExampleVersionDirty(true);
                 }}
                 disabled={isGenerating || result?.success}
-                placeholder="1.0.0"
+                placeholder={t("ontologyGen.minExamplePlaceholder")}
                 className="block w-full rounded-md border-gray-300 py-2 px-3 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
               />
               <p className="mt-1 text-xs text-gray-500">
-                Nur Beispiele &ge; Version.
+                {t("ontologyGen.minExampleHint")}
               </p>
             </div>
           </div>
 
           {/* User Prompt */}
           <div>
-            <label htmlFor="user-prompt" className="block text-sm font-medium text-gray-700 mb-2">
-              Ihre Anforderungen <span className="text-red-500">*</span>
-            </label>
+              <label htmlFor="user-prompt" className="block text-sm font-medium text-gray-700 mb-2">
+                {t("ontologyGen.userPrompt")} <span className="text-red-500">*</span>
+              </label>
             <textarea
               id="user-prompt"
               value={userPrompt}
               onChange={(e) => setUserPrompt(e.target.value)}
               disabled={isGenerating || result?.success}
-              placeholder="Beschreiben Sie, welche Aspekte die Ontologie modellieren soll..."
+              placeholder={t("ontologyGen.userPromptPlaceholder")}
               rows={6}
               className="block w-full rounded-md border-gray-300 py-2 px-3 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
             />
             <p className="mt-1 text-xs text-gray-500">
-              Geben Sie Details an, welche Entitäten, Beziehungen oder Konzepte modelliert werden sollen.
+              {t("ontologyGen.userPromptHint")}
             </p>
           </div>
 
@@ -759,7 +758,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
                     />
                   </svg>
                   <span className="text-sm font-medium text-gray-700">
-                    {progressStep || "Starting..."}
+                    {progressStep || t("ontologyGen.progress.starting")}
                   </span>
                 </div>
                 <span className="text-sm font-medium text-gray-700">{Math.round(progress)}%</span>
@@ -777,7 +776,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
           {result && (
             <div className={`p-4 rounded-md ${result.success ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
               <p className={`text-sm font-medium ${result.success ? 'text-green-800' : 'text-red-800'}`}>
-                {result.success ? 'Erfolg!' : 'Fehler!'}
+                {result.success ? t("ontologyGen.result.success") : t("ontologyGen.result.error")}
               </p>
               <p className={`mt-1 text-sm ${result.success ? 'text-green-700' : 'text-red-700'}`}>
                 {result.message}
@@ -797,7 +796,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
                 : 'text-gray-700 bg-white hover:bg-gray-50'
             }`}
           >
-            {result ? 'Schließen' : 'Abbrechen'}
+            {result ? t("common.close") : t("common.cancel")}
           </button>
           {(!result || !result.success) && (
             <button
@@ -821,7 +820,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
                   : 'bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2'
               }`}
             >
-              {isGenerating ? 'Generiere...' : 'Ontologie generieren'}
+              {isGenerating ? t("ontologyGen.generating") : t("ontologyGen.generate")}
             </button>
           )}
         </div>
@@ -831,4 +830,3 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 };
 
 export default OntologyGenerationDialog;
-

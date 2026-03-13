@@ -26,6 +26,10 @@ from .progress_sessions import ensure_progress_indexes, update_progress
 from .workflow_events import ensure_workflow_event_indexes
 from .github_io import GITHUB_TOKEN
 from .ontology_helpers import OPA_FULL_ONTOLOGY_MAX_CHARS
+from .request_logging import (
+    sanitize_request_body_for_logging,
+    should_omit_request_body_logging,
+)
 from .background_workers import shutdown_background_workers
 from .routes.ner import create_ner_router
 from .routes.ontology import create_ontology_router
@@ -77,16 +81,23 @@ app.include_router(auth.router, prefix="/auth", tags=["auth"])
 
 async def handle_request_validation_error(request: Request, exc: RequestValidationError):
     """
-    Log FastAPI request validation payloads to make 422 causes actionable in production logs.
+    Log FastAPI request validation failures with sanitized payload snippets.
     """
-    body_bytes = await request.body()
-    body_text = body_bytes.decode("utf-8", errors="replace") if body_bytes else ""
+    if should_omit_request_body_logging(request.url.path):
+        sanitized_body = "<omitted for sensitive route>"
+    else:
+        body_bytes = await request.body()
+        sanitized_body = sanitize_request_body_for_logging(
+            body_bytes,
+            path=request.url.path,
+            content_type=request.headers.get("content-type", ""),
+        )
     logger.warning(
         "Request validation failed for %s %s: errors=%s body=%s",
         request.method,
         request.url.path,
         exc.errors(),
-        body_text,
+        sanitized_body,
     )
     return JSONResponse(
         status_code=422,

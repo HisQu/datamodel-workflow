@@ -9,7 +9,7 @@ import React, {
 import { parseJsonResponse } from "../utils/apiError";
 
 const API_BASE =
-  window.location.hostname === "localhost" ? "http://localhost:8000" : "";
+  ["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname) ? "http://localhost:8000" : "";
 
 type AuthContextType = {
   accessToken: string | null;
@@ -176,3 +176,4 @@ export function useAuth() {
   if (!ctx) throw new Error("useAuth must be used within AuthProvider");
   return ctx;
 }
+

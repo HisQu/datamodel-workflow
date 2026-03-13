@@ -2,9 +2,12 @@ from __future__ import annotations
 
 import logging
 import random
-from typing import Optional
+from datetime import date, datetime
+from typing import Any, Optional
 
+from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, field_validator
 
 from MongoDBAPI import RG_raw as rg_raw
 from MongoDBAPI import annotated, ontologies
@@ -14,6 +17,64 @@ from ..annotation_entities import normalize_subentry_entities as _normalize_sube
 from ..auth import get_current_user
 
 logger = logging.getLogger(__name__)
+
+MAX_EXPORT_REGEST_IDS = 2000
+
+
+class RegestsExportRequest(BaseModel):
+    regest_ids: list[str]
+
+    @field_validator("regest_ids")
+    @classmethod
+    def _validate_regest_ids(cls, value: list[str]) -> list[str]:
+        normalized: list[str] = []
+        seen: set[str] = set()
+        for raw_value in value:
+            regest_id = str(raw_value).strip()
+            if not regest_id:
+                continue
+            if not regest_id.isdigit():
+                raise ValueError(f"Invalid regest ID '{regest_id}'. Only numeric IDs are allowed.")
+            if regest_id in seen:
+                continue
+            seen.add(regest_id)
+            normalized.append(regest_id)
+
+        if not normalized:
+            raise ValueError("At least one regest ID is required.")
+
+        if len(normalized) > MAX_EXPORT_REGEST_IDS:
+            raise ValueError(
+                f"Too many regest IDs. Maximum allowed is {MAX_EXPORT_REGEST_IDS}."
+            )
+
+        return normalized
+
+
+def _serialize_bson_value(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {str(key): _serialize_bson_value(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_serialize_bson_value(item) for item in value]
+    if isinstance(value, ObjectId):
+        return str(value)
+    if isinstance(value, (datetime, date)):
+        return value.isoformat()
+    if isinstance(value, bytes):
+        return value.decode("utf-8", errors="replace")
+    return value
+
+
+def _dedupe_docs_by_id(docs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    deduped: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    for doc in docs:
+        doc_id = str(doc.get("_id", ""))
+        if doc_id in seen_ids:
+            continue
+        seen_ids.add(doc_id)
+        deduped.append(doc)
+    return deduped
 
 
 def create_regests_router(
@@ -469,6 +530,81 @@ def create_regests_router(
 
         except Exception as exc:
             logger.error("Error fetching regests metadata: %s", exc)
+            raise HTTPException(status_code=500, detail=str(exc))
+
+    @router.post("/api/regests/export")
+    async def export_regests_json(
+        request: RegestsExportRequest,
+        current_user=Depends(get_current_user),
+    ):
+        try:
+            regest_ids = request.regest_ids
+
+            raw_collection = await get_collection(db_name, raw_collection_name)
+            ann_collection = await get_collection(db_name, annotated_collection_name)
+            ont_collection = await get_collection(db_name, ontology_collection_name)
+            if raw_collection is None or ann_collection is None or ont_collection is None:
+                raise HTTPException(status_code=500, detail="One or more collections are unavailable.")
+
+            raw_docs = await raw_collection.find({"id": {"$in": regest_ids}}).to_list(length=None)
+            annotation_docs = await ann_collection.find(
+                {"regest_id": {"$in": regest_ids}}
+            ).to_list(length=None)
+            ontology_docs = await ont_collection.find(
+                {"regest_id": {"$in": regest_ids}}
+            ).to_list(length=None)
+
+            raw_by_id: dict[str, dict[str, Any]] = {}
+            for doc in _dedupe_docs_by_id(raw_docs):
+                regest_id = str(doc.get("id", "")).strip()
+                if not regest_id:
+                    continue
+                raw_by_id[regest_id] = _serialize_bson_value(doc)
+
+            annotations_by_id: dict[str, list[dict[str, Any]]] = {}
+            for doc in _dedupe_docs_by_id(annotation_docs):
+                regest_id = str(doc.get("regest_id", "")).strip()
+                if not regest_id:
+                    continue
+                annotations_by_id.setdefault(regest_id, []).append(_serialize_bson_value(doc))
+
+            ontologies_by_id: dict[str, list[dict[str, Any]]] = {}
+            for doc in _dedupe_docs_by_id(ontology_docs):
+                regest_id = str(doc.get("regest_id", "")).strip()
+                if not regest_id:
+                    continue
+                ontologies_by_id.setdefault(regest_id, []).append(_serialize_bson_value(doc))
+
+            items: list[dict[str, Any]] = []
+            missing_regest_ids: list[str] = []
+            for regest_id in regest_ids:
+                raw_doc = raw_by_id.get(regest_id)
+                annotation_items = annotations_by_id.get(regest_id, [])
+                ontology_items = ontologies_by_id.get(regest_id, [])
+                if raw_doc is None and not annotation_items and not ontology_items:
+                    missing_regest_ids.append(regest_id)
+
+                items.append(
+                    {
+                        "regest_id": regest_id,
+                        "raw": raw_doc,
+                        "annotations": annotation_items,
+                        "ontologies": ontology_items,
+                    }
+                )
+
+            found_count = len(regest_ids) - len(missing_regest_ids)
+            return {
+                "success": True,
+                "requested_count": len(regest_ids),
+                "found_count": found_count,
+                "missing_regest_ids": missing_regest_ids,
+                "items": items,
+            }
+        except HTTPException:
+            raise
+        except Exception as exc:
+            logger.error("Error exporting regests JSON: %s", exc)
             raise HTTPException(status_code=500, detail=str(exc))
 
     return router

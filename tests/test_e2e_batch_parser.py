@@ -7,8 +7,8 @@ from argparse import Namespace
 
 import pytest
 
-from scripts.run_e2e_batch import _parse_ids_file
-from scripts.run_e2e_batch import _build_request_payload
+from src.datamodel_workflow.e2e_batch_runner import _parse_ids_file
+from src.datamodel_workflow.e2e_batch_runner import _build_request_payload
 from src.datamodel_workflow.api_models import E2ERunRequest
 
 
@@ -77,6 +77,7 @@ def test_e2e_request_contract_defaults_persist_debug_output_true():
     )
 
     assert request.persist_debug_output is True
+    assert request.existing_data_policy == "reuse"
     assert request.annotation.top_n == 5
     assert request.annotation.example_limit == 10
     assert request.ontology.context_mode == "rag"
@@ -99,10 +100,12 @@ def test_build_request_payload_sets_include_annotations_true_by_default():
         use_only_existing_ontology_terms=False,
         include_annotations=True,
         persist_debug_output=False,
+        existing_data_policy="reuse",
     )
 
     payload = _build_request_payload(args, "10100003")
     assert payload["ontology"]["include_annotations"] is True
+    assert payload["existing_data_policy"] == "reuse"
 
 
 def test_build_request_payload_sets_include_annotations_false_when_toggled_off():
@@ -121,7 +124,9 @@ def test_build_request_payload_sets_include_annotations_false_when_toggled_off()
         use_only_existing_ontology_terms=False,
         include_annotations=False,
         persist_debug_output=False,
+        existing_data_policy="reuse",
     )
 
     payload = _build_request_payload(args, "10100003")
     assert payload["ontology"]["include_annotations"] is False
+    assert payload["existing_data_policy"] == "reuse"

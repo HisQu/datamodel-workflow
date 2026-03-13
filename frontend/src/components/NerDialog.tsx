@@ -6,9 +6,9 @@ import { WorkflowDialogState } from "../types/workflowTypes";
 import { pollProgressUntilComplete } from "../utils/progressPolling";
 import { waitForWorkflowTerminalEvent } from "../utils/workflowEvents";
 import { ModelCatalogEntry, ModelCatalogResponse } from "../types/modelCatalog";
+import { useTranslation } from "react-i18next";
 
-const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
-const FALLBACK_DEFAULT_MODEL = "gemini-2.5-pro";
+const API_BASE = ["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname) ? "http://localhost:8000" : "";
 
 interface NERGenerationDialogProps {
   isOpen: boolean;
@@ -44,6 +44,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   onWorkflowStateChange,
 }) => {
   const { fetchJSON, accessToken } = useAuth();
+  const { t } = useTranslation();
   
   const [selectedModel, setSelectedModel] = useState("");
   const [modelOptions, setModelOptions] = useState<ModelCatalogEntry[]>([]);
@@ -106,11 +107,11 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
 
       if (models.length === 0) {
         setSelectedModel("");
-        setModelsError("Keine passenden Modelle verfuegbar.");
+        setModelsError(t("ner.errors.noModels"));
         return;
       }
 
-      const requestedDefault = data?.default_model || FALLBACK_DEFAULT_MODEL;
+      const requestedDefault = String(data?.default_model || "").trim();
       setSelectedModel((previousValue) => {
         if (models.some((item) => item.input_name === previousValue)) {
           return previousValue;
@@ -124,12 +125,12 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       setModelOptions([]);
       setSelectedModel("");
       setModelsError(
-        err instanceof Error ? err.message : "Modelle konnten nicht geladen werden."
+        err instanceof Error ? err.message : t("ner.errors.modelsLoadFailed")
       );
     } finally {
       setModelsLoading(false);
     }
-  }, [fetchJSON]);
+  }, [fetchJSON, t]);
 
   useEffect(() => {
     if (isOpen) {
@@ -176,7 +177,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     if (!selectedModel) {
       setResult({
         success: false,
-        message: "Please select a model first."
+        message: t("ner.errors.modelRequired"),
       });
       return;
     }
@@ -185,7 +186,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       setIsGenerating(true);
       setResult(null);
       setProgress(0);
-      setProgressStep("Starting...");
+      setProgressStep(t("ner.progress.starting"));
 
       // Extract version number from tag (remove 'v' prefix)
       const versionNumber = selectedGuidelineVersion.startsWith('v') 
@@ -243,7 +244,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
                     : 0;
                 const normalizedPercent = normalizePercent(rawPercent);
                 setProgress(normalizedPercent * 100);
-                setProgressStep(progressResponse.step || "Processing...");
+                setProgressStep(progressResponse.step || t("ner.progress.processing"));
               }
             } catch {
               // SSE remains the primary completion signal; ignore mirror polling errors.
@@ -269,7 +270,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
             if (reviewResponse?.success) {
               setResult({
                 success: true,
-                message: "Annotation wurde fertiggestellt. Oeffne Ueberpruefung.",
+                message: t("ner.progress.completedOpenReview"),
               });
               setGeneratedVersion(versionNumber);
               setReviewDialogOpen(true);
@@ -285,7 +286,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
         let pipelineResult: any;
         const tryWaitForLiveCompletion = async (): Promise<any | null> => {
           try {
-            setProgressStep("Warte auf Live-Abschluss...");
+            setProgressStep(t("ner.progress.waitLive"));
             const terminalEvent = await waitForWorkflowTerminalEvent<any>({
               apiBase: API_BASE,
               sessionId: response.session_id,
@@ -307,7 +308,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
               }
             }
 
-            return terminalEvent.payload ?? null;
+            return terminalEvent.payload || null;
           } catch (liveError) {
             console.warn("NER live completion stream unavailable, falling back to polling:", liveError);
             return null;
@@ -347,7 +348,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
         if (pipelineResult.success) {
           setResult({
             success: true,
-            message: pipelineResult.message || "Annotation generation completed successfully!"
+            message: pipelineResult.message || t("ner.success.generationDone"),
           });
           setGeneratedVersion(versionNumber);
           setReviewDialogOpen(true);
@@ -355,14 +356,14 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
         } else {
           setResult({
             success: false,
-            message: pipelineResult.message || "Pipeline completed with errors"
+            message: pipelineResult.message || t("ner.errors.pipelineFailed"),
           });
         }
         
       } else {
         setResult({
           success: false,
-          message: response.message || "Failed to start annotation generation"
+          message: response.message || t("ner.errors.startFailed"),
         });
       }
 
@@ -370,7 +371,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       console.error("Error generating annotations:", err);
       setResult({
         success: false,
-        message: err instanceof Error ? err.message : "An error occurred while generating annotations"
+        message: err instanceof Error ? err.message : t("ner.errors.generationFailed"),
       });
     } finally {
       setIsGenerating(false);
@@ -431,7 +432,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
           {/* Dialog Header */}
           <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
             <h2 className="text-lg font-semibold text-gray-800">
-              NER Annotationsgenerierung
+              {t("ner.title")}
             </h2>
             <button
               onClick={handleClose}
@@ -446,7 +447,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
             {/* Regest ID Display */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Regest ID
+                {t("ner.regestId")}
               </label>
               <div className="px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-sm text-gray-900">
                 {regestId}
@@ -456,7 +457,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
             {/* Model Selection */}
             <div>
               <label htmlFor="model-select" className="block text-sm font-medium text-gray-700 mb-2">
-                Model
+                {t("ner.model")}
               </label>
               <div className="relative">
                 <select
@@ -479,7 +480,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
                 </select>
               </div>
               {modelsLoading && (
-                <p className="mt-1 text-xs text-gray-500">Lade Modelle...</p>
+                <p className="mt-1 text-xs text-gray-500">{t("ner.loadingModels")}</p>
               )}
               {!modelsLoading && modelsError && (
                 <p className="mt-1 text-xs text-red-700">{modelsError}</p>
@@ -489,7 +490,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
             {/* Guideline Version Selection */}
             <div>
               <label htmlFor="guideline-select" className="block text-sm font-medium text-gray-700 mb-2">
-                Guideline Version
+                {t("ner.guidelineVersion")}
               </label>
               <div className="relative">
                 <select
@@ -499,7 +500,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
                   disabled={tagsLoading || tags.length === 0 || isGenerating || result?.success}
                   className="block w-full rounded-md border-gray-300 py-2 pl-3 pr-10 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
                 >
-                  <option value="">Waehle eine Version...</option>
+                  <option value="">{t("ner.chooseVersion")}</option>
                   {tags.map((tag) => (
                     <option key={tag.name} value={tag.name}>
                       {tag.name.substring(1)}
@@ -508,7 +509,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
                 </select>
               </div>
               {tagsLoading && (
-                <p className="mt-1 text-xs text-gray-500">Loading versions...</p>
+                <p className="mt-1 text-xs text-gray-500">{t("ner.loadingVersions")}</p>
               )}
             </div>
 
@@ -516,7 +517,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <label htmlFor="min-version" className="block text-sm font-medium text-gray-700 mb-1">
-                  Min Version (Optional)
+                  {t("ner.minVersionOptional")}
                 </label>
                 <input
                   id="min-version"
@@ -527,14 +528,14 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
                     setIsMinVersionDirty(true);
                   }}
                   disabled={isGenerating || result?.success}
-                  placeholder="e.g., 0.10.0"
+                  placeholder={t("ner.minVersionExample")}
                   className="block w-full rounded-md border-gray-300 py-2 px-3 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
                 />
               </div>
 
               <div>
                 <label htmlFor="top-n" className="block text-sm font-medium text-gray-700 mb-1">
-                  Top N Beispiele
+                  {t("ner.topNExamples")}
                 </label>
                 <input
                   id="top-n"
@@ -550,7 +551,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
 
               <div>
                 <label htmlFor="example-limit" className="block text-sm font-medium text-gray-700 mb-1">
-                  Beispiel Limit
+                  {t("ner.exampleLimit")}
                 </label>
                 <input
                   id="example-limit"
@@ -592,7 +593,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
                       />
                     </svg>
                     <span className="text-sm font-medium text-gray-700">
-                      {progressStep || "Starting..."}
+                      {progressStep || t("ner.progress.starting")}
                     </span>
                   </div>
                   <span className="text-sm font-medium text-gray-700">{Math.round(progress)}%</span>
@@ -610,7 +611,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
             {result && (
               <div className={`p-4 rounded-md ${result.success ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
                 <p className={`text-sm font-medium ${result.success ? 'text-green-800' : 'text-red-800'}`}>
-                  {result.success ? 'Success!' : 'Error!'}
+                  {result.success ? t("ner.result.success") : t("ner.result.error")}
                 </p>
                 <p className={`mt-1 text-sm ${result.success ? 'text-green-700' : 'text-red-700'}`}>
                   {result.message}
@@ -630,7 +631,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
                   : 'text-gray-700 bg-white hover:bg-gray-50'
               }`}
             >
-              {result ? 'Schliessen' : 'Abbrechen'}
+              {result ? t("common.close") : t("common.cancel")}
             </button>
             {!result && (
               <button
@@ -647,7 +648,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
                     : 'bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2'
                 }`}
               >
-                {isGenerating ? 'Erzeuge...' : 'Erzeuge Annotationen'}
+                {isGenerating ? t("ner.generating") : t("ner.generate")}
               </button>
             )}
           </div>
@@ -670,4 +671,3 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
 };
 
 export default NERGenerationDialog;
-

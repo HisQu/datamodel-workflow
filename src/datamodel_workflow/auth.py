@@ -71,6 +71,65 @@ def _now_utc():
     return datetime.datetime.utcnow().replace(tzinfo=None)
 
 
+async def _drop_index_if_exists(coll, index_name: str):
+    try:
+        await coll.drop_index(index_name)
+    except Exception as exc:
+        message = str(exc).lower()
+        if "indexnotfound" in message or "index not found" in message:
+            return
+        raise
+
+
+async def _ensure_expires_ttl_index(coll, collection_name: str):
+    index_name = "expires_at_1"
+    try:
+        index_info = await coll.index_information()
+    except Exception as exc:
+        logger.warning("Could not inspect indexes on %s: %s", collection_name, exc)
+        return
+
+    # Existing TTL index with expected shape.
+    for existing_name, existing_spec in index_info.items():
+        if existing_spec.get("key") == [("expires_at", 1)] and existing_spec.get(
+            "expireAfterSeconds"
+        ) == 0:
+            return
+
+    # Drop non-TTL indexes on expires_at (legacy state).
+    for existing_name, existing_spec in index_info.items():
+        if existing_spec.get("key") == [("expires_at", 1)] and existing_spec.get(
+            "expireAfterSeconds"
+        ) is None:
+            try:
+                await _drop_index_if_exists(coll, existing_name)
+            except Exception as exc:
+                logger.warning(
+                    "Could not drop legacy non-TTL index '%s' on %s: %s",
+                    existing_name,
+                    collection_name,
+                    exc,
+                )
+                return
+
+    try:
+        await coll.create_index("expires_at", expireAfterSeconds=0, name=index_name)
+    except Exception as exc:
+        # In multi-worker startup, another worker may have created the TTL index first.
+        try:
+            refreshed_info = await coll.index_information()
+            refreshed_index = refreshed_info.get(index_name, {})
+            if refreshed_index.get("expireAfterSeconds") == 0:
+                return
+        except Exception:
+            pass
+        logger.warning(
+            "Could not ensure TTL index on %s.expires_at: %s",
+            collection_name,
+            exc,
+        )
+
+
 #  Index Setup (idempotent)
 async def ensure_auth_indexes():
     users = await get_collection(DB_NAME, USERS_COLLECTION)
@@ -80,28 +139,15 @@ async def ensure_auth_indexes():
     refresh = await get_collection(DB_NAME, REFRESH_TOKENS_COLLECTION)
     await refresh.create_index("token_hash", unique=True)
     await refresh.create_index("user_id")
-    await refresh.create_index("expires_at")
-    # TTL-Index: delete expired tokens automatically
-    try:
-        await refresh.create_index("expires_at", expireAfterSeconds=0)
-    except Exception as exc:
-        logger.warning("Could not ensure TTL index on refresh_tokens.expires_at: %s", exc)
+    await _ensure_expires_ttl_index(refresh, REFRESH_TOKENS_COLLECTION)
 
     verify = await get_collection(DB_NAME, VERIFICATION_TOKENS_COLLECTION)
     await verify.create_index("token", unique=True)
-    await verify.create_index("expires_at")
-    try:
-        await verify.create_index("expires_at", expireAfterSeconds=0)
-    except Exception as exc:
-        logger.warning("Could not ensure TTL index on verification_tokens.expires_at: %s", exc)
+    await _ensure_expires_ttl_index(verify, VERIFICATION_TOKENS_COLLECTION)
 
     reset = await get_collection(DB_NAME, PASSWORD_RESET_TOKENS_COLLECTION)
     await reset.create_index("token", unique=True)
-    await reset.create_index("expires_at")
-    try:
-        await reset.create_index("expires_at", expireAfterSeconds=0)
-    except Exception as exc:
-        logger.warning("Could not ensure TTL index on password_reset_tokens.expires_at: %s", exc)
+    await _ensure_expires_ttl_index(reset, PASSWORD_RESET_TOKENS_COLLECTION)
 
 
 #  Utils

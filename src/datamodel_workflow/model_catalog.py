@@ -12,10 +12,10 @@ from gta.model_definitions import (
     SUPPORTED_OPENAI_MODELS,
     resolve_model_api,
 )
+from .settings import DEFAULT_MODEL_NAME
 
 logger = logging.getLogger(__name__)
 
-_DEFAULT_MODEL_FALLBACK = "gemini-2.5-pro"
 _USE_CASES = {"general", "ontology", "ner"}
 
 
@@ -123,7 +123,7 @@ async def build_model_catalog(
 
     models.sort(key=lambda item: (item["provider"], item["display_name"]))
 
-    default_model = os.getenv("DEFAULT_MODEL_NAME", _DEFAULT_MODEL_FALLBACK)
+    default_model = DEFAULT_MODEL_NAME
     if not any(item["input_name"] == default_model for item in models):
         available_defaults = [
             item["input_name"]

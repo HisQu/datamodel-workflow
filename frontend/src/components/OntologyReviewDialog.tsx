@@ -8,8 +8,9 @@ import rehypeRaw from 'rehype-raw';
 import rehypeSlug from 'rehype-slug';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import { OntologyGeneratedData } from "../types/ontologyContracts";
+import { useTranslation } from "react-i18next";
 
-const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
+const API_BASE = ["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname) ? "http://localhost:8000" : "";
 
 interface OntologyReviewDialogProps {
   isOpen: boolean;
@@ -113,6 +114,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   onSuccess,
 }) => {
   const { fetchJSON } = useAuth();
+  const { t } = useTranslation();
 
   const [editedExplanation, setEditedExplanation] = useState("");
   const [editedTbox, setEditedTbox] = useState("");
@@ -224,7 +226,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
           regest_id: regestId,
           version: version,
           ontology_version: version,
-          tbox: tboxOverride ?? "",
+          tbox: tboxOverride || "",
         }),
       });
 
@@ -329,20 +331,20 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       if (response.success) {
         setSubmitResult({
           success: true,
-          message: response.message || "Ontologie erfolgreich akzeptiert!",
+          message: response.message || t("ontologyReview.accept.success"),
         });
         if (onSuccess) onSuccess();
         onClose();
       } else {
         setSubmitResult({
           success: false,
-          message: response.error || "Fehler beim Akzeptieren der Ontologie",
+          message: response.error || t("ontologyReview.accept.failed"),
         });
       }
     } catch (err) {
       setSubmitResult({
         success: false,
-        message: err instanceof Error ? err.message : "Ein Fehler ist aufgetreten",
+        message: err instanceof Error ? err.message : t("ontologyReview.errors.unknown"),
       });
     } finally {
       setSubmitting(false);
@@ -373,19 +375,19 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       if (response.success) {
         setSubmitResult({
           success: true,
-          message: response.message || "Ontologie verworfen!",
+          message: response.message || t("ontologyReview.reject.success"),
         });
         onClose();
       } else {
         setSubmitResult({
           success: false,
-          message: response.error || "Fehler beim Verwerfen der Ontologie",
+          message: response.error || t("ontologyReview.reject.failed"),
         });
       }
     } catch (err) {
       setSubmitResult({
         success: false,
-        message: err instanceof Error ? err.message : "Ein Fehler ist aufgetreten",
+        message: err instanceof Error ? err.message : t("ontologyReview.errors.unknown"),
       });
     } finally {
       setSubmitting(false);
@@ -415,13 +417,13 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       } else {
         setSubmitResult({
           success: false,
-          message: "Fehler beim Löschen der Ontologie vor Neuversuch. Bitte versuchen Sie es erneut.",
+          message: t("ontologyReview.retry.deleteFailed"),
         });
       }
     } catch (err) {
       setSubmitResult({
         success: false,
-        message: err instanceof Error ? err.message : "Ein Fehler ist während des erneuten Ontologisierens aufgetreten",
+        message: err instanceof Error ? err.message : t("ontologyReview.retry.failed"),
       });
     } finally {
       setSubmitting(false);
@@ -461,7 +463,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
           {/* Header */}
           <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
             <h2 className="text-lg font-semibold text-gray-800">
-              Überprüfe generierte Ontologie
+              {t("ontologyReview.title")}
             </h2>
             <button
               onClick={onClose}
@@ -476,7 +478,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
           <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
               {reviewLoadError && (
                 <div className="p-4 rounded-md bg-red-50 border border-red-200">
-                  <p className="text-sm font-medium text-red-800">Fehler beim Laden</p>
+                  <p className="text-sm font-medium text-red-800">{t("ontologyReview.loadErrorTitle")}</p>
                   <p className="mt-1 text-sm text-red-700">{reviewLoadError}</p>
                 </div>
               )}
@@ -494,10 +496,10 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                         ) : (
                           <ChevronRightIcon className="h-4 w-4" />
                         )}
-                        Debugging: Generierte Prompts
+                        {t("ontologyReview.debugPrompts")}
                       </div>
                       <span className="text-xs text-gray-500 font-normal">
-                        System & User Instructions
+                        {t("ontologyReview.systemUserInstructions")}
                       </span>
                     </button>
                     
@@ -505,7 +507,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                       <div className="bg-gray-50 p-4 border-t border-gray-200">
                         <div className="mb-6">
                           <h4 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-2 border-b border-gray-200 pb-1">
-                            System Prompt
+                            {t("ontologyReview.systemPrompt")}
                           </h4>
                           <article className="prose prose-sm w-full max-w-none text-xs break-words rounded border border-gray-200 bg-white p-3 max-h-[65vh] overflow-y-auto overflow-x-auto">
                             <ReactMarkdown
@@ -522,7 +524,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                         </div>
                         <div>
                           <h4 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-2 border-b border-gray-200 pb-1">
-                            Instruction Prompt (User)
+                            {t("ontologyReview.userPrompt")}
                           </h4>
                           <article className="prose prose-sm w-full max-w-none text-xs break-words rounded border border-gray-200 bg-white p-3 max-h-[65vh] overflow-y-auto overflow-x-auto">
                             <ReactMarkdown
@@ -548,7 +550,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                     className="flex items-center justify-between p-4 bg-gray-50 cursor-pointer hover:bg-gray-100"
                     onClick={() => toggleSection("explanation")}
                   >
-                    <h3 className="text-sm font-semibold text-gray-900">Erklärung</h3>
+                    <h3 className="text-sm font-semibold text-gray-900">{t("ontologyReview.explanation")}</h3>
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
@@ -557,7 +559,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                       disabled={submitting}
                       className="text-xs text-blue-600 hover:text-blue-800 disabled:text-gray-400"
                     >
-                      {editExplanation ? "Fertig" : "Bearbeiten"}
+                      {editExplanation ? t("ontologyReview.done") : t("ontologyReview.edit")}
                     </button>
                   </div>
                   {expandedSections.explanation && (
@@ -593,7 +595,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                     className="flex items-center justify-between p-4 bg-gray-50 cursor-pointer hover:bg-gray-100"
                     onClick={() => toggleSection("tbox")}
                   >
-                    <h3 className="text-sm font-semibold text-gray-900">TBOX (Schema)</h3>
+                    <h3 className="text-sm font-semibold text-gray-900">{t("ontologyReview.tboxSchema")}</h3>
                     <div className="flex items-center gap-3">
                       <button
                         onClick={(e) => {
@@ -607,7 +609,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                         disabled={submitting}
                         className="text-xs text-blue-600 hover:text-blue-800 disabled:text-gray-400"
                       >
-                        {editTbox ? "Fertig" : "Bearbeiten"}
+                        {editTbox ? t("ontologyReview.done") : t("ontologyReview.edit")}
                       </button>
                     </div>
                   </div>
@@ -623,7 +625,9 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                       ) : (
                         <div>
                           <p className="mb-2 text-[11px] font-semibold text-gray-700">
-                            TBox-Diff gegen Ontologie v{tboxDiff?.ontology_version || version}
+                            {t("ontologyReview.tboxDiffAgainst", {
+                              version: tboxDiff?.ontology_version || version,
+                            })}
                           </p>
                           <div className="mb-2">
                             <button
@@ -632,32 +636,32 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                               disabled={submitting || tboxDiffLoading}
                               className="rounded border border-gray-300 bg-white px-2 py-1 text-[11px] text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
                             >
-                              Diff neu berechnen
+                              {t("ontologyReview.recalculateDiff")}
                             </button>
                           </div>
                           <div className="mb-2 flex flex-wrap items-center gap-3 text-[11px]">
                             <span className="rounded border border-green-300 bg-green-100/60 px-2 py-0.5 text-green-900">
-                              Bestehend
+                              {t("ontologyReview.legend.existing")}
                             </span>
                             <span className="rounded border border-blue-300 bg-blue-100/60 px-2 py-0.5 text-blue-900">
-                              Geaendert
+                              {t("ontologyReview.legend.changed")}
                             </span>
                             <span className="rounded border border-red-300 bg-red-100/60 px-2 py-0.5 text-red-900">
-                              Neu
+                              {t("ontologyReview.legend.new")}
                             </span>
                             {tboxDiff && (
                               <>
-                                <span className="text-gray-700">Klassen neu: {tboxDiff.summary.new_classes}</span>
-                                <span className="text-gray-700">Klassen geaendert: {tboxDiff.summary.changed_classes}</span>
-                                <span className="text-gray-700">Klassen bestehend: {tboxDiff.summary.existing_classes}</span>
-                                <span className="text-gray-700">Properties neu: {tboxDiff.summary.new_properties}</span>
-                                <span className="text-gray-700">Properties bestehend: {tboxDiff.summary.existing_properties}</span>
+                                <span className="text-gray-700">{t("ontologyReview.summary.newClasses", { count: tboxDiff.summary.new_classes })}</span>
+                                <span className="text-gray-700">{t("ontologyReview.summary.changedClasses", { count: tboxDiff.summary.changed_classes })}</span>
+                                <span className="text-gray-700">{t("ontologyReview.summary.existingClasses", { count: tboxDiff.summary.existing_classes })}</span>
+                                <span className="text-gray-700">{t("ontologyReview.summary.newProperties", { count: tboxDiff.summary.new_properties })}</span>
+                                <span className="text-gray-700">{t("ontologyReview.summary.existingProperties", { count: tboxDiff.summary.existing_properties })}</span>
                               </>
                             )}
                           </div>
 
                           {tboxDiffLoading && (
-                            <p className="mb-2 text-xs text-gray-600">Diff wird berechnet...</p>
+                            <p className="mb-2 text-xs text-gray-600">{t("ontologyReview.diffCalculating")}</p>
                           )}
                           {!tboxDiffLoading && tboxDiffError && (
                             <p className="mb-2 text-xs text-red-700">{tboxDiffError}</p>
@@ -688,7 +692,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                     className="flex items-center justify-between p-4 bg-gray-50 cursor-pointer hover:bg-gray-100"
                     onClick={() => toggleSection("abox")}
                   >
-                    <h3 className="text-sm font-semibold text-gray-900">ABOX (Instances)</h3>
+                    <h3 className="text-sm font-semibold text-gray-900">{t("ontologyReview.aboxInstances")}</h3>
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
@@ -697,7 +701,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                       disabled={submitting}
                       className="text-xs text-blue-600 hover:text-blue-800 disabled:text-gray-400"
                     >
-                      {editAbox ? "Fertig" : "Bearbeiten"}
+                      {editAbox ? t("ontologyReview.done") : t("ontologyReview.edit")}
                     </button>
                   </div>
                   {expandedSections.abox && (
@@ -733,7 +737,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                     submitResult.success ? "text-green-800" : "text-red-800"
                   }`}
                 >
-                  {submitResult.success ? "Erfolg!" : "Fehler!"}
+                  {submitResult.success ? t("ontologyReview.result.success") : t("ontologyReview.result.error")}
                 </p>
                 <p
                   className={`mt-1 text-sm ${
@@ -757,7 +761,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                   : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
               }`}
             >
-              Abbrechen
+              {t("common.cancel")}
             </button>
             {!submitResult && (
               <div className="flex space-x-3">
@@ -770,7 +774,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                       : "border border-red-300 text-red-700 bg-white hover:bg-red-50"
                   }`}
                 >
-                  Verwerfen
+                  {t("ontologyReview.reject.action")}
                 </button>
                 <button
                   onClick={handleRetry}
@@ -781,7 +785,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                       : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
                   }`}
                 >
-                  Wiederholen
+                  {t("ontologyReview.retry.action")}
                 </button>
                 <button
                   onClick={handleAccept}
@@ -792,7 +796,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
                       : "bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
                   }`}
                 >
-                  {submitting ? "Akzeptiere..." : "Akzeptieren"}
+                  {submitting ? t("ontologyReview.accept.pending") : t("ontologyReview.accept.action")}
                 </button>
               </div>
             )}
@@ -803,10 +807,10 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       {/* Confirm Reject Dialog */}
       <ConfirmDialog
         isOpen={confirmDialogOpen}
-        title="Ontologie verwerfen"
-        message="Sind Sie sicher, dass diese Ontologie verworfen werden soll? Dieser Vorgang kann nicht rückgängig gemacht werden."
-        confirmText="Verwerfen"
-        cancelText="Abbrechen"
+        title={t("ontologyReview.confirmRejectTitle")}
+        message={t("ontologyReview.confirmRejectMessage")}
+        confirmText={t("ontologyReview.reject.action")}
+        cancelText={t("common.cancel")}
         isDangerous={true}
         onConfirm={handleConfirmReject}
         onCancel={() => setConfirmDialogOpen(false)}

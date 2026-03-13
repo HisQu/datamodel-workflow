@@ -1,0 +1,33 @@
+from __future__ import annotations
+
+import importlib
+
+import src.datamodel_workflow.settings as settings_module
+
+
+def test_default_model_name_falls_back_for_invalid_env(monkeypatch):
+    monkeypatch.setenv("DEFAULT_MODEL_NAME", "this-model-does-not-exist")
+    reloaded = importlib.reload(settings_module)
+
+    assert reloaded.DEFAULT_MODEL_NAME == "gemini-2.5-pro"
+
+
+def test_default_model_name_uses_valid_env(monkeypatch):
+    monkeypatch.setenv("DEFAULT_MODEL_NAME", "gemini-2.5-pro")
+    reloaded = importlib.reload(settings_module)
+
+    assert reloaded.DEFAULT_MODEL_NAME == "gemini-2.5-pro"
+
+
+def test_batch_warning_threshold_uses_default_for_invalid_env(monkeypatch):
+    monkeypatch.setenv("BATCH_WARNING_REGEST_THRESHOLD", "0")
+    reloaded = importlib.reload(settings_module)
+
+    assert reloaded.BATCH_WARNING_REGEST_THRESHOLD == 15
+
+
+def test_batch_estimated_minutes_uses_env(monkeypatch):
+    monkeypatch.setenv("BATCH_ESTIMATED_MINUTES_PER_REGEST", "7.5")
+    reloaded = importlib.reload(settings_module)
+
+    assert reloaded.BATCH_ESTIMATED_MINUTES_PER_REGEST == 7.5

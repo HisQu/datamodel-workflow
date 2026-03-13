@@ -9,8 +9,10 @@ import { useAuth } from "../auth/AuthContext";
 import OntologyGenerationDialog from "./OntologyGenerationDialog";
 import OntologyReviewDialog from "./OntologyReviewDialog";
 import { OntologyGeneratedData } from "../types/ontologyContracts";
+import CollapsibleMarkdown from "./CollapsibleMarkdown";
+import { useTranslation } from "react-i18next";
 
-const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
+const API_BASE = ["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname) ? "http://localhost:8000" : "";
 
 interface OntologyFieldProps {
   ontology?: IOntology;
@@ -39,6 +41,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   ontologyReviewVersionFromUrl = "",
   onDialogStateChange,
  }) => {
+  const { t, i18n } = useTranslation();
   
   const { fetchJSON } = useAuth();
 
@@ -46,7 +49,16 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   const toggleBoxes = () => setExpandedSection(!expandedSection);
 
   const [showExplanation, setShowExplanation] = useState(false);
-  const toggleExplanation = () => setShowExplanation(!showExplanation);
+  const toggleExplanation = () => {
+    setShowExplanation((prev) => {
+      if (prev) {
+        setExpandedExplanation(false);
+      }
+      return !prev;
+    });
+  };
+  const [expandedExplanation, setExpandedExplanation] = useState(false);
+  const toggleExplanationExpanded = () => setExpandedExplanation(!expandedExplanation);
 
   const ontologyDropdownRef = React.useRef<HTMLDivElement>(null);
   const [ontologyDropdownOpen, setOntologyDropdownOpen] = useState(false);
@@ -119,7 +131,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   const fetchOntologyVersions = async () => {
     try {
       const data = await fetchJSON(`${API_BASE}/api/github_ontology/tags`);
-      if (data.success) {
+        if (data.success) {
         setOntologyVersions(data.tags);
         
         if (data.tags.length > 0) {
@@ -133,17 +145,17 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
           }
         }
       } else {
-        throw new Error(data.error || 'Failed to fetch ontology versions');
+        throw new Error(data.error || t("ontologyField.errors.fetchVersions"));
       }
     } catch (err) {
-      setOntologyVersionsError(err instanceof Error ? err.message : 'An error occurred');
+      setOntologyVersionsError(err instanceof Error ? err.message : t("ontologyField.errors.unknown"));
     } finally {
       setOntologyVersionsLoading(false);
     }
   };
 
   fetchOntologyVersions();
-  } , [ontology?.version, fetchJSON]);
+  } , [ontology?.version, fetchJSON, t]);
 
   // fetch ontology files
   const fetchOntologyFiles = useCallback(async (tag: string) => {
@@ -157,13 +169,13 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
       
       setOntologyFileContent(files);
     } else {
-      throw new Error(data.error || 'Failed to fetch ontology files');
+      throw new Error(data.error || t("ontologyField.errors.fetchFiles"));
     }
     } catch (err) {
     console.error("Error fetching ontology files:", err);
     setOntologyFileContent(null);
     }
-  }, [fetchJSON]);
+  }, [fetchJSON, t]);
 
   // fetch files when dialog opens or tag changes
   useEffect(() => {
@@ -363,7 +375,9 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
         {/* Creation Date */}
         {ontology?.date && (
           <span className="text-sm text-gray-500">
-            Erstellt am: {new Date(ontology.date).toLocaleDateString('de-DE')}
+            {t("ontologyField.createdAt", {
+              date: new Date(ontology.date).toLocaleDateString(i18n.language === "en" ? "en-US" : "de-DE"),
+            })}
           </span>
         )}
         
@@ -381,7 +395,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
               }}
               className="inline-flex items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
             >
-              Erzeugen
+              {t("ontologyField.generate")}
             </button>
           )}
           {/* Ontology Button/Dropdown */}
@@ -391,7 +405,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
               onClick={() => setOntologyDropdownOpen(!ontologyDropdownOpen)}
               className="inline-flex items-center px-3 py-1.5 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
             >
-              Versionierung
+              {t("ontologyField.versioning")}
               <ChevronDownIcon className={`ml-2 h-4 w-4 transition-transform ${ontologyDropdownOpen ? 'rotate-180' : ''}`} />
             </button>
             
@@ -400,11 +414,11 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
                 <div className="py-3 px-4 bg-gradient-to-b from-gray-50 to-white">
                   {ontology?.version ? (
                     <p className="text-sm text-gray-700 mb-2">
-                      Version: <span className="font-medium">{ontology.version}</span>
+                      {t("ontologyField.version", { version: ontology.version })}
                     </p>
                   ) : (
                     <p className="text-sm text-gray-400 mb-2">
-                      Noch keine Version vorhanden. Vollansicht liefert die verfügbaren Versionen.
+                      {t("ontologyField.noVersionHint")}
                     </p>
                   )}
                   <div className="mt-2 space-y-2">
@@ -413,14 +427,14 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
                       onClick={handleOpenOntologyDialog}
                       className="w-full inline-flex justify-center items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md shadow-sm text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
                     >
-                      Import
+                      {t("ontologyField.import")}
                     </button>
                     <button
                       type="button"
                       onClick={handleOpenOntologyFullView}
                       className="w-full inline-flex justify-center items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md shadow-sm text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
                     >
-                      Vollansicht
+                      {t("ontologyField.fullView")}
                     </button>
                   </div>
                 </div>
@@ -433,10 +447,46 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
       {/* Show TBOX/ABOX only if ontology exists */}
       {ontology && ontology.tbox && ontology.tbox.length > 1 && (
         <div className="mt-6 border-t border-gray-100">
+          <div className="px-4 pt-4">
+            <button
+              onClick={toggleExplanation}
+              className="text-sm font-medium text-blue-600 hover:text-blue-800 transition-colors"
+            >
+              {showExplanation ? t("ontologyField.hideReasoning") : t("ontologyField.showReasoning")}
+            </button>
+          </div>
+
+          {showExplanation && (
+            <div className="px-4 py-3">
+              <div className="rounded-md border border-gray-200 bg-gray-50 p-3">
+                <div className="mb-2 text-sm font-medium text-gray-700">
+                  {t("ontologyField.modelingDecisions")}
+                </div>
+                <div
+                  className={
+                    expandedExplanation
+                      ? ""
+                      : "max-h-[340px] overflow-y-auto pr-1"
+                  }
+                >
+                  <CollapsibleMarkdown markdown={ontology.explanation || ""} />
+                </div>
+                <div className="mt-2">
+                  <button
+                    onClick={toggleExplanationExpanded}
+                    className="text-sm text-blue-600 hover:text-blue-800 transition-colors"
+                  >
+                    {expandedExplanation ? t("ontologyField.showLess") : t("ontologyField.showMore")}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="flex h-full gap-2 p-4" ref={containerRef}>
             {/* TBOX Column */}
             <div className="text-sm text-gray-700 flex flex-col" style={{ width: `${tboxWidth}%` }}>
-              <div className="font-medium mb-2">TBOX (Schema)</div>
+              <div className="font-medium mb-2">{t("ontologyField.tboxSchema")}</div>
               {expandedSection ? (
                 <div className="font-mono whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 overflow-y-auto">
                   {ontology.tbox}
@@ -451,15 +501,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
                   onClick={() => toggleBoxes()}
                   className="mt-2 text-sm text-blue-600 hover:text-blue-800 transition-colors"
                 >
-                  {expandedSection ? ('Weniger anzeigen') : ('Mehr anzeigen')}
-                </button>
-              </div>
-              <div>
-                <button
-                  onClick={() => toggleExplanation()}
-                  className="text-sm font-medium text-blue-600 hover:text-blue-800 transition-colors"
-                >
-                  {showExplanation ? 'Reasoning ausblenden' : 'Reasoning anzeigen'}
+                  {expandedSection ? t("ontologyField.showLess") : t("ontologyField.showMore")}
                 </button>
               </div>
             </div>
@@ -472,7 +514,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
 
             {/* ABOX Column */}
             <div className="text-sm text-gray-700 flex flex-col" style={{ width: `${100 - tboxWidth}%` }}>
-              <div className="font-medium mb-2">ABOX (Instances)</div>
+              <div className="font-medium mb-2">{t("ontologyField.aboxInstances")}</div>
               {expandedSection ? (
                 <div className="font-mono whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 overflow-y-auto">
                   {ontology.abox}
@@ -484,16 +526,6 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
               )}
             </div>
           </div>
-          <div>
-            {showExplanation && (
-              <div className="px-4 py-3 border-b border-gray-200 bg-gray-50">
-                <div className="text-sm font-medium text-gray-700 mb-1">Modeling Decisions & Reasoning:</div>
-                <div className="text-sm text-gray-600 whitespace-pre-wrap">
-                  {ontology.explanation}
-                </div>
-              </div>
-            )}
-          </div>
         </div>
       )}
 
@@ -503,9 +535,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
           <div className="w-full max-w-2xl flex flex-col rounded-lg bg-white shadow-lg">
             {/* Dialog Header */}
             <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
-              <h2 className="text-lg font-semibold text-gray-800">
-                Ontologie Import
-              </h2>
+                <h2 className="text-lg font-semibold text-gray-800">{t("ontologyField.importTitle")}</h2>
               <button
                 onClick={handleCloseOntologyDialog}
                 className="rounded-md p-2 text-gray-400 hover:text-gray-500"
@@ -519,7 +549,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
               {/* TTL File Upload */}
               <div>
                 <label className="block text-sm font-medium text-gray-900 mb-2">
-                  TTL Datei
+                  {t("ontologyField.ttlFile")}
                 </label>
                 {!ttlFile ? (
                   <div 
@@ -536,10 +566,10 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
                       className="hidden"
                     />
                     <p className="text-sm text-gray-600">
-                      Klicken oder TTL-Datei hier ablegen
+                      {t("ontologyField.ttlDropzone")}
                     </p>
                     <p className="text-xs text-gray-500 mt-1">
-                      .ttl Format
+                      {t("ontologyField.ttlFormat")}
                     </p>
                   </div>
                 ) : (
@@ -549,13 +579,13 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
                       <button
                         onClick={removeFile}
                         className="text-gray-400 hover:text-red-600 transition-colors"
-                        title="Remove file"
+                        title={t("ontologyField.removeFile")}
                       >
                         <TrashIcon className="h-4 w-4" />
                       </button>
                     </div>
                     <div>
-                      <p className="text-xs font-medium text-gray-700 mb-1">Vorschau:</p>
+                      <p className="text-xs font-medium text-gray-700 mb-1">{t("ontologyField.preview")}:</p>
                       <div className="font-mono text-xs whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 max-h-40 overflow-y-auto">
                         {ttlContent}
                       </div>
@@ -566,7 +596,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
               
               <div className="pt-2">
                 <p className="text-xs text-gray-500">
-                  Hinweis: Die Datei wird verarbeitet und im GitHub Repository gespeichert.
+                   {t("ontologyField.importHint")}
                 </p>
               </div>
             </div>
@@ -577,14 +607,14 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
                 onClick={handleCloseOntologyDialog}
                 className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
               >
-                Schließen
+                {t("common.close")}
               </button>
               {ttlFile && (
                 <button
                   className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
                   onClick={handlePushToGithub}
                 >
-                  Zu GitHub Pushen
+                  {t("ontologyField.pushGithub")}
                 </button>
               )}
             </div>
@@ -605,9 +635,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
           <div className="w-full max-w-6xl max-h-[90vh] flex flex-col rounded-lg bg-white shadow-lg">
             {/* Dialog Header */}
             <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
-              <h2 className="text-lg font-semibold text-gray-800">
-                Ontologien Versionen
-              </h2>
+                <h2 className="text-lg font-semibold text-gray-800">{t("ontologyField.ontologyVersions")}</h2>
               <button
                 onClick={handleCloseOntologyFullView}
                 className="rounded-md p-2 text-gray-400 hover:text-gray-500"
@@ -623,7 +651,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
                   htmlFor="ontology-version-select"
                   className="block text-sm/6 font-medium text-gray-900"
                 >
-                  Version auswählen
+                  {t("ontologyField.selectVersion")}
                 </label>
                 <div className="relative mt-2">
                   <select
@@ -639,7 +667,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
                     }}
                     disabled={ontologyVersionsLoading || ontologyVersions.length === 0}
                   >
-                    <option value="">Wähle eine Version...</option>
+                    <option value="">{t("ontologyField.chooseVersion")}</option>
                     {ontologyVersions.map((tag) => (
                       <option key={tag.name} value={tag.name}>
                         {tag.name}
@@ -653,12 +681,12 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
                 </div>
 
                 {ontologyVersionsLoading && (
-                  <p className="mt-2 text-sm text-gray-500">Lade Versionen...</p>
+                  <p className="mt-2 text-sm text-gray-500">{t("ontologyField.loadingVersions")}</p>
                 )}
 
                 {ontologyVersionsError && (
                   <p className="mt-2 text-sm text-red-600">
-                    Fehler beim Laden: {ontologyVersionsError}
+                    {t("ontologyField.errorLoading", { error: ontologyVersionsError })}
                   </p>
                 )}
               </div>
@@ -668,7 +696,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
                 <div className="flex justify-end space-x-2 border-t border-gray-200 px-6 py-4">
                   {ontologyFileContent.ttl_processed && (
                     <div className="text-sm text-gray-700">
-                      <div className="font-medium mb-2">TTL Processed</div>
+                      <div className="font-medium mb-2">{t("ontologyField.ttlProcessed")}</div>
                       <div className="font-mono text-xs whitespace-pre-wrap bg-gray-50 p-3 rounded border border-gray-200 h-[300px] overflow-y-auto">
                         {ontologyFileContent.ttl_processed}
                       </div>
@@ -684,7 +712,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
                 onClick={handleCloseOntologyFullView}
                 className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
               >
-                Schließen
+                {t("common.close")}
               </button>
             </div>
           </div>

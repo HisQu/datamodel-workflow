@@ -1,12 +1,16 @@
 import React, { useEffect, useState } from "react";
-import { useAuth } from "../auth/AuthContext";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { useAuth } from "../auth/AuthContext";
 
-const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
+const API_BASE = ["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname)
+  ? "http://localhost:8000"
+  : "";
 
 type Me = { id: string; username: string; email: string; email_verified: boolean };
 
 const Profile: React.FC = () => {
+  const { t } = useTranslation();
   const { fetchJSON, logout, isAuthenticated, authInitialized } = useAuth();
   const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
@@ -15,17 +19,14 @@ const Profile: React.FC = () => {
   const [resendMsg, setResendMsg] = useState<string | null>(null);
   const navigate = useNavigate();
 
-
   useEffect(() => {
-    // Wait for auth to initialize before checking
     if (!authInitialized) {
       return;
     }
 
-    // Redirect if not authenticated
     if (!isAuthenticated) {
       setLoading(false);
-      setErr("Nicht eingeloggt.");
+      setErr(t("profile.notLoggedIn"));
       return;
     }
 
@@ -33,15 +34,15 @@ const Profile: React.FC = () => {
       try {
         const data = await fetchJSON<Me>(`${API_BASE}/auth/me`);
         setMe(data);
-      } catch (e: any) {
-        setErr("Konnte Profil nicht laden.");
+      } catch {
+        setErr(t("profile.loadFailed"));
       } finally {
         setLoading(false);
       }
     };
-    
-    run();
-  }, [fetchJSON, isAuthenticated, authInitialized]);
+
+    void run();
+  }, [fetchJSON, isAuthenticated, authInitialized, t]);
 
   const handleResend = async () => {
     if (!me) return;
@@ -54,10 +55,10 @@ const Profile: React.FC = () => {
         body: JSON.stringify({ email: me.email }),
       });
       setResendState("sent");
-      setResendMsg("Bestätigungs-E-Mail wurde gesendet. Bitte Posteingang prüfen.");
+      setResendMsg(t("profile.resendSent"));
     } catch {
       setResendState("error");
-      setResendMsg("Senden fehlgeschlagen. Bitte später erneut versuchen.");
+      setResendMsg(t("profile.resendFailed"));
     }
   };
 
@@ -65,30 +66,22 @@ const Profile: React.FC = () => {
     try {
       await logout();
     } finally {
-      navigate("/login"); // back to home
+      navigate("/login");
     }
   };
 
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center text-gray-600">
-        Lädt Profil…
-      </div>
-    );
+    return <div className="flex min-h-screen items-center justify-center text-gray-600">{t("profile.loading")}</div>;
   }
 
   if (err) {
-    return (
-      <div className="flex min-h-screen items-center justify-center text-red-600">
-        {err}
-      </div>
-    );
+    return <div className="flex min-h-screen items-center justify-center text-red-600">{err}</div>;
   }
 
   if (!isAuthenticated) {
     return (
       <div className="flex min-h-screen items-center justify-center text-gray-600">
-        Authentifizierung wird überprüft…
+        {t("profile.checkingAuth")}
       </div>
     );
   }
@@ -98,17 +91,25 @@ const Profile: React.FC = () => {
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-50">
       <div className="w-full max-w-lg rounded-xl border bg-white p-6 shadow">
-        <h1 className="mb-4 text-xl font-semibold">Profil</h1>
+        <h1 className="mb-4 text-xl font-semibold">{t("profile.title")}</h1>
 
         <div className="space-y-2 text-sm">
-          <div><span className="font-medium">Benutzername:</span> {me.username}</div>
-          <div><span className="font-medium">E-Mail:</span> {me.email}</div>
           <div>
-            <span className="font-medium">Status:</span>{" "}
+            <span className="font-medium">{t("profile.username")}:</span> {me.username}
+          </div>
+          <div>
+            <span className="font-medium">{t("profile.email")}:</span> {me.email}
+          </div>
+          <div>
+            <span className="font-medium">{t("profile.status")}:</span>{" "}
             {me.email_verified ? (
-              <span className="inline-block rounded bg-green-100 px-2 py-0.5 text-green-700">verifiziert</span>
+              <span className="inline-block rounded bg-green-100 px-2 py-0.5 text-green-700">
+                {t("profile.verified")}
+              </span>
             ) : (
-              <span className="inline-block rounded bg-amber-100 px-2 py-0.5 text-amber-700">nicht verifiziert</span>
+              <span className="inline-block rounded bg-amber-100 px-2 py-0.5 text-amber-700">
+                {t("profile.unverified")}
+              </span>
             )}
           </div>
         </div>
@@ -120,7 +121,11 @@ const Profile: React.FC = () => {
               disabled={resendState === "sending" || resendState === "sent"}
               className="w-full rounded bg-amber-600 px-3 py-2 text-white hover:bg-amber-700 disabled:opacity-60"
             >
-              {resendState === "sending" ? "Sende…" : resendState === "sent" ? "E-Mail gesendet" : "E-Mail erneut senden"}
+              {resendState === "sending"
+                ? t("profile.resendSending")
+                : resendState === "sent"
+                  ? t("profile.resendDone")
+                  : t("profile.resendAction")}
             </button>
             {resendMsg && (
               <div className={`mt-2 text-sm ${resendState === "error" ? "text-red-600" : "text-gray-700"}`}>
@@ -131,12 +136,11 @@ const Profile: React.FC = () => {
         )}
 
         <div className="mt-6 flex items-center justify-between">
-          <a href="/" className="text-sm text-blue-600 underline">Zurück</a>
-          <button
-            onClick={handleLogout}
-            className="rounded bg-red-600 px-3 py-2 text-white hover:bg-red-700"
-          >
-            Logout
+          <a href="/" className="text-sm text-blue-600 underline">
+            {t("profile.back")}
+          </a>
+          <button onClick={handleLogout} className="rounded bg-red-600 px-3 py-2 text-white hover:bg-red-700">
+            {t("profile.logout")}
           </button>
         </div>
       </div>
