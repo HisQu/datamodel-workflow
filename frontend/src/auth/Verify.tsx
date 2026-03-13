@@ -1,9 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-
-const API_BASE = ["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname)
-  ? "http://localhost:8000"
-  : "";
+import { apiUrl } from "../config/api";
 
 const VerifyEmail: React.FC = () => {
   const { t } = useTranslation();
@@ -20,7 +17,7 @@ const VerifyEmail: React.FC = () => {
     }
     const run = async () => {
       try {
-        const res = await fetch(`${API_BASE}/auth/verify-email/confirm`, {
+        const res = await fetch(apiUrl("/auth/verify-email/confirm"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",

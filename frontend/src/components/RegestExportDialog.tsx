@@ -3,8 +3,7 @@ import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/AuthContext";
 import { parseRegestIdsInput } from "../utils/regestIdParser";
 import { useTranslation } from "react-i18next";
-
-const API_BASE = ["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname) ? "http://localhost:8000" : "";
+import { apiUrl } from "../config/api";
 
 interface RegestExportDialogProps {
   isOpen: boolean;
@@ -50,7 +49,7 @@ const RegestExportDialog: React.FC<RegestExportDialogProps> = ({ isOpen, onClose
     setLastResult(null);
 
     try {
-      const response = await fetchJSON<RegestExportResponse>(`${API_BASE}/api/regests/export`, {
+      const response = await fetchJSON<RegestExportResponse>(apiUrl("/api/regests/export"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ regest_ids: regestIds }),

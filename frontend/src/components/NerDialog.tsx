@@ -1,14 +1,13 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/AuthContext";
 import AnnotationReviewDialog from "./AnnotationReviewDialog";
 import { WorkflowDialogState } from "../types/workflowTypes";
-import { pollProgressUntilComplete } from "../utils/progressPolling";
-import { waitForWorkflowTerminalEvent } from "../utils/workflowEvents";
-import { ModelCatalogEntry, ModelCatalogResponse } from "../types/modelCatalog";
 import { useTranslation } from "react-i18next";
-
-const API_BASE = ["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname) ? "http://localhost:8000" : "";
+import { createApiClient } from "../api/client";
+import { useModelCatalog } from "../hooks/useModelCatalog";
+import { normalizeTagVersion, useGithubTags } from "../hooks/useGithubTags";
+import { useWorkflowRunner } from "../hooks/useWorkflowRunner";
 
 interface NERGenerationDialogProps {
   isOpen: boolean;
@@ -26,11 +25,6 @@ interface NERGenerationDialogProps {
   ) => void;
 }
 
-interface GitHubTag {
-  name: string;
-  commit: string;
-}
-
 const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   isOpen,
   onClose,
@@ -45,19 +39,37 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
 }) => {
   const { fetchJSON, accessToken } = useAuth();
   const { t } = useTranslation();
-  
-  const [selectedModel, setSelectedModel] = useState("");
-  const [modelOptions, setModelOptions] = useState<ModelCatalogEntry[]>([]);
-  const [modelsLoading, setModelsLoading] = useState(false);
-  const [modelsError, setModelsError] = useState<string | null>(null);
+  const api = createApiClient(fetchJSON);
+  const { runWorkflowWithEvents } = useWorkflowRunner();
+
+  const {
+    models: modelOptions,
+    selectedModel,
+    setSelectedModel,
+    loading: modelsLoading,
+    error: modelsError,
+    reload: reloadModels,
+  } = useModelCatalog({
+    api,
+    useCase: "ner",
+    noModelsError: t("ner.errors.noModels"),
+    loadFailedError: t("ner.errors.modelsLoadFailed"),
+  });
+
+  const {
+    tags,
+    loading: tagsLoading,
+    reload: reloadTags,
+  } = useGithubTags({
+    api,
+    kind: "annotation",
+  });
+
   const [selectedGuidelineVersion, setSelectedGuidelineVersion] = useState("");
   const [minVersion, setMinVersion] = useState("");
   const [isMinVersionDirty, setIsMinVersionDirty] = useState(false);
   const [topN, setTopN] = useState(5);
   const [exampleLimit, setExampleLimit] = useState(10);
-  
-  const [tags, setTags] = useState<GitHubTag[]>([]);
-  const [tagsLoading, setTagsLoading] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [result, setResult] = useState<{ success: boolean; message: string } | null>(null);
 
@@ -67,13 +79,14 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
 
   const [progress, setProgress] = useState(0);
   const [progressStep, setProgressStep] = useState("");
+  const wasOpenRef = useRef(false);
 
 
   // Set default guideline version when tags are loaded
   useEffect(() => {
     if (tags.length > 0 && !selectedGuidelineVersion) {
       if (currentGuidelineVersion) {
-        const matchingTag = tags.find(tag => tag.name === `v${currentGuidelineVersion}`);
+        const matchingTag = tags.find((tag) => tag.name === `v${currentGuidelineVersion}`);
         setSelectedGuidelineVersion(matchingTag ? matchingTag.name : tags[0].name);
       } else {
         setSelectedGuidelineVersion(tags[0].name);
@@ -81,63 +94,20 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     }
   }, [tags, currentGuidelineVersion, selectedGuidelineVersion]);
 
-  const loadGitHubTags = useCallback(async () => {
-    try {
-      setTagsLoading(true);
-      const data = await fetchJSON(`${API_BASE}/api/github_annotation/tags`);
-      if (data.success) {
-        setTags(data.tags);
-      }
-    } catch (err) {
-      console.error("Error loading GitHub tags:", err);
-    } finally {
-      setTagsLoading(false);
-    }
-  }, [fetchJSON]);
-
-  const loadModelCatalog = useCallback(async () => {
-    try {
-      setModelsLoading(true);
-      setModelsError(null);
-      const data = await fetchJSON<ModelCatalogResponse>(
-        `${API_BASE}/api/models/catalog?use_case=ner`
-      );
-      const models = Array.isArray(data?.models) ? data.models : [];
-      setModelOptions(models);
-
-      if (models.length === 0) {
-        setSelectedModel("");
-        setModelsError(t("ner.errors.noModels"));
-        return;
-      }
-
-      const requestedDefault = String(data?.default_model || "").trim();
-      setSelectedModel((previousValue) => {
-        if (models.some((item) => item.input_name === previousValue)) {
-          return previousValue;
-        }
-        if (models.some((item) => item.input_name === requestedDefault)) {
-          return requestedDefault;
-        }
-        return models[0].input_name;
-      });
-    } catch (err) {
-      setModelOptions([]);
-      setSelectedModel("");
-      setModelsError(
-        err instanceof Error ? err.message : t("ner.errors.modelsLoadFailed")
-      );
-    } finally {
-      setModelsLoading(false);
-    }
-  }, [fetchJSON, t]);
-
   useEffect(() => {
-    if (isOpen) {
-      loadGitHubTags();
-      void loadModelCatalog();
+    if (!isOpen) {
+      wasOpenRef.current = false;
+      return;
     }
-  }, [isOpen, loadGitHubTags, loadModelCatalog]);
+
+    if (wasOpenRef.current) {
+      return;
+    }
+
+    wasOpenRef.current = true;
+    void reloadTags();
+    void reloadModels();
+  }, [isOpen, reloadModels, reloadTags]);
 
   useEffect(() => {
     if (selectedGuidelineVersion && !isMinVersionDirty) {
@@ -189,9 +159,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       setProgressStep(t("ner.progress.starting"));
 
       // Extract version number from tag (remove 'v' prefix)
-      const versionNumber = selectedGuidelineVersion.startsWith('v') 
-        ? selectedGuidelineVersion.substring(1) 
-        : selectedGuidelineVersion;
+      const versionNumber = normalizeTagVersion(selectedGuidelineVersion);
 
       const requestBody = {
         model: selectedModel,
@@ -204,68 +172,22 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
 
       console.log("Sending NER request:", requestBody);
 
-      const response = await fetchJSON(`${API_BASE}/api/ner/generate`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(requestBody),
-      });
+      const response = await api.post<{
+        success?: boolean;
+        message?: string;
+        session_id?: string;
+      }>("/api/ner/generate", requestBody);
 
       if (response.success && response.session_id) {
-        const progressMirrorController = new AbortController();
-        const progressMirrorTask = (async () => {
-          const normalizePercent = (percent: number): number => {
-            if (!Number.isFinite(percent)) {
-              return 0;
-            }
-            const scaled = percent > 1 ? percent / 100 : percent;
-            if (scaled < 0) {
-              return 0;
-            }
-            if (scaled > 1) {
-              return 1;
-            }
-            return scaled;
-          };
-
-          while (!progressMirrorController.signal.aborted) {
-            try {
-              const progressResponse = await fetchJSON<{
-                success: boolean;
-                step?: string;
-                percent?: number;
-              }>(`${API_BASE}/api/ner/progress/${response.session_id}`);
-
-              if (progressResponse?.success) {
-                const rawPercent =
-                  typeof progressResponse.percent === "number"
-                    ? progressResponse.percent
-                    : 0;
-                const normalizedPercent = normalizePercent(rawPercent);
-                setProgress(normalizedPercent * 100);
-                setProgressStep(progressResponse.step || t("ner.progress.processing"));
-              }
-            } catch {
-              // SSE remains the primary completion signal; ignore mirror polling errors.
-            }
-
-            await new Promise((resolve) => setTimeout(resolve, 1000));
-          }
-        })();
-
         const tryRecoverCompletedReview = async (): Promise<boolean> => {
           try {
-            const reviewResponse = await fetchJSON(`${API_BASE}/api/ner/review`, {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
+            const reviewResponse = await api.post<{ success?: boolean }>(
+              "/api/ner/review",
+              {
                 regest_id: regestId,
                 version: versionNumber,
-              }),
-            });
+              }
+            );
 
             if (reviewResponse?.success) {
               setResult({
@@ -284,47 +206,17 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
         };
 
         let pipelineResult: any;
-        const tryWaitForLiveCompletion = async (): Promise<any | null> => {
-          try {
-            setProgressStep(t("ner.progress.waitLive"));
-            const terminalEvent = await waitForWorkflowTerminalEvent<any>({
-              apiBase: API_BASE,
-              sessionId: response.session_id,
-              kind: "ner",
-              accessToken,
-            });
-
-            if (terminalEvent.event_id) {
-              try {
-                await fetchJSON(`${API_BASE}/api/workflow/events/ack`, {
-                  method: "POST",
-                  headers: {
-                    "Content-Type": "application/json",
-                  },
-                  body: JSON.stringify({ event_id: terminalEvent.event_id }),
-                });
-              } catch (ackError) {
-                console.warn("Failed to ack NER workflow event:", ackError);
-              }
-            }
-
-            return terminalEvent.payload || null;
-          } catch (liveError) {
-            console.warn("NER live completion stream unavailable, falling back to polling:", liveError);
-            return null;
-          }
-        };
-
-        pipelineResult = await tryWaitForLiveCompletion();
-        progressMirrorController.abort();
-        await progressMirrorTask;
-        if (!pipelineResult) {
         try {
-          pipelineResult = await pollProgressUntilComplete({
-            fetchProgress: () =>
-              fetchJSON(`${API_BASE}/api/ner/progress/${response.session_id}`),
-            onProgress: (step, percent) => {
-              setProgress(percent * 100);
+          pipelineResult = await runWorkflowWithEvents({
+            kind: "ner",
+            sessionId: response.session_id,
+            accessToken,
+            fetchJSON,
+            fetchProgress: () => api.get<any>(`/api/ner/progress/${response.session_id}`),
+            waitLiveStepLabel: t("ner.progress.waitLive"),
+            processingStepLabel: t("ner.progress.processing"),
+            onProgress: (step, percent0to100) => {
+              setProgress(percent0to100);
               setProgressStep(step);
             },
             maxUnchangedRetries: 120,
@@ -342,7 +234,6 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
             return;
           }
           throw pollError;
-        }
         }
         
         if (pipelineResult.success) {
@@ -409,12 +300,9 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     setResult(null);
     setReviewDialogOpen(false);
     setGeneratedVersion("");
-    setModelsError(null);
     setIsMinVersionDirty(false);
     if (selectedGuidelineVersion) {
-      const versionNumber = selectedGuidelineVersion.startsWith('v')
-        ? selectedGuidelineVersion.substring(1)
-        : selectedGuidelineVersion;
+      const versionNumber = normalizeTagVersion(selectedGuidelineVersion);
       setMinVersion(versionNumber);
     } else {
       setMinVersion("");

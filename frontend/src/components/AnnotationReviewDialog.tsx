@@ -3,8 +3,7 @@ import { XMarkIcon, PencilIcon, TrashIcon, PlusIcon } from "@heroicons/react/24/
 import { useAuth } from "../auth/AuthContext";
 import ConfirmDialog from "./ConfirmDialog";
 import { useTranslation } from "react-i18next";
-
-const API_BASE = ["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname) ? "http://localhost:8000" : "";
+import { apiUrl } from "../config/api";
 
 interface Entity {
   type: string;
@@ -66,7 +65,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
     try {
       setLoading(true);
       setError(null);
-      const response = await fetchJSON(`${API_BASE}/api/ner/review`, {
+      const response = await fetchJSON(apiUrl("/api/ner/review"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -226,7 +225,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
             }))
         );
 
-      const response = await fetchJSON(`${API_BASE}/api/ner/accept`, {
+      const response = await fetchJSON(apiUrl("/api/ner/accept"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -275,7 +274,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
       setSubmitResult(null);
       setConfirmDialogOpen(false);
 
-      const response = await fetchJSON(`${API_BASE}/api/ner/reject`, {
+      const response = await fetchJSON(apiUrl("/api/ner/reject"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -315,7 +314,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
         setSubmitting(true);
         // Delete the current annotation before retrying, otherwise we update 
         // an existing entry which will lead to an error (the error is intended behaviour)
-        const response = await fetchJSON(`${API_BASE}/api/ner/reject`, {
+        const response = await fetchJSON(apiUrl("/api/ner/reject"), {
         method: "POST",
         headers: {
             "Content-Type": "application/json",

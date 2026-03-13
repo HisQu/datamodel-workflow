@@ -11,8 +11,7 @@ import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import { useAuth } from '../auth/AuthContext';
 import { useTranslation } from "react-i18next";
 import NERGenerationDialog from "./NerDialog";
-
-const API_BASE = ["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname) ? "http://localhost:8000" : "";
+import { apiUrl } from "../config/api";
 
 //TODO: add response when update succeeds or fails
 
@@ -78,7 +77,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   useEffect(() => {
     const fetchTags = async () => {
       try {
-        const data = await fetchJSON(`${API_BASE}/api/github_annotation/tags`);
+        const data = await fetchJSON(apiUrl("/api/github_annotation/tags"));
         if (data.success) {
           setTags(data.tags);
           
@@ -110,7 +109,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
 
   const fetchGuidelineContent = useCallback( async (tag: string) => {
     try {
-      const data = await fetchJSON(`${API_BASE}/api/github_annotation/file/${tag}`);
+      const data = await fetchJSON(apiUrl(`/api/github_annotation/file/${tag}`));
       if (data.success) {
         setGuidelineContent(data.content);
       } else {

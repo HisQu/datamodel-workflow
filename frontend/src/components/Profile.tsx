@@ -2,10 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../auth/AuthContext";
-
-const API_BASE = ["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname)
-  ? "http://localhost:8000"
-  : "";
+import { apiUrl } from "../config/api";
 
 type Me = { id: string; username: string; email: string; email_verified: boolean };
 
@@ -32,7 +29,7 @@ const Profile: React.FC = () => {
 
     const run = async () => {
       try {
-        const data = await fetchJSON<Me>(`${API_BASE}/auth/me`);
+        const data = await fetchJSON<Me>(apiUrl("/auth/me"));
         setMe(data);
       } catch {
         setErr(t("profile.loadFailed"));
@@ -49,7 +46,7 @@ const Profile: React.FC = () => {
     setResendState("sending");
     setResendMsg(null);
     try {
-      await fetchJSON(`${API_BASE}/auth/verify-email/request`, {
+      await fetchJSON(apiUrl("/auth/verify-email/request"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: me.email }),

@@ -2,33 +2,21 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/AuthContext";
 import { ApiError } from "../utils/apiError";
-import { ModelCatalogEntry, ModelCatalogResponse } from "../types/modelCatalog";
 import { parseRegestIdsInput } from "../utils/regestIdParser";
 import { DEFAULT_ONTOLOGY_USER_PROMPT } from "../config/defaultPrompts";
 import { useTranslation } from "react-i18next";
 import { localizeBatchBackendMessage } from "../i18n/backendMessages";
+import { createApiClient } from "../api/client";
+import {
+  ExistingDataPolicy,
+  RunResultItem,
+  useBatchE2EState,
+} from "../hooks/useBatchE2EState";
+import { normalizeTagVersion, useGithubTags } from "../hooks/useGithubTags";
+import { useModelCatalog } from "../hooks/useModelCatalog";
 
-const API_BASE = ["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname) ? "http://localhost:8000" : "";
-type ContextMode = "rag" | "full_ontology";
-type RunStatus = "success" | "error" | "skipped";
-type ExistingDataPolicy = "reuse" | "recreate";
 const FALLBACK_BATCH_WARNING_REGEST_THRESHOLD = 15;
 const FALLBACK_ESTIMATED_MINUTES_PER_REGEST = 5;
-
-interface GitHubTag {
-  name: string;
-  commit: string;
-}
-
-interface RunResultItem {
-  order: number;
-  regestId: string;
-  status: RunStatus;
-  message: string;
-  startedAt: string;
-  finishedAt: string;
-  durationSeconds: number;
-}
 
 interface BatchRuntimeConfigResponse {
   success?: boolean;
@@ -40,10 +28,6 @@ interface BatchE2EDialogProps {
   isOpen: boolean;
   onClose: () => void;
   onDataUpdate?: () => Promise<void>;
-}
-
-function normalizeTagVersion(tagName: string): string {
-  return tagName.startsWith("v") ? tagName.slice(1) : tagName;
 }
 
 function sleep(ms: number): Promise<void> {
@@ -59,120 +43,121 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({
 }) => {
   const { fetchJSON } = useAuth();
   const { t } = useTranslation();
+  const api = createApiClient(fetchJSON);
 
-  const [idsInput, setIdsInput] = useState("");
-  const [includeAnnotations, setIncludeAnnotations] = useState(true);
-  const [useOnlyExistingTerms, setUseOnlyExistingTerms] = useState(false);
-  const [persistDebugOutput, setPersistDebugOutput] = useState(false);
-  const [recreateExistingData, setRecreateExistingData] = useState(false);
-  const [parallelWorkers, setParallelWorkers] = useState(1);
-  const [startDelayMs, setStartDelayMs] = useState(0);
+  const {
+    idsInput,
+    setIdsInput,
+    includeAnnotations,
+    setIncludeAnnotations,
+    useOnlyExistingTerms,
+    setUseOnlyExistingTerms,
+    persistDebugOutput,
+    setPersistDebugOutput,
+    recreateExistingData,
+    setRecreateExistingData,
+    parallelWorkers,
+    setParallelWorkers,
+    startDelayMs,
+    setStartDelayMs,
+    annotationGuidelineVersion,
+    setAnnotationGuidelineVersion,
+    annotationMinVersion,
+    setAnnotationMinVersion,
+    annotationTopN,
+    setAnnotationTopN,
+    annotationExampleLimit,
+    setAnnotationExampleLimit,
+    ontologyRecordVersion,
+    setOntologyRecordVersion,
+    ontologyContextVersion,
+    setOntologyContextVersion,
+    ontologyMinExampleVersion,
+    setOntologyMinExampleVersion,
+    ontologyContextMode,
+    setOntologyContextMode,
+    ontologyUserInput,
+    setOntologyUserInput,
+    isRunning,
+    setIsRunning,
+    plannedIdsCount,
+    setPlannedIdsCount,
+    activeRegestIds,
+    setActiveRegestIds,
+    runResults,
+    setRunResults,
+    runError,
+    setRunError,
+    batchWarningRegestThreshold,
+    setBatchWarningRegestThreshold,
+    estimatedMinutesPerRegest,
+    setEstimatedMinutesPerRegest,
+  } = useBatchE2EState({
+    defaultPrompt: DEFAULT_ONTOLOGY_USER_PROMPT,
+    fallbackWarningThreshold: FALLBACK_BATCH_WARNING_REGEST_THRESHOLD,
+    fallbackEstimatedMinutesPerRegest: FALLBACK_ESTIMATED_MINUTES_PER_REGEST,
+  });
 
-  const [annotationModels, setAnnotationModels] = useState<ModelCatalogEntry[]>([]);
-  const [ontologyModels, setOntologyModels] = useState<ModelCatalogEntry[]>([]);
-  const [annotationModel, setAnnotationModel] = useState("");
-  const [ontologyModel, setOntologyModel] = useState("");
+  const {
+    models: annotationModels,
+    selectedModel: annotationModel,
+    setSelectedModel: setAnnotationModel,
+    loading: annotationModelsLoading,
+    error: annotationModelsError,
+    reload: reloadAnnotationModels,
+  } = useModelCatalog({
+    api,
+    useCase: "ner",
+    noModelsError: t("ner.errors.noModels"),
+    loadFailedError: t("ner.errors.modelsLoadFailed"),
+  });
 
-  const [annotationTags, setAnnotationTags] = useState<GitHubTag[]>([]);
-  const [ontologyTags, setOntologyTags] = useState<GitHubTag[]>([]);
-  const [annotationGuidelineVersion, setAnnotationGuidelineVersion] = useState("");
-  const [annotationMinVersion, setAnnotationMinVersion] = useState("");
-  const [annotationTopN, setAnnotationTopN] = useState(5);
-  const [annotationExampleLimit, setAnnotationExampleLimit] = useState(10);
+  const {
+    models: ontologyModels,
+    selectedModel: ontologyModel,
+    setSelectedModel: setOntologyModel,
+    loading: ontologyModelsLoading,
+    error: ontologyModelsError,
+    reload: reloadOntologyModels,
+  } = useModelCatalog({
+    api,
+    useCase: "ontology",
+    noModelsError: t("ontologyGen.errors.noModels"),
+    loadFailedError: t("ontologyGen.errors.modelsLoadFailed"),
+    fallbackDefaultModel: "gemini-2.5-pro",
+  });
 
-  const [ontologyRecordVersion, setOntologyRecordVersion] = useState("");
-  const [ontologyContextVersion, setOntologyContextVersion] = useState("");
-  const [ontologyMinExampleVersion, setOntologyMinExampleVersion] = useState("");
-  const [ontologyContextMode, setOntologyContextMode] = useState<ContextMode>("rag");
-  const [ontologyUserInput, setOntologyUserInput] = useState(DEFAULT_ONTOLOGY_USER_PROMPT);
+  const {
+    tags: annotationTags,
+    loading: annotationTagsLoading,
+    error: annotationTagsError,
+    reload: reloadAnnotationTags,
+  } = useGithubTags({ api, kind: "annotation" });
 
-  const [isLoadingOptions, setIsLoadingOptions] = useState(false);
-  const [optionsError, setOptionsError] = useState<string | null>(null);
-  const [isRunning, setIsRunning] = useState(false);
-  const [plannedIdsCount, setPlannedIdsCount] = useState(0);
-  const [activeRegestIds, setActiveRegestIds] = useState<string[]>([]);
-  const [runResults, setRunResults] = useState<RunResultItem[]>([]);
-  const [runError, setRunError] = useState<string | null>(null);
-  const [batchWarningRegestThreshold, setBatchWarningRegestThreshold] = useState(
-    FALLBACK_BATCH_WARNING_REGEST_THRESHOLD
-  );
-  const [estimatedMinutesPerRegest, setEstimatedMinutesPerRegest] = useState(
-    FALLBACK_ESTIMATED_MINUTES_PER_REGEST
-  );
+  const {
+    tags: ontologyTags,
+    loading: ontologyTagsLoading,
+    error: ontologyTagsError,
+    reload: reloadOntologyTags,
+  } = useGithubTags({ api, kind: "ontology" });
+
+  const [runtimeConfigLoading, setRuntimeConfigLoading] = useState(false);
+  const [runtimeConfigError, setRuntimeConfigError] = useState<string | null>(null);
 
   const loadOptions = useCallback(async () => {
     try {
-      setIsLoadingOptions(true);
-      setOptionsError(null);
-
-      const [
-        annotationModelsResponse,
-        ontologyModelsResponse,
-        annotationTagsResponse,
-        ontologyTagsResponse,
-        runtimeConfigResponse,
-      ] = await Promise.all([
-        fetchJSON<ModelCatalogResponse>(`${API_BASE}/api/models/catalog?use_case=ner`),
-        fetchJSON<ModelCatalogResponse>(`${API_BASE}/api/models/catalog?use_case=ontology`),
-        fetchJSON<{ success: boolean; tags: GitHubTag[] }>(`${API_BASE}/api/github_annotation/tags`),
-        fetchJSON<{ success: boolean; tags: GitHubTag[] }>(`${API_BASE}/api/github_ontology/tags`),
-        fetchJSON<BatchRuntimeConfigResponse>(`${API_BASE}/api/workflow/e2e/config`),
+      setRuntimeConfigLoading(true);
+      setRuntimeConfigError(null);
+      await Promise.all([
+        reloadAnnotationModels(),
+        reloadOntologyModels(),
+        reloadAnnotationTags(),
+        reloadOntologyTags(),
       ]);
 
-      const nextAnnotationModels = Array.isArray(annotationModelsResponse.models)
-        ? annotationModelsResponse.models
-        : [];
-      const nextOntologyModels = Array.isArray(ontologyModelsResponse.models)
-        ? ontologyModelsResponse.models
-        : [];
-
-      setAnnotationModels(nextAnnotationModels);
-      setOntologyModels(nextOntologyModels);
-
-      const annotationDefault = String(annotationModelsResponse.default_model || "").trim();
-      const ontologyDefault = String(ontologyModelsResponse.default_model || "").trim();
-
-      setAnnotationModel((prev) => {
-        if (nextAnnotationModels.some((item) => item.input_name === prev)) {
-          return prev;
-        }
-        if (nextAnnotationModels.some((item) => item.input_name === annotationDefault)) {
-          return annotationDefault;
-        }
-        return nextAnnotationModels[0]?.input_name || "";
-      });
-
-      setOntologyModel((prev) => {
-        if (nextOntologyModels.some((item) => item.input_name === prev)) {
-          return prev;
-        }
-        if (nextOntologyModels.some((item) => item.input_name === ontologyDefault)) {
-          return ontologyDefault;
-        }
-        return nextOntologyModels[0]?.input_name || "";
-      });
-
-      const nextAnnotationTags =
-        annotationTagsResponse?.success && Array.isArray(annotationTagsResponse.tags)
-          ? annotationTagsResponse.tags
-          : [];
-      const nextOntologyTags =
-        ontologyTagsResponse?.success && Array.isArray(ontologyTagsResponse.tags)
-          ? ontologyTagsResponse.tags
-          : [];
-
-      setAnnotationTags(nextAnnotationTags);
-      setOntologyTags(nextOntologyTags);
-
-      const latestAnnotationVersion = normalizeTagVersion(nextAnnotationTags[0]?.name || "");
-      const latestOntologyVersion = normalizeTagVersion(nextOntologyTags[0]?.name || "");
-
-      setAnnotationGuidelineVersion((prev) => prev || latestAnnotationVersion);
-      setAnnotationMinVersion((prev) => prev || latestAnnotationVersion);
-      setOntologyRecordVersion((prev) => prev || latestOntologyVersion);
-      setOntologyContextVersion((prev) => prev || latestOntologyVersion);
-      setOntologyMinExampleVersion((prev) => prev || latestOntologyVersion);
-
+      const runtimeConfigResponse = await api.get<BatchRuntimeConfigResponse>(
+        "/api/workflow/e2e/config"
+      );
       const warningThreshold = Number(runtimeConfigResponse?.batch_warning_regest_threshold);
       if (Number.isFinite(warningThreshold) && warningThreshold >= 1) {
         setBatchWarningRegestThreshold(Math.floor(warningThreshold));
@@ -187,15 +172,24 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({
         setEstimatedMinutesPerRegest(FALLBACK_ESTIMATED_MINUTES_PER_REGEST);
       }
     } catch (error) {
-      setOptionsError(
+      setRuntimeConfigError(
         error instanceof Error ? error.message : t("batch.validation.optionsLoadFailed")
       );
       setBatchWarningRegestThreshold(FALLBACK_BATCH_WARNING_REGEST_THRESHOLD);
       setEstimatedMinutesPerRegest(FALLBACK_ESTIMATED_MINUTES_PER_REGEST);
     } finally {
-      setIsLoadingOptions(false);
+      setRuntimeConfigLoading(false);
     }
-  }, [fetchJSON, t]);
+  }, [
+    api,
+    reloadAnnotationModels,
+    reloadAnnotationTags,
+    reloadOntologyModels,
+    reloadOntologyTags,
+    setBatchWarningRegestThreshold,
+    setEstimatedMinutesPerRegest,
+    t,
+  ]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -203,6 +197,29 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({
     }
     void loadOptions();
   }, [isOpen, loadOptions]);
+
+  useEffect(() => {
+    const latestAnnotationVersion = normalizeTagVersion(annotationTags[0]?.name || "");
+    const latestOntologyVersion = normalizeTagVersion(ontologyTags[0]?.name || "");
+
+    if (latestAnnotationVersion) {
+      setAnnotationGuidelineVersion((prev) => prev || latestAnnotationVersion);
+      setAnnotationMinVersion((prev) => prev || latestAnnotationVersion);
+    }
+    if (latestOntologyVersion) {
+      setOntologyRecordVersion((prev) => prev || latestOntologyVersion);
+      setOntologyContextVersion((prev) => prev || latestOntologyVersion);
+      setOntologyMinExampleVersion((prev) => prev || latestOntologyVersion);
+    }
+  }, [
+    annotationTags,
+    ontologyTags,
+    setAnnotationGuidelineVersion,
+    setAnnotationMinVersion,
+    setOntologyContextVersion,
+    setOntologyMinExampleVersion,
+    setOntologyRecordVersion,
+  ]);
 
   const summary = useMemo(() => {
     const success = runResults.filter((item) => item.status === "success").length;
@@ -239,6 +256,20 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({
       workers,
     };
   }, [estimatedMinutesPerRegest, parallelWorkers, previewIdsCount, startDelayMs]);
+
+  const isLoadingOptions =
+    runtimeConfigLoading ||
+    annotationModelsLoading ||
+    ontologyModelsLoading ||
+    annotationTagsLoading ||
+    ontologyTagsLoading;
+
+  const optionsError =
+    runtimeConfigError ||
+    annotationModelsError ||
+    ontologyModelsError ||
+    annotationTagsError ||
+    ontologyTagsError;
 
   const formatMinutes = (minutes: number): string => {
     if (!Number.isFinite(minutes) || minutes <= 0) {
@@ -369,20 +400,16 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({
       };
 
       try {
-        const response = await fetchJSON<{
+        const response = await api.post<{
           success?: boolean;
           message?: string;
           message_key?: string;
           reused_existing_data?: boolean;
-        }>(`${API_BASE}/api/workflow/e2e/run`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
+        }>("/api/workflow/e2e/run", payload);
 
         const isSuccess = Boolean(response?.success);
         const reusedExistingData = Boolean(response?.reused_existing_data);
-        const status: RunStatus = isSuccess
+        const status: RunResultItem["status"] = isSuccess
           ? reusedExistingData
             ? "skipped"
             : "success"

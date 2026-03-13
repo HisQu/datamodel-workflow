@@ -1,10 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-
-const API_BASE = ["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname)
-  ? "http://localhost:8000"
-  : "";
+import { apiUrl } from "../config/api";
 
 const ResetPassword: React.FC = () => {
   const { t } = useTranslation();
@@ -41,7 +38,7 @@ const ResetPassword: React.FC = () => {
     setState("submitting");
     setMsg("");
     try {
-      const res = await fetch(`${API_BASE}/auth/password-reset/confirm`, {
+      const res = await fetch(apiUrl("/auth/password-reset/confirm"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",

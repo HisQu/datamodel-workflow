@@ -7,9 +7,7 @@ import React, {
   useState,
 } from "react";
 import { parseJsonResponse } from "../utils/apiError";
-
-const API_BASE =
-  ["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname) ? "http://localhost:8000" : "";
+import { API_BASE } from "../config/api";
 
 type AuthContextType = {
   accessToken: string | null;

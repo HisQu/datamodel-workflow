@@ -9,8 +9,7 @@ import rehypeSlug from 'rehype-slug';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import { OntologyGeneratedData } from "../types/ontologyContracts";
 import { useTranslation } from "react-i18next";
-
-const API_BASE = ["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname) ? "http://localhost:8000" : "";
+import { apiUrl } from "../config/api";
 
 interface OntologyReviewDialogProps {
   isOpen: boolean;
@@ -217,7 +216,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
     try {
       setTboxDiffLoading(true);
       setTboxDiffError(null);
-      const response = await fetchJSON(`${API_BASE}/api/ontology/tbox-diff`, {
+      const response = await fetchJSON(apiUrl("/api/ontology/tbox-diff"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -252,7 +251,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
     try {
       setReviewLoadError(null);
       setSubmitResult(null);
-      const response = await fetchJSON(`${API_BASE}/api/ontology/review`, {
+      const response = await fetchJSON(apiUrl("/api/ontology/review"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -313,7 +312,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       setSubmitting(true);
       setSubmitResult(null);
 
-      const response = await fetchJSON(`${API_BASE}/api/ontology/accept`, {
+      const response = await fetchJSON(apiUrl("/api/ontology/accept"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -361,7 +360,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       setSubmitResult(null);
       setConfirmDialogOpen(false);
 
-      const response = await fetchJSON(`${API_BASE}/api/ontology/reject`, {
+      const response = await fetchJSON(apiUrl("/api/ontology/reject"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -398,7 +397,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
     try {
       setSubmitting(true);
       // Delete the current ontology before retrying
-      const response = await fetchJSON(`${API_BASE}/api/ontology/reject`, {
+      const response = await fetchJSON(apiUrl("/api/ontology/reject"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -433,7 +432,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   // Cleanup function for when dialog is closed without action
   const cleanupOnClose = async () => {
     try {
-      await fetchJSON(`${API_BASE}/api/ontology/reject`, {
+      await fetchJSON(apiUrl("/api/ontology/reject"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

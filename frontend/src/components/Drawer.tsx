@@ -9,8 +9,7 @@ import RegestExportDialog from "./RegestExportDialog";
 import { useAuth } from "../auth/AuthContext";
 import { compareVersionLikeDesc } from "../utils/versionSort";
 import { useTranslation } from "react-i18next";
-
-const API_BASE = ["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname) ? "http://localhost:8000" : "";
+import { apiUrl } from "../config/api";
 
 interface NavigationDrawerProps {
   regestaList: IRegestaEntry[];
@@ -167,7 +166,9 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       }
     };
 
-    const apiURL = `${API_BASE}/api/regest/${originalId}/${ontologyVersion}/${annotationVersion}?regest_type=ontology`;
+    const apiURL = apiUrl(
+      `/api/regest/${originalId}/${ontologyVersion}/${annotationVersion}?regest_type=ontology`
+    );
     
     console.log(`Loading ontology + annotation data from: ${apiURL}`);
     try {
@@ -223,7 +224,9 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     setSearchError(null);
     
     try {
-      const request = `${API_BASE}/api/regest/${searchQuery.trim()}?regest_type=${activeType}`
+      const request = apiUrl(
+        `/api/regest/${searchQuery.trim()}?regest_type=${activeType}`
+      );
       const data = await fetchJSON(request);
       if (data.success) {
         // Create a full regest entry from search result

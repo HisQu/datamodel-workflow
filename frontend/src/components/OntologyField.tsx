@@ -11,8 +11,7 @@ import OntologyReviewDialog from "./OntologyReviewDialog";
 import { OntologyGeneratedData } from "../types/ontologyContracts";
 import CollapsibleMarkdown from "./CollapsibleMarkdown";
 import { useTranslation } from "react-i18next";
-
-const API_BASE = ["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname) ? "http://localhost:8000" : "";
+import { apiUrl } from "../config/api";
 
 interface OntologyFieldProps {
   ontology?: IOntology;
@@ -130,7 +129,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   useEffect(() => {
   const fetchOntologyVersions = async () => {
     try {
-      const data = await fetchJSON(`${API_BASE}/api/github_ontology/tags`);
+      const data = await fetchJSON(apiUrl("/api/github_ontology/tags"));
         if (data.success) {
         setOntologyVersions(data.tags);
         
@@ -160,7 +159,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   // fetch ontology files
   const fetchOntologyFiles = useCallback(async (tag: string) => {
   try {
-    const data = await fetchJSON(`${API_BASE}/api/github_ontology/files/${tag}`);
+    const data = await fetchJSON(apiUrl(`/api/github_ontology/files/${tag}`));
     if (data.success) {
       const files: { ttl_raw?: string; ttl_processed?: string; } = {};
       
@@ -207,7 +206,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
 
   const fetchLatestOntologyVersion = async () => {
     try {
-      const response = await fetch(`${API_BASE}/api/github_ontology/tags`);
+      const response = await fetch(apiUrl("/api/github_ontology/tags"));
       const result = await response.json();
 
       if (result.success && result.tags && result.tags.length > 0) {
@@ -236,7 +235,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
       const nextVersion = formatVersionWithoutPrefix(calculateNextVersion(latestOntologyVersion, versionType));
       const prefix = `[${versionType.toUpperCase()}] `;
 
-      const response = await fetch(`${API_BASE}/api/github_ontology/upload`, {
+      const response = await fetch(apiUrl("/api/github_ontology/upload"), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

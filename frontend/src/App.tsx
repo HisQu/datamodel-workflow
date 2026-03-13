@@ -12,8 +12,7 @@ import { Routes, Route, useSearchParams } from "react-router-dom";
 import Profile from "./components/Profile";
 import LandingPage from "./components/LandingPage";
 import { useTranslation } from "react-i18next";
-
-const API_BASE = ["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname) ? "http://localhost:8000" : "";
+import { apiUrl } from "./config/api";
 
 const mockConflicts: Record<string, string[]> = {
   // "110110110": ["regest2", "regest3"],
@@ -114,7 +113,9 @@ const AppInner: React.FC = () => {
       if (page === 1) setLoading(true);
       else setLoadingMore(true);
 
-      const url = `${API_BASE}/api/regests/metadata?regest_type=${activeType}&sort_by=${activeSortBy}&page=${page}&page_size=50`;
+      const url = apiUrl(
+        `/api/regests/metadata?regest_type=${activeType}&sort_by=${activeSortBy}&page=${page}&page_size=50`
+      );
       const data = await fetchJSON<MetadataResponse>(url);
   
       // Transform metadata into IRegestaEntry format
@@ -226,8 +227,8 @@ const AppInner: React.FC = () => {
       version = regestaEntry.regesta.annotation_guideline_delta.version;
 
     const apiURL = version
-      ? `${API_BASE}/api/regest/${originalId}/${version}?regest_type=${regestType}`
-      : `${API_BASE}/api/regest/${originalId}?regest_type=${regestType}`
+      ? apiUrl(`/api/regest/${originalId}/${version}?regest_type=${regestType}`)
+      : apiUrl(`/api/regest/${originalId}?regest_type=${regestType}`)
 
     console.log(`Loading full regest data from: ${apiURL}`);
     try {
@@ -252,7 +253,7 @@ const AppInner: React.FC = () => {
   };
 
   const handleSelectRandomRegest = useCallback(async () => {
-    const response = await fetchJSON<any>(`${API_BASE}/api/regests/random`);
+    const response = await fetchJSON<any>(apiUrl("/api/regests/random"));
     if (!response?.success || !response?.data || !response?.id) {
       throw new Error(response?.error || response?.message || "Random regest selection failed.");
     }
@@ -300,10 +301,10 @@ const AppInner: React.FC = () => {
       try {
         const apiURL =
           selectedType === "ontology" && version && annotationVersion
-            ? `${API_BASE}/api/regest/${regestId}/${version}/${annotationVersion}?regest_type=ontology`
+            ? apiUrl(`/api/regest/${regestId}/${version}/${annotationVersion}?regest_type=ontology`)
             : version
-            ? `${API_BASE}/api/regest/${regestId}/${version}?regest_type=${selectedType}`
-            : `${API_BASE}/api/regest/${regestId}?regest_type=${selectedType}`;
+            ? apiUrl(`/api/regest/${regestId}/${version}?regest_type=${selectedType}`)
+            : apiUrl(`/api/regest/${regestId}?regest_type=${selectedType}`);
 
         const data = await fetchJSON<any>(apiURL);
         if (!data.success) {
@@ -384,8 +385,8 @@ const AppInner: React.FC = () => {
       version = selectedRegesta.regesta.annotation_guideline_delta.version;
 
     const apiURL = version
-      ? `${API_BASE}/api/regest/${originalId}/${version}?regest_type=${regestType}`
-      : `${API_BASE}/api/regest/${originalId}?regest_type=${regestType}`
+      ? apiUrl(`/api/regest/${originalId}/${version}?regest_type=${regestType}`)
+      : apiUrl(`/api/regest/${originalId}?regest_type=${regestType}`)
 
     console.log(`Refreshing regest data from: ${apiURL}`);
     try {
