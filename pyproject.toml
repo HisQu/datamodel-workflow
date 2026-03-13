@@ -8,6 +8,7 @@ version = "0.2.1"
 description = "Regest Management System for Digital Humanities"
 authors = [
     {name = "Patrick Stahl", email = "patrick.stahl@uni-jena.de"}
+    {name = "Johannes Mitschunas", email = "jojo.krarilotus@gmail.com"}
 ]
 readme = "README.md"
 requires-python = ">=3.12"
