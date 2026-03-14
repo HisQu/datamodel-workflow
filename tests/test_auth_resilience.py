@@ -1,9 +1,21 @@
 from bson import ObjectId
 from fastapi import HTTPException
 from pymongo.errors import InvalidOperation
+from starlette.requests import Request
 import pytest
 
 import src.datamodel_workflow.auth as auth_module
+
+
+def _build_request(accept_language: str = "en") -> Request:
+    return Request(
+        {
+            "type": "http",
+            "method": "GET",
+            "path": "/",
+            "headers": [(b"accept-language", accept_language.encode("latin-1"))],
+        }
+    )
 
 
 class _FailingCollection:
@@ -63,10 +75,10 @@ async def test_get_current_user_retries_once_on_transient_mongo_failure(monkeypa
     monkeypatch.setattr(
         auth_module,
         "verify_access_token",
-        lambda _token: {"sub": user_id},
+        lambda _token, locale=None: {"sub": user_id},
     )
 
-    user = await auth_module.get_current_user("Bearer token")
+    user = await auth_module.get_current_user(_build_request("en"), "Bearer token")
 
     assert user["_id"] == ObjectId(user_id)
     assert first_collection.calls == 1
@@ -85,11 +97,11 @@ async def test_get_current_user_returns_503_after_retry_exhausted(monkeypatch):
     monkeypatch.setattr(
         auth_module,
         "verify_access_token",
-        lambda _token: {"sub": user_id},
+        lambda _token, locale=None: {"sub": user_id},
     )
 
     with pytest.raises(HTTPException) as exc_info:
-        await auth_module.get_current_user("Bearer token")
+        await auth_module.get_current_user(_build_request("en"), "Bearer token")
 
     assert exc_info.value.status_code == 503
     assert "temporarily unavailable" in str(exc_info.value.detail).lower()

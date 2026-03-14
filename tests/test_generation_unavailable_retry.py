@@ -50,6 +50,7 @@ async def test_retry_wrapper_recovers_after_transient_payload_error(monkeypatch)
     generated_data, pipeline_error = await retry_module.run_generate_ontology_with_unavailable_retries(
         request_data={"regID": "10900765"},
         model_name="gemini-2.5-pro",
+        locale="en",
         progress_callback=_progress_callback,
         max_attempts=3,
         base_delay_seconds=0.0,
@@ -116,13 +117,14 @@ async def test_retry_wrapper_does_not_retry_non_transient_payload_error(monkeypa
     generated_data, pipeline_error = await retry_module.run_generate_ontology_with_unavailable_retries(
         request_data={"regID": "10100003"},
         model_name="gemini-2.5-pro",
+        locale="en",
         max_attempts=3,
         base_delay_seconds=0.0,
         generator=_fake_generator,
     )
 
     assert generated_data is None
-    assert pipeline_error == "Validation failed: malformed response"
+    assert pipeline_error == retry_module._t("ontology.generation_failed", locale="en")
     assert attempts["count"] == 1
 
 

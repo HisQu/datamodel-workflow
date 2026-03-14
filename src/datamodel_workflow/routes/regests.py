@@ -98,11 +98,11 @@ def create_regests_router(
     @router.get("/api/regest/{regest_id}/{ontology_version}/{annotation_version}")
     async def get_single_regest(
         regest_id: str,
+        http_request: Request,
         version: Optional[str] = None,
         ontology_version: Optional[str] = None,
         annotation_version: Optional[str] = None,
         regest_type: Optional[str] = None,
-        http_request: Request | None = None,
         current_user=Depends(get_current_user),
     ):
         """
@@ -323,8 +323,8 @@ def create_regests_router(
     @router.get("/api/regests/random")
     @router.get("/api/regest/random")
     async def get_random_regest(
+        http_request: Request,
         seed: Optional[int] = None,
-        http_request: Request | None = None,
         current_user=Depends(get_current_user),
     ):
         """Pick a random regest id from the full RG_raw collection and return raw payload."""
@@ -404,11 +404,11 @@ def create_regests_router(
 
     @router.get("/api/regests/metadata")
     async def get_regests_metadata(
+        http_request: Request,
         page: int = 1,
         page_size: int = 50,
         regest_type: Optional[str] = None,  # 'raw', 'annotated', 'ontology'
         sort_by: Optional[str] = None,  # 'created_at'
-        http_request: Request | None = None,
         current_user=Depends(get_current_user),
     ):
         """Get paginated metadata for regests."""
@@ -582,7 +582,7 @@ def create_regests_router(
     @router.post("/api/regests/export")
     async def export_regests_json(
         request: RegestsExportRequest,
-        http_request: Request | None = None,
+        http_request: Request,
         current_user=Depends(get_current_user),
     ):
         try:

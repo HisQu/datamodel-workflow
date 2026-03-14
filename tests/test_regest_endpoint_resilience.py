@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from src.datamodel_workflow.auth import get_current_user
+from src.datamodel_workflow.i18n import t as _t
 from src.datamodel_workflow.routes.regests import create_regests_router
 from src.datamodel_workflow.routes import regests as regests_module
 
@@ -129,10 +130,10 @@ def test_get_single_regest_returns_500_when_annotation_read_fails(monkeypatch):
     )
 
     client = _build_test_client()
-    response = client.get("/api/regest/10206519")
+    response = client.get("/api/regest/10206519", headers={"accept-language": "en"})
 
     assert response.status_code == 500
-    assert "annotation read failed" in response.json()["detail"]
+    assert response.json()["detail"] == _t("common.internal_server_error", locale="en")
 
 
 def test_get_regests_metadata_returns_500_when_collection_read_fails(monkeypatch):
@@ -145,7 +146,8 @@ def test_get_regests_metadata_returns_500_when_collection_read_fails(monkeypatch
     response = client.get(
         "/api/regests/metadata",
         params={"page": 1, "page_size": 50, "regest_type": "raw", "sort_by": "id"},
+        headers={"accept-language": "en"},
     )
 
     assert response.status_code == 500
-    assert "db unavailable" in response.json()["detail"]
+    assert response.json()["detail"] == _t("common.internal_server_error", locale="en")
