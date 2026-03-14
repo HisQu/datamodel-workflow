@@ -29,10 +29,13 @@ def coerce_prompts_payload(raw_prompts: Any) -> dict[str, str]:
     if not isinstance(prompts, dict):
         return {}
 
-    return {
+    coerced = {
         "system": _normalize_prompt_text(prompts.get("system")),
         "user": _normalize_prompt_text(prompts.get("user")),
     }
+    if not coerced["system"] and not coerced["user"]:
+        return {}
+    return coerced
 
 
 def build_generated_data_from_entry(
