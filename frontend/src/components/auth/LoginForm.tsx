@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useAuth } from "../auth/AuthContext";
-import AppButton from "./ui/AppButton";
-import AuthPageSwitcher from "./ui/AuthPageSwitcher";
-import LanguageThemeControls from "./ui/LanguageThemeControls";
-import StatusMessage from "./ui/StatusMessage";
-import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "./ui/formStyles";
+import { useAuth } from "../../auth/AuthContext";
+import AppButton from "../ui/AppButton";
+import AuthPageSwitcher from "../ui/AuthPageSwitcher";
+import LanguageThemeControls from "../ui/LanguageThemeControls";
+import StatusMessage from "../ui/StatusMessage";
+import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../ui/formStyles";
 
 const LoginForm: React.FC = () => {
   const { t } = useTranslation();

@@ -1,15 +1,15 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useAuth } from "../auth/AuthContext";
+import { useAuth } from "../../auth/AuthContext";
 import AnnotationReviewDialog from "./AnnotationReviewDialog";
-import { WorkflowDialogState } from "../types/workflowTypes";
+import { WorkflowDialogState } from "../../types/workflowTypes";
 import { useTranslation } from "react-i18next";
-import { createApiClient } from "../api/client";
-import { useModelCatalog } from "../hooks/useModelCatalog";
-import { normalizeTagVersion, useGithubTags } from "../hooks/useGithubTags";
-import { useWorkflowRunner } from "../hooks/useWorkflowRunner";
-import AppButton from "./ui/AppButton";
-import ModalShell from "./ui/ModalShell";
-import NerGenerationForm from "./ner/NerGenerationForm";
+import { createApiClient } from "../../api/client";
+import { useModelCatalog } from "../../hooks/useModelCatalog";
+import { normalizeTagVersion, useGithubTags } from "../../hooks/useGithubTags";
+import { useWorkflowRunner } from "../../hooks/useWorkflowRunner";
+import AppButton from "../ui/AppButton";
+import ModalShell from "../ui/ModalShell";
+import NerGenerationForm from "./NerGenerationForm";
 
 interface NERGenerationDialogProps {
   isOpen: boolean;

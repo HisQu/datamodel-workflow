@@ -1,14 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useAuth } from "../auth/AuthContext";
-import ConfirmDialog from "./ConfirmDialog";
+import { useAuth } from "../../auth/AuthContext";
+import ConfirmDialog from "../ConfirmDialog";
 import { useTranslation } from "react-i18next";
-import { apiUrl } from "../config/api";
-import { EntityRow } from "./ui/EntityTable";
-import AnnotationEntityEditorSection from "./annotation/AnnotationEntityEditorSection";
-import AppButton from "./ui/AppButton";
-import LoadingIndicator from "./ui/LoadingIndicator";
-import ModalShell from "./ui/ModalShell";
-import StatusMessage from "./ui/StatusMessage";
+import { apiUrl } from "../../config/api";
+import { EntityRow } from "../ui/EntityTable";
+import AnnotationEntityEditorSection from "./AnnotationEntityEditorSection";
+import AppButton from "../ui/AppButton";
+import LoadingIndicator from "../ui/LoadingIndicator";
+import ModalShell from "../ui/ModalShell";
+import StatusMessage from "../ui/StatusMessage";
 
 interface Entity extends EntityRow {
   id: string;

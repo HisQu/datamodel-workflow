@@ -1,20 +1,20 @@
 import React, { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useAuth } from "../auth/AuthContext";
-import { createApiClient } from "../api/client";
-import { DEFAULT_ONTOLOGY_USER_PROMPT } from "../config/defaultPrompts";
-import { useGithubTags, normalizeTagVersion } from "../hooks/useGithubTags";
-import { useModelCatalog } from "../hooks/useModelCatalog";
-import { useOntologyGenerationState } from "../hooks/useOntologyGenerationState";
-import { useWorkflowRunner } from "../hooks/useWorkflowRunner";
+import { useAuth } from "../../auth/AuthContext";
+import { createApiClient } from "../../api/client";
+import { DEFAULT_ONTOLOGY_USER_PROMPT } from "../../config/defaultPrompts";
+import { useGithubTags, normalizeTagVersion } from "../../hooks/useGithubTags";
+import { useModelCatalog } from "../../hooks/useModelCatalog";
+import { useOntologyGenerationState } from "../../hooks/useOntologyGenerationState";
+import { useWorkflowRunner } from "../../hooks/useWorkflowRunner";
 import {
   OntologyGeneratedData,
   OntologyGenerateStartResponse,
   OntologyProgressResponse,
-} from "../types/ontologyContracts";
-import AppButton from "./ui/AppButton";
-import ModalShell from "./ui/ModalShell";
-import OntologyGenerationForm from "./ontology/OntologyGenerationForm";
+} from "../../types/ontologyContracts";
+import AppButton from "../ui/AppButton";
+import ModalShell from "../ui/ModalShell";
+import OntologyGenerationForm from "./OntologyGenerationForm";
 
 const FALLBACK_DEFAULT_MODEL = "gemini-2.5-pro";
 

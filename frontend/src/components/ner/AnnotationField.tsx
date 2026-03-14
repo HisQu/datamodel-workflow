@@ -1,22 +1,22 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/20/solid";
-import { IAnnotationGuidelineDelta, IHeader, ISubentry } from "../types/regestTypes";
-import { WorkflowDialogState } from "../types/workflowTypes";
-import { useAuth } from "../auth/AuthContext";
+import { IAnnotationGuidelineDelta, IHeader, ISubentry } from "../../types/regestTypes";
+import { WorkflowDialogState } from "../../types/workflowTypes";
+import { useAuth } from "../../auth/AuthContext";
 import { useTranslation } from "react-i18next";
 import NERGenerationDialog from "./NerDialog";
-import { apiUrl } from "../config/api";
-import { createApiClient } from "../api/client";
-import { useGithubTags } from "../hooks/useGithubTags";
-import ActionBar from "./ui/ActionBar";
-import AppButton from "./ui/AppButton";
-import DefinitionListItem from "./ui/DefinitionListItem";
-import DropdownChevron from "./ui/DropdownChevron";
-import DropdownPopover from "./ui/DropdownPopover";
-import EntityTable from "./ui/EntityTable";
-import MarkdownRenderer from "./ui/MarkdownRenderer";
-import ModalShell from "./ui/ModalShell";
-import VersionSelector from "./ui/VersionSelector";
+import { apiUrl } from "../../config/api";
+import { createApiClient } from "../../api/client";
+import { useGithubTags } from "../../hooks/useGithubTags";
+import ActionBar from "../ui/ActionBar";
+import AppButton from "../ui/AppButton";
+import DefinitionListItem from "../ui/DefinitionListItem";
+import DropdownChevron from "../ui/DropdownChevron";
+import DropdownPopover from "../ui/DropdownPopover";
+import EntityTable from "../ui/EntityTable";
+import MarkdownRenderer from "../ui/MarkdownRenderer";
+import ModalShell from "../ui/ModalShell";
+import VersionSelector from "../ui/VersionSelector";
 
 interface AnnotationFieldProps {
   header: IHeader;

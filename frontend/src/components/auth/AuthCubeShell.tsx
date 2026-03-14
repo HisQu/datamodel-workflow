@@ -1,14 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import LandingPage from "./LandingPage";
+import LandingPage from "../LandingPage";
 import LoginForm from "./LoginForm";
-import { classNames } from "./ui/classNames";
+import { classNames } from "../ui/classNames";
 import {
   PAGE_TRANSITION_DURATION_MS,
   PAGE_TRANSITION_EVENT,
   PageTransitionDetail,
   PageTransitionDirection,
-} from "./ui/pageTransition";
+} from "../ui/pageTransition";
 
 type AuthFace = "landing" | "login";
 

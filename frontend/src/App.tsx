@@ -4,13 +4,13 @@ import { WorkflowDialogState } from "./types/workflowTypes";
 import MainContent from "./components/MainContent";
 import NavigationDrawer from "./components/Drawer";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
-import LoginForm from "./components/LoginForm";
-import AuthCubeShell from "./components/AuthCubeShell";
+import LoginForm from "./components/auth/LoginForm";
+import AuthCubeShell from "./components/auth/AuthCubeShell";
 import VerifyEmail from "./auth/Verify";
 import ForgotPassword from "./auth/ForgotPassword";
 import ResetPassword from "./auth/ResetPassword";
 import { Routes, Route, useLocation, useSearchParams } from "react-router-dom";
-import Profile from "./components/Profile";
+import Profile from "./components/auth/Profile";
 import { useTranslation } from "react-i18next";
 import { apiUrl } from "./config/api";
 

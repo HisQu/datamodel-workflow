@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useAuth } from "../auth/AuthContext";
-import ConfirmDialog from "./ConfirmDialog";
-import { OntologyGeneratedData } from "../types/ontologyContracts";
+import { useAuth } from "../../auth/AuthContext";
+import ConfirmDialog from "../ConfirmDialog";
+import { OntologyGeneratedData } from "../../types/ontologyContracts";
 import { useTranslation } from "react-i18next";
-import { apiUrl } from "../config/api";
-import ModalShell from "./ui/ModalShell";
-import OntologyReviewPanel from "./ontology/review/OntologyReviewPanel";
+import { apiUrl } from "../../config/api";
+import ModalShell from "../ui/ModalShell";
+import OntologyReviewPanel from "./review/OntologyReviewPanel";
 
 interface OntologyReviewDialogProps {
   isOpen: boolean;

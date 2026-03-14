@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useAuth } from "../auth/AuthContext";
-import { apiUrl } from "../config/api";
-import AppButton from "./ui/AppButton";
-import DefinitionListItem from "./ui/DefinitionListItem";
-import StatusMessage from "./ui/StatusMessage";
+import { useAuth } from "../../auth/AuthContext";
+import { apiUrl } from "../../config/api";
+import AppButton from "../ui/AppButton";
+import DefinitionListItem from "../ui/DefinitionListItem";
+import StatusMessage from "../ui/StatusMessage";
 
 type Me = { id: string; username: string; email: string; email_verified: boolean };
 const PROFILE_NOT_LOGGED_IN_ERROR = "__profile_not_logged_in__";

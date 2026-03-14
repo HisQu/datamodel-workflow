@@ -3,10 +3,10 @@ import { useTranslation } from "react-i18next";
 import { IRegestaEntry, RegestType } from "../types/regestTypes";
 import { WorkflowDialogState } from "../types/workflowTypes";
 import TextField from "./TextField";
-import AnnotationField from "./AnnotationField";
-import OntologyField from "./OntologyField";
+import AnnotationField from "./ner/AnnotationField";
+import OntologyField from "./ontology/OntologyField";
 import CQ from "./CQ";
-import CurationInfo from "./CurrationInfo";
+import CurationInfo from "./ner/CurrationInfo";
 
 interface MainContentProps {
   regestaEntry: IRegestaEntry | null;
