@@ -25,6 +25,7 @@ from . import auth
 from .progress_sessions import ensure_progress_indexes, update_progress
 from .workflow_events import ensure_workflow_event_indexes
 from .github_io import GITHUB_TOKEN
+from .i18n import tr as _tr
 from .ontology_helpers import OPA_FULL_ONTOLOGY_MAX_CHARS
 from .request_logging import (
     sanitize_request_body_for_logging,
@@ -101,7 +102,10 @@ async def handle_request_validation_error(request: Request, exc: RequestValidati
     )
     return JSONResponse(
         status_code=422,
-        content={"detail": exc.errors()},
+        content={
+            "detail": exc.errors(),
+            "message": _tr(request, "common.request_validation_failed"),
+        },
     )
 
 app.add_exception_handler(RequestValidationError, handle_request_validation_error)

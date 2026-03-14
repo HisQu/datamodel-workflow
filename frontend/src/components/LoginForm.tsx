@@ -1,7 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../auth/AuthContext";
+import AppButton from "./ui/AppButton";
+import AuthPageSwitcher from "./ui/AuthPageSwitcher";
+import LanguageThemeControls from "./ui/LanguageThemeControls";
+import StatusMessage from "./ui/StatusMessage";
+import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "./ui/formStyles";
 
 const LoginForm: React.FC = () => {
   const { t } = useTranslation();
@@ -40,17 +45,35 @@ const LoginForm: React.FC = () => {
   };
 
   return (
-    <div className="flex h-screen items-center justify-center bg-gray-50">
-      <form onSubmit={onSubmit} className="w-full max-w-sm rounded-xl border bg-white p-6 shadow-sm">
-        <h1 className="mb-4 text-xl font-semibold">
+    <div className="app-surface-muted app-auth-shell">
+      <div className="app-auth-toolbar app-auth-panel-width">
+        <AuthPageSwitcher
+          to="/"
+          direction="left"
+          label={t("app.toLanding")}
+          className="shrink-0"
+          compact={true}
+        />
+        <LanguageThemeControls
+          compact={true}
+          showLabels={false}
+          showSymbols={true}
+          slim={true}
+          subtle={true}
+          layout="inline"
+        />
+      </div>
+      <div className="app-auth-panel-wrap app-auth-panel-width">
+      <form onSubmit={onSubmit} className="app-card w-full p-6 shadow-sm">
+        <h1 className="app-title mb-4 text-xl font-semibold">
           {mode === "login" ? t("login.title") : t("login.registerTitle")}
         </h1>
 
         {mode === "login" ? (
           <>
-            <label className="mb-1 block text-sm">{t("login.emailOrUsername")}</label>
+            <label className={FORM_LABEL_CLASS}>{t("login.emailOrUsername")}</label>
             <input
-              className="mb-3 w-full rounded border px-3 py-2"
+              className={`mb-3 ${FORM_CONTROL_CLASS}`}
               value={loginField}
               onChange={(e) => setLoginField(e.target.value)}
               autoComplete="username"
@@ -59,17 +82,17 @@ const LoginForm: React.FC = () => {
           </>
         ) : (
           <>
-            <label className="mb-1 block text-sm">{t("login.username")}</label>
+            <label className={FORM_LABEL_CLASS}>{t("login.username")}</label>
             <input
-              className="mb-3 w-full rounded border px-3 py-2"
+              className={`mb-3 ${FORM_CONTROL_CLASS}`}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
             />
-            <label className="mb-1 block text-sm">{t("login.email")}</label>
+            <label className={FORM_LABEL_CLASS}>{t("login.email")}</label>
             <input
               type="email"
-              className="mb-3 w-full rounded border px-3 py-2"
+              className={`mb-3 ${FORM_CONTROL_CLASS}`}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -77,34 +100,39 @@ const LoginForm: React.FC = () => {
           </>
         )}
 
-        <label className="mb-1 block text-sm">{t("login.password")}</label>
+        <label className={FORM_LABEL_CLASS}>{t("login.password")}</label>
         <input
           type="password"
-          className="mb-3 w-full rounded border px-3 py-2"
+          className={`mb-3 ${FORM_CONTROL_CLASS}`}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete={mode === "login" ? "current-password" : "new-password"}
           required
         />
         <div className="mb-3 text-right">
-          <a href="/forgot" className="text-sm text-blue-600 underline">
+          <Link to="/forgot" className="app-link text-sm underline">
             {t("login.forgotPassword")}
-          </a>
+          </Link>
         </div>
 
-        {err && <div className="mb-3 text-sm text-red-600">{err}</div>}
+        {err ? (
+          <StatusMessage tone="error" className="mb-3">
+            {err}
+          </StatusMessage>
+        ) : null}
 
-        <button
+        <AppButton
           type="submit"
           disabled={loading}
-          className="w-full rounded bg-black px-3 py-2 text-white hover:opacity-90 disabled:opacity-50"
+          className="w-full"
+          variant="primary"
         >
           {loading
             ? t("login.pleaseWait")
             : mode === "login"
               ? t("login.submit")
               : t("login.registerSubmit")}
-        </button>
+        </AppButton>
 
         <div className="mt-4 text-sm">
           {mode === "login" ? (
@@ -112,7 +140,7 @@ const LoginForm: React.FC = () => {
               {t("login.noAccount")} {" "}
               <button
                 type="button"
-                className="text-blue-600 underline"
+                className="app-link underline"
                 onClick={() => setMode("register")}
               >
                 {t("login.registerNow")}
@@ -123,7 +151,7 @@ const LoginForm: React.FC = () => {
               {t("login.hasAccount")} {" "}
               <button
                 type="button"
-                className="text-blue-600 underline"
+                className="app-link underline"
                 onClick={() => setMode("login")}
               >
                 {t("login.backToLogin")}
@@ -132,6 +160,7 @@ const LoginForm: React.FC = () => {
           )}
         </div>
       </form>
+      </div>
     </div>
   );
 };

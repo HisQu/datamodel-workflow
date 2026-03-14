@@ -7,7 +7,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from MongoDBAPI import RG_raw as rg_raw
 from MongoDBAPI import annotated, ontologies
@@ -41,6 +41,8 @@ from ..settings import (
     BATCH_ESTIMATED_MINUTES_PER_REGEST,
     BATCH_WARNING_REGEST_THRESHOLD,
 )
+from ..i18n import request_locale as _request_locale
+from ..i18n import tr as _tr
 
 logger = logging.getLogger(__name__)
 
@@ -97,6 +99,7 @@ def create_e2e_router() -> APIRouter:
     @router.post("/api/workflow/e2e/run")
     async def run_e2e_workflow(
         request: E2ERunRequest,
+        http_request: Request,
         current_user=Depends(get_current_user),
     ):
         """
@@ -115,13 +118,16 @@ def create_e2e_router() -> APIRouter:
         existing_data_policy = request.existing_data_policy
 
         if not regest_id:
-            raise HTTPException(status_code=400, detail="regest_id is required")
+            raise HTTPException(
+                status_code=400,
+                detail=_tr(http_request, "e2e.regest_id_required"),
+            )
 
         raw_regest = await rg_raw.get_regest_raw_by_regest_id(regest_id)
         if not raw_regest:
             raise HTTPException(
                 status_code=404,
-                detail=f"Regest with id {regest_id} not found",
+                detail=_tr(http_request, "e2e.regest_not_found", regest_id=regest_id),
             )
 
         annotation_session_id: str | None = None
@@ -130,7 +136,7 @@ def create_e2e_router() -> APIRouter:
         annotation_review_payload: dict[str, object] = {
             "success": True,
             "skipped": not include_annotations,
-            "message": "Annotation stage skipped (include_annotations=false).",
+            "message": _tr(http_request, "e2e.annotation_stage_skipped"),
             "data": None,
         }
 
@@ -152,16 +158,13 @@ def create_e2e_router() -> APIRouter:
                 annotation_review_payload = {
                     "success": True,
                     "skipped": True,
-                    "message": "No existing annotation found for reuse.",
+                    "message": _tr(http_request, "e2e.no_existing_annotation_for_reuse"),
                     "data": None,
                 }
 
             return {
                 "success": True,
-                "message": (
-                    "E2E workflow skipped: existing ontology for this version "
-                    "was reused."
-                ),
+                "message": _tr(http_request, "e2e.workflow_skipped_reused_existing_ontology"),
                 "regest_id": regest_id,
                 "annotation_version": annotation_version if include_annotations else None,
                 "include_annotations": include_annotations,
@@ -188,9 +191,11 @@ def create_e2e_router() -> APIRouter:
                 if not deleted_annotation:
                     raise HTTPException(
                         status_code=500,
-                        detail=(
-                            f"Failed to delete existing annotation for regest {regest_id} "
-                            f"v{annotation_version} before recreation"
+                        detail=_tr(
+                            http_request,
+                            "e2e.failed_delete_existing_annotation_before_recreation",
+                            regest_id=regest_id,
+                            version=annotation_version,
                         ),
                     )
                 existing_annotation = None
@@ -200,9 +205,11 @@ def create_e2e_router() -> APIRouter:
                 if not deleted_ontology:
                     raise HTTPException(
                         status_code=500,
-                        detail=(
-                            f"Failed to delete existing ontology for regest {regest_id} "
-                            f"v{ontology_record_version} before recreation"
+                        detail=_tr(
+                            http_request,
+                            "e2e.failed_delete_existing_ontology_before_recreation",
+                            regest_id=regest_id,
+                            version=ontology_record_version,
                         ),
                     )
                 existing_ontology = None
@@ -218,7 +225,7 @@ def create_e2e_router() -> APIRouter:
             annotation_review_payload = {
                 "success": True,
                 "skipped": True,
-                "message": "Existing annotation reused.",
+                "message": _tr(http_request, "e2e.existing_annotation_reused"),
                 "data": {
                     "regest_id": annotation_entry.regest_id,
                     "version": annotation_entry.version,
@@ -242,7 +249,7 @@ def create_e2e_router() -> APIRouter:
                 if not created_annotation_id:
                     raise HTTPException(
                         status_code=500,
-                        detail="Failed to create placeholder annotation entry",
+                        detail=_tr(http_request, "e2e.failed_create_placeholder_annotation_entry"),
                     )
                 annotation_placeholder_created = True
 
@@ -252,7 +259,10 @@ def create_e2e_router() -> APIRouter:
                     f"v{annotation_version}",
                 )
                 if not guideline_content.strip():
-                    raise HTTPException(status_code=400, detail="Guidelines content is empty")
+                    raise HTTPException(
+                        status_code=400,
+                        detail=_tr(http_request, "common.guidelines_content_empty"),
+                    )
 
                 annotation_session_id = str(uuid.uuid4())
                 try:
@@ -260,7 +270,7 @@ def create_e2e_router() -> APIRouter:
                         session_id=annotation_session_id,
                         kind="e2e-annotation",
                         owner_user_id=user_id,
-                        step="Initializing...",
+                        step=_tr(http_request, "ner.progress.starting"),
                         percent=0.0,
                     )
                 except Exception:
@@ -272,6 +282,7 @@ def create_e2e_router() -> APIRouter:
                     {
                         "session_id": annotation_session_id,
                         "owner_user_id": user_id,
+                        "locale": _request_locale(http_request),
                         "model": request.annotation.model,
                         "guideline_version": annotation_version,
                         "guideline_content": guideline_content,
@@ -291,14 +302,14 @@ def create_e2e_router() -> APIRouter:
                 if not pipeline_result.success:
                     raise HTTPException(
                         status_code=502,
-                        detail=pipeline_result.message or "NER generation failed",
+                        detail=_tr(http_request, "e2e.ner_generation_failed"),
                     )
 
                 generated_annotation = pipeline_result.processed_data.get(regest_id)
                 if not generated_annotation:
                     raise HTTPException(
                         status_code=502,
-                        detail="NER generation completed without regest output",
+                        detail=_tr(http_request, "e2e.ner_generation_no_output"),
                     )
 
                 header_entities, subentry_entities = _transform_pipeline_result_to_entities(
@@ -321,7 +332,7 @@ def create_e2e_router() -> APIRouter:
                 if not annotation_saved:
                     raise HTTPException(
                         status_code=500,
-                        detail="Failed to save generated annotation",
+                        detail=_tr(http_request, "e2e.failed_save_generated_annotation"),
                     )
             except HTTPException:
                 if annotation_placeholder_created:
@@ -344,7 +355,10 @@ def create_e2e_router() -> APIRouter:
                             regest_id,
                             annotation_version,
                         )
-                raise HTTPException(status_code=500, detail=str(exc))
+                raise HTTPException(
+                    status_code=500,
+                    detail=_tr(http_request, "common.internal_server_error"),
+                )
 
             annotation_entry = await annotated.get_annotated_regest_by_id_and_version(
                 regest_id,
@@ -353,7 +367,7 @@ def create_e2e_router() -> APIRouter:
             if not annotation_entry:
                 raise HTTPException(
                     status_code=500,
-                    detail="Annotation disappeared after successful generation",
+                    detail=_tr(http_request, "e2e.annotation_disappeared"),
                 )
 
             accepted_annotation_entities = _normalize_subentry_entities(
@@ -372,7 +386,7 @@ def create_e2e_router() -> APIRouter:
             if not annotation_accepted:
                 raise HTTPException(
                     status_code=500,
-                    detail="Failed to accept generated annotation",
+                    detail=_tr(http_request, "e2e.failed_accept_generated_annotation"),
                 )
 
             annotation_review_payload = {
@@ -422,7 +436,7 @@ def create_e2e_router() -> APIRouter:
             if not ontology_placeholder_id:
                 raise HTTPException(
                     status_code=500,
-                    detail="Failed to create placeholder ontology entry",
+                    detail=_tr(http_request, "e2e.failed_create_placeholder_ontology_entry"),
                 )
 
             generation_request_data = build_ontology_generation_request_data(
@@ -442,7 +456,7 @@ def create_e2e_router() -> APIRouter:
                     session_id=ontology_session_id,
                     kind="e2e-ontology",
                     owner_user_id=user_id,
-                    step="Initializing...",
+                    step=_tr(http_request, "ontologyGen.progress.starting"),
                     percent=0.0,
                 )
             except Exception:
@@ -456,18 +470,22 @@ def create_e2e_router() -> APIRouter:
                     "owner_user_id": user_id,
                     "request_data": generation_request_data,
                     "model_name": request.ontology.model_name,
+                    "locale": _request_locale(http_request),
                 }
             )
 
             pipeline_error = ontology_worker_payload.get("pipeline_error")
             if pipeline_error:
-                raise HTTPException(status_code=502, detail=str(pipeline_error))
+                raise HTTPException(
+                    status_code=502,
+                    detail=_tr(http_request, "e2e.ontology_generation_failed"),
+                )
 
             generated_data = ontology_worker_payload.get("generated_data")
             if generated_data is None:
                 raise HTTPException(
                     status_code=502,
-                    detail="Ontology generation finished without payload",
+                    detail=_tr(http_request, "e2e.ontology_generation_finished_without_payload"),
                 )
 
             generated_payload = OntologyGeneratedData.model_validate(generated_data)
@@ -488,7 +506,7 @@ def create_e2e_router() -> APIRouter:
             if not ontology_saved:
                 raise HTTPException(
                     status_code=500,
-                    detail="Failed to save generated ontology",
+                    detail=_tr(http_request, "e2e.failed_save_generated_ontology"),
                 )
 
             ontology_entry = await ontologies.get_ontology_by_id_and_version(
@@ -498,7 +516,7 @@ def create_e2e_router() -> APIRouter:
             if not ontology_entry:
                 raise HTTPException(
                     status_code=500,
-                    detail="Ontology disappeared after successful generation",
+                    detail=_tr(http_request, "e2e.ontology_disappeared"),
                 )
 
             if include_annotations and annotation_entry:
@@ -510,7 +528,7 @@ def create_e2e_router() -> APIRouter:
                 if not annotation_linked:
                     raise HTTPException(
                         status_code=500,
-                        detail="Failed to link ontology in annotation entry",
+                        detail=_tr(http_request, "e2e.failed_link_ontology_in_annotation"),
                     )
 
             debug_data = {
@@ -561,7 +579,7 @@ def create_e2e_router() -> APIRouter:
 
             return {
                 "success": True,
-                "message": "E2E workflow completed successfully.",
+                "message": _tr(http_request, "e2e.workflow_completed_successfully"),
                 "regest_id": regest_id,
                 "annotation_version": annotation_version if include_annotations else None,
                 "include_annotations": include_annotations,
@@ -597,11 +615,14 @@ def create_e2e_router() -> APIRouter:
                 try:
                     await ontologies.delete_ontology(ontology_placeholder_id)
                 except Exception:
-                    logger.exception(
-                        "Failed to rollback ontology placeholder for regest '%s' v%s",
-                        regest_id,
-                        ontology_record_version,
-                    )
-            raise HTTPException(status_code=500, detail=str(exc))
+                        logger.exception(
+                            "Failed to rollback ontology placeholder for regest '%s' v%s",
+                            regest_id,
+                            ontology_record_version,
+                        )
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
 
     return router

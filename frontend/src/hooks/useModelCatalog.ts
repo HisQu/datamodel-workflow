@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { ApiClient } from "../api/client";
 import { ModelCatalogEntry, ModelCatalogResponse } from "../types/modelCatalog";
@@ -35,6 +35,16 @@ export function useModelCatalog({
   const [defaultModel, setDefaultModel] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const noModelsErrorRef = useRef(noModelsError);
+  const loadFailedErrorRef = useRef(loadFailedError);
+
+  useEffect(() => {
+    noModelsErrorRef.current = noModelsError;
+  }, [noModelsError]);
+
+  useEffect(() => {
+    loadFailedErrorRef.current = loadFailedError;
+  }, [loadFailedError]);
 
   const reload = useCallback(async () => {
     try {
@@ -54,7 +64,7 @@ export function useModelCatalog({
 
       if (nextModels.length === 0) {
         setSelectedModel("");
-        setError(noModelsError);
+        setError(noModelsErrorRef.current);
         return;
       }
 
@@ -71,11 +81,11 @@ export function useModelCatalog({
       setModels([]);
       setSelectedModel("");
       setDefaultModel("");
-      setError(err instanceof Error ? err.message : loadFailedError);
+      setError(err instanceof Error ? err.message : loadFailedErrorRef.current);
     } finally {
       setLoading(false);
     }
-  }, [api, fallbackDefaultModel, loadFailedError, noModelsError, useCase]);
+  }, [api, fallbackDefaultModel, useCase]);
 
   return {
     models,

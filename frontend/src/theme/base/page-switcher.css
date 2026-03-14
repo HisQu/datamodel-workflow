@@ -1,0 +1,23 @@
+.app-page-switcher {
+  position: relative;
+  display: inline-flex;
+}
+
+.app-page-switcher-button {
+  border: 2px solid var(--app-border-strong);
+  font-weight: 600;
+  transition: transform var(--app-transition), border-color var(--app-transition), color var(--app-transition), background var(--app-transition);
+}
+
+.app-auth-switcher-compact {
+  border-width: var(--app-border-width);
+  padding: calc(var(--app-space-1) - 1px) var(--app-space-2);
+  min-height: calc(1.6rem + var(--app-space-1));
+}
+
+.app-page-switcher-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--app-accent);
+  color: var(--app-accent);
+}
+

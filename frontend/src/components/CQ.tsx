@@ -1,6 +1,21 @@
 import React, { useEffect, useState } from "react";
 import { PlusIcon, TrashIcon, ArrowDownTrayIcon } from "@heroicons/react/20/solid";
 import { useTranslation } from "react-i18next";
+import AppButton from "./ui/AppButton";
+import IconButton from "./ui/IconButton";
+import SpinnerIcon from "./ui/SpinnerIcon";
+import StatusMessage from "./ui/StatusMessage";
+import {
+  FORM_CONTENT_BODY_CLASS,
+  FORM_CONTENT_HEADER_CLASS,
+  FORM_CONTROL_CLASS,
+  FORM_DIVIDED_LIST_CLASS,
+  FORM_DIVIDER_TOP_CLASS,
+  FORM_INLINE_ACTION_ROW_CLASS,
+  FORM_LIST_ITEM_ROW_CLASS,
+  FORM_MUTED_TEXT_CLASS,
+  FORM_SECTION_HEADING_CLASS,
+} from "./ui/formStyles";
 
 interface CQProps {
   competency_questions: string[];
@@ -90,83 +105,66 @@ const CQ: React.FC<CQProps> = ({ competency_questions, regestId }) => {
 
   return (
     <div>
-      <div className="px-4 sm:px-0">
-        <h3 className="text-base font-semibold text-gray-900">{t("cq.title")}</h3>
-        <button
+      <div className={FORM_CONTENT_HEADER_CLASS}>
+        <h3 className={FORM_SECTION_HEADING_CLASS}>{t("cq.title")}</h3>
+        <AppButton
           type="button"
           onClick={() => console.log("Load from CQ Manager, to be implemented")}
-          className="mt-3 inline-flex items-center gap-1 rounded-md border border-blue-300 bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-700 shadow-sm hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+          variant="secondary"
+          size="sm"
+          className="mt-3"
         >
           <ArrowDownTrayIcon className="h-4 w-4" />
           {t("cq.loadQuestions")}
-        </button>
+        </AppButton>
       </div>
 
-      <div className="mt-6 border-t border-gray-100">
+      <div className={FORM_DIVIDER_TOP_CLASS}>
         {updateMessage && (
-          <div
-            className={`mt-3 rounded-md p-3 ${
-              updateMessage.type === "success"
-                ? "bg-green-50 text-green-700"
-                : "bg-red-50 text-red-700"
-            }`}
-          >
+          <StatusMessage tone={updateMessage.type === "success" ? "success" : "error"} className="mt-3">
             {updateMessage.message}
-          </div>
+          </StatusMessage>
         )}
 
-        <div className="px-4 py-6 sm:px-0">
-          <ul className="divide-y divide-gray-100">
+        <div className={FORM_CONTENT_BODY_CLASS}>
+          <ul className={FORM_DIVIDED_LIST_CLASS}>
             {questions.map((cq, index) => (
-              <li key={index} className="flex justify-between py-4">
-                <p className="text-sm text-gray-500">{cq}</p>
-                <button
+              <li key={index} className={FORM_LIST_ITEM_ROW_CLASS}>
+                <p className={`flex-1 ${FORM_MUTED_TEXT_CLASS}`}>{cq}</p>
+                <IconButton
                   onClick={() => handleRemoveQuestion(index)}
-                  className="ml-2 text-gray-400 transition-colors hover:text-red-500"
+                  className="app-action-link-danger"
                   title={t("cq.removeQuestionTitle")}
+                  label={t("cq.removeQuestionTitle")}
                   disabled={isUpdating}
                 >
                   <TrashIcon className="h-5 w-5" />
-                </button>
+                </IconButton>
               </li>
             ))}
           </ul>
 
-          <form onSubmit={handleAddQuestion} className="mt-6 flex">
+          <form onSubmit={handleAddQuestion} className={FORM_INLINE_ACTION_ROW_CLASS}>
             <input
               type="text"
               value={newQuestion}
               onChange={(e) => setNewQuestion(e.target.value)}
               placeholder={t("cq.newQuestionPlaceholder")}
-              className="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className={`flex-1 ${FORM_CONTROL_CLASS}`}
               disabled={isUpdating}
             />
-            <button
+            <AppButton
               type="submit"
-              className="ml-3 inline-flex items-center gap-1 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:bg-indigo-300"
+              variant="primary"
               disabled={isUpdating || newQuestion.trim() === ""}
             >
               {isUpdating ? (
-                <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24">
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  ></circle>
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                  ></path>
-                </svg>
+                <SpinnerIcon />
               ) : (
                 <PlusIcon className="h-4 w-4" />
               )}
               {t("cq.add")}
-            </button>
+            </AppButton>
           </form>
         </div>
       </div>

@@ -1,6 +1,10 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { apiUrl } from "../config/api";
+import AppButton from "../components/ui/AppButton";
+import StatusMessage from "../components/ui/StatusMessage";
+import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../components/ui/formStyles";
 
 const ForgotPassword: React.FC = () => {
   const { t } = useTranslation();
@@ -29,32 +33,33 @@ const ForgotPassword: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50">
-      <form onSubmit={submit} className="w-full max-w-sm rounded-xl border bg-white p-6 shadow">
-        <h1 className="mb-3 text-xl font-semibold">{t("forgot.title")}</h1>
-        <label className="mb-1 block text-sm">{t("forgot.email")}</label>
+    <div className="app-surface-muted flex min-h-screen items-center justify-center p-6">
+      <form onSubmit={submit} className="app-card w-full max-w-sm p-6 shadow-sm">
+        <h1 className="app-title mb-3 text-xl font-semibold">{t("forgot.title")}</h1>
+        <label className={FORM_LABEL_CLASS}>{t("forgot.email")}</label>
         <input
           type="email"
-          className="mb-3 w-full rounded border px-3 py-2"
+          className={`mb-3 ${FORM_CONTROL_CLASS}`}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
         />
-        <button
+        <AppButton
           type="submit"
           disabled={state === "sending"}
-          className="w-full rounded bg-black px-3 py-2 text-white hover:opacity-90 disabled:opacity-50"
+          className="w-full"
+          variant="primary"
         >
           {state === "sending" ? t("login.pleaseWait") : t("forgot.requestLink")}
-        </button>
-        {msg && (
-          <div className={`mt-3 text-sm ${state === "error" ? "text-red-600" : "text-gray-700"}`}>
+        </AppButton>
+        {msg ? (
+          <StatusMessage tone={state === "error" ? "error" : "success"} className="mt-3">
             {msg}
-          </div>
-        )}
-        <a href="/" className="mt-4 inline-block text-sm text-blue-600 underline">
+          </StatusMessage>
+        ) : null}
+        <Link to="/login" className="app-link mt-4 inline-block text-sm underline">
           {t("forgot.back")}
-        </a>
+        </Link>
       </form>
     </div>
   );

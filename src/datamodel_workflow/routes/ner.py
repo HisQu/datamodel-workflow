@@ -3,7 +3,7 @@ import logging
 import uuid
 
 import requests
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from MongoDBAPI import annotated
 from MongoDBAPI.annotated import AnnotatedRegestCreate
@@ -22,6 +22,8 @@ from ..api_models import (
 from ..auth import get_current_user
 from ..background_workers import submit_ner_generation
 from ..github_io import ANNOTATION_GUIDELINES_PATH, ONTOLOGY_REPO_NAME, _get_file_from_tag
+from ..i18n import request_locale as _request_locale
+from ..i18n import tr as _tr
 from ..progress_sessions import create_progress_session, finalize_progress, get_progress
 from ..workflow_events import append_workflow_event
 
@@ -64,6 +66,7 @@ def create_ner_router() -> APIRouter:
     @router.post("/api/ner/generate")
     async def run_ner_annotation(
         request: NERRequest,
+        http_request: Request,
         current_user=Depends(get_current_user),
     ):
         """Run NER pipeline to generate annotations for specified regests."""
@@ -72,11 +75,22 @@ def create_ner_router() -> APIRouter:
     
         try:
             if not regest_id:
-                raise HTTPException(status_code=400, detail="No regest IDs provided for NER annotation")
+                raise HTTPException(
+                    status_code=400,
+                    detail=_tr(http_request, "ner.no_regest_ids_provided"),
+                )
             
             existing = await annotated.get_annotated_regest_by_id_and_version(regest_id, request.guideline_version)
             if existing:
-                raise HTTPException(status_code=409, detail=f"Annotation for regest {regest_id} v{request.guideline_version} already exists")
+                raise HTTPException(
+                    status_code=409,
+                    detail=_tr(
+                        http_request,
+                        "ner.annotation_already_exists",
+                        regest_id=regest_id,
+                        version=request.guideline_version,
+                    ),
+                )
               
             placeholder_id = None
             try:
@@ -99,7 +113,10 @@ def create_ner_router() -> APIRouter:
                             regest_id,
                             request.guideline_version,
                         )
-                raise HTTPException(status_code=500, detail=f"Failed to create placeholder annotations: {str(e)}")
+                raise HTTPException(
+                    status_code=500,
+                    detail=_tr(http_request, "ner.failed_create_placeholder_annotations"),
+                )
     
             # Fetch guideline content
             guideline_content = ""
@@ -118,7 +135,10 @@ def create_ner_router() -> APIRouter:
                         regest_id,
                         request.guideline_version,
                     )
-                raise HTTPException(status_code=400, detail=f"Failed to fetch guidelines: {str(e)}")
+                raise HTTPException(
+                    status_code=400,
+                    detail=_tr(http_request, "ner.failed_fetch_guidelines"),
+                )
     
             if not guideline_content.strip():
                 try:
@@ -129,14 +149,17 @@ def create_ner_router() -> APIRouter:
                         regest_id,
                         request.guideline_version,
                     )
-                raise HTTPException(status_code=400, detail="Guidelines content is empty")
+                raise HTTPException(
+                    status_code=400,
+                    detail=_tr(http_request, "common.guidelines_content_empty"),
+                )
             
             session_id = str(uuid.uuid4())
             await create_progress_session(
                 session_id=session_id,
                 kind="ner",
                 owner_user_id=owner_user_id,
-                step="initializing",
+                step=_tr(http_request, "ner.progress.starting"),
                 percent=0.0,
             )
             try:
@@ -147,7 +170,7 @@ def create_ner_router() -> APIRouter:
                     status="started",
                     payload={
                         "success": True,
-                        "message": "NER generation started.",
+                        "message": _tr(http_request, "ner.generation_started"),
                     },
                 )
             except Exception:
@@ -163,6 +186,7 @@ def create_ner_router() -> APIRouter:
                         {
                             "session_id": session_id,
                             "owner_user_id": owner_user_id,
+                            "locale": _request_locale(http_request),
                             "model": request.model,
                             "guideline_version": request.guideline_version,
                             "guideline_content": guideline_content,
@@ -183,7 +207,7 @@ def create_ner_router() -> APIRouter:
                         try:
                             generated_entry = result.processed_data.get(regest_id)
                             if not generated_entry:
-                                raise Exception("No generated data for regest")
+                                raise Exception(_tr(http_request, "ner.no_generated_data_for_regest"))
                             logger.info(f"Generated entry for {regest_id}: {generated_entry}")
                             
                             header_entities, subentry_entities = _transform_pipeline_result_to_entities(generated_entry)
@@ -202,18 +226,18 @@ def create_ner_router() -> APIRouter:
                             )
     
                             if not success:
-                                raise Exception("Failed to update annotation entry with generated data")
+                                raise Exception(_tr(http_request, "ner.failed_update_annotation_entry"))
                             
                             # Store final result in progress
                             await _finalize_progress_and_emit_event(
                                 session_id=session_id,
                                 owner_user_id=owner_user_id,
-                                step="Complete",
+                                step=_tr(http_request, "common.progress_complete"),
                                 result_payload={
                                     "success": True,
-                                    "message": result.message,
+                                    "message": _tr(http_request, "ner.generation_completed"),
                                     "processed_count": len(result.processed_data),
-                                    "errors": result.errors,
+                                    "errors": [],
                                 },
                             )
                             
@@ -230,20 +254,20 @@ def create_ner_router() -> APIRouter:
                             await _finalize_progress_and_emit_event(
                                 session_id=session_id,
                                 owner_user_id=owner_user_id,
-                                step="Error",
+                                step=_tr(http_request, "common.progress_error"),
                                 result_payload={
                                     "success": False,
-                                    "message": str(e),
+                                    "message": _tr(http_request, "common.internal_server_error"),
                                     "processed_count": 0,
-                                    "errors": [str(e)],
+                                    "errors": [_tr(http_request, "common.internal_server_error")],
                                 },
                             )
                     
                     # Handle pipeline failure
                     else:
-                        error_message = result.message or "NER generation failed."
+                        error_message = result.message or _tr(http_request, "ner.generation_failed")
                         if result.success and not result.processed_data:
-                            error_message = "NER generation completed without output payload."
+                            error_message = _tr(http_request, "ner.generation_completed_without_output")
                         try:
                             await annotated.delete_annotated_regest(regest_id, request.guideline_version)
                         except Exception:
@@ -255,12 +279,12 @@ def create_ner_router() -> APIRouter:
                         await _finalize_progress_and_emit_event(
                             session_id=session_id,
                             owner_user_id=owner_user_id,
-                            step="Error",
+                            step=_tr(http_request, "common.progress_error"),
                             result_payload={
                                 "success": False,
                                 "message": error_message,
                                 "processed_count": 0,
-                                "errors": result.errors or [error_message],
+                                "errors": [error_message],
                             },
                         )
                     
@@ -278,12 +302,12 @@ def create_ner_router() -> APIRouter:
                     await _finalize_progress_and_emit_event(
                         session_id=session_id,
                         owner_user_id=owner_user_id,
-                        step="Error",
+                        step=_tr(http_request, "common.progress_error"),
                         result_payload={
                             "success": False,
-                            "message": str(e),
+                            "message": _tr(http_request, "common.internal_server_error"),
                             "processed_count": 0,
-                            "errors": [str(e)],
+                            "errors": [_tr(http_request, "common.internal_server_error")],
                         },
                     )
 
@@ -293,7 +317,7 @@ def create_ner_router() -> APIRouter:
             # Return immediately with session ID
             return {
                 "success": True,
-                "message": "Pipeline started",
+                "message": _tr(http_request, "ner.pipeline_started"),
                 "session_id": session_id,
                 "processed_count": 0,
                 "errors": [],
@@ -303,11 +327,15 @@ def create_ner_router() -> APIRouter:
             raise
         except Exception as e:
             logger.error(f"Error starting NER pipeline: {e}")
-            raise HTTPException(status_code=500, detail=str(e)) 
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
     
     @router.get("/api/ner/progress/{session_id}")
     async def get_ner_progress(
         session_id: str,
+        http_request: Request,
         current_user=Depends(get_current_user),
     ):
         """Get current progress for a NER generation session."""
@@ -316,7 +344,7 @@ def create_ner_router() -> APIRouter:
         if not progress:
             return {
                 "success": False,
-                "message": "Session not found or completed"
+                "message": _tr(http_request, "ner.session_not_found_or_completed")
             }
         
         response = {
@@ -334,6 +362,7 @@ def create_ner_router() -> APIRouter:
     @router.post("/api/ner/review")
     async def review_ner_annotation(
         request: AnnotationReviewRequest,
+        http_request: Request,
         current_user=Depends(get_current_user),
     ):
         """Fetch generated annotations for review before accepting/rejecting."""
@@ -347,7 +376,12 @@ def create_ner_router() -> APIRouter:
             if not annotation_entry:
                 raise HTTPException(
                     status_code=404,
-                    detail=f"Annotation not found for regest_id='{request.regest_id}', version='{request.version}'"
+                    detail=_tr(
+                        http_request,
+                        "ner.annotation_not_found_for_review",
+                        regest_id=request.regest_id,
+                        version=request.version,
+                    ),
                 )
             
             # Normalize to 0-based indices for editor logic.
@@ -372,11 +406,15 @@ def create_ner_router() -> APIRouter:
             raise
         except Exception as e:
             logger.error(f"Error reviewing NER annotation: {e}")
-            raise HTTPException(status_code=500, detail=str(e))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
     
     @router.post("/api/ner/accept")
     async def accept_ner_annotation(
         request: AnnotationAcceptRequest,
+        http_request: Request,
         current_user=Depends(get_current_user),
     ):
         """Accept and save modified annotations to the database."""
@@ -403,23 +441,37 @@ def create_ner_router() -> APIRouter:
             if not success:
                 raise HTTPException(
                     status_code=400,
-                    detail=f"Failed to update annotation for regest_id='{request.regest_id}', version='{request.version}'"
+                    detail=_tr(
+                        http_request,
+                        "ner.failed_update_annotation",
+                        regest_id=request.regest_id,
+                        version=request.version,
+                    ),
                 )
             
             return {
                 "success": True,
-                "message": f"Annotations accepted and saved for regest {request.regest_id} v{request.version}"
+                "message": _tr(
+                    http_request,
+                    "ner.annotations_accepted_saved",
+                    regest_id=request.regest_id,
+                    version=request.version,
+                ),
             }
         
         except HTTPException:
             raise
         except Exception as e:
             logger.error(f"Error accepting NER annotation: {e}")
-            raise HTTPException(status_code=500, detail=str(e))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
         
     @router.post("/api/ner/reject")
     async def reject_ner_annotation(
         request: AnnotationRejectRequest,
+        http_request: Request,
         current_user=Depends(get_current_user),
     ):
         """Reject and delete generated annotations."""
@@ -433,19 +485,32 @@ def create_ner_router() -> APIRouter:
             if not success:
                 raise HTTPException(
                     status_code=400,
-                    detail=f"Failed to delete annotation for regest_id='{request.regest_id}', version='{request.version}'"
+                    detail=_tr(
+                        http_request,
+                        "ner.failed_delete_annotation",
+                        regest_id=request.regest_id,
+                        version=request.version,
+                    ),
                 )
             
             return {
                 "success": True,
-                "message": f"Annotations rejected and deleted for regest {request.regest_id} v{request.version}"
+                "message": _tr(
+                    http_request,
+                    "ner.annotations_rejected_deleted",
+                    regest_id=request.regest_id,
+                    version=request.version,
+                ),
             }
         
         except HTTPException:
             raise
         except Exception as e:
             logger.error(f"Error rejecting NER annotation: {e}")
-            raise HTTPException(status_code=500, detail=str(e))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
     
     
     

@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "datamodel-workflow"
-version = "0.2.1"
+version = "1.0.0"
 description = "Regest Management System for Digital Humanities"
 authors = [
-    {name = "Patrick Stahl", email = "patrick.stahl@uni-jena.de"}
+    {name = "Patrick Stahl", email = "patrick.stahl@uni-jena.de"},
     {name = "Johannes Mitschunas", email = "jojo.krarilotus@gmail.com"}
 ]
 readme = "README.md"

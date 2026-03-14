@@ -16,6 +16,7 @@ import time
 import resend
 
 from MongoDBAPI.database_connector import get_collection
+from .i18n import resolve_locale, t as _t
 try:
     from pymongo.errors import (
         AutoReconnect,
@@ -166,7 +167,7 @@ def make_access_token(user_id: str) -> str:
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALG)
 
 
-def verify_access_token(token: str) -> dict:
+def verify_access_token(token: str, *, locale: str = "en") -> dict:
     try:
         decoded = jwt.decode(
             token,
@@ -182,7 +183,10 @@ def verify_access_token(token: str) -> dict:
         # print(f"DEBUG: Token: {token[:50]}...")
         # print(f"DEBUG: Secret: {JWT_SECRET[:10]}...")
         # print(f"DEBUG: Expected issuer: {ISSUER}")
-        raise HTTPException(status_code=401, detail="Invalid or expired access token")
+        raise HTTPException(
+            status_code=401,
+            detail=_t("auth.invalid_or_expired_access_token", locale),
+        )
 
 
 def make_refresh_token() -> tuple[str, str]:
@@ -332,19 +336,20 @@ class PasswordResetConfirmIn(BaseModel):
 
 
 #  Dependency
-async def get_current_user(Authorization: Optional[str] = Header(default=None)):
+async def get_current_user(request: Request, Authorization: Optional[str] = Header(default=None)):
+    locale = resolve_locale(request.headers.get("accept-language"))
     # print(f"DEBUG: Authorization header: {Authorization}")
     if not Authorization or not Authorization.lower().startswith("bearer "):
-        raise HTTPException(status_code=401, detail="Missing bearer token")
+        raise HTTPException(status_code=401, detail=_t("auth.missing_bearer_token", locale))
     token = Authorization.split(" ", 1)[1]
     # print(f"DEBUG: Extracted token: {token[:50]}...")
-    claims = verify_access_token(token)
+    claims = verify_access_token(token, locale=locale)
     user_id = claims.get("sub")
     if not user_id:
-        raise HTTPException(status_code=401, detail="Invalid token (no sub)")
+        raise HTTPException(status_code=401, detail=_t("auth.invalid_token_no_sub", locale))
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     if users is None:
-        raise HTTPException(status_code=503, detail="Auth database unavailable")
+        raise HTTPException(status_code=503, detail=_t("auth.db_unavailable", locale))
 
     user = None
     for attempt in range(1, 3):
@@ -354,32 +359,35 @@ async def get_current_user(Authorization: Optional[str] = Header(default=None)):
         except TRANSIENT_AUTH_MONGO_ERRORS as exc:
             if attempt >= 2:
                 logger.error("Auth DB lookup failed after retry: %s", exc)
-                raise HTTPException(status_code=503, detail="Auth database temporarily unavailable")
+                raise HTTPException(
+                    status_code=503,
+                    detail=_t("auth.db_temporarily_unavailable", locale),
+                )
             logger.warning("Transient auth DB failure, retrying once: %s", exc)
             users = await get_collection(DB_NAME, USERS_COLLECTION)
             if users is None:
-                raise HTTPException(status_code=503, detail="Auth database unavailable")
+                raise HTTPException(status_code=503, detail=_t("auth.db_unavailable", locale))
         except Exception as exc:
             logger.error("Unexpected auth DB failure: %s", exc)
-            raise HTTPException(status_code=500, detail="Authentication backend error")
+            raise HTTPException(status_code=500, detail=_t("auth.backend_error", locale))
 
     if not user:
-        raise HTTPException(status_code=401, detail="User not found")
+        raise HTTPException(status_code=401, detail=_t("auth.user_not_found", locale))
     return user
 
 
 #  Routes
 
 
-async def _send_verification_email(to_email: str, token: str):
+async def _send_verification_email(to_email: str, token: str, *, locale: str):
     link = f"{FRONTEND_ORIGIN}/verify?token={token}"
     html = f"""
-    <p>Guten Tag,</p>
-    <p>Bitte klicken Sie auf den folgenden Link, um Ihre E-Mail-Adresse zu verifizieren:</p>
-    <p><a href="{link}">Jetzt verifizieren</a></p>
-    <p>Der Link ist 30 Minuten gültig.</p>
-    <p>Falls Sie kein Konto bei uns erstellt haben, können Sie diese E-Mail ignorieren.</p>
-    <p>Mit freundlichen Grüßen,<br/>Ihr HisQu Team</p>
+    <p>{_t("auth.verify_email.greeting", locale)}</p>
+    <p>{_t("auth.verify_email.intro", locale)}</p>
+    <p><a href="{link}">{_t("auth.verify_email.cta", locale)}</a></p>
+    <p>{_t("auth.verify_email.valid_for", locale)}</p>
+    <p>{_t("auth.verify_email.ignore_hint", locale)}</p>
+    <p>{_t("auth.verify_email.signature", locale)}</p>
     """
     if not SEND_EMAILS:
         print(f"[DEV] Verify link for {to_email}: {link}")
@@ -389,37 +397,38 @@ async def _send_verification_email(to_email: str, token: str):
         {
             "from": MAIL_FROM,
             "to": [to_email],
-            "subject": "Bitte bestätigen Sie Ihre E-Mail-Adresse",
+            "subject": _t("auth.verify_email.subject", locale),
             "html": html,
         }
     )
 
 
-async def _send_password_reset_email(to_email: str, token: str):
+async def _send_password_reset_email(to_email: str, token: str, *, locale: str):
     link = f"{FRONTEND_ORIGIN}/reset?token={token}"
     if not SEND_EMAILS:
         print(f"[DEV] Password reset link for {to_email}: {link}")
         return
     html = f"""
-    <p>Guten Tag,</p>
-    <p>Sie haben die Rücksetzung Ihres Passwortes angefordert.</p>
-    <p><a href="{link}">Passwort jetzt zurücksetzen</a></p>
-    <p>Der Link ist 30&nbsp;Minuten gültig.</p>
-    <p>Falls Sie kein Konto bei uns erstellt haben, können Sie diese E-Mail ignorieren.</p>
-    <p>Mit freundlichen Grüßen,<br/>Ihr HisQu Team</p>
+    <p>{_t("auth.verify_email.greeting", locale)}</p>
+    <p>{_t("auth.password_reset.intro", locale)}</p>
+    <p><a href="{link}">{_t("auth.password_reset.cta", locale)}</a></p>
+    <p>{_t("auth.verify_email.valid_for", locale)}</p>
+    <p>{_t("auth.verify_email.ignore_hint", locale)}</p>
+    <p>{_t("auth.verify_email.signature", locale)}</p>
     """
     resend.Emails.send(
         {
             "from": MAIL_FROM,
             "to": [to_email],
-            "subject": "Passwort zurücksetzen",
+            "subject": _t("auth.password_reset.subject", locale),
             "html": html,
         }
     )
 
 
 @router.post("/register", response_model=UserOut)
-async def register(payload: RegisterIn):
+async def register(payload: RegisterIn, request: Request):
+    locale = resolve_locale(request.headers.get("accept-language"))
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     doc = {
         "username": payload.username,
@@ -437,11 +446,11 @@ async def register(payload: RegisterIn):
         # send verification email
         user_id = str(res.inserted_id)
         token = await _create_verification_token(user_id)
-        await _send_verification_email(doc["email"], token)
+        await _send_verification_email(doc["email"], token, locale=locale)
 
     except Exception as e:
         if "duplicate key" in str(e).lower():
-            raise HTTPException(409, detail="username or email already exists")
+            raise HTTPException(409, detail=_t("auth.username_or_email_exists", locale))
         raise
     return UserOut(
         id=str(res.inserted_id),
@@ -452,18 +461,19 @@ async def register(payload: RegisterIn):
 
 
 @router.post("/login", response_model=TokenOut)
-async def login(payload: LoginIn, response: Response):
+async def login(payload: LoginIn, response: Response, request: Request):
+    locale = resolve_locale(request.headers.get("accept-language"))
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     q = {
         "$or": [{"email_lc": norm(payload.login)}, {"username_lc": norm(payload.login)}]
     }
     user = await users.find_one(q)
     if not user:
-        raise HTTPException(401, detail="Invalid credentials")
+        raise HTTPException(401, detail=_t("auth.invalid_credentials", locale))
     try:
         ph.verify(user["password_hash"], payload.password)
     except Exception:
-        raise HTTPException(401, detail="Invalid credentials")
+        raise HTTPException(401, detail=_t("auth.invalid_credentials", locale))
 
     user_id = str(user["_id"])
     access = make_access_token(user_id)
@@ -481,13 +491,14 @@ async def refresh(
     response: Response,
     x_csrf_token: Optional[str] = Header(default=None),
 ):
+    locale = resolve_locale(request.headers.get("accept-language"))
     csrf_cookie = request.cookies.get("csrf_refresh")
     if not csrf_cookie or not x_csrf_token or csrf_cookie != x_csrf_token:
-        raise HTTPException(403, detail="CSRF check failed")
+        raise HTTPException(403, detail=_t("auth.csrf_check_failed", locale))
 
     refresh_cookie = request.cookies.get("refresh_token")
     if not refresh_cookie:
-        raise HTTPException(401, detail="Missing refresh cookie")
+        raise HTTPException(401, detail=_t("auth.missing_refresh_cookie", locale))
 
     refresh_hash = hashlib.sha256(refresh_cookie.encode("utf-8")).hexdigest()
     doc = await find_refresh(refresh_hash)
@@ -496,7 +507,7 @@ async def refresh(
         or doc.get("revoked_at") is not None
         or doc.get("expires_at") < _now_utc()
     ):
-        raise HTTPException(401, detail="Invalid refresh")
+        raise HTTPException(401, detail=_t("auth.invalid_refresh", locale))
 
     user_id = doc["user_id"]
     await revoke_refresh_token(refresh_hash)  # Rotation
@@ -533,7 +544,8 @@ async def me(current=Depends(get_current_user)):
 
 
 @router.post("/verify-email/request")
-async def verify_email_request(payload: VerifyEmailRequestIn):
+async def verify_email_request(payload: VerifyEmailRequestIn, request: Request):
+    locale = resolve_locale(request.headers.get("accept-language"))
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     user = await users.find_one({"email_lc": norm(payload.email)})
     # Return success even if user not found or already verified (to avoid info leak)
@@ -543,7 +555,7 @@ async def verify_email_request(payload: VerifyEmailRequestIn):
         return {"success": True}
 
     token = await _create_verification_token(str(user["_id"]))
-    await _send_verification_email(user["email"], token)
+    await _send_verification_email(user["email"], token, locale=locale)
     # In dev mode, return token for easy testing
     if not SEND_EMAILS:
         return {"success": True, "dev_token": token}
@@ -551,7 +563,8 @@ async def verify_email_request(payload: VerifyEmailRequestIn):
 
 
 @router.post("/verify-email/confirm")
-async def verify_email_confirm(payload: VerifyEmailConfirmIn):
+async def verify_email_confirm(payload: VerifyEmailConfirmIn, request: Request):
+    locale = resolve_locale(request.headers.get("accept-language"))
     coll = await get_collection(DB_NAME, VERIFICATION_TOKENS_COLLECTION)
     tok = await coll.find_one({"token": payload.token, "purpose": "email_verification"})
     if (
@@ -559,7 +572,7 @@ async def verify_email_confirm(payload: VerifyEmailConfirmIn):
         or tok.get("used_at") is not None
         or tok.get("expires_at") < _now_utc()
     ):
-        raise HTTPException(400, detail="Invalid or expired token")
+        raise HTTPException(400, detail=_t("auth.invalid_or_expired_token", locale))
 
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     await users.update_one(
@@ -571,14 +584,15 @@ async def verify_email_confirm(payload: VerifyEmailConfirmIn):
 
 
 @router.post("/password-reset/request")
-async def password_reset_request(payload: PasswordResetRequestIn):
+async def password_reset_request(payload: PasswordResetRequestIn, request: Request):
+    locale = resolve_locale(request.headers.get("accept-language"))
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     user = await users.find_one({"email_lc": norm(payload.email)})
     # Return success even if user not found (avoid info leak)
     if not user:
         return {"success": True}
     token = await _create_password_reset_token(str(user["_id"]))
-    await _send_password_reset_email(user["email"], token)
+    await _send_password_reset_email(user["email"], token, locale=locale)
     # In dev mode, return token for testing
     if not SEND_EMAILS:
         return {"success": True, "dev_token": token}
@@ -586,7 +600,8 @@ async def password_reset_request(payload: PasswordResetRequestIn):
 
 
 @router.post("/password-reset/confirm")
-async def password_reset_confirm(payload: PasswordResetConfirmIn, response: Response):
+async def password_reset_confirm(payload: PasswordResetConfirmIn, response: Response, request: Request):
+    locale = resolve_locale(request.headers.get("accept-language"))
     coll = await get_collection(DB_NAME, PASSWORD_RESET_TOKENS_COLLECTION)
     token = await coll.find_one({"token": payload.token, "purpose": "password_reset"})
     if (
@@ -594,7 +609,7 @@ async def password_reset_confirm(payload: PasswordResetConfirmIn, response: Resp
         or token.get("used_at") is not None
         or token.get("expires_at") < _now_utc()
     ):
-        raise HTTPException(400, detail="Invalid or expired token")
+        raise HTTPException(400, detail=_t("auth.invalid_or_expired_token", locale))
 
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     user_id = token["user_id"]

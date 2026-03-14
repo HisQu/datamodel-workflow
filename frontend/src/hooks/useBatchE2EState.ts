@@ -31,7 +31,7 @@ export function useBatchE2EState({
   const [persistDebugOutput, setPersistDebugOutput] = useState(false);
   const [recreateExistingData, setRecreateExistingData] = useState(false);
   const [parallelWorkers, setParallelWorkers] = useState(1);
-  const [startDelayMs, setStartDelayMs] = useState(0);
+  const [startDelayMs, setStartDelayMs] = useState(200);
 
   const [annotationGuidelineVersion, setAnnotationGuidelineVersion] = useState("");
   const [annotationMinVersion, setAnnotationMinVersion] = useState("");
@@ -115,4 +115,3 @@ export function useBatchE2EState({
     resetRunState,
   };
 }
-

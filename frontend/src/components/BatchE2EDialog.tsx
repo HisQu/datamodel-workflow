@@ -1,19 +1,24 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/AuthContext";
-import { ApiError } from "../utils/apiError";
 import { parseRegestIdsInput } from "../utils/regestIdParser";
 import { DEFAULT_ONTOLOGY_USER_PROMPT } from "../config/defaultPrompts";
 import { useTranslation } from "react-i18next";
 import { localizeBatchBackendMessage } from "../i18n/backendMessages";
 import { createApiClient } from "../api/client";
-import {
-  ExistingDataPolicy,
-  RunResultItem,
-  useBatchE2EState,
-} from "../hooks/useBatchE2EState";
+import { apiUrl } from "../config/api";
+import { ExistingDataPolicy, useBatchE2EState } from "../hooks/useBatchE2EState";
 import { normalizeTagVersion, useGithubTags } from "../hooks/useGithubTags";
 import { useModelCatalog } from "../hooks/useModelCatalog";
+import ModalShell from "./ui/ModalShell";
+import AppButton from "./ui/AppButton";
+import BatchE2EForm from "./batch/BatchE2EForm";
+import BatchRunResultsTable from "./batch/BatchRunResultsTable";
+import {
+  createBatchReportPayload,
+  createSemanticBatchExportPayload,
+  runBatchE2E,
+  validateBatchRun,
+} from "./batch/batchRun";
 
 const FALLBACK_BATCH_WARNING_REGEST_THRESHOLD = 15;
 const FALLBACK_ESTIMATED_MINUTES_PER_REGEST = 5;
@@ -24,23 +29,31 @@ interface BatchRuntimeConfigResponse {
   batch_estimated_minutes_per_regest?: number;
 }
 
+interface RegestExportResponse {
+  success: boolean;
+  requested_count: number;
+  found_count: number;
+  missing_regest_ids: string[];
+  items: Array<Record<string, unknown>>;
+}
+
 interface BatchE2EDialogProps {
   isOpen: boolean;
   onClose: () => void;
   onDataUpdate?: () => Promise<void>;
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    window.setTimeout(resolve, ms);
-  });
+function formatMinutes(minutes: number): string {
+  if (!Number.isFinite(minutes) || minutes <= 0) {
+    return "<1";
+  }
+  if (minutes >= 120) {
+    return `${(minutes / 60).toFixed(1)} h`;
+  }
+  return `${Math.round(minutes)} min`;
 }
 
-const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({
-  isOpen,
-  onClose,
-  onDataUpdate,
-}) => {
+const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({ isOpen, onClose, onDataUpdate }) => {
   const { fetchJSON } = useAuth();
   const { t } = useTranslation();
   const api = createApiClient(fetchJSON);
@@ -143,11 +156,13 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({
 
   const [runtimeConfigLoading, setRuntimeConfigLoading] = useState(false);
   const [runtimeConfigError, setRuntimeConfigError] = useState<string | null>(null);
+  const [isExportingResults, setIsExportingResults] = useState(false);
 
   const loadOptions = useCallback(async () => {
     try {
       setRuntimeConfigLoading(true);
       setRuntimeConfigError(null);
+
       await Promise.all([
         reloadAnnotationModels(),
         reloadOntologyModels(),
@@ -155,22 +170,20 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({
         reloadOntologyTags(),
       ]);
 
-      const runtimeConfigResponse = await api.get<BatchRuntimeConfigResponse>(
-        "/api/workflow/e2e/config"
-      );
-      const warningThreshold = Number(runtimeConfigResponse?.batch_warning_regest_threshold);
-      if (Number.isFinite(warningThreshold) && warningThreshold >= 1) {
-        setBatchWarningRegestThreshold(Math.floor(warningThreshold));
-      } else {
-        setBatchWarningRegestThreshold(FALLBACK_BATCH_WARNING_REGEST_THRESHOLD);
-      }
+      const runtimeConfig = await api.get<BatchRuntimeConfigResponse>("/api/workflow/e2e/config");
+      const warningThreshold = Number(runtimeConfig?.batch_warning_regest_threshold);
+      const minutesPerRegest = Number(runtimeConfig?.batch_estimated_minutes_per_regest);
 
-      const minutesPerRegest = Number(runtimeConfigResponse?.batch_estimated_minutes_per_regest);
-      if (Number.isFinite(minutesPerRegest) && minutesPerRegest > 0) {
-        setEstimatedMinutesPerRegest(minutesPerRegest);
-      } else {
-        setEstimatedMinutesPerRegest(FALLBACK_ESTIMATED_MINUTES_PER_REGEST);
-      }
+      setBatchWarningRegestThreshold(
+        Number.isFinite(warningThreshold) && warningThreshold >= 1
+          ? Math.floor(warningThreshold)
+          : FALLBACK_BATCH_WARNING_REGEST_THRESHOLD
+      );
+      setEstimatedMinutesPerRegest(
+        Number.isFinite(minutesPerRegest) && minutesPerRegest > 0
+          ? minutesPerRegest
+          : FALLBACK_ESTIMATED_MINUTES_PER_REGEST
+      );
     } catch (error) {
       setRuntimeConfigError(
         error instanceof Error ? error.message : t("batch.validation.optionsLoadFailed")
@@ -183,8 +196,8 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({
   }, [
     api,
     reloadAnnotationModels,
-    reloadAnnotationTags,
     reloadOntologyModels,
+    reloadAnnotationTags,
     reloadOntologyTags,
     setBatchWarningRegestThreshold,
     setEstimatedMinutesPerRegest,
@@ -203,22 +216,22 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({
     const latestOntologyVersion = normalizeTagVersion(ontologyTags[0]?.name || "");
 
     if (latestAnnotationVersion) {
-      setAnnotationGuidelineVersion((prev) => prev || latestAnnotationVersion);
-      setAnnotationMinVersion((prev) => prev || latestAnnotationVersion);
+      setAnnotationGuidelineVersion((previous) => previous || latestAnnotationVersion);
+      setAnnotationMinVersion((previous) => previous || latestAnnotationVersion);
     }
     if (latestOntologyVersion) {
-      setOntologyRecordVersion((prev) => prev || latestOntologyVersion);
-      setOntologyContextVersion((prev) => prev || latestOntologyVersion);
-      setOntologyMinExampleVersion((prev) => prev || latestOntologyVersion);
+      setOntologyRecordVersion((previous) => previous || latestOntologyVersion);
+      setOntologyContextVersion((previous) => previous || latestOntologyVersion);
+      setOntologyMinExampleVersion((previous) => previous || latestOntologyVersion);
     }
   }, [
     annotationTags,
     ontologyTags,
     setAnnotationGuidelineVersion,
     setAnnotationMinVersion,
+    setOntologyRecordVersion,
     setOntologyContextVersion,
     setOntologyMinExampleVersion,
-    setOntologyRecordVersion,
   ]);
 
   const summary = useMemo(() => {
@@ -231,6 +244,7 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({
   const availableAnnotationVersions = annotationTags.map((tag) => normalizeTagVersion(tag.name));
   const availableOntologyVersions = ontologyTags.map((tag) => normalizeTagVersion(tag.name));
   const existingDataPolicy: ExistingDataPolicy = recreateExistingData ? "recreate" : "reuse";
+
   const parsedIdsPreview = useMemo(() => {
     try {
       return parseRegestIdsInput(idsInput);
@@ -238,6 +252,7 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({
       return [];
     }
   }, [idsInput]);
+
   const previewIdsCount = parsedIdsPreview.length;
   const showLargeBatchWarning = previewIdsCount > batchWarningRegestThreshold;
 
@@ -249,13 +264,20 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({
     const serialMinutes = previewIdsCount * estimatedMinutesPerRegest;
     const waves = Math.ceil(previewIdsCount / workers);
     const staggerMinutes = (Math.max(0, previewIdsCount - 1) * Math.max(0, startDelayMs)) / 60000;
-    const parallelMinutes = waves * estimatedMinutesPerRegest + staggerMinutes;
     return {
       serialMinutes,
-      parallelMinutes,
+      parallelMinutes: waves * estimatedMinutesPerRegest + staggerMinutes,
       workers,
     };
   }, [estimatedMinutesPerRegest, parallelWorkers, previewIdsCount, startDelayMs]);
+
+  const runtimeEstimateDisplay = estimatedRuntime
+    ? {
+        parallel: formatMinutes(estimatedRuntime.parallelMinutes),
+        serial: formatMinutes(estimatedRuntime.serialMinutes),
+        workers: estimatedRuntime.workers,
+      }
+    : null;
 
   const isLoadingOptions =
     runtimeConfigLoading ||
@@ -271,59 +293,6 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({
     annotationTagsError ||
     ontologyTagsError;
 
-  const formatMinutes = (minutes: number): string => {
-    if (!Number.isFinite(minutes) || minutes <= 0) {
-      return "<1";
-    }
-    if (minutes >= 120) {
-      return `${(minutes / 60).toFixed(1)} h`;
-    }
-    return `${Math.round(minutes)} min`;
-  };
-
-  const validateBeforeRun = (ids: string[]): string | null => {
-    if (ids.length === 0) {
-      return t("batch.validation.idsRequired");
-    }
-    if (!annotationModel) {
-      return t("batch.validation.annotationModelRequired");
-    }
-    if (!ontologyModel) {
-      return t("batch.validation.ontologyModelRequired");
-    }
-    if (!annotationGuidelineVersion.trim()) {
-      return t("batch.validation.annotationGuidelineRequired");
-    }
-    if (!ontologyRecordVersion.trim()) {
-      return t("batch.validation.targetVersionRequired");
-    }
-    if (!ontologyContextVersion.trim()) {
-      return t("batch.validation.contextVersionRequired");
-    }
-    if (!ontologyMinExampleVersion.trim()) {
-      return t("batch.validation.minExampleVersionRequired");
-    }
-    if (!ontologyUserInput.trim()) {
-      return t("batch.validation.userInputRequired");
-    }
-    if (annotationTopN < 1) {
-      return t("batch.validation.topNMin");
-    }
-    if (annotationExampleLimit < 1) {
-      return t("batch.validation.exampleLimitMin");
-    }
-    if (parallelWorkers < 1) {
-      return t("batch.validation.parallelismMin");
-    }
-    if (parallelWorkers > 8) {
-      return t("batch.validation.parallelismMax");
-    }
-    if (startDelayMs < 0) {
-      return t("batch.validation.startDelayMin");
-    }
-    return null;
-  };
-
   const handleStartBatch = async () => {
     let parsedIds: string[];
     try {
@@ -333,7 +302,21 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({
       return;
     }
 
-    const validationError = validateBeforeRun(parsedIds);
+    const validationError = validateBatchRun({
+      ids: parsedIds,
+      annotationModel,
+      ontologyModel,
+      annotationGuidelineVersion,
+      ontologyRecordVersion,
+      ontologyContextVersion,
+      ontologyMinExampleVersion,
+      ontologyUserInput,
+      annotationTopN,
+      annotationExampleLimit,
+      parallelWorkers,
+      startDelayMs,
+      t,
+    });
     if (validationError) {
       setRunError(validationError);
       return;
@@ -345,179 +328,99 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({
     setPlannedIdsCount(parsedIds.length);
     setIsRunning(true);
 
-    const workers = Math.max(1, Math.min(8, parallelWorkers));
-    const delayBetweenStartsMs = Math.max(0, startDelayMs);
-    const orderedResults: Array<RunResultItem | undefined> = new Array(parsedIds.length);
-
-    let nextIndex = 0;
-    let nextAllowedStartAt = Date.now();
-
-    const reserveNextStartSlot = async () => {
-      const now = Date.now();
-      const waitMs = Math.max(0, nextAllowedStartAt - now);
-      nextAllowedStartAt = Math.max(nextAllowedStartAt, now) + delayBetweenStartsMs;
-      if (waitMs > 0) {
-        await sleep(waitMs);
-      }
-    };
-
-    const upsertResult = (result: RunResultItem) => {
-      orderedResults[result.order] = result;
-      const sortedResults = orderedResults
-        .filter((entry): entry is RunResultItem => Boolean(entry))
-        .sort((left, right) => left.order - right.order);
-      setRunResults(sortedResults);
-    };
-
-    const runSingle = async (order: number, regestId: string) => {
-      await reserveNextStartSlot();
-      setActiveRegestIds((prev) => [...prev, regestId]);
-
-      const startedAt = new Date();
-      const startedPerf = performance.now();
-
-      const payload = {
-        regest_id: regestId,
-        annotation: {
-          model: annotationModel,
-          guideline_version: annotationGuidelineVersion,
-          min_version: annotationMinVersion.trim() || undefined,
-          top_n: annotationTopN,
-          example_limit: annotationExampleLimit,
-        },
-        ontology: {
-          version: ontologyRecordVersion,
-          ontology_version: ontologyContextVersion,
-          user_input: ontologyUserInput,
-          min_example_version: ontologyMinExampleVersion,
-          model_name: ontologyModel,
-          context_mode: ontologyContextMode,
-          use_only_existing_ontology_terms: useOnlyExistingTerms,
-          include_annotations: includeAnnotations,
-        },
-        persist_debug_output: persistDebugOutput,
-        existing_data_policy: existingDataPolicy,
-      };
-
-      try {
-        const response = await api.post<{
-          success?: boolean;
-          message?: string;
-          message_key?: string;
-          reused_existing_data?: boolean;
-        }>("/api/workflow/e2e/run", payload);
-
-        const isSuccess = Boolean(response?.success);
-        const reusedExistingData = Boolean(response?.reused_existing_data);
-        const status: RunResultItem["status"] = isSuccess
-          ? reusedExistingData
-            ? "skipped"
-            : "success"
-          : "error";
-
-        upsertResult({
-          order,
-          regestId,
-          status,
-          message:
-            localizeBatchBackendMessage(t, response?.message) ||
-            (isSuccess ? t("batch.statusValue.success") : t("common.errorUnknown")),
-          startedAt: startedAt.toISOString(),
-          finishedAt: new Date().toISOString(),
-          durationSeconds: Number(((performance.now() - startedPerf) / 1000).toFixed(3)),
-        });
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 409) {
-          upsertResult({
-            order,
-            regestId,
-            status: "skipped",
-            message: localizeBatchBackendMessage(t, error.message),
-            startedAt: startedAt.toISOString(),
-            finishedAt: new Date().toISOString(),
-            durationSeconds: Number(((performance.now() - startedPerf) / 1000).toFixed(3)),
-          });
-        } else {
-          upsertResult({
-            order,
-            regestId,
-            status: "error",
-            message: error instanceof Error ? error.message : t("common.errorUnknown"),
-            startedAt: startedAt.toISOString(),
-            finishedAt: new Date().toISOString(),
-            durationSeconds: Number(((performance.now() - startedPerf) / 1000).toFixed(3)),
-          });
-        }
-      } finally {
-        setActiveRegestIds((prev) => prev.filter((id) => id !== regestId));
-      }
-    };
-
-    const runWorker = async () => {
-      while (true) {
-        const currentIndex = nextIndex;
-        if (currentIndex >= parsedIds.length) {
-          break;
-        }
-        nextIndex += 1;
-        await runSingle(currentIndex, parsedIds[currentIndex]);
-      }
-    };
-
-    await Promise.all(Array.from({ length: workers }, () => runWorker()));
-
-    setIsRunning(false);
+    try {
+      await runBatchE2E({
+        api,
+        t,
+        localizeBackendMessage: (message) => localizeBatchBackendMessage(t, message),
+        parsedIds,
+        workers: Math.max(1, Math.min(8, parallelWorkers)),
+        startDelayMs,
+        annotationModel,
+        annotationGuidelineVersion,
+        annotationMinVersion,
+        annotationTopN,
+        annotationExampleLimit,
+        ontologyRecordVersion,
+        ontologyContextVersion,
+        ontologyUserInput,
+        ontologyMinExampleVersion,
+        ontologyModel,
+        ontologyContextMode,
+        useOnlyExistingTerms,
+        includeAnnotations,
+        persistDebugOutput,
+        existingDataPolicy,
+        setActiveRegestIds,
+        setRunResults,
+      });
+    } finally {
+      setIsRunning(false);
+    }
 
     try {
       await onDataUpdate?.();
     } catch {
-      // Ignore optional refresh errors after batch completion.
+      // Ignore optional refresh failures after completion.
     }
   };
 
-  const handleExportResults = () => {
+  const handleExportResults = async () => {
     if (runResults.length === 0) {
       return;
     }
+    setIsExportingResults(true);
 
-    const reportPayload = {
-      created_at: new Date().toISOString(),
-      total: runResults.length,
-      success: summary.success,
-      skipped: summary.skipped,
-      error: summary.error,
-      configuration: {
-        include_annotations: includeAnnotations,
-        use_only_existing_ontology_terms: useOnlyExistingTerms,
-        persist_debug_output: persistDebugOutput,
-        existing_data_policy: existingDataPolicy,
-        parallel_workers: parallelWorkers,
-        start_delay_ms: startDelayMs,
-        annotation_model: annotationModel,
-        annotation_guideline_version: annotationGuidelineVersion,
-        annotation_min_version: annotationMinVersion || null,
-        annotation_top_n: annotationTopN,
-        annotation_example_limit: annotationExampleLimit,
-        ontology_model: ontologyModel,
-        ontology_record_version: ontologyRecordVersion,
-        ontology_context_version: ontologyContextVersion,
-        ontology_min_example_version: ontologyMinExampleVersion,
-        ontology_context_mode: ontologyContextMode,
-      },
-      results: runResults,
-    };
-
-    const blob = new Blob([JSON.stringify(reportPayload, null, 2)], {
-      type: "application/json",
+    const reportPayload = createBatchReportPayload(summary, runResults, {
+      includeAnnotations,
+      useOnlyExistingTerms,
+      persistDebugOutput,
+      existingDataPolicy,
+      parallelWorkers,
+      startDelayMs,
+      annotationModel,
+      annotationGuidelineVersion,
+      annotationMinVersion,
+      annotationTopN,
+      annotationExampleLimit,
+      ontologyModel,
+      ontologyRecordVersion,
+      ontologyContextVersion,
+      ontologyMinExampleVersion,
+      ontologyContextMode,
     });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `e2e_batch_results_${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
-    document.body.appendChild(anchor);
-    anchor.click();
-    document.body.removeChild(anchor);
-    URL.revokeObjectURL(url);
+
+    try {
+      const uniqueRegestIds = Array.from(
+        new Set(
+          runResults
+            .map((item) => item.regestId?.trim())
+            .filter((id): id is string => Boolean(id))
+        )
+      );
+
+      const regestExport = await fetchJSON<RegestExportResponse>(apiUrl("/api/regests/export"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ regest_ids: uniqueRegestIds }),
+      });
+
+      const exportPayload = createSemanticBatchExportPayload(reportPayload, regestExport);
+
+      const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `e2e_batch_results_${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      setRunError(error instanceof Error ? error.message : t("exportDialog.errors.startFailed"));
+    } finally {
+      setIsExportingResults(false);
+    }
   };
 
   if (!isOpen) {
@@ -525,418 +428,95 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4">
-      <div className="relative max-h-[92vh] w-full max-w-5xl overflow-hidden rounded-xl bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
-          <div>
-            <h2 className="text-xl font-semibold text-gray-900">{t("batch.title")}</h2>
-            <p className="text-sm text-gray-600">
-              {t("batch.subtitle")}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isRunning}
-            className="rounded-md p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <XMarkIcon className="h-5 w-5" />
-          </button>
-        </div>
-        <div className="max-h-[calc(92vh-138px)] overflow-y-auto px-6 py-5">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <section className="space-y-3 rounded-lg border border-gray-200 p-4">
-              <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-700">
-                {t("batch.regestIds")}
-              </h3>
-              <textarea
-                value={idsInput}
-                onChange={(event) => setIdsInput(event.target.value)}
-                placeholder={"10300077-10300078\n10600088"}
-                className="h-44 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                disabled={isRunning}
-              />
-              <p className="text-xs text-gray-500">
-                {t("batch.idsHint")}
-              </p>
-              {showLargeBatchWarning && estimatedRuntime && (
-                <div className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                  <p className="font-semibold">
-                    {t("batch.warningTitle", {
-                      count: previewIdsCount,
-                      threshold: batchWarningRegestThreshold,
-                    })}
-                  </p>
-                  <p className="mt-1">
-                    {t("batch.warningRuntime", {
-                      parallel: formatMinutes(estimatedRuntime.parallelMinutes),
-                      workers: estimatedRuntime.workers,
-                      serial: formatMinutes(estimatedRuntime.serialMinutes),
-                    })}
-                  </p>
-                  <p className="mt-1">
-                    {t("batch.warningCosts")}
-                  </p>
-                </div>
-              )}
-            </section>
-
-            <section className="space-y-3 rounded-lg border border-gray-200 p-4">
-              <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-700">
-                {t("batch.options")}
-              </h3>
-
-              <label className="flex items-start gap-2 text-sm text-gray-800">
-                <input
-                  type="checkbox"
-                  checked={includeAnnotations}
-                  onChange={(event) => setIncludeAnnotations(event.target.checked)}
-                  disabled={isRunning}
-                  className="mt-1"
-                />
-                <span>
-                  <span className="font-medium">{t("batch.includeAnnotations")}</span>
-                  <span className="mt-0.5 block text-xs text-gray-600">
-                    {t("batch.includeAnnotationsHint")}
-                  </span>
-                </span>
-              </label>
-
-              <label className="flex items-start gap-2 text-sm text-gray-800">
-                <input
-                  type="checkbox"
-                  checked={recreateExistingData}
-                  onChange={(event) => setRecreateExistingData(event.target.checked)}
-                  disabled={isRunning}
-                  className="mt-1"
-                />
-                <span>
-                  <span className="font-medium">{t("batch.recreate")}</span>
-                  <span className="mt-0.5 block text-xs text-gray-600">
-                    {t("batch.recreateHint")}
-                  </span>
-                </span>
-              </label>
-
-              <label className="flex items-center gap-2 text-sm text-gray-800">
-                <input
-                  type="checkbox"
-                  checked={useOnlyExistingTerms}
-                  onChange={(event) => setUseOnlyExistingTerms(event.target.checked)}
-                  disabled={isRunning}
-                />
-                {t("batch.onlyExistingTerms")}
-              </label>
-              <label className="flex items-center gap-2 text-sm text-gray-800">
-                <input
-                  type="checkbox"
-                  checked={ontologyContextMode === "full_ontology"}
-                  onChange={(event) =>
-                    setOntologyContextMode(event.target.checked ? "full_ontology" : "rag")
-                  }
-                  disabled={isRunning}
-                />
-                {t("batch.fullOntology")}
-              </label>
-              <label className="flex items-center gap-2 text-sm text-gray-800">
-                <input
-                  type="checkbox"
-                  checked={persistDebugOutput}
-                  onChange={(event) => setPersistDebugOutput(event.target.checked)}
-                  disabled={isRunning}
-                />
-                {t("batch.persistDebug")}
-              </label>
-
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                <label className="text-sm">
-                  <span className="mb-1 block text-gray-700">{t("batch.parallelism")}</span>
-                  <input
-                    type="number"
-                    min={1}
-                    max={8}
-                    value={parallelWorkers}
-                    onChange={(event) =>
-                      setParallelWorkers(Number.parseInt(event.target.value || "1", 10))
-                    }
-                    disabled={isRunning}
-                    className="w-full rounded-md border border-gray-300 px-2 py-1.5"
-                  />
-                </label>
-                <label className="text-sm">
-                  <span className="mb-1 block text-gray-700">{t("batch.startDelayMs")}</span>
-                  <input
-                    type="number"
-                    min={0}
-                    value={startDelayMs}
-                    onChange={(event) =>
-                      setStartDelayMs(Number.parseInt(event.target.value || "0", 10))
-                    }
-                    disabled={isRunning}
-                    className="w-full rounded-md border border-gray-300 px-2 py-1.5"
-                  />
-                </label>
-              </div>
-            </section>
-          </div>
-
-          <section className="mt-6 space-y-4 rounded-lg border border-gray-200 p-4">
-              <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-700">
-              {t("batch.annotation")}
-              </h3>
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-              <label className="text-sm">
-                <span className="mb-1 block text-gray-700">{t("batch.model")}</span>
-                <select
-                  value={annotationModel}
-                  onChange={(event) => setAnnotationModel(event.target.value)}
-                  disabled={isRunning || isLoadingOptions}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2"
-                >
-                  <option value="">{t("batch.choose")}</option>
-                  {annotationModels.map((model) => (
-                    <option key={`annotation-${model.input_name}`} value={model.input_name}>
-                      {model.display_name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="text-sm">
-                <span className="mb-1 block text-gray-700">{t("batch.guidelineVersion")}</span>
-                <select
-                  value={annotationGuidelineVersion}
-                  onChange={(event) => setAnnotationGuidelineVersion(event.target.value)}
-                  disabled={isRunning || isLoadingOptions}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2"
-                >
-                  <option value="">{t("batch.choose")}</option>
-                  {availableAnnotationVersions.map((version) => (
-                    <option key={`annotation-version-${version}`} value={version}>
-                      {version}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="text-sm">
-                <span className="mb-1 block text-gray-700">{t("batch.minVersionOptional")}</span>
-                <input
-                  type="text"
-                  value={annotationMinVersion}
-                  onChange={(event) => setAnnotationMinVersion(event.target.value)}
-                  disabled={isRunning}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2"
-                />
-              </label>
-              <label className="text-sm">
-                <span className="mb-1 block text-gray-700">{t("batch.topN")}</span>
-                <input
-                  type="number"
-                  min={1}
-                  value={annotationTopN}
-                  onChange={(event) =>
-                    setAnnotationTopN(Number.parseInt(event.target.value || "1", 10))
-                  }
-                  disabled={isRunning}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2"
-                />
-              </label>
-              <label className="text-sm">
-                <span className="mb-1 block text-gray-700">{t("batch.exampleLimit")}</span>
-                <input
-                  type="number"
-                  min={1}
-                  value={annotationExampleLimit}
-                  onChange={(event) =>
-                    setAnnotationExampleLimit(Number.parseInt(event.target.value || "1", 10))
-                  }
-                  disabled={isRunning}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2"
-                />
-              </label>
-            </div>
-          </section>
-
-          <section className="mt-6 space-y-4 rounded-lg border border-gray-200 p-4">
-              <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-700">
-              {t("batch.ontology")}
-              </h3>
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-              <label className="text-sm">
-                <span className="mb-1 block text-gray-700">{t("batch.model")}</span>
-                <select
-                  value={ontologyModel}
-                  onChange={(event) => setOntologyModel(event.target.value)}
-                  disabled={isRunning || isLoadingOptions}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2"
-                >
-                  <option value="">{t("batch.choose")}</option>
-                  {ontologyModels.map((model) => (
-                    <option key={`ontology-${model.input_name}`} value={model.input_name}>
-                      {model.display_name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="text-sm">
-                <span className="mb-1 block text-gray-700">{t("batch.targetVersion")}</span>
-                <select
-                  value={ontologyRecordVersion}
-                  onChange={(event) => setOntologyRecordVersion(event.target.value)}
-                  disabled={isRunning || isLoadingOptions}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2"
-                >
-                  <option value="">{t("batch.choose")}</option>
-                  {availableOntologyVersions.map((version) => (
-                    <option key={`ontology-record-version-${version}`} value={version}>
-                      {version}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="text-sm">
-                <span className="mb-1 block text-gray-700">{t("batch.contextVersion")}</span>
-                <select
-                  value={ontologyContextVersion}
-                  onChange={(event) => setOntologyContextVersion(event.target.value)}
-                  disabled={isRunning || isLoadingOptions}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2"
-                >
-                  <option value="">{t("batch.choose")}</option>
-                  {availableOntologyVersions.map((version) => (
-                    <option key={`ontology-context-version-${version}`} value={version}>
-                      {version}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="text-sm">
-                <span className="mb-1 block text-gray-700">{t("batch.minExampleVersion")}</span>
-                <select
-                  value={ontologyMinExampleVersion}
-                  onChange={(event) => setOntologyMinExampleVersion(event.target.value)}
-                  disabled={isRunning || isLoadingOptions}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2"
-                >
-                  <option value="">{t("batch.choose")}</option>
-                  {availableOntologyVersions.map((version) => (
-                    <option key={`ontology-min-example-version-${version}`} value={version}>
-                      {version}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <label className="block text-sm">
-              <span className="mb-1 block text-gray-700">{t("batch.userInput")}</span>
-              <textarea
-                value={ontologyUserInput}
-                onChange={(event) => setOntologyUserInput(event.target.value)}
-                disabled={isRunning}
-                className="h-24 w-full rounded-md border border-gray-300 px-3 py-2"
-              />
-            </label>
-          </section>
-
-          {(optionsError || runError) && (
-            <div className="mt-6 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-              {optionsError || runError}
-            </div>
-          )}
-
-          {isRunning && (
-            <div className="mt-6 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-700">
-              {t("batch.progress", { done: runResults.length, total: plannedIdsCount })}
-              {activeRegestIds.length > 0 && (
-                <>
-                  {" "}
-                  | {t("batch.active")}: <strong>{activeRegestIds.join(", ")}</strong>
-                </>
-              )}
-            </div>
-          )}
-
-          {runResults.length > 0 && (
-            <section className="mt-6 rounded-lg border border-gray-200 p-4">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-700">
-                  {t("batch.results")}
-                </h3>
-                <button
-                  type="button"
-                  onClick={handleExportResults}
-                  className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-                >
-                  {t("batch.exportJson")}
-                </button>
-              </div>
-              <p className="mb-2 text-sm text-gray-600">
-                {t("batch.summary", {
-                  success: summary.success,
-                  skipped: summary.skipped,
-                  error: summary.error,
-                })}
-              </p>
-              <div className="max-h-64 overflow-auto rounded-md border border-gray-200">
-                <table className="min-w-full divide-y divide-gray-200 text-sm">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="px-3 py-2 text-left font-medium text-gray-700">{t("batch.statusRegest")}</th>
-                      <th className="px-3 py-2 text-left font-medium text-gray-700">{t("batch.status")}</th>
-                      <th className="px-3 py-2 text-left font-medium text-gray-700">{t("batch.duration")}</th>
-                      <th className="px-3 py-2 text-left font-medium text-gray-700">{t("batch.message")}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100 bg-white">
-                    {runResults.map((item) => (
-                      <tr key={`${item.regestId}-${item.startedAt}`}>
-                        <td className="px-3 py-2 font-mono text-xs text-gray-800">{item.regestId}</td>
-                        <td className="px-3 py-2">
-                          <span
-                            className={
-                              item.status === "success"
-                                ? "text-green-700"
-                                : item.status === "skipped"
-                                ? "text-amber-700"
-                                : "text-red-700"
-                            }
-                          >
-                            {t(`batch.statusValue.${item.status}`)}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2 text-gray-700">{item.durationSeconds}s</td>
-                        <td className="px-3 py-2 text-gray-700">{item.message}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          )}
-        </div>
-
-        <div className="flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isRunning}
-            className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
-          >
+    <ModalShell
+      title={t("batch.title")}
+      subtitle={t("batch.subtitle")}
+      onClose={onClose}
+      closeDisabled={isRunning}
+      size="5xl"
+      zIndexClassName="z-[70]"
+      bodyClassName="max-h-[calc(92vh-138px)] overflow-y-auto px-6 py-5"
+      footer={
+        <div className="flex items-center justify-end gap-3">
+          <AppButton type="button" onClick={onClose} disabled={isRunning} variant="secondary">
             {t("common.close")}
-          </button>
-          <button
+          </AppButton>
+          <AppButton
             type="button"
             onClick={handleStartBatch}
             disabled={isRunning || isLoadingOptions}
-            className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+            variant="primary"
+            className="font-semibold disabled:opacity-50"
           >
             {isRunning ? t("batch.running") : t("batch.start")}
-          </button>
+          </AppButton>
         </div>
-      </div>
-    </div>
+      }
+    >
+      <BatchE2EForm
+        t={t}
+        idsInput={idsInput}
+        onIdsInputChange={setIdsInput}
+        previewIdsCount={previewIdsCount}
+        showLargeBatchWarning={showLargeBatchWarning}
+        batchWarningRegestThreshold={batchWarningRegestThreshold}
+        runtimeEstimate={runtimeEstimateDisplay}
+        includeAnnotations={includeAnnotations}
+        onIncludeAnnotationsChange={setIncludeAnnotations}
+        recreateExistingData={recreateExistingData}
+        onRecreateExistingDataChange={setRecreateExistingData}
+        useOnlyExistingTerms={useOnlyExistingTerms}
+        onUseOnlyExistingTermsChange={setUseOnlyExistingTerms}
+        ontologyContextMode={ontologyContextMode}
+        onOntologyContextModeChange={setOntologyContextMode}
+        persistDebugOutput={persistDebugOutput}
+        onPersistDebugOutputChange={setPersistDebugOutput}
+        parallelWorkers={parallelWorkers}
+        onParallelWorkersChange={setParallelWorkers}
+        startDelayMs={startDelayMs}
+        onStartDelayMsChange={setStartDelayMs}
+        annotationModel={annotationModel}
+        annotationModels={annotationModels}
+        onAnnotationModelChange={setAnnotationModel}
+        annotationGuidelineVersion={annotationGuidelineVersion}
+        onAnnotationGuidelineVersionChange={setAnnotationGuidelineVersion}
+        annotationMinVersion={annotationMinVersion}
+        onAnnotationMinVersionChange={setAnnotationMinVersion}
+        annotationTopN={annotationTopN}
+        onAnnotationTopNChange={setAnnotationTopN}
+        annotationExampleLimit={annotationExampleLimit}
+        onAnnotationExampleLimitChange={setAnnotationExampleLimit}
+        ontologyModel={ontologyModel}
+        ontologyModels={ontologyModels}
+        onOntologyModelChange={setOntologyModel}
+        ontologyRecordVersion={ontologyRecordVersion}
+        onOntologyRecordVersionChange={setOntologyRecordVersion}
+        ontologyContextVersion={ontologyContextVersion}
+        onOntologyContextVersionChange={setOntologyContextVersion}
+        ontologyMinExampleVersion={ontologyMinExampleVersion}
+        onOntologyMinExampleVersionChange={setOntologyMinExampleVersion}
+        ontologyUserInput={ontologyUserInput}
+        onOntologyUserInputChange={setOntologyUserInput}
+        availableAnnotationVersions={availableAnnotationVersions}
+        availableOntologyVersions={availableOntologyVersions}
+        optionsError={optionsError}
+        runError={runError}
+        isRunning={isRunning}
+        isLoadingOptions={isLoadingOptions}
+        plannedIdsCount={plannedIdsCount}
+        completedCount={runResults.length}
+        activeRegestIds={activeRegestIds}
+      />
+
+      <BatchRunResultsTable
+        results={runResults}
+        onExport={handleExportResults}
+        isExporting={isExportingResults}
+        summary={summary}
+        t={t}
+      />
+    </ModalShell>
   );
 };
 
 export default BatchE2EDialog;
-
-

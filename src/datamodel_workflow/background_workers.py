@@ -94,9 +94,11 @@ def _run_ner_generation_sync(payload: dict[str, Any]) -> dict[str, Any]:
 async def _run_ner_generation_async(payload: dict[str, Any]) -> dict[str, Any]:
     ensure_stdlib_uuid_preload()
     from ner.scripts.ner_pipeline import run_ner_pipeline
+    from .i18n import t as _t
 
     session_id = payload["session_id"]
     owner_user_id = payload["owner_user_id"]
+    locale = str(payload.get("locale") or "de")
     pending_progress_tasks: set[asyncio.Task[Any]] = set()
 
     def _progress_callback(step: str, percent: float) -> None:
@@ -123,11 +125,23 @@ async def _run_ner_generation_async(payload: dict[str, Any]) -> dict[str, Any]:
     if pending_progress_tasks:
         await asyncio.gather(*list(pending_progress_tasks), return_exceptions=True)
 
+    success = bool(result.success)
+    has_processed_data = bool(result.processed_data)
+    if success and has_processed_data:
+        message = _t("ner.generation_completed", locale=locale)
+        errors: list[str] = []
+    elif success:
+        message = _t("ner.generation_completed_without_output", locale=locale)
+        errors = [message]
+    else:
+        message = _t("ner.generation_failed", locale=locale)
+        errors = [message]
+
     return {
-        "success": bool(result.success),
-        "message": result.message,
+        "success": success,
+        "message": message,
         "processed_data": result.processed_data,
-        "errors": result.errors,
+        "errors": errors,
     }
 
 
@@ -139,9 +153,11 @@ async def _run_ontology_generation_async(payload: dict[str, Any]) -> dict[str, A
     ensure_stdlib_uuid_preload()
     install_all_upstream_compat_patches()
     from .generation_retry import run_generate_ontology_with_unavailable_retries
+    from .i18n import t as _t
 
     session_id = payload["session_id"]
     owner_user_id = payload["owner_user_id"]
+    locale = str(payload.get("locale") or "de")
     pending_progress_tasks: set[asyncio.Task[Any]] = set()
 
     def _progress_callback(step: str, percent: float) -> None:
@@ -156,7 +172,15 @@ async def _run_ontology_generation_async(payload: dict[str, Any]) -> dict[str, A
     generated_data, pipeline_error = await run_generate_ontology_with_unavailable_retries(
         request_data=payload["request_data"],
         model_name=payload["model_name"],
+        locale=locale,
         progress_callback=_progress_callback,
+        retry_progress_message_factory=lambda next_attempt, total_attempts: _t(
+            "ontology.model_temporarily_unavailable_retrying",
+            locale=locale,
+            next_attempt=next_attempt,
+            total_attempts=total_attempts,
+        ),
+        final_failure_message=_t("ontology.generation_failed_after_retries", locale=locale),
     )
 
     if pending_progress_tasks:

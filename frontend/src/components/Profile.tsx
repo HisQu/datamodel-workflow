@@ -1,12 +1,22 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../auth/AuthContext";
 import { apiUrl } from "../config/api";
+import AppButton from "./ui/AppButton";
+import DefinitionListItem from "./ui/DefinitionListItem";
+import StatusMessage from "./ui/StatusMessage";
 
 type Me = { id: string; username: string; email: string; email_verified: boolean };
+const PROFILE_NOT_LOGGED_IN_ERROR = "__profile_not_logged_in__";
+const PROFILE_LOAD_FAILED_ERROR = "__profile_load_failed__";
 
-const Profile: React.FC = () => {
+interface ProfileProps {
+  embedded?: boolean;
+  backPath?: string;
+}
+
+const Profile: React.FC<ProfileProps> = ({ embedded = false, backPath = "/" }) => {
   const { t } = useTranslation();
   const { fetchJSON, logout, isAuthenticated, authInitialized } = useAuth();
   const [me, setMe] = useState<Me | null>(null);
@@ -15,6 +25,7 @@ const Profile: React.FC = () => {
   const [resendState, setResendState] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [resendMsg, setResendMsg] = useState<string | null>(null);
   const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     if (!authInitialized) {
@@ -23,7 +34,7 @@ const Profile: React.FC = () => {
 
     if (!isAuthenticated) {
       setLoading(false);
-      setErr(t("profile.notLoggedIn"));
+      setErr(PROFILE_NOT_LOGGED_IN_ERROR);
       return;
     }
 
@@ -32,14 +43,14 @@ const Profile: React.FC = () => {
         const data = await fetchJSON<Me>(apiUrl("/auth/me"));
         setMe(data);
       } catch {
-        setErr(t("profile.loadFailed"));
+        setErr(PROFILE_LOAD_FAILED_ERROR);
       } finally {
         setLoading(false);
       }
     };
 
     void run();
-  }, [fetchJSON, isAuthenticated, authInitialized, t]);
+  }, [fetchJSON, isAuthenticated, authInitialized]);
 
   const handleResend = async () => {
     if (!me) return;
@@ -67,17 +78,41 @@ const Profile: React.FC = () => {
     }
   };
 
+  const shellClass = embedded
+    ? "app-main h-full p-6"
+    : "app-main flex min-h-screen items-center justify-center p-6";
+
+  const cardClass = embedded
+    ? "app-card w-full max-w-2xl p-6 shadow-sm"
+    : "app-card w-full max-w-lg p-6 shadow";
+
   if (loading) {
-    return <div className="flex min-h-screen items-center justify-center text-gray-600">{t("profile.loading")}</div>;
+    return (
+      <div className={shellClass}>
+        <div className="app-text-muted">{t("profile.loading")}</div>
+      </div>
+    );
   }
 
   if (err) {
-    return <div className="flex min-h-screen items-center justify-center text-red-600">{err}</div>;
+    const errorMessage =
+      err === PROFILE_NOT_LOGGED_IN_ERROR
+        ? t("profile.notLoggedIn")
+        : err === PROFILE_LOAD_FAILED_ERROR
+        ? t("profile.loadFailed")
+        : err;
+    return (
+      <div className={shellClass}>
+        <div className="w-full max-w-lg">
+          <StatusMessage tone="error">{errorMessage}</StatusMessage>
+        </div>
+      </div>
+    );
   }
 
   if (!isAuthenticated) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-gray-600">
+      <div className={shellClass}>
         {t("profile.checkingAuth")}
       </div>
     );
@@ -86,59 +121,70 @@ const Profile: React.FC = () => {
   if (!me) return null;
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50">
-      <div className="w-full max-w-lg rounded-xl border bg-white p-6 shadow">
-        <h1 className="mb-4 text-xl font-semibold">{t("profile.title")}</h1>
-
-        <div className="space-y-2 text-sm">
-          <div>
-            <span className="font-medium">{t("profile.username")}:</span> {me.username}
-          </div>
-          <div>
-            <span className="font-medium">{t("profile.email")}:</span> {me.email}
-          </div>
-          <div>
-            <span className="font-medium">{t("profile.status")}:</span>{" "}
-            {me.email_verified ? (
-              <span className="inline-block rounded bg-green-100 px-2 py-0.5 text-green-700">
-                {t("profile.verified")}
-              </span>
-            ) : (
-              <span className="inline-block rounded bg-amber-100 px-2 py-0.5 text-amber-700">
-                {t("profile.unverified")}
-              </span>
-            )}
-          </div>
+    <div className={shellClass}>
+      <div className={cardClass}>
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <h1 className="app-title text-xl font-semibold">{t("profile.title")}</h1>
+          <AppButton onClick={handleLogout} variant="dangerSolid" size="sm">
+            {t("profile.logout")}
+          </AppButton>
         </div>
+
+        <dl className="app-divide-y">
+          <DefinitionListItem term={t("profile.username")}>
+            {me.username}
+          </DefinitionListItem>
+          <DefinitionListItem term={t("profile.email")}>
+            {me.email}
+          </DefinitionListItem>
+          <DefinitionListItem term={t("profile.status")}>
+              {me.email_verified ? (
+                <span className="app-chip app-chip-success inline-flex px-2 py-0.5 text-xs font-medium">
+                  {t("profile.verified")}
+                </span>
+              ) : (
+                <span className="app-chip app-chip-warning inline-flex px-2 py-0.5 text-xs font-medium">
+                  {t("profile.unverified")}
+                </span>
+              )}
+          </DefinitionListItem>
+        </dl>
 
         {!me.email_verified && (
           <div className="mt-4">
-            <button
+            <AppButton
               onClick={handleResend}
               disabled={resendState === "sending" || resendState === "sent"}
-              className="w-full rounded bg-amber-600 px-3 py-2 text-white hover:bg-amber-700 disabled:opacity-60"
+              className="w-full"
+              variant="secondary"
             >
               {resendState === "sending"
                 ? t("profile.resendSending")
                 : resendState === "sent"
                   ? t("profile.resendDone")
                   : t("profile.resendAction")}
-            </button>
-            {resendMsg && (
-              <div className={`mt-2 text-sm ${resendState === "error" ? "text-red-600" : "text-gray-700"}`}>
+            </AppButton>
+            {resendMsg ? (
+              <StatusMessage tone={resendState === "error" ? "error" : "success"} className="mt-3">
                 {resendMsg}
-              </div>
-            )}
+              </StatusMessage>
+            ) : null}
           </div>
         )}
 
         <div className="mt-6 flex items-center justify-between">
-          <a href="/" className="text-sm text-blue-600 underline">
+          <AppButton
+            onClick={() =>
+              navigate({
+                pathname: backPath,
+                search: location.search,
+              })
+            }
+            variant="ghost"
+            size="sm"
+          >
             {t("profile.back")}
-          </a>
-          <button onClick={handleLogout} className="rounded bg-red-600 px-3 py-2 text-white hover:bg-red-700">
-            {t("profile.logout")}
-          </button>
+          </AppButton>
         </div>
       </div>
     </div>

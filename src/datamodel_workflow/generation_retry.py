@@ -7,6 +7,7 @@ from typing import Any, Awaitable, Callable, Dict, Optional
 
 from opa.generation_methods import generate_ontology_snippet
 
+from .i18n import t as _t
 from .ontology_contracts import normalize_ontology_generation_payload
 
 logger = logging.getLogger(__name__)
@@ -75,6 +76,7 @@ async def run_generate_ontology_with_unavailable_retries(
     *,
     request_data: Dict[str, Any],
     model_name: str,
+    locale: str = "de",
     progress_callback: Optional[Callable[[str, float], None]] = None,
     max_attempts: int = ONTOLOGY_UNAVAILABLE_MAX_ATTEMPTS,
     base_delay_seconds: float = ONTOLOGY_UNAVAILABLE_BASE_DELAY_SECONDS,
@@ -83,8 +85,22 @@ async def run_generate_ontology_with_unavailable_retries(
     transient_error_detector: Callable[[Optional[str]], bool] = (
         is_transient_generation_unavailable_error
     ),
+    retry_progress_message_factory: Optional[Callable[[int, int], str]] = None,
+    final_failure_message: Optional[str] = None,
 ) -> tuple[Optional[dict], Optional[str]]:
     attempts = max(1, max_attempts)
+    progress_message_factory = retry_progress_message_factory or (
+        lambda next_attempt, total_attempts: _t(
+            "ontology.model_temporarily_unavailable_retrying",
+            locale=locale,
+            next_attempt=next_attempt,
+            total_attempts=total_attempts,
+        )
+    )
+    failure_message = final_failure_message or _t(
+        "ontology.generation_failed_after_retries",
+        locale=locale,
+    )
 
     for attempt in range(1, attempts + 1):
         try:
@@ -108,13 +124,14 @@ async def run_generate_ontology_with_unavailable_retries(
                 )
                 if progress_callback:
                     progress_callback(
-                        f"Model temporarily unavailable, retrying (attempt {attempt + 1}/{attempts})",
+                        progress_message_factory(attempt + 1, attempts),
                         55.0,
                     )
                 await sleep(delay)
                 continue
 
-            return None, pipeline_error
+            logger.error("Ontology generation pipeline error: %s", pipeline_error)
+            return None, _t("ontology.generation_failed", locale=locale)
         except Exception as exc:
             error_message = str(exc)
             if transient_error_detector(error_message) and attempt < attempts:
@@ -128,11 +145,12 @@ async def run_generate_ontology_with_unavailable_retries(
                 )
                 if progress_callback:
                     progress_callback(
-                        f"Model temporarily unavailable, retrying (attempt {attempt + 1}/{attempts})",
+                        progress_message_factory(attempt + 1, attempts),
                         55.0,
                     )
                 await sleep(delay)
                 continue
-            return None, error_message
+            logger.error("Ontology generation exception: %s", error_message)
+            return None, _t("ontology.generation_failed", locale=locale)
 
-    return None, "Ontology generation failed after retries."
+    return None, failure_message

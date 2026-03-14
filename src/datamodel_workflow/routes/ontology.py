@@ -8,7 +8,7 @@ from datetime import date, datetime
 from typing import Any, Callable, Dict, Optional
 
 import requests
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from MongoDBAPI import RG_raw as rg_raw
 from MongoDBAPI import annotated, ontologies
@@ -59,6 +59,8 @@ from ..ontology_helpers import (
 from ..model_catalog import build_model_catalog, get_model_context_window
 from ..progress_sessions import create_progress_session, finalize_progress, get_progress
 from ..workflow_events import append_workflow_event
+from ..i18n import request_locale as _request_locale
+from ..i18n import tr as _tr
 
 from rg_ontology_processor import process_ttl_content
 from rg_ontology_processor.generate_annotation_guidelines import generate_guidelines_from_string
@@ -171,6 +173,7 @@ def create_ontology_router(
     # ---------------------------------------------------------------
     @router.get("/api/github_ontology/tags")
     async def get_ontology_tags(
+        http_request: Request,
         current_user=Depends(get_current_user)
     ):
         """Get all available tags from the Ontology-Development repository."""
@@ -179,11 +182,15 @@ def create_ontology_router(
             return {"success": True, "tags": tag_list}
         except requests.RequestException as e:
             logger.error(f"Error fetching ontology tags from GitHub: {e}")
-            raise HTTPException(status_code=500, detail=str(e))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "github_ontology.failed_fetch_tags"),
+            )
     
     @router.get("/api/github_ontology/files/{tag}")
     async def get_ontology_files(
-        tag, 
+        tag,
+        http_request: Request,
         current_user=Depends(get_current_user)
     ):
         """Get ttl file (raw and processed) from a tag/version."""
@@ -214,13 +221,17 @@ def create_ontology_router(
         
         except requests.RequestException as e:
             logger.error(f"Error fetching ontology files from GitHub: {e}")
-            raise HTTPException(status_code=500, detail=str(e))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "github_ontology.failed_fetch_files"),
+            )
     
     # Ontology generation
     # ---------------------------------------------------------------
     @router.post("/api/github_ontology/upload")
     async def upload_ontology_files(
         payload: OntologyUploadRequest,
+        http_request: Request,
         current_user=Depends(get_current_user),
     ):
         """
@@ -251,7 +262,10 @@ def create_ontology_router(
                 logger.error(f"Failed to generate guidelines: {e}")
                 raise HTTPException(
                     status_code=500,
-                    detail=f"Failed to generate annotation guidelines: {str(e)}"
+                    detail=_tr(
+                        http_request,
+                        "ontology.failed_generate_annotation_guidelines",
+                    ),
                 )
     
             logger.info(f"Uploading raw file...")
@@ -339,20 +353,27 @@ def create_ontology_router(
                     "processed_ttl": ONTOLOGY_TTL_PROCESSED,
                     "guidelines": ANNOTATION_GUIDELINES_PATH,
                 },
-                "message": f"Ontology files and annotation guidelines successfully uploaded and processed for version {ver}",
+                "message": _tr(http_request, "ontology.upload_success", version=ver),
             }
     
         except requests.RequestException as e:
             logger.error(f"Error uploading ontology files: {e}")
-            raise HTTPException(status_code=500, detail=str(e))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
         except Exception as e:
             logger.error(f"Error processing ontology files: {e}")
-            raise HTTPException(status_code=500, detail=str(e))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
     
     @router.get("/api/ontology/context-mode-capabilities")
     async def get_ontology_context_mode_capabilities(
         model_name: str,
         ontology_version: str,
+        http_request: Request,
         current_user=Depends(get_current_user),
     ):
         """Return whether full ontology context is allowed for the selected model/version."""
@@ -367,7 +388,7 @@ def create_ontology_router(
             )
             return {
                 "success": False,
-                "message": f"Failed to load ontology content: {e}",
+                "message": _tr(http_request, "ontology.failed_load_content"),
             }
     
         context_window_tokens, context_window_source = await get_model_context_window(
@@ -401,6 +422,7 @@ def create_ontology_router(
     @router.get("/api/models/catalog")
     async def get_model_catalog(
         use_case: str = "general",
+        http_request: Request | None = None,
         current_user=Depends(get_current_user),
     ):
         """Return GTA-backed model catalog + capabilities for frontend model selection."""
@@ -414,7 +436,7 @@ def create_ontology_router(
             logger.exception("Failed to build model catalog for use_case='%s'.", use_case)
             return {
                 "success": False,
-                "message": f"Could not load model catalog: {e}",
+                "message": _tr(http_request, "ontology.failed_load_model_catalog"),
                 "use_case": use_case,
                 "default_model": None,
                 "models": [],
@@ -424,6 +446,7 @@ def create_ontology_router(
     @router.post("/api/ontology/generate", response_model=OntologyGenerateStartResponse)
     async def generate_ontology(
         request: OntologyGenerateRequest,
+        http_request: Request,
         current_user=Depends(get_current_user),
     ):
         """Generate ontology snippet using AI pipeline."""
@@ -452,7 +475,7 @@ def create_ontology_router(
             if not raw_regest:
                 raise HTTPException(
                     status_code=404,
-                    detail=f"Regest with id {regest_id} not found"
+                    detail=_tr(http_request, "ontology.regest_not_found", regest_id=regest_id),
                 )
             
             annotation = None
@@ -460,7 +483,7 @@ def create_ontology_router(
                 if not annotation_version:
                     raise HTTPException(
                         status_code=400,
-                        detail="annotation_version is required when include_annotations=true",
+                        detail=_tr(http_request, "ontology.annotation_version_required"),
                     )
 
                 # Validate annotation exists
@@ -471,7 +494,12 @@ def create_ontology_router(
                 if not annotation:
                     raise HTTPException(
                         status_code=404,
-                        detail=f"Annotation for regest {regest_id} v{annotation_version} not found"
+                        detail=_tr(
+                            http_request,
+                            "ontology.annotation_not_found",
+                            regest_id=regest_id,
+                            version=annotation_version,
+                        ),
                     )
 
                 # Ensure annotation subentry indices are 0-based before OPA prompt generation.
@@ -488,7 +516,12 @@ def create_ontology_router(
                 if not normalize_success:
                     raise HTTPException(
                         status_code=500,
-                        detail=f"Failed to normalize annotation indices for regest {regest_id} v{annotation_version}",
+                        detail=_tr(
+                            http_request,
+                            "ontology.failed_normalize_annotation_indices",
+                            regest_id=regest_id,
+                            version=annotation_version,
+                        ),
                     )
             
             # Check for existing ontology
@@ -496,7 +529,12 @@ def create_ontology_router(
             if existing:
                 raise HTTPException(
                     status_code=409,
-                    detail=f"Ontology for regest {regest_id} v{version} already exists or is being generated"
+                    detail=_tr(
+                        http_request,
+                        "ontology.already_exists_or_generating",
+                        regest_id=regest_id,
+                        version=version,
+                    ),
                 )
             
             # Fetch Context Ontology from Git for RAG
@@ -551,7 +589,7 @@ def create_ontology_router(
                 )
                 placeholder_id = await ontologies.add_ontology(placeholder_data)
                 if not placeholder_id:
-                    raise Exception("Failed to create placeholder ontology entry")
+                    raise Exception(_tr(http_request, "ontology.failed_create_placeholder_entry"))
             except Exception as e:
                 if placeholder_id:
                     try:
@@ -560,7 +598,7 @@ def create_ontology_router(
                         pass
                 raise HTTPException(
                     status_code=500,
-                    detail=f"Failed to create placeholder ontology: {str(e)}"
+                    detail=_tr(http_request, "ontology.failed_create_placeholder"),
                 )
     
             session_id = str(uuid.uuid4())
@@ -568,7 +606,7 @@ def create_ontology_router(
                 session_id=session_id,
                 kind="ontology",
                 owner_user_id=user_id,
-                step="Initializing...",
+                step=_tr(http_request, "ontologyGen.progress.starting"),
                 percent=0.0,
             )
             try:
@@ -579,7 +617,7 @@ def create_ontology_router(
                     status="started",
                     payload={
                         "success": True,
-                        "message": "Ontology generation started.",
+                        "message": _tr(http_request, "ontology.generation_started"),
                     },
                 )
             except Exception:
@@ -609,6 +647,7 @@ def create_ontology_router(
                                     "owner_user_id": user_id,
                                     "request_data": generation_request_data,
                                     "model_name": request.model_name,
+                                    "locale": _request_locale(http_request),
                                 }
                             ),
                             timeout=worker_timeout_seconds,
@@ -629,7 +668,7 @@ def create_ontology_router(
                             session_id=session_id,
                             owner_user_id=user_id,
                             kind="ontology",
-                            step="Error",
+                            step=_tr(http_request, "common.progress_error"),
                             result_payload={
                                 "success": False,
                                 "message": pipeline_error,
@@ -645,10 +684,13 @@ def create_ontology_router(
                             session_id=session_id,
                             owner_user_id=user_id,
                             kind="ontology",
-                            step="Error",
+                            step=_tr(http_request, "common.progress_error"),
                             result_payload={
                                 "success": False,
-                                "message": "Ontology generation finished without payload.",
+                                "message": _tr(
+                                    http_request,
+                                    "ontology.generation_finished_without_payload",
+                                ),
                             },
                         )
                         return
@@ -670,10 +712,15 @@ def create_ontology_router(
                             session_id=session_id,
                             owner_user_id=user_id,
                             kind="ontology",
-                            step="Complete",
+                            step=_tr(http_request, "common.progress_complete"),
                             result_payload={
                                 "success": True,
-                                "message": f"Ontology generated for regest {regest_id} v{version}",
+                                "message": _tr(
+                                    http_request,
+                                    "ontology.generated_for_regest",
+                                    regest_id=regest_id,
+                                    version=version,
+                                ),
                                 "data": generated_payload.model_dump(),
                                 "ontology_id": str(placeholder_id),
                             },
@@ -720,10 +767,13 @@ def create_ontology_router(
                             session_id=session_id,
                             owner_user_id=user_id,
                             kind="ontology",
-                            step="Error",
+                            step=_tr(http_request, "common.progress_error"),
                             result_payload={
                                 "success": False,
-                                "message": f"Failed to save generated ontology: {str(e)}",
+                                "message": _tr(
+                                    http_request,
+                                    "ontology.failed_save_generated",
+                                ),
                             },
                         )
                         
@@ -737,10 +787,10 @@ def create_ontology_router(
                         session_id=session_id,
                         owner_user_id=user_id,
                         kind="ontology",
-                        step="Error",
+                        step=_tr(http_request, "common.progress_error"),
                         result_payload={
                             "success": False,
-                            "message": str(e),
+                            "message": _tr(http_request, "common.internal_server_error"),
                         },
                     )
     
@@ -749,7 +799,7 @@ def create_ontology_router(
             # Return immediately with session ID
             return OntologyGenerateStartResponse(
                 success=True,
-                message="Ontology generation started",
+                message=_tr(http_request, "ontology.generation_started"),
                 session_id=session_id,
                 ontology_id=str(placeholder_id),
                 include_annotations=include_annotations,
@@ -774,11 +824,15 @@ def create_ontology_router(
                     await ontologies.delete_ontology(placeholder_id)
                 except Exception: 
                     pass
-            raise HTTPException(status_code=500, detail=str(e))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
     
     @router.get("/api/ontology/progress/{session_id}", response_model=OntologyProgressResponse)
     async def get_ontology_progress(
         session_id: str,
+        http_request: Request,
         current_user=Depends(get_current_user),
     ):
         """Get current progress for an ontology generation session."""
@@ -787,7 +841,7 @@ def create_ontology_router(
         if not progress:
             return OntologyProgressResponse(
                 success=False,
-                message="Session not found or expired",
+                message=_tr(http_request, "ontology.session_not_found_or_expired"),
             )
     
         terminal_result = None
@@ -810,6 +864,7 @@ def create_ontology_router(
     @router.post("/api/ontology/generate_test")
     async def generate_ontology_test(
         request: OntologyGenerateRequest,
+        http_request: Request,
         current_user=Depends(get_current_user),
     ):
         """
@@ -831,7 +886,7 @@ def create_ontology_router(
             if not raw_regest:
                 raise HTTPException(
                     status_code=404,
-                    detail=f"Regest with id {regest_id} not found"
+                    detail=_tr(http_request, "ontology.regest_not_found", regest_id=regest_id),
                 )
             
             annotation = None
@@ -839,7 +894,7 @@ def create_ontology_router(
                 if not annotation_version:
                     raise HTTPException(
                         status_code=400,
-                        detail="annotation_version is required when include_annotations=true",
+                        detail=_tr(http_request, "ontology.annotation_version_required"),
                     )
                 annotation = await annotated.get_annotated_regest_by_id_and_version(
                     regest_id,
@@ -848,7 +903,12 @@ def create_ontology_router(
                 if not annotation:
                     raise HTTPException(
                         status_code=404,
-                        detail=f"Annotation for regest {regest_id} v{annotation_version} not found",
+                        detail=_tr(
+                            http_request,
+                            "ontology.annotation_not_found",
+                            regest_id=regest_id,
+                            version=annotation_version,
+                        ),
                     )
             
             # Check for existing ontology
@@ -856,7 +916,12 @@ def create_ontology_router(
             if existing:
                 raise HTTPException(
                     status_code=409,
-                    detail=f"Ontology for regest {regest_id} v{version} already exists"
+                    detail=_tr(
+                        http_request,
+                        "ontology.already_exists",
+                        regest_id=regest_id,
+                        version=version,
+                    ),
                 )
             
             # Create placeholder entry to lock regest
@@ -874,7 +939,7 @@ def create_ontology_router(
                 )
                 placeholder_id = await ontologies.add_ontology(placeholder_data)
                 if not placeholder_id:
-                    raise Exception("Failed to create placeholder ontology entry")
+                    raise Exception(_tr(http_request, "ontology.failed_create_placeholder_entry"))
             except Exception as e:
                 if placeholder_id:
                     try:
@@ -883,7 +948,7 @@ def create_ontology_router(
                         pass
                 raise HTTPException(
                     status_code=500,
-                    detail=f"Failed to create placeholder ontology: {str(e)}"
+                    detail=_tr(http_request, "ontology.failed_create_placeholder"),
                 )
     
             session_id = str(uuid.uuid4())
@@ -891,7 +956,7 @@ def create_ontology_router(
                 session_id=session_id,
                 kind="ontology-test",
                 owner_user_id=user_id,
-                step="Initializing...",
+                step=_tr(http_request, "ontologyGen.progress.starting"),
                 percent=0.0,
             )
             try:
@@ -902,7 +967,7 @@ def create_ontology_router(
                     status="started",
                     payload={
                         "success": True,
-                        "message": "Test ontology generation started.",
+                        "message": _tr(http_request, "ontology.test_generation_started"),
                     },
                 )
             except Exception:
@@ -925,12 +990,12 @@ def create_ontology_router(
             
             async def run_test_ontology_background():
                 try:
-                    update_progress_callback("Loading test data...", 0.2)
+                    update_progress_callback(_tr(http_request, "ontology.test_loading_data"), 0.2)
                     
                     # Simulate some work
                     await asyncio.sleep(0.5)
                     
-                    update_progress_callback("Generating dummy ontology...", 0.5)
+                    update_progress_callback(_tr(http_request, "ontology.test_generating_dummy"), 0.5)
                     
                     dummy_explanation = f"Test ontology explanation for regest {regest_id}"
                     dummy_tbox = """
@@ -954,7 +1019,7 @@ def create_ontology_router(
                 :hasProperty :value1 .
             """
                     
-                    update_progress_callback("Saving to database...", 0.75)
+                    update_progress_callback(_tr(http_request, "ontology.test_saving_database"), 0.75)
                     
                     # Update ontology with dummy data
                     try:
@@ -970,7 +1035,7 @@ def create_ontology_router(
                         
                         success = await ontologies.update_ontology(regest_id, version, updates)
                         if not success:
-                            raise Exception("Failed to update ontology entry with dummy data")
+                            raise Exception(_tr(http_request, "ontology.failed_update_dummy_entry"))
                         
                         # Get updated ontology entry
                         ontology_entry = await ontologies.get_ontology_by_id_and_version(
@@ -979,7 +1044,7 @@ def create_ontology_router(
                         )
     
                         if include_annotations and annotation and ontology_entry:
-                            update_progress_callback("Linking to annotation...", 0.9)
+                            update_progress_callback(_tr(http_request, "ontology.test_linking_annotation"), 0.9)
                             annotation_updates = {
                                 "ontology": {"ontology_collection_id": ontology_entry.mongo_id}
                             }
@@ -990,17 +1055,22 @@ def create_ontology_router(
                             )
 
                             if not annotation_updated_success:
-                                raise Exception("Failed to link ontology in annotation entry")
+                                raise Exception(_tr(http_request, "ontology.failed_link_annotation_entry"))
                         
                         # Store final result in progress
                         await _finalize_progress_and_emit_event(
                             session_id=session_id,
                             owner_user_id=user_id,
                             kind="ontology-test",
-                            step="Complete",
+                            step=_tr(http_request, "common.progress_complete"),
                             result_payload={
                                 "success": True,
-                                "message": f"Test ontology generated for regest {regest_id} v{version}",
+                                "message": _tr(
+                                    http_request,
+                                    "ontology.test_generated_for_regest",
+                                    regest_id=regest_id,
+                                    version=version,
+                                ),
                                 "data": {
                                     "explanation": dummy_explanation,
                                     "tbox": dummy_tbox,
@@ -1020,10 +1090,10 @@ def create_ontology_router(
                             session_id=session_id,
                             owner_user_id=user_id,
                             kind="ontology-test",
-                            step="Error",
+                            step=_tr(http_request, "common.progress_error"),
                             result_payload={
                                 "success": False,
-                                "message": f"Failed to save test ontology: {str(e)}",
+                                "message": _tr(http_request, "ontology.failed_save_test"),
                             },
                         )
                         
@@ -1037,10 +1107,10 @@ def create_ontology_router(
                         session_id=session_id,
                         owner_user_id=user_id,
                         kind="ontology-test",
-                        step="Error",
+                        step=_tr(http_request, "common.progress_error"),
                         result_payload={
                             "success": False,
-                            "message": str(e),
+                            "message": _tr(http_request, "common.internal_server_error"),
                         },
                     )
     
@@ -1049,7 +1119,7 @@ def create_ontology_router(
             # Return immediately with session ID
             return {
                 "success": True,
-                "message": "Test ontology generation started",
+                "message": _tr(http_request, "ontology.test_generation_started"),
                 "session_id": session_id,
                 "ontology_id": placeholder_id,
                 "include_annotations": include_annotations,
@@ -1064,11 +1134,15 @@ def create_ontology_router(
                     await ontologies.delete_ontology(placeholder_id)
                 except Exception: 
                     pass
-            raise HTTPException(status_code=500, detail=str(e))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
         
     @router.post("/api/ontology/review", response_model=OntologyReviewResponse)
     async def review_ontology(
         request: OntologyReviewRequest,
+        http_request: Request,
         current_user=Depends(get_current_user),
     ):
         """Fetch generated ontology for review before accepting/rejecting."""
@@ -1082,7 +1156,12 @@ def create_ontology_router(
             if not ontology_entry:
                 raise HTTPException(
                     status_code=404,
-                    detail=f"Ontology not found for regest_id='{request.regest_id}', version='{request.version}'"
+                    detail=_tr(
+                        http_request,
+                        "ontology.not_found_for_version",
+                        regest_id=request.regest_id,
+                        version=request.version,
+                    ),
                 )
             
             generated_payload = _build_generated_data_from_ontology_entry(ontology_entry)
@@ -1094,12 +1173,16 @@ def create_ontology_router(
             raise
         except Exception as e:
             logger.error(f"Error reviewing ontology: {e}")
-            raise HTTPException(status_code=500, detail=str(e))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
     
     
     @router.post("/api/ontology/tbox-diff")
     async def ontology_tbox_diff(
         request: OntologyTboxDiffRequest,
+        http_request: Request,
         current_user=Depends(get_current_user),
     ):
         """Compare review TBox against base ontology TBox from processed ontology file."""
@@ -1111,19 +1194,24 @@ def create_ontology_router(
             if not ontology_entry:
                 raise HTTPException(
                     status_code=404,
-                    detail=f"Ontology not found for regest_id='{request.regest_id}', version='{request.version}'",
+                    detail=_tr(
+                        http_request,
+                        "ontology.not_found_for_version",
+                        regest_id=request.regest_id,
+                        version=request.version,
+                    ),
                 )
     
             candidate_tbox = (request.tbox or "").strip() or str(ontology_entry.tbox or "").strip()
             if not candidate_tbox:
                 raise HTTPException(
                     status_code=400,
-                    detail="No candidate TBox content available for diff.",
+                    detail=_tr(http_request, "ontology.no_candidate_tbox_content"),
                 )
     
             selected_ontology_version = (request.ontology_version or request.version or "").strip()
             if not selected_ontology_version:
-                raise HTTPException(status_code=400, detail="ontology_version is missing.")
+                raise HTTPException(status_code=400, detail=_tr(http_request, "ontology.version_missing"))
     
             tag = selected_ontology_version if selected_ontology_version.startswith("v") else f"v{selected_ontology_version}"
             base_ttl, _ = _get_file_from_tag(ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_PROCESSED, tag)
@@ -1144,19 +1232,30 @@ def create_ontology_router(
         except ValueError as e:
             return {
                 "success": False,
-                "message": str(e),
+                "message": _tr(http_request, "ontology.tbox_diff_failed"),
                 "data": None,
             }
         except requests.RequestException as e:
             logger.error(f"Error loading base ontology for TBox diff: {e}")
-            raise HTTPException(status_code=502, detail=f"Could not load base ontology version '{request.ontology_version or request.version}'.")
+            raise HTTPException(
+                status_code=502,
+                detail=_tr(
+                    http_request,
+                    "ontology.could_not_load_base_version",
+                    version=request.ontology_version or request.version,
+                ),
+            )
         except Exception as e:
             logger.error(f"Error computing ontology TBox diff: {e}")
-            raise HTTPException(status_code=500, detail=str(e))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
     
     @router.post("/api/ontology/reject")
     async def reject_ontology(
         request: OntologyRejectRequest,
+        http_request: Request,
         current_user=Depends(get_current_user),
     ):
         """Reject and delete generated ontology."""
@@ -1170,7 +1269,12 @@ def create_ontology_router(
             if not ontology:
                 raise HTTPException(
                     status_code=404,
-                    detail=f"Ontology not found for regest_id='{request.regest_id}', version='{request.version}'"
+                    detail=_tr(
+                        http_request,
+                        "ontology.not_found_for_version",
+                        regest_id=request.regest_id,
+                        version=request.version,
+                    ),
                 )
             
             # Delete the ontology from database
@@ -1179,23 +1283,37 @@ def create_ontology_router(
             if not success:
                 raise HTTPException(
                     status_code=400,
-                    detail=f"Failed to delete ontology for regest_id='{request.regest_id}', version='{request.version}'"
+                    detail=_tr(
+                        http_request,
+                        "ontology.failed_delete_for_version",
+                        regest_id=request.regest_id,
+                        version=request.version,
+                    ),
                 )
             
             return {
                 "success": True,
-                "message": f"Ontology rejected and deleted for regest {request.regest_id} v{request.version}"
+                "message": _tr(
+                    http_request,
+                    "ontology.rejected_deleted",
+                    regest_id=request.regest_id,
+                    version=request.version,
+                ),
             }
         
         except HTTPException:
             raise
         except Exception as e:
             logger.error(f"Error rejecting ontology: {e}")
-            raise HTTPException(status_code=500, detail=str(e))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
         
     @router.post("/api/ontology/accept")
     async def accept_ontology(
         request: OntologyAcceptRequest,
+        http_request: Request,
         current_user=Depends(get_current_user),
     ):
         """Accept and finalize the generated ontology by updating it with edited content."""
@@ -1233,7 +1351,12 @@ def create_ontology_router(
             if not success:
                 raise HTTPException(
                     status_code=400,
-                    detail=f"Failed to update ontology for regest_id='{request.regest_id}', version='{request.version}'"
+                    detail=_tr(
+                        http_request,
+                        "ontology.failed_update_for_version",
+                        regest_id=request.regest_id,
+                        version=request.version,
+                    ),
                 )
             
             # Create bidirectional link in annotation entry
@@ -1254,14 +1377,22 @@ def create_ontology_router(
     
             return {
                 "success": True,
-                "message": f"Ontologie akzeptiert und gespeichert für Regest {request.regest_id} v{request.version}"
+                "message": _tr(
+                    http_request,
+                    "ontology.accepted_saved",
+                    regest_id=request.regest_id,
+                    version=request.version,
+                ),
             }
         
         except HTTPException:
             raise
         except Exception as e:
             logger.error(f"Error accepting ontology: {e}")
-            raise HTTPException(status_code=500, detail=str(e))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
     
     return router
 

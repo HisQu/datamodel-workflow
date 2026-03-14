@@ -6,7 +6,7 @@ from datetime import date, datetime
 from typing import Any, Optional
 
 from bson import ObjectId
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, field_validator
 
 from MongoDBAPI import RG_raw as rg_raw
@@ -15,6 +15,8 @@ from MongoDBAPI.database_connector import get_collection
 
 from ..annotation_entities import normalize_subentry_entities as _normalize_subentry_entities
 from ..auth import get_current_user
+from ..i18n import t as _t
+from ..i18n import tr as _tr
 
 logger = logging.getLogger(__name__)
 
@@ -34,18 +36,23 @@ class RegestsExportRequest(BaseModel):
             if not regest_id:
                 continue
             if not regest_id.isdigit():
-                raise ValueError(f"Invalid regest ID '{regest_id}'. Only numeric IDs are allowed.")
+                raise ValueError(
+                    _t("regest.export.invalid_regest_id", regest_id=regest_id)
+                )
             if regest_id in seen:
                 continue
             seen.add(regest_id)
             normalized.append(regest_id)
 
         if not normalized:
-            raise ValueError("At least one regest ID is required.")
+            raise ValueError(_t("regest.export.at_least_one_id_required"))
 
         if len(normalized) > MAX_EXPORT_REGEST_IDS:
             raise ValueError(
-                f"Too many regest IDs. Maximum allowed is {MAX_EXPORT_REGEST_IDS}."
+                _t(
+                    "regest.export.too_many_regest_ids",
+                    max_count=MAX_EXPORT_REGEST_IDS,
+                )
             )
 
         return normalized
@@ -95,6 +102,7 @@ def create_regests_router(
         ontology_version: Optional[str] = None,
         annotation_version: Optional[str] = None,
         regest_type: Optional[str] = None,
+        http_request: Request | None = None,
         current_user=Depends(get_current_user),
     ):
         """
@@ -112,7 +120,8 @@ def create_regests_router(
             raw_regest = await rg_raw.get_regest_raw_by_regest_id(regest_id)
             if not raw_regest:
                 raise HTTPException(
-                    status_code=404, detail=f"Regest with id {regest_id} not found"
+                    status_code=404,
+                    detail=_tr(http_request, "regest.not_found", regest_id=regest_id),
                 )
 
             annotations = await annotated.get_annotated_regests_by_regest_id(regest_id)
@@ -146,9 +155,11 @@ def create_regests_router(
                     logger.info("Annotation version %s not found", annotation_version)
                     raise HTTPException(
                         status_code=404,
-                        detail=(
-                            f"Annotation version {annotation_version} not found for regest"
-                            f" {regest_id}"
+                        detail=_tr(
+                            http_request,
+                            "regest.annotation_version_not_found",
+                            version=annotation_version,
+                            regest_id=regest_id,
                         ),
                     )
 
@@ -160,9 +171,11 @@ def create_regests_router(
                     logger.info("Ontology version %s not found", ontology_version)
                     raise HTTPException(
                         status_code=404,
-                        detail=(
-                            f"Ontology version {ontology_version} not found for regest"
-                            f" {regest_id}"
+                        detail=_tr(
+                            http_request,
+                            "regest.ontology_version_not_found",
+                            version=ontology_version,
+                            regest_id=regest_id,
                         ),
                     )
 
@@ -173,7 +186,12 @@ def create_regests_router(
                 if not selected_annotation:
                     raise HTTPException(
                         status_code=404,
-                        detail=f"Version {version} not found for regest {regest_id}",
+                        detail=_tr(
+                            http_request,
+                            "regest.version_not_found",
+                            version=version,
+                            regest_id=regest_id,
+                        ),
                     )
                 selected_ontology = None
 
@@ -185,7 +203,12 @@ def create_regests_router(
                 if not selected_ontology:
                     raise HTTPException(
                         status_code=404,
-                        detail=f"Ontology version {version} not found for regest {regest_id}",
+                        detail=_tr(
+                            http_request,
+                            "regest.ontology_version_not_found",
+                            version=version,
+                            regest_id=regest_id,
+                        ),
                     )
 
                 selected_annotation = None
@@ -212,7 +235,11 @@ def create_regests_router(
                     else:
                         raise HTTPException(
                             status_code=404,
-                            detail=f"No annotation found for regest {regest_id}",
+                            detail=_tr(
+                                http_request,
+                                "regest.no_annotation_found",
+                                regest_id=regest_id,
+                            ),
                         )
 
             else:
@@ -229,7 +256,11 @@ def create_regests_router(
                 "subentries": {},
                 "annotation_guideline_delta": {
                     "version": selected_annotation.version,
-                    "changes_summary": f"Annotation version {selected_annotation.version}",
+                    "changes_summary": _tr(
+                        http_request,
+                        "regest.annotation_version_label",
+                        version=selected_annotation.version,
+                    ),
                 },
             }
 
@@ -284,12 +315,16 @@ def create_regests_router(
             raise
         except Exception as exc:
             logger.error("Error fetching regest %s: %s", regest_id, exc)
-            raise HTTPException(status_code=500, detail=str(exc))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
 
     @router.get("/api/regests/random")
     @router.get("/api/regest/random")
     async def get_random_regest(
         seed: Optional[int] = None,
+        http_request: Request | None = None,
         current_user=Depends(get_current_user),
     ):
         """Pick a random regest id from the full RG_raw collection and return raw payload."""
@@ -297,12 +332,13 @@ def create_regests_router(
             raw_collection = await get_collection(db_name, raw_collection_name)
             if raw_collection is None:
                 raise HTTPException(
-                    status_code=500, detail="Raw regest collection unavailable."
+                    status_code=500,
+                    detail=_tr(http_request, "regest.raw_collection_unavailable"),
                 )
 
             total_regests = await raw_collection.count_documents({})
             if total_regests <= 0:
-                raise HTTPException(status_code=404, detail="No regests available.")
+                raise HTTPException(status_code=404, detail=_tr(http_request, "regest.none_available"))
 
             if seed is None:
                 seed = random.SystemRandom().randrange(0, 2**31 - 1)
@@ -316,13 +352,17 @@ def create_regests_router(
             )
             docs = await cursor.to_list(length=1)
             if not docs:
-                raise HTTPException(status_code=404, detail="Could not select random regest.")
+                raise HTTPException(
+                    status_code=404,
+                    detail=_tr(http_request, "regest.could_not_select_random"),
+                )
 
             regest_id = docs[0]["id"]
             raw_regest = await rg_raw.get_regest_raw_by_regest_id(regest_id)
             if not raw_regest:
                 raise HTTPException(
-                    status_code=404, detail=f"Regest with id {regest_id} not found."
+                    status_code=404,
+                    detail=_tr(http_request, "regest.not_found", regest_id=regest_id),
                 )
 
             full_text_parts = [raw_regest.header]
@@ -357,7 +397,10 @@ def create_regests_router(
             raise
         except Exception as exc:
             logger.error("Error selecting random regest: %s", exc)
-            raise HTTPException(status_code=500, detail=str(exc))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
 
     @router.get("/api/regests/metadata")
     async def get_regests_metadata(
@@ -365,6 +408,7 @@ def create_regests_router(
         page_size: int = 50,
         regest_type: Optional[str] = None,  # 'raw', 'annotated', 'ontology'
         sort_by: Optional[str] = None,  # 'created_at'
+        http_request: Request | None = None,
         current_user=Depends(get_current_user),
     ):
         """Get paginated metadata for regests."""
@@ -530,11 +574,15 @@ def create_regests_router(
 
         except Exception as exc:
             logger.error("Error fetching regests metadata: %s", exc)
-            raise HTTPException(status_code=500, detail=str(exc))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
 
     @router.post("/api/regests/export")
     async def export_regests_json(
         request: RegestsExportRequest,
+        http_request: Request | None = None,
         current_user=Depends(get_current_user),
     ):
         try:
@@ -544,7 +592,10 @@ def create_regests_router(
             ann_collection = await get_collection(db_name, annotated_collection_name)
             ont_collection = await get_collection(db_name, ontology_collection_name)
             if raw_collection is None or ann_collection is None or ont_collection is None:
-                raise HTTPException(status_code=500, detail="One or more collections are unavailable.")
+                raise HTTPException(
+                    status_code=500,
+                    detail=_tr(http_request, "regest.collections_unavailable"),
+                )
 
             raw_docs = await raw_collection.find({"id": {"$in": regest_ids}}).to_list(length=None)
             annotation_docs = await ann_collection.find(
@@ -605,6 +656,9 @@ def create_regests_router(
             raise
         except Exception as exc:
             logger.error("Error exporting regests JSON: %s", exc)
-            raise HTTPException(status_code=500, detail=str(exc))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
 
     return router

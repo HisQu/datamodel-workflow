@@ -33,7 +33,7 @@ const MainContent: React.FC<MainContentProps> = ({
   if (!regestaEntry) {
     return (
       <div className="flex-1 p-4">
-        <p className="text-sm text-gray-500">{t("mainContent.noneSelected")}</p>
+        <p className="app-text-muted text-sm">{t("mainContent.noneSelected")}</p>
       </div>
     );
   }
@@ -60,9 +60,9 @@ const MainContent: React.FC<MainContentProps> = ({
   return (
     <div className="flex-1 space-y-8 p-4">
       <div className="px-4 sm:px-0">
-        <h2 className="text-xl font-bold text-gray-900">
+        <h2 className="text-xl font-bold" style={{ color: "var(--app-text)" }}>
           {t("mainContent.regestTitle", { id: originalRegestId })}
-          <span className="ml-2 rounded-full bg-gray-100 px-2 py-1 text-sm text-gray-600">
+          <span className="app-chip ml-2 px-2 py-1 text-sm">
             {getTypeLabel(regestType)}
           </span>
         </h2>

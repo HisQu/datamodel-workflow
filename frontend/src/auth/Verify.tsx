@@ -1,15 +1,17 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link, useSearchParams } from "react-router-dom";
 import { apiUrl } from "../config/api";
+import AppButton from "../components/ui/AppButton";
 
 const VerifyEmail: React.FC = () => {
   const { t } = useTranslation();
+  const [searchParams] = useSearchParams();
   const [status, setStatus] = useState<"pending" | "ok" | "error">("pending");
   const [message, setMessage] = useState(t("verify.wait"));
 
   useEffect(() => {
-    const sp = new URLSearchParams(window.location.search);
-    const token = sp.get("token");
+    const token = searchParams.get("token");
     if (!token) {
       setStatus("error");
       setMessage(t("verify.noToken"));
@@ -36,22 +38,26 @@ const VerifyEmail: React.FC = () => {
       }
     };
     void run();
-  }, [t]);
+  }, [searchParams, t]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50">
-      <div className="w-full max-w-md rounded-xl border bg-white p-6 shadow">
-        <h1 className="mb-2 text-xl font-semibold">{t("verify.title")}</h1>
+    <div className="app-surface-muted flex min-h-screen items-center justify-center p-6">
+      <div className="app-card w-full max-w-md p-6 shadow-sm">
+        <h1 className="app-title mb-2 text-xl font-semibold">{t("verify.title")}</h1>
         <p
           className={`mb-4 ${
-            status === "error" ? "text-red-600" : status === "ok" ? "text-green-600" : "text-gray-600"
+            status === "error"
+              ? "app-status-text-error"
+              : status === "ok"
+              ? "app-status-text-success"
+              : "app-text-muted"
           }`}
         >
           {message}
         </p>
-        <a href="/" className="inline-block rounded bg-black px-4 py-2 text-white hover:opacity-90">
-          {t("verify.toApp")}
-        </a>
+        <Link to="/login">
+          <AppButton variant="primary">{t("verify.toApp")}</AppButton>
+        </Link>
       </div>
     </div>
   );

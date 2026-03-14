@@ -1,9 +1,12 @@
 import React, { useState } from "react";
-import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/AuthContext";
 import { parseRegestIdsInput } from "../utils/regestIdParser";
 import { useTranslation } from "react-i18next";
 import { apiUrl } from "../config/api";
+import ModalShell from "./ui/ModalShell";
+import AppButton from "./ui/AppButton";
+import StatusMessage from "./ui/StatusMessage";
+import { FORM_CONTROL_CLASS } from "./ui/formStyles";
 
 interface RegestExportDialogProps {
   isOpen: boolean;
@@ -85,82 +88,53 @@ const RegestExportDialog: React.FC<RegestExportDialogProps> = ({ isOpen, onClose
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="max-h-[90vh] w-full max-w-3xl overflow-hidden rounded-lg bg-white shadow-xl">
-        <div className="flex items-start justify-between border-b border-gray-200 px-6 py-4">
-          <div>
-            <h2 className="text-xl font-semibold text-gray-900">{t("exportDialog.title")}</h2>
-            <p className="mt-1 text-sm text-gray-600">
-              {t("exportDialog.subtitle")}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-md p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-800"
-            aria-label={t("common.close")}
-          >
-            <XMarkIcon className="h-6 w-6" />
-          </button>
-        </div>
-
-        <div className="space-y-4 px-6 py-5">
-          <label className="block text-sm font-semibold uppercase tracking-wide text-gray-600">
-            {t("exportDialog.regestIds")}
-            <textarea
-              value={idsInput}
-              onChange={(event) => setIdsInput(event.target.value)}
-              placeholder={"10203640\n10300077-10300078\n10600088"}
-              rows={10}
-              className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2 font-mono text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-              disabled={isExporting}
-            />
-          </label>
-          <p className="text-xs text-gray-500">
-            {t("exportDialog.hint")}
-          </p>
-
-          {error && (
-            <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-              {error}
-            </div>
-          )}
-
-          {lastResult && (
-            <div className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
-              {t("exportDialog.created", {
-                found: lastResult.found_count,
-                requested: lastResult.requested_count,
-              })}
-              {lastResult.missing_regest_ids.length > 0
-                ? ` (${t("exportDialog.missing", {
-                    ids: lastResult.missing_regest_ids.join(", "),
-                  })})`
-                : ""}
-            </div>
-          )}
-        </div>
-
-        <div className="flex justify-end gap-3 border-t border-gray-200 px-6 py-4">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-            disabled={isExporting}
-          >
+    <ModalShell
+      title={t("exportDialog.title")}
+      subtitle={t("exportDialog.subtitle")}
+      onClose={onClose}
+      size="2xl"
+      footer={
+        <div className="app-modal-actions-row mt-0 border-0 pt-0">
+          <AppButton type="button" onClick={onClose} variant="secondary" disabled={isExporting}>
             {t("common.close")}
-          </button>
-          <button
-            type="button"
-            onClick={handleExport}
-            className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300"
-            disabled={isExporting}
-          >
+          </AppButton>
+          <AppButton type="button" onClick={handleExport} variant="primary" disabled={isExporting}>
             {isExporting ? t("exportDialog.running") : t("exportDialog.start")}
-          </button>
+          </AppButton>
         </div>
+      }
+    >
+      <div className="space-y-4">
+        <label className="app-field-meta-label">
+          {t("exportDialog.regestIds")}
+          <textarea
+            value={idsInput}
+            onChange={(event) => setIdsInput(event.target.value)}
+            placeholder={"10203640\n10300077-10300078\n10600088"}
+            rows={10}
+            className={`mt-2 ${FORM_CONTROL_CLASS} font-mono`}
+            disabled={isExporting}
+          />
+        </label>
+        <p className="app-help-text">{t("exportDialog.hint")}</p>
+
+        {error ? <StatusMessage tone="error">{error}</StatusMessage> : null}
+
+        {lastResult ? (
+          <StatusMessage tone="success">
+            {t("exportDialog.created", {
+              found: lastResult.found_count,
+              requested: lastResult.requested_count,
+            })}
+            {lastResult.missing_regest_ids.length > 0
+              ? ` (${t("exportDialog.missing", {
+                  ids: lastResult.missing_regest_ids.join(", "),
+                })})`
+              : ""}
+          </StatusMessage>
+        ) : null}
       </div>
-    </div>
+    </ModalShell>
   );
 };
 

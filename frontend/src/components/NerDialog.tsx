@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from "react";
-import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/AuthContext";
 import AnnotationReviewDialog from "./AnnotationReviewDialog";
 import { WorkflowDialogState } from "../types/workflowTypes";
@@ -8,6 +7,9 @@ import { createApiClient } from "../api/client";
 import { useModelCatalog } from "../hooks/useModelCatalog";
 import { normalizeTagVersion, useGithubTags } from "../hooks/useGithubTags";
 import { useWorkflowRunner } from "../hooks/useWorkflowRunner";
+import AppButton from "./ui/AppButton";
+import ModalShell from "./ui/ModalShell";
+import NerGenerationForm from "./ner/NerGenerationForm";
 
 interface NERGenerationDialogProps {
   isOpen: boolean;
@@ -81,8 +83,6 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   const [progressStep, setProgressStep] = useState("");
   const wasOpenRef = useRef(false);
 
-
-  // Set default guideline version when tags are loaded
   useEffect(() => {
     if (tags.length > 0 && !selectedGuidelineVersion) {
       if (currentGuidelineVersion) {
@@ -120,7 +120,6 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
 
   useEffect(() => {
     if (!isOpen) {
-      // Ensure stale review state cannot leak into the next dialog open.
       setReviewDialogOpen(false);
       setGeneratedVersion("");
       return;
@@ -133,8 +132,6 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       }
       setReviewDialogOpen(true);
     } else if (workflowState === "ner-generate") {
-      // Always close review when we are in generate mode.
-      // A stale review version can otherwise keep both dialogs open.
       setReviewDialogOpen(false);
     }
   }, [isOpen, workflowState, reviewVersionFromUrl, generatedVersion]);
@@ -158,7 +155,6 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       setProgress(0);
       setProgressStep(t("ner.progress.starting"));
 
-      // Extract version number from tag (remove 'v' prefix)
       const versionNumber = normalizeTagVersion(selectedGuidelineVersion);
 
       const requestBody = {
@@ -169,8 +165,6 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
         top_n: topN,
         example_limit: exampleLimit
       };
-
-      console.log("Sending NER request:", requestBody);
 
       const response = await api.post<{
         success?: boolean;
@@ -277,7 +271,6 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   };
 
   const handleReviewDialogRetry = () => {
-    // Reset form to allow another generation attempt
     setResult(null);
     setReviewDialogOpen(false);
     setGeneratedVersion("");
@@ -315,214 +308,23 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
 
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-        <div className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-lg bg-white shadow-lg">
-          {/* Dialog Header */}
-          <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
-            <h2 className="text-lg font-semibold text-gray-800">
-              {t("ner.title")}
-            </h2>
-            <button
-              onClick={handleClose}
-              className="rounded-md p-2 text-gray-400 hover:text-gray-500"
-            >
-              <XMarkIcon className="h-6 w-6" />
-            </button>
-          </div>
-
-          {/* Dialog Content */}
-          <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
-            {/* Regest ID Display */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                {t("ner.regestId")}
-              </label>
-              <div className="px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-sm text-gray-900">
-                {regestId}
-              </div>
-            </div>
-
-            {/* Model Selection */}
-            <div>
-              <label htmlFor="model-select" className="block text-sm font-medium text-gray-700 mb-2">
-                {t("ner.model")}
-              </label>
-              <div className="relative">
-                <select
-                  id="model-select"
-                  value={selectedModel}
-                  onChange={(e) => setSelectedModel(e.target.value)}
-                  disabled={
-                    isGenerating ||
-                    !!result?.success ||
-                    modelsLoading ||
-                    modelOptions.length === 0
-                  }
-                  className="block w-full rounded-md border-gray-300 py-2 pl-3 pr-10 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
-                >
-                  {modelOptions.map((model) => (
-                    <option key={model.input_name} value={model.input_name}>
-                      {model.display_name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {modelsLoading && (
-                <p className="mt-1 text-xs text-gray-500">{t("ner.loadingModels")}</p>
-              )}
-              {!modelsLoading && modelsError && (
-                <p className="mt-1 text-xs text-red-700">{modelsError}</p>
-              )}
-            </div>
-
-            {/* Guideline Version Selection */}
-            <div>
-              <label htmlFor="guideline-select" className="block text-sm font-medium text-gray-700 mb-2">
-                {t("ner.guidelineVersion")}
-              </label>
-              <div className="relative">
-                <select
-                  id="guideline-select"
-                  value={selectedGuidelineVersion}
-                  onChange={(e) => setSelectedGuidelineVersion(e.target.value)}
-                  disabled={tagsLoading || tags.length === 0 || isGenerating || result?.success}
-                  className="block w-full rounded-md border-gray-300 py-2 pl-3 pr-10 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
-                >
-                  <option value="">{t("ner.chooseVersion")}</option>
-                  {tags.map((tag) => (
-                    <option key={tag.name} value={tag.name}>
-                      {tag.name.substring(1)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {tagsLoading && (
-                <p className="mt-1 text-xs text-gray-500">{t("ner.loadingVersions")}</p>
-              )}
-            </div>
-
-            {/* Advanced Settings */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label htmlFor="min-version" className="block text-sm font-medium text-gray-700 mb-1">
-                  {t("ner.minVersionOptional")}
-                </label>
-                <input
-                  id="min-version"
-                  type="text"
-                  value={minVersion}
-                  onChange={(e) => {
-                    setMinVersion(e.target.value);
-                    setIsMinVersionDirty(true);
-                  }}
-                  disabled={isGenerating || result?.success}
-                  placeholder={t("ner.minVersionExample")}
-                  className="block w-full rounded-md border-gray-300 py-2 px-3 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="top-n" className="block text-sm font-medium text-gray-700 mb-1">
-                  {t("ner.topNExamples")}
-                </label>
-                <input
-                  id="top-n"
-                  type="number"
-                  min="1"
-                  max="20"
-                  value={topN}
-                  onChange={(e) => setTopN(parseInt(e.target.value) || 5)}
-                  disabled={isGenerating || result?.success}
-                  className="block w-full rounded-md border-gray-300 py-2 px-3 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="example-limit" className="block text-sm font-medium text-gray-700 mb-1">
-                  {t("ner.exampleLimit")}
-                </label>
-                <input
-                  id="example-limit"
-                  type="number"
-                  min="1"
-                  max="100"
-                  value={exampleLimit}
-                  onChange={(e) => setExampleLimit(parseInt(e.target.value) || 10)}
-                  disabled={isGenerating || result?.success}
-                  className="block w-full rounded-md border-gray-300 py-2 px-3 text-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
-                />
-              </div>
-            </div>
-
-            {/* Progress Bar */}
-            {isGenerating && !result && (
-              <div className="mt-4">
-                <div className="flex justify-between items-center mb-2">
-                  <div className="flex items-center gap-2">
-                    {/* Spinning Loading Circle */}
-                    <svg
-                      className="animate-spin h-4 w-4 text-blue-600"
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                    >
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                      />
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                      />
-                    </svg>
-                    <span className="text-sm font-medium text-gray-700">
-                      {progressStep || t("ner.progress.starting")}
-                    </span>
-                  </div>
-                  <span className="text-sm font-medium text-gray-700">{Math.round(progress)}%</span>
-                </div>
-                <div className="w-full bg-gray-200 rounded-full h-2">
-                  <div
-                    className="bg-blue-600 h-2 rounded-full transition-all duration-300"
-                    style={{ width: `${progress}%` }}
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Result Display */}
-            {result && (
-              <div className={`p-4 rounded-md ${result.success ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
-                <p className={`text-sm font-medium ${result.success ? 'text-green-800' : 'text-red-800'}`}>
-                  {result.success ? t("ner.result.success") : t("ner.result.error")}
-                </p>
-                <p className={`mt-1 text-sm ${result.success ? 'text-green-700' : 'text-red-700'}`}>
-                  {result.message}
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* Dialog Footer */}
-          <div className="flex justify-end space-x-3 border-t border-gray-200 px-6 py-4">
-            <button
+      <ModalShell
+        title={t("ner.title")}
+        onClose={handleClose}
+        closeDisabled={isGenerating}
+        size="2xl"
+        bodyClassName="max-h-[calc(90vh-138px)] space-y-6 overflow-y-auto px-6 py-4"
+        footer={
+          <div className="flex justify-end gap-3">
+            <AppButton
               onClick={handleClose}
               disabled={isGenerating}
-              className={`rounded-md border border-gray-300 px-4 py-2 text-sm font-medium ${
-                isGenerating
-                  ? 'text-gray-400 bg-gray-100 cursor-not-allowed'
-                  : 'text-gray-700 bg-white hover:bg-gray-50'
-              }`}
+              variant="secondary"
             >
               {result ? t("common.close") : t("common.cancel")}
-            </button>
-            {!result && (
-              <button
+            </AppButton>
+            {!result ? (
+              <AppButton
                 onClick={handleGenerate}
                 disabled={
                   isGenerating ||
@@ -530,20 +332,50 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
                   !selectedGuidelineVersion ||
                   tagsLoading
                 }
-                className={`rounded-md px-4 py-2 text-sm font-medium text-white ${
-                  isGenerating || !selectedModel || !selectedGuidelineVersion || tagsLoading
-                    ? 'bg-gray-400 cursor-not-allowed'
-                    : 'bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2'
-                }`}
+                variant="primary"
               >
                 {isGenerating ? t("ner.generating") : t("ner.generate")}
-              </button>
-            )}
+              </AppButton>
+            ) : null}
           </div>
-        </div>
-      </div>
+        }
+      >
+        <NerGenerationForm
+          t={t}
+          regestId={regestId}
+          selectedModel={selectedModel}
+          modelOptions={modelOptions}
+          onModelChange={setSelectedModel}
+          modelSelectDisabled={
+            isGenerating ||
+            !!result?.success ||
+            modelsLoading ||
+            modelOptions.length === 0
+          }
+          modelsLoading={modelsLoading}
+          modelsError={modelsError}
+          selectedGuidelineVersion={selectedGuidelineVersion}
+          onGuidelineVersionChange={setSelectedGuidelineVersion}
+          tags={tags}
+          guidelineSelectDisabled={tagsLoading || tags.length === 0 || isGenerating || !!result?.success}
+          tagsLoading={tagsLoading}
+          minVersion={minVersion}
+          onMinVersionChange={(value) => {
+            setMinVersion(value);
+            setIsMinVersionDirty(true);
+          }}
+          topN={topN}
+          onTopNChange={setTopN}
+          exampleLimit={exampleLimit}
+          onExampleLimitChange={setExampleLimit}
+          inputsDisabled={isGenerating || !!result?.success}
+          isGenerating={isGenerating}
+          result={result}
+          progress={progress}
+          progressStep={progressStep}
+        />
+      </ModalShell>
 
-      {/* Review Dialog */}
       <AnnotationReviewDialog
         isOpen={shouldShowReviewDialog}
         onClose={handleReviewDialogClose}

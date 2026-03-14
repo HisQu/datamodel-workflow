@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 
 import requests
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from ..auth import get_current_user
 from ..github_io import (
@@ -12,6 +12,7 @@ from ..github_io import (
     _get_file_from_tag,
     _get_github_tags,
 )
+from ..i18n import tr as _tr
 
 logger = logging.getLogger(__name__)
 
@@ -20,17 +21,27 @@ def create_github_annotation_router() -> APIRouter:
     router = APIRouter()
 
     @router.get("/api/github_annotation/tags")
-    async def get_github_tags(current_user=Depends(get_current_user)):
+    async def get_github_tags(
+        request: Request,
+        current_user=Depends(get_current_user),
+    ):
         """Get all available tags from the GitHub repository."""
         try:
             tag_list = _get_github_tags(ONTOLOGY_REPO_NAME)
             return {"success": True, "tags": tag_list}
         except requests.RequestException as exc:
             logger.error("Error fetching tags from GitHub: %s", exc)
-            raise HTTPException(status_code=500, detail=str(exc))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(request, "github_annotation.failed_fetch_tags"),
+            )
 
     @router.get("/api/github_annotation/file/{tag}")
-    async def get_github_file(tag, current_user=Depends(get_current_user)):
+    async def get_github_file(
+        tag,
+        request: Request,
+        current_user=Depends(get_current_user),
+    ):
         """Get file content from a tag/version in the GitHub repository."""
         try:
             content, commit_sha = _get_file_from_tag(
@@ -44,6 +55,9 @@ def create_github_annotation_router() -> APIRouter:
             }
         except requests.RequestException as exc:
             logger.error("Error fetching file from GitHub: %s", exc)
-            raise HTTPException(status_code=500, detail=str(exc))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(request, "github_annotation.failed_fetch_file"),
+            )
 
     return router

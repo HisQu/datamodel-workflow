@@ -8,6 +8,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from ..auth import get_current_user
+from ..i18n import tr as _tr
 from ..workflow_events import acknowledge_workflow_event, list_workflow_events
 
 logger = logging.getLogger(__name__)
@@ -108,6 +109,7 @@ def create_workflow_events_router() -> APIRouter:
     @router.post("/api/workflow/events/ack")
     async def ack_workflow_event(
         payload: WorkflowEventAckRequest,
+        request: Request,
         current_user=Depends(get_current_user),
     ):
         owner_user_id = str(current_user["_id"])
@@ -116,7 +118,7 @@ def create_workflow_events_router() -> APIRouter:
             event_id=payload.event_id,
         )
         if not acked:
-            raise HTTPException(status_code=404, detail="Workflow event not found.")
+            raise HTTPException(status_code=404, detail=_tr(request, "events.workflow_event_not_found"))
 
         return {
             "success": True,

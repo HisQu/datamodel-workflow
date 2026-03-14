@@ -1,5 +1,5 @@
 import React from "react";
-import { XMarkIcon } from "@heroicons/react/24/outline";
+import DialogHeader from "./DialogHeader";
 
 type ModalSize = "md" | "lg" | "xl" | "2xl" | "4xl" | "5xl";
 
@@ -33,7 +33,7 @@ export default function ModalShell({
   closeDisabled = false,
   size = "2xl",
   zIndexClassName = "z-50",
-  overlayClassName = "bg-black/40",
+  overlayClassName = "app-modal-overlay",
   containerClassName = "",
   bodyClassName = "max-h-[calc(90vh-138px)] overflow-y-auto px-6 py-5",
   footer,
@@ -44,26 +44,18 @@ export default function ModalShell({
       className={`fixed inset-0 ${zIndexClassName} flex items-center justify-center ${overlayClassName} p-4`}
     >
       <div
-        className={`relative max-h-[92vh] w-full ${SIZE_CLASS[size]} overflow-hidden rounded-xl bg-white shadow-xl ${containerClassName}`}
+        className={`app-modal-container relative max-h-[92vh] w-full ${SIZE_CLASS[size]} overflow-hidden ${containerClassName}`}
       >
-        <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
-          <div>
-            <h2 className="text-xl font-semibold text-gray-900">{title}</h2>
-            {subtitle ? <p className="text-sm text-gray-600">{subtitle}</p> : null}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={closeDisabled}
-            className="rounded-md p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <XMarkIcon className="h-5 w-5" />
-          </button>
-        </div>
+        <DialogHeader
+          title={title}
+          subtitle={subtitle}
+          onClose={onClose}
+          closeDisabled={closeDisabled}
+          className="px-6 py-4"
+        />
         <div className={bodyClassName}>{children}</div>
-        {footer ? <div className="border-t border-gray-200 px-6 py-4">{footer}</div> : null}
+        {footer ? <div className="app-modal-footer px-6 py-4">{footer}</div> : null}
       </div>
     </div>
   );
 }
-
