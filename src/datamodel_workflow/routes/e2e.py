@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import logging
 import os
 import uuid
@@ -26,7 +27,10 @@ from ..github_io import (
     _get_file_from_tag,
     _get_processed_ontology_content,
 )
-from ..ontology_contracts import build_ontology_generation_request_data
+from ..ontology_contracts import (
+    OntologyGeneratedData,
+    build_ontology_generation_request_data,
+)
 from ..ontology_helpers import (
     _ensure_opa_full_ontology_char_limit,
     _resolve_context_mode_policy,
