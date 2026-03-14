@@ -29,7 +29,7 @@
   "drawer": {
     "openAria": "Open navigation",
     "random": "Random",
-    "randomTitle": "Selects a random regest from the current list",
+    "randomTitle": "Selects a random regest from the full RG collection",
     "randomFailed": "Random selection failed",
     "searchPlaceholder": "Search Regest ID...",
     "searchFailed": "Error searching regest",

@@ -16,6 +16,11 @@ interface NavigationDrawerProps {
   selectedRegestaId?: string | null;
   onSelectRegesta: (regestaEntry: IRegestaEntry, fromSearch?: boolean) => void;
   onSelectRandomRegest?: () => Promise<void>;
+  hasPreviousRegest?: boolean;
+  hasNextRegest?: boolean;
+  navigationBusy?: boolean;
+  onSelectPreviousRegest?: () => void | Promise<void>;
+  onSelectNextRegest?: () => void | Promise<void>;
   onLoadMore?: () => void;
   hasMore?: boolean;
   loadingMore?: boolean;
@@ -38,6 +43,11 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   selectedRegestaId = null,
   onSelectRegesta,
   onSelectRandomRegest,
+  hasPreviousRegest = false,
+  hasNextRegest = false,
+  navigationBusy = false,
+  onSelectPreviousRegest,
+  onSelectNextRegest,
   onLoadMore,
   hasMore = false,
   loadingMore = false,
@@ -109,40 +119,18 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     return groups;
   }, [activeType, regestaList]);
 
-  const orderedOriginalIds = useMemo(() => Array.from(groupedRegests.keys()), [groupedRegests]);
-  const hasLocalRandomCandidates = orderedOriginalIds.length > 0;
-  const selectedOriginalId = selectedId ? selectedId.split("_")[0] : null;
-  const selectedOriginalIndex = selectedOriginalId ? orderedOriginalIds.indexOf(selectedOriginalId) : -1;
-  const hasPreviousRegest = selectedOriginalIndex > 0;
-  const hasNextRegest =
-    selectedOriginalIndex >= 0 && selectedOriginalIndex < orderedOriginalIds.length - 1;
-
-  const selectRegestByIndex = (targetIndex: number) => {
-    const targetOriginalId = orderedOriginalIds[targetIndex];
-    if (!targetOriginalId) {
+  const handleSelectPrevious = () => {
+    if (!onSelectPreviousRegest || !hasPreviousRegest || navigationBusy) {
       return;
     }
-    const targetVersions = groupedRegests.get(targetOriginalId);
-    const targetEntry = targetVersions?.[0];
-    if (!targetEntry) {
-      return;
-    }
-    setSelectedId(targetEntry.id);
-    onSelectRegesta(targetEntry);
+    void onSelectPreviousRegest();
   };
 
-  const handleSelectPreviousRegest = () => {
-    if (!hasPreviousRegest) {
+  const handleSelectNext = () => {
+    if (!onSelectNextRegest || !hasNextRegest || navigationBusy) {
       return;
     }
-    selectRegestByIndex(selectedOriginalIndex - 1);
-  };
-
-  const handleSelectNextRegest = () => {
-    if (!hasNextRegest) {
-      return;
-    }
-    selectRegestByIndex(selectedOriginalIndex + 1);
+    void onSelectNextRegest();
   };
 
   const handleRegestaClick = (regestaEntry: IRegestaEntry) => {
@@ -195,22 +183,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   };
 
   const handleRandomSelection = async () => {
-    if (randomLoading) {
-      return;
-    }
-
-    if (hasLocalRandomCandidates) {
-      const randomIndex = Math.floor(Math.random() * orderedOriginalIds.length);
-      const targetOriginalId = orderedOriginalIds[randomIndex];
-      const targetEntry = targetOriginalId ? groupedRegests.get(targetOriginalId)?.[0] : undefined;
-      if (targetEntry) {
-        setSelectedId(targetEntry.id);
-        onSelectRegesta(targetEntry);
-        return;
-      }
-    }
-
-    if (!onSelectRandomRegest) {
+    if (randomLoading || !onSelectRandomRegest) {
       return;
     }
 
@@ -267,8 +240,8 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
         count={regestaList.length}
         hasPreviousRegest={hasPreviousRegest}
         hasNextRegest={hasNextRegest}
-        onSelectPreviousRegest={handleSelectPreviousRegest}
-        onSelectNextRegest={handleSelectNextRegest}
+        onSelectPreviousRegest={handleSelectPrevious}
+        onSelectNextRegest={handleSelectNext}
         onOpenDrawer={() => setOpen(true)}
         t={t}
       />
@@ -280,7 +253,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
         )}
       >
       <DrawerSidebarControls
-          randomEnabled={hasLocalRandomCandidates || Boolean(onSelectRandomRegest)}
+          randomEnabled={Boolean(onSelectRandomRegest)}
           randomLoading={randomLoading}
           randomError={randomError}
           searchQuery={searchQuery}

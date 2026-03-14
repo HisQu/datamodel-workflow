@@ -29,7 +29,7 @@
   "drawer": {
     "openAria": "Navigation öffnen",
     "random": "Zufällig",
-    "randomTitle": "Wählt ein zufälliges Regest aus der aktuellen Liste",
+    "randomTitle": "Wählt ein zufälliges Regest aus der gesamten RG-Sammlung",
     "randomFailed": "Zufällige Auswahl fehlgeschlagen",
     "searchPlaceholder": "Regest ID suchen...",
     "searchFailed": "Fehler beim Suchen des Regests",

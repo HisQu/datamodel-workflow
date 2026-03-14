@@ -579,6 +579,57 @@ def create_regests_router(
                 detail=_tr(http_request, "common.internal_server_error"),
             )
 
+    @router.get("/api/regests/neighbors/{regest_id}")
+    async def get_regest_neighbors(
+        regest_id: str,
+        http_request: Request,
+        current_user=Depends(get_current_user),
+    ):
+        """Return previous/next regest ids based on the global RG_raw id ordering."""
+        try:
+            raw_collection = await get_collection(db_name, raw_collection_name)
+            if raw_collection is None:
+                raise HTTPException(
+                    status_code=500,
+                    detail=_tr(http_request, "regest.raw_collection_unavailable"),
+                )
+
+            exists = await raw_collection.find_one({"id": regest_id}, {"_id": 1})
+            if not exists:
+                raise HTTPException(
+                    status_code=404,
+                    detail=_tr(http_request, "regest.not_found", regest_id=regest_id),
+                )
+
+            previous_docs = (
+                await raw_collection.find({"id": {"$lt": regest_id}}, {"id": 1, "_id": 0})
+                .sort("id", -1)
+                .limit(1)
+                .to_list(length=1)
+            )
+            next_docs = (
+                await raw_collection.find({"id": {"$gt": regest_id}}, {"id": 1, "_id": 0})
+                .sort("id", 1)
+                .limit(1)
+                .to_list(length=1)
+            )
+
+            return {
+                "success": True,
+                "id": regest_id,
+                "previous_id": previous_docs[0]["id"] if previous_docs else None,
+                "next_id": next_docs[0]["id"] if next_docs else None,
+            }
+
+        except HTTPException:
+            raise
+        except Exception as exc:
+            logger.error("Error fetching global neighbors for regest %s: %s", regest_id, exc)
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
+
     @router.post("/api/regests/export")
     async def export_regests_json(
         request: RegestsExportRequest,

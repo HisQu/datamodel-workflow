@@ -13,6 +13,7 @@ import { Routes, Route, useLocation, useSearchParams } from "react-router-dom";
 import Profile from "./components/auth/Profile";
 import { useTranslation } from "react-i18next";
 import { apiUrl } from "./config/api";
+import { useGlobalRegestNavigation } from "./hooks/useGlobalRegestNavigation";
 
 const mockConflicts: Record<string, string[]> = {
   // "110110110": ["regest2", "regest3"],
@@ -257,32 +258,26 @@ const AppInner: React.FC = () => {
     }
   };
 
-  const handleSelectRandomRegest = useCallback(async () => {
-    const response = await fetchJSON<any>(apiUrl("/api/regests/random"));
-    if (!response?.success || !response?.data || !response?.id) {
-      throw new Error(response?.error || response?.message || "Random regest selection failed.");
-    }
-
-    const randomEntry: IRegestaEntry = {
-      id: String(response.id),
-      type: (response.type as RegestType) || "raw",
-      regesta: {
-        ...response.data,
-        regest_type: (response.type as RegestType) || "raw",
-        competency_questions: response.data.competency_questions || [],
-      },
-      hasConflicts: !!mockConflicts[String(response.id)],
-    };
-
-    // Keep drawer filters untouched; only close active dialog state.
-    restoredSelectionKeyRef.current = "";
-    updateUrlParams({
-      dialog: null,
-      ner_version: null,
-      ontology_version: null,
-    });
-    setSelectedRegesta(randomEntry);
-  }, [fetchJSON, updateUrlParams]);
+  const {
+    hasPreviousRegest,
+    hasNextRegest,
+    navigationBusy,
+    selectRandomRegest: handleSelectRandomRegest,
+    selectPreviousRegest: handleSelectPreviousRegest,
+    selectNextRegest: handleSelectNextRegest,
+  } = useGlobalRegestNavigation({
+    activeType,
+    selectedRegesta,
+    isAuthenticated,
+    fetchJSON,
+    setActiveType,
+    setSelectedRegesta,
+    clearSelectionRestore: () => {
+      restoredSelectionKeyRef.current = "";
+    },
+    updateUrlParams,
+    mockConflicts,
+  });
 
   useEffect(() => {
     const regestId = searchParams.get("rid");
@@ -376,6 +371,19 @@ const AppInner: React.FC = () => {
       ann_version: annotationVersion || null,
     });
   }, [selectedRegesta, hasRidInUrl, updateUrlParams]);
+
+  useEffect(() => {
+    if (!selectedRegesta || selectedRegesta.type !== activeType || selectedRegesta.id.includes("_ont_")) {
+      return;
+    }
+
+    setRegests((previous) => {
+      if (previous.some((entry) => entry.id === selectedRegesta.id)) {
+        return previous;
+      }
+      return [selectedRegesta, ...previous];
+    });
+  }, [activeType, selectedRegesta]);
 
   const refreshCurrentRegest = useCallback(async () => {
     if (!selectedRegesta) return;
@@ -502,6 +510,11 @@ const AppInner: React.FC = () => {
       selectedRegestaId={selectedRegesta?.id || null}
       onSelectRegesta={handleSelectRegesta}
       onSelectRandomRegest={handleSelectRandomRegest}
+      hasPreviousRegest={hasPreviousRegest}
+      hasNextRegest={hasNextRegest}
+      navigationBusy={navigationBusy}
+      onSelectPreviousRegest={handleSelectPreviousRegest}
+      onSelectNextRegest={handleSelectNextRegest}
       onLoadMore={loadMoreRegests}
       hasMore={hasNext}
       loadingMore={loadingMore}
