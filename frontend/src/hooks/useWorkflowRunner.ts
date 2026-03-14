@@ -22,26 +22,6 @@ interface WorkflowRunner {
   ): Promise<TProgressResult | null>;
 }
 
-function normalizePercent(percent: number): number {
-  if (!Number.isFinite(percent)) {
-    return 0;
-  }
-  const scaled = percent > 1 ? percent / 100 : percent;
-  if (scaled < 0) {
-    return 0;
-  }
-  if (scaled > 1) {
-    return 1;
-  }
-  return scaled;
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    window.setTimeout(resolve, ms);
-  });
-}
-
 export function useWorkflowRunner(): WorkflowRunner {
   const runWorkflowWithEvents = useCallback(
     async <TProgressResult>({
@@ -55,40 +35,23 @@ export function useWorkflowRunner(): WorkflowRunner {
       onProgress,
       maxUnchangedRetries = 120,
     }: RunWorkflowWithEventsOptions<TProgressResult>): Promise<TProgressResult | null> => {
-      const progressMirrorController = new AbortController();
+      onProgress(waitLiveStepLabel || processingStepLabel, 0);
 
-      const progressMirrorTask = (async () => {
-        while (!progressMirrorController.signal.aborted) {
-          try {
-            const progressResponse = await fetchProgress();
-            if (progressResponse?.success) {
-              const rawPercent =
-                typeof progressResponse.percent === "number"
-                  ? progressResponse.percent
-                  : 0;
-              const normalizedPercent = normalizePercent(rawPercent);
-              onProgress(
-                progressResponse.step || processingStepLabel,
-                normalizedPercent * 100
-              );
-            }
-          } catch {
-            // SSE remains the primary completion signal; mirror polling can be best-effort.
-          }
-          await sleep(1000);
-        }
-      })();
+      const liveController = new AbortController();
+      const pollingPromise = pollProgressUntilComplete<TProgressResult>({
+        fetchProgress,
+        onProgress: (step, percent) => onProgress(step, percent * 100),
+        maxUnchangedRetries,
+      });
 
-      let pipelineResult: TProgressResult | null = null;
-      try {
-        onProgress(waitLiveStepLabel, 0);
-
+      const livePromise = (async (): Promise<TProgressResult | null> => {
         try {
           const terminalEvent = await waitForWorkflowTerminalEvent<TProgressResult>({
             apiBase: API_BASE,
             sessionId,
             kind,
             accessToken,
+            signal: liveController.signal,
           });
 
           if (terminalEvent.event_id) {
@@ -103,27 +66,37 @@ export function useWorkflowRunner(): WorkflowRunner {
             }
           }
 
-          pipelineResult = terminalEvent.payload ?? null;
+          return terminalEvent.payload ?? null;
         } catch (liveError) {
+          if (liveController.signal.aborted) {
+            return null;
+          }
           console.warn(
-            `${kind} live completion stream unavailable, falling back to polling:`,
+            `${kind} live completion stream unavailable, continuing with polling:`,
             liveError
           );
+          return null;
         }
-      } finally {
-        progressMirrorController.abort();
-        await progressMirrorTask;
+      })();
+
+      const firstCompleted = await Promise.race([
+        pollingPromise.then((result) => ({ channel: "polling" as const, result })),
+        livePromise.then((result) => ({ channel: "live" as const, result })),
+      ]);
+
+      if (firstCompleted.channel === "polling") {
+        liveController.abort();
+        return firstCompleted.result ?? null;
       }
 
-      if (!pipelineResult) {
-        pipelineResult = await pollProgressUntilComplete<TProgressResult>({
-          fetchProgress,
-          onProgress: (step, percent) => onProgress(step, percent * 100),
-          maxUnchangedRetries,
-        });
+      if (firstCompleted.result !== null) {
+        // If live event arrives first, do not block completion on polling.
+        // Keep polling in background and swallow potential late rejection.
+        void pollingPromise.catch(() => undefined);
+        return firstCompleted.result;
       }
 
-      return pipelineResult;
+      return (await pollingPromise) ?? null;
     },
     []
   );

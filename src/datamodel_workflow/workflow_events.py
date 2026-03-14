@@ -124,6 +124,31 @@ async def list_workflow_events(
     return [_serialize_event(doc) for doc in docs or []]
 
 
+async def has_terminal_workflow_event(
+    *,
+    owner_user_id: str,
+    session_id: str,
+    kind: Optional[str] = None,
+) -> bool:
+    coll = await get_collection(DB_NAME, WORKFLOW_EVENTS_COLLECTION)
+    query: dict[str, Any] = {
+        "owner_user_id": owner_user_id,
+        "session_id": session_id,
+        "status": {"$in": ["complete", "error"]},
+    }
+    if kind:
+        query["kind"] = kind
+
+    doc = await run_with_retry(
+        "has_terminal_workflow_event",
+        lambda: coll.find_one(query, {"_id": 1}),
+        logger=logger,
+        retries=3,
+        raise_on_failure=False,
+    )
+    return bool(doc)
+
+
 async def acknowledge_workflow_event(
     *,
     owner_user_id: str,
