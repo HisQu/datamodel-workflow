@@ -12,6 +12,7 @@ from src.datamodel_workflow.routes.ontology import (
     _build_generated_data_from_ontology_entry,
     _load_prompts_from_debug_output,
 )
+import src.datamodel_workflow.routes.ontology as ontology_routes
 
 
 def test_ontology_generate_request_defaults_use_only_existing_to_false():
@@ -183,6 +184,49 @@ def test_build_generated_data_from_entry_parses_stringified_prompts():
     assert payload.explanation == "exp"
     assert payload.prompts.system == "sys prompt"
     assert payload.prompts.user == "usr prompt"
+
+
+def test_build_generated_data_from_entry_normalizes_prompt_cr_artifacts():
+    class _Entry:
+        explanation = "exp"
+        tbox = "tbox"
+        abox = "abox"
+        prompts = {
+            "system": "line1\\r\\nline2\r\nline3",
+            "user": "u1\\ru2\ru3",
+        }
+
+    payload = _build_generated_data_from_ontology_entry(_Entry())
+
+    assert payload.prompts.system == "line1\nline2\nline3"
+    assert payload.prompts.user == "u1\nu2\nu3"
+
+
+def test_build_generated_data_uses_debug_output_when_prompts_empty(monkeypatch):
+    class _Entry:
+        explanation = "exp"
+        tbox = "tbox"
+        abox = "abox"
+        prompts = {}
+        regest_id = "reg-legacy"
+        version = "1.0.0"
+
+    def _fake_load_prompts(regest_id: str, version: str):
+        assert regest_id == "reg-legacy"
+        assert version == "1.0.0"
+        return {"system": "debug sys", "user": "debug usr"}
+
+    monkeypatch.setattr(
+        ontology_routes,
+        "_load_prompts_from_debug_output",
+        _fake_load_prompts,
+    )
+
+    payload = _build_generated_data_from_ontology_entry(_Entry())
+
+    assert payload.explanation == "exp"
+    assert payload.prompts.system == "debug sys"
+    assert payload.prompts.user == "debug usr"
 
 
 def test_load_prompts_from_debug_output_returns_empty_for_missing_file():

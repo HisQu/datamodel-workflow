@@ -2,7 +2,6 @@ import asyncio
 import logging
 import uuid
 
-import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from MongoDBAPI import annotated
@@ -24,42 +23,17 @@ from ..background_workers import submit_ner_generation
 from ..github_io import ANNOTATION_GUIDELINES_PATH, ONTOLOGY_REPO_NAME, _get_file_from_tag
 from ..i18n import request_locale as _request_locale
 from ..i18n import tr as _tr
-from ..progress_sessions import create_progress_session, finalize_progress, get_progress
-from ..workflow_events import append_workflow_event
+from ..progress_sessions import get_progress
+from ._shared import (
+    create_progress_session_with_start_event,
+    finalize_progress_and_emit_event,
+)
 
 logger = logging.getLogger(__name__)
 
 
 def create_ner_router() -> APIRouter:
     router = APIRouter()
-
-    async def _finalize_progress_and_emit_event(
-        *,
-        session_id: str,
-        owner_user_id: str,
-        step: str,
-        result_payload: dict,
-    ) -> None:
-        await finalize_progress(
-            session_id=session_id,
-            owner_user_id=owner_user_id,
-            step=step,
-            percent=1.0,
-            result=result_payload,
-        )
-        try:
-            await append_workflow_event(
-                session_id=session_id,
-                owner_user_id=owner_user_id,
-                kind="ner",
-                status="complete" if result_payload.get("success") else "error",
-                payload=result_payload,
-            )
-        except Exception:
-            logger.exception(
-                "Failed to append NER workflow event for session '%s'.",
-                session_id,
-            )
 
     # NER
     # ---------------------------------------------------------------
@@ -155,29 +129,14 @@ def create_ner_router() -> APIRouter:
                 )
             
             session_id = str(uuid.uuid4())
-            await create_progress_session(
+            await create_progress_session_with_start_event(
                 session_id=session_id,
                 kind="ner",
                 owner_user_id=owner_user_id,
                 step=_tr(http_request, "ner.progress.starting"),
-                percent=0.0,
+                message=_tr(http_request, "ner.generation_started"),
+                logger=logger,
             )
-            try:
-                await append_workflow_event(
-                    session_id=session_id,
-                    owner_user_id=owner_user_id,
-                    kind="ner",
-                    status="started",
-                    payload={
-                        "success": True,
-                        "message": _tr(http_request, "ner.generation_started"),
-                    },
-                )
-            except Exception:
-                logger.exception(
-                    "Failed to append NER start event for session '%s'.",
-                    session_id,
-                )
     
             # actual pipeline run in background
             async def run_pipeline_background():
@@ -229,9 +188,10 @@ def create_ner_router() -> APIRouter:
                                 raise Exception(_tr(http_request, "ner.failed_update_annotation_entry"))
                             
                             # Store final result in progress
-                            await _finalize_progress_and_emit_event(
+                            await finalize_progress_and_emit_event(
                                 session_id=session_id,
                                 owner_user_id=owner_user_id,
+                                kind="ner",
                                 step=_tr(http_request, "common.progress_complete"),
                                 result_payload={
                                     "success": True,
@@ -239,6 +199,7 @@ def create_ner_router() -> APIRouter:
                                     "processed_count": len(result.processed_data),
                                     "errors": [],
                                 },
+                                logger=logger,
                             )
                             
                         # Handle errors during saving generated data
@@ -251,9 +212,10 @@ def create_ner_router() -> APIRouter:
                                     regest_id,
                                     request.guideline_version,
                                 )
-                            await _finalize_progress_and_emit_event(
+                            await finalize_progress_and_emit_event(
                                 session_id=session_id,
                                 owner_user_id=owner_user_id,
+                                kind="ner",
                                 step=_tr(http_request, "common.progress_error"),
                                 result_payload={
                                     "success": False,
@@ -261,6 +223,7 @@ def create_ner_router() -> APIRouter:
                                     "processed_count": 0,
                                     "errors": [_tr(http_request, "common.internal_server_error")],
                                 },
+                                logger=logger,
                             )
                     
                     # Handle pipeline failure
@@ -276,9 +239,10 @@ def create_ner_router() -> APIRouter:
                                 regest_id,
                                 request.guideline_version,
                             )
-                        await _finalize_progress_and_emit_event(
+                        await finalize_progress_and_emit_event(
                             session_id=session_id,
                             owner_user_id=owner_user_id,
+                            kind="ner",
                             step=_tr(http_request, "common.progress_error"),
                             result_payload={
                                 "success": False,
@@ -286,6 +250,7 @@ def create_ner_router() -> APIRouter:
                                 "processed_count": 0,
                                 "errors": [error_message],
                             },
+                            logger=logger,
                         )
                     
                 # Handle unexpected exceptions
@@ -299,9 +264,10 @@ def create_ner_router() -> APIRouter:
                             regest_id,
                             request.guideline_version,
                         )
-                    await _finalize_progress_and_emit_event(
+                    await finalize_progress_and_emit_event(
                         session_id=session_id,
                         owner_user_id=owner_user_id,
+                        kind="ner",
                         step=_tr(http_request, "common.progress_error"),
                         result_payload={
                             "success": False,
@@ -309,6 +275,7 @@ def create_ner_router() -> APIRouter:
                             "processed_count": 0,
                             "errors": [_tr(http_request, "common.internal_server_error")],
                         },
+                        logger=logger,
                     )
 
             # Schedule background task

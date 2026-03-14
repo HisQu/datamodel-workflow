@@ -41,6 +41,21 @@ build:
     command -v npm >/dev/null 2>&1 || { echo "npm not found in PATH"; exit 1; }
     cd frontend && npm run build
 
+# Local Docker reset: hard-sync `dev`, remove stale compose artifacts, rebuild without cache, recreate services.
+docker-fresh-dev:
+    command -v git >/dev/null 2>&1 || { echo "git not found in PATH"; exit 1; }
+    command -v docker >/dev/null 2>&1 || { echo "docker not found in PATH"; exit 1; }
+    docker compose version >/dev/null 2>&1 || { echo "docker compose not available"; exit 1; }
+    git fetch origin
+    git checkout dev
+    git pull --ff-only origin dev
+    docker compose down --remove-orphans --volumes --rmi local
+    docker builder prune -f
+    docker image prune -f
+    docker compose build --no-cache --pull
+    docker compose up -d --force-recreate --remove-orphans
+    docker compose ps
+
 # Start backend API locally (production-like uvicorn invocation).
 run-backend:
     command -v {{uv_exec}} >/dev/null 2>&1 || { echo "uv not found in PATH"; exit 1; }

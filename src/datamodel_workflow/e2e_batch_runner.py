@@ -11,10 +11,7 @@ from typing import Any
 
 import requests
 
-try:
-    from .settings import DEFAULT_MODEL_NAME
-except Exception:  # pragma: no cover
-    DEFAULT_MODEL_NAME = "gemini-2.5-pro"
+from .settings import DEFAULT_MODEL_NAME
 
 
 def _utc_now_iso() -> str:
@@ -190,7 +187,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Per-request timeout in seconds",
     )
 
-    parser.add_argument("--annotation-model", default="gemini-2.5-pro")
+    parser.add_argument("--annotation-model", default=DEFAULT_MODEL_NAME)
     parser.add_argument("--annotation-guideline-version", default="1.5.8")
     parser.add_argument("--annotation-min-version", default=None)
     parser.add_argument("--annotation-top-n", type=int, default=5)

@@ -22,6 +22,8 @@ const mockConflicts: Record<string, string[]> = {
 };
 const LOAD_REGESTS_FALLBACK_ERROR = "__app_load_regests_failed__";
 const REGESTS_PAGE_SIZE = 20;
+const REGEST_DETAILS_CACHE_TTL_MS = 5 * 60 * 1000;
+const REGEST_DETAILS_CACHE_MAX_ENTRIES = 300;
 
 interface MetadataItem {
   id: string;
@@ -36,6 +38,18 @@ interface MetadataResponse {
   page: number;
   page_size: number;
   has_next: boolean;
+}
+
+interface CachedRegestDetails {
+  entry: IRegestaEntry;
+  cachedAt: number;
+}
+
+interface CachedRegestMetadata {
+  entries: IRegestaEntry[];
+  page: number;
+  hasNext: boolean;
+  totalPages: number;
 }
 
 type SortBy = 'id' | 'created_at' | 'version';
@@ -86,6 +100,13 @@ const AppInner: React.FC = () => {
   });
 
   const restoredSelectionKeyRef = useRef<string>("");
+  const regestDetailsCacheRef = useRef<Map<string, CachedRegestDetails>>(new Map());
+  const regestDetailsInFlightRef = useRef<Map<string, Promise<IRegestaEntry | null>>>(
+    new Map()
+  );
+  const regestMetadataCacheRef = useRef<Map<string, CachedRegestMetadata>>(new Map());
+  const regestMetadataRequestSeqRef = useRef(0);
+  const regestMetadataInitializedRef = useRef(false);
 
   const updateUrlParams = useCallback(
     (updates: Record<string, string | null | undefined>) => {
@@ -113,15 +134,44 @@ const AppInner: React.FC = () => {
   const hasRidInUrl = Boolean(searchParams.get("rid"));
   const showingProfileInApp = location.pathname === "/app/profile";
 
+  const buildMetadataCacheKey = useCallback(
+    (type: RegestType, sortBy: SortBy): string => `${type}::${sortBy}`,
+    []
+  );
+
   const loadRegestsMetadata = useCallback( async (page: number = 1, append: boolean = false) => {
+    const requestSeq = ++regestMetadataRequestSeqRef.current;
+    const isFirstPage = page === 1 && !append;
+    const cacheKey = buildMetadataCacheKey(activeType, activeSortBy);
+    const cachedMetadata = regestMetadataCacheRef.current.get(cacheKey);
+    const shouldShowBlockingLoader =
+      isFirstPage && !regestMetadataInitializedRef.current && !cachedMetadata;
+
     try {
-      if (page === 1) setLoading(true);
-      else setLoadingMore(true);
+      if (isFirstPage) {
+        if (cachedMetadata) {
+          setRegests(cachedMetadata.entries);
+          setCurrentPage(cachedMetadata.page);
+          setHasNext(cachedMetadata.hasNext);
+          setTotalPages(cachedMetadata.totalPages);
+          setError(null);
+        }
+        if (shouldShowBlockingLoader) {
+          setLoading(true);
+        } else {
+          setLoading(false);
+        }
+      } else {
+        setLoadingMore(true);
+      }
 
       const url = apiUrl(
         `/api/regests/metadata?regest_type=${activeType}&sort_by=${activeSortBy}&page=${page}&page_size=${REGESTS_PAGE_SIZE}`
       );
       const data = await fetchJSON<MetadataResponse>(url);
+      if (requestSeq !== regestMetadataRequestSeqRef.current) {
+        return;
+      }
   
       // Transform metadata into IRegestaEntry format
       const transformedRegests: IRegestaEntry[] = data.items.map((item) => {
@@ -159,25 +209,48 @@ const AppInner: React.FC = () => {
         };
       });
 
+      const existingEntries = append
+        ? (regestMetadataCacheRef.current.get(cacheKey)?.entries || [])
+        : [];
+      const combinedEntries = append
+        ? [...existingEntries, ...transformedRegests]
+        : transformedRegests;
+      const dedupedEntries = combinedEntries.filter(
+        (entry, index, arr) => arr.findIndex((candidate) => candidate.id === entry.id) === index
+      );
 
-      if (append) {
-        setRegests(prev => [...prev, ...transformedRegests]);
-      } else {
-        setRegests(transformedRegests);
-      }
-
+      const nextTotalPages = Math.ceil(data.total / data.page_size);
+      setRegests(dedupedEntries);
       setCurrentPage(data.page);
       setHasNext(data.has_next);
-      setTotalPages(Math.ceil(data.total / data.page_size));
+      setTotalPages(nextTotalPages);
+      setError(null);
+
+      regestMetadataCacheRef.current.set(cacheKey, {
+        entries: dedupedEntries,
+        page: data.page,
+        hasNext: data.has_next,
+        totalPages: nextTotalPages,
+      });
 
     } catch (err) {
-      setError(err instanceof Error ? err.message : LOAD_REGESTS_FALLBACK_ERROR);
+      if (requestSeq !== regestMetadataRequestSeqRef.current) {
+        return;
+      }
+      if (!cachedMetadata) {
+        setError(err instanceof Error ? err.message : LOAD_REGESTS_FALLBACK_ERROR);
+      }
       console.error('Error fetching regests metadata:', err);
     } finally {
-      setLoading(false);
-      setLoadingMore(false);
+      if (requestSeq === regestMetadataRequestSeqRef.current) {
+        regestMetadataInitializedRef.current = true;
+        if (isFirstPage) {
+          setLoading(false);
+        }
+        setLoadingMore(false);
+      }
     }
-  }, [activeType, activeSortBy, fetchJSON, t]);
+  }, [activeType, activeSortBy, buildMetadataCacheKey, fetchJSON, t]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -210,6 +283,195 @@ const AppInner: React.FC = () => {
     }
   };
 
+  const getCachedRegestEntry = useCallback((regestId: string): IRegestaEntry | null => {
+    const cached = regestDetailsCacheRef.current.get(regestId);
+    if (!cached) {
+      return null;
+    }
+    if (Date.now() - cached.cachedAt > REGEST_DETAILS_CACHE_TTL_MS) {
+      regestDetailsCacheRef.current.delete(regestId);
+      return null;
+    }
+    // Refresh insertion order for a simple LRU behavior.
+    regestDetailsCacheRef.current.delete(regestId);
+    regestDetailsCacheRef.current.set(regestId, cached);
+    return cached.entry;
+  }, []);
+
+  const setCachedRegestEntry = useCallback((regestId: string, entry: IRegestaEntry) => {
+    regestDetailsCacheRef.current.delete(regestId);
+    regestDetailsCacheRef.current.set(regestId, {
+      entry,
+      cachedAt: Date.now(),
+    });
+
+    while (regestDetailsCacheRef.current.size > REGEST_DETAILS_CACHE_MAX_ENTRIES) {
+      const oldestKey = regestDetailsCacheRef.current.keys().next().value;
+      if (!oldestKey) {
+        break;
+      }
+      regestDetailsCacheRef.current.delete(oldestKey);
+    }
+  }, []);
+
+  const fetchLatestRegestEntryById = useCallback(
+    async (
+      regestId: string,
+      options?: { forceRefresh?: boolean }
+    ): Promise<IRegestaEntry | null> => {
+      const forceRefresh = Boolean(options?.forceRefresh);
+      if (!forceRefresh) {
+        const cachedEntry = getCachedRegestEntry(regestId);
+        if (cachedEntry) {
+          return cachedEntry;
+        }
+      }
+
+      const inFlight = regestDetailsInFlightRef.current.get(regestId);
+      if (inFlight) {
+        return inFlight;
+      }
+
+      const requestPromise = (async () => {
+        const apiURL = apiUrl(`/api/regest/${regestId}`);
+        const data = await fetchJSON<any>(apiURL);
+        if (!data?.success || !data?.data) {
+          return null;
+        }
+
+        const resolvedType: RegestType =
+          data.type === "raw" || data.type === "annotated" || data.type === "ontology"
+            ? data.type
+            : "raw";
+        const resolvedVersion =
+          resolvedType === "ontology"
+            ? data.data.ontology?.version
+            : resolvedType === "annotated"
+              ? data.data.annotation_guideline_delta?.version
+              : undefined;
+
+        const resolvedEntry: IRegestaEntry = {
+          id: resolvedVersion ? `${regestId}_v${resolvedVersion}` : regestId,
+          type: resolvedType,
+          regesta: {
+            ...data.data,
+            regest_type: resolvedType,
+            competency_questions: data.data.competency_questions || [],
+          },
+          hasConflicts: !!mockConflicts[regestId],
+        };
+
+        setCachedRegestEntry(regestId, resolvedEntry);
+        return resolvedEntry;
+      })().finally(() => {
+        regestDetailsInFlightRef.current.delete(regestId);
+      });
+
+      regestDetailsInFlightRef.current.set(regestId, requestPromise);
+      return requestPromise;
+    },
+    [fetchJSON, getCachedRegestEntry, setCachedRegestEntry]
+  );
+
+  const prefetchLatestRegestById = useCallback(
+    (regestId: string) => {
+      void fetchLatestRegestEntryById(regestId).catch(() => undefined);
+    },
+    [fetchLatestRegestEntryById]
+  );
+
+  const loadLatestRegestById = useCallback(
+    async (
+      regestId: string,
+      fallbackEntry?: IRegestaEntry,
+      options?: { forceRefresh?: boolean }
+    ): Promise<IRegestaEntry | null> => {
+      try {
+        const resolvedEntry = await fetchLatestRegestEntryById(regestId, options);
+        if (!resolvedEntry) {
+          if (fallbackEntry) {
+            setSelectedRegesta(fallbackEntry);
+            return fallbackEntry;
+          }
+          return null;
+        }
+
+        setActiveType((previous) =>
+          previous === resolvedEntry.type ? previous : resolvedEntry.type
+        );
+        setSelectedRegesta(resolvedEntry);
+        return resolvedEntry;
+      } catch (err) {
+        console.error("Error loading latest regest data:", err);
+        if (fallbackEntry) {
+          setSelectedRegesta(fallbackEntry);
+          return fallbackEntry;
+        }
+        return null;
+      }
+    },
+    [fetchLatestRegestEntryById]
+  );
+
+  const loadVersionedRegestById = useCallback(
+    async (
+      regestId: string,
+      regestType: Extract<RegestType, "annotated" | "ontology">,
+      version: string,
+      fallbackEntry?: IRegestaEntry
+    ): Promise<IRegestaEntry | null> => {
+      try {
+        const apiURL = apiUrl(
+          `/api/regest/${regestId}/${version}?regest_type=${encodeURIComponent(regestType)}`
+        );
+        const data = await fetchJSON<any>(apiURL);
+        if (!data?.success || !data?.data) {
+          if (fallbackEntry) {
+            setSelectedRegesta(fallbackEntry);
+            return fallbackEntry;
+          }
+          return null;
+        }
+
+        const resolvedType: RegestType =
+          data.type === "raw" || data.type === "annotated" || data.type === "ontology"
+            ? data.type
+            : regestType;
+        const resolvedVersion =
+          resolvedType === "ontology"
+            ? data.data.ontology?.version
+            : resolvedType === "annotated"
+              ? data.data.annotation_guideline_delta?.version
+              : undefined;
+
+        const resolvedEntry: IRegestaEntry = {
+          id: resolvedVersion ? `${regestId}_v${resolvedVersion}` : regestId,
+          type: resolvedType,
+          regesta: {
+            ...data.data,
+            regest_type: resolvedType,
+            competency_questions: data.data.competency_questions || [],
+          },
+          hasConflicts: !!mockConflicts[regestId],
+        };
+
+        setActiveType((previous) =>
+          previous === resolvedEntry.type ? previous : resolvedEntry.type
+        );
+        setSelectedRegesta(resolvedEntry);
+        return resolvedEntry;
+      } catch (err) {
+        console.error("Error loading versioned regest data:", err);
+        if (fallbackEntry) {
+          setSelectedRegesta(fallbackEntry);
+          return fallbackEntry;
+        }
+        return null;
+      }
+    },
+    [fetchJSON]
+  );
+
   const handleSelectRegesta = async (regestaEntry: IRegestaEntry, fromSearch: boolean = false) => {
     // Selecting a different regest should not keep an active workflow dialog from the previous one.
     updateUrlParams({
@@ -218,44 +480,34 @@ const AppInner: React.FC = () => {
       ontology_version: null,
     });
 
-    if (fromSearch){
+    if (fromSearch) {
+      setActiveType((previous) => (previous === regestaEntry.type ? previous : regestaEntry.type));
       setSelectedRegesta(regestaEntry);
       return;
     }
-    
+
     const originalId = regestaEntry.id.split('_')[0];
-    const regestType = regestaEntry.type;
+    const selectedVersion =
+      regestaEntry.type === "ontology"
+        ? regestaEntry.regesta.ontology?.version
+        : regestaEntry.type === "annotated"
+          ? regestaEntry.regesta.annotation_guideline_delta?.version
+          : undefined;
 
-    let version: string | undefined;
-    if (regestType === 'ontology' && regestaEntry.regesta.ontology?.version)
-      version = regestaEntry.regesta.ontology.version;
-    else if (regestType === 'annotated' && regestaEntry.regesta.annotation_guideline_delta?.version)
-      version = regestaEntry.regesta.annotation_guideline_delta.version;
-
-    const apiURL = version
-      ? apiUrl(`/api/regest/${originalId}/${version}?regest_type=${regestType}`)
-      : apiUrl(`/api/regest/${originalId}?regest_type=${regestType}`)
-
-    console.log(`Loading full regest data from: ${apiURL}`);
-    try {
-      const data = await fetchJSON<any>(apiURL);
-      
-      if (data.success) {
-        const fullRegestaEntry: IRegestaEntry = {
-          ...regestaEntry,
-          regesta: {
-            ...data.data,
-            regest_type: data.type,
-            competency_questions: data.data.competency_questions || []
-          }
-        };
-        setSelectedRegesta(fullRegestaEntry);
-      }
-    } catch (err) {
-      console.error('Error loading full regest data:', err);
-      // Fallback to showing metadata-only entry
-      setSelectedRegesta(regestaEntry);
+    if (
+      selectedVersion &&
+      (regestaEntry.type === "ontology" || regestaEntry.type === "annotated")
+    ) {
+      await loadVersionedRegestById(
+        originalId,
+        regestaEntry.type,
+        selectedVersion,
+        regestaEntry
+      );
+      return;
     }
+
+    await loadLatestRegestById(originalId, regestaEntry);
   };
 
   const {
@@ -270,13 +522,14 @@ const AppInner: React.FC = () => {
     selectedRegesta,
     isAuthenticated,
     fetchJSON,
+    loadLatestRegestById: (regestId: string) => fetchLatestRegestEntryById(regestId),
+    prefetchLatestRegestById,
     setActiveType,
     setSelectedRegesta,
     clearSelectionRestore: () => {
       restoredSelectionKeyRef.current = "";
     },
     updateUrlParams,
-    mockConflicts,
   });
 
   useEffect(() => {
@@ -285,13 +538,7 @@ const AppInner: React.FC = () => {
       return;
     }
 
-    const selectedTypeParam = searchParams.get("sel_type");
-    const selectedType = isRegestType(selectedTypeParam)
-      ? selectedTypeParam
-      : selectedRegesta?.type || activeType;
-    const version = searchParams.get("version") || "";
-    const annotationVersion = searchParams.get("ann_version") || "";
-    const selectionKey = `${regestId}|${selectedType}|${version}|${annotationVersion}`;
+    const selectionKey = regestId;
 
     if (restoredSelectionKeyRef.current === selectionKey) {
       return;
@@ -299,31 +546,8 @@ const AppInner: React.FC = () => {
 
     const restoreSelectedRegest = async () => {
       try {
-        const apiURL =
-          selectedType === "ontology" && version && annotationVersion
-            ? apiUrl(`/api/regest/${regestId}/${version}/${annotationVersion}?regest_type=ontology`)
-            : version
-            ? apiUrl(`/api/regest/${regestId}/${version}?regest_type=${selectedType}`)
-            : apiUrl(`/api/regest/${regestId}?regest_type=${selectedType}`);
-
-        const data = await fetchJSON<any>(apiURL);
-        if (!data.success) {
-          return;
-        }
-
-        const restoredEntry: IRegestaEntry = {
-          id: version ? `${regestId}_v${version}` : regestId,
-          type: data.type as RegestType,
-          regesta: {
-            ...data.data,
-            regest_type: data.type,
-            competency_questions: data.data.competency_questions || [],
-          },
-          hasConflicts: !!mockConflicts[regestId],
-        };
-
         restoredSelectionKeyRef.current = selectionKey;
-        setSelectedRegesta(restoredEntry);
+        await loadLatestRegestById(regestId);
       } catch (err) {
         console.error("Error restoring selected regest from URL:", err);
       }
@@ -332,7 +556,7 @@ const AppInner: React.FC = () => {
     if (isAuthenticated) {
       restoreSelectedRegest();
     }
-  }, [searchParams, activeType, selectedRegesta?.type, fetchJSON, isAuthenticated]);
+  }, [searchParams, loadLatestRegestById, isAuthenticated]);
 
   useEffect(() => {
     if (!selectedRegesta) {
@@ -349,26 +573,14 @@ const AppInner: React.FC = () => {
     }
 
     const originalId = selectedRegesta.id.split("_")[0];
-    const selectedType = selectedRegesta.type;
-    const version =
-      selectedType === "ontology"
-        ? selectedRegesta.regesta.ontology?.version
-        : selectedType === "annotated"
-        ? selectedRegesta.regesta.annotation_guideline_delta?.version
-        : undefined;
-    const annotationVersion =
-      selectedType === "ontology"
-        ? selectedRegesta.regesta.annotation_guideline_delta?.version
-        : undefined;
-
-    const selectionKey = `${originalId}|${selectedType}|${version || ""}|${annotationVersion || ""}`;
+    const selectionKey = originalId;
     restoredSelectionKeyRef.current = selectionKey;
 
     updateUrlParams({
       rid: originalId,
-      sel_type: selectedType,
-      version: version || null,
-      ann_version: annotationVersion || null,
+      sel_type: null,
+      version: null,
+      ann_version: null,
     });
   }, [selectedRegesta, hasRidInUrl, updateUrlParams]);
 
@@ -381,45 +593,25 @@ const AppInner: React.FC = () => {
       if (previous.some((entry) => entry.id === selectedRegesta.id)) {
         return previous;
       }
-      return [selectedRegesta, ...previous];
+      const nextEntries = [selectedRegesta, ...previous];
+      const cacheKey = buildMetadataCacheKey(activeType, activeSortBy);
+      const existingCache = regestMetadataCacheRef.current.get(cacheKey);
+      if (existingCache) {
+        regestMetadataCacheRef.current.set(cacheKey, {
+          ...existingCache,
+          entries: nextEntries,
+        });
+      }
+      return nextEntries;
     });
-  }, [activeType, selectedRegesta]);
+  }, [activeSortBy, activeType, buildMetadataCacheKey, selectedRegesta]);
 
   const refreshCurrentRegest = useCallback(async () => {
     if (!selectedRegesta) return;
     
     const originalId = selectedRegesta.id.split('_')[0];
-    const regestType = selectedRegesta.type;
-    
-    let version: string | undefined;
-    if (regestType === 'ontology' && selectedRegesta.regesta.ontology?.version)
-      version = selectedRegesta.regesta.ontology.version;
-    else if (regestType === 'annotated' && selectedRegesta.regesta.annotation_guideline_delta?.version)
-      version = selectedRegesta.regesta.annotation_guideline_delta.version;
-
-    const apiURL = version
-      ? apiUrl(`/api/regest/${originalId}/${version}?regest_type=${regestType}`)
-      : apiUrl(`/api/regest/${originalId}?regest_type=${regestType}`)
-
-    console.log(`Refreshing regest data from: ${apiURL}`);
-    try {
-      const data = await fetchJSON<any>(apiURL);
-      
-      if (data.success) {
-        const refreshedEntry: IRegestaEntry = {
-          ...selectedRegesta,
-          regesta: {
-            ...data.data,
-            regest_type: data.type,
-            competency_questions: data.data.competency_questions || []
-          }
-        };
-        setSelectedRegesta(refreshedEntry);
-      }
-    } catch (err) {
-      console.error('Error refreshing regest data:', err);
-    }
-  }, [selectedRegesta, fetchJSON]);
+    await loadLatestRegestById(originalId, selectedRegesta, { forceRefresh: true });
+  }, [selectedRegesta, loadLatestRegestById]);
 
   // Refresh current regest and drawer
   const handleDataUpdate = useCallback(async () => {

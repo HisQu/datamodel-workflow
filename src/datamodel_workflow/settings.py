@@ -10,7 +10,7 @@ except Exception:  # pragma: no cover
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_MODEL_FALLBACK = "gemini-2.5-pro"
+DEFAULT_MODEL_FALLBACK = "gemini-3-flash-preview"
 DEFAULT_MODEL_ENV_VAR = "DEFAULT_MODEL_NAME"
 DEFAULT_BATCH_WARNING_REGEST_THRESHOLD = 15
 DEFAULT_BATCH_ESTIMATED_MINUTES_PER_REGEST = 5.0

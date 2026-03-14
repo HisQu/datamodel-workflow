@@ -69,6 +69,14 @@ const CODE_PANEL_CLASS = "app-code-panel max-h-[65vh] overflow-y-auto p-3 font-m
 const DIFF_LEGEND_ITEM_CLASS = "app-chip px-2 py-0.5 text-[11px]";
 const DIFF_SUMMARY_CLASS = "app-text-muted text-[11px]";
 
+function normalizePromptPreviewText(content: string): string {
+  return content
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+    .replace(/\\r\\n/g, "\n")
+    .replace(/\\r/g, "\n");
+}
+
 export default function OntologyReviewPanel({
   t,
   reviewLoadError,
@@ -150,7 +158,7 @@ export default function OntologyReviewPanel({
                   {t("ontologyReview.systemPrompt")}
                 </h4>
                 <MarkdownRenderer
-                  content={generatedData.prompts.system || ""}
+                  content={normalizePromptPreviewText(generatedData.prompts.system || "")}
                   collapsibleHeadings={true}
                   className={`${MARKDOWN_PANEL_CLASS} max-h-[65vh] w-full overflow-x-auto overflow-y-auto text-xs`}
                 />
@@ -160,7 +168,7 @@ export default function OntologyReviewPanel({
                   {t("ontologyReview.userPrompt")}
                 </h4>
                 <MarkdownRenderer
-                  content={generatedData.prompts.user || ""}
+                  content={normalizePromptPreviewText(generatedData.prompts.user || "")}
                   collapsibleHeadings={true}
                   className={`${MARKDOWN_PANEL_CLASS} max-h-[65vh] w-full overflow-x-auto overflow-y-auto text-xs`}
                 />

@@ -9,7 +9,7 @@ def test_default_model_name_falls_back_for_invalid_env(monkeypatch):
     monkeypatch.setenv("DEFAULT_MODEL_NAME", "this-model-does-not-exist")
     reloaded = importlib.reload(settings_module)
 
-    assert reloaded.DEFAULT_MODEL_NAME == "gemini-2.5-pro"
+    assert reloaded.DEFAULT_MODEL_NAME == "gemini-3-flash-preview"
 
 
 def test_default_model_name_uses_valid_env(monkeypatch):
