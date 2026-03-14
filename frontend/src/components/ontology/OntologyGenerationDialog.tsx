@@ -16,8 +16,6 @@ import AppButton from "../ui/AppButton";
 import ModalShell from "../ui/ModalShell";
 import OntologyGenerationForm from "./OntologyGenerationForm";
 
-const FALLBACK_DEFAULT_MODEL = "gemini-2.5-pro";
-
 interface OntologyGenerationDialogProps {
   isOpen: boolean;
   onClose: () => void;
@@ -50,7 +48,6 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
     useCase: "ontology",
     noModelsError: t("ontologyGen.errors.noModels"),
     loadFailedError: t("ontologyGen.errors.modelsLoadFailed"),
-    fallbackDefaultModel: FALLBACK_DEFAULT_MODEL,
   });
 
   const {

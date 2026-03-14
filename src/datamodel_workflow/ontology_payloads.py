@@ -6,6 +6,18 @@ from typing import Any, Optional
 from .ontology_contracts import OntologyGeneratedData
 
 
+def _normalize_prompt_text(value: Any) -> str:
+    text = str(value or "")
+    # Normalize mixed newline encodings and common double-escaped CR artifacts
+    # observed in contracted ontology snippets.
+    return (
+        text.replace("\r\n", "\n")
+        .replace("\r", "\n")
+        .replace("\\r\\n", "\n")
+        .replace("\\r", "\n")
+    )
+
+
 def coerce_prompts_payload(raw_prompts: Any) -> dict[str, str]:
     prompts = raw_prompts
     if isinstance(prompts, str):
@@ -18,8 +30,8 @@ def coerce_prompts_payload(raw_prompts: Any) -> dict[str, str]:
         return {}
 
     return {
-        "system": str(prompts.get("system") or ""),
-        "user": str(prompts.get("user") or ""),
+        "system": _normalize_prompt_text(prompts.get("system")),
+        "user": _normalize_prompt_text(prompts.get("user")),
     }
 
 

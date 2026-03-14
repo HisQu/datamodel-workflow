@@ -185,6 +185,22 @@ def test_build_generated_data_from_entry_parses_stringified_prompts():
     assert payload.prompts.user == "usr prompt"
 
 
+def test_build_generated_data_from_entry_normalizes_prompt_cr_artifacts():
+    class _Entry:
+        explanation = "exp"
+        tbox = "tbox"
+        abox = "abox"
+        prompts = {
+            "system": "line1\\r\\nline2\r\nline3",
+            "user": "u1\\ru2\ru3",
+        }
+
+    payload = _build_generated_data_from_ontology_entry(_Entry())
+
+    assert payload.prompts.system == "line1\nline2\nline3"
+    assert payload.prompts.user == "u1\nu2\nu3"
+
+
 def test_load_prompts_from_debug_output_returns_empty_for_missing_file():
     prompts = _load_prompts_from_debug_output("missing-regest", "0.0.0")
     assert prompts == {}

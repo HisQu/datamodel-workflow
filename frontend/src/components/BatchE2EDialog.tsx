@@ -137,7 +137,6 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({ isOpen, onClose, onData
     useCase: "ontology",
     noModelsError: t("ontologyGen.errors.noModels"),
     loadFailedError: t("ontologyGen.errors.modelsLoadFailed"),
-    fallbackDefaultModel: "gemini-2.5-pro",
   });
 
   const {
