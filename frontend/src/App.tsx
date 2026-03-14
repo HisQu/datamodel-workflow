@@ -45,6 +45,13 @@ interface CachedRegestDetails {
   cachedAt: number;
 }
 
+interface CachedRegestMetadata {
+  entries: IRegestaEntry[];
+  page: number;
+  hasNext: boolean;
+  totalPages: number;
+}
+
 type SortBy = 'id' | 'created_at' | 'version';
 const isRegestType = (value: string | null): value is RegestType =>
   value === "raw" || value === "annotated" || value === "ontology";
@@ -97,6 +104,9 @@ const AppInner: React.FC = () => {
   const regestDetailsInFlightRef = useRef<Map<string, Promise<IRegestaEntry | null>>>(
     new Map()
   );
+  const regestMetadataCacheRef = useRef<Map<string, CachedRegestMetadata>>(new Map());
+  const regestMetadataRequestSeqRef = useRef(0);
+  const regestMetadataInitializedRef = useRef(false);
 
   const updateUrlParams = useCallback(
     (updates: Record<string, string | null | undefined>) => {
@@ -124,15 +134,44 @@ const AppInner: React.FC = () => {
   const hasRidInUrl = Boolean(searchParams.get("rid"));
   const showingProfileInApp = location.pathname === "/app/profile";
 
+  const buildMetadataCacheKey = useCallback(
+    (type: RegestType, sortBy: SortBy): string => `${type}::${sortBy}`,
+    []
+  );
+
   const loadRegestsMetadata = useCallback( async (page: number = 1, append: boolean = false) => {
+    const requestSeq = ++regestMetadataRequestSeqRef.current;
+    const isFirstPage = page === 1 && !append;
+    const cacheKey = buildMetadataCacheKey(activeType, activeSortBy);
+    const cachedMetadata = regestMetadataCacheRef.current.get(cacheKey);
+    const shouldShowBlockingLoader =
+      isFirstPage && !regestMetadataInitializedRef.current && !cachedMetadata;
+
     try {
-      if (page === 1) setLoading(true);
-      else setLoadingMore(true);
+      if (isFirstPage) {
+        if (cachedMetadata) {
+          setRegests(cachedMetadata.entries);
+          setCurrentPage(cachedMetadata.page);
+          setHasNext(cachedMetadata.hasNext);
+          setTotalPages(cachedMetadata.totalPages);
+          setError(null);
+        }
+        if (shouldShowBlockingLoader) {
+          setLoading(true);
+        } else {
+          setLoading(false);
+        }
+      } else {
+        setLoadingMore(true);
+      }
 
       const url = apiUrl(
         `/api/regests/metadata?regest_type=${activeType}&sort_by=${activeSortBy}&page=${page}&page_size=${REGESTS_PAGE_SIZE}`
       );
       const data = await fetchJSON<MetadataResponse>(url);
+      if (requestSeq !== regestMetadataRequestSeqRef.current) {
+        return;
+      }
   
       // Transform metadata into IRegestaEntry format
       const transformedRegests: IRegestaEntry[] = data.items.map((item) => {
@@ -170,25 +209,48 @@ const AppInner: React.FC = () => {
         };
       });
 
+      const existingEntries = append
+        ? (regestMetadataCacheRef.current.get(cacheKey)?.entries || [])
+        : [];
+      const combinedEntries = append
+        ? [...existingEntries, ...transformedRegests]
+        : transformedRegests;
+      const dedupedEntries = combinedEntries.filter(
+        (entry, index, arr) => arr.findIndex((candidate) => candidate.id === entry.id) === index
+      );
 
-      if (append) {
-        setRegests(prev => [...prev, ...transformedRegests]);
-      } else {
-        setRegests(transformedRegests);
-      }
-
+      const nextTotalPages = Math.ceil(data.total / data.page_size);
+      setRegests(dedupedEntries);
       setCurrentPage(data.page);
       setHasNext(data.has_next);
-      setTotalPages(Math.ceil(data.total / data.page_size));
+      setTotalPages(nextTotalPages);
+      setError(null);
+
+      regestMetadataCacheRef.current.set(cacheKey, {
+        entries: dedupedEntries,
+        page: data.page,
+        hasNext: data.has_next,
+        totalPages: nextTotalPages,
+      });
 
     } catch (err) {
-      setError(err instanceof Error ? err.message : LOAD_REGESTS_FALLBACK_ERROR);
+      if (requestSeq !== regestMetadataRequestSeqRef.current) {
+        return;
+      }
+      if (!cachedMetadata) {
+        setError(err instanceof Error ? err.message : LOAD_REGESTS_FALLBACK_ERROR);
+      }
       console.error('Error fetching regests metadata:', err);
     } finally {
-      setLoading(false);
-      setLoadingMore(false);
+      if (requestSeq === regestMetadataRequestSeqRef.current) {
+        regestMetadataInitializedRef.current = true;
+        if (isFirstPage) {
+          setLoading(false);
+        }
+        setLoadingMore(false);
+      }
     }
-  }, [activeType, activeSortBy, fetchJSON, t]);
+  }, [activeType, activeSortBy, buildMetadataCacheKey, fetchJSON, t]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -531,9 +593,18 @@ const AppInner: React.FC = () => {
       if (previous.some((entry) => entry.id === selectedRegesta.id)) {
         return previous;
       }
-      return [selectedRegesta, ...previous];
+      const nextEntries = [selectedRegesta, ...previous];
+      const cacheKey = buildMetadataCacheKey(activeType, activeSortBy);
+      const existingCache = regestMetadataCacheRef.current.get(cacheKey);
+      if (existingCache) {
+        regestMetadataCacheRef.current.set(cacheKey, {
+          ...existingCache,
+          entries: nextEntries,
+        });
+      }
+      return nextEntries;
     });
-  }, [activeType, selectedRegesta]);
+  }, [activeSortBy, activeType, buildMetadataCacheKey, selectedRegesta]);
 
   const refreshCurrentRegest = useCallback(async () => {
     if (!selectedRegesta) return;
