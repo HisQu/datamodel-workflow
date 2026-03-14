@@ -46,8 +46,3 @@ dev = [
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["*"]
-
-[tool.uv]
-override-dependencies = [
-    "gta @ git+https://github.com/HisQu/GTA.git@main",
-]

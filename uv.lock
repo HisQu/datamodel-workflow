@@ -9,9 +9,6 @@ resolution-markers = [
     "python_full_version < '3.13'",
 ]
 
-[manifest]
-overrides = [{ name = "gta", git = "https://github.com/HisQu/GTA.git?rev=main" }]
-
 [[package]]
 name = "aiofiles"
 version = "25.1.0"
@@ -2309,7 +2306,7 @@ wheels = [
 [[package]]
 name = "ner"
 version = "0.1.2"
-source = { git = "https://github.com/HisQu/NER.git?rev=main#03f6f72e0ffa3fac65922171bd49b09da431514a" }
+source = { git = "https://github.com/HisQu/NER.git?rev=main#b5c66c34a6e01214c7bb7556b32d0f249526724d" }
 dependencies = [
     { name = "dkpro-cassis" },
     { name = "faiss-cpu" },
@@ -2526,7 +2523,7 @@ wheels = [
 [[package]]
 name = "opa"
 version = "1.3.2"
-source = { git = "https://github.com/HisQu/OPA.git?rev=main#f71cccd9c104c8c2bd333a07772ad0c0b0c090b5" }
+source = { git = "https://github.com/HisQu/OPA.git?rev=main#65ef8264be7e20994a758799b89a003f3c22b1c8" }
 dependencies = [
     { name = "annotated-types" },
     { name = "anyio" },
