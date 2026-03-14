@@ -61,6 +61,7 @@ from ..i18n import tr as _tr
 from ._shared import (
     create_progress_session_with_start_event,
     finalize_progress_and_emit_event,
+    warn_if_terminal_event_missing_for_completed_progress,
 )
 from .ontology_support import (
     create_placeholder_ontology,
@@ -718,6 +719,12 @@ def create_ontology_router(
     
         terminal_result = None
         if progress.get("result") is not None:
+            await warn_if_terminal_event_missing_for_completed_progress(
+                session_id=session_id,
+                owner_user_id=owner_user_id,
+                kind=str(progress.get("kind") or "ontology"),
+                logger=logger,
+            )
             try:
                 terminal_result = OntologyGenerationTerminalResult.model_validate(progress["result"])
             except Exception:

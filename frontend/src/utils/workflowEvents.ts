@@ -15,6 +15,7 @@ interface WaitWorkflowTerminalEventOptions {
   kind: string;
   accessToken?: string | null;
   timeoutMs?: number;
+  signal?: AbortSignal | null;
 }
 
 function buildStreamUrl(apiBase: string, sessionId: string, kind: string): string {
@@ -31,6 +32,7 @@ export function waitForWorkflowTerminalEvent<T = any>({
   kind,
   accessToken,
   timeoutMs = 20 * 60 * 1000,
+  signal,
 }: WaitWorkflowTerminalEventOptions): Promise<WorkflowTerminalEvent<T>> {
   const streamUrl = buildStreamUrl(apiBase, sessionId, kind);
   const controller = new AbortController();
@@ -42,6 +44,18 @@ export function waitForWorkflowTerminalEvent<T = any>({
   const timeoutHandle = window.setTimeout(() => {
     controller.abort();
   }, timeoutMs);
+
+  const externalAbortHandler = () => {
+    controller.abort();
+  };
+
+  if (signal) {
+    if (signal.aborted) {
+      controller.abort();
+    } else {
+      signal.addEventListener("abort", externalAbortHandler, { once: true });
+    }
+  }
 
   const parseTerminalEvent = (rawEvent: string): WorkflowTerminalEvent<T> | null => {
     const lines = rawEvent.split(/\r?\n/);
@@ -141,6 +155,9 @@ export function waitForWorkflowTerminalEvent<T = any>({
       throw error;
     })
     .finally(() => {
+      if (signal) {
+        signal.removeEventListener("abort", externalAbortHandler);
+      }
       window.clearTimeout(timeoutHandle);
     });
 }
