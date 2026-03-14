@@ -1,165 +1,175 @@
-import React, { useState, useEffect } from "react";
-import { PlusIcon, TrashIcon, ArrowDownTrayIcon } from '@heroicons/react/20/solid';
+import React, { useEffect, useState } from "react";
+import { PlusIcon, TrashIcon, ArrowDownTrayIcon } from "@heroicons/react/20/solid";
+import { useTranslation } from "react-i18next";
+import AppButton from "./ui/AppButton";
+import IconButton from "./ui/IconButton";
+import SpinnerIcon from "./ui/SpinnerIcon";
+import StatusMessage from "./ui/StatusMessage";
+import {
+  FORM_CONTENT_BODY_CLASS,
+  FORM_CONTENT_HEADER_CLASS,
+  FORM_CONTROL_CLASS,
+  FORM_DIVIDED_LIST_CLASS,
+  FORM_DIVIDER_TOP_CLASS,
+  FORM_INLINE_ACTION_ROW_CLASS,
+  FORM_LIST_ITEM_ROW_CLASS,
+  FORM_MUTED_TEXT_CLASS,
+  FORM_SECTION_HEADING_CLASS,
+} from "./ui/formStyles";
 
 interface CQProps {
-    competency_questions: string[];
-    regestId?: string; 
+  competency_questions: string[];
+  regestId?: string;
 }
 
 const CQ: React.FC<CQProps> = ({ competency_questions, regestId }) => {
-    const [questions, setQuestions] = useState<string[]>(competency_questions);
-    const [newQuestion, setNewQuestion] = useState<string>("");
-    const [isUpdating, setIsUpdating] = useState<boolean>(false);
-    const [updateMessage, setUpdateMessage] = useState<{type: 'success' | 'error', message: string} | null>(null);
+  const { t } = useTranslation();
+  const [questions, setQuestions] = useState<string[]>(competency_questions);
+  const [newQuestion, setNewQuestion] = useState<string>("");
+  const [isUpdating, setIsUpdating] = useState<boolean>(false);
+  const [updateMessage, setUpdateMessage] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
 
-    // Update local state when props change (e.g., when switching between regests)
-    useEffect(() => {
-        setQuestions(competency_questions);
-    }, [competency_questions]);
+  useEffect(() => {
+    setQuestions(competency_questions);
+  }, [competency_questions]);
 
-    const handleRemoveQuestion = async (index: number) => {
-        const updatedQuestions = [...questions];
-        updatedQuestions.splice(index, 1);
-        setQuestions(updatedQuestions);
-        
-        // Update backend after removing a question
-        await updateCompetencyQuestions(updatedQuestions);
-    };
+  const handleRemoveQuestion = async (index: number) => {
+    const updatedQuestions = [...questions];
+    updatedQuestions.splice(index, 1);
+    setQuestions(updatedQuestions);
+    await updateCompetencyQuestions(updatedQuestions);
+  };
 
-    const handleAddQuestion = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (newQuestion.trim() !== "") {
-            const updatedQuestions = [...questions, newQuestion];
-            setQuestions(updatedQuestions);
-            setNewQuestion("");
-            
-            // Update backend after adding a new question
-            await updateCompetencyQuestions(updatedQuestions);
-        }
-    };
+  const handleAddQuestion = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newQuestion.trim() !== "") {
+      const updatedQuestions = [...questions, newQuestion];
+      setQuestions(updatedQuestions);
+      setNewQuestion("");
+      await updateCompetencyQuestions(updatedQuestions);
+    }
+  };
 
-    const updateCompetencyQuestions = async (updatedQuestions: string[]) => {
-        if (!regestId) {
-            setUpdateMessage({
-                type: 'error',
-                message: 'No regest ID provided for update'
-            });
-            return;
-        }
+  const updateCompetencyQuestions = async (updatedQuestions: string[]) => {
+    if (!regestId) {
+      setUpdateMessage({
+        type: "error",
+        message: t("cq.errorNoRegestId"),
+      });
+      return;
+    }
 
-        setIsUpdating(true);
-        try {
-            const dataToSend = {
-                competency_questions: updatedQuestions,
-            };
-            console.log("Updating competency questions for regest:", regestId);
-            console.log("Data to send:", dataToSend);
+    setIsUpdating(true);
+    try {
+      const dataToSend = {
+        competency_questions: updatedQuestions,
+      };
 
-            // Send data to backend
-            const response = await fetch(`/api/regests/update/${regestId}`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(dataToSend),
-            });
+      const response = await fetch(`/api/regests/update/${regestId}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(dataToSend),
+      });
 
-            const result = await response.json();
-            if (response.ok) {
-                console.log("Competency questions updated successfully:", result);
-                setUpdateMessage({
-                    type: 'success',
-                    message: 'Questions updated successfully'
-                });
-                
-                // Clear success message after 3 seconds
-                setTimeout(() => setUpdateMessage(null), 3000);
-            } else {
-                console.error("Error updating competency questions:", result);
-                setUpdateMessage({
-                    type: 'error',
-                    message: `Error: ${result.error || 'Failed to update questions'}`
-                });
-            }
-        } catch (error) {
-            console.error("Error sending data:", error);
-            setUpdateMessage({
-                type: 'error',
-                message: `Error: ${error instanceof Error ? error.message : 'Unknown error occurred'}`
-            });
-        } finally {
-            setIsUpdating(false);
-        }
-    };
+      const result = await response.json();
+      if (response.ok) {
+        setUpdateMessage({
+          type: "success",
+          message: t("cq.updatedSuccess"),
+        });
+        setTimeout(() => setUpdateMessage(null), 3000);
+      } else {
+        setUpdateMessage({
+          type: "error",
+          message: t("cq.updatedError", {
+            error: result.error || t("cq.updatedErrorFallback"),
+          }),
+        });
+      }
+    } catch (error) {
+      setUpdateMessage({
+        type: "error",
+        message: t("cq.updatedError", {
+          error: error instanceof Error ? error.message : t("cq.unknownError"),
+        }),
+      });
+    } finally {
+      setIsUpdating(false);
+    }
+  };
 
-    return (
-        <div>
-            <div className="px-4 sm:px-0">
-                <h3 className="text-base font-semibold text-gray-900">Competency Questions</h3>
-                <button 
-                    type="button"
-                    onClick={() => console.log("Load from CQ Manager, to be implemented")}
-                    className="inline-flex items-center gap-1 mt-3 rounded-md border border-blue-300 px-3 py-1.5 text-sm font-medium shadow-sm text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+  return (
+    <div>
+      <div className={FORM_CONTENT_HEADER_CLASS}>
+        <h3 className={FORM_SECTION_HEADING_CLASS}>{t("cq.title")}</h3>
+        <AppButton
+          type="button"
+          onClick={() => console.log("Load from CQ Manager, to be implemented")}
+          variant="secondary"
+          size="sm"
+          className="mt-3"
+        >
+          <ArrowDownTrayIcon className="h-4 w-4" />
+          {t("cq.loadQuestions")}
+        </AppButton>
+      </div>
+
+      <div className={FORM_DIVIDER_TOP_CLASS}>
+        {updateMessage && (
+          <StatusMessage tone={updateMessage.type === "success" ? "success" : "error"} className="mt-3">
+            {updateMessage.message}
+          </StatusMessage>
+        )}
+
+        <div className={FORM_CONTENT_BODY_CLASS}>
+          <ul className={FORM_DIVIDED_LIST_CLASS}>
+            {questions.map((cq, index) => (
+              <li key={index} className={FORM_LIST_ITEM_ROW_CLASS}>
+                <p className={`flex-1 ${FORM_MUTED_TEXT_CLASS}`}>{cq}</p>
+                <IconButton
+                  onClick={() => handleRemoveQuestion(index)}
+                  className="app-action-link-danger"
+                  title={t("cq.removeQuestionTitle")}
+                  label={t("cq.removeQuestionTitle")}
+                  disabled={isUpdating}
                 >
-                    <ArrowDownTrayIcon className="h-4 w-4" />
-                    Fragen laden
-                </button>
-            </div>
-            
-            <div className="mt-6 border-t border-gray-100">
-                {updateMessage && (
-                    <div className={`mt-3 p-3 rounded-md ${updateMessage.type === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
-                        {updateMessage.message}
-                    </div>
-                )}
-                
-                <div className="px-4 py-6 sm:px-0">
-                    <ul className="divide-y divide-gray-100">
-                        {questions.map((cq, index) => (
-                            <li key={index} className="flex justify-between py-4">
-                                <p className="text-sm text-gray-500">{cq}</p>
-                                <button 
-                                    onClick={() => handleRemoveQuestion(index)}
-                                    className="ml-2 text-gray-400 hover:text-red-500 transition-colors"
-                                    title="Remove question"
-                                    disabled={isUpdating}
-                                >
-                                    <TrashIcon className="h-5 w-5" />
-                                </button>
-                            </li>
-                        ))}
-                    </ul>
-                    
-                    {/* Add new question form */}
-                    <form onSubmit={handleAddQuestion} className="mt-6 flex">
-                        <input
-                            type="text"
-                            value={newQuestion}
-                            onChange={(e) => setNewQuestion(e.target.value)}
-                            placeholder="Neue Frage hier hinzufügen"
-                            className="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                            disabled={isUpdating}
-                        />
-                        <button
-                            type="submit"
-                            className="ml-3 inline-flex items-center gap-1 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:bg-indigo-300"
-                            disabled={isUpdating || newQuestion.trim() === ''}
-                        >
-                            {isUpdating ? (
-                                <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24">
-                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                </svg>
-                            ) : (
-                                <PlusIcon className="h-4 w-4" />
-                            )}
-                            Add
-                        </button>
-                    </form>
-                </div>
-            </div>
+                  <TrashIcon className="h-5 w-5" />
+                </IconButton>
+              </li>
+            ))}
+          </ul>
+
+          <form onSubmit={handleAddQuestion} className={FORM_INLINE_ACTION_ROW_CLASS}>
+            <input
+              type="text"
+              value={newQuestion}
+              onChange={(e) => setNewQuestion(e.target.value)}
+              placeholder={t("cq.newQuestionPlaceholder")}
+              className={`flex-1 ${FORM_CONTROL_CLASS}`}
+              disabled={isUpdating}
+            />
+            <AppButton
+              type="submit"
+              variant="primary"
+              disabled={isUpdating || newQuestion.trim() === ""}
+            >
+              {isUpdating ? (
+                <SpinnerIcon />
+              ) : (
+                <PlusIcon className="h-4 w-4" />
+              )}
+              {t("cq.add")}
+            </AppButton>
+          </form>
         </div>
-    );
+      </div>
+    </div>
+  );
 };
 
 export default CQ;

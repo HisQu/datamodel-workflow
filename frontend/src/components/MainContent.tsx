@@ -1,11 +1,12 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { IRegestaEntry, RegestType } from "../types/regestTypes";
 import { WorkflowDialogState } from "../types/workflowTypes";
 import TextField from "./TextField";
 import AnnotationField from "./AnnotationField";
 import OntologyField from "./OntologyField";
-import CQ from "./CQ"
-import CurationInfo from "./CurrationInfo"
+import CQ from "./CQ";
+import CurationInfo from "./CurrationInfo";
 
 interface MainContentProps {
   regestaEntry: IRegestaEntry | null;
@@ -19,7 +20,7 @@ interface MainContentProps {
   ) => void;
 }
 
-const MainContent: React.FC<MainContentProps> = ({ 
+const MainContent: React.FC<MainContentProps> = ({
   regestaEntry,
   onDataUpdate,
   dialogState = "none",
@@ -27,10 +28,12 @@ const MainContent: React.FC<MainContentProps> = ({
   ontologyReviewVersionFromUrl,
   onDialogStateChange,
 }) => {
+  const { t } = useTranslation();
+
   if (!regestaEntry) {
     return (
       <div className="flex-1 p-4">
-        <p className="text-sm text-gray-500">Kein Regest ausgewählt. Über die Schaltfläche oben kann eine Auswahl getroffen werden.</p>
+        <p className="app-text-muted text-sm">{t("mainContent.noneSelected")}</p>
       </div>
     );
   }
@@ -40,54 +43,57 @@ const MainContent: React.FC<MainContentProps> = ({
   const regestType = regesta.regest_type;
 
   const getTypeLabel = (type: RegestType) => {
-    switch(type) {
-      case 'raw': return 'Rohfassung';
-      case 'annotated': return 'Annotiert';
-      case 'ontology': return 'Ontologie';
-      default: return '';
+    switch (type) {
+      case "raw":
+        return t("mainContent.type.raw");
+      case "annotated":
+        return t("mainContent.type.annotated");
+      case "ontology":
+        return t("mainContent.type.ontology");
+      default:
+        return "";
     }
   };
 
-  // regstid for NER 
-  const originalRegestId = regestId.split('_')[0];
+  const originalRegestId = regestId.split("_")[0];
 
   return (
-    <div className="flex-1 p-4 space-y-8">
+    <div className="flex-1 space-y-8 p-4">
       <div className="px-4 sm:px-0">
-        <h2 className="text-xl font-bold text-gray-900">
-          Regest {originalRegestId} 
-          <span className="ml-2 px-2 py-1 text-sm bg-gray-100 text-gray-600 rounded-full">
+        <h2 className="text-xl font-bold" style={{ color: "var(--app-text)" }}>
+          {t("mainContent.regestTitle", { id: originalRegestId })}
+          <span className="app-chip ml-2 px-2 py-1 text-sm">
             {getTypeLabel(regestType)}
           </span>
         </h2>
       </div>
 
       <div>
-        <TextField text={regesta.full_text ?? "Kein Fulltext vorhanden"} />
+        <TextField text={regesta.full_text || t("mainContent.noFullText")} />
       </div>
 
       <div>
-        <AnnotationField 
-          header={regesta.header} 
-          subentries={'subentries' in regesta ? regesta.subentries ?? {} : {}} 
-          annotation_guideline_delta={'annotation_guideline_delta' in regesta ? regesta.annotation_guideline_delta : undefined}
-          regestId = {originalRegestId}
+        <AnnotationField
+          header={regesta.header}
+          subentries={"subentries" in regesta ? regesta.subentries || {} : {}}
+          annotation_guideline_delta={
+            "annotation_guideline_delta" in regesta ? regesta.annotation_guideline_delta : undefined
+          }
+          regestId={originalRegestId}
           onDataUpdate={onDataUpdate}
           dialogState={dialogState}
           nerReviewVersionFromUrl={nerReviewVersionFromUrl}
           onDialogStateChange={onDialogStateChange}
         />
 
-        {'curation' in regesta && regesta.curation && (
-        <CurationInfo 
-          date={regesta.curation.date}
-          curator={regesta.curation.curator}
-        />
-      )}
+        {"curation" in regesta && regesta.curation && (
+          <CurationInfo date={regesta.curation.date} curator={regesta.curation.curator} />
+        )}
       </div>
+
       <div>
-        <OntologyField 
-          ontology={'ontology' in regesta && regesta.ontology ? regesta.ontology : undefined}
+        <OntologyField
+          ontology={"ontology" in regesta && regesta.ontology ? regesta.ontology : undefined}
           regestId={originalRegestId}
           annotationVersion={regesta.annotation_guideline_delta?.version}
           onDataUpdate={onDataUpdate}
@@ -96,14 +102,10 @@ const MainContent: React.FC<MainContentProps> = ({
           onDialogStateChange={onDialogStateChange}
         />
       </div>
-    
 
-      {'competency_questions' in regesta && regesta.competency_questions && (
+      {"competency_questions" in regesta && regesta.competency_questions && (
         <div>
-          <CQ 
-            competency_questions={regesta.competency_questions}
-            regestId={regestId} 
-          />
+          <CQ competency_questions={regesta.competency_questions} regestId={regestId} />
         </div>
       )}
     </div>

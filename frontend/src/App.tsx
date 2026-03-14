@@ -5,20 +5,22 @@ import MainContent from "./components/MainContent";
 import NavigationDrawer from "./components/Drawer";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import LoginForm from "./components/LoginForm";
+import AuthCubeShell from "./components/AuthCubeShell";
 import VerifyEmail from "./auth/Verify";
 import ForgotPassword from "./auth/ForgotPassword";
 import ResetPassword from "./auth/ResetPassword";
-import { Routes, Route, useSearchParams } from "react-router-dom";
+import { Routes, Route, useLocation, useSearchParams } from "react-router-dom";
 import Profile from "./components/Profile";
-import LandingPage from "./components/LandingPage";
-
-const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
+import { useTranslation } from "react-i18next";
+import { apiUrl } from "./config/api";
 
 const mockConflicts: Record<string, string[]> = {
   // "110110110": ["regest2", "regest3"],
   // "regest2": ["110110110"],
   // "10300057": ["some_other_id"] 
 };
+const LOAD_REGESTS_FALLBACK_ERROR = "__app_load_regests_failed__";
+const REGESTS_PAGE_SIZE = 20;
 
 interface MetadataItem {
   id: string;
@@ -56,7 +58,9 @@ const parseDialogState = (value: string | null): WorkflowDialogState => {
 
 const AppInner: React.FC = () => {
   const {isAuthenticated, fetchJSON, logout} = useAuth();
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
 
   const [regests, setRegests] = useState<IRegestaEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -106,36 +110,40 @@ const AppInner: React.FC = () => {
   const dialogNerReviewVersionFromUrl = searchParams.get("ner_version") || "";
   const dialogOntologyReviewVersionFromUrl = searchParams.get("ontology_version") || "";
   const hasRidInUrl = Boolean(searchParams.get("rid"));
+  const showingProfileInApp = location.pathname === "/app/profile";
 
   const loadRegestsMetadata = useCallback( async (page: number = 1, append: boolean = false) => {
     try {
       if (page === 1) setLoading(true);
       else setLoadingMore(true);
 
-      const url = `${API_BASE}/api/regests/metadata?regest_type=${activeType}&sort_by=${activeSortBy}&page=${page}&page_size=50`;
+      const url = apiUrl(
+        `/api/regests/metadata?regest_type=${activeType}&sort_by=${activeSortBy}&page=${page}&page_size=${REGESTS_PAGE_SIZE}`
+      );
       const data = await fetchJSON<MetadataResponse>(url);
   
       // Transform metadata into IRegestaEntry format
       const transformedRegests: IRegestaEntry[] = data.items.map((item) => {
         // unique key for each version
         const entryId = item.version ? `${item.id}_v${item.version}` : `${item.id}`;
+        const loadingLabel = t("common.loading");
         
         return {
           id: entryId,
           type: item.type as RegestType,
           regesta: {
             // Minimal data since content will be loaded on demand
-            full_text: `Loading...`,
-            header: { text: `Loading`, entities: [] },
+            full_text: loadingLabel,
+            header: { text: loadingLabel, entities: [] },
             subentries: {},
             regest_type: item.type,
             // Add version info if it exists
             ...(item.version && item.type === 'ontology' && {
               ontology: {
                 version: item.version,
-                explanation: `Loading...`,
-                tbox: `Loading...`,
-                abox: `Loading...`,
+                explanation: loadingLabel,
+                tbox: loadingLabel,
+                abox: loadingLabel,
                 annotation_versions: item.linked_annotations?.map(ann => ann.version) || []
               }
             }),
@@ -162,13 +170,13 @@ const AppInner: React.FC = () => {
       setTotalPages(Math.ceil(data.total / data.page_size));
 
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      setError(err instanceof Error ? err.message : LOAD_REGESTS_FALLBACK_ERROR);
       console.error('Error fetching regests metadata:', err);
     } finally {
       setLoading(false);
       setLoadingMore(false);
     }
-  }, [activeType, activeSortBy, fetchJSON]);
+  }, [activeType, activeSortBy, fetchJSON, t]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -224,8 +232,8 @@ const AppInner: React.FC = () => {
       version = regestaEntry.regesta.annotation_guideline_delta.version;
 
     const apiURL = version
-      ? `${API_BASE}/api/regest/${originalId}/${version}?regest_type=${regestType}`
-      : `${API_BASE}/api/regest/${originalId}?regest_type=${regestType}`
+      ? apiUrl(`/api/regest/${originalId}/${version}?regest_type=${regestType}`)
+      : apiUrl(`/api/regest/${originalId}?regest_type=${regestType}`)
 
     console.log(`Loading full regest data from: ${apiURL}`);
     try {
@@ -250,7 +258,7 @@ const AppInner: React.FC = () => {
   };
 
   const handleSelectRandomRegest = useCallback(async () => {
-    const response = await fetchJSON<any>(`${API_BASE}/api/regests/random`);
+    const response = await fetchJSON<any>(apiUrl("/api/regests/random"));
     if (!response?.success || !response?.data || !response?.id) {
       throw new Error(response?.error || response?.message || "Random regest selection failed.");
     }
@@ -298,10 +306,10 @@ const AppInner: React.FC = () => {
       try {
         const apiURL =
           selectedType === "ontology" && version && annotationVersion
-            ? `${API_BASE}/api/regest/${regestId}/${version}/${annotationVersion}?regest_type=ontology`
+            ? apiUrl(`/api/regest/${regestId}/${version}/${annotationVersion}?regest_type=ontology`)
             : version
-            ? `${API_BASE}/api/regest/${regestId}/${version}?regest_type=${selectedType}`
-            : `${API_BASE}/api/regest/${regestId}?regest_type=${selectedType}`;
+            ? apiUrl(`/api/regest/${regestId}/${version}?regest_type=${selectedType}`)
+            : apiUrl(`/api/regest/${regestId}?regest_type=${selectedType}`);
 
         const data = await fetchJSON<any>(apiURL);
         if (!data.success) {
@@ -382,8 +390,8 @@ const AppInner: React.FC = () => {
       version = selectedRegesta.regesta.annotation_guideline_delta.version;
 
     const apiURL = version
-      ? `${API_BASE}/api/regest/${originalId}/${version}?regest_type=${regestType}`
-      : `${API_BASE}/api/regest/${originalId}?regest_type=${regestType}`
+      ? apiUrl(`/api/regest/${originalId}/${version}?regest_type=${regestType}`)
+      : apiUrl(`/api/regest/${originalId}?regest_type=${regestType}`)
 
     console.log(`Refreshing regest data from: ${apiURL}`);
     try {
@@ -473,20 +481,25 @@ const AppInner: React.FC = () => {
 
 
   if (loading) {
-    return <div className="flex h-screen items-center justify-center">
-      <div className="text-lg text-gray-600">Loading regests...</div>
+    return <div className="app-main flex h-screen items-center justify-center">
+      <div className="app-text-muted text-lg">{t("app.loadingRegests")}</div>
     </div>;
   }
 
   if (error) {
-    return <div className="flex h-screen items-center justify-center">
-      <div className="text-lg text-red-600">Error: {error}</div>
+    const translatedError =
+      error === LOAD_REGESTS_FALLBACK_ERROR ? t("app.loadErrorFallback") : error;
+    return <div className="app-main flex h-screen items-center justify-center">
+      <div className="text-lg" style={{ color: "var(--app-danger)" }}>
+        {t("app.errorPrefix", { error: translatedError })}
+      </div>
     </div>;
   }
 
   return (
     <NavigationDrawer 
       regestaList={regests}
+      selectedRegestaId={selectedRegesta?.id || null}
       onSelectRegesta={handleSelectRegesta}
       onSelectRandomRegest={handleSelectRandomRegest}
       onLoadMore={loadMoreRegests}
@@ -500,14 +513,18 @@ const AppInner: React.FC = () => {
       onLogout={logout}
       onDataUpdate={handleDataUpdate}
     >
-      <MainContent 
-        regestaEntry={selectedRegesta}
-        onDataUpdate={handleDataUpdate}
-        dialogState={dialogStateFromUrl}
-        nerReviewVersionFromUrl={dialogNerReviewVersionFromUrl}
-        ontologyReviewVersionFromUrl={dialogOntologyReviewVersionFromUrl}
-        onDialogStateChange={handleDialogStateChange}
-      />
+      {showingProfileInApp ? (
+        <Profile embedded={true} backPath="/app" />
+      ) : (
+        <MainContent 
+          regestaEntry={selectedRegesta}
+          onDataUpdate={handleDataUpdate}
+          dialogState={dialogStateFromUrl}
+          nerReviewVersionFromUrl={dialogNerReviewVersionFromUrl}
+          ontologyReviewVersionFromUrl={dialogOntologyReviewVersionFromUrl}
+          onDialogStateChange={handleDialogStateChange}
+        />
+      )}
     </NavigationDrawer>
   );
 };
@@ -515,8 +532,8 @@ const AppInner: React.FC = () => {
 const App: React.FC = () => (
   <AuthProvider>
     <Routes>
-      <Route path="/" element={<LandingPage />} />
-      <Route path="/login" element={<LoginForm />} />
+      <Route path="/" element={<AuthCubeShell />} />
+      <Route path="/login" element={<AuthCubeShell />} />
       <Route path="/verify" element={<VerifyEmail />} />
       <Route path="/forgot" element={<ForgotPassword />} />
       <Route path="/reset" element={<ResetPassword />} />
@@ -527,3 +544,4 @@ const App: React.FC = () => (
 );
 
 export default App;
+

@@ -1,333 +1,221 @@
-# Regest Management System (Web Interface)
+# Datamodel Workflow
 
-This project provides a web interface for managing historical regests (charter abstracts) and their associated metadata. It enables viewing, filtering, and editing of regests, annotations, ontology changes, competency questions, and SPO triples through a browser-accessible interface. The system includes user authentication and version management for annotation guidelines through GitHub integration.
+Datamodel Workflow is a web app for historical regests: annotate entities (NER), generate/review ontology snippets (explanation, TBox, ABox), and export curated results. The frontend provides the reviewer workflow UI, while the FastAPI backend runs generation, acceptance, batch orchestration, and streaming workflow events. MongoDB stores users, regests, annotations, ontologies, progress, and event outbox data.
 
-**Note:** This is the development version of the system. The production version is available at [datamodel.hisqu.de](https://datamodel.hisqu.de)
+## What This Repository Contains
+- A React + TypeScript frontend (`frontend/`) for reviewer workflows.
+- A FastAPI backend (`src/datamodel_workflow/`) with domain routes (`ner`, `ontology`, `e2e`, `regests`, `events`).
+- Process-isolated background execution for long-running generation.
+- Shared EN/DE localization (frontend locale files are also used by backend i18n).
+- Centralized theme system (light, dark, retro, neon) and reusable UI primitives.
 
-## Project Structure
-```plaintext
-datamodel-workflow/
-|-- README.md
-|-- SERVER_MAINTAINANCE.md
-|-- pyproject.toml
-|-- insert_dummy_data.py
-|-- .env
-|-- src/
-|   `-- datamodel_workflow/
-|       |-- __init__.py
-|       |-- app.py
-|       |-- auth.py
-|       |-- api_models.py
-|       |-- annotation_entities.py
-|       |-- github_io.py
-|       |-- ontology_contracts.py
-|       |-- ontology_helpers.py
-|       |-- progress_sessions.py
-|       |-- workflow_events.py
-|       |-- routes/
-|       |   |-- __init__.py
-|       |   |-- events.py
-|       |   |-- ner.py
-|       |   `-- ontology.py
-|       `-- curls.txt
-`-- frontend/
-    |-- package.json
-    |-- package-lock.json
-    |-- tsconfig.json
-    |-- tailwind.config.js
-    |-- public/
-    |   |-- index.html
-    |   |-- manifest.json
-    |   `-- favicon.ico
-    `-- src/
-        |-- App.tsx
-        |-- App.css
-        |-- index.tsx
-        |-- index.css
-        |-- auth/
-        |   |-- AuthContext.tsx
-        |   |-- ForgotPassword.tsx
-        |   |-- ResetPassword.tsx
-        |   `-- Verify.tsx
-        |-- components/
-        |   |-- AnnotationReviewDialog.tsx
-        |   |-- NerDialog.tsx
-        |   |-- OntologyGenerationDialog.tsx
-        |   |-- OntologyReviewDialog.tsx
-        |   `-- ...
-        |-- types/
-        |   |-- ontologyContracts.ts
-        |   |-- regestTypes.ts
-        |   `-- workflowTypes.ts
-        `-- utils/
-            |-- apiError.ts
-            |-- progressPolling.ts
-            |-- workflowEvents.ts
-            |-- versionSort.ts
-            `-- versionUtils.tsx
-```
+## Quick Start (Contributor Path)
 
-## Core Functionality
+### Prerequisites
+- Python `>=3.12`
+- `uv`
+- Node.js `>=20` + `npm`
+- MongoDB
+- `just` (recommended)
 
-* **Web Interface:** Browser-based interface for data management with secure user authentication.
-* **User Management:** Complete authentication system with email verification, password reset, and JWT-based sessions.
-* **View Operations:** Browse and filter regests by type (raw, annotated, ontology) with pagination support.
-* **Random Regest Selection:** Drawer button for deterministic random regest selection via backend endpoint.
-* **Annotation Management:** View and edit entity annotations with version tracking.
-* **Ontology Integration:** Manage ontological modeling with TBox/ABox definitions, review/accept/reject flow, and version control.
-* **Ontology Context Modes:** Supports `rag` and `full_ontology` generation context with model-aware token budget estimates.
-* **Strict-Term Toggle:** Optional "existing terms only" signal (`use_only_existing_ontology_terms`) passed to OPA for prompt behavior.
-* **TBox Diff Review:** RDF-based TBox diff against processed ontology with class/property status highlighting.
-* **Progress Sessions:** Durable MongoDB-backed progress state for long-running NER/Ontology runs across workers.
-* **Workflow Event Stream:** Worker-safe SSE terminal events (`started` / `complete` / `error`) with replay + acknowledge support, used by frontend as primary completion signal (polling remains fallback).
-* **Process-Isolated Background Jobs:** NER and ontology generation run in dedicated background worker processes, so long-running model calls do not block API request handling.
-* **Version Control:** Annotation guidelines are versioned through GitHub integration with automated release management.
-* **Security:** Email verification, secure password handling with Argon2, CSRF protection, and refresh token rotation.
+### 1) Prepare environment
+- Create/update `.env` in repo root.
+- Keep local defaults safe for dev:
+  - `SEND_EMAILS=false`
+  - `COOKIE_SECURE=false`
+  - `FRONTEND_ORIGIN=http://localhost:3000`
+  - `ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1`
 
-## Backend Architecture
-
-The backend is split by concern:
-
-* `app.py`: FastAPI app setup, middleware, auth router registration, shared runtime shims/retries, and top-level DB endpoints.
-* `routes/ner.py`: NER generation/review/accept/reject endpoints.
-* `routes/ontology.py`: Ontology generation/review/accept/reject, context capabilities, upload/publish, and TBox diff endpoints.
-* `ontology_contracts.py`: Shared request/response contracts and payload normalization.
-* `api_models.py`: Pydantic API request/response models.
-* `ontology_helpers.py`: Context-mode policy, token estimation, ontology/TBox parsing, and diff helpers.
-* `github_io.py`: GitHub repository IO helpers (tags, files, cache invalidation, uploads).
-* `annotation_entities.py`: Annotation index normalization helpers (0-based/1-based conversion consistency).
-* `progress_sessions.py`: Mongo-backed progress session lifecycle + TTL management.
-* `workflow_events.py`: Mongo-backed outbox/replay/ack helpers for workflow completion events.
-
-## Data Format
-
-The system manages regests with the following structure:
-
-* `full_text`: (String) Complete original text of the regest.
-* `header`: (Object) Contains the main section `text` (String) and:
-  * `entities`: (List of Objects) Extracted entities with `{"type": "...", "value": "..."}`.
-* `subentries`: (List of Objects) Subsections of the regest with:
-  * `text`: (String) Text of the subentry.
-  * `entities`: (List of Objects) Entities of the subentry with `{"type": "...", "value": "..."}`.
-* `ontology`: (Object) Ontological modeling with the following fields:
-  * `explanation`: (String) Description of the modeling process.
-  * `tbox`: (String) TBox definition (classes, properties, hierarchies).
-  * `abox`: (String) ABox instantiation (concrete individuals and relations).
-* `competency_questions`: (List of Strings) Questions for evaluating the ontology based on the regest.
-* `annotation_guideline_delta`: (Object) Documents changes to annotation guidelines:
-  * `version`: (String) Version of the guideline.
-  * `changes_summary`: (String) Summary of changes.
-
-## Requirements
-
-* Python 3.12+
-* Docker (recommended for VM/deployment)
-* Node.js (including npm) 23.11.0
-* MongoDB (for data storage)
-
-## Setup
-
-The frontend can be loaded independently, but it's recommended to start it together with the backend for database access. Two separate terminals should be opened. First, install the necessary dependencies:
-
-1. **Clone repository:**
-    ```bash
-    git clone <repository_url>
-    cd datamodel-workflow
-    ```
-
-2. **Create virtual environment (recommended):**
-    ```bash
-    python -m venv .venv
-    # Windows:
-    .venv\Scripts\activate
-    # Linux/macOS:
-    source .venv/bin/activate
-    ```
-
-3. **Install backend dependencies as editable install:**
-    ```bash
-    pip install -e .
-    ```
-
-4. **Install frontend dependencies:**
-    ```bash
-    cd frontend
-    npm install
-    ```
-
-5. **Environment Variables (.env)**
-   Create a file named .env in your project's root directory (next to README.md) and populate it with the following content:
-
-   ```bash
-   # GitHub Integration (for annotation guidelines)
-   GITHUB_TOKEN=your_github_personal_access_token
-   GITHUB_CACHE_PATH="/tmp/github_cache.sqlite"
-
-   # Security Settings
-   JWT_SECRET=your_very_strong_and_secret_jwt_key_here
-   ACCESS_TTL_SECONDS=900
-   REFRESH_TTL_SECONDS=1209600
-   COOKIE_SAMESITE=lax
-
-   # Email Configuration
-   RESEND_API_KEY=your_resend_api_key
-   MAIL_FROM="Your App <noreply@yourdomain.com>"
-
-   # NER Settings
-   OPENAI_API_KEY=your_openai_api_key
-   ASSISTANT_ID=use_default
-   GOOGLE_API_KEY=your_google_api_key
-   FAISS_INDEX_PATH=path_to_your_vectorstore
-
-   # Database Configuration
-   MONGO_DB="UserData"
-   RG_RAW_COLLECTION="RG_raw"
-   ANNOTATION_COLLECTION="annotations"
-   ONTOLOGIES_COLLECTION="ontologies"
-
-   # Ontology Generation
-   OPENAI_API_KEY_KISSKI=your_openai_kisski_key
-   OPENAI_BASE_URL_KISSKI=your_base_kisski_url
-   OPA_RAG_ONTO_STORAGE=path_to_your_ontologyfiles
-
-   # Workflow Event Stream (SSE outbox)
-   WORKFLOW_EVENTS_COLLECTION="workflow_events"
-   WORKFLOW_EVENTS_TTL_SECONDS=604800
-
-   # Development Settings
-   FRONTEND_ORIGIN=http://localhost:3000
-   COOKIE_DOMAIN=localhost
-   COOKIE_SECURE=false
-   ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1,http://localhost:5173
-   SEND_EMAILS=false
-   DANGEROUSLY_DISABLE_HOST_CHECK=true
-   UVICORN_WORKERS=1
-   BACKGROUND_WORKER_PROCESSES=4
-   ```
-
-   **Development Testing Hints:**
-   - Set `SEND_EMAILS=false` to see verification/reset links in console output
-   - Use test email addresses for development registration
-   - MongoDB connection string format: `mongodb://localhost:27017` (for local development)
-
-## Database Collections
-
-This backend manages the following MongoDB collections:
-
-- `users`: Stores user authentication data including username, email, hashed password (Argon2), email verification status, and timestamps.
-
-- `refresh_tokens`: Manages JWT refresh tokens with automatic expiration, token rotation, and revocation chains for security.
-
-- `verification_tokens`: Handles email verification tokens with 30-minute expiration.
-
-- `password_reset_tokens`: Manages password reset tokens with 30-minute expiration.
-
-- `RG_raw`: Contains raw Regest entries from the Repertorium Germanicum. Each entry includes `id`, `header`, and `subentries`.
-
-- `annotations`: Stores annotated regests. Entries include `version`, `regest_id` (linking to `RG_raw`), `header_entities`, `subentry_entities`, link to `ontology` snippet, and `annotator_id` (linking to `users`).
-
-- `ontologies`: Manages ontology snippets. Each entry contains `regest_id` (linking to `RG_raw`), `explanation`, `ABox`, `TBox`, `creator_id` (linking to `users`), and optional `version`.
-
-- `workflow_progress`: Stores user-scoped background generation progress (NER + ontology) with TTL cleanup. This enables safe progress polling across multiple backend workers.
-
-- `workflow_events`: Stores user-scoped workflow events used by SSE (`/api/workflow/events/stream`) with replay and acknowledge support. Events are short-lived via TTL.
-
-## Starting the Application
-
-Open two terminals, one for the backend and one for the frontend:
-
-**1. Start Backend**
-```bash
-python -m src.datamodel_workflow.app
-```
-`UVICORN_WORKERS` controls API worker count for this command (default: `1`).
-`BACKGROUND_WORKER_PROCESSES` controls process-isolated long-running job workers (default: adaptive 2..8).
-
-For production, prefer running uvicorn directly with multiple workers:
-```bash
-uvicorn src.datamodel_workflow.app:app --host 0.0.0.0 --port 8000 --workers 2
-```
-
-**2. Start Frontend**
-```bash
-cd frontend
-npm run start
-```
-
-The frontend is typically accessible at `http://localhost:3000`, the backend at `http://localhost:8000`.
-
-### Local Workflow with `just` + `uv` (Windows / Git Bash)
-
-If you have `just`, `uv`, Node.js and npm installed, you can use:
-
+### 2) Install dependencies
 ```bash
 just sync
 ```
 
-This creates `.venv` (if needed), installs backend deps via `uv`, and installs frontend npm deps.
-The repository `justfile` is configured to run recipes with `sh -lc` (Git Bash).
-
-Useful commands:
-
+### 3) Run app
 ```bash
-just update      # upgrade installed backend/frontend dependencies
-just test        # backend + targeted frontend tests
-just build       # production frontend build
-just run         # full pipeline: sync + update + test + build, then starts backend + frontend
+just run
 ```
 
-## API Highlights
+### Local URLs
+- Frontend: `http://localhost:3000`
+- Backend API: `http://localhost:8000`
 
-Important endpoints added/used by current frontend flows:
+### Most used `just` commands
+```bash
+just sync         # install/sync backend + frontend dependencies
+just update       # upgrade backend/frontend dependencies
+just test         # backend contract tests + targeted frontend tests
+just build        # production frontend build
+just run-backend  # only backend
+just run-frontend # only frontend
+just run          # update + test + build, then start backend and frontend
+```
 
-* `GET /api/regest/random` and `GET /api/regests/random`
-* `POST /api/ner/generate`, `GET /api/ner/progress/{session_id}`, `POST /api/ner/review`
-* `POST /api/ontology/generate`, `GET /api/ontology/progress/{session_id}`, `POST /api/ontology/review`
-* `GET /api/workflow/events/stream`, `POST /api/workflow/events/ack`
-* `GET /api/ontology/context-mode-capabilities`
-* `POST /api/ontology/tbox-diff`
+## Important Configuration Knobs (Source of Truth)
 
-### Long-running Generation in Production
+### Core runtime knobs
+| Knob | Default | Effect | Owner file |
+|---|---|---|---|
+| `MONGO_DB` | `UserData` | Logical DB name | `src/datamodel_workflow/app.py` |
+| `RG_RAW_COLLECTION` | `RG_raw` | Raw regest collection name | `src/datamodel_workflow/app.py` |
+| `ANNOTATION_COLLECTION` | `annotations` | Annotation collection name | `src/datamodel_workflow/app.py` |
+| `ONTOLOGIES_COLLECTION` | `ontologies` | Ontology collection name | `src/datamodel_workflow/app.py` |
+| `ALLOWED_ORIGINS` | `*` | CORS origin allow-list | `src/datamodel_workflow/app.py` |
+| `UVICORN_WORKERS` | `1` | API worker count | `src/datamodel_workflow/app.py` |
+| `BACKGROUND_WORKER_PROCESSES` | adaptive (`2..8`) | Process pool for long jobs | `src/datamodel_workflow/background_workers.py` |
+| `ONTOLOGY_WORKER_TIMEOUT_SECONDS` | `1200` | Ontology worker timeout | `src/datamodel_workflow/routes/ontology.py` |
 
-- Set reverse-proxy timeout values (`read`/`send`) to at least `900s` (15 minutes) for `/api/*`.
-- Keep at least `2` backend workers so progress polling stays responsive while long ontology runs are in flight.
-- Progress sessions are persisted in MongoDB (`workflow_progress`), so polling remains consistent across workers.
-- Frontend completion now prefers SSE (`/api/workflow/events/stream`) and falls back to progress polling if streaming is unavailable.
-- Ensure reverse proxies do not buffer the SSE stream path.
-- Optional tuning:
-  - `WORKFLOW_PROGRESS_COLLECTION` (default: `workflow_progress`)
-  - `WORKFLOW_PROGRESS_TTL_SECONDS` (default: `21600`, i.e. 6 hours)
-  - `WORKFLOW_EVENTS_COLLECTION` (default: `workflow_events`)
-  - `WORKFLOW_EVENTS_TTL_SECONDS` (default: `604800`, i.e. 7 days)
+### Auth + session knobs
+| Knob | Default | Effect | Owner file |
+|---|---|---|---|
+| `JWT_SECRET` | `please-change-me` | JWT signing key | `src/datamodel_workflow/auth.py` |
+| `ACCESS_TTL_SECONDS` | `900` | Access token TTL | `src/datamodel_workflow/auth.py` |
+| `REFRESH_TTL_SECONDS` | `1209600` | Refresh token TTL | `src/datamodel_workflow/auth.py` |
+| `COOKIE_DOMAIN` | `datamodel.hisqu.de` | Cookie domain | `src/datamodel_workflow/auth.py` |
+| `COOKIE_SECURE` | `true` | Secure cookies on/off | `src/datamodel_workflow/auth.py` |
+| `COOKIE_SAMESITE` | `lax` | SameSite policy | `src/datamodel_workflow/auth.py` |
+| `FRONTEND_ORIGIN` | `http://localhost:3000` | URL used in auth flows/emails | `src/datamodel_workflow/auth.py` |
 
-## Using the Web Interface
+### Workflow + model knobs
+| Knob | Default | Effect | Owner file |
+|---|---|---|---|
+| `DEFAULT_MODEL_NAME` | `gemini-2.5-pro` | Fallback model selection | `src/datamodel_workflow/settings.py` |
+| `BATCH_WARNING_REGEST_THRESHOLD` | `15` | Batch warning threshold | `src/datamodel_workflow/settings.py` |
+| `BATCH_ESTIMATED_MINUTES_PER_REGEST` | `5.0` | Batch runtime estimate | `src/datamodel_workflow/settings.py` |
+| `WORKFLOW_PROGRESS_COLLECTION` | `workflow_progress` | Progress storage collection | `src/datamodel_workflow/progress_sessions.py` |
+| `WORKFLOW_PROGRESS_TTL_SECONDS` | `21600` | Progress TTL | `src/datamodel_workflow/progress_sessions.py` |
+| `WORKFLOW_EVENTS_COLLECTION` | `workflow_events` | SSE outbox collection | `src/datamodel_workflow/workflow_events.py` |
+| `WORKFLOW_EVENTS_TTL_SECONDS` | `604800` | SSE outbox TTL | `src/datamodel_workflow/workflow_events.py` |
 
-1. **Authentication:** Register a new account or log in with existing credentials. Email verification is required for full access.
-2. **Navigation Drawer:** Shows the list of available regests filtered by type (raw, annotated, ontology) with pagination support.
-3. **Filtering:** Use the filter options to view regests by type and sort by different criteria (ID, creation date, version).
-4. **Detail View:** Click on a regest ID to view detailed information including annotations, ontology data, and competency questions.
-5. **Annotation Guidelines:** View and manage versioned annotation guidelines through the integrated GitHub interface.
-6. **Version Management:** Create new versions of annotation guidelines with automated changelog generation.
-7. **External Integration:** (Planned) Integration with other HisQu projects for comprehensive regest modification workflows.
+### Integration knobs
+| Knob | Effect | Owner file |
+|---|---|---|
+| `GITHUB_TOKEN`, `GITHUB_CACHE_PATH` | Annotation guideline GitHub integration | `src/datamodel_workflow/github_io.py` |
+| Provider API keys resolved by GTA (`OPENAI`/`GOOGLE`) | Model availability/catalog and generation backends | `src/datamodel_workflow/model_catalog.py` + GTA |
 
-## Possible Extensions
+## Core Systems (How They Work)
 
-* Enhanced form interfaces for comfortable input (e.g., special widgets for annotations, auto-completion).
-* Direct integration with annotation tools (e.g., upload/parsing of INCEpTION exports).
-* Improved UI/UX with enhanced interactive elements.
-* More robust ontology processing (e.g., with `rdflib` for parsing and validation).
-* Full CRUD operations for regest creation and modification.
-* Advanced search and filtering capabilities.
-* Integration with additional external tools and databases.
+### 1) Data access and data management
 
-## Common Issues & Hints
+**Frontend data access path**
+- `frontend/src/config/api.ts`: resolves base URL (`localhost` -> `http://localhost:8000`, otherwise relative path).
+- `frontend/src/api/client.ts`: `createApiClient(fetchJSON)` builds typed `get/post` helpers used by components/hooks.
+- `frontend/src/App.tsx` + `frontend/src/components/Drawer.tsx` orchestrate list/detail fetching and URL-backed selection state.
 
-* npm errors or unexpected behavior when starting the frontend?
-  * Ensure `Node.js` is correctly installed (`node -v`, `npm -v`)
-  * Delete the `node_modules/` folder if necessary and run `npm install` again
-  * Optional: Update outdated packages with `npm update` but check for potential breaking changes
-* Authentication issues?
-  * Verify that JWT_SECRET is properly set in the .env file
-  * Check that email configuration is correct for verification emails
-  * Ensure MongoDB is running
+**Backend data access path**
+- Domain routes live in `src/datamodel_workflow/routes/*` and are wired in `src/datamodel_workflow/app.py`.
+- Mongo access uses `MongoDBAPI`:
+  - domain helpers (`RG_raw`, `annotated`, `ontologies`) in route modules,
+  - low-level collection access via `MongoDBAPI.database_connector.get_collection(...)` for pipelines/custom queries.
+- Cross-worker state:
+  - progress: `src/datamodel_workflow/progress_sessions.py`
+  - SSE outbox/replay/ack: `src/datamodel_workflow/workflow_events.py`
 
+**Where to change what**
+- New read/export/filter behavior for regests: `src/datamodel_workflow/routes/regests.py`
+- NER persistence/acceptance behavior: `src/datamodel_workflow/routes/ner.py`
+- Ontology persistence/acceptance behavior: `src/datamodel_workflow/routes/ontology.py`
+- Batch E2E orchestration behavior: `src/datamodel_workflow/routes/e2e.py`
+
+### 2) Theme system (switch, configure, add your own)
+
+**Current theme source of truth**
+- Theme list + default: `frontend/src/theme/themeTypes.ts`
+- Runtime theme state (`localStorage` + `data-theme` on document root): `frontend/src/theme/ThemeContext.tsx`
+- Theme import hub: `frontend/src/theme/theme.css`
+- Theme variants: `frontend/src/theme/themes/light.css`, `dark.css`, `retro.css`, `neon.css`
+- Shared non-theme-specific styling modules: `frontend/src/theme/base/*`
+
+**How to add a new theme**
+1. Add `<name>.css` in `frontend/src/theme/themes/`.
+2. Import it in `frontend/src/theme/theme.css`.
+3. Register it in `APP_THEMES` in `frontend/src/theme/themeTypes.ts`.
+4. Ensure theme selector UI and labels are available (theme control component + locale labels).
+
+### 3) Language system (frontend + backend single source of truth)
+
+**Single source of truth for keys**
+- `frontend/src/i18n/locales/en/common.json`
+- `frontend/src/i18n/locales/de/common.json`
+
+**Frontend usage**
+- i18n initialization: `frontend/src/i18n/index.ts`
+- UI reads keys via `react-i18next` (`t("...")`) from `common.json`.
+
+**Backend usage**
+- `src/datamodel_workflow/i18n.py` reads the same frontend locale JSON files.
+- Backend routes/auth use `tr(...)` / `t(...)` so backend messages resolve from the same key set.
+- `frontend/src/i18n/backendMessages.ts` maps specific backend free-text batch messages to stable i18n keys when needed.
+
+## Project Map (Where to Start Contributing)
+
+### Backend map
+- App wiring + startup: `src/datamodel_workflow/app.py`
+- Auth routes/logic: `src/datamodel_workflow/auth.py`
+- NER domain: `src/datamodel_workflow/routes/ner.py`
+- Ontology domain: `src/datamodel_workflow/routes/ontology.py`
+- Batch E2E domain: `src/datamodel_workflow/routes/e2e.py`
+- Regest list/get/export endpoints: `src/datamodel_workflow/routes/regests.py`
+- Workflow event stream + ACK: `src/datamodel_workflow/routes/events.py`
+- Shared API models/contracts: `src/datamodel_workflow/api_models.py`, `ontology_contracts.py`
+- Progress/event persistence: `src/datamodel_workflow/progress_sessions.py`, `workflow_events.py`
+- Upstream compatibility shims: `src/datamodel_workflow/upstream_compat.py`, `thread_logging_resilience.py`, `generation_retry.py`
+
+### Frontend map
+- Routing and URL-driven app state: `frontend/src/App.tsx`
+- Main workspace shell: `frontend/src/components/Drawer.tsx`, `MainContent.tsx`
+- NER UI flow: `frontend/src/components/AnnotationField.tsx`, `NerDialog.tsx`, `AnnotationReviewDialog.tsx`
+- Ontology UI flow: `frontend/src/components/OntologyField.tsx`, `OntologyGenerationDialog.tsx`, `OntologyReviewDialog.tsx`
+- Batch + export UI: `frontend/src/components/BatchE2EDialog.tsx`, `RegestExportDialog.tsx`
+- API adapter layer: `frontend/src/config/api.ts`, `frontend/src/api/client.ts`
+- Shared hooks: `frontend/src/hooks/*`
+- Reusable UI primitives: `frontend/src/components/ui/*`
+
+### Frontend docs quick links
+- Component usage overview (feature-grouped): `frontend/docs/frontend-component-guide.md`
+- UI primitive catalog (atomic building blocks): `frontend/docs/ui-primitives.md`
+- Refactor/code-review checks: `frontend/docs/refactor-review-checklist.md`
+
+### Language and theming map
+- Locale files: `frontend/src/i18n/locales/en/common.json`, `frontend/src/i18n/locales/de/common.json`
+- Backend i18n bridge: `src/datamodel_workflow/i18n.py`
+- Theme state: `frontend/src/theme/ThemeContext.tsx`
+- Base semantic theme layer: `frontend/src/theme/theme.css`
+- Theme variants: `frontend/src/theme/themes/light.css`, `dark.css`, `retro.css`, `neon.css`
+- Shared theme modules: `frontend/src/theme/base/*`
+
+## Server Setup and Maintenance
+
+### Standard update flow
+```bash
+git fetch origin
+git checkout dev
+git pull --ff-only origin dev
+docker compose up -d --build
+```
+
+### Long-running generation requirements
+- Prefer backend worker count `>=2` in production.
+- Set reverse-proxy `read/send` timeouts to at least `900s`.
+- Disable proxy buffering for `/api/workflow/events/stream`.
+
+### Full maintenance cookbook
+- See `SERVER_MAINTAINANCE.md` for restart/log/cleanup/deep-rebuild command sets.
+
+## Dependencies and Upstream Work
+- Backend dependency state: `pyproject.toml`, `uv.lock`
+- Frontend dependency state: `frontend/package.json`, `frontend/package-lock.json`
+- Upgrade all local deps:
+```bash
+just update
+```
+- Upstream workaround tracking/removal checklist:
+  - `UPSTREAM_ISSUES.md`
+
+## Tech Stack
+- Frontend: React 19, TypeScript, CRA (`react-scripts`)
+- Styling: Tailwind utilities + centralized theme CSS
+- Backend: FastAPI, Pydantic, Uvicorn, asyncio/process workers
+- Storage: MongoDB
+- Auth/security: JWT + refresh rotation + Argon2
+- Integrations: HisQu VCS dependencies (`NER`, `OPA`, `GTA`, `Ontology-Development`, `MongoDBAPI`)

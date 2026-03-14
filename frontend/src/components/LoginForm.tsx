@@ -1,8 +1,15 @@
 import React, { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../auth/AuthContext";
-import { useNavigate } from "react-router-dom";
+import AppButton from "./ui/AppButton";
+import AuthPageSwitcher from "./ui/AuthPageSwitcher";
+import LanguageThemeControls from "./ui/LanguageThemeControls";
+import StatusMessage from "./ui/StatusMessage";
+import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "./ui/formStyles";
 
 const LoginForm: React.FC = () => {
+  const { t } = useTranslation();
   const { login, register, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"login" | "register">("login");
@@ -28,26 +35,45 @@ const LoginForm: React.FC = () => {
         await login(loginField, password);
       } else {
         await register(username, email, password);
-        // after registry automatically log in
         await login(email || username, password);
       }
     } catch (e: any) {
-      setErr(e?.message || "Failed");
+      setErr(e?.message || t("login.failed"));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="flex h-screen items-center justify-center bg-gray-50">
-      <form onSubmit={onSubmit} className="w-full max-w-sm rounded-xl border p-6 shadow-sm bg-white">
-        <h1 className="mb-4 text-xl font-semibold">{mode === "login" ? "Login" : "Registrieren"}</h1>
+    <div className="app-surface-muted app-auth-shell">
+      <div className="app-auth-toolbar app-auth-panel-width">
+        <AuthPageSwitcher
+          to="/"
+          direction="left"
+          label={t("app.toLanding")}
+          className="shrink-0"
+          compact={true}
+        />
+        <LanguageThemeControls
+          compact={true}
+          showLabels={false}
+          showSymbols={true}
+          slim={true}
+          subtle={true}
+          layout="inline"
+        />
+      </div>
+      <div className="app-auth-panel-wrap app-auth-panel-width">
+      <form onSubmit={onSubmit} className="app-card w-full p-6 shadow-sm">
+        <h1 className="app-title mb-4 text-xl font-semibold">
+          {mode === "login" ? t("login.title") : t("login.registerTitle")}
+        </h1>
 
         {mode === "login" ? (
           <>
-            <label className="block text-sm mb-1">E-Mail oder Benutzername</label>
+            <label className={FORM_LABEL_CLASS}>{t("login.emailOrUsername")}</label>
             <input
-              className="w-full mb-3 rounded border px-3 py-2"
+              className={`mb-3 ${FORM_CONTROL_CLASS}`}
               value={loginField}
               onChange={(e) => setLoginField(e.target.value)}
               autoComplete="username"
@@ -56,17 +82,17 @@ const LoginForm: React.FC = () => {
           </>
         ) : (
           <>
-            <label className="block text-sm mb-1">Benutzername</label>
+            <label className={FORM_LABEL_CLASS}>{t("login.username")}</label>
             <input
-              className="w-full mb-3 rounded border px-3 py-2"
+              className={`mb-3 ${FORM_CONTROL_CLASS}`}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
             />
-            <label className="block text-sm mb-1">E-Mail</label>
+            <label className={FORM_LABEL_CLASS}>{t("login.email")}</label>
             <input
               type="email"
-              className="w-full mb-3 rounded border px-3 py-2"
+              className={`mb-3 ${FORM_CONTROL_CLASS}`}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -74,47 +100,67 @@ const LoginForm: React.FC = () => {
           </>
         )}
 
-        <label className="block text-sm mb-1">Passwort</label>
+        <label className={FORM_LABEL_CLASS}>{t("login.password")}</label>
         <input
           type="password"
-          className="w-full mb-3 rounded border px-3 py-2"
+          className={`mb-3 ${FORM_CONTROL_CLASS}`}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete={mode === "login" ? "current-password" : "new-password"}
           required
         />
         <div className="mb-3 text-right">
-          <a href="/forgot" className="text-sm text-blue-600 underline">Passwort vergessen?</a>
+          <Link to="/forgot" className="app-link text-sm underline">
+            {t("login.forgotPassword")}
+          </Link>
         </div>
 
-        {err && <div className="mb-3 text-sm text-red-600">{err}</div>}
+        {err ? (
+          <StatusMessage tone="error" className="mb-3">
+            {err}
+          </StatusMessage>
+        ) : null}
 
-        <button
+        <AppButton
           type="submit"
           disabled={loading}
-          className="w-full rounded bg-black px-3 py-2 text-white hover:opacity-90 disabled:opacity-50"
+          className="w-full"
+          variant="primary"
         >
-          {loading ? "Bitte warten…" : mode === "login" ? "Einloggen" : "Registrieren"}
-        </button>
+          {loading
+            ? t("login.pleaseWait")
+            : mode === "login"
+              ? t("login.submit")
+              : t("login.registerSubmit")}
+        </AppButton>
 
         <div className="mt-4 text-sm">
           {mode === "login" ? (
             <span>
-              Noch kein Konto?{" "}
-              <button type="button" className="text-blue-600 underline" onClick={() => setMode("register")}>
-                Jetzt registrieren
+              {t("login.noAccount")} {" "}
+              <button
+                type="button"
+                className="app-link underline"
+                onClick={() => setMode("register")}
+              >
+                {t("login.registerNow")}
               </button>
             </span>
           ) : (
             <span>
-              Schon ein Konto?{" "}
-              <button type="button" className="text-blue-600 underline" onClick={() => setMode("login")}>
-                Zum Login
+              {t("login.hasAccount")} {" "}
+              <button
+                type="button"
+                className="app-link underline"
+                onClick={() => setMode("login")}
+              >
+                {t("login.backToLogin")}
               </button>
             </span>
           )}
         </div>
       </form>
+      </div>
     </div>
   );
 };

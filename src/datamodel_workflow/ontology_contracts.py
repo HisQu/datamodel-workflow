@@ -29,6 +29,7 @@ class OntologyGenerateStartResponse(BaseModel):
     message: str
     session_id: str
     ontology_id: str
+    include_annotations: bool
     use_only_existing_ontology_terms: bool
     context_mode_requested: Literal["rag", "full_ontology"]
     context_mode_effective: Literal["rag", "full_ontology"]
@@ -57,6 +58,7 @@ class OntologyOPARequestPayload(BaseModel):
     ttl_file_processed: str
     context_mode: Literal["rag", "full_ontology"]
     use_only_existing_ontology_terms: bool = False
+    include_annotations: bool = True
 
 
 def _extract_payload_message(payload: dict) -> Optional[str]:
@@ -133,6 +135,7 @@ def build_ontology_generation_request_data(
     ttl_content: str,
     context_mode: str,
     use_only_existing_ontology_terms: Optional[bool],
+    include_annotations: Optional[bool],
 ) -> dict[str, Any]:
     payload = OntologyOPARequestPayload(
         userID=user_id,
@@ -142,5 +145,6 @@ def build_ontology_generation_request_data(
         ttl_file_processed=ttl_content,
         context_mode=context_mode,
         use_only_existing_ontology_terms=bool(use_only_existing_ontology_terms),
+        include_annotations=True if include_annotations is None else bool(include_annotations),
     )
     return payload.model_dump()

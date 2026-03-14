@@ -1,0 +1,68 @@
+:root {
+  --app-radius-sm: 0.375rem;
+  --app-radius-md: 0.5rem;
+  --app-radius-lg: 0.75rem;
+  --app-space-1: 0.25rem;
+  --app-space-2: 0.5rem;
+  --app-space-3: 0.75rem;
+  --app-space-4: 1rem;
+  --app-space-5: 1.25rem;
+  --app-space-6: 1.5rem;
+  --app-font-size-xs: 0.75rem;
+  --app-font-size-sm: 0.875rem;
+  --app-font-size-md: 1rem;
+  --app-border-width: 1px;
+  --app-transition: 180ms ease;
+  --app-heading-color: var(--app-text);
+  --app-heading-muted-color: var(--app-text-muted);
+  --app-heading-letter-spacing: 0.01em;
+  --app-heading-text-transform: none;
+  --app-heading-text-shadow: none;
+  --app-heading-accent-color: var(--app-accent);
+  --app-topbar-control-height: 2rem;
+  --app-nav-radius: var(--app-radius-md);
+  --app-nav-text: var(--app-text-muted);
+  --app-nav-hover-bg: var(--app-surface-muted);
+  --app-nav-hover-text: var(--app-accent);
+  --app-nav-hover-border: color-mix(in srgb, var(--app-border) 75%, transparent);
+  --app-nav-active-bg: var(--app-accent-soft);
+  --app-nav-active-text: var(--app-accent);
+  --app-nav-active-border: color-mix(in srgb, var(--app-accent) 38%, var(--app-border));
+  --app-nav-active-shadow: none;
+  --app-auth-cube-duration: 480ms;
+  --app-auth-cube-perspective: 1500px;
+  --app-auth-cube-slide: 18%;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--app-bg);
+  color: var(--app-text);
+}
+
+.app-shell {
+  background: var(--app-bg);
+  color: var(--app-text);
+}
+
+.app-surface {
+  background: var(--app-surface);
+  color: var(--app-text);
+  border-color: var(--app-border);
+}
+
+.app-surface-muted {
+  background: var(--app-surface-muted);
+  color: var(--app-text);
+  border-color: var(--app-border);
+}
+
+.app-text-muted {
+  color: var(--app-text-muted);
+}

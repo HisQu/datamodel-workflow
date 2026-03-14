@@ -1,10 +1,10 @@
 import os
 
-import src.datamodel_workflow.app as app_module
+import src.datamodel_workflow.ontology_helpers as helper_module
 
 
 def test_context_mode_policy_keeps_rag_when_requested():
-    policy = app_module._resolve_context_mode_policy(
+    policy = helper_module._resolve_context_mode_policy(
         requested_context_mode="rag",
         model_name="gpt-4o",
         ttl_content="x" * 400_000,
@@ -20,7 +20,7 @@ def test_context_mode_policy_keeps_rag_when_requested():
 
 
 def test_context_mode_policy_allows_full_ontology_below_threshold():
-    policy = app_module._resolve_context_mode_policy(
+    policy = helper_module._resolve_context_mode_policy(
         requested_context_mode="full_ontology",
         model_name="gpt-4o",
         ttl_content="x" * 120_000,
@@ -34,7 +34,7 @@ def test_context_mode_policy_allows_full_ontology_below_threshold():
 
 
 def test_context_mode_policy_does_not_force_rag_when_full_ontology_exceeds_threshold():
-    policy = app_module._resolve_context_mode_policy(
+    policy = helper_module._resolve_context_mode_policy(
         requested_context_mode="full_ontology",
         model_name="gpt-4o",
         ttl_content="x" * 600_000,
@@ -49,7 +49,7 @@ def test_context_mode_policy_does_not_force_rag_when_full_ontology_exceeds_thres
 
 
 def test_context_mode_policy_uses_fallback_threshold_for_unknown_model():
-    policy = app_module._resolve_context_mode_policy(
+    policy = helper_module._resolve_context_mode_policy(
         requested_context_mode="full_ontology",
         model_name="unknown-model",
         ttl_content="x" * 1_200_000,
@@ -63,14 +63,14 @@ def test_context_mode_policy_uses_fallback_threshold_for_unknown_model():
 
 def test_token_estimate_is_char_based_heuristic():
     chars = 659_453
-    estimated_tokens = app_module._estimate_token_count("x" * chars)
+    estimated_tokens = helper_module._estimate_token_count("x" * chars)
     assert estimated_tokens == chars // 4
     assert estimated_tokens == 164_863
 
 
 def test_ensure_opa_limit_not_changed_for_rag(monkeypatch):
     monkeypatch.setenv("OPA_FULL_ONTOLOGY_MAX_CHARS", "500000")
-    adjustment = app_module._ensure_opa_full_ontology_char_limit(
+    adjustment = helper_module._ensure_opa_full_ontology_char_limit(
         requested_context_mode="rag",
         ontology_chars=659_453,
     )
@@ -83,7 +83,7 @@ def test_ensure_opa_limit_not_changed_for_rag(monkeypatch):
 
 def test_ensure_opa_limit_auto_raised_for_full_ontology(monkeypatch):
     monkeypatch.setenv("OPA_FULL_ONTOLOGY_MAX_CHARS", "500000")
-    adjustment = app_module._ensure_opa_full_ontology_char_limit(
+    adjustment = helper_module._ensure_opa_full_ontology_char_limit(
         requested_context_mode="full_ontology",
         ontology_chars=659_453,
     )

@@ -1,23 +1,25 @@
-// https://datamodel.hisqu.com/auth/verify?token=...
 import React, { useEffect, useState } from "react";
-
-const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
+import { useTranslation } from "react-i18next";
+import { Link, useSearchParams } from "react-router-dom";
+import { apiUrl } from "../config/api";
+import AppButton from "../components/ui/AppButton";
 
 const VerifyEmail: React.FC = () => {
-  const [status, setStatus] = useState<"pending"|"ok"|"error">("pending");
-  const [message, setMessage] = useState("Bitte warten…");
+  const { t } = useTranslation();
+  const [searchParams] = useSearchParams();
+  const [status, setStatus] = useState<"pending" | "ok" | "error">("pending");
+  const [message, setMessage] = useState(t("verify.wait"));
 
   useEffect(() => {
-    const sp = new URLSearchParams(window.location.search);
-    const token = sp.get("token");
+    const token = searchParams.get("token");
     if (!token) {
       setStatus("error");
-      setMessage("Kein Token gefunden.");
+      setMessage(t("verify.noToken"));
       return;
     }
     const run = async () => {
       try {
-        const res = await fetch(`${API_BASE}/auth/verify-email/confirm`, {
+        const res = await fetch(apiUrl("/auth/verify-email/confirm"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
@@ -28,26 +30,34 @@ const VerifyEmail: React.FC = () => {
           throw new Error(txt || `HTTP ${res.status}`);
         }
         setStatus("ok");
-        setMessage("E-Mail erfolgreich verifiziert.");
+        setMessage(t("verify.success"));
       } catch (e: any) {
         setStatus("error");
-        setMessage("Token ungültig oder abgelaufen.");
+        setMessage(t("verify.invalid"));
         console.error(e);
       }
     };
-    run();
-  }, []);
+    void run();
+  }, [searchParams, t]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50">
-      <div className="w-full max-w-md rounded-xl border bg-white p-6 shadow">
-        <h1 className="mb-2 text-xl font-semibold">E-Mail-Verifikation</h1>
-        <p className={`mb-4 ${status==="error"?"text-red-600": status==="ok"?"text-green-600":"text-gray-600"}`}>
+    <div className="app-surface-muted flex min-h-screen items-center justify-center p-6">
+      <div className="app-card w-full max-w-md p-6 shadow-sm">
+        <h1 className="app-title mb-2 text-xl font-semibold">{t("verify.title")}</h1>
+        <p
+          className={`mb-4 ${
+            status === "error"
+              ? "app-status-text-error"
+              : status === "ok"
+              ? "app-status-text-success"
+              : "app-text-muted"
+          }`}
+        >
           {message}
         </p>
-        <a href="/" className="inline-block rounded bg-black px-4 py-2 text-white hover:opacity-90">
-          Weiter zur App
-        </a>
+        <Link to="/login">
+          <AppButton variant="primary">{t("verify.toApp")}</AppButton>
+        </Link>
       </div>
     </div>
   );

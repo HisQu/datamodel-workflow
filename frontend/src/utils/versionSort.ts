@@ -26,8 +26,8 @@ export function compareVersionLikeDesc(a: string, b: string): number {
   if (versionA && versionB) {
     const maxLength = Math.max(versionA.length, versionB.length);
     for (let i = 0; i < maxLength; i += 1) {
-      const left = versionA[i] ?? 0;
-      const right = versionB[i] ?? 0;
+      const left = versionA[i] || 0;
+      const right = versionB[i] || 0;
       if (left > right) {
         return -1;
       }
@@ -52,4 +52,3 @@ export function compareVersionLikeDesc(a: string, b: string): number {
   }
   return normalizedA > normalizedB ? -1 : 1;
 }
-

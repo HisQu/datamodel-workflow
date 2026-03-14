@@ -1,29 +1,32 @@
-// https://datamodel.hisqu.com/reset
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { apiUrl } from "../config/api";
+import AppButton from "../components/ui/AppButton";
+import StatusMessage from "../components/ui/StatusMessage";
+import { FORM_CONTROL_CLASS } from "../components/ui/formStyles";
 
 const ResetPassword: React.FC = () => {
-  const sp = new URLSearchParams(window.location.search);
+  const { t } = useTranslation();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const token = sp.get("token") || "";
+  const token = searchParams.get("token") || "";
   const [pwd, setPwd] = useState("");
   const [pwd2, setPwd2] = useState("");
-  const [state, setState] = useState<"idle"|"submitting"|"ok"|"error">("idle");
+  const [state, setState] = useState<"idle" | "submitting" | "ok" | "error">("idle");
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
     if (!token) {
       setState("error");
-      setMsg("Kein Token in der URL gefunden.");
+      setMsg(t("reset.noToken"));
     }
-  }, [token]);
+  }, [token, t]);
 
-  // auto-redirect to login if successful reset
   useEffect(() => {
     if (state === "ok") {
       const timer = setTimeout(() => {
-        navigate("/");
+        navigate("/login");
       }, 3000);
       return () => clearTimeout(timer);
     }
@@ -32,13 +35,13 @@ const ResetPassword: React.FC = () => {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (pwd !== pwd2) {
-      setMsg("Passwörter stimmen nicht überein.");
+      setMsg(t("reset.passwordMismatch"));
       return;
     }
     setState("submitting");
     setMsg("");
     try {
-      const res = await fetch(`${API_BASE}/auth/password-reset/confirm`, {
+      const res = await fetch(apiUrl("/auth/password-reset/confirm"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -46,45 +49,46 @@ const ResetPassword: React.FC = () => {
       });
       if (!res.ok) throw new Error(String(res.status));
       setState("ok");
-      setMsg("Passwort wurde geändert. Du kannst dich jetzt einloggen.");
+      setMsg(t("reset.successMessage"));
     } catch {
       setState("error");
-      setMsg("Token ungültig oder abgelaufen.");
+      setMsg(t("reset.invalidToken"));
     }
   };
 
   const handleLoginRedirect = () => {
-    navigate("/");
-  }
+    navigate("/login");
+  };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50">
-      <form onSubmit={submit} className="w-full max-w-sm rounded-xl border bg-white p-6 shadow">
-        <h1 className="mb-3 text-xl font-semibold">Neues Passwort</h1>
-        
+    <div className="app-surface-muted flex min-h-screen items-center justify-center p-6">
+      <form onSubmit={submit} className="app-card w-full max-w-sm p-6 shadow-sm">
+        <h1 className="app-title mb-3 text-xl font-semibold">{t("reset.title")}</h1>
+
         {state === "ok" ? (
           <div className="text-center">
-            <div className="mb-4 text-green-600">
+            <div className="app-status-text-success mb-4">
               <svg className="mx-auto mb-2 h-12 w-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
-              Passwort erfolgreich geändert! Sie werden zum Login weitergeleitet...
+              {t("reset.successTitle")}
             </div>
-            <p className="mb-4 text-sm text-gray-600">{msg}</p>
-            <button
+            <p className="app-text-muted mb-4 text-sm">{msg}</p>
+            <AppButton
               type="button"
               onClick={handleLoginRedirect}
-              className="w-full rounded bg-black px-3 py-2 text-white hover:opacity-90"
+              className="w-full"
+              variant="primary"
             >
-              Jetzt einloggen
-            </button>
+              {t("reset.loginNow")}
+            </AppButton>
           </div>
         ) : (
           <>
             <input
               type="password"
-              placeholder="Neues Passwort"
-              className="w-full mb-3 rounded border px-3 py-2"
+              placeholder={t("reset.newPassword")}
+              className={`mb-3 ${FORM_CONTROL_CLASS}`}
               value={pwd}
               onChange={(e) => setPwd(e.target.value)}
               required
@@ -92,22 +96,29 @@ const ResetPassword: React.FC = () => {
             />
             <input
               type="password"
-              placeholder="Passwort bestätigen"
-              className="w-full mb-3 rounded border px-3 py-2"
+              placeholder={t("reset.confirmPassword")}
+              className={`mb-3 ${FORM_CONTROL_CLASS}`}
               value={pwd2}
               onChange={(e) => setPwd2(e.target.value)}
               required
               disabled={state === "submitting"}
             />
-            <button
+            <AppButton
               type="submit"
               disabled={state === "submitting" || !token}
-              className="w-full rounded bg-black px-3 py-2 text-white hover:opacity-90 disabled:opacity-50"
+              className="w-full"
+              variant="primary"
             >
-              {state === "submitting" ? "Bitte warten…" : "Passwort setzen"}
-            </button>
-            {msg && <div className={`mt-3 text-sm ${state === "error" ? "text-red-600" : "text-gray-700"}`}>{msg}</div>}
-            <a href="/" className="mt-4 inline-block text-sm text-blue-600 underline">Zurück zum Login</a>
+              {state === "submitting" ? t("login.pleaseWait") : t("reset.submit")}
+            </AppButton>
+            {msg ? (
+              <StatusMessage tone={state === "error" ? "error" : "success"} className="mt-3">
+                {msg}
+              </StatusMessage>
+            ) : null}
+            <Link to="/login" className="app-link mt-4 inline-block text-sm underline">
+              {t("reset.backToLogin")}
+            </Link>
           </>
         )}
       </form>

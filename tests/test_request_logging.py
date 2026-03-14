@@ -1,0 +1,57 @@
+from __future__ import annotations
+
+import json
+
+from src.datamodel_workflow.request_logging import (
+    sanitize_request_body_for_logging,
+    should_omit_request_body_logging,
+)
+
+
+def test_should_omit_request_body_for_auth_routes():
+    assert should_omit_request_body_logging("/auth/login") is True
+    assert should_omit_request_body_logging("/api/ontology/generate") is False
+
+
+def test_request_body_is_omitted_for_sensitive_auth_routes():
+    payload = b'{"login":"user@example.org","password":"secret"}'
+    sanitized = sanitize_request_body_for_logging(
+        payload,
+        path="/auth/login",
+        content_type="application/json",
+    )
+
+    assert sanitized == "<omitted for sensitive route>"
+
+
+def test_request_body_redacts_sensitive_json_fields():
+    payload = {
+        "user": "alice",
+        "password": "my-password",
+        "nested": {
+            "access_token": "abc",
+            "safe": "ok",
+        },
+    }
+    sanitized = sanitize_request_body_for_logging(
+        json.dumps(payload).encode("utf-8"),
+        path="/api/ontology/generate",
+        content_type="application/json",
+    )
+
+    assert "my-password" not in sanitized
+    assert "abc" not in sanitized
+    assert "***REDACTED***" in sanitized
+    assert '"safe": "ok"' in sanitized
+
+
+def test_request_body_redacts_sensitive_form_fields():
+    sanitized = sanitize_request_body_for_logging(
+        b"username=alice&password=secret&token=abc",
+        path="/api/some-form-endpoint",
+        content_type="application/x-www-form-urlencoded",
+    )
+
+    assert "secret" not in sanitized
+    assert "abc" not in sanitized
+    assert "password=%2A%2A%2AREDACTED%2A%2A%2A" in sanitized

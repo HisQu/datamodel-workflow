@@ -1,11 +1,16 @@
 import asyncio
-import importlib.util
 import logging
 import multiprocessing
 import os
-import sys
 from concurrent.futures import ProcessPoolExecutor
 from typing import Any, Optional
+
+from .env_utils import parse_positive_int
+from .runtime_bootstrap import ensure_stdlib_uuid_preload
+
+ensure_stdlib_uuid_preload()
+
+from .upstream_compat import install_all_upstream_compat_patches
 
 logger = logging.getLogger(__name__)
 
@@ -14,18 +19,8 @@ _BACKGROUND_EXECUTOR: Optional[ProcessPoolExecutor] = None
 DEFAULT_BACKGROUND_WORKER_PROCESSES = max(2, min(8, os.cpu_count() or 2))
 
 
-def _parse_positive_int(value: str | None, default: int) -> int:
-    if value is None:
-        return default
-    try:
-        parsed = int(value)
-    except ValueError:
-        return default
-    return parsed if parsed > 0 else default
-
-
 def _get_background_worker_processes() -> int:
-    return _parse_positive_int(
+    return parse_positive_int(
         os.getenv("BACKGROUND_WORKER_PROCESSES"),
         DEFAULT_BACKGROUND_WORKER_PROCESSES,
     )
@@ -46,32 +41,6 @@ def _get_executor() -> ProcessPoolExecutor:
             max_workers,
         )
     return _BACKGROUND_EXECUTOR
-
-
-def _ensure_stdlib_uuid() -> None:
-    """
-    Some third-party deps mutate sys.path at runtime and can shadow stdlib `uuid`
-    with the legacy PyPI `uuid` package (Python 2 syntax). Pin stdlib uuid here.
-    """
-    loaded_uuid = sys.modules.get("uuid")
-    loaded_uuid_path = str(getattr(loaded_uuid, "__file__", "")).lower()
-    if loaded_uuid and "site-packages/uuid.py" not in loaded_uuid_path.replace("\\", "/"):
-        return
-
-    if loaded_uuid is not None:
-        sys.modules.pop("uuid", None)
-
-    stdlib_uuid_path = os.path.join(os.path.dirname(os.__file__), "uuid.py")
-    spec = importlib.util.spec_from_file_location("uuid", stdlib_uuid_path)
-    if spec is None or spec.loader is None:
-        import uuid as stdlib_uuid  # noqa: PLC0415
-
-        sys.modules["uuid"] = stdlib_uuid
-        return
-
-    uuid_module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(uuid_module)
-    sys.modules["uuid"] = uuid_module
 
 
 def shutdown_background_workers() -> None:
@@ -123,11 +92,13 @@ def _run_ner_generation_sync(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 async def _run_ner_generation_async(payload: dict[str, Any]) -> dict[str, Any]:
-    _ensure_stdlib_uuid()
+    ensure_stdlib_uuid_preload()
     from ner.scripts.ner_pipeline import run_ner_pipeline
+    from .i18n import t as _t
 
     session_id = payload["session_id"]
     owner_user_id = payload["owner_user_id"]
+    locale = str(payload.get("locale") or "de")
     pending_progress_tasks: set[asyncio.Task[Any]] = set()
 
     def _progress_callback(step: str, percent: float) -> None:
@@ -154,11 +125,23 @@ async def _run_ner_generation_async(payload: dict[str, Any]) -> dict[str, Any]:
     if pending_progress_tasks:
         await asyncio.gather(*list(pending_progress_tasks), return_exceptions=True)
 
+    success = bool(result.success)
+    has_processed_data = bool(result.processed_data)
+    if success and has_processed_data:
+        message = _t("ner.generation_completed", locale=locale)
+        errors: list[str] = []
+    elif success:
+        message = _t("ner.generation_completed_without_output", locale=locale)
+        errors = [message]
+    else:
+        message = _t("ner.generation_failed", locale=locale)
+        errors = [message]
+
     return {
-        "success": bool(result.success),
-        "message": result.message,
+        "success": success,
+        "message": message,
         "processed_data": result.processed_data,
-        "errors": result.errors,
+        "errors": errors,
     }
 
 
@@ -167,12 +150,14 @@ def _run_ontology_generation_sync(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 async def _run_ontology_generation_async(payload: dict[str, Any]) -> dict[str, Any]:
-    _ensure_stdlib_uuid()
-    # Import inside worker so we reuse the exact same resilience wrappers as API runtime.
-    from . import app as app_module
+    ensure_stdlib_uuid_preload()
+    install_all_upstream_compat_patches()
+    from .generation_retry import run_generate_ontology_with_unavailable_retries
+    from .i18n import t as _t
 
     session_id = payload["session_id"]
     owner_user_id = payload["owner_user_id"]
+    locale = str(payload.get("locale") or "de")
     pending_progress_tasks: set[asyncio.Task[Any]] = set()
 
     def _progress_callback(step: str, percent: float) -> None:
@@ -184,10 +169,18 @@ async def _run_ontology_generation_async(payload: dict[str, Any]) -> dict[str, A
             pending_tasks=pending_progress_tasks,
         )
 
-    generated_data, pipeline_error = await app_module._run_generate_ontology_with_unavailable_retries(
+    generated_data, pipeline_error = await run_generate_ontology_with_unavailable_retries(
         request_data=payload["request_data"],
         model_name=payload["model_name"],
+        locale=locale,
         progress_callback=_progress_callback,
+        retry_progress_message_factory=lambda next_attempt, total_attempts: _t(
+            "ontology.model_temporarily_unavailable_retrying",
+            locale=locale,
+            next_attempt=next_attempt,
+            total_attempts=total_attempts,
+        ),
+        final_failure_message=_t("ontology.generation_failed_after_retries", locale=locale),
     )
 
     if pending_progress_tasks:
@@ -211,6 +204,3 @@ async def submit_ontology_generation(payload: dict[str, Any]) -> dict[str, Any]:
         _run_ontology_generation_sync,
         payload,
     )
-
-
-_ensure_stdlib_uuid()

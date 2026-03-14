@@ -1,0 +1,184 @@
+:root[data-theme="neon"] {
+  --app-bg: #08050f;
+  --app-surface: #120a24;
+  --app-surface-muted: #1a1033;
+  --app-surface-elevated: #201047;
+  --app-text: #f7f3ff;
+  --app-text-muted: #d4c9ff;
+  --app-text-faint: #a996e6;
+  --app-text-inverse: #f7f3ff;
+  --app-border: #4f2fa3;
+  --app-border-strong: #6a3ce0;
+  --app-overlay: rgba(5, 2, 12, 0.82);
+
+  --app-accent: #00e5ff;
+  --app-accent-hover: #33f0ff;
+  --app-accent-soft: #082a3f;
+  --app-accent-contrast: #03131a;
+
+  --app-danger: #ff4d9f;
+  --app-danger-hover: #ff79b8;
+  --app-danger-soft: #3b1030;
+  --app-danger-contrast: #1a0714;
+
+  --app-success: #3bff9f;
+  --app-success-soft: #0f3325;
+  --app-warning: #ffd84d;
+  --app-warning-soft: #3a300a;
+  --app-info: #8d7dff;
+  --app-info-soft: #1b1452;
+
+  --app-focus-ring: #ff56d8;
+  --app-shadow: 0 0 22px rgba(91, 28, 255, 0.34);
+  --app-shadow-lg: 0 0 34px rgba(0, 229, 255, 0.28), 0 18px 38px rgba(0, 0, 0, 0.58);
+  --app-heading-color: #f9f5ff;
+  --app-heading-muted-color: #dfd3ff;
+  --app-heading-letter-spacing: 0.03em;
+  --app-heading-text-transform: none;
+  --app-heading-text-shadow:
+    0 0 6px color-mix(in srgb, var(--app-accent) 68%, transparent),
+    0 0 14px color-mix(in srgb, var(--app-info) 52%, transparent);
+  --app-heading-accent-color: color-mix(in srgb, var(--app-accent) 86%, #ffffff);
+  --app-nav-radius: 0.18rem;
+  --app-nav-active-bg: color-mix(in srgb, var(--app-info-soft) 72%, transparent);
+  --app-nav-active-text: color-mix(in srgb, var(--app-accent) 85%, #ffffff);
+  --app-nav-active-border: color-mix(in srgb, var(--app-accent) 65%, var(--app-border));
+  --app-nav-active-shadow: 0 0 10px color-mix(in srgb, var(--app-accent) 35%, transparent);
+  --app-auth-cube-duration: 540ms;
+  --app-auth-cube-perspective: 1750px;
+  --app-auth-cube-slide: 20%;
+
+  --app-topbar-bg: linear-gradient(90deg, #24003f 0%, #0b1544 55%, #003042 100%);
+  --app-topbar-bg-hover: linear-gradient(90deg, #34005c 0%, #122265 55%, #00425c 100%);
+}
+
+[data-theme="neon"] .text-gray-900,
+[data-theme="neon"] .text-gray-800,
+[data-theme="neon"] .text-gray-700,
+[data-theme="neon"] .text-gray-600 {
+  color: var(--app-text) !important;
+}
+
+[data-theme="neon"] .text-gray-500,
+[data-theme="neon"] .text-gray-400 {
+  color: var(--app-text-muted) !important;
+}
+
+[data-theme="neon"] .bg-white,
+[data-theme="neon"] .bg-gray-50,
+[data-theme="neon"] .bg-gray-100 {
+  background-color: var(--app-surface) !important;
+}
+
+[data-theme="neon"] .border-gray-300,
+[data-theme="neon"] .border-gray-200,
+[data-theme="neon"] .border-gray-100 {
+  border-color: var(--app-border) !important;
+}
+
+[data-theme="neon"] .app-card,
+[data-theme="neon"] .app-card-muted,
+[data-theme="neon"] .app-modal-container,
+[data-theme="neon"] .app-table-frame,
+[data-theme="neon"] .app-input,
+[data-theme="neon"] .app-readonly-field,
+[data-theme="neon"] .app-topbar-select,
+[data-theme="neon"] .app-topbar-action,
+[data-theme="neon"] .app-icon-button {
+  border-radius: 0.18rem;
+}
+
+[data-theme="neon"] .app-card,
+[data-theme="neon"] .app-card-muted,
+[data-theme="neon"] .app-modal-container,
+[data-theme="neon"] .app-table-frame,
+[data-theme="neon"] .app-input,
+[data-theme="neon"] .app-readonly-field {
+  border-width: 2px;
+}
+
+[data-theme="neon"] .app-topbar-action,
+[data-theme="neon"] .app-topbar-select {
+  border: 2px solid color-mix(in srgb, var(--app-accent) 55%, transparent);
+  background: color-mix(in srgb, var(--app-accent-soft) 60%, transparent);
+}
+
+[data-theme="neon"] .app-button {
+  border-width: 2px;
+  border-radius: 0.2rem;
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+  font-weight: 700;
+}
+
+[data-theme="neon"] .app-button:disabled {
+  border-color: color-mix(in srgb, var(--app-border) 85%, #000) !important;
+  background: color-mix(in srgb, var(--app-surface-muted) 92%, #000) !important;
+  color: color-mix(in srgb, var(--app-text-faint) 80%, #000) !important;
+  box-shadow: none !important;
+  filter: grayscale(0.35) saturate(0.2) brightness(0.85);
+}
+
+[data-theme="neon"] .app-button-primary {
+  border-color: color-mix(in srgb, var(--app-accent) 78%, #ffffff);
+  background: linear-gradient(135deg, #00e5ff 0%, #57b8ff 100%);
+  color: #03121b;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--app-accent) 62%, transparent);
+}
+
+[data-theme="neon"] .app-button-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #3ff0ff 0%, #89c7ff 100%);
+  transform: translateY(-1px);
+}
+
+[data-theme="neon"] .app-button-secondary {
+  border-color: color-mix(in srgb, var(--app-info) 72%, var(--app-border));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--app-info-soft) 72%, transparent) 0%,
+    color-mix(in srgb, var(--app-surface) 82%, transparent) 100%
+  );
+  color: color-mix(in srgb, var(--app-info) 72%, #ffffff);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--app-info) 45%, transparent);
+}
+
+[data-theme="neon"] .app-button-secondary:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--app-info) 90%, #ffffff);
+  color: color-mix(in srgb, var(--app-info) 90%, #ffffff);
+}
+
+[data-theme="neon"] .app-button-danger {
+  border-color: color-mix(in srgb, var(--app-danger) 80%, #ffffff);
+  background: color-mix(in srgb, var(--app-danger-soft) 75%, transparent);
+  color: color-mix(in srgb, var(--app-danger) 85%, #ffd8ea);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--app-danger) 40%, transparent);
+}
+
+[data-theme="neon"] .app-button-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--app-danger-soft) 92%, transparent);
+}
+
+[data-theme="neon"] .app-button-danger-solid {
+  border-color: color-mix(in srgb, var(--app-danger) 92%, #fff);
+  background: linear-gradient(135deg, #ff4d9f 0%, #ff8db9 100%);
+  color: #2a0617;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--app-danger) 50%, transparent);
+}
+
+[data-theme="neon"] .app-button-danger-solid:hover:not(:disabled) {
+  background: linear-gradient(135deg, #ff69ae 0%, #ff9fc5 100%);
+  border-color: color-mix(in srgb, var(--app-danger-hover) 95%, #fff);
+}
+
+[data-theme="neon"] .app-button-ghost {
+  border-color: color-mix(in srgb, var(--app-accent) 45%, transparent);
+  color: color-mix(in srgb, var(--app-accent) 75%, #ffffff);
+}
+
+[data-theme="neon"] .app-button-ghost:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--app-accent-soft) 75%, transparent);
+}
+
+[data-theme="neon"] .app-progress-bar {
+  background: linear-gradient(90deg, #00e5ff 0%, #7d6bff 50%, #ff4d9f 100%);
+}

@@ -2,13 +2,12 @@ import asyncio
 import json
 import logging
 import os
-import sys
 import uuid
 from datetime import date, datetime
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Callable
 
 import requests
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from MongoDBAPI import RG_raw as rg_raw
 from MongoDBAPI import annotated, ontologies
@@ -25,6 +24,7 @@ from ..api_models import (
 )
 from ..auth import get_current_user
 from ..background_workers import submit_ontology_generation
+from ..env_utils import parse_positive_int
 from ..github_io import (
     ANNOTATION_GUIDELINES_PATH,
     CHANGELOG_FILE,
@@ -55,13 +55,25 @@ from ..ontology_helpers import (
     _ensure_opa_full_ontology_char_limit,
     _resolve_context_mode_policy,
 )
+from ..model_catalog import build_model_catalog, get_model_context_window
 from ..progress_sessions import create_progress_session, finalize_progress, get_progress
 from ..workflow_events import append_workflow_event
+from ..i18n import request_locale as _request_locale
+from ..i18n import tr as _tr
 
 from rg_ontology_processor import process_ttl_content
 from rg_ontology_processor.generate_annotation_guidelines import generate_guidelines_from_string
 
 logger = logging.getLogger(__name__)
+
+DEFAULT_ONTOLOGY_WORKER_TIMEOUT_SECONDS = 20 * 60
+
+
+def _get_ontology_worker_timeout_seconds() -> int:
+    return parse_positive_int(
+        os.getenv("ONTOLOGY_WORKER_TIMEOUT_SECONDS"),
+        DEFAULT_ONTOLOGY_WORKER_TIMEOUT_SECONDS,
+    )
 
 
 def _load_prompts_from_debug_output(regest_id: str, version: str) -> dict[str, str]:
@@ -125,6 +137,152 @@ def create_ontology_router(
     schedule_progress_update: Callable[..., None],
 ) -> APIRouter:
     router = APIRouter()
+    
+    async def _safe_delete_ontology_entry(ontology_id: Any) -> None:
+        if not ontology_id:
+            return
+        try:
+            await ontologies.delete_ontology(ontology_id)
+        except Exception:
+            logger.debug("Could not delete ontology entry '%s' during cleanup.", ontology_id)
+
+    async def _validate_regest_and_optional_annotation(
+        *,
+        regest_id: str,
+        annotation_version: str,
+        include_annotations: bool,
+        http_request: Request,
+        normalize_annotation_indices: bool = False,
+    ) -> Any | None:
+        raw_regest = await rg_raw.get_regest_raw_by_regest_id(regest_id)
+        if not raw_regest:
+            raise HTTPException(
+                status_code=404,
+                detail=_tr(http_request, "ontology.regest_not_found", regest_id=regest_id),
+            )
+
+        annotation = None
+        if include_annotations:
+            if not annotation_version:
+                raise HTTPException(
+                    status_code=400,
+                    detail=_tr(http_request, "ontology.annotation_version_required"),
+                )
+
+            annotation = await annotated.get_annotated_regest_by_id_and_version(
+                regest_id,
+                annotation_version,
+            )
+            if not annotation:
+                raise HTTPException(
+                    status_code=404,
+                    detail=_tr(
+                        http_request,
+                        "ontology.annotation_not_found",
+                        regest_id=regest_id,
+                        version=annotation_version,
+                    ),
+                )
+
+            if normalize_annotation_indices:
+                normalized_subentry_entities = _normalize_subentry_entities(
+                    annotation.subentry_entities,
+                    target_base=0,
+                    total_subentries=len(raw_regest.subentries),
+                )
+                normalize_success = await annotated.update_annotated_regest(
+                    regest_id,
+                    annotation_version,
+                    {"subentry_entities": normalized_subentry_entities},
+                )
+                if not normalize_success:
+                    raise HTTPException(
+                        status_code=500,
+                        detail=_tr(
+                            http_request,
+                            "ontology.failed_normalize_annotation_indices",
+                            regest_id=regest_id,
+                            version=annotation_version,
+                        ),
+                    )
+
+        return annotation
+
+    async def _ensure_ontology_absent(
+        *,
+        regest_id: str,
+        version: str,
+        http_request: Request,
+        conflict_message_key: str,
+    ) -> None:
+        existing = await ontologies.get_ontology_by_id_and_version(regest_id, version)
+        if existing:
+            raise HTTPException(
+                status_code=409,
+                detail=_tr(
+                    http_request,
+                    conflict_message_key,
+                    regest_id=regest_id,
+                    version=version,
+                ),
+            )
+
+    async def _create_placeholder_ontology(
+        *,
+        regest_id: str,
+        version: str,
+        user_id: str,
+        ontology_name: str,
+        http_request: Request,
+    ) -> Any:
+        placeholder_data = ontologies.OntologyCreate(
+            regest_id=regest_id,
+            ontology_name=ontology_name,
+            explanation="",
+            tbox="",
+            abox="",
+            creator_id=user_id,
+            version=version,
+            annotations=[],
+        )
+        placeholder_id = await ontologies.add_ontology(placeholder_data)
+        if not placeholder_id:
+            raise RuntimeError(_tr(http_request, "ontology.failed_create_placeholder_entry"))
+        return placeholder_id
+
+    async def _create_generation_session_with_start_event(
+        *,
+        owner_user_id: str,
+        kind: str,
+        http_request: Request,
+        start_message_key: str,
+    ) -> str:
+        session_id = str(uuid.uuid4())
+        await create_progress_session(
+            session_id=session_id,
+            kind=kind,
+            owner_user_id=owner_user_id,
+            step=_tr(http_request, "ontologyGen.progress.starting"),
+            percent=0.0,
+        )
+        try:
+            await append_workflow_event(
+                session_id=session_id,
+                owner_user_id=owner_user_id,
+                kind=kind,
+                status="started",
+                payload={
+                    "success": True,
+                    "message": _tr(http_request, start_message_key),
+                },
+            )
+        except Exception:
+            logger.exception(
+                "Failed to append %s start event for session '%s'.",
+                kind,
+                session_id,
+            )
+        return session_id
 
     async def _finalize_progress_and_emit_event(
         *,
@@ -156,10 +314,32 @@ def create_ontology_router(
                 kind,
             )
 
+    async def _finalize_error_and_cleanup(
+        *,
+        placeholder_id: Any,
+        session_id: str,
+        owner_user_id: str,
+        kind: str,
+        http_request: Request,
+        message: str,
+    ) -> None:
+        await _safe_delete_ontology_entry(placeholder_id)
+        await _finalize_progress_and_emit_event(
+            session_id=session_id,
+            owner_user_id=owner_user_id,
+            kind=kind,
+            step=_tr(http_request, "common.progress_error"),
+            result_payload={
+                "success": False,
+                "message": message,
+            },
+        )
+
     # Ontology versioning
     # ---------------------------------------------------------------
     @router.get("/api/github_ontology/tags")
     async def get_ontology_tags(
+        http_request: Request,
         current_user=Depends(get_current_user)
     ):
         """Get all available tags from the Ontology-Development repository."""
@@ -168,11 +348,15 @@ def create_ontology_router(
             return {"success": True, "tags": tag_list}
         except requests.RequestException as e:
             logger.error(f"Error fetching ontology tags from GitHub: {e}")
-            raise HTTPException(status_code=500, detail=str(e))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "github_ontology.failed_fetch_tags"),
+            )
     
     @router.get("/api/github_ontology/files/{tag}")
     async def get_ontology_files(
-        tag, 
+        tag,
+        http_request: Request,
         current_user=Depends(get_current_user)
     ):
         """Get ttl file (raw and processed) from a tag/version."""
@@ -203,13 +387,17 @@ def create_ontology_router(
         
         except requests.RequestException as e:
             logger.error(f"Error fetching ontology files from GitHub: {e}")
-            raise HTTPException(status_code=500, detail=str(e))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "github_ontology.failed_fetch_files"),
+            )
     
     # Ontology generation
     # ---------------------------------------------------------------
     @router.post("/api/github_ontology/upload")
     async def upload_ontology_files(
         payload: OntologyUploadRequest,
+        http_request: Request,
         current_user=Depends(get_current_user),
     ):
         """
@@ -240,7 +428,10 @@ def create_ontology_router(
                 logger.error(f"Failed to generate guidelines: {e}")
                 raise HTTPException(
                     status_code=500,
-                    detail=f"Failed to generate annotation guidelines: {str(e)}"
+                    detail=_tr(
+                        http_request,
+                        "ontology.failed_generate_annotation_guidelines",
+                    ),
                 )
     
             logger.info(f"Uploading raw file...")
@@ -328,20 +519,27 @@ def create_ontology_router(
                     "processed_ttl": ONTOLOGY_TTL_PROCESSED,
                     "guidelines": ANNOTATION_GUIDELINES_PATH,
                 },
-                "message": f"Ontology files and annotation guidelines successfully uploaded and processed for version {ver}",
+                "message": _tr(http_request, "ontology.upload_success", version=ver),
             }
     
         except requests.RequestException as e:
             logger.error(f"Error uploading ontology files: {e}")
-            raise HTTPException(status_code=500, detail=str(e))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
         except Exception as e:
             logger.error(f"Error processing ontology files: {e}")
-            raise HTTPException(status_code=500, detail=str(e))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
     
     @router.get("/api/ontology/context-mode-capabilities")
     async def get_ontology_context_mode_capabilities(
         model_name: str,
         ontology_version: str,
+        http_request: Request,
         current_user=Depends(get_current_user),
     ):
         """Return whether full ontology context is allowed for the selected model/version."""
@@ -356,13 +554,20 @@ def create_ontology_router(
             )
             return {
                 "success": False,
-                "message": f"Failed to load ontology content: {e}",
+                "message": _tr(http_request, "ontology.failed_load_content"),
             }
     
+        context_window_tokens, context_window_source = await get_model_context_window(
+            model_name,
+            prefer_live=True,
+        )
+
         policy = _resolve_context_mode_policy(
             requested_context_mode=CONTEXT_MODE_FULL_ONTOLOGY,
             model_name=model_name,
             ttl_content=ttl_content,
+            context_window_override=context_window_tokens,
+            context_window_source_override=context_window_source,
         )
     
         return {
@@ -379,62 +584,71 @@ def create_ontology_router(
             "show_overflow_warning": policy["show_overflow_warning"],
             "overflow_warning_message": policy["overflow_warning_message"],
         }
+
+    @router.get("/api/models/catalog")
+    async def get_model_catalog(
+        http_request: Request,
+        use_case: str = "general",
+        current_user=Depends(get_current_user),
+    ):
+        """Return GTA-backed model catalog + capabilities for frontend model selection."""
+        try:
+            payload = await build_model_catalog(
+                use_case=use_case,
+                prefer_live_capabilities=False,
+            )
+            return {"success": True, **payload}
+        except Exception as e:
+            logger.exception("Failed to build model catalog for use_case='%s'.", use_case)
+            return {
+                "success": False,
+                "message": _tr(http_request, "ontology.failed_load_model_catalog"),
+                "use_case": use_case,
+                "default_model": None,
+                "models": [],
+            }
     
     
     @router.post("/api/ontology/generate", response_model=OntologyGenerateStartResponse)
     async def generate_ontology(
         request: OntologyGenerateRequest,
+        http_request: Request,
         current_user=Depends(get_current_user),
     ):
         """Generate ontology snippet using AI pipeline."""
         regest_id = request.regest_id
         version = request.version
-        annotation_version = request.annotation_version
+        annotation_version = (request.annotation_version or "").strip()
         ontology_version = request.ontology_version
+        include_annotations = bool(request.include_annotations)
         user_id = str(current_user["_id"])
         placeholder_id = None
+        worker_timeout_seconds = _get_ontology_worker_timeout_seconds()
+
+        logger.info(
+            "Starting ontology generation request regest_id=%s version=%s include_annotations=%s model=%s context_mode=%s timeout_s=%s",
+            regest_id,
+            version,
+            include_annotations,
+            request.model_name,
+            request.context_mode,
+            worker_timeout_seconds,
+        )
         
         try:
-            # Validate regest exists
-            raw_regest = await rg_raw.get_regest_raw_by_regest_id(regest_id)
-            if not raw_regest:
-                raise HTTPException(
-                    status_code=404,
-                    detail=f"Regest with id {regest_id} not found"
-                )
-            
-            # Validate annotation exists
-            annotation = await annotated.get_annotated_regest_by_id_and_version(regest_id, annotation_version)
-            if not annotation:
-                raise HTTPException(
-                    status_code=404,
-                    detail=f"Annotation for regest {regest_id} v{annotation_version} not found"
-                )
-    
-            # Ensure annotation subentry indices are 0-based before OPA prompt generation.
-            normalized_subentry_entities = _normalize_subentry_entities(
-                annotation.subentry_entities,
-                target_base=0,
-                total_subentries=len(raw_regest.subentries),
+            await _validate_regest_and_optional_annotation(
+                regest_id=regest_id,
+                annotation_version=annotation_version,
+                include_annotations=include_annotations,
+                http_request=http_request,
+                normalize_annotation_indices=True,
             )
-            normalize_success = await annotated.update_annotated_regest(
-                regest_id,
-                annotation_version,
-                {"subentry_entities": normalized_subentry_entities},
+            await _ensure_ontology_absent(
+                regest_id=regest_id,
+                version=version,
+                http_request=http_request,
+                conflict_message_key="ontology.already_exists_or_generating",
             )
-            if not normalize_success:
-                raise HTTPException(
-                    status_code=500,
-                    detail=f"Failed to normalize annotation indices for regest {regest_id} v{annotation_version}",
-                )
-            
-            # Check for existing ontology
-            existing = await ontologies.get_ontology_by_id_and_version(regest_id, version)
-            if existing:
-                raise HTTPException(
-                    status_code=409,
-                    detail=f"Ontology for regest {regest_id} v{version} already exists or is being generated"
-                )
             
             # Fetch Context Ontology from Git for RAG
             ttl_content = ""
@@ -455,10 +669,17 @@ def create_ontology_router(
             except Exception as e:
                 logger.warning(f"Warning: Could not fetch ontology for RAG context: {e}")
     
+            context_window_tokens, context_window_source = await get_model_context_window(
+                request.model_name,
+                prefer_live=True,
+            )
+
             context_mode_policy = _resolve_context_mode_policy(
                 requested_context_mode=request.context_mode,
                 model_name=request.model_name,
                 ttl_content=ttl_content,
+                context_window_override=context_window_tokens,
+                context_window_source_override=context_window_source,
             )
             ontology_chars = len(ttl_content or "")
             opa_limit_adjustment = _ensure_opa_full_ontology_char_limit(
@@ -466,57 +687,28 @@ def create_ontology_router(
                 ontology_chars=ontology_chars,
             )
             
-            # Create placeholder entry to lock regest
+            # Create placeholder entry to lock regest.
             try:
-                ontology_name = f"Ontology for Regest {regest_id} v{version}"
-                placeholder_data = ontologies.OntologyCreate(
+                placeholder_id = await _create_placeholder_ontology(
                     regest_id=regest_id,
-                    ontology_name=ontology_name,
-                    explanation="",
-                    tbox="",
-                    abox="",
-                    creator_id=user_id,
                     version=version,
-                    annotations=[]
-                )
-                placeholder_id = await ontologies.add_ontology(placeholder_data)
-                if not placeholder_id:
-                    raise Exception("Failed to create placeholder ontology entry")
-            except Exception as e:
-                if placeholder_id:
-                    try:
-                        await ontologies.delete_ontology(placeholder_id)
-                    except Exception: 
-                        pass
-                raise HTTPException(
-                    status_code=500,
-                    detail=f"Failed to create placeholder ontology: {str(e)}"
-                )
-    
-            session_id = str(uuid.uuid4())
-            await create_progress_session(
-                session_id=session_id,
-                kind="ontology",
-                owner_user_id=user_id,
-                step="Initializing...",
-                percent=0.0,
-            )
-            try:
-                await append_workflow_event(
-                    session_id=session_id,
-                    owner_user_id=user_id,
-                    kind="ontology",
-                    status="started",
-                    payload={
-                        "success": True,
-                        "message": "Ontology generation started.",
-                    },
+                    user_id=user_id,
+                    ontology_name=f"Ontology for Regest {regest_id} v{version}",
+                    http_request=http_request,
                 )
             except Exception:
-                logger.exception(
-                    "Failed to append ontology start event for session '%s'.",
-                    session_id,
+                await _safe_delete_ontology_entry(placeholder_id)
+                raise HTTPException(
+                    status_code=500,
+                    detail=_tr(http_request, "ontology.failed_create_placeholder"),
                 )
+
+            session_id = await _create_generation_session_with_start_event(
+                owner_user_id=user_id,
+                kind="ontology",
+                http_request=http_request,
+                start_message_key="ontology.generation_started",
+            )
              
             # Run pipeline in background
             async def run_ontology_pipeline_background():
@@ -529,47 +721,49 @@ def create_ontology_router(
                         ttl_content=ttl_content,
                         context_mode=context_mode_policy["effective_context_mode"],
                         use_only_existing_ontology_terms=request.use_only_existing_ontology_terms,
+                        include_annotations=request.include_annotations,
                     )
-                    worker_result = await submit_ontology_generation(
-                        {
-                            "session_id": session_id,
-                            "owner_user_id": user_id,
-                            "request_data": generation_request_data,
-                            "model_name": request.model_name,
-                        }
-                    )
+                    try:
+                        worker_result = await asyncio.wait_for(
+                            submit_ontology_generation(
+                                {
+                                    "session_id": session_id,
+                                    "owner_user_id": user_id,
+                                    "request_data": generation_request_data,
+                                    "model_name": request.model_name,
+                                    "locale": _request_locale(http_request),
+                                }
+                            ),
+                            timeout=worker_timeout_seconds,
+                        )
+                    except asyncio.TimeoutError as exc:
+                        raise RuntimeError(
+                            "Background ontology worker timed out after "
+                            f"{worker_timeout_seconds}s."
+                        ) from exc
                     generated_data = worker_result.get("generated_data")
                     pipeline_error = worker_result.get("pipeline_error")
                     if pipeline_error:
-                        try:
-                            await ontologies.delete_ontology(placeholder_id)
-                        except Exception:
-                            pass
-                        await _finalize_progress_and_emit_event(
+                        await _finalize_error_and_cleanup(
+                            placeholder_id=placeholder_id,
                             session_id=session_id,
                             owner_user_id=user_id,
                             kind="ontology",
-                            step="Error",
-                            result_payload={
-                                "success": False,
-                                "message": pipeline_error,
-                            },
+                            http_request=http_request,
+                            message=pipeline_error,
                         )
                         return
                     if generated_data is None:
-                        try:
-                            await ontologies.delete_ontology(placeholder_id)
-                        except Exception:
-                            pass
-                        await _finalize_progress_and_emit_event(
+                        await _finalize_error_and_cleanup(
+                            placeholder_id=placeholder_id,
                             session_id=session_id,
                             owner_user_id=user_id,
                             kind="ontology",
-                            step="Error",
-                            result_payload={
-                                "success": False,
-                                "message": "Ontology generation finished without payload.",
-                            },
+                            http_request=http_request,
+                            message=_tr(
+                                http_request,
+                                "ontology.generation_finished_without_payload",
+                            ),
                         )
                         return
                     generated_payload = OntologyGeneratedData.model_validate(generated_data)
@@ -590,20 +784,23 @@ def create_ontology_router(
                             session_id=session_id,
                             owner_user_id=user_id,
                             kind="ontology",
-                            step="Complete",
+                            step=_tr(http_request, "common.progress_complete"),
                             result_payload={
                                 "success": True,
-                                "message": f"Ontology generated for regest {regest_id} v{version}",
+                                "message": _tr(
+                                    http_request,
+                                    "ontology.generated_for_regest",
+                                    regest_id=regest_id,
+                                    version=version,
+                                ),
                                 "data": generated_payload.model_dump(),
                                 "ontology_id": str(placeholder_id),
                             },
                         )
     
                         # DEBUG: store the data in a file for inspection
-                        debug_output_path = f"debug_ontology_{regest_id}_v{version}.json"
                         debug_dir = "debug_output"
-                        if not os.path.exists(debug_dir):
-                            os.makedirs(debug_dir)
+                        os.makedirs(debug_dir, exist_ok=True)
                         debug_output_path = os.path.join(debug_dir, f"debug_ontology_{regest_id}_v{version}.json")
                         
                         debug_data = {
@@ -619,48 +816,40 @@ def create_ontology_router(
                             "context_mode_opa_limit_before_chars": opa_limit_adjustment["limit_before"],
                             "context_mode_opa_limit_after_chars": opa_limit_adjustment["limit_after"],
                             "context_mode_opa_limit_auto_raised": opa_limit_adjustment["auto_raised"],
+                            "include_annotations": include_annotations,
                             "use_only_existing_ontology_terms": bool(request.use_only_existing_ontology_terms),
                             "explanation": generated_payload.explanation,
                             "tbox": generated_payload.tbox,
                             "abox": generated_payload.abox,
                             "prompts": generated_payload.prompts.model_dump(),
                         }
-                        with open(debug_output_path, "w", encoding='utf-8') as debug_file:
+                        with open(debug_output_path, "w", encoding="utf-8") as debug_file:
                             json.dump(debug_data, debug_file, indent=2, ensure_ascii=False)
                         logger.info(f"Debug data written to: {debug_output_path}")
     
                     # Handle save errors   
-                    except Exception as e:
-                        try:
-                            await ontologies.delete_ontology(placeholder_id)
-                        except Exception:
-                            pass
-                        await _finalize_progress_and_emit_event(
+                    except Exception:
+                        await _finalize_error_and_cleanup(
+                            placeholder_id=placeholder_id,
                             session_id=session_id,
                             owner_user_id=user_id,
                             kind="ontology",
-                            step="Error",
-                            result_payload={
-                                "success": False,
-                                "message": f"Failed to save generated ontology: {str(e)}",
-                            },
+                            http_request=http_request,
+                            message=_tr(
+                                http_request,
+                                "ontology.failed_save_generated",
+                            ),
                         )
                         
                 except Exception as e:
                     logger.error(f"Background ontology pipeline error: {e}")
-                    try:
-                        await ontologies.delete_ontology(placeholder_id)
-                    except Exception:
-                        pass
-                    await _finalize_progress_and_emit_event(
+                    await _finalize_error_and_cleanup(
+                        placeholder_id=placeholder_id,
                         session_id=session_id,
                         owner_user_id=user_id,
                         kind="ontology",
-                        step="Error",
-                        result_payload={
-                            "success": False,
-                            "message": str(e),
-                        },
+                        http_request=http_request,
+                        message=_tr(http_request, "common.internal_server_error"),
                     )
     
             asyncio.create_task(run_ontology_pipeline_background())
@@ -668,9 +857,10 @@ def create_ontology_router(
             # Return immediately with session ID
             return OntologyGenerateStartResponse(
                 success=True,
-                message="Ontology generation started",
+                message=_tr(http_request, "ontology.generation_started"),
                 session_id=session_id,
                 ontology_id=str(placeholder_id),
+                include_annotations=include_annotations,
                 use_only_existing_ontology_terms=bool(request.use_only_existing_ontology_terms),
                 context_mode_requested=context_mode_policy["requested_context_mode"],
                 context_mode_effective=context_mode_policy["effective_context_mode"],
@@ -687,16 +877,16 @@ def create_ontology_router(
             raise
         except Exception as e:
             logger.error(f"Error starting ontology generation: {e}")
-            if placeholder_id:
-                try:
-                    await ontologies.delete_ontology(placeholder_id)
-                except Exception: 
-                    pass
-            raise HTTPException(status_code=500, detail=str(e))
+            await _safe_delete_ontology_entry(placeholder_id)
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
     
     @router.get("/api/ontology/progress/{session_id}", response_model=OntologyProgressResponse)
     async def get_ontology_progress(
         session_id: str,
+        http_request: Request,
         current_user=Depends(get_current_user),
     ):
         """Get current progress for an ontology generation session."""
@@ -705,7 +895,7 @@ def create_ontology_router(
         if not progress:
             return OntologyProgressResponse(
                 success=False,
-                message="Session not found or expired",
+                message=_tr(http_request, "ontology.session_not_found_or_expired"),
             )
     
         terminal_result = None
@@ -728,6 +918,7 @@ def create_ontology_router(
     @router.post("/api/ontology/generate_test")
     async def generate_ontology_test(
         request: OntologyGenerateRequest,
+        http_request: Request,
         current_user=Depends(get_current_user),
     ):
         """
@@ -737,87 +928,47 @@ def create_ontology_router(
         """
         regest_id = request.regest_id
         version = request.version
-        annotation_version = request.annotation_version
+        annotation_version = (request.annotation_version or "").strip()
+        include_annotations = bool(request.include_annotations)
         user_id = str(current_user["_id"])
-    
+
         placeholder_id = None
         
         try:
-            # Validate regest exists
-            raw_regest = await rg_raw.get_regest_raw_by_regest_id(regest_id)
-            if not raw_regest:
-                raise HTTPException(
-                    status_code=404,
-                    detail=f"Regest with id {regest_id} not found"
-                )
-            
-            # Validate annotation exists
-            annotation = await annotated.get_annotated_regest_by_id_and_version(regest_id, annotation_version)
-            if not annotation:
-                raise HTTPException(
-                    status_code=404,
-                    detail=f"Annotation for regest {regest_id} v{annotation_version} not found"
-                )
-            
-            # Check for existing ontology
-            existing = await ontologies.get_ontology_by_id_and_version(regest_id, version)
-            if existing:
-                raise HTTPException(
-                    status_code=409,
-                    detail=f"Ontology for regest {regest_id} v{version} already exists"
-                )
-            
-            # Create placeholder entry to lock regest
-            try:
-                ontology_name = f"Test Ontology for Regest {regest_id} v{version}"
-                placeholder_data = ontologies.OntologyCreate(
-                    regest_id=regest_id,
-                    ontology_name=ontology_name,
-                    explanation="",
-                    tbox="",
-                    abox="",
-                    creator_id=user_id,
-                    version=version,
-                    annotations=[]
-                )
-                placeholder_id = await ontologies.add_ontology(placeholder_data)
-                if not placeholder_id:
-                    raise Exception("Failed to create placeholder ontology entry")
-            except Exception as e:
-                if placeholder_id:
-                    try:
-                        await ontologies.delete_ontology(placeholder_id)
-                    except Exception: 
-                        pass
-                raise HTTPException(
-                    status_code=500,
-                    detail=f"Failed to create placeholder ontology: {str(e)}"
-                )
-    
-            session_id = str(uuid.uuid4())
-            await create_progress_session(
-                session_id=session_id,
-                kind="ontology-test",
-                owner_user_id=user_id,
-                step="Initializing...",
-                percent=0.0,
+            annotation = await _validate_regest_and_optional_annotation(
+                regest_id=regest_id,
+                annotation_version=annotation_version,
+                include_annotations=include_annotations,
+                http_request=http_request,
             )
+            await _ensure_ontology_absent(
+                regest_id=regest_id,
+                version=version,
+                http_request=http_request,
+                conflict_message_key="ontology.already_exists",
+            )
+
             try:
-                await append_workflow_event(
-                    session_id=session_id,
-                    owner_user_id=user_id,
-                    kind="ontology-test",
-                    status="started",
-                    payload={
-                        "success": True,
-                        "message": "Test ontology generation started.",
-                    },
+                placeholder_id = await _create_placeholder_ontology(
+                    regest_id=regest_id,
+                    version=version,
+                    user_id=user_id,
+                    ontology_name=f"Test Ontology for Regest {regest_id} v{version}",
+                    http_request=http_request,
                 )
             except Exception:
-                logger.exception(
-                    "Failed to append ontology-test start event for session '%s'.",
-                    session_id,
+                await _safe_delete_ontology_entry(placeholder_id)
+                raise HTTPException(
+                    status_code=500,
+                    detail=_tr(http_request, "ontology.failed_create_placeholder"),
                 )
+
+            session_id = await _create_generation_session_with_start_event(
+                owner_user_id=user_id,
+                kind="ontology-test",
+                http_request=http_request,
+                start_message_key="ontology.test_generation_started",
+            )
     
             progress_loop = asyncio.get_running_loop()
     
@@ -833,12 +984,12 @@ def create_ontology_router(
             
             async def run_test_ontology_background():
                 try:
-                    update_progress_callback("Loading test data...", 0.2)
+                    update_progress_callback(_tr(http_request, "ontology.test_loading_data"), 0.2)
                     
                     # Simulate some work
                     await asyncio.sleep(0.5)
                     
-                    update_progress_callback("Generating dummy ontology...", 0.5)
+                    update_progress_callback(_tr(http_request, "ontology.test_generating_dummy"), 0.5)
                     
                     dummy_explanation = f"Test ontology explanation for regest {regest_id}"
                     dummy_tbox = """
@@ -862,7 +1013,7 @@ def create_ontology_router(
                 :hasProperty :value1 .
             """
                     
-                    update_progress_callback("Saving to database...", 0.75)
+                    update_progress_callback(_tr(http_request, "ontology.test_saving_database"), 0.75)
                     
                     # Update ontology with dummy data
                     try:
@@ -870,12 +1021,15 @@ def create_ontology_router(
                             "explanation": dummy_explanation,
                             "tbox": dummy_tbox,
                             "abox": dummy_abox,
-                            "annotations": [{"annotations_collection_id": annotation.mongo_id}],
                         }
+                        if include_annotations and annotation:
+                            updates["annotations"] = [
+                                {"annotations_collection_id": annotation.mongo_id}
+                            ]
                         
                         success = await ontologies.update_ontology(regest_id, version, updates)
                         if not success:
-                            raise Exception("Failed to update ontology entry with dummy data")
+                            raise Exception(_tr(http_request, "ontology.failed_update_dummy_entry"))
                         
                         # Get updated ontology entry
                         ontology_entry = await ontologies.get_ontology_by_id_and_version(
@@ -883,30 +1037,34 @@ def create_ontology_router(
                             version
                         )
     
-                        update_progress_callback("Linking to annotation...", 0.9)
-                        
-                        # Create bidirectional link in annotation entry
-                        annotation_updates = {
-                            "ontology": {"ontology_collection_id": ontology_entry.mongo_id}
-                        }
-                        annotation_updated_success = await annotated.update_annotated_regest(
-                            regest_id,
-                            annotation_version,
-                            annotation_updates
-                        )
-    
-                        if not annotation_updated_success:
-                            raise Exception("Failed to link ontology in annotation entry")
+                        if include_annotations and annotation and ontology_entry:
+                            update_progress_callback(_tr(http_request, "ontology.test_linking_annotation"), 0.9)
+                            annotation_updates = {
+                                "ontology": {"ontology_collection_id": ontology_entry.mongo_id}
+                            }
+                            annotation_updated_success = await annotated.update_annotated_regest(
+                                regest_id,
+                                annotation_version,
+                                annotation_updates
+                            )
+
+                            if not annotation_updated_success:
+                                raise Exception(_tr(http_request, "ontology.failed_link_annotation_entry"))
                         
                         # Store final result in progress
                         await _finalize_progress_and_emit_event(
                             session_id=session_id,
                             owner_user_id=user_id,
                             kind="ontology-test",
-                            step="Complete",
+                            step=_tr(http_request, "common.progress_complete"),
                             result_payload={
                                 "success": True,
-                                "message": f"Test ontology generated for regest {regest_id} v{version}",
+                                "message": _tr(
+                                    http_request,
+                                    "ontology.test_generated_for_regest",
+                                    regest_id=regest_id,
+                                    version=version,
+                                ),
                                 "data": {
                                     "explanation": dummy_explanation,
                                     "tbox": dummy_tbox,
@@ -916,38 +1074,26 @@ def create_ontology_router(
                             },
                         )
                     
-                    # Handle save errors   
-                    except Exception as e:
-                        try:
-                            await ontologies.delete_ontology(placeholder_id)
-                        except Exception:
-                            pass
-                        await _finalize_progress_and_emit_event(
+                    # Handle save errors.
+                    except Exception:
+                        await _finalize_error_and_cleanup(
+                            placeholder_id=placeholder_id,
                             session_id=session_id,
                             owner_user_id=user_id,
                             kind="ontology-test",
-                            step="Error",
-                            result_payload={
-                                "success": False,
-                                "message": f"Failed to save test ontology: {str(e)}",
-                            },
+                            http_request=http_request,
+                            message=_tr(http_request, "ontology.failed_save_test"),
                         )
                         
                 except Exception as e:
-                    print(f"Background test ontology error: {e}", file=sys.stderr)
-                    try:
-                        await ontologies.delete_ontology(placeholder_id)
-                    except Exception:
-                        pass
-                    await _finalize_progress_and_emit_event(
+                    logger.error("Background test ontology error: %s", e)
+                    await _finalize_error_and_cleanup(
+                        placeholder_id=placeholder_id,
                         session_id=session_id,
                         owner_user_id=user_id,
                         kind="ontology-test",
-                        step="Error",
-                        result_payload={
-                            "success": False,
-                            "message": str(e),
-                        },
+                        http_request=http_request,
+                        message=_tr(http_request, "common.internal_server_error"),
                     )
     
             asyncio.create_task(run_test_ontology_background())
@@ -955,25 +1101,26 @@ def create_ontology_router(
             # Return immediately with session ID
             return {
                 "success": True,
-                "message": "Test ontology generation started",
+                "message": _tr(http_request, "ontology.test_generation_started"),
                 "session_id": session_id,
                 "ontology_id": placeholder_id,
+                "include_annotations": include_annotations,
             }
         
         except HTTPException:
             raise
         except Exception as e:
-            print(f"Error starting test ontology generation: {e}", file=sys.stderr)
-            if placeholder_id:
-                try:
-                    await ontologies.delete_ontology(placeholder_id)
-                except Exception: 
-                    pass
-            raise HTTPException(status_code=500, detail=str(e))
+            logger.error("Error starting test ontology generation: %s", e)
+            await _safe_delete_ontology_entry(placeholder_id)
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
         
     @router.post("/api/ontology/review", response_model=OntologyReviewResponse)
     async def review_ontology(
         request: OntologyReviewRequest,
+        http_request: Request,
         current_user=Depends(get_current_user),
     ):
         """Fetch generated ontology for review before accepting/rejecting."""
@@ -987,7 +1134,12 @@ def create_ontology_router(
             if not ontology_entry:
                 raise HTTPException(
                     status_code=404,
-                    detail=f"Ontology not found for regest_id='{request.regest_id}', version='{request.version}'"
+                    detail=_tr(
+                        http_request,
+                        "ontology.not_found_for_version",
+                        regest_id=request.regest_id,
+                        version=request.version,
+                    ),
                 )
             
             generated_payload = _build_generated_data_from_ontology_entry(ontology_entry)
@@ -999,12 +1151,16 @@ def create_ontology_router(
             raise
         except Exception as e:
             logger.error(f"Error reviewing ontology: {e}")
-            raise HTTPException(status_code=500, detail=str(e))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
     
     
     @router.post("/api/ontology/tbox-diff")
     async def ontology_tbox_diff(
         request: OntologyTboxDiffRequest,
+        http_request: Request,
         current_user=Depends(get_current_user),
     ):
         """Compare review TBox against base ontology TBox from processed ontology file."""
@@ -1016,19 +1172,24 @@ def create_ontology_router(
             if not ontology_entry:
                 raise HTTPException(
                     status_code=404,
-                    detail=f"Ontology not found for regest_id='{request.regest_id}', version='{request.version}'",
+                    detail=_tr(
+                        http_request,
+                        "ontology.not_found_for_version",
+                        regest_id=request.regest_id,
+                        version=request.version,
+                    ),
                 )
     
             candidate_tbox = (request.tbox or "").strip() or str(ontology_entry.tbox or "").strip()
             if not candidate_tbox:
                 raise HTTPException(
                     status_code=400,
-                    detail="No candidate TBox content available for diff.",
+                    detail=_tr(http_request, "ontology.no_candidate_tbox_content"),
                 )
     
             selected_ontology_version = (request.ontology_version or request.version or "").strip()
             if not selected_ontology_version:
-                raise HTTPException(status_code=400, detail="ontology_version is missing.")
+                raise HTTPException(status_code=400, detail=_tr(http_request, "ontology.version_missing"))
     
             tag = selected_ontology_version if selected_ontology_version.startswith("v") else f"v{selected_ontology_version}"
             base_ttl, _ = _get_file_from_tag(ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_PROCESSED, tag)
@@ -1049,19 +1210,30 @@ def create_ontology_router(
         except ValueError as e:
             return {
                 "success": False,
-                "message": str(e),
+                "message": _tr(http_request, "ontology.tbox_diff_failed"),
                 "data": None,
             }
         except requests.RequestException as e:
             logger.error(f"Error loading base ontology for TBox diff: {e}")
-            raise HTTPException(status_code=502, detail=f"Could not load base ontology version '{request.ontology_version or request.version}'.")
+            raise HTTPException(
+                status_code=502,
+                detail=_tr(
+                    http_request,
+                    "ontology.could_not_load_base_version",
+                    version=request.ontology_version or request.version,
+                ),
+            )
         except Exception as e:
             logger.error(f"Error computing ontology TBox diff: {e}")
-            raise HTTPException(status_code=500, detail=str(e))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
     
     @router.post("/api/ontology/reject")
     async def reject_ontology(
         request: OntologyRejectRequest,
+        http_request: Request,
         current_user=Depends(get_current_user),
     ):
         """Reject and delete generated ontology."""
@@ -1075,7 +1247,12 @@ def create_ontology_router(
             if not ontology:
                 raise HTTPException(
                     status_code=404,
-                    detail=f"Ontology not found for regest_id='{request.regest_id}', version='{request.version}'"
+                    detail=_tr(
+                        http_request,
+                        "ontology.not_found_for_version",
+                        regest_id=request.regest_id,
+                        version=request.version,
+                    ),
                 )
             
             # Delete the ontology from database
@@ -1084,35 +1261,54 @@ def create_ontology_router(
             if not success:
                 raise HTTPException(
                     status_code=400,
-                    detail=f"Failed to delete ontology for regest_id='{request.regest_id}', version='{request.version}'"
+                    detail=_tr(
+                        http_request,
+                        "ontology.failed_delete_for_version",
+                        regest_id=request.regest_id,
+                        version=request.version,
+                    ),
                 )
             
             return {
                 "success": True,
-                "message": f"Ontology rejected and deleted for regest {request.regest_id} v{request.version}"
+                "message": _tr(
+                    http_request,
+                    "ontology.rejected_deleted",
+                    regest_id=request.regest_id,
+                    version=request.version,
+                ),
             }
         
         except HTTPException:
             raise
         except Exception as e:
             logger.error(f"Error rejecting ontology: {e}")
-            raise HTTPException(status_code=500, detail=str(e))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
         
     @router.post("/api/ontology/accept")
     async def accept_ontology(
         request: OntologyAcceptRequest,
+        http_request: Request,
         current_user=Depends(get_current_user),
     ):
         """Accept and finalize the generated ontology by updating it with edited content."""
         try:
-            # Get annotation for linking
-            annotation = await annotated.get_annotated_regest_by_id_and_version(
-                request.regest_id,
-                request.annotation_version
-            )
-            
-            if not annotation:
-                logger.warning(f"Annotation not found for linking: {request.regest_id} v{request.annotation_version}")
+            annotation_version = (request.annotation_version or "").strip()
+            annotation = None
+            if annotation_version:
+                annotation = await annotated.get_annotated_regest_by_id_and_version(
+                    request.regest_id,
+                    annotation_version,
+                )
+                if not annotation:
+                    logger.warning(
+                        "Annotation not found for linking: %s v%s",
+                        request.regest_id,
+                        annotation_version,
+                    )
             
             # Update ontology with final edited content
             ontology_updates = {
@@ -1133,7 +1329,12 @@ def create_ontology_router(
             if not success:
                 raise HTTPException(
                     status_code=400,
-                    detail=f"Failed to update ontology for regest_id='{request.regest_id}', version='{request.version}'"
+                    detail=_tr(
+                        http_request,
+                        "ontology.failed_update_for_version",
+                        regest_id=request.regest_id,
+                        version=request.version,
+                    ),
                 )
             
             # Create bidirectional link in annotation entry
@@ -1148,20 +1349,28 @@ def create_ontology_router(
                     }
                     await annotated.update_annotated_regest(
                         request.regest_id,
-                        request.annotation_version,
+                        annotation_version,
                         annotation_updates
                     )
     
             return {
                 "success": True,
-                "message": f"Ontologie akzeptiert und gespeichert für Regest {request.regest_id} v{request.version}"
+                "message": _tr(
+                    http_request,
+                    "ontology.accepted_saved",
+                    regest_id=request.regest_id,
+                    version=request.version,
+                ),
             }
         
         except HTTPException:
             raise
         except Exception as e:
             logger.error(f"Error accepting ontology: {e}")
-            raise HTTPException(status_code=500, detail=str(e))
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
     
     return router
 

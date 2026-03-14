@@ -1,22 +1,22 @@
 import pytest
 
-import src.datamodel_workflow.app as app_module
+import src.datamodel_workflow.generation_retry as retry_module
 
 
 def test_transient_unavailable_detection_matches_provider_errors():
-    assert app_module._is_transient_generation_unavailable_error(
+    assert retry_module.is_transient_generation_unavailable_error(
         "503 UNAVAILABLE: model is overloaded, please try again later"
     )
-    assert app_module._is_transient_generation_unavailable_error(
+    assert retry_module.is_transient_generation_unavailable_error(
         "Service unavailable due to high demand"
     )
 
 
 def test_transient_unavailable_detection_ignores_non_transient_errors():
-    assert not app_module._is_transient_generation_unavailable_error(
+    assert not retry_module.is_transient_generation_unavailable_error(
         "Validation failed: missing required field"
     )
-    assert not app_module._is_transient_generation_unavailable_error(None)
+    assert not retry_module.is_transient_generation_unavailable_error(None)
 
 
 @pytest.mark.asyncio
@@ -41,15 +41,16 @@ async def test_retry_wrapper_recovers_after_transient_payload_error(monkeypatch)
     async def _no_sleep(_seconds: float):
         return None
 
-    monkeypatch.setattr(app_module.asyncio, "sleep", _no_sleep)
+    monkeypatch.setattr(retry_module.asyncio, "sleep", _no_sleep)
     progress_updates = []
 
     def _progress_callback(step: str, percent: float):
         progress_updates.append((step, percent))
 
-    generated_data, pipeline_error = await app_module._run_generate_ontology_with_unavailable_retries(
+    generated_data, pipeline_error = await retry_module.run_generate_ontology_with_unavailable_retries(
         request_data={"regID": "10900765"},
         model_name="gemini-2.5-pro",
+        locale="en",
         progress_callback=_progress_callback,
         max_attempts=3,
         base_delay_seconds=0.0,
@@ -82,9 +83,9 @@ async def test_retry_wrapper_retries_exception_and_recovers(monkeypatch):
     async def _no_sleep(_seconds: float):
         return None
 
-    monkeypatch.setattr(app_module.asyncio, "sleep", _no_sleep)
+    monkeypatch.setattr(retry_module.asyncio, "sleep", _no_sleep)
 
-    generated_data, pipeline_error = await app_module._run_generate_ontology_with_unavailable_retries(
+    generated_data, pipeline_error = await retry_module.run_generate_ontology_with_unavailable_retries(
         request_data={"regID": "10204170"},
         model_name="gemini-2.5-pro",
         max_attempts=3,
@@ -111,18 +112,19 @@ async def test_retry_wrapper_does_not_retry_non_transient_payload_error(monkeypa
     async def _no_sleep(_seconds: float):
         return None
 
-    monkeypatch.setattr(app_module.asyncio, "sleep", _no_sleep)
+    monkeypatch.setattr(retry_module.asyncio, "sleep", _no_sleep)
 
-    generated_data, pipeline_error = await app_module._run_generate_ontology_with_unavailable_retries(
+    generated_data, pipeline_error = await retry_module.run_generate_ontology_with_unavailable_retries(
         request_data={"regID": "10100003"},
         model_name="gemini-2.5-pro",
+        locale="en",
         max_attempts=3,
         base_delay_seconds=0.0,
         generator=_fake_generator,
     )
 
     assert generated_data is None
-    assert pipeline_error == "Validation failed: malformed response"
+    assert pipeline_error == retry_module._t("ontology.generation_failed", locale="en")
     assert attempts["count"] == 1
 
 
@@ -148,9 +150,9 @@ async def test_retry_wrapper_retries_on_opa_stage2_response_failure(monkeypatch)
     async def _no_sleep(_seconds: float):
         return None
 
-    monkeypatch.setattr(app_module.asyncio, "sleep", _no_sleep)
+    monkeypatch.setattr(retry_module.asyncio, "sleep", _no_sleep)
 
-    generated_data, pipeline_error = await app_module._run_generate_ontology_with_unavailable_retries(
+    generated_data, pipeline_error = await retry_module.run_generate_ontology_with_unavailable_retries(
         request_data={"regID": "10204170"},
         model_name="gemini-2.5-pro",
         max_attempts=3,

@@ -1,16 +1,17 @@
-import React, { useState, useEffect, useCallback } from "react";
-import { XMarkIcon, PencilIcon, TrashIcon, PlusIcon } from "@heroicons/react/24/outline";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
 import ConfirmDialog from "./ConfirmDialog";
+import { useTranslation } from "react-i18next";
+import { apiUrl } from "../config/api";
+import { EntityRow } from "./ui/EntityTable";
+import AnnotationEntityEditorSection from "./annotation/AnnotationEntityEditorSection";
+import AppButton from "./ui/AppButton";
+import LoadingIndicator from "./ui/LoadingIndicator";
+import ModalShell from "./ui/ModalShell";
+import StatusMessage from "./ui/StatusMessage";
 
-const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
-
-interface Entity {
-  type: string;
-  value: string;
-  id?: string; // temporary ID for new entities
-  isNew?: boolean;
-  isDeleted?: boolean;
+interface Entity extends EntityRow {
+  id: string;
 }
 
 interface SubentryEntity extends Entity {
@@ -22,11 +23,13 @@ interface AnnotationReviewDialogProps {
   onClose: () => void;
   regestId: string;
   guideline_version: string;
-  onRetry?: () => void; // callback to go back to NER dialog
+  onRetry?: () => void;
   onSuccess?: () => void;
   headerText?: string;
   subentryTexts?: Record<string, string>;
 }
+
+function createTempEntityId(): string { return `temp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`; }
 
 const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
   isOpen,
@@ -39,96 +42,92 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
   subentryTexts,
 }) => {
   const { fetchJSON } = useAuth();
+  const { t } = useTranslation();
 
-  // State for annotation data
   const [headerEntities, setHeaderEntities] = useState<Entity[]>([]);
   const [subentryEntities, setSubentryEntities] = useState<Record<string, SubentryEntity[]>>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitResult, setSubmitResult] = useState<{ success: boolean; message: string } | null>(null);
-
-
-  // State for editing
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingType, setEditingType] = useState("");
   const [editingValue, setEditingValue] = useState("");
-
-  // State for curration
   const [isCurated, setIsCurated] = useState(false);
-
-  // Confirm dialog state
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
 
-  const fetchAnnotations = useCallback( async () => {
+  const subentryEntries = useMemo(() => Object.entries(subentryEntities), [subentryEntities]);
+  const showNoEntitiesWarning = headerEntities.length === 0 && subentryEntries.length === 0;
+
+  const fetchAnnotations = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await fetchJSON(`${API_BASE}/api/ner/review`, {
+      const response = await fetchJSON<{
+        success?: boolean;
+        data?: {
+          header_entities?: Array<{ type: string; value: string; id?: string }>;
+          subentry_entities?: Array<{
+            type: string;
+            value: string;
+            id?: string;
+            subentry_index?: number;
+          }>;
+        };
+        error?: string;
+      }>(apiUrl("/api/ner/review"), {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          regest_id: regestId,
-          version: guideline_version,
-        }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ regest_id: regestId, version: guideline_version }),
       });
 
-      if (response.success && response.data) {
-        // Assign persistent IDs to header entities
-        const headerWithIds = (response.data.header_entities || []).map(
-            (entity: Entity, idx: number) => ({
-            ...entity,
-            id: entity.id || `header-${idx}`,
-            })
-        );
-        setHeaderEntities(headerWithIds);
-        
-        // Transform subentry_entities list into Record grouped by subentry_index
-        const subentryMap: Record<string, SubentryEntity[]> = {};
-        if (Array.isArray(response.data.subentry_entities)) {
-            response.data.subentry_entities.forEach((entity: SubentryEntity, idx: number) => {
-            const subIdx = (entity.subentry_index ?? 0) + 1;
-            const key = String(subIdx);
-            if (!subentryMap[key]) {
-                subentryMap[key] = [];
-            }
-            // Assign persistent ID to subentry entities
-            subentryMap[key].push({
-                ...entity,
-                id: entity.id || `subentry-${key}-${idx}`, // Assign persistent ID
-                });
-            });
-        }
-        setSubentryEntities(subentryMap);
-        // DEBUG
-        // console.log("Subentry Map keys:", Object.keys(subentryMap));
-        // console.log("Subentry Texts keys:", Object.keys(subentryTexts || {}));
-      } else {
-        setError(response.error || "Failed to fetch annotations");
+      if (!response.success || !response.data) {
+        setError(response.error || t("annotationReview.errors.fetchFailed"));
+        return;
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "An error occurred");
+
+      const nextHeaderEntities: Entity[] = (response.data.header_entities || []).map(
+        (entity, index) => ({
+          type: entity.type,
+          value: entity.value,
+          id: entity.id || `header-${index}`,
+        })
+      );
+      setHeaderEntities(nextHeaderEntities);
+
+      const nextSubentries: Record<string, SubentryEntity[]> = {};
+      (response.data.subentry_entities || []).forEach((entity, index) => {
+        const oneBasedSubentryIndex = (entity.subentry_index || 0) + 1;
+        const subentryKey = String(oneBasedSubentryIndex);
+        if (!nextSubentries[subentryKey]) {
+          nextSubentries[subentryKey] = [];
+        }
+        nextSubentries[subentryKey].push({
+          type: entity.type,
+          value: entity.value,
+          subentry_index: entity.subentry_index,
+          id: entity.id || `subentry-${subentryKey}-${index}`,
+        });
+      });
+      setSubentryEntities(nextSubentries);
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error ? requestError.message : t("annotationReview.errors.unknown")
+      );
     } finally {
       setLoading(false);
     }
-  },  [regestId, guideline_version, fetchJSON]);
+  }, [fetchJSON, guideline_version, regestId, t]);
 
-  // Fetch annotations on mount
   useEffect(() => {
-    if (isOpen) {
-      fetchAnnotations();
+    if (!isOpen) {
+      return;
     }
-  }, [isOpen, fetchAnnotations]);
+    void fetchAnnotations();
+  }, [fetchAnnotations, isOpen]);
 
-  // generate unique temporary ID for new entities in
-  // order to ensure proper identification during edits/deletions
-  const generateId = () => `temp-${Date.now()}-${Math.random()}`;
-
-  // Edit handlers
-  const startEdit = (entity: Entity) => {
-    setEditingId(entity.id || "");
+  const startEdit = (entity: EntityRow) => {
+    setEditingId(entity.id || null);
     setEditingType(entity.type);
     setEditingValue(entity.value);
   };
@@ -141,25 +140,21 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
 
   const saveEdit = (section: "header" | "subentry", subentryKey?: string) => {
     if (!editingType.trim() || !editingValue.trim()) {
-      alert("Type and Value cannot be empty");
+      window.alert(t("annotationReview.errors.typeValueRequired"));
       return;
     }
 
     if (section === "header") {
-      setHeaderEntities((prev) =>
-        prev.map((e) =>
-          e.id === editingId
-            ? { ...e, type: editingType, value: editingValue }
-            : e
+      setHeaderEntities((previous) =>
+        previous.map((entity) =>
+          entity.id === editingId ? { ...entity, type: editingType, value: editingValue } : entity
         )
       );
     } else if (subentryKey) {
-      setSubentryEntities((prev) => ({
-        ...prev,
-        [subentryKey]: prev[subentryKey].map((e) =>
-          e.id === editingId
-            ? { ...e, type: editingType, value: editingValue }
-            : e
+      setSubentryEntities((previous) => ({
+        ...previous,
+        [subentryKey]: (previous[subentryKey] || []).map((entity) =>
+          entity.id === editingId ? { ...entity, type: editingType, value: editingValue } : entity
         ),
       }));
     }
@@ -168,103 +163,108 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
   };
 
   const deleteEntity = (section: "header" | "subentry", subentryKey?: string, entityId?: string) => {
-    if (section === "header") {
-      setHeaderEntities((prev) => prev.filter((e) => e.id !== entityId));
-    } else if (subentryKey) {
-      setSubentryEntities((prev) => ({
-        ...prev,
-        [subentryKey]: prev[subentryKey].filter((e) => e.id !== entityId),
-      }));
+    if (!entityId) {
+      return;
     }
+    if (section === "header") {
+      setHeaderEntities((previous) => previous.filter((entity) => entity.id !== entityId));
+      return;
+    }
+    if (!subentryKey) {
+      return;
+    }
+    setSubentryEntities((previous) => ({
+      ...previous,
+      [subentryKey]: (previous[subentryKey] || []).filter((entity) => entity.id !== entityId),
+    }));
   };
 
   const addEntity = (section: "header" | "subentry", subentryKey?: string) => {
     const newEntity: Entity = {
-      type: "Entität",
-      value: "Wert",
-      id: `new-${generateId()}`,
-      isNew: true,
+      type: t("annotationReview.defaultEntityType"),
+      value: t("annotationReview.defaultEntityValue"),
+      id: createTempEntityId(),
     };
 
     if (section === "header") {
-      setHeaderEntities((prev) => [...prev, newEntity]);
+      setHeaderEntities((previous) => [...previous, newEntity]);
       startEdit(newEntity);
-    } else if (subentryKey) {
-      const subentryEntity: SubentryEntity = {
-        ...newEntity,
-        subentry_index: parseInt(subentryKey),
-      };
-      setSubentryEntities((prev) => ({
-        ...prev,
-        [subentryKey]: [...(prev[subentryKey] || []), subentryEntity],
-      }));
-      startEdit(subentryEntity);
+      return;
     }
+
+    if (!subentryKey) {
+      return;
+    }
+
+    const subentryEntity: SubentryEntity = {
+      ...newEntity,
+      subentry_index: Math.max(Number.parseInt(subentryKey, 10) - 1, 0),
+    };
+    setSubentryEntities((previous) => ({
+      ...previous,
+      [subentryKey]: [...(previous[subentryKey] || []), subentryEntity],
+    }));
+    startEdit(subentryEntity);
   };
 
   const handleAccept = async () => {
     try {
       setSubmitting(true);
       setSubmitResult(null);
-
-      // Prepare entities for submission
-      const headerEntitiesToSubmit = headerEntities
-        .filter((e) => !e.isDeleted)
-        .map(({ id, isNew, isDeleted, ...rest }) => rest);
-
-      const subentryEntitiesToSubmit = Object.entries(subentryEntities)
-        .flatMap(([key, entities]) =>
-          entities
-            .filter((e) => !e.isDeleted)
-            .map((e) => ({
-              type: e.type,
-              value: e.value,
-              // UI keys are 1-based for readability; backend storage is 0-based.
-              subentry_index: Math.max(parseInt(key) - 1, 0),
-            }))
-        );
-
-      const response = await fetchJSON(`${API_BASE}/api/ner/accept`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          regest_id: regestId,
-          version: guideline_version,
-          header_entities: headerEntitiesToSubmit,
-          subentry_entities: subentryEntitiesToSubmit,
-        }),
-      });
+      const response = await fetchJSON<{ success?: boolean; message?: string; error?: string }>(
+        apiUrl("/api/ner/accept"),
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            regest_id: regestId,
+            version: guideline_version,
+            header_entities: headerEntities.map(({ type, value }) => ({ type, value })),
+            subentry_entities: subentryEntries.flatMap(([key, entities]) =>
+              entities.map(({ type, value }) => ({
+                type,
+                value,
+                subentry_index: Math.max(Number.parseInt(key, 10) - 1, 0),
+              }))
+            ),
+          }),
+        }
+      );
 
       if (response.success) {
         setSubmitResult({
           success: true,
-          message: response.message || "Annotations accepted successfully!",
+          message: response.message || t("annotationReview.accept.success"),
         });
         if (onSuccess) {
           onSuccess();
         } else {
           onClose();
         }
-      } else {
-        setSubmitResult({
-          success: false,
-          message: response.error || "Failed to accept annotations",
-        });
+        return;
       }
-    } catch (err) {
+
       setSubmitResult({
         success: false,
-        message: err instanceof Error ? err.message : "An error occurred",
+        message: response.error || t("annotationReview.accept.failed"),
+      });
+    } catch (requestError) {
+      setSubmitResult({
+        success: false,
+        message: requestError instanceof Error ? requestError.message : t("annotationReview.errors.unknown"),
       });
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleReject = async () => {
-    setConfirmDialogOpen(true);
+  const rejectReview = async () => {
+    const response = await fetchJSON<{ success?: boolean; error?: string }>(apiUrl("/api/ner/reject"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ regest_id: regestId, version: guideline_version }),
+    });
+    return response;
   };
 
   const handleConfirmReject = async () => {
@@ -272,36 +272,24 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
       setSubmitting(true);
       setSubmitResult(null);
       setConfirmDialogOpen(false);
-
-      const response = await fetchJSON(`${API_BASE}/api/ner/reject`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          regest_id: regestId,
-          version: guideline_version,
-        }),
-      });
-
+      const response = await rejectReview();
       if (response.success) {
-        // Mirror the accept flow: fully exit review + generation workflow.
-        // Only closing this dialog can leave the parent NER dialog open.
         if (onSuccess) {
           onSuccess();
         } else {
           onClose();
         }
-      } else {
-        setSubmitResult({
-          success: false,
-          message: response.error || "Failed to reject annotations",
-        });
+        return;
       }
-    } catch (err) {
+
       setSubmitResult({
         success: false,
-        message: err instanceof Error ? err.message : "An error occurred",
+        message: response.error || t("annotationReview.reject.failed"),
+      });
+    } catch (requestError) {
+      setSubmitResult({
+        success: false,
+        message: requestError instanceof Error ? requestError.message : t("annotationReview.errors.unknown"),
       });
     } finally {
       setSubmitting(false);
@@ -310,437 +298,143 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
 
   const handleRetry = async () => {
     try {
-        setSubmitting(true);
-        // Delete the current annotation before retrying, otherwise we update 
-        // an existing entry which will lead to an error (the error is intended behaviour)
-        const response = await fetchJSON(`${API_BASE}/api/ner/reject`, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-            regest_id: regestId,
-            version: guideline_version,
-        }),
-        });
-
-        if (response.success) {
-        // Close review dialog and call onRetry to go back to NER dialog
-        if (onRetry) {
-            onRetry();
-            onClose();
-        }
-        } else {
-        setSubmitResult({
-            success: false,
-            message: "Failed to delete annotation before retry. Please try again.",
-        });
-        }
-    } catch (err) {
-        setSubmitResult({
+      setSubmitting(true);
+      const response = await rejectReview();
+      if (response.success) {
+        onRetry?.();
+        onClose();
+      } else {
+        setSubmitResult({ success: false, message: t("annotationReview.retry.deleteFailed") });
+      }
+    } catch (requestError) {
+      setSubmitResult({
         success: false,
-        message: err instanceof Error ? err.message : "An error occurred during retry",
-        });
+        message: requestError instanceof Error ? requestError.message : t("annotationReview.retry.failed"),
+      });
     } finally {
-        setSubmitting(false);
+      setSubmitting(false);
     }
-    };
+  };
 
-    const handleRequestCuration = () => {
-      //TODO: Acutally implement something
-      console.log("Curation requested");
-    }
-
-  if (!isOpen) return null;
+  if (!isOpen) {
+    return null;
+  }
 
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-        <div className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-lg bg-white shadow-lg">
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
-            <h2 className="text-lg font-semibold text-gray-800">
-              Überprüfe generierte Annotationen
-            </h2>
-            <button
-              onClick={onClose}
-              className="rounded-md p-2 text-gray-400 hover:text-gray-500"
-            >
-              <XMarkIcon className="h-6 w-6" />
-            </button>
-          </div>
-
-          {/* Content */}
-          <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
-            {/* Loading State */}
-            {loading && (
-              <div className="flex justify-center py-8">
-                <p className="text-gray-500">Loading annotations...</p>
-              </div>
-            )}
-
-            {/* Error State */}
-            {error && (
-              <div className="bg-red-50 border border-red-200 rounded-md p-4">
-                <p className="text-sm text-red-700">{error}</p>
-              </div>
-            )}
-
-            {/* Header Entities */}
-            {!loading && !error && (
-              <>
-                
-                {/* Warning if no entities were generated */}
-                {headerEntities.length === 0 && Object.keys(subentryEntities).length === 0 && (
-                  <div className="bg-yellow-50 border border-yellow-200 rounded-md p-4 mb-4">
-                    <p className="text-sm text-yellow-800">
-                      <strong>⚠️ Es wurden keine Annotationen erzeugt.</strong> Bei der Validierung des AI-Outputs sind Fehler aufgetreten. 
-                      Sie können Entitäten manuell hinzufügen, oder den Vorgang wiederholen.
-                    </p>
-                  </div>
-                )}
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-base font-semibold text-gray-900">Header Entitäten</h3>
-                    
-                    <button
-                      onClick={() => addEntity("header")}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 border border-green-300 text-sm font-medium rounded-md text-green-700 bg-green-50 hover:bg-green-100"
-                    >
-                      <PlusIcon className="h-4 w-4" />
-                      Entität hinzufügen
-                    </button>
-                  </div>
-
-                  {/* Original Header Text */}
-                  {headerText && (
-                    <div className="mb-4 p-4 bg-gray-50 border border-gray-200 rounded-md">
-                      <p className="text-sm text-gray-800 leading-relaxed">{headerText}</p>
-                    </div>
-                  )}
-
-                  {headerEntities.length === 0 ? (
-                    <p className="text-sm text-gray-500 py-4">Keine Header Entitäten</p>
-                  ) : (
-                    <div className="overflow-x-auto">
-                      <table className="min-w-full divide-y divide-gray-300 border border-gray-300">
-                        <thead className="bg-gray-50">
-                          <tr>
-                            <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 w-1/3">
-                              Typ
-                            </th>
-                            <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 flex-1">
-                              Wert
-                            </th>
-                            <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900 w-20">
-                              Aktion
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-200">
-                          {headerEntities.map((entity, idx) => {
-                            const entityId = entity.id;
-                            const isEditing = editingId === entityId;
-
-                            return (
-                              <tr key={idx} className={isEditing ? "bg-blue-50" : ""}>
-                                <td className="px-4 py-3 text-sm">
-                                  {isEditing ? (
-                                    <input
-                                      type="text"
-                                      value={editingType}
-                                      onChange={(e) => setEditingType(e.target.value)}
-                                      className="block w-full rounded-md border-gray-300 py-1.5 px-2 text-sm focus:border-blue-500 focus:ring-blue-500"
-                                    />
-                                  ) : (
-                                    <span className="text-gray-900 font-medium">{entity.type}</span>
-                                  )}
-                                </td>
-                                <td className="px-4 py-3 text-sm">
-                                  {isEditing ? (
-                                    <input
-                                      type="text"
-                                      value={editingValue}
-                                      onChange={(e) => setEditingValue(e.target.value)}
-                                      className="block w-full rounded-md border-gray-300 py-1.5 px-2 text-sm focus:border-blue-500 focus:ring-blue-500"
-                                    />
-                                  ) : (
-                                    <span className="text-gray-700">{entity.value}</span>
-                                  )}
-                                </td>
-                                <td className="px-4 py-3 text-sm">
-                                  <div className="flex items-center gap-2">
-                                    {isEditing ? (
-                                      <>
-                                        <button
-                                          onClick={() => saveEdit("header")}
-                                          className="text-blue-600 hover:text-blue-700 font-medium text-xs"
-                                        >
-                                          Speichern
-                                        </button>
-                                        <button
-                                          onClick={cancelEdit}
-                                          className="text-gray-500 hover:text-gray-700 font-medium text-xs"
-                                        >
-                                          Abbrechen
-                                        </button>
-                                      </>
-                                    ) : (
-                                      <>
-                                        <button
-                                          onClick={() => startEdit(entity)}
-                                          className="text-gray-400 hover:text-gray-600"
-                                          title="Edit"
-                                        >
-                                          <PencilIcon className="h-4 w-4" />
-                                        </button>
-                                        <button
-                                          onClick={() => deleteEntity("header", undefined, entityId)}
-                                          className="text-gray-400 hover:text-red-600"
-                                          title="Delete"
-                                        >
-                                          <TrashIcon className="h-4 w-4" />
-                                        </button>
-                                      </>
-                                    )}
-                                  </div>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-
-                {/* Subentry Entities */}
-                {Object.keys(subentryEntities).length > 0 && (
-                  <div>
-                    <h3 className="text-base font-semibold text-gray-900 mb-3">Subentry Entitäten</h3>
-                    <div className="space-y-4">
-                      {Object.entries(subentryEntities).map(([subentryKey, entities]) => (
-                        <div key={subentryKey} className="border border-gray-200 rounded-lg p-4">
-                          <div className="flex items-center justify-between mb-3">
-                            <h4 className="text-sm font-semibold text-gray-700">
-                              Subentry {subentryKey}
-                            </h4>
-                            <button
-                              onClick={() => addEntity("subentry", subentryKey)}
-                              className="inline-flex items-center gap-1 px-2 py-1 border border-green-300 text-xs font-medium rounded text-green-700 bg-green-50 hover:bg-green-100"
-                            >
-                              <PlusIcon className="h-3 w-3" />
-                              Hinzufügen
-                            </button>
-                          </div>
-                          {/* Original Subentry Text */}
-                          {subentryTexts?.[subentryKey] && (
-                            <div className="mb-4 p-3 bg-gray-50 border border-gray-200 rounded-md">
-                              <p className="text-sm text-gray-800 leading-relaxed">{subentryTexts[subentryKey]}</p>
-                            </div>
-                          )}
-
-                          {entities.length === 0 ? (
-                            <p className="text-xs text-gray-500">Keine Entitäten</p>
-                          ) : (
-                            <div className="overflow-x-auto">
-                              <table className="min-w-full divide-y divide-gray-300 border border-gray-300">
-                                <thead className="bg-gray-50">
-                                  <tr>
-                                    <th className="px-3 py-2 text-left text-xs font-semibold text-gray-900 w-1/3">
-                                      Typ
-                                    </th>
-                                    <th className="px-3 py-2 text-left text-xs font-semibold text-gray-900 flex-1">
-                                      Wert
-                                    </th>
-                                    <th className="px-3 py-2 text-left text-xs font-semibold text-gray-900 w-16">
-                                      Aktion
-                                    </th>
-                                  </tr>
-                                </thead>
-                                <tbody className="divide-y divide-gray-200">
-                                  {entities.map((entity, idx) => {
-                                    const entityId = entity.id;
-                                    const isEditing = editingId === entityId;
-
-                                    return (
-                                      <tr key={idx} className={isEditing ? "bg-blue-50" : ""}>
-                                        <td className="px-3 py-2 text-xs">
-                                          {isEditing ? (
-                                            <input
-                                              type="text"
-                                              value={editingType}
-                                              onChange={(e) => setEditingType(e.target.value)}
-                                              className="block w-full rounded border-gray-300 py-1 px-1.5 text-xs focus:border-blue-500 focus:ring-blue-500"
-                                            />
-                                          ) : (
-                                            <span className="text-gray-900 font-medium">{entity.type}</span>
-                                          )}
-                                        </td>
-                                        <td className="px-3 py-2 text-xs">
-                                          {isEditing ? (
-                                            <input
-                                              type="text"
-                                              value={editingValue}
-                                              onChange={(e) => setEditingValue(e.target.value)}
-                                              className="block w-full rounded border-gray-300 py-1 px-1.5 text-xs focus:border-blue-500 focus:ring-blue-500"
-                                            />
-                                          ) : (
-                                            <span className="text-gray-700">{entity.value}</span>
-                                          )}
-                                        </td>
-                                        <td className="px-3 py-2 text-xs">
-                                          <div className="flex items-center gap-1">
-                                            {isEditing ? (
-                                              <>
-                                                <button
-                                                  onClick={() => saveEdit("subentry", subentryKey)}
-                                                  className="text-blue-600 hover:text-blue-700 font-medium text-xs"
-                                                >
-                                                  Speichern
-                                                </button>
-                                              </>
-                                            ) : (
-                                              <>
-                                                <button
-                                                  onClick={() => startEdit(entity)}
-                                                  className="text-gray-400 hover:text-gray-600"
-                                                  title="Edit"
-                                                >
-                                                  <PencilIcon className="h-3 w-3" />
-                                                </button>
-                                                <button
-                                                  onClick={() =>
-                                                    deleteEntity("subentry", subentryKey, entityId)
-                                                  }
-                                                  className="text-gray-400 hover:text-red-600"
-                                                  title="Delete"
-                                                >
-                                                  <TrashIcon className="h-3 w-3" />
-                                                </button>
-                                              </>
-                                            )}
-                                          </div>
-                                        </td>
-                                      </tr>
-                                    );
-                                  })}
-                                </tbody>
-                              </table>
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-
-            {/* Submit Result Message */}
-            {submitResult && (
-              <div
-                className={`p-4 rounded-md ${
-                  submitResult.success
-                    ? "bg-green-50 border border-green-200"
-                    : "bg-red-50 border border-red-200"
-                }`}
-              >
-                <p
-                  className={`text-sm font-medium ${
-                    submitResult.success ? "text-green-800" : "text-red-800"
-                  }`}
-                >
-                  {submitResult.success ? "Success!" : "Error!"}
-                </p>
-                <p
-                  className={`mt-1 text-sm ${
-                    submitResult.success ? "text-green-700" : "text-red-700"
-                  }`}
-                >
-                  {submitResult.message}
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* Footer with Action Buttons */}
-          <div className="flex justify-between items-center border-t border-gray-200 px-6 py-4 bg-gray-50">
-            <div className="flex items-center space-x-4">
-              <div className="flex items-center">
+      <ModalShell
+        title={t("annotationReview.title")}
+        onClose={onClose}
+        closeDisabled={submitting}
+        size="4xl"
+        bodyClassName="max-h-[calc(90vh-138px)] space-y-6 overflow-y-auto px-6 py-4"
+        footer={
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <label className="flex items-center">
                 <input
                   type="checkbox"
                   id="curated-checkbox"
                   checked={isCurated}
-                  onChange={(e) => setIsCurated(e.target.checked)}
-                  className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  onChange={(event) => setIsCurated(event.target.checked)}
+                  className="app-checkbox"
                 />
-                <label htmlFor="curated-checkbox" className="ml-2 text-sm text-gray-700">
-                  Kuratiert
-                </label>
-              </div>
-              {!submitResult && (
-                <button
-                  onClick={handleRequestCuration}
-                  disabled={submitting || isCurated}
-                  className={`rounded-md px-4 py-2 text-sm font-medium ${
-                    submitting || isCurated
-                      ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                      : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
-                  }`}
-                >
-                  Kuration anfordern
-                </button>
-              )}
+                <span className="app-text-muted ml-2 text-sm">{t("annotationReview.curated")}</span>
+              </label>
+              {!submitResult ? (
+                <AppButton type="button" disabled={submitting || isCurated} variant="secondary">
+                  {t("annotationReview.requestCuration")}
+                </AppButton>
+              ) : null}
             </div>
-
-            {!submitResult && (
-              <div className="flex space-x-2">
-                <button
-                  onClick={handleReject}
+            {!submitResult ? (
+              <div className="flex items-center gap-2">
+                <AppButton
+                  type="button"
+                  onClick={() => setConfirmDialogOpen(true)}
                   disabled={submitting || loading}
-                  className={`rounded-md px-4 py-2 text-sm font-medium ${
-                    submitting || loading
-                      ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                      : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
-                  }`}
+                  variant="danger"
                 >
-                  {submitting ? "Verarbeite..." : "Verwerfen"}
-                </button>
-                <button
+                  {submitting ? t("annotationReview.processing") : t("annotationReview.actions.reject")}
+                </AppButton>
+                <AppButton
+                  type="button"
                   onClick={handleRetry}
                   disabled={submitting}
-                  className={`rounded-md px-4 py-2 text-sm font-medium ${
-                    submitting
-                      ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                      : "border border-gray-300 text-gray-700 bg-white hover:bg-gray-50"
-                  }`}
+                  variant="secondary"
                 >
-                  Wiederholen
-                </button>
-                <button
+                  {t("annotationReview.actions.retry")}
+                </AppButton>
+                <AppButton
+                  type="button"
                   onClick={handleAccept}
                   disabled={submitting || loading}
-                  className={`rounded-md px-4 py-2 text-sm font-medium text-white ${
-                    submitting || loading
-                      ? "bg-gray-400 cursor-not-allowed"
-                      : "bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                  }`}
+                  variant="primary"
                 >
-                  {submitting ? "Verarbeite..." : "Annehmen"}
-                </button>
+                  {submitting ? t("annotationReview.processing") : t("annotationReview.actions.accept")}
+                </AppButton>
               </div>
-            )}
+            ) : null}
           </div>
-        </div>
-      </div>
-      {/* Confirm Dialog for Reject */}
+        }
+      >
+        {loading ? (
+          <LoadingIndicator label={t("annotationReview.loading")} className="py-8" />
+        ) : null}
+
+        {error ? (
+          <StatusMessage tone="error">{error}</StatusMessage>
+        ) : null}
+
+        {!loading && !error ? (
+          <>
+            {showNoEntitiesWarning ? (
+              <StatusMessage tone="warning" title={t("annotationReview.noEntitiesTitle")} className="mb-4">
+                {t("annotationReview.noEntitiesBody")}
+              </StatusMessage>
+            ) : null}
+
+            <AnnotationEntityEditorSection
+              headerEntities={headerEntities}
+              subentryEntries={subentryEntries}
+              headerText={headerText}
+              subentryTexts={subentryTexts}
+              editingId={editingId}
+              editingType={editingType}
+              editingValue={editingValue}
+              onEditingTypeChange={setEditingType}
+              onEditingValueChange={setEditingValue}
+              onAddHeaderEntity={() => addEntity("header")}
+              onAddSubentryEntity={(subentryKey) => addEntity("subentry", subentryKey)}
+              onSaveHeaderEdit={() => saveEdit("header")}
+              onSaveSubentryEdit={(subentryKey) => saveEdit("subentry", subentryKey)}
+              onCancelEdit={cancelEdit}
+              onEditEntity={startEdit}
+              onDeleteHeaderEntity={(entityId) => deleteEntity("header", undefined, entityId)}
+              onDeleteSubentryEntity={(subentryKey, entityId) =>
+                deleteEntity("subentry", subentryKey, entityId)
+              }
+              t={t}
+            />
+          </>
+        ) : null}
+
+        {submitResult ? (
+          <StatusMessage
+            tone={submitResult.success ? "success" : "error"}
+            title={submitResult.success ? t("annotationReview.success") : t("annotationReview.error")}
+          >
+            {submitResult.message}
+          </StatusMessage>
+        ) : null}
+      </ModalShell>
+
       <ConfirmDialog
         isOpen={confirmDialogOpen}
-        title="Annotationen verwerfen"
-        message="Sind Sie sicher, dass diese Annotationen verworfen werden sollen? Dieser Vorgang kann nicht rückgängig gemacht werden."
-        confirmText="Verwerfen"
-        cancelText="Abbrechen"
+        title={t("annotationReview.confirmRejectTitle")}
+        message={t("annotationReview.confirmRejectMessage")}
+        confirmText={t("annotationReview.actions.reject")}
+        cancelText={t("common.cancel")}
         isDangerous={true}
         onConfirm={handleConfirmReject}
         onCancel={() => setConfirmDialogOpen(false)}
