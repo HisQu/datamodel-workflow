@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import logging
 import os
 import uuid
@@ -27,14 +26,12 @@ from ..github_io import (
     _get_file_from_tag,
     _get_processed_ontology_content,
 )
-from ..ontology_contracts import (
-    OntologyGeneratedData,
-    build_ontology_generation_request_data,
-)
+from ..ontology_contracts import build_ontology_generation_request_data
 from ..ontology_helpers import (
     _ensure_opa_full_ontology_char_limit,
     _resolve_context_mode_policy,
 )
+from ..ontology_payloads import build_generated_data_from_entry
 from ..model_catalog import get_model_context_window
 from ..progress_sessions import create_progress_session
 from ..settings import (
@@ -62,21 +59,7 @@ def _build_annotation_review_payload(annotation_entry: Any) -> dict[str, object]
 
 
 def _build_existing_ontology_review_payload(existing_ontology: Any) -> dict[str, object]:
-    raw_prompts = getattr(existing_ontology, "prompts", {}) or {}
-    if isinstance(raw_prompts, str):
-        try:
-            raw_prompts = json.loads(raw_prompts)
-        except json.JSONDecodeError:
-            raw_prompts = {}
-
-    generated_payload = OntologyGeneratedData.model_validate(
-        {
-            "explanation": getattr(existing_ontology, "explanation", ""),
-            "tbox": getattr(existing_ontology, "tbox", ""),
-            "abox": getattr(existing_ontology, "abox", ""),
-            "prompts": raw_prompts if isinstance(raw_prompts, dict) else {},
-        }
-    )
+    generated_payload = build_generated_data_from_entry(existing_ontology)
     return {
         "success": True,
         "data": generated_payload.model_dump(),

@@ -38,15 +38,6 @@ if OPA_FULL_ONTOLOGY_MAX_CHARS <= 0:
     OPA_FULL_ONTOLOGY_MAX_CHARS = DEFAULT_OPA_FULL_ONTOLOGY_MAX_CHARS
 
 
-def merge_ontologies(base_ttl: str, snippet_ttl: str) -> tuple[str, dict]:
-    """
-    Placeholder for future ontology merge strategy.
-    Current behavior is intentionally non-destructive until TBox/ABox merge
-    semantics are finalized (single file vs. modularized outputs).
-    """
-    return base_ttl, {"merged": False, "reason": "noop stub"}
-
-
 def _term_label(term, primary_graph: Graph, fallback_graph: Graph) -> str:
     for graph in (primary_graph, fallback_graph):
         try:
