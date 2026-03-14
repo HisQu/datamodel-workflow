@@ -1,4 +1,4 @@
-import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef, useState } from "react";
+import { type Dispatch, type SetStateAction, useCallback, useEffect, useState } from "react";
 import { apiUrl } from "../config/api";
 import { IRegestaEntry, RegestType } from "../types/regestTypes";
 
@@ -14,11 +14,12 @@ interface UseGlobalRegestNavigationOptions {
   selectedRegesta: IRegestaEntry | null;
   isAuthenticated: boolean;
   fetchJSON: <T = any>(url: string, init?: RequestInit) => Promise<T>;
+  loadLatestRegestById: (regestId: string) => Promise<IRegestaEntry | null>;
+  prefetchLatestRegestById: (regestId: string) => void;
   setActiveType: Dispatch<SetStateAction<RegestType>>;
   setSelectedRegesta: Dispatch<SetStateAction<IRegestaEntry | null>>;
   clearSelectionRestore: () => void;
   updateUrlParams: (updates: Record<string, string | null | undefined>) => void;
-  mockConflicts: Record<string, string[]>;
 }
 
 interface UseGlobalRegestNavigationResult {
@@ -30,72 +31,32 @@ interface UseGlobalRegestNavigationResult {
   selectNextRegest: () => Promise<void>;
 }
 
-const isRegestType = (value: unknown): value is RegestType =>
-  value === "raw" || value === "annotated" || value === "ontology";
-
 export function useGlobalRegestNavigation({
   activeType,
   selectedRegesta,
   isAuthenticated,
   fetchJSON,
+  loadLatestRegestById,
+  prefetchLatestRegestById,
   setActiveType,
   setSelectedRegesta,
   clearSelectionRestore,
   updateUrlParams,
-  mockConflicts,
 }: UseGlobalRegestNavigationOptions): UseGlobalRegestNavigationResult {
   const [neighbors, setNeighbors] = useState<{ previousId: string | null; nextId: string | null }>({
     previousId: null,
     nextId: null,
   });
   const [navigationBusy, setNavigationBusy] = useState(false);
-  const latestRegestCacheRef = useRef<Map<string, IRegestaEntry>>(new Map());
-
-  const loadGlobalLatestRegestById = useCallback(
-    async (regestId: string): Promise<IRegestaEntry> => {
-      const cached = latestRegestCacheRef.current.get(regestId);
-      if (cached) {
-        return cached;
-      }
-
-      const data = await fetchJSON<any>(apiUrl(`/api/regest/${regestId}`));
-      if (!data?.success || !data?.data) {
-        throw new Error(data?.error || data?.message || `Failed to load regest ${regestId}.`);
-      }
-
-      const resolvedType: RegestType = isRegestType(data.type) ? data.type : "raw";
-      const version =
-        resolvedType === "ontology"
-          ? data.data.ontology?.version
-          : resolvedType === "annotated"
-          ? data.data.annotation_guideline_delta?.version
-          : undefined;
-
-      const fullEntry: IRegestaEntry = {
-        id: version ? `${regestId}_v${version}` : regestId,
-        type: resolvedType,
-        regesta: {
-          ...data.data,
-          regest_type: resolvedType,
-          competency_questions: data.data.competency_questions || [],
-        },
-        hasConflicts: !!mockConflicts[regestId],
-      };
-
-      latestRegestCacheRef.current.set(regestId, fullEntry);
-      return fullEntry;
-    },
-    [fetchJSON, mockConflicts]
-  );
 
   const prefetchGlobalLatestRegest = useCallback(
     (regestId?: string | null) => {
-      if (!regestId || latestRegestCacheRef.current.has(regestId)) {
+      if (!regestId) {
         return;
       }
-      void loadGlobalLatestRegestById(regestId).catch(() => undefined);
+      prefetchLatestRegestById(regestId);
     },
-    [loadGlobalLatestRegestById]
+    [prefetchLatestRegestById]
   );
 
   const selectGlobalRegestById = useCallback(
@@ -107,7 +68,10 @@ export function useGlobalRegestNavigation({
       });
 
       clearSelectionRestore();
-      const selected = await loadGlobalLatestRegestById(regestId);
+      const selected = await loadLatestRegestById(regestId);
+      if (!selected) {
+        return;
+      }
 
       if (selected.type !== activeType) {
         setActiveType(selected.type);
@@ -117,7 +81,7 @@ export function useGlobalRegestNavigation({
     [
       activeType,
       clearSelectionRestore,
-      loadGlobalLatestRegestById,
+      loadLatestRegestById,
       setActiveType,
       setSelectedRegesta,
       updateUrlParams,

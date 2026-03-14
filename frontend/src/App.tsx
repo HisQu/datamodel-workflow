@@ -22,6 +22,8 @@ const mockConflicts: Record<string, string[]> = {
 };
 const LOAD_REGESTS_FALLBACK_ERROR = "__app_load_regests_failed__";
 const REGESTS_PAGE_SIZE = 20;
+const REGEST_DETAILS_CACHE_TTL_MS = 5 * 60 * 1000;
+const REGEST_DETAILS_CACHE_MAX_ENTRIES = 300;
 
 interface MetadataItem {
   id: string;
@@ -36,6 +38,11 @@ interface MetadataResponse {
   page: number;
   page_size: number;
   has_next: boolean;
+}
+
+interface CachedRegestDetails {
+  entry: IRegestaEntry;
+  cachedAt: number;
 }
 
 type SortBy = 'id' | 'created_at' | 'version';
@@ -86,6 +93,10 @@ const AppInner: React.FC = () => {
   });
 
   const restoredSelectionKeyRef = useRef<string>("");
+  const regestDetailsCacheRef = useRef<Map<string, CachedRegestDetails>>(new Map());
+  const regestDetailsInFlightRef = useRef<Map<string, Promise<IRegestaEntry | null>>>(
+    new Map()
+  );
 
   const updateUrlParams = useCallback(
     (updates: Record<string, string | null | undefined>) => {
@@ -210,17 +221,60 @@ const AppInner: React.FC = () => {
     }
   };
 
-  const loadLatestRegestById = useCallback(
-    async (regestId: string, fallbackEntry?: IRegestaEntry) => {
-      const apiURL = apiUrl(`/api/regest/${regestId}`);
-      console.log(`Loading latest regest data from: ${apiURL}`);
-      try {
+  const getCachedRegestEntry = useCallback((regestId: string): IRegestaEntry | null => {
+    const cached = regestDetailsCacheRef.current.get(regestId);
+    if (!cached) {
+      return null;
+    }
+    if (Date.now() - cached.cachedAt > REGEST_DETAILS_CACHE_TTL_MS) {
+      regestDetailsCacheRef.current.delete(regestId);
+      return null;
+    }
+    // Refresh insertion order for a simple LRU behavior.
+    regestDetailsCacheRef.current.delete(regestId);
+    regestDetailsCacheRef.current.set(regestId, cached);
+    return cached.entry;
+  }, []);
+
+  const setCachedRegestEntry = useCallback((regestId: string, entry: IRegestaEntry) => {
+    regestDetailsCacheRef.current.delete(regestId);
+    regestDetailsCacheRef.current.set(regestId, {
+      entry,
+      cachedAt: Date.now(),
+    });
+
+    while (regestDetailsCacheRef.current.size > REGEST_DETAILS_CACHE_MAX_ENTRIES) {
+      const oldestKey = regestDetailsCacheRef.current.keys().next().value;
+      if (!oldestKey) {
+        break;
+      }
+      regestDetailsCacheRef.current.delete(oldestKey);
+    }
+  }, []);
+
+  const fetchLatestRegestEntryById = useCallback(
+    async (
+      regestId: string,
+      options?: { forceRefresh?: boolean }
+    ): Promise<IRegestaEntry | null> => {
+      const forceRefresh = Boolean(options?.forceRefresh);
+      if (!forceRefresh) {
+        const cachedEntry = getCachedRegestEntry(regestId);
+        if (cachedEntry) {
+          return cachedEntry;
+        }
+      }
+
+      const inFlight = regestDetailsInFlightRef.current.get(regestId);
+      if (inFlight) {
+        return inFlight;
+      }
+
+      const requestPromise = (async () => {
+        const apiURL = apiUrl(`/api/regest/${regestId}`);
         const data = await fetchJSON<any>(apiURL);
-        if (!data?.success) {
-          if (fallbackEntry) {
-            setSelectedRegesta(fallbackEntry);
-          }
-          return;
+        if (!data?.success || !data?.data) {
+          return null;
         }
 
         const resolvedType: RegestType =
@@ -231,8 +285,8 @@ const AppInner: React.FC = () => {
           resolvedType === "ontology"
             ? data.data.ontology?.version
             : resolvedType === "annotated"
-            ? data.data.annotation_guideline_delta?.version
-            : undefined;
+              ? data.data.annotation_guideline_delta?.version
+              : undefined;
 
         const resolvedEntry: IRegestaEntry = {
           id: resolvedVersion ? `${regestId}_v${resolvedVersion}` : regestId,
@@ -245,16 +299,56 @@ const AppInner: React.FC = () => {
           hasConflicts: !!mockConflicts[regestId],
         };
 
-        setActiveType((previous) => (previous === resolvedType ? previous : resolvedType));
+        setCachedRegestEntry(regestId, resolvedEntry);
+        return resolvedEntry;
+      })().finally(() => {
+        regestDetailsInFlightRef.current.delete(regestId);
+      });
+
+      regestDetailsInFlightRef.current.set(regestId, requestPromise);
+      return requestPromise;
+    },
+    [fetchJSON, getCachedRegestEntry, setCachedRegestEntry]
+  );
+
+  const prefetchLatestRegestById = useCallback(
+    (regestId: string) => {
+      void fetchLatestRegestEntryById(regestId).catch(() => undefined);
+    },
+    [fetchLatestRegestEntryById]
+  );
+
+  const loadLatestRegestById = useCallback(
+    async (
+      regestId: string,
+      fallbackEntry?: IRegestaEntry,
+      options?: { forceRefresh?: boolean }
+    ): Promise<IRegestaEntry | null> => {
+      try {
+        const resolvedEntry = await fetchLatestRegestEntryById(regestId, options);
+        if (!resolvedEntry) {
+          if (fallbackEntry) {
+            setSelectedRegesta(fallbackEntry);
+            return fallbackEntry;
+          }
+          return null;
+        }
+
+        setActiveType((previous) =>
+          previous === resolvedEntry.type ? previous : resolvedEntry.type
+        );
         setSelectedRegesta(resolvedEntry);
+        return resolvedEntry;
       } catch (err) {
         console.error("Error loading latest regest data:", err);
         if (fallbackEntry) {
           setSelectedRegesta(fallbackEntry);
+          return fallbackEntry;
         }
+        return null;
       }
     },
-    [fetchJSON]
+    [fetchLatestRegestEntryById]
   );
 
   const handleSelectRegesta = async (regestaEntry: IRegestaEntry, fromSearch: boolean = false) => {
@@ -281,13 +375,14 @@ const AppInner: React.FC = () => {
     selectedRegesta,
     isAuthenticated,
     fetchJSON,
+    loadLatestRegestById: (regestId: string) => fetchLatestRegestEntryById(regestId),
+    prefetchLatestRegestById,
     setActiveType,
     setSelectedRegesta,
     clearSelectionRestore: () => {
       restoredSelectionKeyRef.current = "";
     },
     updateUrlParams,
-    mockConflicts,
   });
 
   useEffect(() => {
@@ -359,7 +454,7 @@ const AppInner: React.FC = () => {
     if (!selectedRegesta) return;
     
     const originalId = selectedRegesta.id.split('_')[0];
-    await loadLatestRegestById(originalId, selectedRegesta);
+    await loadLatestRegestById(originalId, selectedRegesta, { forceRefresh: true });
   }, [selectedRegesta, loadLatestRegestById]);
 
   // Refresh current regest and drawer
