@@ -27,6 +27,8 @@
   pointer-events: auto;
   transform: translateX(0) rotateY(0deg);
   z-index: 2;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .app-auth-cube-face.is-hidden {

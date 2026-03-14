@@ -172,6 +172,8 @@
   border-radius: calc(var(--app-radius-lg) - var(--app-border-width));
   background: var(--app-surface-muted);
   padding: var(--app-space-3) var(--app-space-4);
+  max-height: min(70vh, 28rem);
+  overflow-y: auto;
 }
 
 .app-dropdown-panel-title {
