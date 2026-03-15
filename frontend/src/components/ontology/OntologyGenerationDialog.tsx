@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/AuthContext";
 import { createApiClient } from "../../api/client";
@@ -60,6 +60,12 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   });
 
   const latestOntologyVersion = normalizeTagVersion(ontologyTags[0]?.name || "");
+  const wasOpenRef = useRef(false);
+  const latestOntologyVersionRef = useRef("");
+
+  useEffect(() => {
+    latestOntologyVersionRef.current = latestOntologyVersion;
+  }, [latestOntologyVersion]);
 
   const {
     userPrompt,
@@ -95,11 +101,21 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 
   useEffect(() => {
     if (!isOpen) {
+      wasOpenRef.current = false;
       return;
+    }
+    if (!wasOpenRef.current) {
+      wasOpenRef.current = true;
+      resetGenerationState(latestOntologyVersionRef.current);
     }
     void reloadTags();
     void reloadModels();
-  }, [isOpen, reloadModels, reloadTags]);
+  }, [isOpen, reloadModels, reloadTags, resetGenerationState]);
+
+  useEffect(() => {
+    resetGenerationState("");
+    wasOpenRef.current = false;
+  }, [regestId, resetGenerationState]);
 
   useEffect(() => {
     if (latestOntologyVersion && !isMinExampleVersionDirty) {
@@ -324,13 +340,14 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       }
 
       if (pipelineResult?.success) {
+        if (pipelineResult.data) {
+          onGenerationSuccess?.(pipelineResult.data, latestOntologyVersion);
+          return;
+        }
         setResult({
           success: true,
           message: pipelineResult.message || t("ontologyGen.success.created"),
         });
-        if (pipelineResult.data) {
-          onGenerationSuccess?.(pipelineResult.data, latestOntologyVersion);
-        }
         return;
       }
 

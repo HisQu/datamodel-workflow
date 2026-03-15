@@ -122,6 +122,10 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     if (!isOpen) {
       setReviewDialogOpen(false);
       setGeneratedVersion("");
+      setResult(null);
+      setProgress(0);
+      setProgressStep("");
+      setIsGenerating(false);
       return;
     }
 
@@ -135,6 +139,15 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       setReviewDialogOpen(false);
     }
   }, [isOpen, workflowState, reviewVersionFromUrl, generatedVersion]);
+
+  useEffect(() => {
+    setReviewDialogOpen(false);
+    setGeneratedVersion("");
+    setResult(null);
+    setProgress(0);
+    setProgressStep("");
+    setIsGenerating(false);
+  }, [regestId]);
 
   const shouldShowReviewDialog =
     reviewDialogOpen &&

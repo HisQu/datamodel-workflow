@@ -109,11 +109,16 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   }, [ontology?.version, ontologyTags]);
 
   useEffect(() => {
+    setGenerationDialogOpen(false);
+    setReviewDialogOpen(false);
+    setGeneratedOntologyData(null);
+    setGeneratedVersion("");
+  }, [regestId]);
+
+  useEffect(() => {
     if (dialogState === "ontology-generate") {
       setGenerationDialogOpen(true);
-      if (!generatedVersion) {
-        setReviewDialogOpen(false);
-      }
+      setReviewDialogOpen(false);
       return;
     }
     if (dialogState === "ontology-review") {

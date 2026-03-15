@@ -1,6 +1,7 @@
 import { ApiClient } from "../../api/client";
 import { ApiError } from "../../utils/apiError";
 import { ExistingDataPolicy, RunResultItem } from "../../hooks/useBatchE2EState";
+import { pollProgressUntilComplete, ProgressResponse } from "../../utils/progressPolling";
 import type { Dispatch, SetStateAction } from "react";
 
 interface TranslationFn {
@@ -216,10 +217,26 @@ export async function runBatchE2E({
     };
 
     try {
-      const response = await api.post<{ success?: boolean; message?: string; reused_existing_data?: boolean }>(
-        "/api/workflow/e2e/run",
+      const startResponse = await api.post<{ success?: boolean; message?: string; session_id?: string }>(
+        "/api/workflow/e2e/run/start",
         payload
       );
+      const sessionId = String(startResponse?.session_id || "").trim();
+      if (!sessionId) {
+        throw new Error("E2E start did not return a valid session id.");
+      }
+
+      const response = await pollProgressUntilComplete<{
+        success?: boolean;
+        message?: string;
+        reused_existing_data?: boolean;
+      }>({
+        fetchProgress: () =>
+          api.get<ProgressResponse<{ success?: boolean; message?: string; reused_existing_data?: boolean }>>(
+            `/api/workflow/e2e/progress/${encodeURIComponent(sessionId)}`
+          ),
+      });
+
       const isSuccess = Boolean(response?.success);
       const reused = Boolean(response?.reused_existing_data);
       const status: RunResultItem["status"] = isSuccess ? (reused ? "skipped" : "success") : "error";
