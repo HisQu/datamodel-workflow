@@ -50,6 +50,24 @@ interface RunBatchE2EParams {
   setRunResults: Dispatch<SetStateAction<RunResultItem[]>>;
 }
 
+interface E2ERunResultPayload {
+  success?: boolean;
+  message?: string;
+  reused_existing_data?: boolean;
+}
+
+interface E2EProgressMetadata {
+  phase?: string;
+  worker_sessions?: {
+    annotation_session_id?: string | null;
+    ontology_session_id?: string | null;
+  };
+}
+
+type E2EProgressResponse = ProgressResponse<E2ERunResultPayload> & {
+  metadata?: E2EProgressMetadata;
+};
+
 interface BatchReportConfig {
   includeAnnotations: boolean;
   useOnlyExistingTerms: boolean;
@@ -80,6 +98,20 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => {
     window.setTimeout(resolve, ms);
   });
+}
+
+function normalizePercent0to100(percent?: number): number {
+  if (typeof percent !== "number" || !Number.isFinite(percent)) {
+    return 0;
+  }
+  const scaled = percent > 1 ? percent : percent * 100;
+  if (scaled < 0) {
+    return 0;
+  }
+  if (scaled > 100) {
+    return 100;
+  }
+  return scaled;
 }
 
 export function validateBatchRun({
@@ -192,6 +224,13 @@ export async function runBatchE2E({
 
     const startedAt = new Date();
     const startedPerf = performance.now();
+    const startedAtIso = startedAt.toISOString();
+
+    let activePhase: RunResultItem["activePhase"] = includeAnnotations ? "annotation" : "ontology";
+    let activePhasePercent = 0;
+    let activePhaseStep = t("batch.running");
+    let annotationSessionId: string | null = null;
+    let ontologySessionId: string | null = null;
 
     const payload = {
       regest_id: regestId,
@@ -216,7 +255,24 @@ export async function runBatchE2E({
       existing_data_policy: existingDataPolicy,
     };
 
+    const pushRunningResult = () => {
+      upsertResult({
+        order,
+        regestId,
+        status: "running",
+        message: t("batch.running"),
+        startedAt: startedAtIso,
+        finishedAt: startedAtIso,
+        durationSeconds: Number(((performance.now() - startedPerf) / 1000).toFixed(3)),
+        activePhase,
+        activePhasePercent,
+        activePhaseStep,
+      });
+    };
+
     try {
+      pushRunningResult();
+
       const startResponse = await api.post<{ success?: boolean; message?: string; session_id?: string }>(
         "/api/workflow/e2e/run/start",
         payload
@@ -226,15 +282,71 @@ export async function runBatchE2E({
         throw new Error("E2E start did not return a valid session id.");
       }
 
-      const response = await pollProgressUntilComplete<{
-        success?: boolean;
-        message?: string;
-        reused_existing_data?: boolean;
-      }>({
-        fetchProgress: () =>
-          api.get<ProgressResponse<{ success?: boolean; message?: string; reused_existing_data?: boolean }>>(
+      const response = await pollProgressUntilComplete<E2ERunResultPayload>({
+        fetchProgress: async () => {
+          const e2eProgress = await api.get<E2EProgressResponse>(
             `/api/workflow/e2e/progress/${encodeURIComponent(sessionId)}`
-          ),
+          );
+
+          const metadata = e2eProgress?.metadata;
+          const workerSessions = metadata?.worker_sessions;
+          const annotationCandidate = String(workerSessions?.annotation_session_id || "").trim();
+          const ontologyCandidate = String(workerSessions?.ontology_session_id || "").trim();
+          if (annotationCandidate) {
+            annotationSessionId = annotationCandidate;
+          }
+          if (ontologyCandidate) {
+            ontologySessionId = ontologyCandidate;
+          }
+
+          const phase = metadata?.phase;
+          if (phase === "annotation" || phase === "ontology") {
+            activePhase = phase;
+          } else if (ontologySessionId) {
+            activePhase = "ontology";
+          } else if (annotationSessionId || includeAnnotations) {
+            activePhase = "annotation";
+          } else {
+            activePhase = "ontology";
+          }
+
+          const e2ePercent = normalizePercent0to100(e2eProgress?.percent);
+          activePhaseStep = e2eProgress?.step || t("batch.running");
+          if (activePhase === "annotation") {
+            activePhasePercent = Math.min(100, e2ePercent * 2);
+          } else {
+            activePhasePercent = Math.max(0, Math.min(100, (e2ePercent - 50) * 2));
+          }
+
+          if (activePhase === "annotation" && annotationSessionId) {
+            try {
+              const annotationProgress = await api.get<ProgressResponse<any>>(
+                `/api/ner/progress/${encodeURIComponent(annotationSessionId)}`
+              );
+              if (annotationProgress?.success) {
+                activePhaseStep = annotationProgress.step || activePhaseStep;
+                activePhasePercent = normalizePercent0to100(annotationProgress.percent);
+              }
+            } catch {
+              // Keep the parent-session fallback when child progress is temporarily unavailable.
+            }
+          } else if (activePhase === "ontology" && ontologySessionId) {
+            try {
+              const ontologyProgress = await api.get<ProgressResponse<any>>(
+                `/api/ontology/progress/${encodeURIComponent(ontologySessionId)}`
+              );
+              if (ontologyProgress?.success) {
+                activePhaseStep = ontologyProgress.step || activePhaseStep;
+                activePhasePercent = normalizePercent0to100(ontologyProgress.percent);
+              }
+            } catch {
+              // Keep the parent-session fallback when child progress is temporarily unavailable.
+            }
+          }
+
+          pushRunningResult();
+          return e2eProgress;
+        },
       });
 
       const isSuccess = Boolean(response?.success);
@@ -248,9 +360,12 @@ export async function runBatchE2E({
         message:
           localizeBackendMessage(response?.message) ||
           (isSuccess ? t("batch.statusValue.success") : t("common.errorUnknown")),
-        startedAt: startedAt.toISOString(),
+        startedAt: startedAtIso,
         finishedAt: new Date().toISOString(),
         durationSeconds: Number(((performance.now() - startedPerf) / 1000).toFixed(3)),
+        activePhase: null,
+        activePhasePercent: undefined,
+        activePhaseStep: undefined,
       });
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
@@ -259,9 +374,12 @@ export async function runBatchE2E({
           regestId,
           status: "skipped",
           message: localizeBackendMessage(error.message) || t("batch.statusValue.skipped"),
-          startedAt: startedAt.toISOString(),
+          startedAt: startedAtIso,
           finishedAt: new Date().toISOString(),
           durationSeconds: Number(((performance.now() - startedPerf) / 1000).toFixed(3)),
+          activePhase: null,
+          activePhasePercent: undefined,
+          activePhaseStep: undefined,
         });
       } else {
         upsertResult({
@@ -269,9 +387,12 @@ export async function runBatchE2E({
           regestId,
           status: "error",
           message: error instanceof Error ? error.message : t("common.errorUnknown"),
-          startedAt: startedAt.toISOString(),
+          startedAt: startedAtIso,
           finishedAt: new Date().toISOString(),
           durationSeconds: Number(((performance.now() - startedPerf) / 1000).toFixed(3)),
+          activePhase: null,
+          activePhasePercent: undefined,
+          activePhaseStep: undefined,
         });
       }
     } finally {

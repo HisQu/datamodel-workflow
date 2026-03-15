@@ -59,6 +59,7 @@ async def create_progress_session(
     owner_user_id: str,
     step: str,
     percent: float,
+    metadata: Optional[dict[str, Any]] = None,
 ) -> None:
     """Create or replace a progress session."""
     coll = await get_collection(DB_NAME, PROGRESS_COLLECTION)
@@ -74,6 +75,7 @@ async def create_progress_session(
                 "step": step,
                 "percent": percent,
                 "result": None,
+                "metadata": metadata or {},
                 "created_at": now,
                 "updated_at": now,
                 "expires_at": expires_at(PROGRESS_TTL_SECONDS, now),
@@ -92,22 +94,25 @@ async def update_progress(
     owner_user_id: str,
     step: str,
     percent: float,
+    metadata: Optional[dict[str, Any]] = None,
 ) -> None:
     """Update progress for an existing session owned by the current user."""
     coll = await get_collection(DB_NAME, PROGRESS_COLLECTION)
     now = now_utc()
+    set_fields: dict[str, Any] = {
+        "step": step,
+        "percent": percent,
+        "updated_at": now,
+        "expires_at": expires_at(PROGRESS_TTL_SECONDS, now),
+    }
+    if metadata is not None:
+        set_fields["metadata"] = metadata
+
     result = await run_with_retry(
         "update_progress",
         lambda: coll.update_one(
             {"_id": session_id, "owner_user_id": owner_user_id},
-            {
-                "$set": {
-                    "step": step,
-                    "percent": percent,
-                    "updated_at": now,
-                    "expires_at": expires_at(PROGRESS_TTL_SECONDS, now),
-                }
-            },
+            {"$set": set_fields},
         ),
         logger=logger,
         retries=4,
@@ -129,24 +134,27 @@ async def finalize_progress(
     step: str,
     percent: float,
     result: dict[str, Any],
+    metadata: Optional[dict[str, Any]] = None,
 ) -> None:
     """Finalize a session with result payload."""
     coll = await get_collection(DB_NAME, PROGRESS_COLLECTION)
     now = now_utc()
     terminal_result = result
+    set_fields: dict[str, Any] = {
+        "step": step,
+        "percent": percent,
+        "result": terminal_result,
+        "updated_at": now,
+        "expires_at": expires_at(PROGRESS_TTL_SECONDS, now),
+    }
+    if metadata is not None:
+        set_fields["metadata"] = metadata
+
     update_result = await run_with_retry(
         "finalize_progress",
         lambda: coll.update_one(
             {"_id": session_id, "owner_user_id": owner_user_id},
-            {
-                "$set": {
-                    "step": step,
-                    "percent": percent,
-                    "result": terminal_result,
-                    "updated_at": now,
-                    "expires_at": expires_at(PROGRESS_TTL_SECONDS, now),
-                }
-            },
+            {"$set": set_fields},
         ),
         logger=logger,
         retries=5,
@@ -166,15 +174,7 @@ async def finalize_progress(
         "finalize_progress_recovery",
         lambda: coll.update_one(
             {"_id": session_id},
-            {
-                "$set": {
-                    "step": step,
-                    "percent": percent,
-                    "result": terminal_result,
-                    "updated_at": now,
-                    "expires_at": expires_at(PROGRESS_TTL_SECONDS, now),
-                }
-            },
+            {"$set": set_fields},
         ),
         logger=logger,
         retries=3,

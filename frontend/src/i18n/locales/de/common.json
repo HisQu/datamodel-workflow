@@ -89,9 +89,14 @@
     "start": "Batch starten",
     "running": "Läuft...",
     "statusValue": {
+      "running": "Läuft",
       "success": "Erfolgreich",
       "skipped": "Übersprungen",
       "error": "Fehler"
+    },
+    "phase": {
+      "annotation": "Annotation",
+      "ontology": "Ontologie"
     },
     "messages": {
       "completed": "E2E-Workflow erfolgreich abgeschlossen.",

@@ -1,6 +1,7 @@
 import React from "react";
 import { RunResultItem } from "../../hooks/useBatchE2EState";
 import AppButton from "../ui/AppButton";
+import ProgressBar from "../ui/ProgressBar";
 
 interface BatchRunResultsTableProps {
   results: RunResultItem[];
@@ -59,6 +60,8 @@ export default function BatchRunResultsTable({
                     className={
                       item.status === "success"
                         ? "app-status-text-success"
+                        : item.status === "running"
+                        ? "app-text-muted"
                         : item.status === "skipped"
                         ? "app-status-text-warning"
                         : "app-status-text-error"
@@ -68,7 +71,24 @@ export default function BatchRunResultsTable({
                   </span>
                 </td>
                 <td className="app-table-cell app-table-text-muted px-3 py-2">{item.durationSeconds}s</td>
-                <td className="app-table-cell app-table-text-muted px-3 py-2">{item.message}</td>
+                <td className="app-table-cell app-table-text-muted px-3 py-2">
+                  {item.status === "running" ? (
+                    <div className="min-w-[220px] space-y-1">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-medium">
+                          {item.activePhase === "ontology"
+                            ? t("batch.phase.ontology")
+                            : t("batch.phase.annotation")}
+                        </span>
+                        <span>{Math.round(item.activePhasePercent || 0)}%</span>
+                      </div>
+                      <ProgressBar value={item.activePhasePercent || 0} />
+                      <div className="text-xs">{item.activePhaseStep || t("batch.running")}</div>
+                    </div>
+                  ) : (
+                    item.message
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

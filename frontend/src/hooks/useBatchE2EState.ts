@@ -1,8 +1,10 @@
 import { useCallback, useState } from "react";
 
 export type ContextMode = "rag" | "full_ontology";
-export type RunStatus = "success" | "error" | "skipped";
+export type RunStatus = "running" | "success" | "error" | "skipped";
 export type ExistingDataPolicy = "reuse" | "recreate";
+
+export type RunPhase = "annotation" | "ontology" | null;
 
 export interface RunResultItem {
   order: number;
@@ -12,6 +14,9 @@ export interface RunResultItem {
   startedAt: string;
   finishedAt: string;
   durationSeconds: number;
+  activePhase?: RunPhase;
+  activePhasePercent?: number;
+  activePhaseStep?: string;
 }
 
 interface UseBatchE2EStateOptions {

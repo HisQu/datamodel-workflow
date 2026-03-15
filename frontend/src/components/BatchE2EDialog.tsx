@@ -503,7 +503,7 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({ isOpen, onClose, onData
         isRunning={isRunning}
         isLoadingOptions={isLoadingOptions}
         plannedIdsCount={plannedIdsCount}
-        completedCount={runResults.length}
+        completedCount={runResults.filter((item) => item.status !== "running").length}
         activeRegestIds={activeRegestIds}
       />
 

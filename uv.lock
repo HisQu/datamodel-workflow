@@ -210,14 +210,14 @@ wheels = [
 
 [[package]]
 name = "ascii-colors"
-version = "0.11.20"
+version = "0.11.21"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "wcwidth" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/09/27/336b53bbb2a7e5887b6d4a26b1312713452a63234ff334ecc7cb56bfd658/ascii_colors-0.11.20.tar.gz", hash = "sha256:4b92d87cb2641cea455d4d463bc7bc44eeb42f975c3c6c291e549b1e5f713d45", size = 101321, upload-time = "2026-03-08T23:50:36.428Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a7/2c/e934131e0e7e11411e0ca4e456174715d963e521c78a6bb81706501b4e71/ascii_colors-0.11.21.tar.gz", hash = "sha256:b85323e08921ba978445198ab5815af08fb0153cec706ff3e6e69cf8b8d9700b", size = 101318, upload-time = "2026-03-15T00:49:59.694Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d6/f3/244581f901a3dd1591addba1577b9977810f8207181e1adb8aba74385ef4/ascii_colors-0.11.20-py3-none-any.whl", hash = "sha256:1c82d66e6c2381f27f97f0d44f5993d68eb853fd0c200515b0a6af2170701221", size = 84868, upload-time = "2026-03-08T23:50:34.15Z" },
+    { url = "https://files.pythonhosted.org/packages/7e/0b/2347b19759b3b9b1ba4182793fd6674e691b29adc24ab8de9e25b643215b/ascii_colors-0.11.21-py3-none-any.whl", hash = "sha256:6923e67ea15e6cc00fd95b403c646d2a26a271650306500905faf219e84a98e6", size = 84879, upload-time = "2026-03-15T00:49:57.277Z" },
 ]
 
 [[package]]
