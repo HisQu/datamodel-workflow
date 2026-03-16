@@ -44,7 +44,7 @@ export default function ModalShell({
       className={`fixed inset-0 ${zIndexClassName} flex items-center justify-center ${overlayClassName} p-4`}
     >
       <div
-        className={`app-modal-container relative max-h-[92vh] w-full ${SIZE_CLASS[size]} overflow-hidden ${containerClassName}`}
+        className={`app-modal-container relative max-h-[92vh] w-full ${SIZE_CLASS[size]} overflow-hidden flex flex-col ${containerClassName}`}
       >
         <DialogHeader
           title={title}
