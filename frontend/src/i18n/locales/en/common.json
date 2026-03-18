@@ -576,6 +576,9 @@
     "errors": {
       "fetchVersions": "Failed to fetch ontology versions.",
       "fetchFiles": "Failed to fetch ontology files.",
+      "noFileSelected": "Please select a TTL file first.",
+      "ttlEmpty": "The selected TTL file appears to be empty.",
+      "uploadFailed": "Ontology upload failed.",
       "unknown": "An error occurred."
     }
   },
@@ -589,6 +592,7 @@
     "counter": "{{count}}/500 characters",
     "creating": "Creating...",
     "create": "Create version",
+    "submitFailed": "Creating the version failed. Please try again.",
     "example": "Example",
     "examplePlaceholder": "Placeholder",
     "type": {

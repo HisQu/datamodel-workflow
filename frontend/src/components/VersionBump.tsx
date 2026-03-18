@@ -12,7 +12,10 @@ import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS, FORM_LABEL_WITH_SPACING_CLASS } f
 interface VersionBumpDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (versionType: "major" | "minor" | "patch", commitMessage: string) => void;
+  onSubmit: (
+    versionType: "major" | "minor" | "patch",
+    commitMessage: string
+  ) => Promise<boolean>;
   currentVersion?: string;
 }
 
@@ -26,6 +29,7 @@ const VersionBumpDialog: React.FC<VersionBumpDialogProps> = ({
   const [selectedVersionType, setSelectedVersionType] = useState<"major" | "minor" | "patch">("patch");
   const [commitMessage, setCommitMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const nextVersion = formatVersionWithPrefix(
     calculateNextVersion(currentVersion, selectedVersionType)
@@ -36,10 +40,17 @@ const VersionBumpDialog: React.FC<VersionBumpDialogProps> = ({
     if (!commitMessage.trim()) return;
 
     setIsSubmitting(true);
+    setSubmitError(null);
     try {
-      await onSubmit(selectedVersionType, commitMessage.trim());
-      setCommitMessage("");
-      setSelectedVersionType("patch");
+      const success = await onSubmit(selectedVersionType, commitMessage.trim());
+      if (success) {
+        setCommitMessage("");
+        setSelectedVersionType("patch");
+      } else {
+        setSubmitError(t("versionBump.submitFailed"));
+      }
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : t("versionBump.submitFailed"));
     } finally {
       setIsSubmitting(false);
     }
@@ -145,6 +156,7 @@ const VersionBumpDialog: React.FC<VersionBumpDialogProps> = ({
               <p className="app-help-text">
                 {t("versionBump.counter", { count: commitMessage.length })}
               </p>
+              {submitError ? <p className="app-error-text mt-2">{submitError}</p> : null}
             </div>
           </div>
 

@@ -181,40 +181,43 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   const handleOntologyVersionSubmit = async (
     versionType: "major" | "minor" | "patch",
     commitMessage: string
-  ) => {
+  ): Promise<boolean> => {
     if (!ttlFile) {
-      return;
+      throw new Error(t("ontologyField.errors.noFileSelected"));
+    }
+
+    if (!ttlContent.trim()) {
+      throw new Error(t("ontologyField.errors.ttlEmpty"));
     }
 
     const baseVersion = latestOntologyVersion || "0.0.0";
     const nextVersion = formatVersionWithoutPrefix(calculateNextVersion(baseVersion, versionType));
 
-    try {
-      const response = await fetchJSON<{ success?: boolean; error?: string }>(
-        apiUrl("/api/github_ontology/upload"),
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            ttl_content: ttlContent,
-            version: nextVersion,
-            changelog_entry: commitMessage,
-            commit_prefix: `[${versionType.toUpperCase()}] `,
-          }),
-        }
-      );
-
-      if (!response.success) {
-        throw new Error(response.error || "Upload failed");
+    const response = await fetchJSON<{ success?: boolean; error?: string; message?: string }>(
+      apiUrl("/api/github_ontology/upload"),
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ttl_content: ttlContent,
+          version: nextVersion,
+          changelog_entry: commitMessage,
+          commit_prefix: `[${versionType.toUpperCase()}] `,
+        }),
       }
+    );
 
-      clearImportedFile();
-      setVersionBumpDialogOpen(false);
-      setOntologyImportOpen(false);
-      void reloadOntologyVersions();
-    } catch {
-      // Keep current dialog state so users can retry submission.
+    if (!response.success) {
+      throw new Error(
+        response.error || response.message || t("ontologyField.errors.uploadFailed")
+      );
     }
+
+    clearImportedFile();
+    setVersionBumpDialogOpen(false);
+    setOntologyImportOpen(false);
+    void reloadOntologyVersions();
+    return true;
   };
 
   const handleFileRead = (file: File) => {
@@ -342,6 +345,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
         isOpen={ontologyImportOpen}
         ttlFile={ttlFile}
         ttlContent={ttlContent}
+        canPushToGithub={Boolean(ttlFile && ttlContent.trim())}
         onClose={() => {
           setOntologyImportOpen(false);
           clearImportedFile();

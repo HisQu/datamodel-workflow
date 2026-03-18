@@ -576,6 +576,9 @@
     "errors": {
       "fetchVersions": "Ontologie-Versionen konnten nicht geladen werden.",
       "fetchFiles": "Ontologie-Dateien konnten nicht geladen werden.",
+      "noFileSelected": "Bitte zuerst eine TTL-Datei auswählen.",
+      "ttlEmpty": "Die ausgewählte TTL-Datei scheint leer zu sein.",
+      "uploadFailed": "Ontologie-Upload fehlgeschlagen.",
       "unknown": "Ein Fehler ist aufgetreten."
     }
   },
@@ -589,6 +592,7 @@
     "counter": "{{count}}/500 Zeichen",
     "creating": "Wird erstellt...",
     "create": "Version erstellen",
+    "submitFailed": "Version konnte nicht erstellt werden. Bitte erneut versuchen.",
     "example": "Beispiel",
     "examplePlaceholder": "Platzhalter",
     "type": {

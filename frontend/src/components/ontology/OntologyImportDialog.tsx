@@ -8,6 +8,7 @@ interface OntologyImportDialogProps {
   isOpen: boolean;
   ttlFile: File | null;
   ttlContent: string;
+  canPushToGithub: boolean;
   onClose: () => void;
   onFileInputChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onDragOver: (event: React.DragEvent) => void;
@@ -21,6 +22,7 @@ export default function OntologyImportDialog({
   isOpen,
   ttlFile,
   ttlContent,
+  canPushToGithub,
   onClose,
   onFileInputChange,
   onDragOver,
@@ -45,7 +47,12 @@ export default function OntologyImportDialog({
             {t("common.close")}
           </AppButton>
           {ttlFile ? (
-            <AppButton type="button" variant="primary" onClick={onPushToGithub}>
+            <AppButton
+              type="button"
+              variant="primary"
+              onClick={onPushToGithub}
+              disabled={!canPushToGithub}
+            >
               {t("ontologyField.pushGithub")}
             </AppButton>
           ) : null}
