@@ -213,15 +213,27 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({ isOpen, onClose, onData
   useEffect(() => {
     const latestAnnotationVersion = normalizeTagVersion(annotationTags[0]?.name || "");
     const latestOntologyVersion = normalizeTagVersion(ontologyTags[0]?.name || "");
+    const availableAnnotationVersions = annotationTags.map((tag) => normalizeTagVersion(tag.name));
+    const availableOntologyVersions = ontologyTags.map((tag) => normalizeTagVersion(tag.name));
 
     if (latestAnnotationVersion) {
-      setAnnotationGuidelineVersion((previous) => previous || latestAnnotationVersion);
-      setAnnotationMinVersion((previous) => previous || latestAnnotationVersion);
+      setAnnotationGuidelineVersion((previous) =>
+        previous && availableAnnotationVersions.includes(previous) ? previous : latestAnnotationVersion
+      );
+      setAnnotationMinVersion((previous) =>
+        previous && availableAnnotationVersions.includes(previous) ? previous : latestAnnotationVersion
+      );
     }
     if (latestOntologyVersion) {
-      setOntologyRecordVersion((previous) => previous || latestOntologyVersion);
-      setOntologyContextVersion((previous) => previous || latestOntologyVersion);
-      setOntologyMinExampleVersion((previous) => previous || latestOntologyVersion);
+      setOntologyRecordVersion((previous) =>
+        previous && availableOntologyVersions.includes(previous) ? previous : latestOntologyVersion
+      );
+      setOntologyContextVersion((previous) =>
+        previous && availableOntologyVersions.includes(previous) ? previous : latestOntologyVersion
+      );
+      setOntologyMinExampleVersion((previous) =>
+        previous && availableOntologyVersions.includes(previous) ? previous : latestOntologyVersion
+      );
     }
   }, [
     annotationTags,

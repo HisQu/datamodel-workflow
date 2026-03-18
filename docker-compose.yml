@@ -20,7 +20,7 @@ services:
       - /home/general/ner_assi/Faiss_Vectorstore:/home/general/ner_assi/Faiss_Vectorstore:ro
       - /home/general/opa_files/current_ontology:/home/general/opa_files/current_ontology
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
 
   frontend:
     build:

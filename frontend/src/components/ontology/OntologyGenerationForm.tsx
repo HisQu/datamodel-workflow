@@ -44,7 +44,9 @@ interface OntologyGenerationFormProps {
   contextCapabilities: ContextCapabilities | null;
   useOnlyExistingOntologyTerms: boolean;
   onUseOnlyExistingOntologyTermsChange: (value: boolean) => void;
-  latestOntologyVersion: string;
+  selectedOntologyVersion: string;
+  onSelectedOntologyVersionChange: (value: string) => void;
+  availableOntologyVersions: string[];
   tagsLoading: boolean;
   minExampleVersion: string;
   onMinExampleVersionChange: (value: string) => void;
@@ -74,7 +76,9 @@ export default function OntologyGenerationForm({
   contextCapabilities,
   useOnlyExistingOntologyTerms,
   onUseOnlyExistingOntologyTermsChange,
-  latestOntologyVersion,
+  selectedOntologyVersion,
+  onSelectedOntologyVersionChange,
+  availableOntologyVersions,
   tagsLoading,
   minExampleVersion,
   onMinExampleVersionChange,
@@ -198,11 +202,26 @@ export default function OntologyGenerationForm({
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className={FORM_LABEL_WITH_SPACING_CLASS}>{t("ontologyGen.ontologyVersionLatest")}</label>
-          <div className="app-readonly-field">
-            {tagsLoading ? t("common.loading") : latestOntologyVersion || t("ontologyGen.noVersion")}
-          </div>
-          <p className={FORM_HELP_TEXT_CLASS}>{t("ontologyGen.latestVersionHint")}</p>
+          <label htmlFor="ontology-version-select" className={FORM_LABEL_WITH_SPACING_CLASS}>
+            {t("ontologyGen.ontologyVersion")}
+          </label>
+          <select
+            id="ontology-version-select"
+            value={selectedOntologyVersion}
+            onChange={(event) => onSelectedOntologyVersionChange(event.target.value)}
+            disabled={isGenerating || !!result?.success || tagsLoading}
+            className={FORM_SELECT_CLASS}
+          >
+            {availableOntologyVersions.length === 0 ? (
+              <option value="">{t("ontologyGen.noVersion")}</option>
+            ) : null}
+            {availableOntologyVersions.map((version) => (
+              <option key={`ontology-version-${version}`} value={version}>
+                {version}
+              </option>
+            ))}
+          </select>
+          <p className={FORM_HELP_TEXT_CLASS}>{t("ontologyGen.ontologyVersionHint")}</p>
         </div>
 
         <div>

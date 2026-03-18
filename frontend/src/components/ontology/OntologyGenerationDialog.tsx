@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/AuthContext";
 import { createApiClient } from "../../api/client";
@@ -60,12 +60,30 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   });
 
   const latestOntologyVersion = normalizeTagVersion(ontologyTags[0]?.name || "");
+  const availableOntologyVersions = useMemo(
+    () => ontologyTags.map((tag) => normalizeTagVersion(tag.name)),
+    [ontologyTags]
+  );
+  const [selectedOntologyVersion, setSelectedOntologyVersion] = useState("");
   const wasOpenRef = useRef(false);
   const latestOntologyVersionRef = useRef("");
 
   useEffect(() => {
     latestOntologyVersionRef.current = latestOntologyVersion;
   }, [latestOntologyVersion]);
+
+  useEffect(() => {
+    setSelectedOntologyVersion((previous) => {
+      if (
+        previous &&
+        availableOntologyVersions.length > 0 &&
+        availableOntologyVersions.includes(previous)
+      ) {
+        return previous;
+      }
+      return latestOntologyVersion || "";
+    });
+  }, [availableOntologyVersions, latestOntologyVersion]);
 
   const {
     userPrompt,
@@ -119,12 +137,17 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 
   useEffect(() => {
     if (latestOntologyVersion && !isMinExampleVersionDirty) {
-      setMinExampleVersion(latestOntologyVersion);
+      setMinExampleVersion(selectedOntologyVersion || latestOntologyVersion);
     }
-  }, [isMinExampleVersionDirty, latestOntologyVersion, setMinExampleVersion]);
+  }, [
+    isMinExampleVersionDirty,
+    latestOntologyVersion,
+    selectedOntologyVersion,
+    setMinExampleVersion,
+  ]);
 
   const loadContextModeCapabilities = useCallback(async () => {
-    if (!latestOntologyVersion || !selectedModel) {
+    if (!selectedOntologyVersion || !selectedModel) {
       setContextCapabilities(null);
       setContextCapabilitiesError(null);
       return;
@@ -137,7 +160,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       const response = await api.get<any>(
         `/api/ontology/context-mode-capabilities?model_name=${encodeURIComponent(
           selectedModel
-        )}&ontology_version=${encodeURIComponent(latestOntologyVersion)}`
+        )}&ontology_version=${encodeURIComponent(selectedOntologyVersion)}`
       );
 
       if (response?.success) {
@@ -180,7 +203,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
     }
   }, [
     api,
-    latestOntologyVersion,
+    selectedOntologyVersion,
     selectedModel,
     setContextCapabilities,
     setContextCapabilitiesError,
@@ -197,6 +220,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 
   const handleClose = () => {
     resetGenerationState(latestOntologyVersion);
+    setSelectedOntologyVersion(latestOntologyVersion);
     onClose();
   };
 
@@ -212,7 +236,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
             success: true,
             message: t("ontologyGen.success.openReview"),
           });
-          onGenerationSuccess?.(terminalResult.data, latestOntologyVersion);
+          onGenerationSuccess?.(terminalResult.data, selectedOntologyVersion);
           return true;
         }
       } catch (progressRecoveryError) {
@@ -222,7 +246,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       try {
         const reviewResponse = await api.post<any>("/api/ontology/review", {
           regest_id: regestId,
-          version: latestOntologyVersion,
+          version: selectedOntologyVersion,
         });
 
         if (reviewResponse?.success) {
@@ -231,7 +255,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
             message: t("ontologyGen.success.openReview"),
           });
           if (reviewResponse?.data) {
-            onGenerationSuccess?.(reviewResponse.data, latestOntologyVersion);
+            onGenerationSuccess?.(reviewResponse.data, selectedOntologyVersion);
           }
           return true;
         }
@@ -241,7 +265,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 
       return false;
     },
-    [api, latestOntologyVersion, onGenerationSuccess, regestId, setResult, t]
+    [api, onGenerationSuccess, regestId, selectedOntologyVersion, setResult, t]
   );
 
   const handleGenerate = async () => {
@@ -255,7 +279,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       return;
     }
 
-    if (!latestOntologyVersion) {
+    if (!selectedOntologyVersion) {
       setResult({ success: false, message: t("ontologyGen.errors.noOntologyVersion") });
       return;
     }
@@ -268,9 +292,9 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 
       const requestBody = {
         regest_id: regestId,
-        version: latestOntologyVersion,
+        version: selectedOntologyVersion,
         annotation_version: includeAnnotations ? currentAnnotationVersion || "" : "",
-        ontology_version: latestOntologyVersion,
+        ontology_version: selectedOntologyVersion,
         user_input: userPrompt,
         min_example_version: minExampleVersion,
         model_name: selectedModel,
@@ -341,7 +365,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 
       if (pipelineResult?.success) {
         if (pipelineResult.data) {
-          onGenerationSuccess?.(pipelineResult.data, latestOntologyVersion);
+          onGenerationSuccess?.(pipelineResult.data, selectedOntologyVersion);
           return;
         }
         setResult({
@@ -401,7 +425,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
                 isGenerating ||
                 (includeAnnotations && !currentAnnotationVersion) ||
                 !selectedModel ||
-                !latestOntologyVersion ||
+                !selectedOntologyVersion ||
                 !userPrompt.trim() ||
                 tagsLoading
               }
@@ -433,7 +457,9 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         contextCapabilities={contextCapabilities}
         useOnlyExistingOntologyTerms={useOnlyExistingOntologyTerms}
         onUseOnlyExistingOntologyTermsChange={setUseOnlyExistingOntologyTerms}
-        latestOntologyVersion={latestOntologyVersion}
+        selectedOntologyVersion={selectedOntologyVersion}
+        onSelectedOntologyVersionChange={setSelectedOntologyVersion}
+        availableOntologyVersions={availableOntologyVersions}
         tagsLoading={tagsLoading}
         minExampleVersion={minExampleVersion}
         onMinExampleVersionChange={(value) => {
