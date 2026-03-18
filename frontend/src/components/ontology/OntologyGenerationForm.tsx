@@ -2,6 +2,7 @@ import React from "react";
 import type { ModelCatalogEntry } from "../../types/modelCatalog";
 import DialogSection from "../ui/DialogSection";
 import LoadingIndicator from "../ui/LoadingIndicator";
+import OntologyUserInputField from "../ui/OntologyUserInputField";
 import ProgressBar from "../ui/ProgressBar";
 import StatusMessage from "../ui/StatusMessage";
 import {
@@ -221,21 +222,16 @@ export default function OntologyGenerationForm({
         </div>
       </div>
 
-      <div>
-        <label htmlFor="user-prompt" className={FORM_LABEL_WITH_SPACING_CLASS}>
-          {t("ontologyGen.userPrompt")} <span style={{ color: "var(--app-danger)" }}>*</span>
-        </label>
-        <textarea
-          id="user-prompt"
-          value={userPrompt}
-          onChange={(event) => onUserPromptChange(event.target.value)}
-          disabled={isGenerating || !!result?.success}
-          placeholder={t("ontologyGen.userPromptPlaceholder")}
-          rows={6}
-          className={FORM_CONTROL_CLASS}
-        />
-        <p className={FORM_HELP_TEXT_CLASS}>{t("ontologyGen.userPromptHint")}</p>
-      </div>
+      <OntologyUserInputField
+        id="user-prompt"
+        label={t("ontologyGen.userPrompt")}
+        required
+        value={userPrompt}
+        onChange={onUserPromptChange}
+        disabled={isGenerating || !!result?.success}
+        placeholder={t("ontologyGen.userPromptPlaceholder")}
+        hint={t("ontologyGen.userPromptHint")}
+      />
 
       {isGenerating && !result ? (
         <div className="mt-4">

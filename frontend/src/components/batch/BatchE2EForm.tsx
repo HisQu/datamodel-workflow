@@ -1,12 +1,12 @@
 import React from "react";
 import { ModelCatalogEntry } from "../../types/modelCatalog";
+import OntologyUserInputField from "../ui/OntologyUserInputField";
 import StatusMessage from "../ui/StatusMessage";
 import {
   FORM_CARD_SECTION_CLASS,
   FORM_CARD_TIGHT_CLASS,
   FORM_COMPACT_CONTROL_CLASS,
   FORM_CONTROL_CLASS,
-  FORM_FIELD_BLOCK_CLASS,
   FORM_FIELD_CLASS,
   FORM_HELP_TEXT_CLASS,
   FORM_LABEL_CLASS,
@@ -398,15 +398,16 @@ export default function BatchE2EForm({
             </select>
           </label>
         </div>
-        <label className={FORM_FIELD_BLOCK_CLASS}>
-          <span className={FORM_LABEL_CLASS}>{t("batch.userInput")}</span>
-          <textarea
-            value={ontologyUserInput}
-            onChange={(event) => onOntologyUserInputChange(event.target.value)}
-            disabled={isRunning}
-            className={`h-[98px] ${FORM_CONTROL_CLASS}`}
-          />
-        </label>
+        <OntologyUserInputField
+          id="batch-ontology-user-input"
+          label={t("batch.userInput")}
+          required
+          value={ontologyUserInput}
+          onChange={onOntologyUserInputChange}
+          disabled={isRunning}
+          placeholder={t("ontologyGen.userPromptPlaceholder")}
+          hint={t("ontologyGen.userPromptHint")}
+        />
       </section>
 
       {optionsError || runError ? (

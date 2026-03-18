@@ -46,7 +46,7 @@ export function useBatchE2EState({
   const [ontologyRecordVersion, setOntologyRecordVersion] = useState("");
   const [ontologyContextVersion, setOntologyContextVersion] = useState("");
   const [ontologyMinExampleVersion, setOntologyMinExampleVersion] = useState("");
-  const [ontologyContextMode, setOntologyContextMode] = useState<ContextMode>("rag");
+  const [ontologyContextMode, setOntologyContextMode] = useState<ContextMode>("full_ontology");
   const [ontologyUserInput, setOntologyUserInput] = useState(defaultPrompt);
 
   const [isRunning, setIsRunning] = useState(false);

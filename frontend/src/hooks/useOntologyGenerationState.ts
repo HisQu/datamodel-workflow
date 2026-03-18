@@ -20,7 +20,7 @@ export function useOntologyGenerationState({
   const [progressStep, setProgressStep] = useState("");
   const [minExampleVersion, setMinExampleVersion] = useState("");
   const [isMinExampleVersionDirty, setIsMinExampleVersionDirty] = useState(false);
-  const [contextMode, setContextMode] = useState<ContextMode>("rag");
+  const [contextMode, setContextMode] = useState<ContextMode>("full_ontology");
   const [contextCapabilities, setContextCapabilities] =
     useState<ContextModeCapabilities | null>(null);
   const [contextCapabilitiesLoading, setContextCapabilitiesLoading] = useState(false);
@@ -35,7 +35,7 @@ export function useOntologyGenerationState({
       setUserPrompt(defaultPrompt);
       setIsMinExampleVersionDirty(false);
       setMinExampleVersion(latestOntologyVersion || "");
-      setContextMode("rag");
+      setContextMode("full_ontology");
       setUseOnlyExistingOntologyTerms(false);
       setIncludeAnnotations(true);
       setContextCapabilities(null);
