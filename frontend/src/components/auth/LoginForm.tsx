@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/AuthContext";
 import AppButton from "../ui/AppButton";
@@ -7,11 +7,16 @@ import AuthPageSwitcher from "../ui/AuthPageSwitcher";
 import LanguageThemeControls from "../ui/LanguageThemeControls";
 import StatusMessage from "../ui/StatusMessage";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../ui/formStyles";
+import { ApiError } from "../../utils/apiError";
+import { ModalShell } from "../ui";
 
 const LoginForm: React.FC = () => {
   const { t } = useTranslation();
-  const { login, register, isAuthenticated } = useAuth();
+  const { login, logout, register, isAuthenticated } = useAuth();
+  const [authDialogOpen, setAuthDialogOpen] = useState(false);
+  const [authDialogMsg, setAuthDialogMsg] = useState("");
   const navigate = useNavigate();
+  const location = useLocation();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [loginField, setLoginField] = useState("");
   const [password, setPassword] = useState("");
@@ -20,11 +25,19 @@ const LoginForm: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
+
   useEffect(() => {
     if (isAuthenticated) {
       navigate("/app");
     }
   }, [isAuthenticated, navigate]);
+
+  useEffect(() => {
+  if (location.pathname !== "/login") {
+      setErr(null);
+    }
+  }, [location.pathname]);
+  
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,7 +51,13 @@ const LoginForm: React.FC = () => {
         await login(email || username, password);
       }
     } catch (e: any) {
-      setErr(e?.message || t("login.failed"));
+      if (e instanceof ApiError && e.status === 403) {
+        await logout(); // prevent auto refresh from keeping user in "logged in but unauthorized" state
+        setAuthDialogMsg(t("backendMessages.auth.account_not_authorized"));
+        setAuthDialogOpen(true);
+        return;
+      }
+      setErr(e instanceof Error ? e.message : t("login.failed"));
     } finally {
       setLoading(false);
     }
@@ -99,6 +118,25 @@ const LoginForm: React.FC = () => {
             />
           </>
         )}
+        {authDialogOpen ? (
+          <ModalShell
+            title={t("login.failed")}
+            onClose={() => setAuthDialogOpen(false)}
+            size="md"
+            footer={
+              <div className="flex justify-end gap-2">
+                <AppButton variant="secondary" onClick={() => { setAuthDialogOpen(false); navigate("/"); }}>
+                  {t("app.toLanding")}
+                </AppButton>
+                <AppButton variant="primary" onClick={() => setAuthDialogOpen(false)}>
+                  {t("common.close")}
+                </AppButton>
+              </div>
+            }
+          >
+            <p className="app-text-muted">{authDialogMsg}</p>
+          </ModalShell>
+        ) : null}
 
         <label className={FORM_LABEL_CLASS}>{t("login.password")}</label>
         <input

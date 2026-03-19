@@ -632,6 +632,7 @@
     "auth.password_reset.subject": "Reset password",
     "auth.password_reset.intro": "You requested to reset your password.",
     "auth.password_reset.cta": "Reset password now",
+    "auth.account_not_authorized": "Your account is not approved yet. Please contact patrick.stahl@uni-jena.de for access.",
     "e2e.regest_id_required": "regest_id is required",
     "e2e.regest_not_found": "Regest with id {regest_id} not found",
     "e2e.annotation_stage_skipped": "Annotation stage skipped (include_annotations=false).",

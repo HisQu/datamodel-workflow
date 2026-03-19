@@ -632,6 +632,7 @@
     "auth.password_reset.subject": "Passwort zuruecksetzen",
     "auth.password_reset.intro": "Sie haben die Ruecksetzung Ihres Passwortes angefordert.",
     "auth.password_reset.cta": "Passwort jetzt zuruecksetzen",
+    "auth.account_not_authorized": "Ihr Konto ist noch nicht freigeschaltet. Bitte wenden Sie sich dafür an patrick.stahl@uni-jena.de",
     "e2e.regest_id_required": "regest_id ist erforderlich",
     "e2e.regest_not_found": "Regest mit ID {regest_id} wurde nicht gefunden",
     "e2e.annotation_stage_skipped": "Annotationsschritt uebersprungen (include_annotations=false).",

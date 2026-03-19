@@ -5,7 +5,7 @@ import logging
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from ..auth import get_current_user
+from ..auth import get_authorized_user
 from ..github_io import (
     ANNOTATION_GUIDELINES_PATH,
     ONTOLOGY_REPO_NAME,
@@ -23,7 +23,7 @@ def create_github_annotation_router() -> APIRouter:
     @router.get("/api/github_annotation/tags")
     async def get_github_tags(
         request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         """Get all available tags from the GitHub repository."""
         try:
@@ -40,7 +40,7 @@ def create_github_annotation_router() -> APIRouter:
     async def get_github_file(
         tag,
         request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         """Get file content from a tag/version in the GitHub repository."""
         try:

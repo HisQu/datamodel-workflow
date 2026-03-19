@@ -20,7 +20,7 @@ from ..annotation_entities import (
     transform_pipeline_result_to_entities as _transform_pipeline_result_to_entities,
 )
 from ..api_models import E2ERunRequest
-from ..auth import get_current_user
+from ..auth import get_authorized_user
 from ..background_workers import submit_ner_generation, submit_ontology_generation
 from ..github_io import (
     ANNOTATION_GUIDELINES_PATH,
@@ -91,7 +91,7 @@ def create_e2e_router() -> APIRouter:
 
     @router.get("/api/workflow/e2e/config")
     async def get_e2e_workflow_config(
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         return {
             "success": True,
@@ -103,7 +103,7 @@ def create_e2e_router() -> APIRouter:
     async def start_e2e_workflow(
         request: E2ERunRequest,
         http_request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         user_id = str(current_user["_id"])
         regest_id = request.regest_id.strip()
@@ -180,7 +180,7 @@ def create_e2e_router() -> APIRouter:
     async def get_e2e_progress(
         session_id: str,
         http_request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         owner_user_id = str(current_user["_id"])
         progress = await get_progress(session_id=session_id, owner_user_id=owner_user_id)
@@ -212,7 +212,7 @@ def create_e2e_router() -> APIRouter:
     async def run_e2e_workflow(
         request: E2ERunRequest,
         http_request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
         parent_session_id: str | None = None,
     ):
         """

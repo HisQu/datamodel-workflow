@@ -11,6 +11,7 @@ from pydantic import BaseModel, EmailStr, Field
 from bson import ObjectId
 from jose import jwt, JWTError
 from argon2 import PasswordHasher
+from fastapi.responses import JSONResponse
 
 import time
 import resend
@@ -375,6 +376,14 @@ async def get_current_user(request: Request, Authorization: Optional[str] = Head
         raise HTTPException(status_code=401, detail=_t("auth.user_not_found", locale))
     return user
 
+async def get_authorized_user(request: Request,
+                              user=Depends(get_current_user)):
+    """Like get_current_user but also checks permission_level >= 1"""
+    locale = resolve_locale(request.headers.get("accept-language"))
+    if user.get("permission_level", 0) < 1:
+        raise HTTPException(status_code=403, 
+                            detail=_t("auth.account_not_authorized", locale))
+    return user
 
 #  Routes
 
@@ -476,6 +485,15 @@ async def login(payload: LoginIn, response: Response, request: Request):
         raise HTTPException(401, detail=_t("auth.invalid_credentials", locale))
 
     user_id = str(user["_id"])
+
+    if int(user.get("permission_level") or 0) < 1:
+        resp = JSONResponse(
+            status_code=403,
+            content={"detail": _t("auth.account_not_authorized", locale)},
+        )
+        clear_refresh_cookies(resp)  # clears any stale cookies too
+        return resp
+
     access = make_access_token(user_id)
     refresh_plain, refresh_hash = make_refresh_token()
     await store_refresh_token(user_id, refresh_hash)
@@ -508,6 +526,17 @@ async def refresh(
         or doc.get("expires_at") < _now_utc()
     ):
         raise HTTPException(401, detail=_t("auth.invalid_refresh", locale))
+    
+    users = await get_collection(DB_NAME, USERS_COLLECTION)
+    db_user = await users.find_one({"_id": ObjectId(user_id)})
+
+    if (not db_user) or int(db_user.get("permission_level") or 0) < 1:
+        resp = JSONResponse(
+            status_code=403,
+            content={"detail": _t("auth.account_not_authorized", locale)},
+        )
+        clear_refresh_cookies(resp)
+        return resp
 
     user_id = doc["user_id"]
     await revoke_refresh_token(refresh_hash)  # Rotation

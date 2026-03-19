@@ -14,7 +14,7 @@ from MongoDBAPI import annotated, ontologies
 from MongoDBAPI.database_connector import get_collection
 
 from ..annotation_entities import normalize_subentry_entities as _normalize_subentry_entities
-from ..auth import get_current_user
+from ..auth import get_authorized_user
 from ..i18n import t as _t
 from ..i18n import tr as _tr
 
@@ -103,7 +103,7 @@ def create_regests_router(
         ontology_version: Optional[str] = None,
         annotation_version: Optional[str] = None,
         regest_type: Optional[str] = None,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         """
         Get a single regest with optional version specification.
@@ -325,7 +325,7 @@ def create_regests_router(
     async def get_random_regest(
         http_request: Request,
         seed: Optional[int] = None,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         """Pick a random regest id from the full RG_raw collection and return raw payload."""
         try:
@@ -409,7 +409,7 @@ def create_regests_router(
         page_size: int = 50,
         regest_type: Optional[str] = None,  # 'raw', 'annotated', 'ontology'
         sort_by: Optional[str] = None,  # 'created_at'
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         """Get paginated metadata for regests."""
         try:
@@ -583,7 +583,7 @@ def create_regests_router(
     async def get_regest_neighbors(
         regest_id: str,
         http_request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         """Return previous/next regest ids based on the global RG_raw id ordering."""
         try:
@@ -634,7 +634,7 @@ def create_regests_router(
     async def export_regests_json(
         request: RegestsExportRequest,
         http_request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         try:
             regest_ids = request.regest_ids

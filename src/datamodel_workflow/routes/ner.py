@@ -18,7 +18,7 @@ from ..api_models import (
     AnnotationReviewRequest,
     NERRequest,
 )
-from ..auth import get_current_user
+from ..auth import get_authorized_user
 from ..background_workers import submit_ner_generation
 from ..github_io import ANNOTATION_GUIDELINES_PATH, ONTOLOGY_REPO_NAME, _get_file_from_tag
 from ..i18n import request_locale as _request_locale
@@ -42,7 +42,7 @@ def create_ner_router() -> APIRouter:
     async def run_ner_annotation(
         request: NERRequest,
         http_request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         """Run NER pipeline to generate annotations for specified regests."""
         regest_id = request.regest_ids[0] if request.regest_ids else None
@@ -304,7 +304,7 @@ def create_ner_router() -> APIRouter:
     async def get_ner_progress(
         session_id: str,
         http_request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         """Get current progress for a NER generation session."""
         owner_user_id = str(current_user["_id"])
@@ -337,7 +337,7 @@ def create_ner_router() -> APIRouter:
     async def review_ner_annotation(
         request: AnnotationReviewRequest,
         http_request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         """Fetch generated annotations for review before accepting/rejecting."""
         try:
@@ -389,7 +389,7 @@ def create_ner_router() -> APIRouter:
     async def accept_ner_annotation(
         request: AnnotationAcceptRequest,
         http_request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         """Accept and save modified annotations to the database."""
         try:
@@ -446,7 +446,7 @@ def create_ner_router() -> APIRouter:
     async def reject_ner_annotation(
         request: AnnotationRejectRequest,
         http_request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         """Reject and delete generated annotations."""
         try:

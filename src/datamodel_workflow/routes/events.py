@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from ..auth import get_current_user
+from ..auth import get_authorized_user
 from ..i18n import tr as _tr
 from ..workflow_events import acknowledge_workflow_event, list_workflow_events
 
@@ -36,7 +36,7 @@ def create_workflow_events_router() -> APIRouter:
         kind: Optional[str] = Query(None),
         last_event_id: Optional[str] = Query(None),
         last_event_id_header: Optional[str] = Header(None, alias="Last-Event-ID"),
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         owner_user_id = str(current_user["_id"])
         start_after = last_event_id or last_event_id_header
@@ -110,7 +110,7 @@ def create_workflow_events_router() -> APIRouter:
     async def ack_workflow_event(
         payload: WorkflowEventAckRequest,
         request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         owner_user_id = str(current_user["_id"])
         acked = await acknowledge_workflow_event(
