@@ -41,10 +41,14 @@
     "regestConflict": "Regest steht in Konflikt mit anderen Regesten",
     "regestLabel": "Regest {{id}}",
     "versionLabel": "Version {{version}}",
-    "annotationVersionLabel": "→ Annotation v{{version}}",
     "na": "N/A",
     "loadMore": "Mehr laden",
-    "loadingMore": "Ladevorgang..."
+    "loadingMore": "Ladevorgang...",
+    "delete": "Löschen",
+    "deleteAnnotationTitle": "Annotation löschen",
+    "deleteAnnotationMessage": "Sind Sie sicher, dass Sie die Annotation dieses Regests löschen möchten? Dadurch werden auch die zugehörigen Ontologien gelöscht. Dieser Vorgang kann nicht rückgängig gemacht werden.",
+    "deleteOntologyTitle": "Ontologie löschen",
+    "deleteOntologyMessage": "Sind Sie sicher, dass Sie die Ontologie dieses Regests löschen möchten? Dieser Vorgang kann nicht rückgängig gemacht werden."
   },
   "batch": {
     "title": "Batch-Verarbeitung",
@@ -673,6 +677,7 @@
     "ner.failed_update_annotation": "Annotation konnte nicht aktualisiert werden fuer regest_id='{regest_id}', version='{version}'",
     "ner.annotations_accepted_saved": "Annotationen akzeptiert und gespeichert fuer Regest {regest_id} v{version}",
     "ner.failed_delete_annotation": "Annotation konnte nicht geloescht werden fuer regest_id='{regest_id}', version='{version}'",
+    "ner.failed_delete_linked_ontology": "Verknuepfte Ontologie konnte nicht geloescht werden fuer regest_id='{regest_id}', version='{version}'",
     "ner.annotations_rejected_deleted": "Annotationen verworfen und geloescht fuer Regest {regest_id} v{version}",
     "regest.not_found": "Regest mit ID {regest_id} wurde nicht gefunden",
     "regest.annotation_version_not_found": "Annotationsversion {version} fuer Regest {regest_id} nicht gefunden",

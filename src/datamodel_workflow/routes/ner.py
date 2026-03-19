@@ -1,12 +1,17 @@
 import asyncio
 import logging
+import os
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from MongoDBAPI import annotated
+from MongoDBAPI import annotated, ontologies
+from MongoDBAPI.ontologies import get_collection
 from MongoDBAPI.annotated import AnnotatedRegestCreate
 from ner.scripts.ner_pipeline import PipelineResult
+
+DB_NAME = os.getenv("MONGO_DB", "UserData")
+ONTOLOGY_COLLECTION_NAME = os.getenv("ONTOLOGIES_COLLECTION", "ontologies")
 
 from ..annotation_entities import (
     normalize_subentry_entities as _normalize_subentry_entities,
@@ -451,9 +456,44 @@ def create_ner_router() -> APIRouter:
         """Reject and delete generated annotations."""
         try:
             # Delete the annotation from database
+            annotation_entry = await annotated.get_annotated_regest_by_id_and_version(
+                request.regest_id,
+                request.version,
+            )
+            if not annotation_entry:
+                raise HTTPException(
+                    status_code=404,
+                    detail=_tr(
+                        http_request,
+                        "ner.annotation_not_found_for_review",
+                        regest_id=request.regest_id,
+                        version=request.version,
+                    ),
+                )
+
+            # Find and delete linked ontologies
+            ont_collection = await get_collection(DB_NAME, ONTOLOGY_COLLECTION_NAME)
+            linked_ontologies = await ont_collection.find({
+                "annotations": {
+                    "$elemMatch": {"annotations_collection_id": str(annotation_entry.mongo_id)}
+                }
+            }).to_list(length=None)
+
+            for ont in linked_ontologies:
+                success = await ontologies.delete_ontology(ont["_id"])
+                if not success:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=_tr(
+                            http_request,
+                            "ner.failed_delete_linked_ontology",
+                            ontology_id=str(ont["_id"]),
+                        ),
+                    )
+            
             success = await annotated.delete_annotated_regest(
                 request.regest_id,
-                request.version
+                request.version,
             )
             
             if not success:

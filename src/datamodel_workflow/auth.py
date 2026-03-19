@@ -527,6 +527,7 @@ async def refresh(
     ):
         raise HTTPException(401, detail=_t("auth.invalid_refresh", locale))
     
+    user_id = doc["user_id"]
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     db_user = await users.find_one({"_id": ObjectId(user_id)})
 
@@ -538,7 +539,6 @@ async def refresh(
         clear_refresh_cookies(resp)
         return resp
 
-    user_id = doc["user_id"]
     await revoke_refresh_token(refresh_hash)  # Rotation
     new_plain, new_hash = make_refresh_token()
     await store_refresh_token(user_id, new_hash, parent_id=str(doc.get("_id")))

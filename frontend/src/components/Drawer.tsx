@@ -10,6 +10,7 @@ import { apiUrl } from "../config/api";
 import DrawerSidebarControls from "./drawer/DrawerSidebarControls";
 import DrawerTopBar from "./drawer/DrawerTopBar";
 import RegestList from "./drawer/RegestList";
+import ConfirmDialog from "./ConfirmDialog";
 
 interface NavigationDrawerProps {
   regestaList: IRegestaEntry[];
@@ -37,6 +38,14 @@ interface NavigationDrawerProps {
 function classNames(...classes: string[]) {
   return classes.filter(Boolean).join(" ");
 }
+
+type DeleteKind = "annotated" | "ontology";
+
+type PendingDelete = {
+  kind: DeleteKind,
+  regestId: string;
+  version: string;
+};
 
 const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   regestaList,
@@ -78,6 +87,10 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   const [randomError, setRandomError] = useState<string | null>(null);
   const [batchDialogOpen, setBatchDialogOpen] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const loadingLabel = t("common.loading");
 
   React.useEffect(() => {
@@ -231,6 +244,76 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     }
   };
 
+  const openDeleteDialog = (target: PendingDelete) => {
+    setPendingDelete(target);
+    setDeleteError(null);
+    setDeleteDialogOpen(true);
+  };
+
+  const closeDeleteDialog = () => {
+    if (deleteLoading) {
+      return;
+    }
+    setDeleteDialogOpen(false);
+    setPendingDelete(null);
+    setDeleteError(null);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!pendingDelete) {
+      closeDeleteDialog();
+      return;
+    }
+
+    setDeleteLoading(true);
+    setDeleteError(null);
+
+    try {
+      const endpoint =
+        pendingDelete.kind === "annotated" ? "/api/ner/reject" : "/api/ontology/reject";
+
+      const response = await fetchJSON<{ success?: boolean; message?: string }>(apiUrl(endpoint), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          regest_id: pendingDelete.regestId,
+          version: pendingDelete.version,
+       }),
+      });
+
+      if (response && response.success === false) {
+        setDeleteError(response.message || t("common.errorUnknown"));
+        return;
+      }
+
+      setDeleteDialogOpen(false);
+      setPendingDelete(null);
+      setDeleteError(null);
+      await onDataUpdate?.();
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : t("common.errorUnknown"));
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
+  const deleteDialogTitle = pendingDelete
+    ? pendingDelete.kind === "annotated"
+      ? t("drawer.deleteAnnotationTitle")
+     : t("drawer.deleteOntologyTitle")
+    : "";
+
+  const deleteDialogBaseMessage = pendingDelete
+    ? pendingDelete.kind === "annotated"
+      ? t("drawer.deleteAnnotationMessage", { id: pendingDelete.regestId, version: pendingDelete.version })
+      : t("drawer.deleteOntologyMessage", { id: pendingDelete.regestId, version: pendingDelete.version })
+    : "";
+
+  const deleteDialogMessage = deleteError
+    ? `${deleteDialogBaseMessage}\n\n${deleteError}`
+    : deleteDialogBaseMessage;
+
+
   return (
     <div className="app-shell flex h-screen overflow-hidden">
       <DrawerTopBar
@@ -303,6 +386,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
               })
             }
             onLoadMore={onLoadMore}
+            onRequestDelete={openDeleteDialog}
             t={t}
           />
         </nav>
@@ -336,6 +420,19 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       >
         {children}
       </main>
+      <ConfirmDialog
+        isOpen={deleteDialogOpen}
+        title={deleteDialogTitle}
+        message={deleteDialogMessage}
+        confirmText={t("drawer.delete")}
+        cancelText={t("common.cancel")}
+        isDangerous={true}
+        onConfirm={() => {
+          void handleConfirmDelete();
+        }}
+        onCancel={closeDeleteDialog}
+        isLoading={deleteLoading}
+      />
     </div>
   );
 };

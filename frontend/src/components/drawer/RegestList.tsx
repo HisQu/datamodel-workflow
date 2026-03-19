@@ -4,6 +4,13 @@ import { IRegestaEntry, RegestType } from "../../types/regestTypes";
 import AppButton from "../ui/AppButton";
 import HoverTooltip from "../ui/HoverTooltip";
 import IconButton from "../ui/IconButton";
+import { TrashIcon } from "@heroicons/react/24/outline";
+
+type DeleteTarget = {
+  kind: "annotated" | "ontology";
+  regestId: string;
+  version: string;
+};
 
 interface RegestListProps {
   groupedRegests: Map<string, IRegestaEntry[]>;
@@ -17,6 +24,7 @@ interface RegestListProps {
   onSelectAnnotation: (originalId: string, ontologyVersion: string, annotationVersion: string) => void;
   onToggleExpanded: (regestId: string) => void;
   onToggleOntologyVersionExpanded: (ontologyVersionKey: string) => void;
+  onRequestDelete?: (target: DeleteTarget) => void;
   onLoadMore?: () => void;
   t: (key: string, options?: Record<string, unknown>) => string;
 }
@@ -49,6 +57,7 @@ export default function RegestList({
   onSelectAnnotation,
   onToggleExpanded,
   onToggleOntologyVersionExpanded,
+  onRequestDelete,
   onLoadMore,
   t,
 }: RegestListProps) {
@@ -56,25 +65,39 @@ export default function RegestList({
 
   const topLevelItemClass = (isActive: boolean) =>
     classNames(
-      "app-nav-item group flex w-full items-center justify-between px-3 py-2 text-sm font-semibold",
+      "app-nav-item group flex flex-1 items-center justify-between px-3 py-2 text-sm font-semibold",
       isActive ? "app-nav-item-active" : ""
     );
 
   const versionItemClass = (isActive: boolean) =>
     classNames(
-      "app-nav-item group flex w-full items-center px-3 py-1.5 text-sm",
+      "app-nav-item group flex flex-1 items-center px-3 py-1.5 text-sm",
       isActive ? "app-nav-item-active" : ""
     );
 
   const annotationItemClass = (isActive: boolean) =>
     classNames(
-      "app-nav-item group flex w-full items-center px-2 py-1 text-xs",
+      "app-nav-item group flex flex-1 items-center px-2 py-1 text-xs",
       isActive ? "app-nav-item-active" : ""
     );
 
   return (
-    <ul className="space-y-1">
-      {Array.from(groupedRegests.entries()).map(([originalID, versions]) => (
+  <ul className="space-y-1">
+    {Array.from(groupedRegests.entries()).map(([originalID, versions]) => {
+      const dropdown = hasVersionDropdown(activeType, versions);
+      const deleteKind: DeleteTarget["kind"] | null =
+        activeType === "annotated" ? "annotated" : activeType === "ontology" ? "ontology" : null;
+
+      const topLevelVersion =
+        deleteKind === "ontology"
+          ? versions[0]?.regesta.ontology?.version
+          : deleteKind === "annotated"
+            ? versions[0]?.regesta.annotation_guideline_delta?.version
+            : undefined;
+
+      const showTopLevelDelete = Boolean(onRequestDelete && deleteKind && topLevelVersion && !dropdown);
+
+      return (
         <li key={originalID}>
           <div className="space-y-0.5">
             <div className="flex items-center">
@@ -92,7 +115,26 @@ export default function RegestList({
                 </div>
               </button>
 
-              {hasVersionDropdown(activeType, versions) ? (
+              {showTopLevelDelete ? (
+                <IconButton
+                  onClick={() => {
+                    if (!deleteKind || !topLevelVersion) {
+                      return;
+                    }
+                    onRequestDelete?.({
+                      kind: deleteKind,
+                      regestId: originalID,
+                      version: topLevelVersion,
+                    });
+                  }}
+                  className="app-action-link-muted"
+                  label={t("drawer.delete")}
+                >
+                  <TrashIcon className="h-4 w-4" />
+                </IconButton>
+              ) : null}
+
+              {dropdown ? (
                 <IconButton
                   onClick={(event) => {
                     event.stopPropagation();
@@ -110,113 +152,103 @@ export default function RegestList({
               ) : null}
             </div>
 
-            {expandedRegests.has(originalID) && hasVersionDropdown(activeType, versions) ? (
+            {expandedRegests.has(originalID) && dropdown ? (
               <div className="app-nav-indent ml-4 space-y-1 border-l-2 pl-2">
                 {activeType === "ontology" ? (
                   versions.map((version, index) => {
                     const ontologyVersion = version.regesta.ontology?.version || "";
                     const ontologyVersionKey = `${originalID}-ont-${ontologyVersion || index}`;
-                    const annotationVersions = version.regesta.ontology?.annotation_versions || [];
-                    const hasAnnotations = annotationVersions.length > 0;
 
                     return (
                       <div key={ontologyVersionKey} className="space-y-1">
-                        {versions.length > 1 ? (
-                          <div className="flex items-center">
-                            <button
-                              onClick={() => onSelectRegest(version)}
-                              className={classNames(
-                                "flex-1",
-                                versionItemClass(selectedId === version.id || selectedId === originalID)
-                              )}
-                            >
-                              <span className="truncate">
-                                {t("drawer.versionLabel", {
-                                  version: ontologyVersion || t("drawer.na"),
-                                })}
-                              </span>
-                            </button>
-                            {hasAnnotations ? (
-                              <IconButton
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  onToggleOntologyVersionExpanded(ontologyVersionKey);
-                                }}
-                                className="app-action-link-muted p-1"
-                                label={t("drawer.navigation")}
-                              >
-                                <ChevronDownIcon
-                                  className={`h-4 w-4 transform transition-transform ${
-                                    expandedOntologyVersions.has(ontologyVersionKey) ? "rotate-180" : ""
-                                  }`}
-                                />
-                              </IconButton>
-                            ) : null}
-                          </div>
-                        ) : null}
-
-                        {hasAnnotations &&
-                        (versions.length === 1 || expandedOntologyVersions.has(ontologyVersionKey)) ? (
-                          <div
-                            className={classNames(
-                              "app-nav-indent space-y-0.5 border-l pl-2",
-                              versions.length === 1 ? "" : "ml-4"
-                            )}
+                        <div className="flex items-center">
+                          <button
+                            onClick={() => onSelectRegest(version)}
+                            className={versionItemClass(selectedId === version.id || selectedId === originalID)}
                           >
-                            {annotationVersions.map((annotationVersion) => {
-                              const annotationSelectionId = `${originalID}_ont_${version.regesta.ontology!.version}_ann_${annotationVersion}`;
-                              return (
-                                <button
-                                  key={annotationSelectionId}
-                                  onClick={() =>
-                                    onSelectAnnotation(originalID, version.regesta.ontology!.version, annotationVersion)
-                                  }
-                                  className={annotationItemClass(selectedId === annotationSelectionId)}
-                                >
-                                  <span className="truncate">
-                                    {t("drawer.annotationVersionLabel", { version: annotationVersion })}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        ) : null}
+                            <span className="truncate">
+                              {t("drawer.versionLabel", {
+                                version: ontologyVersion || t("drawer.na"),
+                              })}
+                            </span>
+                          </button>
+                          {onRequestDelete && ontologyVersion ? (
+                            <IconButton
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                onRequestDelete({
+                                  kind: "ontology",
+                                  regestId: originalID,
+                                  version: ontologyVersion,
+                                });
+                              }}
+                              className="app-action-link-muted"
+                              label={t("drawer.delete")}
+                            >
+                              <TrashIcon className="h-4 w-4" />
+                            </IconButton>
+                          ) : null}
+                        </div>
                       </div>
                     );
                   })
                 ) : (
-                  versions.map((version) => (
-                    <button
-                      key={`${originalID}-${version.regesta.annotation_guideline_delta?.version || "N/A"}`}
-                      onClick={() => onSelectRegest(version)}
-                      className={versionItemClass(selectedId === version.id)}
-                    >
-                      <span className="truncate">
-                        {t("drawer.versionLabel", {
-                          version: version.regesta.annotation_guideline_delta?.version || t("drawer.na"),
-                        })}
-                      </span>
-                    </button>
-                  ))
+                  versions.map((version) => {
+                    const annotationVersion = version.regesta.annotation_guideline_delta?.version || "";
+                    return (
+                      <div
+                        key={`${originalID}-${annotationVersion || "N/A"}`}
+                        className="flex items-center"
+                      >
+                        <button
+                          onClick={() => onSelectRegest(version)}
+                          className={versionItemClass(selectedId === version.id)}
+                        >
+                          <span className="truncate">
+                            {t("drawer.versionLabel", {
+                              version: annotationVersion || t("drawer.na"),
+                            })}
+                          </span>
+                        </button>
+                        {onRequestDelete && annotationVersion ? (
+                          <IconButton
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              onRequestDelete({
+                                kind: "annotated",
+                                regestId: originalID,
+                                version: annotationVersion,
+                              });
+                            }}
+                            className="app-action-link-muted"
+                            label={t("drawer.delete")}
+                          >
+                            <TrashIcon className="h-4 w-4" />
+                          </IconButton>
+                        ) : null}
+                      </div>
+                    );
+                  })
                 )}
               </div>
             ) : null}
           </div>
         </li>
-      ))}
+      );
+    })}
 
-      {hasMore ? (
-        <li className="flex justify-center pt-4">
-          <AppButton
-            onClick={onLoadMore}
-            disabled={loadingMore}
-            size="sm"
-            variant="secondary"
-          >
-            {loadingMore ? t("drawer.loadingMore") : t("drawer.loadMore")}
-          </AppButton>
-        </li>
-      ) : null}
-    </ul>
-  );
+    {hasMore ? (
+      <li className="flex justify-center pt-4">
+        <AppButton
+          onClick={onLoadMore}
+          disabled={loadingMore}
+          size="sm"
+          variant="secondary"
+        >
+          {loadingMore ? t("drawer.loadingMore") : t("drawer.loadMore")}
+        </AppButton>
+      </li>
+    ) : null}
+  </ul>
+);
 }

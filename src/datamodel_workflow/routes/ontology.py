@@ -10,6 +10,10 @@ import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from MongoDBAPI import annotated, ontologies
+from MongoDBAPI.annotated import get_collection
+DB_NAME = os.getenv("MONGO_DB", "UserData")
+ANNOTATION_COLLECTION_NAME = os.getenv("ANNOTATION_COLLECTION", "annotations")
+ONTOLOGY_COLLECTION_NAME = os.getenv("ONTOLOGIES_COLLECTION", "ontologies")
 
 from ..api_models import (
     OntologyAcceptRequest,
@@ -1082,6 +1086,18 @@ def create_ontology_router(
                         regest_id=request.regest_id,
                         version=request.version,
                     ),
+                )
+
+            # find and sever links to annotations
+            ann_collection = await get_collection(DB_NAME, ANNOTATION_COLLECTION_NAME)
+            linked_annotations = await ann_collection.find({
+                "ontology.ontolgoy_collection_id": str(ontology.mongo_id)
+            }).to_list(length=None)
+
+            for ann in linked_annotations:
+                await ann_collection.update_one(
+                    {"_id": ann["_id"]},
+                    {"$unset": {"ontology": ""}}
                 )
             
             # Delete the ontology from database
