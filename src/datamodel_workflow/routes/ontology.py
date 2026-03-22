@@ -24,7 +24,7 @@ from ..api_models import (
     OntologyTboxDiffRequest,
     OntologyUploadRequest,
 )
-from ..auth import get_authorized_user
+from ..auth import get_authorized_user, get_authorized_root_user
 from ..background_workers import submit_ontology_generation
 from ..env_utils import parse_positive_int
 from ..github_io import (
@@ -147,6 +147,62 @@ async def _finalize_error_and_cleanup(
         logger=logger,
     )
 
+async def _reject_ontology_impl(
+    request: OntologyRejectRequest,
+    http_request: Request,
+):
+    # Get ontology to find its mongo_id
+    ontology = await ontologies.get_ontology_by_id_and_version(
+        request.regest_id,
+        request.version
+    )
+
+    if not ontology:
+        raise HTTPException(
+            status_code=404,
+            detail=_tr(
+                http_request,
+                "ontology.not_found_for_version",
+                regest_id=request.regest_id,
+                version=request.version,
+            ),
+        )
+
+    # find and sever links to annotations
+    ann_collection = await get_collection(DB_NAME, ANNOTATION_COLLECTION_NAME)
+    linked_annotations = await ann_collection.find({
+        "ontology.ontolgoy_collection_id": str(ontology.mongo_id)
+    }).to_list(length=None)
+
+    for ann in linked_annotations:
+        await ann_collection.update_one(
+            {"_id": ann["_id"]},
+            {"$unset": {"ontology": ""}}
+        )
+
+    # Delete the ontology from database
+    success = await ontologies.delete_ontology(ontology.mongo_id)
+
+    if not success:
+        raise HTTPException(
+            status_code=400,
+            detail=_tr(
+                http_request,
+                "ontology.failed_delete_for_version",
+                regest_id=request.regest_id,
+                version=request.version,
+            ),
+        )
+
+    return {
+        "success": True,
+        "message": _tr(
+            http_request,
+            "ontology.rejected_deleted",
+            regest_id=request.regest_id,
+            version=request.version,
+        ),
+    }
 
 def create_ontology_router(
     *,
@@ -1069,61 +1125,9 @@ def create_ontology_router(
         http_request: Request,
         current_user=Depends(get_authorized_user),
     ):
-        """Reject and delete generated ontology."""
+        """Reject generated ontology (allowed for permission_level >= 1)."""
         try:
-            # Get ontology to find its mongo_id
-            ontology = await ontologies.get_ontology_by_id_and_version(
-                request.regest_id,
-                request.version
-            )
-            
-            if not ontology:
-                raise HTTPException(
-                    status_code=404,
-                    detail=_tr(
-                        http_request,
-                        "ontology.not_found_for_version",
-                        regest_id=request.regest_id,
-                        version=request.version,
-                    ),
-                )
-
-            # find and sever links to annotations
-            ann_collection = await get_collection(DB_NAME, ANNOTATION_COLLECTION_NAME)
-            linked_annotations = await ann_collection.find({
-                "ontology.ontolgoy_collection_id": str(ontology.mongo_id)
-            }).to_list(length=None)
-
-            for ann in linked_annotations:
-                await ann_collection.update_one(
-                    {"_id": ann["_id"]},
-                    {"$unset": {"ontology": ""}}
-                )
-            
-            # Delete the ontology from database
-            success = await ontologies.delete_ontology(ontology.mongo_id)
-            
-            if not success:
-                raise HTTPException(
-                    status_code=400,
-                    detail=_tr(
-                        http_request,
-                        "ontology.failed_delete_for_version",
-                        regest_id=request.regest_id,
-                        version=request.version,
-                    ),
-                )
-            
-            return {
-                "success": True,
-                "message": _tr(
-                    http_request,
-                    "ontology.rejected_deleted",
-                    regest_id=request.regest_id,
-                    version=request.version,
-                ),
-            }
-        
+            return await _reject_ontology_impl(request, http_request)
         except HTTPException:
             raise
         except Exception as e:
@@ -1133,6 +1137,24 @@ def create_ontology_router(
                 detail=_tr(http_request, "common.internal_server_error"),
             )
         
+    @router.post("/api/ontology/delete")
+    async def delete_ontology(
+        request: OntologyRejectRequest,
+        http_request: Request,
+        current_user=Depends(get_authorized_root_user),
+    ):
+        """Delete ontology entry (allowed for root users only)."""
+        try:
+            return await _reject_ontology_impl(request, http_request)
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.error(f"Error deleting ontology: {e}")
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
+       
     @router.post("/api/ontology/accept")
     async def accept_ontology(
         request: OntologyAcceptRequest,

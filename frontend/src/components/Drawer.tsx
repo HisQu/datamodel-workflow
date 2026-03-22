@@ -11,6 +11,8 @@ import DrawerSidebarControls from "./drawer/DrawerSidebarControls";
 import DrawerTopBar from "./drawer/DrawerTopBar";
 import RegestList from "./drawer/RegestList";
 import ConfirmDialog from "./ConfirmDialog";
+import { AppButton } from "./ui";
+import ModalShell from "./ui/ModalShell";
 import { normalizeRegestIdInput } from "../utils/regestIdFormatter";
 
 interface NavigationDrawerProps {
@@ -69,7 +71,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   onDataUpdate,
   children,
 }) => {
-  const { fetchJSON } = useAuth();
+  const { fetchJSON, permissionLevel } = useAuth();
   const { t } = useTranslation();
 
   const [open, setOpen] = React.useState(() => {
@@ -96,6 +98,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [unauthorizedDeleteDialogOpen, setUnauthorizedDeleteDialogOpen] = useState(false);
   const loadingLabel = t("common.loading");
 
   React.useEffect(() => {
@@ -260,6 +263,11 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   };
 
   const openDeleteDialog = (target: PendingDelete) => {
+    if ((permissionLevel ?? 0) < 2) {
+      setUnauthorizedDeleteDialogOpen(true);
+      return;
+    }
+
     setPendingDelete(target);
     setDeleteError(null);
     setDeleteDialogOpen(true);
@@ -285,7 +293,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
 
     try {
       const endpoint =
-        pendingDelete.kind === "annotated" ? "/api/ner/reject" : "/api/ontology/reject";
+        pendingDelete.kind === "annotated" ? "/api/ner/delete" : "/api/ontology/delete";
 
       const response = await fetchJSON<{ success?: boolean; message?: string }>(apiUrl(endpoint), {
         method: "POST",
@@ -454,6 +462,29 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
         onCancel={closeDeleteDialog}
         isLoading={deleteLoading}
       />
+
+      {unauthorizedDeleteDialogOpen ? (
+        <ModalShell
+          title={t("drawer.delete")}
+          onClose={() => setUnauthorizedDeleteDialogOpen(false)}
+          size="md"
+          bodyClassName="px-6 py-4"
+          footer={
+            <div className="flex justify-end gap-2">
+              <AppButton
+                variant="primary"
+                onClick={() => setUnauthorizedDeleteDialogOpen(false)}
+              >
+                {t("common.close")}
+              </AppButton>
+            </div>
+          }
+        >
+          <p className="app-text-muted text-sm">
+            {t("backendMessages.auth.delete_not_authorized")}
+          </p>
+        </ModalShell>
+      ) : null}
     </div>
   );
 };

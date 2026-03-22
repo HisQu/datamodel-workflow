@@ -11,12 +11,21 @@ import { API_BASE } from "../config/api";
 
 type AuthContextType = {
   accessToken: string | null;
+  permissionLevel: number | null;
   isAuthenticated: boolean;
   authInitialized: boolean;
   login: (login: string, password: string) => Promise<void>;
   register: (username: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   fetchJSON: <T = any>(input: RequestInfo | URL, init?: RequestInit) => Promise<T>;
+};
+
+type MeResponse = {
+  id: string;
+  username: string;
+  email: string;
+  email_verified: boolean;
+  permission_level: number;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -51,6 +60,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const accessTokenRef = useRef<string | null>(null);
   const refreshInFlightRef = useRef<Promise<string> | null>(null);
   const isAuthenticated = !!accessToken;
+  const [permissionLevel, setPermissionLevel] = useState<number | null>(null);
 
   const setAccessTokenSynced = useCallback((token: string | null) => {
     accessTokenRef.current = token;
@@ -80,6 +90,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       });
       const data = await parseJsonResponse<{ access_token: string }>(res);
       setAccessTokenSynced(data.access_token);
+      await loadPermissionLevel(data.access_token);
     },
     [setAccessTokenSynced]
   );
@@ -103,7 +114,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       credentials: "include",
     });
     setAccessTokenSynced(null);
+    setPermissionLevel(null);
   }, [setAccessTokenSynced]);
+
+  const loadPermissionLevel = useCallback(async (token: string) => {
+    const res = await fetch(`${API_BASE}/auth/me`, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      credentials: "include",
+    });
+    const me = await parseJsonResponse<MeResponse>(res);
+    setPermissionLevel(
+      Number.isFinite(me.permission_level) ? me.permission_level : 0
+    );
+  }, []);
 
   const fetchJSON = useCallback(
     async <T,>(input: RequestInfo | URL, init: RequestInit = {}): Promise<T> => {
@@ -130,6 +156,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         return parseJsonResponse<T>(second);
       } catch (error) {
         setAccessTokenSynced(null);
+        setPermissionLevel(null);
         throw error;
       }
     },
@@ -142,6 +169,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         if (getCookie("csrf_refresh")) {
           const token = await refreshAccess(API_BASE);
           setAccessTokenSynced(token);
+          await loadPermissionLevel(token);
         }
       } catch {
         // Not authenticated on startup is an expected state.
@@ -150,12 +178,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       }
     };
     maybeRefresh();
-  }, [setAccessTokenSynced]);
+  }, [loadPermissionLevel, setAccessTokenSynced]);
 
   return (
     <AuthContext.Provider
       value={{
         accessToken,
+        permissionLevel,
         isAuthenticated,
         authInitialized,
         login,

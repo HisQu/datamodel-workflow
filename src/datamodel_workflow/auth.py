@@ -317,6 +317,7 @@ class UserOut(BaseModel):
     username: str
     email: EmailStr
     email_verified: bool
+    permission_level: int = 0
 
 
 class VerifyEmailRequestIn(BaseModel):
@@ -383,6 +384,19 @@ async def get_authorized_user(request: Request,
     if user.get("permission_level", 0) < 1:
         raise HTTPException(status_code=403, 
                             detail=_t("auth.account_not_authorized", locale))
+    return user
+
+async def get_authorized_root_user(
+    request: Request,
+    user=Depends(get_current_user),
+):
+    """Like get_current_user but checks permission_level >= 2 for root-specific actions."""
+    locale = resolve_locale(request.headers.get("accept-language"))
+    if int(user.get("permission_level") or 0) < 2:
+        raise HTTPException(
+            status_code=403,
+            detail=_t("auth.root_not_authorized", locale),
+        )
     return user
 
 #  Routes
@@ -466,6 +480,7 @@ async def register(payload: RegisterIn, request: Request):
         username=doc["username"],
         email=doc["email"],
         email_verified=doc["email_verified"],
+        permission_level=int(doc.get("permission_level")),
     )
 
 
@@ -569,6 +584,7 @@ async def me(current=Depends(get_current_user)):
         username=current["username"],
         email=current["email"],
         email_verified=bool(current.get("email_verified", False)),
+        permission_level=int(current.get("permission_level") or 0),
     )
 
 
