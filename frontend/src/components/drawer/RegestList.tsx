@@ -5,7 +5,7 @@ import AppButton from "../ui/AppButton";
 import HoverTooltip from "../ui/HoverTooltip";
 import IconButton from "../ui/IconButton";
 import { TrashIcon } from "@heroicons/react/24/outline";
-import { formatRegestId } from "../../utils/regetsIdFormatter";
+import { formatRegestId } from "../../utils/regestIdFormatter";
 
 type DeleteTarget = {
   kind: "annotated" | "ontology";

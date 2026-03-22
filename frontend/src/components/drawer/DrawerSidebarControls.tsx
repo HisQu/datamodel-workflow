@@ -9,6 +9,7 @@ import {
   FORM_ERROR_TEXT_CLASS,
   FORM_SECTION_TITLE_CLASS,
 } from "../ui/formStyles";
+import { HoverTooltip } from "../ui";
 
 interface DrawerSidebarControlsProps {
   randomEnabled: boolean;
@@ -102,7 +103,12 @@ export default function DrawerSidebarControls({
         </AppButton>
         <form onSubmit={onSearchSubmit} className="relative">
           <div className="relative">
-            <MagnifyingGlassIcon className="app-text-muted absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" />
+            <div className="absolute left-3 top-1/2 -translate-y-1/2">
+              <HoverTooltip width="md" tooltip={t("drawer.searchInputFormatHint")}>
+                <MagnifyingGlassIcon className="h-4 w-4 app-text-muted" />
+              </HoverTooltip>
+            </div>
+            
             <input
               type="text"
               value={searchQuery}

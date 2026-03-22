@@ -7,7 +7,7 @@ import AnnotationField from "./ner/AnnotationField";
 import OntologyField from "./ontology/OntologyField";
 import CQ from "./CQ";
 import CurationInfo from "./ner/CurrationInfo";
-import { formatRegestId } from "../utils/regetsIdFormatter";
+import { formatRegestId } from "../utils/regestIdFormatter";
 
 interface MainContentProps {
   regestaEntry: IRegestaEntry | null;

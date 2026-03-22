@@ -11,6 +11,7 @@ import DrawerSidebarControls from "./drawer/DrawerSidebarControls";
 import DrawerTopBar from "./drawer/DrawerTopBar";
 import RegestList from "./drawer/RegestList";
 import ConfirmDialog from "./ConfirmDialog";
+import { normalizeRegestIdInput } from "../utils/regestIdFormatter";
 
 interface NavigationDrawerProps {
   regestaList: IRegestaEntry[];
@@ -226,10 +227,16 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       return;
     }
 
+    const normalizedRegestId = normalizeRegestIdInput(trimmedQuery);
+    if (!normalizedRegestId) {
+      setSearchError(t("drawer.invalidRegestId"));
+      return;
+    }
+
     setSearchLoading(true);
     setSearchError(null);
     try {
-      const data = await fetchJSON<any>(apiUrl(`/api/regest/${trimmedQuery}?regest_type=${activeType}`));
+      const data = await fetchJSON<any>(apiUrl(`/api/regest/${normalizedRegestId}?regest_type=${activeType}`));
       if (data.success) {
         const searchResult: IRegestaEntry = {
           id: trimmedQuery,
