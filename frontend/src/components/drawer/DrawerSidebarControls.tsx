@@ -18,6 +18,8 @@ interface DrawerSidebarControlsProps {
   searchLoading: boolean;
   searchError: string | null;
   onRandom: () => void;
+  useShortRegestIds: boolean;
+  onToggleShortRegestIds: (vaule: boolean) => void;
   onCloseDrawer: () => void;
   onOpenBatchDialog: () => void;
   onOpenExportDialog: () => void;
@@ -35,6 +37,8 @@ export default function DrawerSidebarControls({
   searchLoading,
   searchError,
   onRandom,
+  useShortRegestIds,
+  onToggleShortRegestIds,
   onCloseDrawer,
   onOpenBatchDialog,
   onOpenExportDialog,
@@ -110,6 +114,19 @@ export default function DrawerSidebarControls({
             {searchLoading ? <LoadingIndicator label="" className="absolute right-2 top-1/2 -translate-y-1/2 py-0 [&>span]:hidden" /> : null}
           </div>
         </form>
+        <div className="mt-2 px-2">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={useShortRegestIds}
+              onChange={(e) => onToggleShortRegestIds(e.target.checked)}
+              className="app-checkbox"
+            />
+            <span className="text-xs app-text-muted">
+              {t("drawer.shortIdFormat")}
+            </span>
+          </label>
+        </div>
         {searchError ? <p className={FORM_ERROR_TEXT_CLASS}>{searchError}</p> : null}
         {randomError ? <p className={FORM_ERROR_TEXT_CLASS}>{randomError}</p> : null}
       </div>

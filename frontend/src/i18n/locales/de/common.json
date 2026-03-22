@@ -40,6 +40,7 @@
     "filter": "Filter",
     "regestConflict": "Regest steht in Konflikt mit anderen Regesten",
     "regestLabel": "Regest {{id}}",
+    "shortIdFormat": "Kurz-ID Format",
     "versionLabel": "Version {{version}}",
     "na": "N/A",
     "loadMore": "Mehr laden",

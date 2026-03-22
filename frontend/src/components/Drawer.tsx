@@ -76,6 +76,10 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     return saved ? JSON.parse(saved) : false;
   });
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
+  const [useShortRegestIds, setUseShortRegestIds] = useState(() => {
+    const saved = localStorage.getItem("useShortRegestIds");
+    return saved ? JSON.parse(saved) : false;
+  });
   const [expandedRegests, setExpandedRegests] = useState<Set<string>>(new Set());
   const [expandedOntologyVersions, setExpandedOntologyVersions] = useState<Set<string>>(new Set());
 
@@ -100,6 +104,10 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   React.useEffect(() => {
     setSelectedId(selectedRegestaId);
   }, [selectedRegestaId]);
+
+  React.useEffect(() => {
+    localStorage.setItem("useShortRegestIds", JSON.stringify(useShortRegestIds));
+  }, [useShortRegestIds]);
 
   const groupedRegests = useMemo(() => {
     const groups = new Map<string, IRegestaEntry[]>();
@@ -343,6 +351,8 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           searchLoading={searchLoading}
           searchError={searchError}
           onRandom={handleRandomSelection}
+          useShortRegestIds={useShortRegestIds}
+          onToggleShortRegestIds={setUseShortRegestIds}
           onCloseDrawer={() => setOpen(false)}
           onOpenBatchDialog={() => setBatchDialogOpen(true)}
           onOpenExportDialog={() => setExportDialogOpen(true)}
@@ -357,6 +367,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
             groupedRegests={groupedRegests}
             activeType={activeType}
             selectedId={selectedId}
+            useShortRegestIds={useShortRegestIds}
             expandedRegests={expandedRegests}
             expandedOntologyVersions={expandedOntologyVersions}
             hasMore={hasMore}
@@ -418,7 +429,10 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           open ? "ml-[240px]" : "ml-0"
         )}
       >
-        {children}
+        {React.isValidElement(children)
+          ? React.cloneElement(children, { useShortRegestIds } as any)
+          : children
+        }
       </main>
       <ConfirmDialog
         isOpen={deleteDialogOpen}

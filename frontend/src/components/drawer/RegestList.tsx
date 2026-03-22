@@ -5,6 +5,7 @@ import AppButton from "../ui/AppButton";
 import HoverTooltip from "../ui/HoverTooltip";
 import IconButton from "../ui/IconButton";
 import { TrashIcon } from "@heroicons/react/24/outline";
+import { formatRegestId } from "../../utils/regetsIdFormatter";
 
 type DeleteTarget = {
   kind: "annotated" | "ontology";
@@ -16,6 +17,7 @@ interface RegestListProps {
   groupedRegests: Map<string, IRegestaEntry[]>;
   activeType: RegestType;
   selectedId: string | null;
+  useShortRegestIds: boolean;
   expandedRegests: Set<string>;
   expandedOntologyVersions: Set<string>;
   hasMore: boolean;
@@ -49,6 +51,7 @@ export default function RegestList({
   groupedRegests,
   activeType,
   selectedId,
+  useShortRegestIds,
   expandedRegests,
   expandedOntologyVersions,
   hasMore,
@@ -105,7 +108,7 @@ export default function RegestList({
                 onClick={() => onSelectRegest(versions[0])}
                 className={topLevelItemClass(selectedOriginalId === originalID)}
               >
-                <span className="truncate">{t("drawer.regestLabel", { id: originalID })}</span>
+                {t("drawer.regestLabel", { id: formatRegestId(originalID, useShortRegestIds) })}
                 <div className="flex items-center">
                   {versions[0].hasConflicts ? (
                     <HoverTooltip width="sm" className="mr-2" tooltip={t("drawer.regestConflict")}>
