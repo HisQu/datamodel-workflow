@@ -75,7 +75,7 @@ from .ontology_support import (
 )
 
 from rg_ontology_processor import process_ttl_content
-from rg_ontology_processor.generate_annotation_guidelines import generate_guidelines_from_string
+from rg_ontology_processor.generate_annotation_guidelines import generate_guidelines_with_annotation_labels
 
 logger = logging.getLogger(__name__)
 
@@ -298,7 +298,15 @@ def create_ontology_router(
     
             logger.info("Generating annotation guidelines from ontology...")
             try:
-                guidelines_content = generate_guidelines_from_string(processed_ttl_content, ver)
+                annotation_label_classes_content, _ = _get_file_from_branch(
+                    ONTOLOGY_REPO_NAME,
+                    "files/raw/annotation_label_classes.md",
+                    "main",
+                )
+                guidelines_content = generate_guidelines_with_annotation_labels(
+                    processed_ttl_content,
+                    annotation_label_classes_content,
+                )
             except Exception as e:
                 logger.error(f"Failed to generate guidelines: {e}")
                 raise HTTPException(
