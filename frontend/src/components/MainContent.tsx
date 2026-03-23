@@ -7,6 +7,7 @@ import AnnotationField from "./ner/AnnotationField";
 import OntologyField from "./ontology/OntologyField";
 import CQ from "./CQ";
 import CurationInfo from "./ner/CurrationInfo";
+import { formatRegestId } from "../utils/regestIdFormatter";
 
 interface MainContentProps {
   regestaEntry: IRegestaEntry | null;
@@ -18,6 +19,7 @@ interface MainContentProps {
     nextState: WorkflowDialogState,
     payload?: { nerVersion?: string; ontologyVersion?: string }
   ) => void;
+  useShortRegestIds?: boolean;
 }
 
 const MainContent: React.FC<MainContentProps> = ({
@@ -27,6 +29,7 @@ const MainContent: React.FC<MainContentProps> = ({
   nerReviewVersionFromUrl,
   ontologyReviewVersionFromUrl,
   onDialogStateChange,
+  useShortRegestIds = false,
 }) => {
   const { t } = useTranslation();
 
@@ -61,7 +64,7 @@ const MainContent: React.FC<MainContentProps> = ({
     <div className="flex-1 space-y-8 p-4">
       <div className="px-4 sm:px-0">
         <h2 className="text-xl font-bold" style={{ color: "var(--app-text)" }}>
-          {t("mainContent.regestTitle", { id: originalRegestId })}
+          {t("mainContent.regestTitle", { id: formatRegestId(originalRegestId, useShortRegestIds) })}
           <span className="app-chip ml-2 px-2 py-1 text-sm">
             {getTypeLabel(regestType)}
           </span>

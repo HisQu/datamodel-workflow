@@ -10,6 +10,10 @@ import { apiUrl } from "../config/api";
 import DrawerSidebarControls from "./drawer/DrawerSidebarControls";
 import DrawerTopBar from "./drawer/DrawerTopBar";
 import RegestList from "./drawer/RegestList";
+import ConfirmDialog from "./ConfirmDialog";
+import { AppButton } from "./ui";
+import ModalShell from "./ui/ModalShell";
+import { normalizeRegestIdInput } from "../utils/regestIdFormatter";
 
 interface NavigationDrawerProps {
   regestaList: IRegestaEntry[];
@@ -38,6 +42,14 @@ function classNames(...classes: string[]) {
   return classes.filter(Boolean).join(" ");
 }
 
+type DeleteKind = "annotated" | "ontology";
+
+type PendingDelete = {
+  kind: DeleteKind,
+  regestId: string;
+  version: string;
+};
+
 const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   regestaList,
   selectedRegestaId = null,
@@ -59,7 +71,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   onDataUpdate,
   children,
 }) => {
-  const { fetchJSON } = useAuth();
+  const { fetchJSON, permissionLevel } = useAuth();
   const { t } = useTranslation();
 
   const [open, setOpen] = React.useState(() => {
@@ -67,6 +79,10 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     return saved ? JSON.parse(saved) : false;
   });
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
+  const [useShortRegestIds, setUseShortRegestIds] = useState(() => {
+    const saved = localStorage.getItem("useShortRegestIds");
+    return saved ? JSON.parse(saved) : false;
+  });
   const [expandedRegests, setExpandedRegests] = useState<Set<string>>(new Set());
   const [expandedOntologyVersions, setExpandedOntologyVersions] = useState<Set<string>>(new Set());
 
@@ -78,6 +94,11 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   const [randomError, setRandomError] = useState<string | null>(null);
   const [batchDialogOpen, setBatchDialogOpen] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [unauthorizedDeleteDialogOpen, setUnauthorizedDeleteDialogOpen] = useState(false);
   const loadingLabel = t("common.loading");
 
   React.useEffect(() => {
@@ -87,6 +108,10 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   React.useEffect(() => {
     setSelectedId(selectedRegestaId);
   }, [selectedRegestaId]);
+
+  React.useEffect(() => {
+    localStorage.setItem("useShortRegestIds", JSON.stringify(useShortRegestIds));
+  }, [useShortRegestIds]);
 
   const groupedRegests = useMemo(() => {
     const groups = new Map<string, IRegestaEntry[]>();
@@ -205,10 +230,16 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       return;
     }
 
+    const normalizedRegestId = normalizeRegestIdInput(trimmedQuery);
+    if (!normalizedRegestId) {
+      setSearchError(t("drawer.invalidRegestId"));
+      return;
+    }
+
     setSearchLoading(true);
     setSearchError(null);
     try {
-      const data = await fetchJSON<any>(apiUrl(`/api/regest/${trimmedQuery}?regest_type=${activeType}`));
+      const data = await fetchJSON<any>(apiUrl(`/api/regest/${normalizedRegestId}?regest_type=${activeType}`));
       if (data.success) {
         const searchResult: IRegestaEntry = {
           id: trimmedQuery,
@@ -230,6 +261,81 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       setSearchLoading(false);
     }
   };
+
+  const openDeleteDialog = (target: PendingDelete) => {
+    if ((permissionLevel ?? 0) < 2) {
+      setUnauthorizedDeleteDialogOpen(true);
+      return;
+    }
+
+    setPendingDelete(target);
+    setDeleteError(null);
+    setDeleteDialogOpen(true);
+  };
+
+  const closeDeleteDialog = () => {
+    if (deleteLoading) {
+      return;
+    }
+    setDeleteDialogOpen(false);
+    setPendingDelete(null);
+    setDeleteError(null);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!pendingDelete) {
+      closeDeleteDialog();
+      return;
+    }
+
+    setDeleteLoading(true);
+    setDeleteError(null);
+
+    try {
+      const endpoint =
+        pendingDelete.kind === "annotated" ? "/api/ner/delete" : "/api/ontology/delete";
+
+      const response = await fetchJSON<{ success?: boolean; message?: string }>(apiUrl(endpoint), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          regest_id: pendingDelete.regestId,
+          version: pendingDelete.version,
+       }),
+      });
+
+      if (response && response.success === false) {
+        setDeleteError(response.message || t("common.errorUnknown"));
+        return;
+      }
+
+      setDeleteDialogOpen(false);
+      setPendingDelete(null);
+      setDeleteError(null);
+      await onDataUpdate?.();
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : t("common.errorUnknown"));
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
+  const deleteDialogTitle = pendingDelete
+    ? pendingDelete.kind === "annotated"
+      ? t("drawer.deleteAnnotationTitle")
+     : t("drawer.deleteOntologyTitle")
+    : "";
+
+  const deleteDialogBaseMessage = pendingDelete
+    ? pendingDelete.kind === "annotated"
+      ? t("drawer.deleteAnnotationMessage", { id: pendingDelete.regestId, version: pendingDelete.version })
+      : t("drawer.deleteOntologyMessage", { id: pendingDelete.regestId, version: pendingDelete.version })
+    : "";
+
+  const deleteDialogMessage = deleteError
+    ? `${deleteDialogBaseMessage}\n\n${deleteError}`
+    : deleteDialogBaseMessage;
+
 
   return (
     <div className="app-shell flex h-screen overflow-hidden">
@@ -260,6 +366,8 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           searchLoading={searchLoading}
           searchError={searchError}
           onRandom={handleRandomSelection}
+          useShortRegestIds={useShortRegestIds}
+          onToggleShortRegestIds={setUseShortRegestIds}
           onCloseDrawer={() => setOpen(false)}
           onOpenBatchDialog={() => setBatchDialogOpen(true)}
           onOpenExportDialog={() => setExportDialogOpen(true)}
@@ -274,6 +382,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
             groupedRegests={groupedRegests}
             activeType={activeType}
             selectedId={selectedId}
+            useShortRegestIds={useShortRegestIds}
             expandedRegests={expandedRegests}
             expandedOntologyVersions={expandedOntologyVersions}
             hasMore={hasMore}
@@ -303,6 +412,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
               })
             }
             onLoadMore={onLoadMore}
+            onRequestDelete={openDeleteDialog}
             t={t}
           />
         </nav>
@@ -334,8 +444,47 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           open ? "ml-[240px]" : "ml-0"
         )}
       >
-        {children}
+        {React.isValidElement(children)
+          ? React.cloneElement(children, { useShortRegestIds } as any)
+          : children
+        }
       </main>
+      <ConfirmDialog
+        isOpen={deleteDialogOpen}
+        title={deleteDialogTitle}
+        message={deleteDialogMessage}
+        confirmText={t("drawer.delete")}
+        cancelText={t("common.cancel")}
+        isDangerous={true}
+        onConfirm={() => {
+          void handleConfirmDelete();
+        }}
+        onCancel={closeDeleteDialog}
+        isLoading={deleteLoading}
+      />
+
+      {unauthorizedDeleteDialogOpen ? (
+        <ModalShell
+          title={t("drawer.delete")}
+          onClose={() => setUnauthorizedDeleteDialogOpen(false)}
+          size="md"
+          bodyClassName="px-6 py-4"
+          footer={
+            <div className="flex justify-end gap-2">
+              <AppButton
+                variant="primary"
+                onClick={() => setUnauthorizedDeleteDialogOpen(false)}
+              >
+                {t("common.close")}
+              </AppButton>
+            </div>
+          }
+        >
+          <p className="app-text-muted text-sm">
+            {t("backendMessages.auth.delete_not_authorized")}
+          </p>
+        </ModalShell>
+      ) : null}
     </div>
   );
 };

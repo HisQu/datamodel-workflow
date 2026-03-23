@@ -1,12 +1,17 @@
 import asyncio
 import logging
+import os
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from MongoDBAPI import annotated
+from MongoDBAPI import annotated, ontologies
+from MongoDBAPI.ontologies import get_collection
 from MongoDBAPI.annotated import AnnotatedRegestCreate
 from ner.scripts.ner_pipeline import PipelineResult
+
+DB_NAME = os.getenv("MONGO_DB", "UserData")
+ONTOLOGY_COLLECTION_NAME = os.getenv("ONTOLOGIES_COLLECTION", "ontologies")
 
 from ..annotation_entities import (
     normalize_subentry_entities as _normalize_subentry_entities,
@@ -18,7 +23,7 @@ from ..api_models import (
     AnnotationReviewRequest,
     NERRequest,
 )
-from ..auth import get_current_user
+from ..auth import get_authorized_user, get_authorized_root_user
 from ..background_workers import submit_ner_generation
 from ..github_io import ANNOTATION_GUIDELINES_PATH, ONTOLOGY_REPO_NAME, _get_file_from_tag
 from ..i18n import request_locale as _request_locale
@@ -32,8 +37,74 @@ from ._shared import (
 
 logger = logging.getLogger(__name__)
 
+# Deletion Helper
+async def _reject_annotation_impl(
+    request: AnnotationRejectRequest,
+    http_request: Request,
+):
+    annotation_entry = await annotated.get_annotated_regest_by_id_and_version(
+        request.regest_id,
+        request.version,
+    )
+    if not annotation_entry:
+        raise HTTPException(
+            status_code=404,
+            detail=_tr(
+                http_request,
+                "ner.annotation_not_found_for_review",
+                regest_id=request.regest_id,
+                version=request.version,
+            ),
+        )
+
+    # Find and delete linked ontologies
+    ont_collection = await get_collection(DB_NAME, ONTOLOGY_COLLECTION_NAME)
+    linked_ontologies = await ont_collection.find({
+        "annotations": {
+            "$elemMatch": {"annotations_collection_id": str(annotation_entry.mongo_id)}
+        }
+    }).to_list(length=None)
+
+    for ont in linked_ontologies:
+        success = await ontologies.delete_ontology(ont["_id"])
+        if not success:
+            raise HTTPException(
+                status_code=400,
+                detail=_tr(
+                    http_request,
+                    "ner.failed_delete_linked_ontology",
+                    ontology_id=str(ont["_id"]),
+                ),
+            )
+
+    success = await annotated.delete_annotated_regest(
+        request.regest_id,
+        request.version,
+    )
+
+    if not success:
+        raise HTTPException(
+            status_code=400,
+            detail=_tr(
+                http_request,
+                "ner.failed_delete_annotation",
+                regest_id=request.regest_id,
+                version=request.version,
+            ),
+        )
+
+    return {
+        "success": True,
+        "message": _tr(
+            http_request,
+            "ner.annotations_rejected_deleted",
+            regest_id=request.regest_id,
+            version=request.version,
+        ),
+    }
 
 def create_ner_router() -> APIRouter:
+
     router = APIRouter()
 
     # NER
@@ -42,7 +113,7 @@ def create_ner_router() -> APIRouter:
     async def run_ner_annotation(
         request: NERRequest,
         http_request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         """Run NER pipeline to generate annotations for specified regests."""
         regest_id = request.regest_ids[0] if request.regest_ids else None
@@ -304,7 +375,7 @@ def create_ner_router() -> APIRouter:
     async def get_ner_progress(
         session_id: str,
         http_request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         """Get current progress for a NER generation session."""
         owner_user_id = str(current_user["_id"])
@@ -337,7 +408,7 @@ def create_ner_router() -> APIRouter:
     async def review_ner_annotation(
         request: AnnotationReviewRequest,
         http_request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         """Fetch generated annotations for review before accepting/rejecting."""
         try:
@@ -389,7 +460,7 @@ def create_ner_router() -> APIRouter:
     async def accept_ner_annotation(
         request: AnnotationAcceptRequest,
         http_request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         """Accept and save modified annotations to the database."""
         try:
@@ -446,37 +517,11 @@ def create_ner_router() -> APIRouter:
     async def reject_ner_annotation(
         request: AnnotationRejectRequest,
         http_request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
-        """Reject and delete generated annotations."""
+        """Reject generated annotations (allowed for permission_level >= 1)."""
         try:
-            # Delete the annotation from database
-            success = await annotated.delete_annotated_regest(
-                request.regest_id,
-                request.version
-            )
-            
-            if not success:
-                raise HTTPException(
-                    status_code=400,
-                    detail=_tr(
-                        http_request,
-                        "ner.failed_delete_annotation",
-                        regest_id=request.regest_id,
-                        version=request.version,
-                    ),
-                )
-            
-            return {
-                "success": True,
-                "message": _tr(
-                    http_request,
-                    "ner.annotations_rejected_deleted",
-                    regest_id=request.regest_id,
-                    version=request.version,
-                ),
-            }
-        
+            return await _reject_annotation_impl(request, http_request)
         except HTTPException:
             raise
         except Exception as e:
@@ -485,7 +530,24 @@ def create_ner_router() -> APIRouter:
                 status_code=500,
                 detail=_tr(http_request, "common.internal_server_error"),
             )
-    
+        
+    @router.post("/api/ner/delete")
+    async def delete_ner_annotation(
+        request: AnnotationRejectRequest,
+        http_request: Request,
+        current_user=Depends(get_authorized_root_user),
+    ):
+        """Delete generated annotations (requires permission_level >= 2)."""
+        try:
+            return await _reject_annotation_impl(request, http_request)
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.error(f"Error deleting NER annotation: {e}")
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
     
     
     return router

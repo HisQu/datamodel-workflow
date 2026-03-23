@@ -62,7 +62,7 @@ class _IndexCollection:
 
 
 @pytest.mark.asyncio
-async def test_get_current_user_retries_once_on_transient_mongo_failure(monkeypatch):
+async def test_get_authorized_user_retries_once_on_transient_mongo_failure(monkeypatch):
     user_id = str(ObjectId())
     first_collection = _FailingCollection(InvalidOperation("Cannot use AsyncMongoClient after close"))
     second_collection = _ReturningCollection({"_id": ObjectId(user_id), "username": "u"})
@@ -78,7 +78,7 @@ async def test_get_current_user_retries_once_on_transient_mongo_failure(monkeypa
         lambda _token, locale=None: {"sub": user_id},
     )
 
-    user = await auth_module.get_current_user(_build_request("en"), "Bearer token")
+    user = await auth_module.get_authorized_user(_build_request("en"), "Bearer token")
 
     assert user["_id"] == ObjectId(user_id)
     assert first_collection.calls == 1
@@ -86,7 +86,7 @@ async def test_get_current_user_retries_once_on_transient_mongo_failure(monkeypa
 
 
 @pytest.mark.asyncio
-async def test_get_current_user_returns_503_after_retry_exhausted(monkeypatch):
+async def test_get_authorized_user_returns_503_after_retry_exhausted(monkeypatch):
     user_id = str(ObjectId())
     failing_collection = _FailingCollection(InvalidOperation("Cannot use AsyncMongoClient after close"))
 
@@ -101,7 +101,7 @@ async def test_get_current_user_returns_503_after_retry_exhausted(monkeypatch):
     )
 
     with pytest.raises(HTTPException) as exc_info:
-        await auth_module.get_current_user(_build_request("en"), "Bearer token")
+        await auth_module.get_authorized_user(_build_request("en"), "Bearer token")
 
     assert exc_info.value.status_code == 503
     assert "temporarily unavailable" in str(exc_info.value.detail).lower()

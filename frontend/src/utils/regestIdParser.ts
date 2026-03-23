@@ -1,3 +1,25 @@
+import { normalizeRegestIdInput } from "./regestIdFormatter";
+
+function parseSingleIdOrThrow(raw: string, lineNo: number, line: string): string {
+  const normalized = normalizeRegestIdInput(raw);
+  if (!normalized) {
+    throw new Error(
+      `Ungueltige Regest-ID in Zeile ${lineNo}: '${line}'. Nur Zahlen oder Ranges sind erlaubt.`
+    );
+  }
+  return normalized;
+}
+
+function parseRangeBoundaryOrThrow(raw: string, lineNo: number, line: string): string {
+  const normalized = normalizeRegestIdInput(raw);
+  if (!normalized) {
+    throw new Error(
+      `Ungueltige Range in Zeile ${lineNo}: '${line}'. Erwartet: 10300077-10300078.`
+    );
+  }
+  return normalized;
+}
+
 export function parseRegestIdsInput(rawInput: string): string[] {
   const ids: string[] = [];
   const seen = new Set<string>();
@@ -12,23 +34,17 @@ export function parseRegestIdsInput(rawInput: string): string[] {
 
     if (line.includes("-")) {
       const parts = line.split("-", 2).map((part) => part.trim());
-      const startRaw = parts[0];
-      const endRaw = parts[1];
-      if (!/^\d+$/.test(startRaw) || !/^\d+$/.test(endRaw)) {
-        throw new Error(
-          `Ungueltige Range in Zeile ${lineNo}: '${line}'. Erwartet: 10300077-10300078.`
-        );
-      }
+      const startId = parseRangeBoundaryOrThrow(parts[0], lineNo, line);
+      const endId = parseRangeBoundaryOrThrow(parts[1], lineNo, line);
 
-      const startValue = Number.parseInt(startRaw, 10);
-      const endValue = Number.parseInt(endRaw, 10);
+      const startValue = Number.parseInt(startId, 10);
+      const endValue = Number.parseInt(endId, 10);
       if (endValue < startValue) {
         throw new Error(`Range-Ende vor Start in Zeile ${lineNo}: '${line}'.`);
       }
 
-      const width = Math.max(startRaw.length, endRaw.length);
       for (let value = startValue; value <= endValue; value += 1) {
-        const regestId = String(value).padStart(width, "0");
+        const regestId = String(value).padStart(8, "0");
         if (!seen.has(regestId)) {
           seen.add(regestId);
           ids.push(regestId);
@@ -37,15 +53,10 @@ export function parseRegestIdsInput(rawInput: string): string[] {
       return;
     }
 
-    if (!/^\d+$/.test(line)) {
-      throw new Error(
-        `Ungueltige Regest-ID in Zeile ${lineNo}: '${line}'. Nur Zahlen oder Ranges sind erlaubt.`
-      );
-    }
-
-    if (!seen.has(line)) {
-      seen.add(line);
-      ids.push(line);
+    const normalized = parseSingleIdOrThrow(line, lineNo, line);
+    if (!seen.has(normalized)) {
+      seen.add(normalized);
+      ids.push(normalized);
     }
   });
 

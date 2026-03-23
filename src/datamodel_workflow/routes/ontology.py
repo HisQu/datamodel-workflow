@@ -10,6 +10,10 @@ import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from MongoDBAPI import annotated, ontologies
+from MongoDBAPI.annotated import get_collection
+DB_NAME = os.getenv("MONGO_DB", "UserData")
+ANNOTATION_COLLECTION_NAME = os.getenv("ANNOTATION_COLLECTION", "annotations")
+ONTOLOGY_COLLECTION_NAME = os.getenv("ONTOLOGIES_COLLECTION", "ontologies")
 
 from ..api_models import (
     OntologyAcceptRequest,
@@ -20,7 +24,7 @@ from ..api_models import (
     OntologyTboxDiffRequest,
     OntologyUploadRequest,
 )
-from ..auth import get_current_user
+from ..auth import get_authorized_user, get_authorized_root_user
 from ..background_workers import submit_ontology_generation
 from ..env_utils import parse_positive_int
 from ..github_io import (
@@ -143,6 +147,62 @@ async def _finalize_error_and_cleanup(
         logger=logger,
     )
 
+async def _reject_ontology_impl(
+    request: OntologyRejectRequest,
+    http_request: Request,
+):
+    # Get ontology to find its mongo_id
+    ontology = await ontologies.get_ontology_by_id_and_version(
+        request.regest_id,
+        request.version
+    )
+
+    if not ontology:
+        raise HTTPException(
+            status_code=404,
+            detail=_tr(
+                http_request,
+                "ontology.not_found_for_version",
+                regest_id=request.regest_id,
+                version=request.version,
+            ),
+        )
+
+    # find and sever links to annotations
+    ann_collection = await get_collection(DB_NAME, ANNOTATION_COLLECTION_NAME)
+    linked_annotations = await ann_collection.find({
+        "ontology.ontolgoy_collection_id": str(ontology.mongo_id)
+    }).to_list(length=None)
+
+    for ann in linked_annotations:
+        await ann_collection.update_one(
+            {"_id": ann["_id"]},
+            {"$unset": {"ontology": ""}}
+        )
+
+    # Delete the ontology from database
+    success = await ontologies.delete_ontology(ontology.mongo_id)
+
+    if not success:
+        raise HTTPException(
+            status_code=400,
+            detail=_tr(
+                http_request,
+                "ontology.failed_delete_for_version",
+                regest_id=request.regest_id,
+                version=request.version,
+            ),
+        )
+
+    return {
+        "success": True,
+        "message": _tr(
+            http_request,
+            "ontology.rejected_deleted",
+            regest_id=request.regest_id,
+            version=request.version,
+        ),
+    }
 
 def create_ontology_router(
     *,
@@ -155,7 +215,7 @@ def create_ontology_router(
     @router.get("/api/github_ontology/tags")
     async def get_ontology_tags(
         http_request: Request,
-        current_user=Depends(get_current_user)
+        current_user=Depends(get_authorized_user)
     ):
         """Get all available tags from the Ontology-Development repository."""
         try:
@@ -172,7 +232,7 @@ def create_ontology_router(
     async def get_ontology_files(
         tag,
         http_request: Request,
-        current_user=Depends(get_current_user)
+        current_user=Depends(get_authorized_user)
     ):
         """Get ttl file (raw and processed) from a tag/version."""
         try:
@@ -213,7 +273,7 @@ def create_ontology_router(
     async def upload_ontology_files(
         payload: OntologyUploadRequest,
         http_request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         """
         Upload and process ttl ontology file.
@@ -355,7 +415,7 @@ def create_ontology_router(
         model_name: str,
         ontology_version: str,
         http_request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         """Return whether full ontology context is allowed for the selected model/version."""
         try:
@@ -404,7 +464,7 @@ def create_ontology_router(
     async def get_model_catalog(
         http_request: Request,
         use_case: str = "general",
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         """Return GTA-backed model catalog + capabilities for frontend model selection."""
         try:
@@ -428,7 +488,7 @@ def create_ontology_router(
     async def generate_ontology(
         request: OntologyGenerateRequest,
         http_request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         """Generate ontology snippet using AI pipeline."""
         regest_id = request.regest_id
@@ -706,7 +766,7 @@ def create_ontology_router(
     async def get_ontology_progress(
         session_id: str,
         http_request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         """Get current progress for an ontology generation session."""
         owner_user_id = str(current_user["_id"])
@@ -744,7 +804,7 @@ def create_ontology_router(
     async def generate_ontology_test(
         request: OntologyGenerateRequest,
         http_request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         """
         Test endpoint that generates a dummy ontology without calling the AI pipeline.
@@ -950,7 +1010,7 @@ def create_ontology_router(
     async def review_ontology(
         request: OntologyReviewRequest,
         http_request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         """Fetch generated ontology for review before accepting/rejecting."""
         try:
@@ -990,7 +1050,7 @@ def create_ontology_router(
     async def ontology_tbox_diff(
         request: OntologyTboxDiffRequest,
         http_request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         """Compare review TBox against base ontology TBox from processed ontology file."""
         try:
@@ -1063,51 +1123,11 @@ def create_ontology_router(
     async def reject_ontology(
         request: OntologyRejectRequest,
         http_request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
-        """Reject and delete generated ontology."""
+        """Reject generated ontology (allowed for permission_level >= 1)."""
         try:
-            # Get ontology to find its mongo_id
-            ontology = await ontologies.get_ontology_by_id_and_version(
-                request.regest_id,
-                request.version
-            )
-            
-            if not ontology:
-                raise HTTPException(
-                    status_code=404,
-                    detail=_tr(
-                        http_request,
-                        "ontology.not_found_for_version",
-                        regest_id=request.regest_id,
-                        version=request.version,
-                    ),
-                )
-            
-            # Delete the ontology from database
-            success = await ontologies.delete_ontology(ontology.mongo_id)
-            
-            if not success:
-                raise HTTPException(
-                    status_code=400,
-                    detail=_tr(
-                        http_request,
-                        "ontology.failed_delete_for_version",
-                        regest_id=request.regest_id,
-                        version=request.version,
-                    ),
-                )
-            
-            return {
-                "success": True,
-                "message": _tr(
-                    http_request,
-                    "ontology.rejected_deleted",
-                    regest_id=request.regest_id,
-                    version=request.version,
-                ),
-            }
-        
+            return await _reject_ontology_impl(request, http_request)
         except HTTPException:
             raise
         except Exception as e:
@@ -1117,11 +1137,29 @@ def create_ontology_router(
                 detail=_tr(http_request, "common.internal_server_error"),
             )
         
+    @router.post("/api/ontology/delete")
+    async def delete_ontology(
+        request: OntologyRejectRequest,
+        http_request: Request,
+        current_user=Depends(get_authorized_root_user),
+    ):
+        """Delete ontology entry (allowed for root users only)."""
+        try:
+            return await _reject_ontology_impl(request, http_request)
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.error(f"Error deleting ontology: {e}")
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
+       
     @router.post("/api/ontology/accept")
     async def accept_ontology(
         request: OntologyAcceptRequest,
         http_request: Request,
-        current_user=Depends(get_current_user),
+        current_user=Depends(get_authorized_user),
     ):
         """Accept and finalize the generated ontology by updating it with edited content."""
         try:

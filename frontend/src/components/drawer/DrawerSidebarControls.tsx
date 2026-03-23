@@ -9,6 +9,7 @@ import {
   FORM_ERROR_TEXT_CLASS,
   FORM_SECTION_TITLE_CLASS,
 } from "../ui/formStyles";
+import { HoverTooltip } from "../ui";
 
 interface DrawerSidebarControlsProps {
   randomEnabled: boolean;
@@ -18,6 +19,8 @@ interface DrawerSidebarControlsProps {
   searchLoading: boolean;
   searchError: string | null;
   onRandom: () => void;
+  useShortRegestIds: boolean;
+  onToggleShortRegestIds: (vaule: boolean) => void;
   onCloseDrawer: () => void;
   onOpenBatchDialog: () => void;
   onOpenExportDialog: () => void;
@@ -35,6 +38,8 @@ export default function DrawerSidebarControls({
   searchLoading,
   searchError,
   onRandom,
+  useShortRegestIds,
+  onToggleShortRegestIds,
   onCloseDrawer,
   onOpenBatchDialog,
   onOpenExportDialog,
@@ -98,7 +103,12 @@ export default function DrawerSidebarControls({
         </AppButton>
         <form onSubmit={onSearchSubmit} className="relative">
           <div className="relative">
-            <MagnifyingGlassIcon className="app-text-muted absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" />
+            <div className="absolute left-3 top-1/2 -translate-y-1/2">
+              <HoverTooltip width="md" tooltip={t("drawer.searchInputFormatHint")}>
+                <MagnifyingGlassIcon className="h-4 w-4 app-text-muted" />
+              </HoverTooltip>
+            </div>
+            
             <input
               type="text"
               value={searchQuery}
@@ -110,6 +120,19 @@ export default function DrawerSidebarControls({
             {searchLoading ? <LoadingIndicator label="" className="absolute right-2 top-1/2 -translate-y-1/2 py-0 [&>span]:hidden" /> : null}
           </div>
         </form>
+        <div className="mt-2 px-2">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={useShortRegestIds}
+              onChange={(e) => onToggleShortRegestIds(e.target.checked)}
+              className="app-checkbox"
+            />
+            <span className="text-xs app-text-muted">
+              {t("drawer.shortIdFormat")}
+            </span>
+          </label>
+        </div>
         {searchError ? <p className={FORM_ERROR_TEXT_CLASS}>{searchError}</p> : null}
         {randomError ? <p className={FORM_ERROR_TEXT_CLASS}>{randomError}</p> : null}
       </div>
