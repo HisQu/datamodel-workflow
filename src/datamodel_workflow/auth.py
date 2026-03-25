@@ -480,7 +480,7 @@ async def register(payload: RegisterIn, request: Request):
         username=doc["username"],
         email=doc["email"],
         email_verified=doc["email_verified"],
-        permission_level=int(doc.get("permission_level")),
+        permission_level=int(doc.get("permission_level", 0)),
     )
 
 
