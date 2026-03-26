@@ -22,7 +22,7 @@ ONTOLOGY_TTL_RAW = "files/raw/rg_ontology.ttl"
 ONTOLOGY_TTL_PROCESSED = "files/processed/rg_ontology.ttl"
 ANNOTATION_GUIDELINES_PATH = "files/guidelines/rg_annotation_guidelines.md"
 
-COMMITTER = {"name": "Patrick Stahl", "email": "patrick.stahl@uni-jena.de"}
+COMMITTER = {"name": "Datamodel-Workflow", "email": "kontakt@datamodel.hisqu.de"}
 
 CACHE_PATH = os.getenv("GITHUB_CACHE_PATH", "/tmp/github_cache.sqlite")
 session = requests_cache.CachedSession(

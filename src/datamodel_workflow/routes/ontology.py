@@ -361,7 +361,13 @@ def create_ontology_router(
                 old_changelog_content = ""
     
             today = date.today().strftime("%Y-%m-%d")
-            new_entry = f"## {ver} ({today})\n{payload.changelog_entry}\n\n"
+            actor_name = current_user.get("username") or f"User {current_user['_id']}"
+            actor_email = current_user.get("email") or f"{current_user['_id']}@hisqu.de"
+            new_entry = (
+                f"## {ver} ({today})\n"
+                f"{payload.changelog_entry}\n\n"
+                f"_Uploaded by {actor_name} ({actor_email})_\n\n"
+            )
             new_changelog_content = new_entry + old_changelog_content
     
             _put_github_file(
