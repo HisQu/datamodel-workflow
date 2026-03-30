@@ -652,6 +652,7 @@
     "common.request_validation_failed": "Request validation failed.",
     "common.progress_complete": "Complete",
     "common.progress_error": "Error",
+    "common.processing": "Processing...",
     "common.guidelines_content_empty": "Guidelines content is empty",
     "e2e.ner_generation_failed": "NER generation failed",
     "e2e.ner_generation_no_output": "NER generation completed without regest output",

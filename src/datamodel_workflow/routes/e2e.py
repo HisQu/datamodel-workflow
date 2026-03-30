@@ -288,6 +288,37 @@ def create_e2e_router() -> APIRouter:
                 regest_id,
                 annotation_version,
             )
+        else:
+            annotation_entry = await annotated.get_annotated_regest_by_id_and_version(
+                regest_id,
+                annotation_version,
+            )
+            # Create an empty Entry so that the frontend still shows the full regest
+            if not annotation_entry:
+                placeholder = AnnotatedRegestCreate(
+                    regest_id=regest_id,
+                    version=annotation_version,
+                    header_entities=[],
+                    subentry_entities=[],
+                )
+                placeholder_id = await annotated.add_annotated_regest(placeholder)
+                if not placeholder_id:
+                    raise HTTPException(
+                        status_code=500,
+                        detail=_tr(http_request, "e2e.failed_create_placeholder_annotation_entry"),
+                    )
+                annotation_entry = await annotated.get_annotated_regest_by_id_and_version(
+                    regest_id,
+                    annotation_version,
+                )
+                if not annotation_entry:
+                    raise HTTPException(
+                        status_code=500,
+                        detail=_tr(http_request, "e2e.annotation_disappeared"),
+                    )
+
+            annotation_review_payload = _build_annotation_review_payload(annotation_entry)
+            annotation_review_payload["skipped"] = True
 
         await _update_parent_progress(
             step=_tr(http_request, "common.processing"),
@@ -671,7 +702,7 @@ def create_e2e_router() -> APIRouter:
                 "tbox": generated_payload.tbox,
                 "abox": generated_payload.abox,
             }
-            if include_annotations and annotation_entry:
+            if annotation_entry:
                 ontology_updates["annotations"] = [
                     {"annotations_collection_id": annotation_entry.mongo_id}
                 ]
@@ -696,7 +727,7 @@ def create_e2e_router() -> APIRouter:
                     detail=_tr(http_request, "e2e.ontology_disappeared"),
                 )
 
-            if include_annotations and annotation_entry:
+            if annotation_entry:
                 annotation_linked = await annotated.update_annotated_regest(
                     regest_id,
                     annotation_version,
