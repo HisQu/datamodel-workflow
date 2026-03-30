@@ -25,6 +25,7 @@ interface RuntimeEstimateDisplay {
 
 interface BatchE2EFormProps {
   t: (key: string, options?: Record<string, unknown>) => string;
+  resultsExportAction?: React.ReactNode;
   idsInput: string;
   onIdsInputChange: (value: string) => void;
   previewIdsCount: number;
@@ -80,6 +81,7 @@ interface BatchE2EFormProps {
 
 export default function BatchE2EForm({
   t,
+  resultsExportAction,
   idsInput,
   onIdsInputChange,
   previewIdsCount,
@@ -134,6 +136,8 @@ export default function BatchE2EForm({
 }: BatchE2EFormProps) {
   return (
     <>
+      {resultsExportAction ? <div className="mb-4 flex justify-end">{resultsExportAction}</div> : null}
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section className={FORM_CARD_TIGHT_CLASS}>
           <h3 className={FORM_SECTION_TITLE_CLASS}>{t("batch.regestIds")}</h3>
