@@ -6,6 +6,8 @@ import { useTranslation } from "react-i18next";
 import { apiUrl } from "../../config/api";
 import ModalShell from "../ui/ModalShell";
 import OntologyReviewPanel from "./review/OntologyReviewPanel";
+import DownloadMenu from "../ui/DownloadMenu";
+import { DownloadFormat, downloadFile, formatBodyForDownload, formatDownloadFilename } from "../../utils/download";
 
 interface OntologyReviewDialogProps {
   isOpen: boolean;
@@ -51,6 +53,15 @@ interface TboxDiffData {
 interface TboxLineMatcher {
   status: DiffStatus;
   tokens: string[];
+}
+
+interface OntologyDownloadPayload {
+  regest_id: string;
+  ontology_version: string;
+  annotation_version?: string;
+  explanation: string;
+  tbox: string;
+  abox: string;
 }
 
 const toLocalName = (iri: string): string => {
@@ -115,6 +126,10 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   const [tboxDiffLoading, setTboxDiffLoading] = useState(false);
   const [tboxDiffError, setTboxDiffError] = useState<string | null>(null);
   const [reviewLoadError, setReviewLoadError] = useState<string | null>(null);
+  const downloadBaseName = useMemo(
+    () => `ontology_${regestId || "unknown"}_${version || "latest"}`,
+    [regestId, version]
+  );
 
   const formatTboxDiffErrorMessage = useCallback(
     (rawMessage?: string): string => {
@@ -393,6 +408,80 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
     onClose();
   };
 
+  const buildDownloadPayload = useCallback((): OntologyDownloadPayload => {
+    return {
+      regest_id: regestId,
+      ontology_version: version,
+      annotation_version: annotationVersion,
+      explanation: editedExplanation,
+      tbox: editedTbox,
+      abox: editedAbox,
+    };
+  }, [annotationVersion, editedAbox, editedExplanation, editedTbox, regestId, version]);
+
+  const formatDownloadContent = useCallback(
+    (format: DownloadFormat): string => {
+      const payload = buildDownloadPayload();
+      if (format === "json") {
+        return formatBodyForDownload(payload, format);
+      }
+
+      if (format === "md") {
+        return [
+          "# Ontology Export",
+          `- Regest ID: ${payload.regest_id}`,
+          `- Ontology version: ${payload.ontology_version}`,
+          payload.annotation_version ? `- Annotation version: ${payload.annotation_version}` : null,
+          "",
+          "## Explanation",
+          payload.explanation || "_No explanation_",
+          "",
+          "## TBox",
+          "```ttl",
+          payload.tbox || "",
+          "```",
+          "",
+          "## ABox",
+          "```ttl",
+          payload.abox || "",
+          "```",
+        ]
+          .filter((line): line is string => line !== null)
+          .join("\n");
+      }
+
+      return [
+        "Ontology Export",
+        `Regest ID: ${payload.regest_id}`,
+        `Ontology version: ${payload.ontology_version}`,
+        payload.annotation_version ? `Annotation version: ${payload.annotation_version}` : null,
+        "",
+        "Explanation",
+        payload.explanation || "No explanation",
+        "",
+        "TBox",
+        payload.tbox || "",
+        "",
+        "ABox",
+        payload.abox || "",
+      ]
+        .filter((line): line is string => line !== null)
+        .join("\n");
+    },
+    [buildDownloadPayload]
+  );
+
+  const handleDownload = useCallback(
+    (format: DownloadFormat) => {
+      downloadFile({
+        filename: formatDownloadFilename(downloadBaseName, format),
+        content: formatDownloadContent(format),
+        format,
+      });
+    },
+    [downloadBaseName, formatDownloadContent]
+  );
+
   if (!isOpen) {
     return null;
   }
@@ -403,6 +492,16 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
         title={t("ontologyReview.title")}
         onClose={onClose}
         closeDisabled={submitting}
+        headerActions={
+          <DownloadMenu
+            label={t("common.download", { defaultValue: "Download" })}
+            iconOnly={true}
+            disabled={!!reviewLoadError}
+            busy={submitting}
+            defaultFilename={downloadBaseName}
+            onSelectFormat={handleDownload}
+          />
+        }
         size="4xl"
         containerClassName="flex flex-col"
         bodyClassName="flex min-h-0 flex-1 flex-col p-0"

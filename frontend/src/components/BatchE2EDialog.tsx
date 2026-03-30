@@ -13,6 +13,8 @@ import ModalShell from "./ui/ModalShell";
 import AppButton from "./ui/AppButton";
 import BatchE2EForm from "./batch/BatchE2EForm";
 import BatchRunResultsTable from "./batch/BatchRunResultsTable";
+import DownloadMenu from "./ui/DownloadMenu";
+import { DownloadFormat, downloadFile, formatBodyForDownload, formatDownloadFilename } from "../utils/download";
 import {
   createBatchReportPayload,
   createSemanticBatchExportPayload,
@@ -51,6 +53,68 @@ function formatMinutes(minutes: number): string {
     return `${(minutes / 60).toFixed(1)} h`;
   }
   return `${Math.round(minutes)} min`;
+}
+
+function formatBatchExportContent(payload: Record<string, unknown>, format: DownloadFormat): string {
+  if (format === "json") {
+    return formatBodyForDownload(payload, format);
+  }
+
+  const readableSummary = Array.isArray(payload.readable_summary)
+    ? payload.readable_summary.filter((item): item is string => typeof item === "string")
+    : [];
+  const overview = (payload.overview || {}) as Record<string, unknown>;
+  const regestIndex = Array.isArray(payload.regest_index)
+    ? payload.regest_index as Array<Record<string, unknown>>
+    : [];
+
+  const regestLines = regestIndex.map((item, index) => {
+    const regestId = String(item.regest_id || "");
+    const status = String(item.status || "unknown");
+    const records = Number(item.exported_records || 0);
+    const message = item.message ? ` - ${String(item.message)}` : "";
+    return `${index + 1}. ${regestId} [${status}] records=${records}${message}`;
+  });
+
+  if (format === "md") {
+    return [
+      "# Batch E2E Export",
+      "",
+      "## Overview",
+      `- Requested regests: ${String(overview.requested_regests ?? "")}`,
+      `- Found regests: ${String(overview.found_regests ?? "")}`,
+      `- Missing regests: ${String(overview.missing_regests ?? "")}`,
+      `- Batch total: ${String(overview.batch_total ?? "")}`,
+      `- Success: ${String(overview.batch_success ?? "")}`,
+      `- Skipped: ${String(overview.batch_skipped ?? "")}`,
+      `- Error: ${String(overview.batch_error ?? "")}`,
+      "",
+      "## Readable Summary",
+      ...(readableSummary.length > 0 ? readableSummary.map((line) => `- ${line}`) : ["- No summary"]),
+      "",
+      "## Regest Index",
+      ...(regestLines.length > 0 ? regestLines : ["- No regest index entries"]),
+    ].join("\n");
+  }
+
+  return [
+    "Batch E2E Export",
+    "",
+    "Overview",
+    `Requested regests: ${String(overview.requested_regests ?? "")}`,
+    `Found regests: ${String(overview.found_regests ?? "")}`,
+    `Missing regests: ${String(overview.missing_regests ?? "")}`,
+    `Batch total: ${String(overview.batch_total ?? "")}`,
+    `Success: ${String(overview.batch_success ?? "")}`,
+    `Skipped: ${String(overview.batch_skipped ?? "")}`,
+    `Error: ${String(overview.batch_error ?? "")}`,
+    "",
+    "Readable Summary",
+    ...(readableSummary.length > 0 ? readableSummary : ["No summary"]),
+    "",
+    "Regest Index",
+    ...(regestLines.length > 0 ? regestLines : ["No regest index entries"]),
+  ].join("\n");
 }
 
 const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({ isOpen, onClose, onDataUpdate }) => {
@@ -156,6 +220,7 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({ isOpen, onClose, onData
   const [runtimeConfigLoading, setRuntimeConfigLoading] = useState(false);
   const [runtimeConfigError, setRuntimeConfigError] = useState<string | null>(null);
   const [isExportingResults, setIsExportingResults] = useState(false);
+  const exportBaseName = useMemo(() => "e2e_batch_results", []);
 
   const loadOptions = useCallback(async () => {
     try {
@@ -376,7 +441,7 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({ isOpen, onClose, onData
     }
   };
 
-  const handleExportResults = async () => {
+  const handleExportResults = async (format: DownloadFormat = "json") => {
     if (runResults.length === 0) {
       return;
     }
@@ -418,15 +483,11 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({ isOpen, onClose, onData
 
       const exportPayload = createSemanticBatchExportPayload(reportPayload, regestExport);
 
-      const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `e2e_batch_results_${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
-      document.body.appendChild(anchor);
-      anchor.click();
-      document.body.removeChild(anchor);
-      URL.revokeObjectURL(url);
+      downloadFile({
+        filename: formatDownloadFilename(exportBaseName, format),
+        content: formatBatchExportContent(exportPayload as Record<string, unknown>, format),
+        format,
+      });
     } catch (error) {
       setRunError(error instanceof Error ? error.message : t("exportDialog.errors.startFailed"));
     } finally {
@@ -466,6 +527,15 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({ isOpen, onClose, onData
     >
       <BatchE2EForm
         t={t}
+        resultsExportAction={
+          <DownloadMenu
+            label={t("common.download", { defaultValue: "Download" })}
+            disabled={isRunning || runResults.length === 0}
+            busy={isExportingResults}
+            defaultFilename={exportBaseName}
+            onSelectFormat={handleExportResults}
+          />
+        }
         idsInput={idsInput}
         onIdsInputChange={setIdsInput}
         previewIdsCount={previewIdsCount}
@@ -521,7 +591,9 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({ isOpen, onClose, onData
 
       <BatchRunResultsTable
         results={runResults}
-        onExport={handleExportResults}
+        onExport={() => {
+          void handleExportResults("json");
+        }}
         isExporting={isExportingResults}
         summary={summary}
         t={t}
