@@ -7,6 +7,7 @@ interface DialogHeaderProps {
   subtitle?: string;
   onClose: () => void;
   closeDisabled?: boolean;
+  actions?: React.ReactNode;
   className?: string;
 }
 
@@ -15,6 +16,7 @@ export default function DialogHeader({
   subtitle,
   onClose,
   closeDisabled = false,
+  actions,
   className = "",
 }: DialogHeaderProps) {
   return (
@@ -23,9 +25,12 @@ export default function DialogHeader({
         <h2 className="app-modal-title text-xl font-semibold">{title}</h2>
         {subtitle ? <p className="app-modal-subtitle text-sm">{subtitle}</p> : null}
       </div>
-      <IconButton type="button" onClick={onClose} disabled={closeDisabled}>
-        <XMarkIcon className="h-6 w-6" />
-      </IconButton>
+      <div className="ml-4 flex items-center gap-2">
+        {actions}
+        <IconButton type="button" onClick={onClose} disabled={closeDisabled}>
+          <XMarkIcon className="h-6 w-6" />
+        </IconButton>
+      </div>
     </div>
   );
 }

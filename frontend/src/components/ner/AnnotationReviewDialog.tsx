@@ -9,6 +9,8 @@ import AppButton from "../ui/AppButton";
 import LoadingIndicator from "../ui/LoadingIndicator";
 import ModalShell from "../ui/ModalShell";
 import StatusMessage from "../ui/StatusMessage";
+import DownloadMenu from "../ui/DownloadMenu";
+import { DownloadFormat, downloadFile, formatDownloadFilename, formatBodyForDownload } from "../../utils/download";
 
 interface Entity extends EntityRow {
   id: string;
@@ -30,6 +32,15 @@ interface AnnotationReviewDialogProps {
 }
 
 function createTempEntityId(): string { return `temp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`; }
+
+interface AnnotationDownloadPayload {
+  regest_id: string;
+  guideline_version: string;
+  header_text?: string;
+  subentry_texts?: Record<string, string>;
+  header_entities: Array<{ type: string; value: string }>;
+  subentry_entities: Array<{ subentry_index: number; type: string; value: string }>;
+}
 
 const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
   isOpen,
@@ -58,6 +69,21 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
 
   const subentryEntries = useMemo(() => Object.entries(subentryEntities), [subentryEntities]);
   const showNoEntitiesWarning = headerEntities.length === 0 && subentryEntries.length === 0;
+  const flattenedSubentryEntities = useMemo(
+    () =>
+      subentryEntries.flatMap(([key, entities]) =>
+        entities.map(({ type, value }) => ({
+          type,
+          value,
+          subentry_index: Math.max(Number.parseInt(key, 10) - 1, 0),
+        }))
+      ),
+    [subentryEntries]
+  );
+  const downloadBaseName = useMemo(
+    () => `annotations_${regestId || "unknown"}_${guideline_version || "latest"}`,
+    [guideline_version, regestId]
+  );
 
   const fetchAnnotations = useCallback(async () => {
     try {
@@ -207,6 +233,78 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
     startEdit(subentryEntity);
   };
 
+  const buildDownloadPayload = useCallback((): AnnotationDownloadPayload => {
+    const headerForExport = headerEntities.map(({ type, value }) => ({ type, value }));
+    const subentryForExport = flattenedSubentryEntities.map(({ subentry_index, type, value }) => ({
+      subentry_index,
+      type,
+      value,
+    }));
+
+    return {
+      regest_id: regestId,
+      guideline_version,
+      header_text: headerText,
+      subentry_texts: subentryTexts,
+      header_entities: headerForExport,
+      subentry_entities: subentryForExport,
+    };
+  }, [flattenedSubentryEntities, guideline_version, headerEntities, headerText, regestId, subentryEntries.length, subentryTexts]);
+
+  const formatDownloadContent = useCallback(
+    (format: DownloadFormat): string => {
+      const payload = buildDownloadPayload();
+      if (format === "json") {
+        return formatBodyForDownload(payload, format);
+      }
+
+      const headerLines = payload.header_entities.map((entity, index) =>
+        `${index + 1}. ${entity.type}: ${entity.value}`
+      );
+      const subentryLines = payload.subentry_entities.map((entity, index) =>
+        `${index + 1}. ${entity.type}: ${entity.value}`
+      );
+
+      if (format === "md") {
+        return [
+          "# Annotation Export",
+          `- Regest ID: ${payload.regest_id}`,
+          `- Guideline version: ${payload.guideline_version}`,
+          "",
+          "## Header Entities",
+          ...(headerLines.length > 0 ? headerLines : ["_No header entities_"]),
+          "",
+          "## Subentry Entities",
+          ...(subentryLines.length > 0 ? subentryLines : ["_No subentry entities_"]),
+        ].join("\n");
+      }
+
+      return [
+        "Annotation Export",
+        `Regest ID: ${payload.regest_id}`,
+        `Guideline version: ${payload.guideline_version}`,
+        "",
+        "Header Entities",
+        ...(headerLines.length > 0 ? headerLines : ["- No header entities"]),
+        "",
+        "Subentry Entities",
+        ...(subentryLines.length > 0 ? subentryLines : ["- No subentry entities"]),
+      ].join("\n");
+    },
+    [buildDownloadPayload]
+  );
+
+  const handleDownload = useCallback(
+    (format: DownloadFormat) => {
+      downloadFile({
+        filename: formatDownloadFilename(downloadBaseName, format),
+        content: formatDownloadContent(format),
+        format,
+      });
+    },
+    [downloadBaseName, formatDownloadContent]
+  );
+
   const handleAccept = async () => {
     try {
       setSubmitting(true);
@@ -220,13 +318,11 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
             regest_id: regestId,
             version: guideline_version,
             header_entities: headerEntities.map(({ type, value }) => ({ type, value })),
-            subentry_entities: subentryEntries.flatMap(([key, entities]) =>
-              entities.map(({ type, value }) => ({
-                type,
-                value,
-                subentry_index: Math.max(Number.parseInt(key, 10) - 1, 0),
-              }))
-            ),
+            subentry_entities: flattenedSubentryEntities.map(({ type, value, subentry_index }) => ({
+              type,
+              value,
+              subentry_index,
+            })),
           }),
         }
       );
@@ -326,6 +422,16 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
         title={t("annotationReview.title")}
         onClose={onClose}
         closeDisabled={submitting}
+        headerActions={
+          <DownloadMenu
+            label={t("common.download", { defaultValue: "Download" })}
+            iconOnly={true}
+            disabled={loading || !!error}
+            busy={submitting}
+            defaultFilename={downloadBaseName}
+            onSelectFormat={handleDownload}
+          />
+        }
         size="4xl"
         bodyClassName="max-h-[calc(90vh-138px)] space-y-6 overflow-y-auto px-6 py-4"
         footer={

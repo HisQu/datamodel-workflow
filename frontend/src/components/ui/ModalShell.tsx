@@ -8,6 +8,7 @@ interface ModalShellProps {
   subtitle?: string;
   onClose: () => void;
   closeDisabled?: boolean;
+  headerActions?: React.ReactNode;
   size?: ModalSize;
   zIndexClassName?: string;
   overlayClassName?: string;
@@ -31,6 +32,7 @@ export default function ModalShell({
   subtitle,
   onClose,
   closeDisabled = false,
+  headerActions,
   size = "2xl",
   zIndexClassName = "z-50",
   overlayClassName = "app-modal-overlay",
@@ -51,6 +53,7 @@ export default function ModalShell({
           subtitle={subtitle}
           onClose={onClose}
           closeDisabled={closeDisabled}
+          actions={headerActions}
           className="px-6 py-4"
         />
         <div className={bodyClassName}>{children}</div>
