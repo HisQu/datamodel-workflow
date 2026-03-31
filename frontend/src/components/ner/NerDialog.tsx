@@ -10,6 +10,7 @@ import { useWorkflowRunner } from "../../hooks/useWorkflowRunner";
 import AppButton from "../ui/AppButton";
 import ModalShell from "../ui/ModalShell";
 import NerGenerationForm from "./NerGenerationForm";
+import { normalizeRegestIdInput } from "../../utils/regestIdFormatter";
 
 interface NERGenerationDialogProps {
   isOpen: boolean;
@@ -149,6 +150,9 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     setIsGenerating(false);
   }, [regestId]);
 
+  // guard against direct queries like 1/12 from the searchinput
+  const normalizedRegestId = normalizeRegestIdInput(regestId);
+
   const shouldShowReviewDialog =
     reviewDialogOpen &&
     (!isWorkflowStateControlled || workflowState === "ner-review");
@@ -173,7 +177,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       const requestBody = {
         model: selectedModel,
         guideline_version: versionNumber,
-        regest_ids: [regestId],
+        regest_ids: [normalizedRegestId],
         min_version: minVersion || undefined,
         top_n: topN,
         example_limit: exampleLimit
@@ -191,7 +195,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
             const reviewResponse = await api.post<{ success?: boolean }>(
               "/api/ner/review",
               {
-                regest_id: regestId,
+                regest_id: normalizedRegestId,
                 version: versionNumber,
               }
             );
@@ -355,7 +359,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       >
         <NerGenerationForm
           t={t}
-          regestId={regestId}
+          regestId={normalizedRegestId || regestId} // lazy fix: if normalizedregestid === null then we use the shortform instead which will return an error upon the /review endpoint usage
           selectedModel={selectedModel}
           modelOptions={modelOptions}
           onModelChange={setSelectedModel}
@@ -392,7 +396,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       <AnnotationReviewDialog
         isOpen={shouldShowReviewDialog}
         onClose={handleReviewDialogClose}
-        regestId={regestId}
+        regestId={normalizedRegestId || regestId}
         guideline_version={generatedVersion}
         onRetry={handleReviewDialogRetry}
         onSuccess={handleReviewDialogSuccess}
