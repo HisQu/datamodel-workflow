@@ -487,7 +487,7 @@
       "modelRequired": "Bitte zuerst ein Modell auswählen.",
       "annotationRequired": "Keine Annotation-Version verfügbar. Bitte zuerst eine Annotation erstellen.",
       "noOntologyVersion": "Konnte keine Ontologie-Version ermitteln.",
-      "pipelineFailed": "Ontologie-Generierung fehlgeschlagen.",
+      "pipelineFailed": "Ontologie Pipeline fehlgeschlagen.",
       "startFailed": "Fehler beim Starten der Ontologie-Generierung.",
       "startTimeout": "Start der Ontologie-Generierung hat zu lange gedauert (Timeout bei /api/ontology/generate).",
       "unknown": "Ein Fehler ist aufgetreten."
@@ -739,6 +739,6 @@
     "ontology.failed_update_dummy_entry": "Test-Ontologieeintrag konnte nicht aktualisiert werden",
     "ontology.failed_link_annotation_entry": "Ontologie konnte nicht in Annotationseintrag verknuepft werden",
     "ontology.tbox_diff_failed": "TBox-Diff konnte nicht berechnet werden.",
-    "ontology.generation_failed": "Ontologie-Generierung fehlgeschlagen."
+    "ontology.generation_failed": "Ontologiegenerierung fehlgeschlagen."
   }
 }

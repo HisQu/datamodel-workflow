@@ -15,6 +15,7 @@ import {
 import AppButton from "../ui/AppButton";
 import ModalShell from "../ui/ModalShell";
 import OntologyGenerationForm from "./OntologyGenerationForm";
+import { normalizeRegestIdInput } from "../../utils/regestIdFormatter";
 
 interface OntologyGenerationDialogProps {
   isOpen: boolean;
@@ -67,6 +68,8 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   const [selectedOntologyVersion, setSelectedOntologyVersion] = useState("");
   const wasOpenRef = useRef(false);
   const latestOntologyVersionRef = useRef("");
+
+  const normalizedRegestId = normalizeRegestIdInput(regestId);
 
   useEffect(() => {
     latestOntologyVersionRef.current = latestOntologyVersion;
@@ -245,7 +248,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 
       try {
         const reviewResponse = await api.post<any>("/api/ontology/review", {
-          regest_id: regestId,
+          regest_id: normalizedRegestId,
           version: selectedOntologyVersion,
         });
 
@@ -291,7 +294,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       setProgressStep(t("ontologyGen.progress.starting"));
 
       const requestBody = {
-        regest_id: regestId,
+        regest_id: normalizedRegestId,
         version: selectedOntologyVersion,
         annotation_version: includeAnnotations ? currentAnnotationVersion || "" : "",
         ontology_version: selectedOntologyVersion,
@@ -439,7 +442,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
     >
       <OntologyGenerationForm
         t={t}
-        regestId={regestId}
+        regestId={normalizedRegestId || regestId}
         currentAnnotationVersion={currentAnnotationVersion}
         includeAnnotations={includeAnnotations}
         onIncludeAnnotationsChange={setIncludeAnnotations}
