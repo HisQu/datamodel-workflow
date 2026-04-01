@@ -26,7 +26,7 @@ export function useOntologyGenerationState({
   const [contextCapabilitiesLoading, setContextCapabilitiesLoading] = useState(false);
   const [contextCapabilitiesError, setContextCapabilitiesError] = useState<string | null>(null);
   const [useOnlyExistingOntologyTerms, setUseOnlyExistingOntologyTerms] =
-    useState(false);
+    useState(true);
   const [includeAnnotations, setIncludeAnnotations] = useState(true);
 
   const resetGenerationState = useCallback(
@@ -36,7 +36,7 @@ export function useOntologyGenerationState({
       setIsMinExampleVersionDirty(false);
       setMinExampleVersion(latestOntologyVersion || "");
       setContextMode("full_ontology");
-      setUseOnlyExistingOntologyTerms(false);
+      setUseOnlyExistingOntologyTerms(true);
       setIncludeAnnotations(true);
       setContextCapabilities(null);
       setContextCapabilitiesError(null);

@@ -34,7 +34,7 @@ interface NavigationDrawerProps {
   activeSortBy: "id" | "created_at" | "version";
   onApplyFilters: (filters: { type: RegestType; sortBy: "id" | "created_at" | "version" }) => void;
   onLogout?: () => void;
-  onDataUpdate?: () => Promise<void>;
+  onDataUpdate?: (context?: DataUpdateContext) => Promise<void>;
   children: React.ReactNode;
 }
 
@@ -43,6 +43,11 @@ function classNames(...classes: string[]) {
 }
 
 type DeleteKind = "annotated" | "ontology";
+
+type DataUpdateContext = {
+  source: "delete";
+  deletedKind: "annotated" | "ontology";
+  };
 
 type PendingDelete = {
   kind: DeleteKind,
@@ -312,7 +317,10 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       setDeleteDialogOpen(false);
       setPendingDelete(null);
       setDeleteError(null);
-      await onDataUpdate?.();
+      await onDataUpdate?.({
+        source: "delete",
+        deletedKind: pendingDelete.kind,
+      });
     } catch (err) {
       setDeleteError(err instanceof Error ? err.message : t("common.errorUnknown"));
     } finally {

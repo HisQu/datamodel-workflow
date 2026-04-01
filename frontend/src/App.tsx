@@ -56,6 +56,11 @@ type SortBy = 'id' | 'created_at' | 'version';
 const isRegestType = (value: string | null): value is RegestType =>
   value === "raw" || value === "annotated" || value === "ontology";
 
+type DataUpdateContext = {
+  source: "delete";
+  deletedKind: "annotated" | "ontology";
+  };
+
 const isSortBy = (value: string | null): value is SortBy =>
   value === "id" || value === "created_at" || value === "version";
 
@@ -613,14 +618,60 @@ const AppInner: React.FC = () => {
     await loadLatestRegestById(originalId, selectedRegesta, { forceRefresh: true });
   }, [selectedRegesta, loadLatestRegestById]);
 
-  // Refresh current regest and drawer
-  const handleDataUpdate = useCallback(async () => {
-    await Promise.all([
-      refreshCurrentRegest(),
-      //refreshDrawerList()
-    ]);
-  }, [refreshCurrentRegest]);
+  const refreshDrawerList = useCallback(async () => {
+    // Invalidate only current drawer view cache (type + sort)
+    const cacheKey = buildMetadataCacheKey(activeType, activeSortBy);
+    regestMetadataCacheRef.current.delete(cacheKey);
+    await loadRegestsMetadata(1, false);
+  }, [activeType, activeSortBy, buildMetadataCacheKey, loadRegestsMetadata]);
 
+  const handleDataUpdate = useCallback(
+    async (context?: DataUpdateContext) => {
+      if (context?.source === "delete") {
+        const nextType: RegestType =
+          context.deletedKind === "ontology" ? "annotated" : "raw";
+
+        const currentCacheKey = buildMetadataCacheKey(activeType, activeSortBy);
+        const nextCacheKey = buildMetadataCacheKey(nextType, activeSortBy);
+        regestMetadataCacheRef.current.delete(currentCacheKey);
+        regestMetadataCacheRef.current.delete(nextCacheKey);
+
+        // Clear stale list while fallback filter fetches fresh metadata.
+        setRegests([]);
+        setCurrentPage(1);
+        setHasNext(false);
+        setTotalPages(0);
+        setLoading(true);
+
+        // Move filter type first; URL sync effect will update ?type=...
+        setActiveType(nextType);
+
+        // Prevent stale selection from being re-added into drawer list.
+        setSelectedRegesta((previous) =>
+          previous?.type === nextType ? previous : null
+        );
+        restoredSelectionKeyRef.current = "";
+        updateUrlParams({
+          type: nextType,
+          rid: null,
+          sel_type: null,
+          version: null,
+          ann_version: null,
+        });
+        return;
+      }
+
+      await Promise.all([refreshCurrentRegest(), refreshDrawerList()]);
+    },
+    [
+      activeSortBy,
+      activeType,
+      buildMetadataCacheKey,
+      refreshCurrentRegest,
+      refreshDrawerList,
+      updateUrlParams,
+    ]
+  );
 
   const applyFilter = (filters: { type: RegestType; sortBy: 'id' | 'created_at' | 'version' }) => {
     setActiveType(filters.type);
