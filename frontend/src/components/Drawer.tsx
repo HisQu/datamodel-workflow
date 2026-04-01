@@ -242,7 +242,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       const data = await fetchJSON<any>(apiUrl(`/api/regest/${normalizedRegestId}?regest_type=${activeType}`));
       if (data.success) {
         const searchResult: IRegestaEntry = {
-          id: trimmedQuery,
+          id: normalizedRegestId,
           type: data.type as RegestType,
           regesta: {
             ...data.data,
