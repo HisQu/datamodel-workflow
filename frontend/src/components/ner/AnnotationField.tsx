@@ -113,8 +113,10 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   const { fetchJSON } = useAuth();
   const api = createApiClient(fetchJSON);
 
-  const [headerExpanded, setHeaderExpanded] = useState(false);
-  const [expandedSubentryKeys, setExpandedSubentryKeys] = useState<Set<string>>(new Set());
+  const [headerExpanded, setHeaderExpanded] = useState(true);
+  const [expandedSubentryKeys, setExpandedSubentryKeys] = useState<Set<string>>(
+    new Set(Object.keys(subentries))
+  );
   const [nerDialogOpenFallback, setNerDialogOpenFallback] = useState(false);
   const [guidelineDialogOpen, setGuidelineDialogOpen] = useState(false);
   const [guidelineDropdownOpen, setGuidelineDropdownOpen] = useState(false);
