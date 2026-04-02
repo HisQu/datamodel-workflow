@@ -42,6 +42,7 @@ from ..github_io import (
     _invalidate_cache_urls,
     _put_github_file,
     create_tag_ref,
+    get_changelog_entry_for_tag,
     get_head_commit_sha,
 )
 from ..ontology_contracts import (
@@ -241,6 +242,12 @@ def create_ontology_router(
                 ("ttl_raw", ONTOLOGY_TTL_RAW),
                 ("ttl_processed", ONTOLOGY_TTL_PROCESSED),
             ]
+
+            try:
+                changelog_entry = get_changelog_entry_for_tag(ONTOLOGY_REPO_NAME, tag)
+            except Exception as exc:
+                logger.warning("Warning: Could not fetch changelog for %s: %s", tag, exc)
+                changelog_entry = ""
             
             for file_key, file_path in file_paths:
                 try:
@@ -258,6 +265,7 @@ def create_ontology_router(
                 "success": True,
                 "version": tag,
                 "files": files,
+                "changelog_entry": changelog_entry,
             }
         
         except requests.RequestException as e:
@@ -365,7 +373,7 @@ def create_ontology_router(
             actor_email = current_user.get("email") or f"{current_user['_id']}@hisqu.de"
             new_entry = (
                 f"## {ver} ({today})\n"
-                f"{payload.changelog_entry}\n\n"
+                f"{payload.changelog_entry}\n"
                 f"_Uploaded by {actor_name} ({actor_email})_\n\n"
             )
             new_changelog_content = new_entry + old_changelog_content

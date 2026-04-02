@@ -121,6 +121,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   const [guidelineDialogOpen, setGuidelineDialogOpen] = useState(false);
   const [guidelineDropdownOpen, setGuidelineDropdownOpen] = useState(false);
   const [guidelineContent, setGuidelineContent] = useState<string>("");
+  const [guidelineChangelogEntry, setGuidelineChangelogEntry] = useState<string>("");
   const [selectedTag, setSelectedTag] = useState("");
   const guidelineDropdownRef = useRef<HTMLDivElement>(null);
   const tagsLoadedRef = useRef(false);
@@ -173,11 +174,15 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   const fetchGuidelineContent = useCallback(
     async (tag: string) => {
       try {
-        const data = await fetchJSON<{ success?: boolean; content?: string; error?: string }>(
-          apiUrl(`/api/github_annotation/file/${tag}`)
-        );
+        const data = await fetchJSON<{
+          success?: boolean;
+          content?: string;
+          changelog_entry?: string;
+          error?: string;
+        }>(apiUrl(`/api/github_annotation/file/${tag}`));
         if (data.success) {
           setGuidelineContent(data.content || "");
+          setGuidelineChangelogEntry(data.changelog_entry || "");
           return;
         }
         throw new Error(data.error || t("annotationField.errors.fetchGuideline"));
@@ -185,6 +190,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
         const message =
           error instanceof Error ? error.message : t("annotationField.errors.unknown");
         setGuidelineContent(`# Error loading guideline file: ${message}`);
+        setGuidelineChangelogEntry("");
       }
     },
     [fetchJSON, t]
@@ -367,6 +373,20 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
             }
             hintText={t("annotationField.guidelineReadOnlyHint")}
           />
+
+          <div className="mt-4">
+            <div className="app-title mb-2 text-sm font-medium">{t("common.changelog")}</div>
+            {guidelineChangelogEntry ? (
+              <MarkdownRenderer
+                content={guidelineChangelogEntry}
+                collapsibleHeadings={false}
+                className="prose prose-sm w-full max-w-none break-words"
+              />
+            ) : (
+              <p className="app-help-text">{t("common.noChangelogEntry")}</p>
+            )}
+          </div>
+
           <MarkdownRenderer
             content={guidelineContent || ""}
             collapsibleHeadings={true}

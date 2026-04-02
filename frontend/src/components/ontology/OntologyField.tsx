@@ -38,6 +38,7 @@ interface OntologyFilesResponse {
     ttl_raw?: { content?: string };
     ttl_processed?: { content?: string };
   };
+  changelog_entry?: string;
   error?: string;
 }
 const FETCH_ONTOLOGY_FILES_FALLBACK_ERROR = "Failed to fetch ontology files.";
@@ -64,6 +65,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   const [ttlContent, setTtlContent] = useState("");
   const [ttlFile, setTtlFile] = useState<File | null>(null);
   const [ontologyFileContent, setOntologyFileContent] = useState<{ ttl_processed?: string } | null>(null);
+  const [ontologyChangelogEntry, setOntologyChangelogEntry] = useState<string>("");
   const [selectedOntologyTag, setSelectedOntologyTag] = useState("");
 
   const [generationDialogOpen, setGenerationDialogOpen] = useState(false);
@@ -159,8 +161,10 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
         setOntologyFileContent({
           ttl_processed: response.files.ttl_processed?.content,
         });
+        setOntologyChangelogEntry(response.changelog_entry || "");
       } catch {
         setOntologyFileContent(null);
+        setOntologyChangelogEntry("");
       }
     },
     [fetchJSON]
@@ -389,6 +393,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
         loading={ontologyVersionsLoading}
         error={ontologyVersionsError}
         ttlProcessedContent={ontologyFileContent?.ttl_processed}
+        changelogEntry={ontologyChangelogEntry}
         t={t}
       />
 

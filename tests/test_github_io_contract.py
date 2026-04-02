@@ -33,3 +33,42 @@ def test_legacy_processed_ontology_helper_keeps_existing_tag(monkeypatch):
 
     assert content == "ttl-content"
     assert captured["tag"] == "v1.5.8"
+
+
+def test_extract_changelog_entry_returns_body_for_version():
+    changelog = (
+        "## 1.13.3 (2026-04-02)\n"
+        "first line\n\n"
+        "_Uploaded by ontology_team (x@y)_\n\n"
+        "## 1.13.2 (2026-04-01)\n"
+        "older\n"
+    )
+
+    body = github_io.extract_changelog_entry(changelog, "1.13.3")
+
+    assert "first line" in body
+    assert "Uploaded by ontology_team" in body
+    assert "older" not in body
+
+
+def test_get_changelog_entry_for_tag_fetches_changelog_and_extracts(monkeypatch):
+    captured = {}
+
+    def _fake_get_file_from_tag(repo_name: str, file_path: str, tag: str):
+        captured["repo_name"] = repo_name
+        captured["file_path"] = file_path
+        captured["tag"] = tag
+        return (
+            "## 1.5.8 (2026-01-01)\nHello\n\n_Uploaded by a (b)_\n\n## 1.5.7 (2025-12-31)\nOld\n",
+            "sha-3",
+        )
+
+    monkeypatch.setattr(github_io, "_get_file_from_tag", _fake_get_file_from_tag)
+
+    entry = github_io.get_changelog_entry_for_tag(github_io.ONTOLOGY_REPO_NAME, "v1.5.8")
+
+    assert captured["repo_name"] == github_io.ONTOLOGY_REPO_NAME
+    assert captured["file_path"] == github_io.CHANGELOG_FILE
+    assert captured["tag"] == "v1.5.8"
+    assert "Hello" in entry
+    assert "Old" not in entry

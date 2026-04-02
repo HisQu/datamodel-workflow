@@ -113,7 +113,11 @@ export default function DrawerSidebarControls({
               type="text"
               value={searchQuery}
               onChange={(event) => onSearchQueryChange(event.target.value)}
-              placeholder={t("drawer.searchPlaceholder")}
+              placeholder={
+                useShortRegestIds
+                  ? t("drawer.searchPlaceholderShort")
+                  : t("drawer.searchPlaceholderFull")
+              }
               className={`${FORM_CONTROL_CLASS} pl-9 pr-3`}
               disabled={searchLoading}
             />

@@ -11,6 +11,7 @@ from ..github_io import (
     ONTOLOGY_REPO_NAME,
     _get_file_from_tag,
     _get_github_tags,
+    get_changelog_entry_for_tag,
 )
 from ..i18n import tr as _tr
 
@@ -47,11 +48,19 @@ def create_github_annotation_router() -> APIRouter:
             content, commit_sha = _get_file_from_tag(
                 ONTOLOGY_REPO_NAME, ANNOTATION_GUIDELINES_PATH, tag
             )
+
+            try:
+                changelog_entry = get_changelog_entry_for_tag(ONTOLOGY_REPO_NAME, tag)
+            except Exception as exc:
+                logger.warning("Warning: Could not fetch changelog for %s: %s", tag, exc)
+                changelog_entry = ""
+
             return {
                 "success": True,
                 "content": content,
                 "version": tag,
                 "commit_sha": commit_sha,
+                "changelog_entry": changelog_entry,
             }
         except requests.RequestException as exc:
             logger.error("Error fetching file from GitHub: %s", exc)

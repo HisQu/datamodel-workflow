@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import logging
 import os
+import re
 from typing import Optional
 
 import requests
@@ -161,6 +162,50 @@ def get_processed_ontology_content(
     )
     fetched_content, _ = _get_file_from_tag(repo_name, processed_path, tag_to_fetch)
     return fetched_content or ""
+
+
+_CHANGELOG_HEADER_RE = re.compile(
+    r"^##\s+(?P<version>\d+\.\d+\.\d+)\s+\(\d{4}-\d{2}-\d{2}\)\s*$",
+    re.MULTILINE,
+)
+
+
+def extract_changelog_entry(changelog_content: str, version: str) -> str:
+    """Return the changelog entry body for a given version.
+
+    The changelog is expected to contain entries with headers like:
+    `## 1.13.3 (2026-04-02)`
+
+    The returned entry includes everything below that header until the next header.
+    Leading/trailing blank lines are trimmed.
+    """
+
+    normalized_version = version[1:] if version.startswith("v") else version
+    if not changelog_content.strip() or not normalized_version:
+        return ""
+
+    matches = list(_CHANGELOG_HEADER_RE.finditer(changelog_content))
+    for idx, match in enumerate(matches):
+        if match.group("version") != normalized_version:
+            continue
+
+        start = match.end()
+        end = matches[idx + 1].start() if idx + 1 < len(matches) else len(changelog_content)
+        return changelog_content[start:end].strip("\n").strip()
+
+    return ""
+
+
+def get_changelog_entry_for_tag(repo_name: str, tag: str) -> str:
+    """Fetch CHANGELOG.md for a tag and return the entry body for that version."""
+
+    tag_to_fetch = tag if tag.startswith("v") else f"v{tag}"
+    try:
+        changelog_content, _ = _get_file_from_tag(repo_name, CHANGELOG_FILE, tag_to_fetch)
+    except requests.RequestException:
+        return ""
+
+    return extract_changelog_entry(changelog_content or "", tag_to_fetch)
 
 
 def _get_processed_ontology_content(

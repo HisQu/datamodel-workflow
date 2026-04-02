@@ -2,6 +2,7 @@ import React from "react";
 import ModalShell from "../ui/ModalShell";
 import VersionSelector, { VersionOption } from "../ui/VersionSelector";
 import AppButton from "../ui/AppButton";
+import MarkdownRenderer from "../ui/MarkdownRenderer";
 
 interface OntologyVersionsDialogProps {
   isOpen: boolean;
@@ -12,6 +13,7 @@ interface OntologyVersionsDialogProps {
   loading: boolean;
   error: string | null;
   ttlProcessedContent?: string;
+  changelogEntry?: string;
   t: (key: string, options?: Record<string, unknown>) => string;
 }
 
@@ -24,6 +26,7 @@ export default function OntologyVersionsDialog({
   loading,
   error,
   ttlProcessedContent,
+  changelogEntry,
   t,
 }: OntologyVersionsDialogProps) {
   if (!isOpen) {
@@ -53,6 +56,19 @@ export default function OntologyVersionsDialog({
         loadingText={loading ? t("ontologyField.loadingVersions") : undefined}
         errorText={error ? t("ontologyField.errorLoading", { error }) : null}
       />
+
+      <div className="mt-4">
+        <div className="app-title mb-2 text-sm font-medium">{t("common.changelog")}</div>
+        {changelogEntry ? (
+          <MarkdownRenderer
+            content={changelogEntry}
+            collapsibleHeadings={false}
+            className="prose prose-sm w-full max-w-none break-words"
+          />
+        ) : (
+          <p className="app-help-text">{t("common.noChangelogEntry")}</p>
+        )}
+      </div>
 
       {ttlProcessedContent ? (
         <div className="mt-4">

@@ -4,7 +4,9 @@
     "cancel": "Cancel",
     "loading": "Loading...",
     "errorUnknown": "Unknown error.",
-    "internal_server_error": "Internal server error."
+    "internal_server_error": "Internal server error.",
+    "changelog": "Latest changes",
+    "noChangelogEntry": "No changelog entry found for this version."
   },
   "app": {
     "title": "Regest Viewer",
@@ -42,6 +44,8 @@
     "regestLabel": "Regest {{id}}",
     "shortIdFormat": "Short-ID format",
     "searchInputFormatHint": "Full ID (e.g. 10300057) or short form (e.g. 3/57).",
+    "searchPlaceholderFull": "i.e. 10300057",
+    "searchPlaceholderShort": "i.e. 3/57",
     "versionLabel": "Version {{version}}",
     "na": "N/A",
     "loadMore": "Load more",
