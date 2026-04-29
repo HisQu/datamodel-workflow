@@ -199,6 +199,7 @@ class OntologyAcceptRequest(BaseModel):
 class OntologyRejectRequest(BaseModel):
     regest_id: str
     version: str
+    delete_linked_annotations: bool | None = None
 
 
 class OntologyMergeRequest(BaseModel):
