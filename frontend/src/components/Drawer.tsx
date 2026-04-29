@@ -42,12 +42,12 @@ function classNames(...classes: string[]) {
   return classes.filter(Boolean).join(" ");
 }
 
-type DeleteKind = "annotated" | "ontology";
+type DeleteKind = "annotated" | "ontology" | "both";
 
 type DataUpdateContext = {
   source: "delete";
-  deletedKind: "annotated" | "ontology";
-  };
+  deletedKind: DeleteKind;
+};
 
 type PendingDelete = {
   kind: DeleteKind,
@@ -297,21 +297,60 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     setDeleteError(null);
 
     try {
-      const endpoint =
-        pendingDelete.kind === "annotated" ? "/api/ner/delete" : "/api/ontology/delete";
+      if (pendingDelete.kind === "both") {
+        // Delete both ontology and annotation
+        const ontologyResponse = await fetchJSON<{ success?: boolean; message?: string }>(
+          apiUrl("/api/ontology/delete"),
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              regest_id: pendingDelete.regestId,
+              version: pendingDelete.version,
+            }),
+          }
+        );
 
-      const response = await fetchJSON<{ success?: boolean; message?: string }>(apiUrl(endpoint), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          regest_id: pendingDelete.regestId,
-          version: pendingDelete.version,
-       }),
-      });
+        if (ontologyResponse && ontologyResponse.success === false) {
+          setDeleteError(ontologyResponse.message || t("common.errorUnknown"));
+          return;
+        }
 
-      if (response && response.success === false) {
-        setDeleteError(response.message || t("common.errorUnknown"));
-        return;
+        const annotationResponse = await fetchJSON<{ success?: boolean; message?: string }>(
+          apiUrl("/api/ner/delete"),
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              regest_id: pendingDelete.regestId,
+              version: pendingDelete.version, // Assuming annotation version is same as ontology version for this operation
+            }),
+          }
+        );
+
+        if (annotationResponse && annotationResponse.success === false) {
+          setDeleteError(annotationResponse.message || t("common.errorUnknown"));
+          // TODO : ontology was already deleted, the UI might be out of sync here.
+          // A page refresh might be needed if this second call fails.
+          return;
+        }
+      } else {
+        // Delete only one
+        const endpoint = pendingDelete.kind === "annotated" ? "/api/ner/delete" : "/api/ontology/delete";
+
+        const response = await fetchJSON<{ success?: boolean; message?: string }>(apiUrl(endpoint), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            regest_id: pendingDelete.regestId,
+            version: pendingDelete.version,
+          }),
+        });
+
+        if (response && response.success === false) {
+          setDeleteError(response.message || t("common.errorUnknown"));
+          return;
+        }
       }
 
       setDeleteDialogOpen(false);
@@ -469,7 +508,42 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
         }}
         onCancel={closeDeleteDialog}
         isLoading={deleteLoading}
-      />
+      >
+        {pendingDelete?.kind === "ontology" && (
+          <div className="mt-4">
+            <label className="flex items-center">
+              <input
+                type="checkbox"
+                className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                checked={false}
+                onChange={(e) =>
+                  setPendingDelete((prev) =>
+                    prev ? { ...prev, kind: e.target.checked ? "both" : "ontology" } : null
+                  )
+                }
+              />
+              <span className="ml-2 text-sm text-gray-700">{t("drawer.deleteWithAnnotation")}</span>
+            </label>
+          </div>
+        )}
+        {pendingDelete?.kind === "both" && (
+          <div className="mt-4">
+            <label className="flex items-center">
+              <input
+                type="checkbox"
+                className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                checked={true}
+                onChange={(e) =>
+                  setPendingDelete((prev) =>
+                    prev ? { ...prev, kind: e.target.checked ? "both" : "ontology" } : null
+                  )
+                }
+              />
+              <span className="ml-2 text-sm text-gray-700">{t("drawer.deleteWithAnnotation")}</span>
+            </label>
+          </div>
+        )}
+      </ConfirmDialog>
 
       {unauthorizedDeleteDialogOpen ? (
         <ModalShell

@@ -58,8 +58,8 @@ const isRegestType = (value: string | null): value is RegestType =>
 
 type DataUpdateContext = {
   source: "delete";
-  deletedKind: "annotated" | "ontology";
-  };
+  deletedKind: "annotated" | "ontology" | "both";
+};
 
 const isSortBy = (value: string | null): value is SortBy =>
   value === "id" || value === "created_at" || value === "version";
