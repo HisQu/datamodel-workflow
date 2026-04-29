@@ -101,6 +101,8 @@
     "message": "Message",
     "start": "Start batch",
     "running": "Running...",
+    "deleteTitle": "Delete batch results",
+    "deleteMessage": "Are you sure you want to delete the results of this batch run? This cannot be undone.",
     "statusValue": {
       "running": "Running",
       "success": "Success",
