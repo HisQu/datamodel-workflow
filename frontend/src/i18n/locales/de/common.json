@@ -98,6 +98,8 @@
     "message": "Nachricht",
     "start": "Batch starten",
     "running": "Läuft...",
+    "deleteTitle": "Batch-Ergebnisse löschen",
+    "deleteMessage": "Sind Sie sicher, dass Sie die Ergebnisse dieses Batch-Laufs löschen möchten? Dieser Vorgang kann nicht rückgängig gemacht werden.",
     "statusValue": {
       "running": "Läuft",
       "success": "Erfolgreich",
