@@ -661,6 +661,7 @@ const AppInner: React.FC = () => {
         return;
       }
 
+      await refreshDrawerList();
       await Promise.all([refreshCurrentRegest(), refreshDrawerList()]);
     },
     [
