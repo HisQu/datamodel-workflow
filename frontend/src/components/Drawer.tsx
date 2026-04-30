@@ -301,6 +301,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     setSearchLoading(true);
     setSearchError(null);
     try {
+      // First fetch the regest to determine its type and version
       const data = await fetchJSON<any>(apiUrl(`/api/regest/${normalizedRegestId}`));
       if (!data?.success || !data?.data) {
         setSearchError(t("drawer.searchFailed"));
@@ -332,6 +333,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
         hasConflicts: false,
       };
 
+      // Then fetch metadata for all regests with the same ID to find all versions
       const metadataResponse = await fetchJSON<MetadataResponse>(
         apiUrl(
           `/api/regests/metadata?regest_type=${encodeURIComponent(
