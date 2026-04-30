@@ -297,60 +297,25 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     setDeleteError(null);
 
     try {
+      const endpoint = pendingDelete.kind === "annotated" ? "/api/ner/delete" : "/api/ontology/delete";
+      const body: { regest_id: string; version: string; delete_linked_annotations?: boolean } = {
+        regest_id: pendingDelete.regestId,
+        version: pendingDelete.version,
+      };
+
       if (pendingDelete.kind === "both") {
-        // Delete both ontology and annotation
-        const ontologyResponse = await fetchJSON<{ success?: boolean; message?: string }>(
-          apiUrl("/api/ontology/delete"),
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              regest_id: pendingDelete.regestId,
-              version: pendingDelete.version,
-            }),
-          }
-        );
+        body.delete_linked_annotations = true;
+      }
 
-        if (ontologyResponse && ontologyResponse.success === false) {
-          setDeleteError(ontologyResponse.message || t("common.errorUnknown"));
-          return;
-        }
+      const response = await fetchJSON<{ success?: boolean; message?: string }>(apiUrl(endpoint), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
 
-        const annotationResponse = await fetchJSON<{ success?: boolean; message?: string }>(
-          apiUrl("/api/ner/delete"),
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              regest_id: pendingDelete.regestId,
-              version: pendingDelete.version, // Assuming annotation version is same as ontology version for this operation
-            }),
-          }
-        );
-
-        if (annotationResponse && annotationResponse.success === false) {
-          setDeleteError(annotationResponse.message || t("common.errorUnknown"));
-          // TODO : ontology was already deleted, the UI might be out of sync here.
-          // A page refresh might be needed if this second call fails.
-          return;
-        }
-      } else {
-        // Delete only one
-        const endpoint = pendingDelete.kind === "annotated" ? "/api/ner/delete" : "/api/ontology/delete";
-
-        const response = await fetchJSON<{ success?: boolean; message?: string }>(apiUrl(endpoint), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            regest_id: pendingDelete.regestId,
-            version: pendingDelete.version,
-          }),
-        });
-
-        if (response && response.success === false) {
-          setDeleteError(response.message || t("common.errorUnknown"));
-          return;
-        }
+      if (response && response.success === false) {
+        setDeleteError(response.message || t("common.errorUnknown"));
+        return;
       }
 
       setDeleteDialogOpen(false);

@@ -172,14 +172,20 @@ async def _reject_ontology_impl(
     # find and sever links to annotations
     ann_collection = await get_collection(DB_NAME, ANNOTATION_COLLECTION_NAME)
     linked_annotations = await ann_collection.find({
-        "ontology.ontolgoy_collection_id": str(ontology.mongo_id)
+        "ontology.ontology_collection_id": str(ontology.mongo_id)
     }).to_list(length=None)
 
-    for ann in linked_annotations:
-        await ann_collection.update_one(
-            {"_id": ann["_id"]},
-            {"$unset": {"ontology": ""}}
-        )
+    # Remove annoation entries aswell
+    if request.delete_linked_annotations:
+        for ann in linked_annotations:
+            await annotated.delete_annotated_regest_by_mongo_id(str(ann["_id"]))
+    # Just sever the link but keep annotations
+    else:
+        for ann in linked_annotations:
+            await ann_collection.update_one(
+                {"_id": ann["_id"]},
+                {"$unset": {"ontology": ""}}
+            )
 
     # Delete the ontology from database
     success = await ontologies.delete_ontology(ontology.mongo_id)
