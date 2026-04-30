@@ -53,6 +53,7 @@
     "versionLabel": "Version {{version}}",
     "na": "N/A",
     "loadMore": "Load more",
+    "clearSearch": "Clear search",
     "loadingMore": "Loading...",
     "delete": "Delete",
     "deleteAnnotationTitle": "Delete annotation",

@@ -151,3 +151,69 @@ def test_get_regests_metadata_returns_500_when_collection_read_fails(monkeypatch
 
     assert response.status_code == 500
     assert response.json()["detail"] == _t("common.internal_server_error", locale="en")
+
+
+def test_get_regests_metadata_applies_regest_id_filter_for_ontology(monkeypatch):
+    class _FakeCursor:
+        def __init__(self, docs):
+            self._docs = docs
+
+        async def to_list(self, length=None):
+            return self._docs
+
+    class _FakeCollection:
+        def __init__(self, docs):
+            self.docs = docs
+            self.last_pipeline = None
+            self.last_count_query = None
+
+        async def aggregate(self, pipeline):
+            self.last_pipeline = pipeline
+            return _FakeCursor(self.docs)
+
+        async def count_documents(self, query):
+            self.last_count_query = query
+            return len(self.docs)
+
+    ont_collection = _FakeCollection(
+        [
+            {
+                "regest_id": "10206519",
+                "version": "1.2.3",
+                "linked_annotations": [{"version": "1.2.3"}],
+            }
+        ]
+    )
+    default_collection = _FakeCollection([])
+
+    async def _fake_get_collection(_db_name, collection_name):
+        if collection_name == "ontologies":
+            return ont_collection
+        return default_collection
+
+    monkeypatch.setattr(regests_module, "get_collection", _fake_get_collection)
+
+    client = _build_test_client()
+    response = client.get(
+        "/api/regests/metadata",
+        params={
+            "page": 1,
+            "page_size": 50,
+            "regest_type": "ontology",
+            "regest_id": "10206519",
+            "sort_by": "version",
+        },
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["items"] == [
+        {
+            "id": "10206519",
+            "type": "ontology",
+            "version": "1.2.3",
+            "linked_annotations": [{"version": "1.2.3"}],
+        }
+    ]
+    assert ont_collection.last_pipeline[0] == {"$match": {"regest_id": "10206519"}}
+    assert ont_collection.last_count_query == {"regest_id": "10206519"}

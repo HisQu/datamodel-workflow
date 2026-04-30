@@ -49,6 +49,7 @@
     "versionLabel": "Version {{version}}",
     "na": "N/A",
     "loadMore": "Mehr laden",
+    "clearSearch": "Suche zurücksetzen",
     "loadingMore": "Ladevorgang...",
     "delete": "Löschen",
     "deleteAnnotationTitle": "Annotation löschen",

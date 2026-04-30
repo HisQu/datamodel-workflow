@@ -55,6 +55,53 @@ type PendingDelete = {
   version: string;
 };
 
+type MetadataItem = {
+  id: string;
+  type: RegestType;
+  version?: string | null;
+  linked_annotations?: { version: string }[];
+};
+
+type MetadataResponse = {
+  items: MetadataItem[];
+};
+
+function metadataItemToEntry(item: MetadataItem, loadingLabel: string): IRegestaEntry {
+  const entryId = item.version ? `${item.id}_v${item.version}` : item.id;
+
+  return {
+    id: entryId,
+    type: item.type,
+    regesta: {
+      full_text: loadingLabel,
+      header: { text: loadingLabel, entities: [] },
+      subentries: {},
+      regest_type: item.type,
+      competency_questions: [],
+      ...(item.version && item.type === "ontology"
+        ? {
+            ontology: {
+              version: item.version,
+              explanation: loadingLabel,
+              tbox: loadingLabel,
+              abox: loadingLabel,
+              annotation_versions: item.linked_annotations?.map((annotation) => annotation.version) || [],
+            },
+          }
+        : {}),
+      ...(item.version && item.type === "annotated"
+        ? {
+            annotation_guideline_delta: {
+              version: item.version,
+              changes_summary: `Annotation version ${item.version}`,
+            },
+          }
+        : {}),
+    },
+    hasConflicts: false,
+  };
+}
+
 const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   regestaList,
   selectedRegestaId = null,
@@ -95,6 +142,12 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   const [searchQuery, setSearchQuery] = useState("");
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [searchResultEntries, setSearchResultEntries] = useState<IRegestaEntry[] | null>(null);
+  const [searchResultType, setSearchResultType] = useState<RegestType | null>(null);
+  const [searchRestoreFilter, setSearchRestoreFilter] = useState<{
+    type: RegestType;
+    sortBy: "id" | "created_at" | "version";
+  } | null>(null);
   const [randomLoading, setRandomLoading] = useState(false);
   const [randomError, setRandomError] = useState<string | null>(null);
   const [batchDialogOpen, setBatchDialogOpen] = useState(false);
@@ -118,10 +171,14 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     localStorage.setItem("useShortRegestIds", JSON.stringify(useShortRegestIds));
   }, [useShortRegestIds]);
 
+  const effectiveListType = searchResultType ?? activeType;
+  const effectiveRegestaList = searchResultEntries ?? regestaList;
+  const isSearchResultMode = Boolean(searchResultEntries && searchResultType);
+
   const groupedRegests = useMemo(() => {
     const groups = new Map<string, IRegestaEntry[]>();
-    regestaList.forEach((regest) => {
-      if (regest.type !== activeType) {
+    effectiveRegestaList.forEach((regest) => {
+      if (regest.type !== effectiveListType) {
         return;
       }
       const originalId = regest.id.split("_")[0];
@@ -132,7 +189,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     });
 
     groups.forEach((versions) => {
-      if (activeType === "ontology") {
+      if (effectiveListType === "ontology") {
         versions.sort((left, right) =>
           compareVersionLikeDesc(left.regesta.ontology?.version || "", right.regesta.ontology?.version || "")
         );
@@ -147,7 +204,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     });
 
     return groups;
-  }, [activeType, regestaList]);
+  }, [effectiveListType, effectiveRegestaList]);
 
   const handleSelectPrevious = () => {
     if (!onSelectPreviousRegest || !hasPreviousRegest || navigationBusy) {
@@ -244,27 +301,93 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     setSearchLoading(true);
     setSearchError(null);
     try {
-      const data = await fetchJSON<any>(apiUrl(`/api/regest/${normalizedRegestId}?regest_type=${activeType}`));
-      if (data.success) {
-        const searchResult: IRegestaEntry = {
-          id: normalizedRegestId,
-          type: data.type as RegestType,
-          regesta: {
-            ...data.data,
-            regest_type: data.type,
-            competency_questions: data.data.competency_questions || [],
-          },
-          hasConflicts: false,
-        };
-        setSelectedId(searchResult.id);
-        onSelectRegesta(searchResult, true);
-        setSearchQuery("");
+      const data = await fetchJSON<any>(apiUrl(`/api/regest/${normalizedRegestId}`));
+      if (!data?.success || !data?.data) {
+        setSearchError(t("drawer.searchFailed"));
+        return;
       }
+
+      const resolvedType: RegestType =
+        data.type === "raw" || data.type === "annotated" || data.type === "ontology"
+          ? data.type
+          : "raw";
+      const resolvedVersion =
+        resolvedType === "ontology"
+          ? data.data.ontology?.version
+          : resolvedType === "annotated"
+            ? data.data.annotation_guideline_delta?.version
+            : undefined;
+      const selectedSearchResultId = resolvedVersion
+        ? `${normalizedRegestId}_v${resolvedVersion}`
+        : normalizedRegestId;
+
+      const searchResult: IRegestaEntry = {
+        id: selectedSearchResultId,
+        type: resolvedType,
+        regesta: {
+          ...data.data,
+          regest_type: resolvedType,
+          competency_questions: data.data.competency_questions || [],
+        },
+        hasConflicts: false,
+      };
+
+      const metadataResponse = await fetchJSON<MetadataResponse>(
+        apiUrl(
+          `/api/regests/metadata?regest_type=${encodeURIComponent(
+            resolvedType
+          )}&sort_by=version&page=1&page_size=200&regest_id=${encodeURIComponent(normalizedRegestId)}`
+        )
+      );
+
+      let nextSearchResultEntries =
+        metadataResponse.items
+          ?.filter((item) => item.id === normalizedRegestId && item.type === resolvedType)
+          .map((item) => metadataItemToEntry(item, loadingLabel)) || [];
+
+      if (nextSearchResultEntries.length === 0) {
+        nextSearchResultEntries = [searchResult];
+      } else if (!nextSearchResultEntries.some((entry) => entry.id === searchResult.id)) {
+        nextSearchResultEntries = [searchResult, ...nextSearchResultEntries];
+      } else {
+        nextSearchResultEntries = nextSearchResultEntries.map((entry) =>
+          entry.id === searchResult.id ? searchResult : entry
+        );
+      }
+
+      setSearchResultEntries(nextSearchResultEntries);
+      setSearchResultType(resolvedType);
+      setSearchRestoreFilter((previous) => previous ?? { type: activeType, sortBy: activeSortBy });
+      setExpandedRegests((previous) => {
+        const next = new Set(previous);
+        if (nextSearchResultEntries.length > 1) {
+          next.add(normalizedRegestId);
+        }
+        return next;
+      });
+      setSelectedId(searchResult.id);
+      onSelectRegesta(searchResult, true);
+      setSearchQuery("");
     } catch {
       setSearchError(t("drawer.searchFailed"));
     } finally {
       setSearchLoading(false);
     }
+  };
+
+  const handleClearSearch = () => {
+    setSearchResultEntries(null);
+    setSearchResultType(null);
+    setSearchQuery("");
+    setSearchError(null);
+
+    if (
+      searchRestoreFilter &&
+      (searchRestoreFilter.type !== activeType || searchRestoreFilter.sortBy !== activeSortBy)
+    ) {
+      onApplyFilters(searchRestoreFilter);
+    }
+    setSearchRestoreFilter(null);
   };
 
   const openDeleteDialog = (target: PendingDelete) => {
@@ -393,13 +516,14 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
         <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
           <RegestList
             groupedRegests={groupedRegests}
-            activeType={activeType}
+            activeType={effectiveListType}
             selectedId={selectedId}
             useShortRegestIds={useShortRegestIds}
             expandedRegests={expandedRegests}
             expandedOntologyVersions={expandedOntologyVersions}
-            hasMore={hasMore}
-            loadingMore={loadingMore}
+            hasMore={isSearchResultMode ? false : hasMore}
+            loadingMore={isSearchResultMode ? false : loadingMore}
+            isSearchResult={isSearchResultMode}
             onSelectRegest={handleRegestaClick}
             onSelectAnnotation={handleAnnotationClick}
             onToggleExpanded={(regestId) =>
@@ -425,6 +549,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
               })
             }
             onLoadMore={onLoadMore}
+            onClearSearch={handleClearSearch}
             onRequestDelete={openDeleteDialog}
             t={t}
           />
