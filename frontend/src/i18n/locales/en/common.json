@@ -57,7 +57,8 @@
     "delete": "Delete",
     "deleteAnnotationTitle": "Delete annotation",
     "deleteOntologyTitle": "Delete ontology",
-    "deleteWithAnnotation": "Also delete associated annotation"
+    "deleteWithAnnotation": "Also delete associated annotation",
+    "currentFilter": "Current: "
   },
   "batch": {
     "title": "Batch Processing",

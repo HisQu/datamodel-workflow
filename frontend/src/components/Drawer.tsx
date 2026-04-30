@@ -406,6 +406,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
         )}
       >
       <DrawerSidebarControls
+          activeType={activeType}
           randomEnabled={Boolean(onSelectRandomRegest)}
           randomLoading={randomLoading}
           randomError={randomError}
