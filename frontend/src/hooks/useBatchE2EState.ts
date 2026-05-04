@@ -9,6 +9,7 @@ export type RunPhase = "annotation" | "ontology" | null;
 export interface RunResultItem {
   order: number;
   regestId: string;
+  version: string;
   status: RunStatus;
   message: string;
   startedAt: string;

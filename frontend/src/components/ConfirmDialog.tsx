@@ -12,6 +12,7 @@ interface ConfirmDialogProps {
   onConfirm: () => void;
   onCancel: () => void;
   isLoading?: boolean;
+  children?: React.ReactNode;
 }
 
 const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
@@ -24,6 +25,7 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   onConfirm,
   onCancel,
   isLoading = false,
+  children,
 }) => {
   if (!isOpen) {
     return null;
@@ -52,6 +54,7 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       }
     >
       <p className="app-text-muted text-sm">{message}</p>
+      {children ? <div className="mt-4">{children}</div> : null}
     </ModalShell>
   );
 };

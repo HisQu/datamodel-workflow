@@ -21,6 +21,8 @@ import {
   runBatchE2E,
   validateBatchRun,
 } from "./batch/batchRun";
+import ConfirmDialog from "./ConfirmDialog";
+import { normalizeRegestIdInput } from "../utils/regestIdFormatter";
 
 const FALLBACK_BATCH_WARNING_REGEST_THRESHOLD = 15;
 const FALLBACK_ESTIMATED_MINUTES_PER_REGEST = 5;
@@ -38,6 +40,11 @@ interface RegestExportResponse {
   missing_regest_ids: string[];
   items: Array<Record<string, unknown>>;
 }
+
+type PendingDelete = {
+  regestId: string;
+  version: string;
+};
 
 interface BatchE2EDialogProps {
   isOpen: boolean;
@@ -174,6 +181,11 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({ isOpen, onClose, onData
     fallbackWarningThreshold: FALLBACK_BATCH_WARNING_REGEST_THRESHOLD,
     fallbackEstimatedMinutesPerRegest: FALLBACK_ESTIMATED_MINUTES_PER_REGEST,
   });
+
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const {
     models: annotationModels,
@@ -368,6 +380,57 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({ isOpen, onClose, onData
     ontologyModelsError ||
     annotationTagsError ||
     ontologyTagsError;
+
+  const openDeleteDialog = (regestId: string, version: string) => {
+    setPendingDelete({ regestId, version });
+    setDeleteError(null);
+    setDeleteDialogOpen(true);
+  };
+
+  const closeDeleteDialog = () => {
+    if (deleteLoading) {
+      return;
+    }
+    setDeleteDialogOpen(false);
+    setPendingDelete(null);
+    setDeleteError(null);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!pendingDelete) {
+      closeDeleteDialog();
+      return;
+    }
+
+    setDeleteLoading(true);
+    setDeleteError(null);
+
+    try {
+      const response = await fetchJSON<{ success?: boolean; message?: string }>(apiUrl("/api/ontology/delete"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          regest_id: pendingDelete.regestId,
+          version: pendingDelete.version,
+          delete_linked_annotations: true,
+        }),
+      });
+
+      if (response && response.success === false) {
+        setDeleteError(response.message || t("common.errorUnknown"));
+        return;
+      }
+
+      // Remove from results list
+      setRunResults((prev) => prev.filter((r) => !(r.regestId === pendingDelete.regestId && r.version === pendingDelete.version)));
+
+      closeDeleteDialog();
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : t("common.errorUnknown"));
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
 
   const handleStartBatch = async () => {
     let parsedIds: string[];
@@ -597,6 +660,26 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({ isOpen, onClose, onData
         isExporting={isExportingResults}
         summary={summary}
         t={t}
+        onDelete={openDeleteDialog}
+      />
+       <ConfirmDialog
+        isOpen={deleteDialogOpen}
+        title={t("batch.deleteTitle")}
+        message={
+          pendingDelete
+            ? `${t("batch.deleteMessage", { id: pendingDelete.regestId, version: pendingDelete.version })}${
+                deleteError ? `\n\n${deleteError}` : ""
+              }`
+            : ""
+        }
+        confirmText={t("drawer.delete")}
+        cancelText={t("common.cancel")}
+        isDangerous={true}
+        onConfirm={() => {
+          void handleConfirmDelete();
+        }}
+        onCancel={closeDeleteDialog}
+        isLoading={deleteLoading}
       />
     </ModalShell>
   );

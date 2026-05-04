@@ -408,6 +408,7 @@ def create_regests_router(
         page: int = 1,
         page_size: int = 50,
         regest_type: Optional[str] = None,  # 'raw', 'annotated', 'ontology'
+        regest_id: Optional[str] = None,
         sort_by: Optional[str] = None,  # 'created_at'
         current_user=Depends(get_authorized_user),
     ):
@@ -428,7 +429,9 @@ def create_regests_router(
             ont_collection = await get_collection(db_name, ontology_collection_name)
 
             if regest_type in (None, "raw"):
+                raw_match = {"id": regest_id} if regest_id else None
                 pipeline = [
+                    *([{"$match": raw_match}] if raw_match else []),
                     {
                         "$lookup": {
                             "from": annotated_collection_name,
@@ -452,6 +455,7 @@ def create_regests_router(
 
                 count_cursor = await raw_collection.aggregate(
                     [
+                        *([{"$match": raw_match}] if raw_match else []),
                         {
                             "$lookup": {
                                 "from": annotated_collection_name,
@@ -475,8 +479,14 @@ def create_regests_router(
                     result["items"].append({"id": rid, "type": "raw", "version": None})
 
             elif regest_type == "annotated":
+                annotated_match: dict[str, Any] = {
+                    "ontology.ontology_collection_id": {"$exists": False}
+                }
+                if regest_id:
+                    annotated_match["regest_id"] = regest_id
+
                 pipeline = [
-                    {"$match": {"ontology.ontology_collection_id": {"$exists": False}}},
+                    {"$match": annotated_match},
                     {"$project": {"regest_id": 1, "version": 1, "created_at": 1, "_id": 0}},
                 ]
 
@@ -492,14 +502,17 @@ def create_regests_router(
                 cursor = await ann_collection.aggregate(pipeline)
                 page_docs = await cursor.to_list(length=page_size)
 
-                count_pipeline = [
-                    {"$match": {"ontology.ontology_collection_id": {"$exists": False}}},
-                    {"$group": {"_id": "$regest_id"}},
-                ]
+                if regest_id:
+                    result["total"] = await ann_collection.count_documents(annotated_match)
+                else:
+                    count_pipeline = [
+                        {"$match": annotated_match},
+                        {"$group": {"_id": "$regest_id"}},
+                    ]
 
-                count_cursor = await ann_collection.aggregate(count_pipeline)
-                total_docs = await count_cursor.to_list(length=None)
-                result["total"] = len(total_docs)
+                    count_cursor = await ann_collection.aggregate(count_pipeline)
+                    total_docs = await count_cursor.to_list(length=None)
+                    result["total"] = len(total_docs)
                 result["has_next"] = offset + len(page_docs) < result["total"]
 
                 for doc in page_docs:
@@ -512,7 +525,9 @@ def create_regests_router(
                     )
 
             else:
+                ontology_match = {"regest_id": regest_id} if regest_id else None
                 pipeline = [
+                    *([{"$match": ontology_match}] if ontology_match else []),
                     {
                         "$lookup": {
                             "from": annotated_collection_name,
@@ -556,7 +571,7 @@ def create_regests_router(
                 cursor = await ont_collection.aggregate(pipeline)
                 page_docs = await cursor.to_list(length=page_size)
 
-                total_count = await ont_collection.count_documents({})
+                total_count = await ont_collection.count_documents(ontology_match or {})
                 result["total"] = total_count
                 result["has_next"] = offset + len(page_docs) < result["total"]
 

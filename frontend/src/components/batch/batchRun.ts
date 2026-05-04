@@ -259,6 +259,7 @@ export async function runBatchE2E({
       upsertResult({
         order,
         regestId,
+        version: ontologyRecordVersion,
         status: "running",
         message: t("batch.running"),
         startedAt: startedAtIso,
@@ -356,6 +357,7 @@ export async function runBatchE2E({
       upsertResult({
         order,
         regestId,
+        version: ontologyRecordVersion,
         status,
         message:
           localizeBackendMessage(response?.message) ||
@@ -372,6 +374,7 @@ export async function runBatchE2E({
         upsertResult({
           order,
           regestId,
+          version: ontologyRecordVersion,
           status: "skipped",
           message: localizeBackendMessage(error.message) || t("batch.statusValue.skipped"),
           startedAt: startedAtIso,
@@ -385,6 +388,7 @@ export async function runBatchE2E({
         upsertResult({
           order,
           regestId,
+          version: ontologyRecordVersion,
           status: "error",
           message: error instanceof Error ? error.message : t("common.errorUnknown"),
           startedAt: startedAtIso,

@@ -22,12 +22,14 @@ interface RegestListProps {
   expandedOntologyVersions: Set<string>;
   hasMore: boolean;
   loadingMore: boolean;
+  isSearchResult?: boolean;
   onSelectRegest: (entry: IRegestaEntry) => void;
   onSelectAnnotation: (originalId: string, ontologyVersion: string, annotationVersion: string) => void;
   onToggleExpanded: (regestId: string) => void;
   onToggleOntologyVersionExpanded: (ontologyVersionKey: string) => void;
   onRequestDelete?: (target: DeleteTarget) => void;
   onLoadMore?: () => void;
+  onClearSearch?: () => void;
   t: (key: string, options?: Record<string, unknown>) => string;
 }
 
@@ -56,12 +58,14 @@ export default function RegestList({
   expandedOntologyVersions,
   hasMore,
   loadingMore,
+  isSearchResult = false,
   onSelectRegest,
   onSelectAnnotation,
   onToggleExpanded,
   onToggleOntologyVersionExpanded,
   onRequestDelete,
   onLoadMore,
+  onClearSearch,
   t,
 }: RegestListProps) {
   const selectedOriginalId = selectedId ? selectedId.split("_")[0] : null;
@@ -240,7 +244,17 @@ export default function RegestList({
       );
     })}
 
-    {hasMore ? (
+    {isSearchResult ? (
+      <li className="flex justify-center pt-4">
+        <AppButton
+          onClick={onClearSearch}
+          size="sm"
+          variant="secondary"
+        >
+          {t("drawer.clearSearch")}
+        </AppButton>
+      </li>
+    ) : hasMore ? (
       <li className="flex justify-center pt-4">
         <AppButton
           onClick={onLoadMore}

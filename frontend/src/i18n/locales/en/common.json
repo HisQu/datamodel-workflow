@@ -6,7 +6,11 @@
     "errorUnknown": "Unknown error.",
     "internal_server_error": "Internal server error.",
     "changelog": "Latest changes",
-    "noChangelogEntry": "No changelog entry found for this version."
+    "noChangelogEntry": "No changelog entry found for this version.",
+    "deleteAnnotationMessage": "Are you sure you want to delete the annotation of this regest? This will also delete any associated ontologies. This action cannot be undone.",
+    "deleteOntologyTitle": "Delete ontology",
+    "deleteOntologyMessage": "Are you sure you want to delete the ontology of this regest? This action cannot be undone.",
+    "deleteWithAnnotation": "Also delete associated annotation"
   },
   "app": {
     "title": "Regest Viewer",
@@ -49,12 +53,13 @@
     "versionLabel": "Version {{version}}",
     "na": "N/A",
     "loadMore": "Load more",
+    "clearSearch": "Clear search",
     "loadingMore": "Loading...",
     "delete": "Delete",
     "deleteAnnotationTitle": "Delete annotation",
-    "deleteAnnotationMessage": "Are you sure you want to delete the annotation of this regest? This will also delete any associated ontologies. This action cannot be undone.",
     "deleteOntologyTitle": "Delete ontology",
-    "deleteOntologyMessage": "Are you sure you want to delete the ontology of this regest? This action cannot be undone."
+    "deleteWithAnnotation": "Also delete associated annotation",
+    "currentFilter": "Current: "
   },
   "batch": {
     "title": "Batch Processing",
@@ -98,6 +103,8 @@
     "message": "Message",
     "start": "Start batch",
     "running": "Running...",
+    "deleteTitle": "Delete batch results",
+    "deleteMessage": "Are you sure you want to delete the results of this batch run? This cannot be undone.",
     "statusValue": {
       "running": "Running",
       "success": "Success",
