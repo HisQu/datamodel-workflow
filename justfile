@@ -66,6 +66,9 @@ run-frontend:
     command -v npm >/dev/null 2>&1 || { echo "npm not found in PATH"; exit 1; }
     cd frontend && npm run start
 
+[parallel]
+run-project: run-backend run-frontend
+
 # One-command workflow: update deps, test, build, then launch both servers.
 run: update test build
     #!/usr/bin/env sh
