@@ -10,8 +10,10 @@ import {
   FORM_SECTION_TITLE_CLASS,
 } from "../ui/formStyles";
 import { HoverTooltip } from "../ui";
+import { RegestType } from "../../types/regestTypes";
 
 interface DrawerSidebarControlsProps {
+  activeType: RegestType;
   randomEnabled: boolean;
   randomLoading: boolean;
   randomError: string | null;
@@ -31,6 +33,7 @@ interface DrawerSidebarControlsProps {
 }
 
 export default function DrawerSidebarControls({
+  activeType,
   randomEnabled,
   randomLoading,
   randomError,
@@ -92,6 +95,7 @@ export default function DrawerSidebarControls({
         <p className={`${FORM_SECTION_TITLE_CLASS} mb-2 text-[11px]`}>
           {t("drawer.navigation")}
         </p>
+
         <AppButton
           onClick={onOpenFilterDialog}
           fullWidth={true}
@@ -99,8 +103,9 @@ export default function DrawerSidebarControls({
           className="mb-2 inline-flex items-center justify-center gap-2"
         >
           <FunnelIcon className="h-4 w-4" />
-          {t("drawer.filter")}
+          {t("drawer.filter")} {activeType === "annotated" ? "(ann.)" : `(${activeType})`}
         </AppButton>
+
         <form onSubmit={onSearchSubmit} className="relative">
           <div className="relative">
             <div className="absolute left-3 top-1/2 -translate-y-1/2">

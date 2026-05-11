@@ -8,6 +8,7 @@ from typing import Any, Callable
 
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
+from ontology_merging import ont_diff
 
 from MongoDBAPI import annotated, ontologies
 from MongoDBAPI.annotated import get_collection
@@ -55,7 +56,6 @@ from ..ontology_contracts import (
 from ..ontology_payloads import build_generated_data_from_entry
 from ..ontology_helpers import (
     CONTEXT_MODE_FULL_ONTOLOGY,
-    _build_tbox_diff,
     _ensure_opa_full_ontology_char_limit,
     _resolve_context_mode_policy,
 )
@@ -81,6 +81,99 @@ from rg_ontology_processor.generate_annotation_guidelines import generate_guidel
 logger = logging.getLogger(__name__)
 
 DEFAULT_ONTOLOGY_WORKER_TIMEOUT_SECONDS = 20 * 60
+
+
+def _to_local_name(iri_or_label: Any) -> str:
+    text = str(iri_or_label or "")
+    if "#" in text:
+        return text.rsplit("#", maxsplit=1)[-1]
+    if "/" in text:
+        return text.rsplit("/", maxsplit=1)[-1]
+    return text
+
+
+def _adapt_ont_diff_payload(raw_diff: dict[str, Any]) -> dict[str, Any]:
+    classes_payload: list[dict[str, Any]] = []
+    summary = {
+        "new_classes": 0,
+        "existing_classes": 0,
+        "changed_classes": 0,
+        "new_properties": 0,
+        "existing_properties": 0,
+    }
+
+    common_labels = raw_diff.get("common_labels") if isinstance(raw_diff, dict) else {}
+    if isinstance(common_labels, dict):
+        for label_term, class_payload in common_labels.items():
+            if not isinstance(class_payload, dict):
+                continue
+
+            class_label = str(label_term)
+            class_iri = str(class_payload.get("new_subj") or class_payload.get("old_subj") or class_label)
+            diff_preds = class_payload.get("diff_preds")
+            if not isinstance(diff_preds, dict):
+                diff_preds = {}
+
+            class_status = "changed" if diff_preds else "existing"
+            if class_status == "changed":
+                summary["changed_classes"] += 1
+            else:
+                summary["existing_classes"] += 1
+
+            properties_payload: list[dict[str, str]] = []
+            for predicate_term, predicate_payload in diff_preds.items():
+                property_iri = str(predicate_term)
+                old_obj = None
+                if isinstance(predicate_payload, dict):
+                    old_obj = predicate_payload.get("old_obj")
+
+                property_status = "new" if old_obj is None else "existing"
+                if property_status == "new":
+                    summary["new_properties"] += 1
+                else:
+                    summary["existing_properties"] += 1
+
+                properties_payload.append(
+                    {
+                        "property_iri": property_iri,
+                        "property_label": _to_local_name(property_iri),
+                        "status": property_status,
+                    }
+                )
+
+            properties_payload.sort(key=lambda value: (value["property_label"].lower(), value["property_iri"]))
+            classes_payload.append(
+                {
+                    "class_iri": class_iri,
+                    "class_label": class_label,
+                    "status": class_status,
+                    "properties": properties_payload,
+                }
+            )
+
+    diff_labels = raw_diff.get("diff_labels") if isinstance(raw_diff, dict) else {}
+    if isinstance(diff_labels, dict):
+        for label_term, class_payload in diff_labels.items():
+            class_label = str(label_term)
+            class_iri = class_label
+            if isinstance(class_payload, dict):
+                class_iri = str(class_payload.get("new_subj") or class_label)
+
+            summary["new_classes"] += 1
+            classes_payload.append(
+                {
+                    "class_iri": class_iri,
+                    "class_label": class_label,
+                    "status": "new",
+                    "properties": [],
+                }
+            )
+
+    classes_payload.sort(key=lambda value: (value["class_label"].lower(), value["class_iri"]))
+    return {
+        "classes": classes_payload,
+        "summary": summary,
+    }
 
 
 def _get_ontology_worker_timeout_seconds() -> int:
@@ -1110,7 +1203,10 @@ def create_ontology_router(
     
             tag = selected_ontology_version if selected_ontology_version.startswith("v") else f"v{selected_ontology_version}"
             base_ttl, _ = _get_file_from_tag(ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_PROCESSED, tag)
-            diff_payload = _build_tbox_diff(base_ttl=base_ttl, candidate_ttl=candidate_tbox)
+            try:
+                diff_payload = _adapt_ont_diff_payload(ont_diff(base_ttl, candidate_tbox))
+            except Exception as diff_error:
+                raise ValueError(str(diff_error)) from diff_error
     
             return {
                 "success": True,

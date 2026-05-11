@@ -18,7 +18,7 @@ REPO_OWNER = "HisQu"
 VERSION_FILE = "VERSION"
 CHANGELOG_FILE = "CHANGELOG.md"
 
-ONTOLOGY_REPO_NAME = "Ontology-Development"
+ONTOLOGY_REPO_NAME = os.getenv("GITHUB_ONTOLOGY_REPO_NAME")
 ONTOLOGY_TTL_RAW = "files/raw/rg_ontology.ttl"
 ONTOLOGY_TTL_PROCESSED = "files/processed/rg_ontology.ttl"
 ANNOTATION_GUIDELINES_PATH = "files/guidelines/rg_annotation_guidelines.md"

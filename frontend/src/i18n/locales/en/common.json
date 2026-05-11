@@ -53,11 +53,13 @@
     "versionLabel": "Version {{version}}",
     "na": "N/A",
     "loadMore": "Load more",
+    "clearSearch": "Clear search",
     "loadingMore": "Loading...",
     "delete": "Delete",
     "deleteAnnotationTitle": "Delete annotation",
     "deleteOntologyTitle": "Delete ontology",
-    "deleteWithAnnotation": "Also delete associated annotation"
+    "deleteWithAnnotation": "Also delete associated annotation",
+    "currentFilter": "Current: "
   },
   "batch": {
     "title": "Batch Processing",

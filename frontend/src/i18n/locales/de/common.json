@@ -49,12 +49,14 @@
     "versionLabel": "Version {{version}}",
     "na": "N/A",
     "loadMore": "Mehr laden",
+    "clearSearch": "Suche zurücksetzen",
     "loadingMore": "Ladevorgang...",
     "delete": "Löschen",
     "deleteAnnotationTitle": "Annotation löschen",
     "deleteAnnotationMessage": "Sind Sie sicher, dass Sie die Annotation dieses Regests löschen möchten? Dadurch werden auch die zugehörigen Ontologien gelöscht. Dieser Vorgang kann nicht rückgängig gemacht werden.",
     "deleteOntologyTitle": "Ontologie löschen",
-    "deleteOntologyMessage": "Sind Sie sicher, dass Sie die Ontologie dieses Regests löschen möchten? Dieser Vorgang kann nicht rückgängig gemacht werden."
+    "deleteOntologyMessage": "Sind Sie sicher, dass Sie die Ontologie dieses Regests löschen möchten? Dieser Vorgang kann nicht rückgängig gemacht werden.",
+    "currentFilter": "Aktuell: "
   },
   "batch": {
     "title": "Batch-Verarbeitung",
