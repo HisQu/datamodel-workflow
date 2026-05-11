@@ -27,6 +27,7 @@ source .venv/bin/activate
 
 And install the necessary dependencies:
 ```bash
+pip install uv
 uv sync
 cd frontend
 npm i
