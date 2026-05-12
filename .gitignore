@@ -65,3 +65,11 @@ vector_stores/
 
 # Testuploads
 test_ontology*
+
+# External Data
+external_data/
+
+# Debug
+ontology_publish_debug/
+debug_output/
+current_ontology/

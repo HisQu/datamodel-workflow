@@ -1,0 +1,234 @@
+from src.datamodel_workflow.api_models import OntologyReviewResponse
+from src.datamodel_workflow.api_models import OntologyGenerateRequest
+from src.datamodel_workflow.api_models import E2EOntologyConfig
+from src.datamodel_workflow.ontology_contracts import (
+    OntologyGenerationTerminalResult,
+    OntologyProgressResponse,
+    build_ontology_generation_request_data,
+    normalize_ontology_generation_payload,
+)
+from src.datamodel_workflow.settings import DEFAULT_MODEL_NAME
+from src.datamodel_workflow.routes.ontology import (
+    _build_generated_data_from_ontology_entry,
+    _load_prompts_from_debug_output,
+)
+import src.datamodel_workflow.routes.ontology as ontology_routes
+
+
+def test_ontology_generate_request_defaults_use_only_existing_to_false():
+    request = OntologyGenerateRequest(
+        regest_id="10100011",
+        version="1.5.8",
+        annotation_version="1.5.8",
+        ontology_version="1.5.8",
+        user_input="Modelliere das Regest.",
+    )
+
+    assert request.use_only_existing_ontology_terms is False
+    assert request.include_annotations is True
+    assert request.model_name == DEFAULT_MODEL_NAME
+
+
+def test_e2e_ontology_config_uses_shared_default_model_name():
+    config = E2EOntologyConfig(
+        version="1.5.8",
+        ontology_version="1.5.8",
+        user_input="Modelliere das Regest.",
+    )
+    assert config.model_name == DEFAULT_MODEL_NAME
+
+
+def test_build_generation_request_data_includes_toggle_true():
+    payload = build_ontology_generation_request_data(
+        user_id="u1",
+        regest_id="10100011",
+        user_input="Modelliere das Regest.",
+        min_example_version="0.0.0",
+        ttl_content="ttl",
+        context_mode="rag",
+        use_only_existing_ontology_terms=True,
+        include_annotations=True,
+    )
+
+    assert payload["use_only_existing_ontology_terms"] is True
+    assert payload["include_annotations"] is True
+    assert payload["context_mode"] == "rag"
+
+
+def test_build_generation_request_data_defaults_toggle_to_false_for_none():
+    payload = build_ontology_generation_request_data(
+        user_id="u1",
+        regest_id="10100011",
+        user_input="Modelliere das Regest.",
+        min_example_version="0.0.0",
+        ttl_content="ttl",
+        context_mode="rag",
+        use_only_existing_ontology_terms=None,
+        include_annotations=None,
+    )
+
+    assert payload["use_only_existing_ontology_terms"] is False
+    assert payload["include_annotations"] is True
+
+
+def test_build_generation_request_data_respects_include_annotations_false():
+    payload = build_ontology_generation_request_data(
+        user_id="u1",
+        regest_id="10100011",
+        user_input="Modelliere das Regest.",
+        min_example_version="0.0.0",
+        ttl_content="ttl",
+        context_mode="rag",
+        use_only_existing_ontology_terms=False,
+        include_annotations=False,
+    )
+
+    assert payload["include_annotations"] is False
+
+
+def test_normalize_payload_keeps_nested_prompts_for_result_shape():
+    generated_data, error = normalize_ontology_generation_payload(
+        {
+            "result": {
+                "explanation": "exp",
+                "tbox": "tbox",
+                "abox": "abox",
+                "prompts": {
+                    "system": "nested sys",
+                    "user": "nested user",
+                },
+            },
+        }
+    )
+
+    assert error is None
+    assert generated_data is not None
+    assert generated_data.prompts.system == "nested sys"
+    assert generated_data.prompts.user == "nested user"
+
+
+def test_normalize_payload_supports_legacy_flat_shape():
+    generated_data, error = normalize_ontology_generation_payload(
+        {
+            "explanation": "exp",
+            "tbox": "tbox",
+            "abox": "abox",
+            "prompts": {
+                "system": "legacy sys",
+                "user": "legacy user",
+            },
+        }
+    )
+
+    assert error is None
+    assert generated_data is not None
+    assert generated_data.explanation == "exp"
+    assert generated_data.prompts.system == "legacy sys"
+
+
+def test_normalize_payload_returns_error_for_unexpected_shape():
+    generated_data, error = normalize_ontology_generation_payload({"foo": "bar"})
+    assert generated_data is None
+    assert error is not None
+    assert "unexpected response format" in error.lower()
+
+
+def test_progress_contract_keeps_terminal_payload_shape():
+    response = OntologyProgressResponse(
+        success=True,
+        step="Complete",
+        percent=1.0,
+        result=OntologyGenerationTerminalResult(
+            success=True,
+            message="done",
+            data={
+                "explanation": "exp",
+                "tbox": "tbox",
+                "abox": "abox",
+                "prompts": {"system": "sys", "user": "usr"},
+            },
+            ontology_id="oid-1",
+        ),
+    )
+
+    payload = response.model_dump()
+    assert payload["result"]["ontology_id"] == "oid-1"
+    assert payload["result"]["data"]["prompts"]["system"] == "sys"
+
+
+def test_review_contract_defaults_prompts_when_missing():
+    response = OntologyReviewResponse.model_validate(
+        {
+            "success": True,
+            "data": {
+                "explanation": "exp",
+                "tbox": "tbox",
+                "abox": "abox",
+            },
+        }
+    )
+
+    assert response.data.prompts.system == ""
+    assert response.data.prompts.user == ""
+
+
+def test_build_generated_data_from_entry_parses_stringified_prompts():
+    class _Entry:
+        explanation = "exp"
+        tbox = "tbox"
+        abox = "abox"
+        prompts = '{"system": "sys prompt", "user": "usr prompt"}'
+
+    payload = _build_generated_data_from_ontology_entry(_Entry())
+
+    assert payload.explanation == "exp"
+    assert payload.prompts.system == "sys prompt"
+    assert payload.prompts.user == "usr prompt"
+
+
+def test_build_generated_data_from_entry_normalizes_prompt_cr_artifacts():
+    class _Entry:
+        explanation = "exp"
+        tbox = "tbox"
+        abox = "abox"
+        prompts = {
+            "system": "line1\\r\\nline2\r\nline3",
+            "user": "u1\\ru2\ru3",
+        }
+
+    payload = _build_generated_data_from_ontology_entry(_Entry())
+
+    assert payload.prompts.system == "line1\nline2\nline3"
+    assert payload.prompts.user == "u1\nu2\nu3"
+
+
+def test_build_generated_data_uses_debug_output_when_prompts_empty(monkeypatch):
+    class _Entry:
+        explanation = "exp"
+        tbox = "tbox"
+        abox = "abox"
+        prompts = {}
+        regest_id = "reg-legacy"
+        version = "1.0.0"
+
+    def _fake_load_prompts(regest_id: str, version: str):
+        assert regest_id == "reg-legacy"
+        assert version == "1.0.0"
+        return {"system": "debug sys", "user": "debug usr"}
+
+    monkeypatch.setattr(
+        ontology_routes,
+        "_load_prompts_from_debug_output",
+        _fake_load_prompts,
+    )
+
+    payload = _build_generated_data_from_ontology_entry(_Entry())
+
+    assert payload.explanation == "exp"
+    assert payload.prompts.system == "debug sys"
+    assert payload.prompts.user == "debug usr"
+
+
+def test_load_prompts_from_debug_output_returns_empty_for_missing_file():
+    prompts = _load_prompts_from_debug_output("missing-regest", "0.0.0")
+    assert prompts == {}

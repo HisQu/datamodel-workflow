@@ -1,29 +1,43 @@
 import asyncio
-import base64
-import datetime
-import json
-from typing import Dict, Optional
+import concurrent.futures
+from contextlib import asynccontextmanager
+from typing import Optional
 import os
 import sys
-from pydantic import BaseModel
-import requests
+import logging
 from dotenv import load_dotenv
 
-from fastapi import Body, Depends, FastAPI, HTTPException
+from .runtime_bootstrap import ensure_stdlib_uuid_preload, install_global_log_redaction
+
+ensure_stdlib_uuid_preload()
+
+from .upstream_compat import install_all_upstream_compat_patches
+
+install_global_log_redaction()
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 import uvicorn
-import requests_cache
 from . import auth
-from .auth import get_current_user
 
-from MongoDBAPI import RG_raw as rg_raw
-from MongoDBAPI import annotated
-from MongoDBAPI import ontologies
-from MongoDBAPI.database_connector import close_mongo_client, get_collection
-from ner.scripts.ner_pipeline import run_ner_pipeline, PipelineResult
-
-from rg_ontology_processor import process_file, process_omn_content, process_ttl_content
-
+from .progress_sessions import ensure_progress_indexes, update_progress
+from .workflow_events import ensure_workflow_event_indexes
+from .github_io import GITHUB_TOKEN
+from .i18n import tr as _tr
+from .ontology_helpers import OPA_FULL_ONTOLOGY_MAX_CHARS
+from .request_logging import (
+    sanitize_request_body_for_logging,
+    should_omit_request_body_logging,
+)
+from .background_workers import shutdown_background_workers
+from .routes.ner import create_ner_router
+from .routes.ontology import create_ontology_router
+from .routes.events import create_workflow_events_router
+from .routes.e2e import create_e2e_router
+from .routes.github_annotation import create_github_annotation_router
+from .routes.regests import create_regests_router
 
 load_dotenv()
 
@@ -32,7 +46,29 @@ RAW_COLLECTION_NAME = os.getenv("RG_RAW_COLLECTION", "RG_raw")
 ANNOTATED_COLLECTION_NAME = os.getenv("ANNOTATION_COLLECTION", "annotations")
 ONTOLOGY_COLLECTION_NAME = os.getenv("ONTOLOGIES_COLLECTION", "ontologies")
 
-app = FastAPI()
+# Configure Logging (Adjust level as needed: INFO or DEBUG)
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    handlers=[
+        logging.StreamHandler(sys.stdout)
+    ]
+)
+logger = logging.getLogger(__name__)
+install_all_upstream_compat_patches()
+
+@asynccontextmanager
+async def _app_lifespan(_app: FastAPI):
+    await auth.ensure_auth_indexes()
+    await ensure_progress_indexes()
+    await ensure_workflow_event_indexes()
+    try:
+        yield
+    finally:
+        await asyncio.to_thread(shutdown_background_workers)
+
+
+app = FastAPI(lifespan=_app_lifespan)
 ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "*").split(",")
 app.add_middleware(
     CORSMiddleware,
@@ -42,1037 +78,147 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(auth.router, prefix="/auth", tags=["auth"])
-app.add_event_handler(
-    "startup", lambda: asyncio.create_task(auth.ensure_auth_indexes())
-)
-
-# GitHub API configuration
-GITHUB_API_URL = "https://api.github.com"
-GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
-
-# Same for annotion and ontology repo
-REPO_OWNER = "HisQu"
-VERSION_FILE = "VERSION"
-CHANGELOG_FILE = "CHANGELOG.md"
-
-# Annotation repo info
-ANNOTATION_REPO_NAME = "annotation_guidelines"
-ANNOTATION_FILE_PATH = "annotation_guidelines.md"
-
-# Ontology repo info
-ONTOLOGY_REPO_NAME = "Ontology-Development"
-ONTOLOGY_TTL_RAW = "files/raw/rg_ontology.ttl"
-ONTOLOGY_OMN_RAW = "files/raw/rg_ontology.omn"
-ONTOLOGY_TTL_PROCESSED = "files/processed/rg_ontology.ttl"
-ONTOLOGY_OMN_PROCESSED = "files/processed/rg_ontology.owl" # OMN to OWL is intended
 
 
-# This could be handy for later if we add user authentication
-COMMITTER = {"name": "Patrick Stahl", "email": "patrick.stahl@uni-jena.de"}
-CACHE_PATH = os.getenv("GITHUB_CACHE_PATH", "/tmp/github_cache.sqlite")
-session = requests_cache.CachedSession(
-    CACHE_PATH,
-    expire_after=1800,
-    allowable_methods=("GET, "),
-    allowable_codes=(200, 203, 300, 301, 308),
-    stale_if_error=True,
-)
-
-
-# Pydantic models for request/response validation
-class RegestUpdate(BaseModel):
-    header: Optional[Dict] = None
-    full_text: Optional[str] = None
-    subentries: Optional[Dict] = None
-    ontology: Optional[Dict] = None
-    competency_questions: Optional[list] = None
-    annotation_guideline_delta: Optional[Dict] = None
-
-class RegestMetadata(BaseModel):
-    id: str
-    type: str  # 'raw', 'annotated', or 'ontology'
-    version: Optional[str] = None
-    has_conflicts: bool = False
-    annotation_count: int = 0
-    latest_version: Optional[str] = None
-
-class PaginatedResponse(BaseModel):
-    items: list[RegestMetadata]
-    total: int
-    page: int
-    page_size: int
-    has_next: bool
-
-class NERRequest(BaseModel):
-    model: str
-    guideline_version: str
-    regest_ids: list[str]
-    min_version: Optional[str] = None
-    top_n: int = 5
-    example_limit: int = 10
-
-class NERResponse(BaseModel):
-    success: bool
-    message: str
-    processed_count: int
-    errors: list[str]
-
-class AnnotationReviewRequest(BaseModel):
-    """Request to review generated annotations before accepting / rejecting them."""
-    regest_id: str
-    version: str
-
-class AnnotationAcceptRequest(BaseModel):
-    """Request to accept and safe the modified annotations."""
-    regest_id: str
-    version:str
-    header_entities: list[dict]
-    subentry_entities: list[dict]
-
-class AnnotationRejectRequest(BaseModel):
-    """Request to reject and delete the generated annotations."""
-    regest_id: str
-    version: str
-
-class OntologyUploadRequest(BaseModel):
-    """Request to upload and process ontology files."""
-    ttl_content: str
-    omn_content: str
-    version: str
-    changelog_entry: str
-    commit_prefix: Optional[str] = None
-
-
-# Helper
-# ---------------------------------------------------------------
-def _get_github_headers() -> dict:
-    """Get common GitHub API headers."""
-    return {
-        "Authorization": f"token {GITHUB_TOKEN}",
-        "Accept": "application/vnd.github+json",
-    }
-
-def _get_file_sha(repo_name: str, file_path:str, branch: str = "main") -> str | None:
-    """Get the SHA of a file in a GitHub repository."""
-    r = session.get(
-        f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={branch}",
-        headers=_get_github_headers(),
-        expire_after=60,
+async def handle_request_validation_error(request: Request, exc: RequestValidationError):
+    """
+    Log FastAPI request validation failures with sanitized payload snippets.
+    """
+    if should_omit_request_body_logging(request.url.path):
+        sanitized_body = "<omitted for sensitive route>"
+    else:
+        body_bytes = await request.body()
+        sanitized_body = sanitize_request_body_for_logging(
+            body_bytes,
+            path=request.url.path,
+            content_type=request.headers.get("content-type", ""),
+        )
+    logger.warning(
+        "Request validation failed for %s %s: errors=%s body=%s",
+        request.method,
+        request.url.path,
+        exc.errors(),
+        sanitized_body,
     )
-    if r.status_code == 404:
-        print(f"DEBUG: File {file_path} does not exist in {branch}")
-        return None
-    r.raise_for_status()
-    return r.json()["sha"]
-
-def _put_github_file(repo_name: str, file_path: str, content: str, msg: str, sha: str | None = None, branch: str = "main"):
-    """Put a file to a GitHub repository."""
-    requests.put(
-        f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}",
-        headers=_get_github_headers(),
-        json={
-            "message": msg,
-            "content": base64.b64encode(content.encode()).decode(),
-            "branch": branch,
-            **({"sha": sha} if sha else {}),
-            "committer": COMMITTER,
+    return JSONResponse(
+        status_code=422,
+        content={
+            "detail": exc.errors(),
+            "message": _tr(request, "common.request_validation_failed"),
         },
-    ).raise_for_status()
+    )
 
-def _get_github_tags(repo_name: str) -> list[dict]:
-    """Get all tags from a GitHub repository."""
-    url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/tags"
-    response = session.get(url, headers=_get_github_headers(), expire_after=600)
-    response.raise_for_status()
-    tags = response.json()
-    return [{"name": tag["name"], "commit": tag["commit"]["sha"]} for tag in tags]
+app.add_exception_handler(RequestValidationError, handle_request_validation_error)
 
-def _get_file_from_branch(repo_name: str, file_path: str, branch: str = "main") -> tuple[str, str]:
-    """Get file content from a branch in a GitHub repository.
-    
-    Returns:
-        Tuple of (content, commit_sha)
-    """
-    # Get file content directly from branch
-    file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={branch}"
-    file_response = session.get(file_url, headers=_get_github_headers(), expire_after=3600)
-    print(f"GET {file_url} -> from_cache={getattr(file_response, 'from_cache', False)}")
-    file_response.raise_for_status()
-    file_content = file_response.json()
+# Keep OPA's own runtime guardrail in sync with configured startup value.
+os.environ["OPA_FULL_ONTOLOGY_MAX_CHARS"] = str(OPA_FULL_ONTOLOGY_MAX_CHARS)
 
-    # GitHub API returns content as base64 encoded
-    content = base64.b64decode(file_content["content"]).decode("utf-8")
-    commit_sha = file_content["sha"]
-    return content, commit_sha
 
-def _get_file_from_tag(repo_name: str, file_path: str, tag: str) -> tuple[str, str]:
-    """Get file content from a tag/version in a GitHub repository.
-    
-    Returns:
-        Tuple of (content, commit_sha)
-    """
-    # Get commit SHA for this tag
-    url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/refs/tags/{tag}"
-    response = session.get(url, headers=_get_github_headers(), expire_after=600)
-    print(f"GET {url} -> from_cache={getattr(response, 'from_cache', False)}")
-    response.raise_for_status()
-    tag_data = response.json()
-    commit_sha = tag_data["object"]["sha"]
+def _attach_progress_future_logging(
+    future: asyncio.Future | concurrent.futures.Future,
+    *,
+    session_id: str,
+) -> None:
+    """Log unobserved progress-update failures from fire-and-forget scheduling."""
+    def _on_done(done_future):
+        try:
+            done_future.result()
+        except Exception:
+            logger.exception(
+                "Progress update failed for session '%s'",
+                session_id,
+            )
 
-    # Get file content
-    file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={commit_sha}"
-    file_response = session.get(file_url, headers=_get_github_headers(), expire_after=3600)
-    print(f"GET {file_url} -> from_cache={getattr(file_response, 'from_cache', False)}")
-    file_response.raise_for_status()
-    file_content = file_response.json()
+    future.add_done_callback(_on_done)
 
-    # GitHub API returns content as base64 encoded
-    content = base64.b64decode(file_content["content"]).decode("utf-8")
-    return content, commit_sha
 
-def _invalidate_cache_urls(repo_name: str, file_paths: list[str], tag_name: str | None = None):
-    """Invalidate cache for multiple URLs."""
+def _schedule_progress_update(
+    *,
+    session_id: str,
+    owner_user_id: str,
+    step: str,
+    percent: float,
+    target_loop: Optional[asyncio.AbstractEventLoop] = None,
+) -> None:
+    """Fire-and-forget progress update from synchronous callbacks."""
+    def _dispatch_to_loop(loop: asyncio.AbstractEventLoop) -> None:
+        thread_future = asyncio.run_coroutine_threadsafe(
+            update_progress(
+                session_id=session_id,
+                owner_user_id=owner_user_id,
+                step=step,
+                percent=percent,
+            ),
+            loop,
+        )
+        _attach_progress_future_logging(thread_future, session_id=session_id)
+
     try:
-        for file_path in file_paths:
-            session.cache.delete(
-                f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref=main"
-            )
-        
-        if tag_name:
-            ref_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/refs/tags/{tag_name}"
-            session.cache.delete(ref_url)
-        
-        # Invalidate tags list
-        tags_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/tags"
-        session.cache.delete(tags_url)
-        
-        # Invalidate head reference
-        head_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/ref/heads/main"
-        session.cache.delete(head_url)
-    except Exception as e:
-        print(f"Warning: Could not invalidate cache: {e}")
+        current_loop = asyncio.get_running_loop()
 
-
-# Annotation Endpoints
-# ---------------------------------------------------------------
-@app.get("/api/github_annotation/tags")
-async def get_github_tags(current_user=Depends(get_current_user)):
-    """Get all available tags from the GitHub repository."""
-    try: 
-        tag_list = _get_github_tags(ANNOTATION_REPO_NAME)
-        return {"success": True, "tags": tag_list}
-    except requests.RequestException as e:
-        print(f"Error fetching tags from GitHub: {e}", file=sys.stderr)
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.get("/api/github_annotation/file/{tag}")
-async def get_github_file(tag, current_user=Depends(get_current_user)):
-    """Get file content from a tag/version in the GitHub repository."""
-    try: 
-        content, commit_sha = _get_file_from_tag(ANNOTATION_REPO_NAME, ANNOTATION_FILE_PATH, tag)
-        return {
-            "success": True,
-            "content": content,
-            "version": tag,
-            "commit_sha": commit_sha,
-        }
-
-    except requests.RequestException as e:
-        print(f"Error fetching file from GitHub: {e}", file=sys.stderr)
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.post("/api/github_annotation/release")
-async def create_release(
-    payload: dict = Body(...), current_user=Depends(get_current_user)
-):
-    """
-    payload = {
-        "guide_content": "...markdown...",
-        "commit_message": "docs: update guide",
-        "version": "1.4.0",
-        "changelog_entry": "- **Added** autoplay check"
-    }
-    """
-    try:
-        prefix = payload.get("commit_prefix", "")
-        version = payload["version"]
-
-        # Update content
-        _put_github_file(
-            ANNOTATION_REPO_NAME,
-            ANNOTATION_FILE_PATH,
-            payload["guide_content"],
-            f"{prefix} Update guidelines to {version}",
-            _get_file_sha(ANNOTATION_REPO_NAME, ANNOTATION_FILE_PATH),
-        )
-
-        # Fetch and update changelog
-        old_changelog_content, _ = _get_file_from_branch(ANNOTATION_REPO_NAME, CHANGELOG_FILE, "main")
-        today = datetime.date.today().strftime("%Y-%m-%d")
-        new_entry = f"## {version} ({today})\n{payload['changelog_entry']}\n\n"
-
-        _put_github_file(
-            ANNOTATION_REPO_NAME,
-            CHANGELOG_FILE,
-            new_entry + old_changelog_content,
-            f"{prefix}update changelog for {version}",
-            _get_file_sha(ANNOTATION_REPO_NAME, CHANGELOG_FILE),
-        )
-
-        # Update version file
-        _put_github_file(
-            ANNOTATION_REPO_NAME,
-            VERSION_FILE,
-            version + "\n",
-            f"{prefix}bump version to {version}",
-            _get_file_sha(ANNOTATION_REPO_NAME, VERSION_FILE),
-        )
-
-        # Create tag
-        head = session.get(
-            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{ANNOTATION_REPO_NAME}/git/ref/heads/main",
-            headers=_get_github_headers(),
-            expire_after=0,
-        )
-        head.raise_for_status()
-        commit_sha = head.json()["object"]["sha"]
-
-        tag_name = f"v{version}"
-        requests.post(
-            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{ANNOTATION_REPO_NAME}/git/refs",
-            headers=_get_github_headers(),
-            json={"ref": f"refs/tags/{tag_name}", "sha": commit_sha},
-        ).raise_for_status()
-
-        # Invalidate cache
-        _invalidate_cache_urls(
-            ANNOTATION_REPO_NAME,
-            [ANNOTATION_FILE_PATH, CHANGELOG_FILE, VERSION_FILE],
-            tag_name
-        )
-
-        return {
-            "success": True,
-            "version": version,
-            "tag": tag_name,
-            "commit": commit_sha,
-        }
-    except requests.RequestException as e:
-        print(e, file=sys.stderr)
-        raise HTTPException(status_code=500, detail=str(e))
-    
-
-# Database related endpoints
-# ---------------------------------------------------------------
-@app.get("/api/regest/{regest_id}")
-@app.get("/api/regest/{regest_id}/{version}")
-@app.get("/api/regest/{regest_id}/{ontology_version}/{annotation_version}")
-async def get_single_regest(
-    regest_id: str,
-    version: Optional[str] = None,
-    ontology_version: Optional[str] = None,
-    annotation_version: Optional[str] = None,
-    regest_type: Optional[str] = None,
-    current_user=Depends(get_current_user),
-):
-    """
-    Get a single regest with optional version specification.
-    If no version is provided, returns the latest version.
-    """
-    try:
-        print(f"Fetching regest {regest_id} with version {version} / ontology {ontology_version} / annotation {annotation_version}")
-        raw_regest = await rg_raw.get_regest_raw_by_regest_id(regest_id)
-        if not raw_regest:
-            raise HTTPException(
-                status_code=404, detail=f"Regest with id {regest_id} not found"
-            )
-
-        annotations = await annotated.get_annotated_regests_by_regest_id(regest_id)
-
-        if not annotations:  # return raw
-            regesta_data = {
-                "full_text": raw_regest.header,
-                "header": {"text": raw_regest.header, "entities": []},
-                "subentries": {},
-            }
-
-            for i, subentry_text in enumerate(raw_regest.subentries):
-                regesta_data["subentries"][i + 1] = {
-                    "text": subentry_text,
-                    "entities": [],
-                }
-
-            return {"success": True, "type": "raw", "data": regesta_data}
-
-        if ontology_version and annotation_version:
-            selected_annotation = next(
-                (ann for ann in annotations if ann.version == annotation_version), None
-            )
-            if not selected_annotation:
-                print(f"Annotation version {annotation_version} not found")
-                raise HTTPException(
-                    status_code=404,
-                    detail=f"Annotation version {annotation_version} not found for regest {regest_id}",
-                )
-
-            ont_list = await ontologies.get_ontology_by_regest_id(regest_id)
-            selected_ontology = next(
-                (ont for ont in ont_list if ont.version == ontology_version), None
-            )
-            if not selected_ontology:
-                print(f"Ontology version {ontology_version} not found")
-                raise HTTPException(
-                    status_code=404,
-                    detail=f"Ontology version {ontology_version} not found for regest {regest_id}",
-                )
-            # print(f"Selected ontology: {selected_ontology}")
-
-        elif version and regest_type == "annotated":
-            selected_annotation = next(
-                (ann for ann in annotations if ann.version == version), None
-            )
-            if not selected_annotation:
-                raise HTTPException(
-                    status_code=404,
-                    detail=f"Version {version} not found for regest {regest_id}",
-                )
-            selected_ontology = None
-
-        elif version and regest_type == "ontology":
-            ont_list = await ontologies.get_ontology_by_regest_id(regest_id)
-            selected_ontology = next(
-                (ont for ont in ont_list if ont.version == version), None
-            )
-            if not selected_ontology:
-                raise HTTPException(
-                    status_code=404,
-                    detail=f"Ontology version {version} not found for regest {regest_id}",
-                )
-
-            selected_annotation = None
-            for ann in annotations:
-                if ann.ontology and ann.ontology.ontology_collection_id == str(
-                    selected_ontology.mongo_id
-                ):
-                    selected_annotation = ann
-                    break
-
-        else:
-            # Get latest version by default
-            selected_annotation = annotations[-1]
-            selected_ontology = None
-
-        regesta_data = {
-            "full_text": raw_regest.header,
-            "header": {
-                "text": raw_regest.header,
-                "entities": selected_annotation.header_entities,
-            },
-            "subentries": {},
-            "annotation_guideline_delta": {
-                "version": selected_annotation.version,
-                "changes_summary": f"Annotation version {selected_annotation.version}",
-            },
-        }
-
-        # Group subentry entities by index
-        entities_by_subentry = {}
-        for entity in selected_annotation.subentry_entities:
-            idx = entity.get("subentry_index", 0)
-            if idx not in entities_by_subentry:
-                entities_by_subentry[idx] = []
-            entities_by_subentry[idx].append(
-                {"type": entity["type"], "value": entity["value"]}
-            )
-
-        for i, subentry_text in enumerate(raw_regest.subentries):
-            regesta_data["subentries"][i + 1] = {
-                "text": subentry_text,
-                "entities": entities_by_subentry.get(i, []),
-            }
-
-        entry_type = "annotated"
-
-        # Check for linked ontology
+        # If caller provided an explicit target loop and we're currently on a
+        # different loop/thread, dispatch there to avoid dropping updates on
+        # short-lived worker loops.
         if (
-            not selected_ontology
-            and selected_annotation.ontology
-            and selected_annotation.ontology.ontology_collection_id
+            target_loop
+            and target_loop.is_running()
+            and target_loop is not current_loop
         ):
-            print("Ontology found for regest:", regest_id)
-            selected_ontology = await ontologies.get_ontology_by_mongo_id(
-                selected_annotation.ontology.ontology_collection_id
+            _dispatch_to_loop(target_loop)
+            return
+
+        task = current_loop.create_task(
+            update_progress(
+                session_id=session_id,
+                owner_user_id=owner_user_id,
+                step=step,
+                percent=percent,
             )
-
-        if selected_ontology:
-            regesta_data["ontology"] = {
-                "explanation": selected_ontology.explanation,
-                "tbox": str(selected_ontology.tbox),
-                "abox": str(selected_ontology.abox),
-                "version": selected_ontology.version,
-            }
-            entry_type = "ontology"
-
-        return {"success": True, "type": entry_type, "data": regesta_data}
-
-    except Exception as e:
-        print(f"Error fetching regest {regest_id}: {e}", file=sys.stderr)
-        await close_mongo_client()
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.get("/api/regests/metadata")
-async def get_regests_metadata(
-    page: int = 1,
-    page_size: int = 50,
-    regest_type: Optional[str] = None,  # 'raw', 'annotated', 'ontology'
-    sort_by: Optional[str] = None,  # 'created_at'
-    current_user=Depends(get_current_user),
-):
-    """Get paginated metadata for regests."""
-    try:
-        result = {
-            "items": [],
-            "total": 0,
-            "page": page,
-            "page_size": page_size,
-            "has_next": False,
-        }
-
-        # Calculate offset
-        offset = (page - 1) * page_size
-
-        raw_collection = await get_collection(DB_NAME, RAW_COLLECTION_NAME)
-        ann_collection = await get_collection(DB_NAME, ANNOTATED_COLLECTION_NAME)
-        ont_collection = await get_collection(DB_NAME, ONTOLOGY_COLLECTION_NAME)
-
-        if regest_type in (None, "raw"):
-
-            pipeline = [
-                # check if regestid exists in annotations
-                {
-                    "$lookup": {  # lookup is basically sql join
-                        "from": ANNOTATED_COLLECTION_NAME,
-                        "let": {"rid": "$id"},
-                        "pipeline": [
-                            {"$match": {"$expr": {"$eq": ["$regest_id", "$$rid"]}}},
-                            {"$limit": 1},
-                        ],
-                        "as": "anns",
-                    }
-                },
-                {"$match": {"anns": {"$size": 0}}},  # only let raw regests through
-                {"$project": {"_id": 0, "id": 1}},  # only return regest id
-                {"$skip": offset},
-                {"$limit": page_size},
-            ]
-
-            cursor = await raw_collection.aggregate(pipeline)
-            page_raw = await cursor.to_list(length=page_size)
-            page_ids = [doc["id"] for doc in page_raw]
-
-            # does the same thing as the above pipeline but counts the total number of raw regests that have no annotations
-            count_cursor = await raw_collection.aggregate(
-                [
-                    {
-                        "$lookup": {
-                            "from": ANNOTATED_COLLECTION_NAME,
-                            "let": {"rid": "$id"},
-                            "pipeline": [
-                                {"$match": {"$expr": {"$eq": ["$regest_id", "$$rid"]}}},
-                                {"$limit": 1},
-                            ],
-                            "as": "anns",
-                        }
-                    },
-                    {"$match": {"anns": {"$size": 0}}},
-                    {"$count": "cnt"},
-                ]
-            )
-            total_raw = await count_cursor.to_list(length=None)
-            result["total"] = total_raw[0]["cnt"] if total_raw else 0
-            result["has_next"] = offset + len(page_ids) < result["total"]
-
-            for rid in page_ids:
-                result["items"].append({"id": rid, "type": "raw", "version": None})
-
-        elif regest_type == "annotated":
-
-            pipeline = [
-                {"$project": {"regest_id": 1, "version": 1, "created_at": 1, "_id": 0}}
-            ]
-
-            if sort_by == "created_at":
-                pipeline.append({"$sort": {"created_at": -1}})
-            elif sort_by == "version":
-                pipeline.extend(
-                    [
-                        {
-                            "$sort": {"regest_id": 1, "version": -1}
-                        }  # Group by regest_id, then by version descending
-                    ]
-                )
-            else:
-                pipeline.append({"$sort": {"regest_id": 1, "version": -1}})
-
-            pipeline.extend([{"$skip": offset}, {"$limit": page_size}])
-
-            cursor = await ann_collection.aggregate(pipeline)
-            page_docs = await cursor.to_list(length=page_size)
-
-            count_pipeline = [{"$group": {"_id": "$regest_id"}}]
-            count_cursor = await ann_collection.aggregate(count_pipeline)
-            total_docs = await count_cursor.to_list(length=None)
-            result["total"] = len(total_docs)
-            result["has_next"] = offset + len(page_docs) < result["total"]
-
-            for doc in page_docs:
-                result["items"].append(
-                    {
-                        "id": doc["regest_id"],
-                        "type": "annotated",
-                        "version": doc["version"],
-                    }
-                )
-
-        else:  # ontology
-            pipeline = [
-                {
-                    "$lookup": {
-                        "from": ANNOTATED_COLLECTION_NAME,
-                        "let": {"ont_id": {"$toString": "$_id"}},
-                        "pipeline": [
-                            {
-                                "$match": {
-                                    "$expr": {
-                                        "$eq": [
-                                            "$ontology.ontology_collection_id",
-                                            "$$ont_id",
-                                        ]
-                                    }
-                                }
-                            },
-                            {"$project": {"version": 1, "created_at": 1, "_id": 0}},
-                        ],
-                        "as": "linked_annotations",
-                    }
-                },
-                {
-                    "$project": {
-                        "regest_id": 1,
-                        "version": 1,
-                        "created_at": 1,
-                        "linked_annotations": 1,
-                        "_id": 0,
-                    }
-                },
-            ]
-
-            if sort_by == "created_at":
-                pipeline.append({"$sort": {"created_at": -1}})
-            elif sort_by == "version":
-                pipeline.extend([{"$sort": {"regest_id": 1, "version": -1}}])
-            else:
-                pipeline.append({"$sort": {"regest_id": 1, "version": -1}})
-
-            pipeline.extend([{"$skip": offset}, {"$limit": page_size}])
-
-            cursor = await ont_collection.aggregate(pipeline)
-            page_docs = await cursor.to_list(length=page_size)
-
-            total_count = await ont_collection.count_documents({})
-            result["total"] = total_count
-            result["has_next"] = offset + len(page_docs) < result["total"]
-
-            for doc in page_docs:
-                result["items"].append(
-                    {
-                        "id": doc["regest_id"],
-                        "type": "ontology",
-                        "version": doc["version"],
-                        "linked_annotations": doc.get("linked_annotations", []),
-                    }
-                )
-
-        return result
-
-    except Exception as e:
-        print(f"Error fetching regests metadata: {e}", file=sys.stderr)
-        await close_mongo_client()
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-# NER
-# ---------------------------------------------------------------
-@app.post("/api/ner/generate")
-async def run_ner_annotation(
-    request: NERRequest,
-    # removed for developing, TODO: add back later
-    #current_user=Depends(get_current_user),
-):
-    """Run NER pipeline to generate annotations for specified regests."""
-    try:
-        # Fetch guideline content for the specified version
-        guideline_content = ""
-        try:
-            headers = {
-                "Authorization": f"token {GITHUB_TOKEN}",
-                "Accept": "application/vnd.github+json",
-            }
-
-            # Get commit SHA for the version tag
-            tag_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{ANNOTATION_REPO_NAME}/git/refs/tags/v{request.guideline_version}"
-            tag_response = session.get(tag_url, headers=headers, expire_after=600)
-            tag_response.raise_for_status()
-            tag_data = tag_response.json()
-            commit_sha = tag_data["object"]["sha"]
-
-            # Get guideline file content
-            file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{ANNOTATION_REPO_NAME}/contents/{ANNOTATION_FILE_PATH}?ref={commit_sha}"
-            file_response = session.get(file_url, headers=headers, expire_after=3600)
-            file_response.raise_for_status()
-            file_content = file_response.json()
-            guideline_content = base64.b64decode(file_content["content"]).decode("utf-8")
-
-        except Exception as e:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Failed to fetch guidelines for version {request.guideline_version}: {str(e)}"
-            )
-
-        if not guideline_content.strip():
-            raise HTTPException(
-                status_code=400,
-                detail="Guidelines content is empty"
-            )
-
-        # Run the NER pipeline
-        result: PipelineResult = await run_ner_pipeline(
-            model=request.model,
-            guideline_version=request.guideline_version,
-            guideline_content=guideline_content,
-            regest_ids=request.regest_ids,
-            min_version=request.min_version,
-            top_n=request.top_n,
-            example_limit=request.example_limit,
-            save_to_mongodb=True,
+        )
+        _attach_progress_future_logging(task, session_id=session_id)
+    except RuntimeError:
+        if target_loop and target_loop.is_running():
+            _dispatch_to_loop(target_loop)
+            return
+        logger.warning(
+            "Skipping progress update for session '%s': no running event loop",
+            session_id,
         )
 
-        return NERResponse(
-            success=result.success,
-            message=result.message,
-            processed_count=len(result.processed_data),
-            errors=result.errors
-        )
-
-    except HTTPException:
-        raise
-    except Exception as e:
-        print(f"Error running NER pipeline: {e}", file=sys.stderr)
-        raise HTTPException(status_code=500, detail=str(e))  
-
-@app.post("/api/ner/review")
-async def review_ner_annotation(
-    request: AnnotationReviewRequest,
-    #current_user=Depends(get_current_user),
-):
-    """Fetch generated annotations for review before accepting/rejecting."""
-    try:
-        # Fetch the annotation from database
-        annotation_entry = await annotated.get_annotated_regest_by_id_and_version(
-            request.regest_id, 
-            request.version
-        )
-        
-        if not annotation_entry:
-            raise HTTPException(
-                status_code=404,
-                detail=f"Annotation not found for regest_id='{request.regest_id}', version='{request.version}'"
-            )
-        
-        # Format the response for the review dialog
-        return {
-            "success": True,
-            "data": {
-                "regest_id": annotation_entry.regest_id,
-                "version": annotation_entry.version,
-                "header_entities": annotation_entry.header_entities,
-                "subentry_entities": annotation_entry.subentry_entities,
-                "created_at": annotation_entry.created_at.isoformat(),
-            }
-        }
-    
-    except HTTPException:
-        raise
-    except Exception as e:
-        print(f"Error reviewing NER annotation: {e}", file=sys.stderr)
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.post("/api/ner/accept")
-async def accept_ner_annotation(
-    request: AnnotationAcceptRequest,
-    #current_user=Depends(get_current_user),
-):
-    """Accept and save modified annotations to the database."""
-    try:
-        # Prepare updates
-        updates = {
-            "header_entities": request.header_entities,
-            "subentry_entities": request.subentry_entities,
-        }
-        
-        # Update the annotation in database
-        success = await annotated.update_annotated_regest(
-            request.regest_id,
-            request.version,
-            updates
-        )
-        
-        if not success:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Failed to update annotation for regest_id='{request.regest_id}', version='{request.version}'"
-            )
-        
-        return {
-            "success": True,
-            "message": f"Annotations accepted and saved for regest {request.regest_id} v{request.version}"
-        }
-    
-    except HTTPException:
-        raise
-    except Exception as e:
-        print(f"Error accepting NER annotation: {e}", file=sys.stderr)
-        raise HTTPException(status_code=500, detail=str(e))
-    
-@app.post("/api/ner/reject")
-async def reject_ner_annotation(
-    request: AnnotationRejectRequest,
-    #current_user=Depends(get_current_user),
-):
-    """Reject and delete generated annotations."""
-    try:
-        # Delete the annotation from database
-        success = await annotated.delete_annotated_regest(
-            request.regest_id,
-            request.version
-        )
-        
-        if not success:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Failed to delete annotation for regest_id='{request.regest_id}', version='{request.version}'"
-            )
-        
-        return {
-            "success": True,
-            "message": f"Annotations rejected and deleted for regest {request.regest_id} v{request.version}"
-        }
-    
-    except HTTPException:
-        raise
-    except Exception as e:
-        print(f"Error rejecting NER annotation: {e}", file=sys.stderr)
-        raise HTTPException(status_code=500, detail=str(e))
+app.include_router(
+    create_ner_router(),
+    tags=["ner"],
+)
+app.include_router(
+    create_ontology_router(
+        schedule_progress_update=_schedule_progress_update,
+    ),
+    tags=["ontology"],
+)
+app.include_router(
+    create_workflow_events_router(),
+    tags=["workflow-events"],
+)
+app.include_router(
+    create_e2e_router(),
+    tags=["workflow-e2e"],
+)
+app.include_router(
+    create_github_annotation_router(),
+    tags=["github-annotation"],
+)
+app.include_router(
+    create_regests_router(
+        db_name=DB_NAME,
+        raw_collection_name=RAW_COLLECTION_NAME,
+        annotated_collection_name=ANNOTATED_COLLECTION_NAME,
+        ontology_collection_name=ONTOLOGY_COLLECTION_NAME,
+    ),
+    tags=["regests"],
+)
 
 
-# Ontology access
-# ---------------------------------------------------------------
-@app.get("/api/github_ontology/tags")
-async def get_ontology_tags(
-    #current_user=Depends(get_current_user)
-):
-    """Get all available tags from the Ontology-Development repository."""
-    try:
-        tag_list = _get_github_tags(ONTOLOGY_REPO_NAME)
-        return {"success": True, "tags": tag_list}
-    except requests.RequestException as e:
-        print(f"Error fetching ontology tags from GitHub: {e}", file=sys.stderr)
-        raise HTTPException(status_code=500, detail=str(e))
-
-# TODO: make this into seperate endpoints to fetch individual files so we dont have to fetch all 4 every time
-@app.get("/api/github_ontology/files/{tag}")
-async def get_ontology_files(
-    tag, 
-    #current_user=Depends(get_current_user)
-):
-    """Get all 4 ontology files (raw TTL/OMN and processed TTL/OMN) from a tag/version."""
-    try:
-        files = {}
-        file_paths = [
-            ("ttl_raw", ONTOLOGY_TTL_RAW),
-            ("omn_raw", ONTOLOGY_OMN_RAW),
-            ("ttl_processed", ONTOLOGY_TTL_PROCESSED),
-            ("omn_processed", ONTOLOGY_OMN_PROCESSED),
-        ]
-        
-        for file_key, file_path in file_paths:
-            try:
-                content, commit_sha = _get_file_from_tag(ONTOLOGY_REPO_NAME, file_path, tag)
-                files[file_key] = {
-                    "content": content,
-                    "path": file_path,
-                    "commit_sha": commit_sha,
-                }
-            except requests.RequestException as e:
-                print(f"Warning: Could not fetch {file_path}: {e}")
-                files[file_key] = None
-        
-        return {
-            "success": True,
-            "version": tag,
-            "files": files,
-        }
-    
-    except requests.RequestException as e:
-        print(f"Error fetching ontology files from GitHub: {e}", file=sys.stderr)
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.post("/api/github_ontology/upload")
-async def upload_ontology_files(
-    payload: OntologyUploadRequest,
-    #current_user=Depends(get_current_user),
-):
-    """
-    Upload and process ontology files (TTL and OMN).
-    Processes them using uuid_to_label and pushes to the Ontology-Development repository.
-    
-    Args:
-        payload: Contains raw TTL/OMN content, version, and changelog entry
-        current_user: Authenticated user
-    
-    Returns:
-        Success response with file paths and commit SHA
-    """
-    try:
-        # TODO: add file validation
-        prefix = payload.commit_prefix or "[RELEASE]"
-        ver = payload.version
-
-        print(f"Processing ontology files for version {ver}...")
-        
-        print(f"  Processing TTL content...")
-        processed_ttl_content = process_ttl_content(payload.ttl_content)
-        print(f"  Processing OMN content...")
-        processed_omn_content = process_omn_content(payload.omn_content)
-
-        # Upload raw files
-        print(f"Uploading raw files...")
-        _put_github_file(
-            ONTOLOGY_REPO_NAME,
-            ONTOLOGY_TTL_RAW,
-            payload.ttl_content,
-            f"{prefix} add raw TTL {ver}",
-            _get_file_sha(ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_RAW),
-        )
-
-        _put_github_file(
-            ONTOLOGY_REPO_NAME,
-            ONTOLOGY_OMN_RAW,
-            payload.omn_content,
-            f"{prefix} add raw OMN {ver}",
-            _get_file_sha(ONTOLOGY_REPO_NAME, ONTOLOGY_OMN_RAW),
-        )
-
-        # Upload processed files
-        print(f"Uploading processed files...")
-        _put_github_file(
-            ONTOLOGY_REPO_NAME,
-            ONTOLOGY_TTL_PROCESSED,
-            processed_ttl_content,
-            f"{prefix} update processed TTL to {ver}",
-            _get_file_sha(ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_PROCESSED),
-        )
-
-        _put_github_file(
-            ONTOLOGY_REPO_NAME,
-            ONTOLOGY_OMN_PROCESSED,
-            processed_omn_content,
-            f"{prefix} update processed OMN to {ver}",
-            _get_file_sha(ONTOLOGY_REPO_NAME, ONTOLOGY_OMN_PROCESSED),
-        )
-
-        # Update version file
-        print(f"Updating version file...")
-        _put_github_file(
-            ONTOLOGY_REPO_NAME,
-            VERSION_FILE,
-            ver + "\n",
-            f"{prefix} bump VERSION to {ver}",
-            _get_file_sha(ONTOLOGY_REPO_NAME, VERSION_FILE),
-        )
-
-        # Update changelog file
-        print(f"Updating changelog...")
-        try:
-            old_changelog_content, _ = _get_file_from_branch(ONTOLOGY_REPO_NAME, CHANGELOG_FILE, "main")
-        except Exception as e:
-            print(f"Warning: Could not fetch existing changelog: {e}")
-            old_changelog_content = ""
-
-        today = datetime.date.today().strftime("%Y-%m-%d")
-        new_entry = f"## {ver} ({today})\n{payload.changelog_entry}\n\n"
-        new_changelog_content = new_entry + old_changelog_content
-
-        _put_github_file(
-            ONTOLOGY_REPO_NAME,
-            CHANGELOG_FILE,
-            new_changelog_content,
-            f"{prefix} update changelog for {ver}",
-            _get_file_sha(ONTOLOGY_REPO_NAME, CHANGELOG_FILE),
-        )
-
-        # Create tag
-        print(f"Creating tag v{ver}...")
-        head = session.get(
-            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{ONTOLOGY_REPO_NAME}/git/ref/heads/main",
-            headers=_get_github_headers(),
-            expire_after=0,
-        )
-        head.raise_for_status()
-        commit_sha = head.json()["object"]["sha"]
-
-        tag_name = f"v{ver}"
-        requests.post(
-            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{ONTOLOGY_REPO_NAME}/git/refs",
-            headers=_get_github_headers(),
-            json={"ref": f"refs/tags/{tag_name}", "sha": commit_sha},
-        ).raise_for_status()
-
-        # Invalidate cache
-        _invalidate_cache_urls(
-            ONTOLOGY_REPO_NAME,
-            [
-                ONTOLOGY_TTL_RAW,
-                ONTOLOGY_OMN_RAW,
-                ONTOLOGY_TTL_PROCESSED,
-                ONTOLOGY_OMN_PROCESSED,
-                VERSION_FILE,
-                CHANGELOG_FILE,
-            ],
-            tag_name,
-        )
-
-        return {
-            "success": True,
-            "version": ver,
-            "tag": tag_name,
-            "commit": commit_sha,
-            "files": {
-                "raw_ttl": ONTOLOGY_TTL_RAW,
-                "raw_omn": ONTOLOGY_OMN_RAW,
-                "processed_ttl": ONTOLOGY_TTL_PROCESSED,
-                "processed_omn": ONTOLOGY_OMN_PROCESSED,
-            },
-            "message": f"Ontology files successfully uploaded and processed for version {ver}",
-        }
-
-    except requests.RequestException as e:
-        print(f"Error uploading ontology files: {e}", file=sys.stderr)
-        raise HTTPException(status_code=500, detail=str(e))
-    except Exception as e:
-        print(f"Error processing ontology files: {e}", file=sys.stderr)
-        raise HTTPException(status_code=500, detail=str(e))
-
+# NER and ontology endpoints moved to dedicated router modules.
 
 if __name__ == "__main__":
 
@@ -1082,23 +228,24 @@ if __name__ == "__main__":
             file=sys.stderr,
         )
 
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    try:
+        uvicorn_workers = max(1, int(os.getenv("UVICORN_WORKERS", "1")))
+    except ValueError:
+        uvicorn_workers = 1
+
+    if uvicorn_workers > 1:
+        logger.warning(
+            "UVICORN_WORKERS=%s configured. If backend child processes keep dying, "
+            "set UVICORN_WORKERS=1 (common on memory-constrained hosts).",
+            uvicorn_workers,
+        )
+
+    uvicorn.run(
+        "src.datamodel_workflow.app:app",
+        host="0.0.0.0",
+        port=8000,
+        workers=uvicorn_workers,
+    )
 
 
-    # # Get a single regest without version
-    # curl -X GET "http://localhost:8000/api/regest/10300057" | jq
 
-    # Get metadata
-    # curl http://localhost:8000/api/regests/metadata?page=292 | jq
-
-    # Annotated regest
-    # curl -X GET "http://localhost:8000/api/regest/10300630" | jq
-
-    # NER
-    # curl -X POST "http://localhost:8000/api/ner/generate"   -H "Content-Type: application/json"   -d '{
-    # "model": "gpt-4o",
-    # "guideline_version": "0.12.1",
-    # "regest_ids": ["10301011"],
-    # "top_n": 3,
-    # "example_limit": 5
-    # }'

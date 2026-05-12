@@ -1,0 +1,481 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useAuth } from "../../auth/AuthContext";
+import { createApiClient } from "../../api/client";
+import { DEFAULT_ONTOLOGY_USER_PROMPT } from "../../config/defaultPrompts";
+import { useGithubTags, normalizeTagVersion } from "../../hooks/useGithubTags";
+import { useModelCatalog } from "../../hooks/useModelCatalog";
+import { useOntologyGenerationState } from "../../hooks/useOntologyGenerationState";
+import { useWorkflowRunner } from "../../hooks/useWorkflowRunner";
+import {
+  OntologyGeneratedData,
+  OntologyGenerateStartResponse,
+  OntologyProgressResponse,
+} from "../../types/ontologyContracts";
+import AppButton from "../ui/AppButton";
+import ModalShell from "../ui/ModalShell";
+import OntologyGenerationForm from "./OntologyGenerationForm";
+import { normalizeRegestIdInput } from "../../utils/regestIdFormatter";
+
+interface OntologyGenerationDialogProps {
+  isOpen: boolean;
+  onClose: () => void;
+  regestId: string;
+  currentAnnotationVersion?: string;
+  onGenerationSuccess?: (data: OntologyGeneratedData, version: string) => void;
+}
+
+const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
+  isOpen,
+  onClose,
+  regestId,
+  currentAnnotationVersion,
+  onGenerationSuccess,
+}) => {
+  const { fetchJSON, accessToken } = useAuth();
+  const { t } = useTranslation();
+  const api = createApiClient(fetchJSON);
+  const { runWorkflowWithEvents } = useWorkflowRunner();
+
+  const {
+    models: modelOptions,
+    selectedModel,
+    setSelectedModel,
+    loading: modelsLoading,
+    error: modelsError,
+    reload: reloadModels,
+  } = useModelCatalog({
+    api,
+    useCase: "ontology",
+    noModelsError: t("ontologyGen.errors.noModels"),
+    loadFailedError: t("ontologyGen.errors.modelsLoadFailed"),
+  });
+
+  const {
+    tags: ontologyTags,
+    loading: tagsLoading,
+    reload: reloadTags,
+  } = useGithubTags({
+    api,
+    kind: "ontology",
+  });
+
+  const latestOntologyVersion = normalizeTagVersion(ontologyTags[0]?.name || "");
+  const availableOntologyVersions = useMemo(
+    () => ontologyTags.map((tag) => normalizeTagVersion(tag.name)),
+    [ontologyTags]
+  );
+  const [selectedOntologyVersion, setSelectedOntologyVersion] = useState("");
+  const wasOpenRef = useRef(false);
+  const latestOntologyVersionRef = useRef("");
+
+  const normalizedRegestId = normalizeRegestIdInput(regestId);
+
+  useEffect(() => {
+    latestOntologyVersionRef.current = latestOntologyVersion;
+  }, [latestOntologyVersion]);
+
+  useEffect(() => {
+    setSelectedOntologyVersion((previous) => {
+      if (
+        previous &&
+        availableOntologyVersions.length > 0 &&
+        availableOntologyVersions.includes(previous)
+      ) {
+        return previous;
+      }
+      return latestOntologyVersion || "";
+    });
+  }, [availableOntologyVersions, latestOntologyVersion]);
+
+  const {
+    userPrompt,
+    setUserPrompt,
+    isGenerating,
+    setIsGenerating,
+    result,
+    setResult,
+    progress,
+    setProgress,
+    progressStep,
+    setProgressStep,
+    minExampleVersion,
+    setMinExampleVersion,
+    isMinExampleVersionDirty,
+    setIsMinExampleVersionDirty,
+    contextMode,
+    setContextMode,
+    contextCapabilities,
+    setContextCapabilities,
+    contextCapabilitiesLoading,
+    setContextCapabilitiesLoading,
+    contextCapabilitiesError,
+    setContextCapabilitiesError,
+    useOnlyExistingOntologyTerms,
+    setUseOnlyExistingOntologyTerms,
+    includeAnnotations,
+    setIncludeAnnotations,
+    resetGenerationState,
+  } = useOntologyGenerationState({
+    defaultPrompt: DEFAULT_ONTOLOGY_USER_PROMPT,
+  });
+
+  useEffect(() => {
+    if (!isOpen) {
+      wasOpenRef.current = false;
+      return;
+    }
+    if (!wasOpenRef.current) {
+      wasOpenRef.current = true;
+      resetGenerationState(latestOntologyVersionRef.current);
+    }
+    void reloadTags();
+    void reloadModels();
+  }, [isOpen, reloadModels, reloadTags, resetGenerationState]);
+
+  useEffect(() => {
+    resetGenerationState("");
+    wasOpenRef.current = false;
+  }, [regestId, resetGenerationState]);
+
+  useEffect(() => {
+    if (latestOntologyVersion && !isMinExampleVersionDirty) {
+      setMinExampleVersion(selectedOntologyVersion || latestOntologyVersion);
+    }
+  }, [
+    isMinExampleVersionDirty,
+    latestOntologyVersion,
+    selectedOntologyVersion,
+    setMinExampleVersion,
+  ]);
+
+  const loadContextModeCapabilities = useCallback(async () => {
+    if (!selectedOntologyVersion || !selectedModel) {
+      setContextCapabilities(null);
+      setContextCapabilitiesError(null);
+      return;
+    }
+
+    try {
+      setContextCapabilitiesLoading(true);
+      setContextCapabilitiesError(null);
+
+      const response = await api.get<any>(
+        `/api/ontology/context-mode-capabilities?model_name=${encodeURIComponent(
+          selectedModel
+        )}&ontology_version=${encodeURIComponent(selectedOntologyVersion)}`
+      );
+
+      if (response?.success) {
+        setContextCapabilities({
+          can_use_full_ontology: Boolean(response.can_use_full_ontology),
+          estimated_ontology_tokens: Number(response.estimated_ontology_tokens || 0),
+          threshold_tokens: Number(response.threshold_tokens || 0),
+          context_window_tokens:
+            typeof response.context_window_tokens === "number"
+              ? response.context_window_tokens
+              : null,
+          context_window_source:
+            typeof response.context_window_source === "string"
+              ? response.context_window_source
+              : undefined,
+          token_count_source:
+            typeof response.token_count_source === "string"
+              ? response.token_count_source
+              : undefined,
+          context_exceeded: Boolean(response.context_exceeded),
+          show_overflow_warning: Boolean(response.show_overflow_warning),
+          overflow_warning_message:
+            typeof response.overflow_warning_message === "string"
+              ? response.overflow_warning_message
+              : null,
+        });
+      } else {
+        setContextCapabilities(null);
+        setContextCapabilitiesError(
+          response?.message || t("ontologyGen.errors.contextCapabilitiesFailed")
+        );
+      }
+    } catch (err) {
+      setContextCapabilities(null);
+      setContextCapabilitiesError(
+        err instanceof Error ? err.message : t("ontologyGen.errors.contextCapabilitiesFailed")
+      );
+    } finally {
+      setContextCapabilitiesLoading(false);
+    }
+  }, [
+    api,
+    selectedOntologyVersion,
+    selectedModel,
+    setContextCapabilities,
+    setContextCapabilitiesError,
+    setContextCapabilitiesLoading,
+    t,
+  ]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+    void loadContextModeCapabilities();
+  }, [isOpen, loadContextModeCapabilities]);
+
+  const handleClose = () => {
+    resetGenerationState(latestOntologyVersion);
+    setSelectedOntologyVersion(latestOntologyVersion);
+    onClose();
+  };
+
+  const tryRecoverCompletedReview = useCallback(
+    async (sessionId: string): Promise<boolean> => {
+      try {
+        const progressResponse = await api.get<OntologyProgressResponse>(
+          `/api/ontology/progress/${sessionId}`
+        );
+        const terminalResult = progressResponse?.result;
+        if (progressResponse?.success && terminalResult?.success && terminalResult?.data) {
+          setResult({
+            success: true,
+            message: t("ontologyGen.success.openReview"),
+          });
+          onGenerationSuccess?.(terminalResult.data, selectedOntologyVersion);
+          return true;
+        }
+      } catch (progressRecoveryError) {
+        console.warn("Ontology progress recovery probe failed:", progressRecoveryError);
+      }
+
+      try {
+        const reviewResponse = await api.post<any>("/api/ontology/review", {
+          regest_id: normalizedRegestId,
+          version: selectedOntologyVersion,
+        });
+
+        if (reviewResponse?.success) {
+          setResult({
+            success: true,
+            message: t("ontologyGen.success.openReview"),
+          });
+          if (reviewResponse?.data) {
+            onGenerationSuccess?.(reviewResponse.data, selectedOntologyVersion);
+          }
+          return true;
+        }
+      } catch (recoveryError) {
+        console.warn("Ontology review recovery probe failed:", recoveryError);
+      }
+
+      return false;
+    },
+    [api, onGenerationSuccess, regestId, selectedOntologyVersion, setResult, t]
+  );
+
+  const handleGenerate = async () => {
+    if (!selectedModel) {
+      setResult({ success: false, message: t("ontologyGen.errors.modelRequired") });
+      return;
+    }
+
+    if (includeAnnotations && !currentAnnotationVersion) {
+      setResult({ success: false, message: t("ontologyGen.errors.annotationRequired") });
+      return;
+    }
+
+    if (!selectedOntologyVersion) {
+      setResult({ success: false, message: t("ontologyGen.errors.noOntologyVersion") });
+      return;
+    }
+
+    try {
+      setIsGenerating(true);
+      setResult(null);
+      setProgress(0);
+      setProgressStep(t("ontologyGen.progress.starting"));
+
+      const requestBody = {
+        regest_id: normalizedRegestId,
+        version: selectedOntologyVersion,
+        annotation_version: includeAnnotations ? currentAnnotationVersion || "" : "",
+        ontology_version: selectedOntologyVersion,
+        user_input: userPrompt,
+        min_example_version: minExampleVersion,
+        model_name: selectedModel,
+        context_mode: contextMode,
+        use_only_existing_ontology_terms: useOnlyExistingOntologyTerms,
+        include_annotations: includeAnnotations,
+      };
+
+      const startRequestAbortController = new AbortController();
+      const startRequestTimeout = window.setTimeout(() => {
+        startRequestAbortController.abort();
+      }, 90_000);
+
+      const response = await api
+        .post<OntologyGenerateStartResponse>("/api/ontology/generate", requestBody, {
+          signal: startRequestAbortController.signal,
+        })
+        .finally(() => {
+          window.clearTimeout(startRequestTimeout);
+        });
+
+      if (!response?.success || !response.session_id) {
+        setResult({
+          success: false,
+          message: response?.message || t("ontologyGen.errors.startFailed"),
+        });
+        return;
+      }
+
+      let pipelineResult: OntologyProgressResponse["result"] | null = null;
+      try {
+        pipelineResult = await runWorkflowWithEvents<OntologyProgressResponse["result"]>({
+          kind: "ontology",
+          sessionId: response.session_id,
+          accessToken,
+          fetchJSON,
+          fetchProgress: () => api.get<any>(`/api/ontology/progress/${response.session_id}`),
+          waitLiveStepLabel: t("ontologyGen.progress.waitLive"),
+          processingStepLabel: t("ontologyGen.progress.processing"),
+          onProgress: (step, percent0to100) => {
+            setProgress(percent0to100);
+            setProgressStep(step);
+          },
+          maxUnchangedRetries: 240,
+        });
+      } catch (pollError) {
+        const pollMessage =
+          pollError instanceof Error ? pollError.message.toLowerCase() : "";
+        const isRecoverablePollingError =
+          pollMessage.includes("stalled") ||
+          pollMessage.includes("session lost") ||
+          pollMessage.includes("expired") ||
+          pollMessage.includes("completed but no result");
+
+        if (isRecoverablePollingError && (await tryRecoverCompletedReview(response.session_id))) {
+          return;
+        }
+
+        throw pollError;
+      }
+
+      if (pipelineResult?.success && !pipelineResult.data) {
+        const recovered = await tryRecoverCompletedReview(response.session_id);
+        if (recovered) {
+          return;
+        }
+      }
+
+      if (pipelineResult?.success) {
+        if (pipelineResult.data) {
+          onGenerationSuccess?.(pipelineResult.data, selectedOntologyVersion);
+          return;
+        }
+        setResult({
+          success: true,
+          message: pipelineResult.message || t("ontologyGen.success.created"),
+        });
+        return;
+      }
+
+      setResult({
+        success: false,
+        message: pipelineResult?.message || t("ontologyGen.errors.pipelineFailed"),
+      });
+    } catch (err) {
+      const isAbortError =
+        err instanceof Error &&
+        (err.name === "AbortError" || err.message.toLowerCase().includes("aborted"));
+      setResult({
+        success: false,
+        message: isAbortError
+          ? t("ontologyGen.errors.startTimeout")
+          : err instanceof Error
+            ? err.message
+            : t("ontologyGen.errors.unknown"),
+      });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  if (!isOpen) {
+    return null;
+  }
+
+  return (
+    <ModalShell
+      title={t("ontologyGen.title")}
+      onClose={handleClose}
+      closeDisabled={isGenerating}
+      size="2xl"
+      bodyClassName="flex-1 space-y-6 overflow-y-auto px-6 py-4"
+      footer={
+        <div className="flex justify-end gap-3">
+          <AppButton
+            type="button"
+            onClick={handleClose}
+            disabled={isGenerating}
+            variant="secondary"
+          >
+            {result ? t("common.close") : t("common.cancel")}
+          </AppButton>
+          {(!result || !result.success) && (
+            <AppButton
+              type="button"
+              onClick={handleGenerate}
+              disabled={
+                isGenerating ||
+                (includeAnnotations && !currentAnnotationVersion) ||
+                !selectedModel ||
+                !selectedOntologyVersion ||
+                !userPrompt.trim() ||
+                tagsLoading
+              }
+              variant="primary"
+            >
+              {isGenerating ? t("ontologyGen.generating") : t("ontologyGen.generate")}
+            </AppButton>
+          )}
+        </div>
+      }
+    >
+      <OntologyGenerationForm
+        t={t}
+        regestId={normalizedRegestId || regestId}
+        currentAnnotationVersion={currentAnnotationVersion}
+        includeAnnotations={includeAnnotations}
+        onIncludeAnnotationsChange={setIncludeAnnotations}
+        selectedModel={selectedModel}
+        onSelectedModelChange={setSelectedModel}
+        modelOptions={modelOptions}
+        modelsLoading={modelsLoading}
+        modelsError={modelsError}
+        isGenerating={isGenerating}
+        result={result}
+        contextMode={contextMode}
+        onContextModeChange={setContextMode}
+        contextCapabilitiesLoading={contextCapabilitiesLoading}
+        contextCapabilitiesError={contextCapabilitiesError}
+        contextCapabilities={contextCapabilities}
+        useOnlyExistingOntologyTerms={useOnlyExistingOntologyTerms}
+        onUseOnlyExistingOntologyTermsChange={setUseOnlyExistingOntologyTerms}
+        selectedOntologyVersion={selectedOntologyVersion}
+        onSelectedOntologyVersionChange={setSelectedOntologyVersion}
+        availableOntologyVersions={availableOntologyVersions}
+        tagsLoading={tagsLoading}
+        minExampleVersion={minExampleVersion}
+        onMinExampleVersionChange={(value) => {
+          setMinExampleVersion(value);
+          setIsMinExampleVersionDirty(true);
+        }}
+        userPrompt={userPrompt}
+        onUserPromptChange={setUserPrompt}
+        progress={progress}
+        progressStep={progressStep}
+      />
+    </ModalShell>
+  );
+};
+
+export default OntologyGenerationDialog;

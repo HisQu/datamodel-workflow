@@ -1,517 +1,665 @@
 import React, { useMemo, useState } from "react";
-import MenuIcon from '@mui/icons-material/Menu';
-import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
-import { IRegestaEntry, RegestType } from '../types/regestTypes';
-import { ExclamationCircleIcon, ChevronDownIcon, FunnelIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid'
-import Filter, {FilterSettings} from "./Filter"
+import { IRegestaEntry, RegestType } from "../types/regestTypes";
+import Filter, { FilterSettings } from "./Filter";
+import BatchE2EDialog from "./BatchE2EDialog";
+import RegestExportDialog from "./RegestExportDialog";
 import { useAuth } from "../auth/AuthContext";
-
-const API_BASE = window.location.hostname === "localhost" ? "http://localhost:8000" : "";
+import { compareVersionLikeDesc } from "../utils/versionSort";
+import { useTranslation } from "react-i18next";
+import { apiUrl } from "../config/api";
+import DrawerSidebarControls from "./drawer/DrawerSidebarControls";
+import DrawerTopBar from "./drawer/DrawerTopBar";
+import RegestList from "./drawer/RegestList";
+import ConfirmDialog from "./ConfirmDialog";
+import { AppButton } from "./ui";
+import ModalShell from "./ui/ModalShell";
+import { normalizeRegestIdInput } from "../utils/regestIdFormatter";
 
 interface NavigationDrawerProps {
   regestaList: IRegestaEntry[];
-  onSelectRegesta: (regestaEntry: IRegestaEntry, fromSearch?: boolean) => void; // callback when regest is selected
+  selectedRegestaId?: string | null;
+  onSelectRegesta: (regestaEntry: IRegestaEntry, fromSearch?: boolean) => void;
+  onSelectRandomRegest?: () => Promise<void>;
+  hasPreviousRegest?: boolean;
+  hasNextRegest?: boolean;
+  navigationBusy?: boolean;
+  onSelectPreviousRegest?: () => void | Promise<void>;
+  onSelectNextRegest?: () => void | Promise<void>;
   onLoadMore?: () => void;
   hasMore?: boolean;
   loadingMore?: boolean;
   currentPage?: number;
   totalPages?: number;
-  activeType: RegestType; 
-  activeSortBy: 'id' | 'created_at' | 'version';
-  onApplyFilters: (filters: {type: RegestType, sortBy: 'id' | 'created_at' | 'version'}) => void; // callback to apply filters
+  activeType: RegestType;
+  activeSortBy: "id" | "created_at" | "version";
+  onApplyFilters: (filters: { type: RegestType; sortBy: "id" | "created_at" | "version" }) => void;
   onLogout?: () => void;
+  onDataUpdate?: (context?: DataUpdateContext) => Promise<void>;
   children: React.ReactNode;
 }
 
 function classNames(...classes: string[]) {
-  return classes.filter(Boolean).join(' ');
+  return classes.filter(Boolean).join(" ");
 }
 
-const NavigationDrawer: React.FC<NavigationDrawerProps> = ({ 
-  regestaList, 
+type DeleteKind = "annotated" | "ontology" | "both";
+
+type DataUpdateContext = {
+  source: "delete";
+  deletedKind: DeleteKind;
+};
+
+type PendingDelete = {
+  kind: DeleteKind,
+  regestId: string;
+  version: string;
+};
+
+type MetadataItem = {
+  id: string;
+  type: RegestType;
+  version?: string | null;
+  linked_annotations?: { version: string }[];
+};
+
+type MetadataResponse = {
+  items: MetadataItem[];
+};
+
+function metadataItemToEntry(item: MetadataItem, loadingLabel: string): IRegestaEntry {
+  const entryId = item.version ? `${item.id}_v${item.version}` : item.id;
+
+  return {
+    id: entryId,
+    type: item.type,
+    regesta: {
+      full_text: loadingLabel,
+      header: { text: loadingLabel, entities: [] },
+      subentries: {},
+      regest_type: item.type,
+      competency_questions: [],
+      ...(item.version && item.type === "ontology"
+        ? {
+            ontology: {
+              version: item.version,
+              explanation: loadingLabel,
+              tbox: loadingLabel,
+              abox: loadingLabel,
+              annotation_versions: item.linked_annotations?.map((annotation) => annotation.version) || [],
+            },
+          }
+        : {}),
+      ...(item.version && item.type === "annotated"
+        ? {
+            annotation_guideline_delta: {
+              version: item.version,
+              changes_summary: `Annotation version ${item.version}`,
+            },
+          }
+        : {}),
+    },
+    hasConflicts: false,
+  };
+}
+
+const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
+  regestaList,
+  selectedRegestaId = null,
   onSelectRegesta,
+  onSelectRandomRegest,
+  hasPreviousRegest = false,
+  hasNextRegest = false,
+  navigationBusy = false,
+  onSelectPreviousRegest,
+  onSelectNextRegest,
   onLoadMore,
   hasMore = false,
   loadingMore = false,
   currentPage = 1,
-  totalPages = 1, 
+  totalPages = 1,
   activeType,
   activeSortBy,
   onApplyFilters,
-  onLogout,
-  children }) => {
-  
-  const {fetchJSON} = useAuth();
+  onDataUpdate,
+  children,
+}) => {
+  const { fetchJSON, permissionLevel } = useAuth();
+  const { t } = useTranslation();
 
-  // use localstorage to store drawerstate on reloads
   const [open, setOpen] = React.useState(() => {
-    const saved = localStorage.getItem('drawerOpen');
+    const saved = localStorage.getItem("drawerOpen");
     return saved ? JSON.parse(saved) : false;
   });
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
-  
-  React.useEffect(() => {
-    localStorage.setItem('drawerOpen', JSON.stringify(open));
-  }, [open]);
-
-  const handleDrawerOpen = () => setOpen(true);
-  const handleDrawerClose = () => setOpen(false);
-
-  const handleRegestaClick = (regestaEntry: IRegestaEntry) => {
-    const originalID = regestaEntry.id.split('_')[0]
-    setSelectedId(originalID);
-    onSelectRegesta(regestaEntry);
-  };
-
-  // Group regests by their id
-  const groupedRegests = useMemo(() => {
-    const groups = new Map<string, IRegestaEntry[]>();
-    
-    regestaList.forEach(regest => {
-    const regestType = regest.type;
-
-    if (activeType === regestType) {
-      const original_id = regest.id.split('_')[0];
-      if (!groups.has(original_id)) {
-        groups.set(original_id, []);
-        }
-        groups.get(original_id)!.push(regest);
-      }
-    });
-
-    // Sort versions within each group
-    groups.forEach(versions => {
-    if (activeType === 'ontology') {
-
-      console.log(`Ontology versions:`, versions.map(v => ({
-        id: v.id,
-        version: v.regesta.ontology?.version,
-        annotation_versions: v.regesta.ontology?.annotation_versions
-      })));
-
-      versions.sort((a, b) => {
-        const versionA = parseInt(a.regesta.ontology?.version || '0');
-        const versionB = parseInt(b.regesta.ontology?.version || '0');
-        return versionB - versionA; // Latest version first
-      });
-    } else {
-      versions.sort((a, b) => {
-        if (a.regesta.annotation_guideline_delta && b.regesta.annotation_guideline_delta) {
-          const versionA = parseInt(a.regesta.annotation_guideline_delta?.version || '0');
-          const versionB = parseInt(b.regesta.annotation_guideline_delta?.version || '0');
-          return versionB - versionA; // Latest version first
-        }
-        return 0;
-      });
-    }
+  const [useShortRegestIds, setUseShortRegestIds] = useState(() => {
+    const saved = localStorage.getItem("useShortRegestIds");
+    return saved ? JSON.parse(saved) : false;
   });
-
-    return groups;
-  }, [regestaList, activeType]);
-
   const [expandedRegests, setExpandedRegests] = useState<Set<string>>(new Set());
   const [expandedOntologyVersions, setExpandedOntologyVersions] = useState<Set<string>>(new Set());
 
-  const toggleExpanded = (regestId: string) => {
-    setExpandedRegests(prev => {
-      const next = new Set(prev);
-      if (next.has(regestId)) {
-        next.delete(regestId);
-      } else {
-        next.add(regestId);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [searchResultEntries, setSearchResultEntries] = useState<IRegestaEntry[] | null>(null);
+  const [searchResultType, setSearchResultType] = useState<RegestType | null>(null);
+  const [searchRestoreFilter, setSearchRestoreFilter] = useState<{
+    type: RegestType;
+    sortBy: "id" | "created_at" | "version";
+  } | null>(null);
+  const [randomLoading, setRandomLoading] = useState(false);
+  const [randomError, setRandomError] = useState<string | null>(null);
+  const [batchDialogOpen, setBatchDialogOpen] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [unauthorizedDeleteDialogOpen, setUnauthorizedDeleteDialogOpen] = useState(false);
+  const loadingLabel = t("common.loading");
+
+  React.useEffect(() => {
+    localStorage.setItem("drawerOpen", JSON.stringify(open));
+  }, [open]);
+
+  React.useEffect(() => {
+    setSelectedId(selectedRegestaId);
+  }, [selectedRegestaId]);
+
+  React.useEffect(() => {
+    localStorage.setItem("useShortRegestIds", JSON.stringify(useShortRegestIds));
+  }, [useShortRegestIds]);
+
+  const effectiveListType = searchResultType ?? activeType;
+  const effectiveRegestaList = searchResultEntries ?? regestaList;
+  const isSearchResultMode = Boolean(searchResultEntries && searchResultType);
+
+  const groupedRegests = useMemo(() => {
+    const groups = new Map<string, IRegestaEntry[]>();
+    effectiveRegestaList.forEach((regest) => {
+      if (regest.type !== effectiveListType) {
+        return;
       }
-      return next;
+      const originalId = regest.id.split("_")[0];
+      if (!groups.has(originalId)) {
+        groups.set(originalId, []);
+      }
+      groups.get(originalId)!.push(regest);
     });
+
+    groups.forEach((versions) => {
+      if (effectiveListType === "ontology") {
+        versions.sort((left, right) =>
+          compareVersionLikeDesc(left.regesta.ontology?.version || "", right.regesta.ontology?.version || "")
+        );
+      } else {
+        versions.sort((left, right) =>
+          compareVersionLikeDesc(
+            left.regesta.annotation_guideline_delta?.version || "",
+            right.regesta.annotation_guideline_delta?.version || ""
+          )
+        );
+      }
+    });
+
+    return groups;
+  }, [effectiveListType, effectiveRegestaList]);
+
+  const handleSelectPrevious = () => {
+    if (!onSelectPreviousRegest || !hasPreviousRegest || navigationBusy) {
+      return;
+    }
+    void onSelectPreviousRegest();
   };
 
-  const toggleOntologyVersionExpanded = (ontologyVersionKey: string) => {
-    setExpandedOntologyVersions(prev => {
-      const next = new Set(prev);
-      if (next.has(ontologyVersionKey)) {
-        next.delete(ontologyVersionKey);
-      } else {
-        next.add(ontologyVersionKey);
-      }
-      return next;
-    });
+  const handleSelectNext = () => {
+    if (!onSelectNextRegest || !hasNextRegest || navigationBusy) {
+      return;
+    }
+    void onSelectNextRegest();
   };
 
-  const handleAnnotationClick = async (originalId: string, ontologyVersion: string, annotationVersion: string) => {
-    // Create a temporary entry to trigger the selection
+  const handleRegestaClick = (regestaEntry: IRegestaEntry) => {
+    setSelectedId(regestaEntry.id);
+    onSelectRegesta(regestaEntry);
+  };
+
+  const handleAnnotationClick = async (
+    originalId: string,
+    ontologyVersion: string,
+    annotationVersion: string
+  ) => {
+    const annotationSelectionId = `${originalId}_ont_${ontologyVersion}_ann_${annotationVersion}`;
     const tempEntry: IRegestaEntry = {
-      id: `${originalId}_ont_${ontologyVersion}_ann_${annotationVersion}`,
-      type: 'ontology',
+      id: annotationSelectionId,
+      type: "ontology",
       regesta: {
-        full_text: 'Loading...',
-        header: { text: 'Loading', entities: [] },
+        full_text: loadingLabel,
+        header: { text: loadingLabel, entities: [] },
         subentries: {},
-        regest_type: 'ontology',
+        regest_type: "ontology",
         ontology: {
           version: ontologyVersion,
-          explanation: 'Loading...',
-          tbox: 'Loading...',
-          abox: 'Loading...',
-          annotation_versions: []
-        }
-      }
+          explanation: loadingLabel,
+          tbox: loadingLabel,
+          abox: loadingLabel,
+          annotation_versions: [],
+        },
+      },
     };
 
-    const apiURL = `${API_BASE}/api/regest/${originalId}/${ontologyVersion}/${annotationVersion}?regest_type=ontology`;
-    
-    console.log(`Loading ontology + annotation data from: ${apiURL}`);
     try {
-      const data = await fetchJSON(apiURL);
+      const data = await fetchJSON<any>(
+        apiUrl(`/api/regest/${originalId}/${ontologyVersion}/${annotationVersion}?regest_type=ontology`)
+      );
       const fullRegestaEntry: IRegestaEntry = {
         ...tempEntry,
         regesta: {
           ...data.data,
           regest_type: data.type,
-          competency_questions: data.data.competency_questions || []
-        }
+          competency_questions: data.data.competency_questions || [],
+        },
       };
-      setSelectedId(originalId);
+      setSelectedId(annotationSelectionId);
       onSelectRegesta(fullRegestaEntry, true);
-      
-    } catch (err) {
-      console.error('Error loading ontology + annotation data:', err);
-      // Fallback to showing temp entry
-      setSelectedId(originalId);
+    } catch {
+      setSelectedId(annotationSelectionId);
       onSelectRegesta(tempEntry, true);
     }
   };
 
-  const [filterOpen, setFilterOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchLoading, setSearchLoading] = useState(false);
-  const [searchError, setSearchError] = useState<string | null>(null);
+  const handleRandomSelection = async () => {
+    if (randomLoading || !onSelectRandomRegest) {
+      return;
+    }
 
-  const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!searchQuery.trim()) return;
-    
+    setRandomLoading(true);
+    setRandomError(null);
+    try {
+      await onSelectRandomRegest();
+    } catch {
+      setRandomError(t("drawer.randomFailed"));
+    } finally {
+      setRandomLoading(false);
+    }
+  };
+
+  const handleSearch = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const trimmedQuery = searchQuery.trim();
+    if (!trimmedQuery) {
+      return;
+    }
+
+    const normalizedRegestId = normalizeRegestIdInput(trimmedQuery);
+    if (!normalizedRegestId) {
+      setSearchError(t("drawer.invalidRegestId"));
+      return;
+    }
+
     setSearchLoading(true);
     setSearchError(null);
-    
     try {
-      const request = `${API_BASE}/api/regest/${searchQuery.trim()}?regest_type=${activeType}`
-      const data = await fetchJSON(request);
-      if (data.success) {
-        // Create a full regest entry from search result
-        const searchResult: IRegestaEntry = {
-          id: searchQuery.trim(),
-          type: data.type as RegestType,
-          regesta: {
-            ...data.data,
-            regest_type: data.type,
-            competency_questions: data.data.competency_questions || []
-          },
-          hasConflicts: false // We don't have conflict info for search results
-        };
-        
-        // Select the found regest
-        setSelectedId(searchResult.id);
-        onSelectRegesta(searchResult, true);
-        
-        // Clear search
-        setSearchQuery('');
-        setSearchError(null);
+      const data = await fetchJSON<any>(apiUrl(`/api/regest/${normalizedRegestId}`));
+      if (!data?.success || !data?.data) {
+        setSearchError(t("drawer.searchFailed"));
+        return;
       }
-    } catch (err) {
-      console.error('Error searching regest:', err);
-      setSearchError('Fehler beim Suchen des Regests');
+
+      const resolvedType: RegestType =
+        data.type === "raw" || data.type === "annotated" || data.type === "ontology"
+          ? data.type
+          : "raw";
+      const resolvedVersion =
+        resolvedType === "ontology"
+          ? data.data.ontology?.version
+          : resolvedType === "annotated"
+            ? data.data.annotation_guideline_delta?.version
+            : undefined;
+      const selectedSearchResultId = resolvedVersion
+        ? `${normalizedRegestId}_v${resolvedVersion}`
+        : normalizedRegestId;
+
+      const searchResult: IRegestaEntry = {
+        id: selectedSearchResultId,
+        type: resolvedType,
+        regesta: {
+          ...data.data,
+          regest_type: resolvedType,
+          competency_questions: data.data.competency_questions || [],
+        },
+        hasConflicts: false,
+      };
+
+      const metadataResponse = await fetchJSON<MetadataResponse>(
+        apiUrl(
+          `/api/regests/metadata?regest_type=${encodeURIComponent(
+            resolvedType
+          )}&sort_by=version&page=1&page_size=200&regest_id=${encodeURIComponent(normalizedRegestId)}`
+        )
+      );
+
+      let nextSearchResultEntries =
+        metadataResponse.items
+          ?.filter((item) => item.id === normalizedRegestId && item.type === resolvedType)
+          .map((item) => metadataItemToEntry(item, loadingLabel)) || [];
+
+      if (nextSearchResultEntries.length === 0) {
+        nextSearchResultEntries = [searchResult];
+      } else if (!nextSearchResultEntries.some((entry) => entry.id === searchResult.id)) {
+        nextSearchResultEntries = [searchResult, ...nextSearchResultEntries];
+      } else {
+        nextSearchResultEntries = nextSearchResultEntries.map((entry) =>
+          entry.id === searchResult.id ? searchResult : entry
+        );
+      }
+
+      setSearchResultEntries(nextSearchResultEntries);
+      setSearchResultType(resolvedType);
+      setSearchRestoreFilter((previous) => previous ?? { type: activeType, sortBy: activeSortBy });
+      setExpandedRegests((previous) => {
+        const next = new Set(previous);
+        if (nextSearchResultEntries.length > 1) {
+          next.add(normalizedRegestId);
+        }
+        return next;
+      });
+      setSelectedId(searchResult.id);
+      onSelectRegesta(searchResult, true);
+      setSearchQuery("");
+    } catch {
+      setSearchError(t("drawer.searchFailed"));
     } finally {
       setSearchLoading(false);
     }
   };
 
-  return (
-    <div className="flex h-screen overflow-hidden">
-      {/* AppBar */}
-      <header 
-        className={`
-          fixed top-0 z-50
-          flex items-center h-16 
-          bg-blue-600 text-white
-          transition-all duration-300 ease-in-out
-          right-0 ${open ? 'left-[200px]' : 'left-0'}
-        `}
-      >
-        <button
-          onClick={handleDrawerOpen}
-          className={classNames(
-            'p-2 ml-4 rounded-md',
-            'hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-white',
-            open ? 'hidden' : 'block'
-          )}
-          aria-label="open drawer"
-        >
-          <MenuIcon className="h-6 w-6" />
-        </button>
-        <h1 className="text-xl font-semibold ml-4">Regest Viewer</h1>
-        <div className="ml-auto mr-4 text-sm">
-          Seite {currentPage} von {totalPages} • {regestaList.length} Einträge geladen
-        </div>
-        <a
-          href="/profile"
-          className="mr-2 rounded-md bg-white/20 px-3 py-1.5 text-sm hover:bg-white/30"
-        >
-          Profil
-        </a>
-      </header>
+  const handleClearSearch = () => {
+    setSearchResultEntries(null);
+    setSearchResultType(null);
+    setSearchQuery("");
+    setSearchError(null);
 
-      {/* Drawer */}
-      <div 
+    if (
+      searchRestoreFilter &&
+      (searchRestoreFilter.type !== activeType || searchRestoreFilter.sortBy !== activeSortBy)
+    ) {
+      onApplyFilters(searchRestoreFilter);
+    }
+    setSearchRestoreFilter(null);
+  };
+
+  const openDeleteDialog = (target: PendingDelete) => {
+    if ((permissionLevel ?? 0) < 2) {
+      setUnauthorizedDeleteDialogOpen(true);
+      return;
+    }
+
+    setPendingDelete(target);
+    setDeleteError(null);
+    setDeleteDialogOpen(true);
+  };
+
+  const closeDeleteDialog = () => {
+    if (deleteLoading) {
+      return;
+    }
+    setDeleteDialogOpen(false);
+    setPendingDelete(null);
+    setDeleteError(null);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!pendingDelete) {
+      closeDeleteDialog();
+      return;
+    }
+
+    setDeleteLoading(true);
+    setDeleteError(null);
+
+    try {
+      const endpoint = pendingDelete.kind === "annotated" ? "/api/ner/delete" : "/api/ontology/delete";
+      const body: { regest_id: string; version: string; delete_linked_annotations?: boolean } = {
+        regest_id: pendingDelete.regestId,
+        version: pendingDelete.version,
+      };
+
+      if (pendingDelete.kind === "both") {
+        body.delete_linked_annotations = true;
+      }
+
+      const response = await fetchJSON<{ success?: boolean; message?: string }>(apiUrl(endpoint), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+
+      if (response && response.success === false) {
+        setDeleteError(response.message || t("common.errorUnknown"));
+        return;
+      }
+
+      setDeleteDialogOpen(false);
+      setPendingDelete(null);
+      setDeleteError(null);
+      await onDataUpdate?.({
+        source: "delete",
+        deletedKind: pendingDelete.kind,
+      });
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : t("common.errorUnknown"));
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
+  const deleteDialogTitle = pendingDelete
+    ? pendingDelete.kind === "annotated"
+      ? t("drawer.deleteAnnotationTitle")
+     : t("drawer.deleteOntologyTitle")
+    : "";
+
+  const deleteDialogBaseMessage = pendingDelete
+    ? pendingDelete.kind === "annotated"
+      ? t("drawer.deleteAnnotationMessage", { id: pendingDelete.regestId, version: pendingDelete.version })
+      : t("drawer.deleteOntologyMessage", { id: pendingDelete.regestId, version: pendingDelete.version })
+    : "";
+
+  const deleteDialogMessage = deleteError
+    ? `${deleteDialogBaseMessage}\n\n${deleteError}`
+    : deleteDialogBaseMessage;
+
+
+  return (
+    <div className="app-shell flex h-screen overflow-hidden">
+      <DrawerTopBar
+        open={open}
+        currentPage={currentPage}
+        totalPages={totalPages}
+        count={regestaList.length}
+        hasPreviousRegest={hasPreviousRegest}
+        hasNextRegest={hasNextRegest}
+        onSelectPreviousRegest={handleSelectPrevious}
+        onSelectNextRegest={handleSelectNext}
+        onOpenDrawer={() => setOpen(true)}
+        t={t}
+      />
+
+      <div
         className={classNames(
-          'fixed inset-y-0 left-0 z-40',
-          'w-[200px] bg-white border-r border-gray-200',
-          'transform transition-transform duration-300 ease-in-out flex flex-col',
-          open ? 'translate-x-0' : '-translate-x-full'
+          "app-sidebar fixed inset-y-0 left-0 z-40 flex w-[200px] transform flex-col border-r transition-transform duration-300 ease-in-out",
+          open ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        <div className="flex items-center justify-end h-16 px-4 border-b border-gray-200">
-          <button 
-            onClick={handleDrawerClose}
-            className="p-2 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            <ChevronLeftIcon className="h-6 w-6" />
-          </button>
-        </div>
-        
-        <nav className="flex-1 min-h-0 px-2 py-4 overflow-y-auto">
-
-          {/* Search Bar */}
-          <div className="mb-4 px-2">
-            <form onSubmit={handleSearch} className="relative">
-              <div className="relative">
-                <MagnifyingGlassIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Regest ID suchen..."
-                  className="w-full rounded-md border border-gray-300 pl-9 pr-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                  disabled={searchLoading}
-                />
-                {searchLoading && (
-                  <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                    <svg className="h-4 w-4 animate-spin text-gray-400" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                  </div>
-                )}
-              </div>
-            </form>
-            {searchError && (
-              <p className="mt-1 text-xs text-red-600">{searchError}</p>
-            )}
-          </div>
-          {/* Filter Button */}
-          <div className="mb-4 px-2">
-            <button
-              onClick={() => setFilterOpen(true)}
-              className="w-full flex items-center justify-center gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
-            >
-              <FunnelIcon className="h-4 w-4" />
-              Filter
-            </button>
-          </div>
-          <ul className="space-y-1">
-            {Array.from(groupedRegests.entries()).map(([originalID, versions]) => (
-              <li key={originalID}>
-                <div className="space-y-0.5">
-                  <div className="flex items-center">
-                    {/* Main regest button (latest version) */}
-                    <button
-                      onClick={() => handleRegestaClick(versions[0])}
-                      className={classNames(
-                        selectedId === originalID
-                          ? 'bg-blue-50 text-blue-600'
-                          : 'text-gray-700 hover:bg-gray-50 hover:text-blue-600',
-                        'group flex w-full items-center justify-between rounded-md px-3 py-2',
-                        'text-sm font-semibold transition-colors duration-150 ease-in-out'
-                      )}
-                    >
-                    <span className="truncate">Regest {originalID}</span> 
-                    <div className="flex items-center">
-                      {versions[0].hasConflicts && (
-                        <div className="relative group inline-block mr-2">
-                          <ExclamationCircleIcon 
-                            className="h-5 w-5 text-amber-500"
-                            aria-hidden="true"
-                          />
-                          <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 w-48 hidden group-hover:block bg-gray-800 text-white text-xs rounded px-2 py-1 shadow-lg z-10">
-                            Regest steht in Konflikt mit anderen Regesten
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                    </button>
-                    {(versions.length > 1 || 
-                      (activeType === 'ontology' && versions.length === 1 &&
-                       versions[0].regesta.ontology?.annotation_versions &&
-                       versions[0].regesta.ontology.annotation_versions.length > 1)
-                     ) && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleExpanded(originalID);
-                        }}
-                        className="text-gray-400 hover:text-gray-600"
-                      >
-                        <ChevronDownIcon
-                          className={`h-5 w-5 transform transition-transform ${
-                            expandedRegests.has(originalID) ? 'rotate-180' : ''
-                          }`}
-                        />
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Version list for ontologies */}
-                  {expandedRegests.has(originalID) && (
-                    versions.length > 1 ||
-                    (activeType === 'ontology' && versions.length === 1 &&
-                    versions[0].regesta.ontology?.annotation_versions &&
-                    versions[0].regesta.ontology.annotation_versions.length >1 )
-                    ) && (
-                    console.log("Expanded versions for:", originalID),
-                    <div className="ml-4 space-y-1 border-l-2 border-gray-100 pl-2">
-                      {activeType === 'ontology' ? (
-                        // Ontology versions with sub-annotations
-                        versions.map((version, idx) => {
-                          const ontologyVersionKey = `${originalID}-ont-${version.regesta.ontology?.version}`;
-                          const hasAnnotations = version.regesta.ontology?.annotation_versions && 
-                                                version.regesta.ontology.annotation_versions.length > 0;
-                          
-                          return (
-                            <div key={`${originalID}-ont-${version.regesta.ontology?.version || idx}`} className="space-y-1">
-                              {/* Ontology Version Button */}
-                              {versions.length > 1 && (
-                                <div className="flex items-center">
-                                  <button
-                                    onClick={() => handleRegestaClick(version)}
-                                    className={classNames(
-                                      'group flex flex-1 items-center rounded-md px-3 py-1.5',
-                                      'text-sm text-gray-500 hover:bg-gray-50 hover:text-gray-700',
-                                      selectedId === version.id ? 'bg-blue-50 text-blue-600' : ''
-                                    )}
-                                  >
-                                    <span className="truncate">
-                                      Version {version.regesta.ontology?.version || 'N/A'}
-                                    </span>
-                                  </button>
-                                  
-                                  {/* Dropdown arrow for annotation versions */}
-                                  {hasAnnotations && (
-                                    <button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        toggleOntologyVersionExpanded(ontologyVersionKey);
-                                      }}
-                                      className="text-gray-400 hover:text-gray-600 p-1"
-                                    >
-                                      <ChevronDownIcon
-                                        className={`h-4 w-4 transform transition-transform ${
-                                          expandedOntologyVersions.has(ontologyVersionKey) ? 'rotate-180' : ''
-                                        }`}
-                                      />
-                                    </button>
-                                  )}
-                                </div>
-                              )}
-                                
-                              {/* Annotation Versions Sub-dropdown */}
-                              {hasAnnotations && (
-                                versions.length === 1 || expandedOntologyVersions.has(ontologyVersionKey)
-                              ) && (
-                                <div className={classNames(
-                                  "space-y-0.5 border-l border-gray-200 pl-2",
-                                  versions.length === 1 ? "" : "ml-4"
-                                )}>
-                                  {version.regesta.ontology!.annotation_versions!.map((annotationVersion, annIdx) => (
-                                    <button
-                                      key={`${ontologyVersionKey}-ann-${annotationVersion}`}
-                                      onClick={() => handleAnnotationClick(originalID, version.regesta.ontology!.version, annotationVersion)}
-                                      className={classNames(
-                                        'group flex w-full items-center rounded-md px-2 py-1',
-                                        'text-xs text-gray-400 hover:bg-gray-50 hover:text-gray-600'
-                                      )}
-                                    >
-                                      <span className="truncate">
-                                        ↳ Annotation v{annotationVersion}
-                                      </span>
-                                    </button>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })
-                      ): (
-                        versions.map((version, idx) => (
-                          <button
-                            key={`${originalID}-${version.regesta.annotation_guideline_delta?.version || 'N/A'}`}
-                            onClick={() => handleRegestaClick(version)}
-                            className={classNames(
-                              'group flex w-full items-center rounded-md px-3 py-1.5',
-                              'text-sm text-gray-500 hover:bg-gray-50 hover:text-gray-700',
-                              selectedId === version.id ? 'bg-blue-50 text-blue-600' : ''
-                            )}
-                          >
-                            <span className="truncate">
-                              Version {version.regesta.annotation_guideline_delta?.version || 'N/A'}
-                            </span>
-                          </button>
-                        ))
-                      )}
-                    </div>
-                  )}
-                </div>
-              </li>
-            ))}
-            {/* Load More Button */}
-            {hasMore && (
-              <li className="flex justify-center pt-4">
-                <button
-                  onClick={onLoadMore}
-                  disabled={loadingMore}
-                  className="px-4 py-2 text-sm bg-blue-50 text-blue-600 rounded-md hover:bg-blue-100 disabled:opacity-50"
-                >
-                  {loadingMore ? 'Ladevorgang...' : 'Mehr laden'}
-                </button>
-              </li>
-            )}
-          </ul>
-        </nav>
-      </div>
-      {/* Filter Component */}
-          <Filter
-            isOpen={filterOpen}
-            onClose={() => setFilterOpen(false)}
-            currentTypes={activeType}
-            currentSortBy={activeSortBy}
-            onApplyFilters={(filters: FilterSettings) => {
-              console.log('Applied filters:', filters); // Debug
-              onApplyFilters(filters);
-              setFilterOpen(false);
-            }}
+      <DrawerSidebarControls
+          activeType={activeType}
+          randomEnabled={Boolean(onSelectRandomRegest)}
+          randomLoading={randomLoading}
+          randomError={randomError}
+          searchQuery={searchQuery}
+          searchLoading={searchLoading}
+          searchError={searchError}
+          onRandom={handleRandomSelection}
+          useShortRegestIds={useShortRegestIds}
+          onToggleShortRegestIds={setUseShortRegestIds}
+          onCloseDrawer={() => setOpen(false)}
+          onOpenBatchDialog={() => setBatchDialogOpen(true)}
+          onOpenExportDialog={() => setExportDialogOpen(true)}
+          onOpenFilterDialog={() => setFilterOpen(true)}
+          onSearchQueryChange={setSearchQuery}
+          onSearchSubmit={handleSearch}
+          t={t}
         />
 
-      {/* Main Content */}
-      <main 
+        <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
+          <RegestList
+            groupedRegests={groupedRegests}
+            activeType={effectiveListType}
+            selectedId={selectedId}
+            useShortRegestIds={useShortRegestIds}
+            expandedRegests={expandedRegests}
+            expandedOntologyVersions={expandedOntologyVersions}
+            hasMore={isSearchResultMode ? false : hasMore}
+            loadingMore={isSearchResultMode ? false : loadingMore}
+            isSearchResult={isSearchResultMode}
+            onSelectRegest={handleRegestaClick}
+            onSelectAnnotation={handleAnnotationClick}
+            onToggleExpanded={(regestId) =>
+              setExpandedRegests((previous) => {
+                const next = new Set(previous);
+                if (next.has(regestId)) {
+                  next.delete(regestId);
+                } else {
+                  next.add(regestId);
+                }
+                return next;
+              })
+            }
+            onToggleOntologyVersionExpanded={(versionKey) =>
+              setExpandedOntologyVersions((previous) => {
+                const next = new Set(previous);
+                if (next.has(versionKey)) {
+                  next.delete(versionKey);
+                } else {
+                  next.add(versionKey);
+                }
+                return next;
+              })
+            }
+            onLoadMore={onLoadMore}
+            onClearSearch={handleClearSearch}
+            onRequestDelete={openDeleteDialog}
+            t={t}
+          />
+        </nav>
+      </div>
+
+      <Filter
+        isOpen={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        currentTypes={activeType}
+        currentSortBy={activeSortBy}
+        onApplyFilters={(filters: FilterSettings) => {
+          onApplyFilters(filters);
+          setFilterOpen(false);
+        }}
+      />
+
+      <BatchE2EDialog
+        isOpen={batchDialogOpen}
+        onClose={() => setBatchDialogOpen(false)}
+        onDataUpdate={onDataUpdate}
+      />
+      <RegestExportDialog isOpen={exportDialogOpen} onClose={() => setExportDialogOpen(false)} />
+
+      <main
         className={classNames(
-          'flex-1 overflow-auto',
-          'transition-all duration-300 ease-in-out',
-          'pt-16 px-6',
-          open ? 'ml-[240px]' : 'ml-0'
+          "app-main flex-1 overflow-auto",
+          "transition-all duration-300 ease-in-out",
+          "px-6 pt-16",
+          open ? "ml-[240px]" : "ml-0"
         )}
       >
-        {children}
+        {React.isValidElement(children)
+          ? React.cloneElement(children, { useShortRegestIds } as any)
+          : children
+        }
       </main>
+      <ConfirmDialog
+        isOpen={deleteDialogOpen}
+        title={deleteDialogTitle}
+        message={deleteDialogMessage}
+        confirmText={t("drawer.delete")}
+        cancelText={t("common.cancel")}
+        isDangerous={true}
+        onConfirm={() => {
+          void handleConfirmDelete();
+        }}
+        onCancel={closeDeleteDialog}
+        isLoading={deleteLoading}
+      >
+        {pendingDelete?.kind === "ontology" && (
+          <div className="mt-4">
+            <label className="flex items-center">
+              <input
+                type="checkbox"
+                className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                checked={false}
+                onChange={(e) =>
+                  setPendingDelete((prev) =>
+                    prev ? { ...prev, kind: e.target.checked ? "both" : "ontology" } : null
+                  )
+                }
+              />
+              <span className="ml-2 text-sm text-gray-700">{t("drawer.deleteWithAnnotation")}</span>
+            </label>
+          </div>
+        )}
+        {pendingDelete?.kind === "both" && (
+          <div className="mt-4">
+            <label className="flex items-center">
+              <input
+                type="checkbox"
+                className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                checked={true}
+                onChange={(e) =>
+                  setPendingDelete((prev) =>
+                    prev ? { ...prev, kind: e.target.checked ? "both" : "ontology" } : null
+                  )
+                }
+              />
+              <span className="ml-2 text-sm text-gray-700">{t("drawer.deleteWithAnnotation")}</span>
+            </label>
+          </div>
+        )}
+      </ConfirmDialog>
+
+      {unauthorizedDeleteDialogOpen ? (
+        <ModalShell
+          title={t("drawer.delete")}
+          onClose={() => setUnauthorizedDeleteDialogOpen(false)}
+          size="md"
+          bodyClassName="px-6 py-4"
+          footer={
+            <div className="flex justify-end gap-2">
+              <AppButton
+                variant="primary"
+                onClick={() => setUnauthorizedDeleteDialogOpen(false)}
+              >
+                {t("common.close")}
+              </AppButton>
+            </div>
+          }
+        >
+          <p className="app-text-muted text-sm">
+            {t("backendMessages.auth.delete_not_authorized")}
+          </p>
+        </ModalShell>
+      ) : null}
     </div>
   );
-}
+};
 
 export default NavigationDrawer;

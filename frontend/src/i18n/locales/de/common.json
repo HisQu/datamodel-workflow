@@ -1,0 +1,752 @@
+{
+  "common": {
+    "close": "Schließen",
+    "cancel": "Abbrechen",
+    "loading": "Lade...",
+    "errorUnknown": "Unbekannter Fehler.",
+    "internal_server_error": "Interner Serverfehler.",
+    "changelog": "Letze Änderungen",
+    "noChangelogEntry": "Kein Changelog-Eintrag für diese Version gefunden."
+  },
+  "app": {
+    "title": "Regest Viewer",
+    "profile": "Profil",
+    "language": "Sprache",
+    "theme": "Design",
+    "german": "DE",
+    "english": "EN",
+    "themeLight": "Hell",
+    "themeDark": "Dunkel",
+    "themeRetro": "Retro",
+    "themeNeon": "Neon",
+    "pageInfo": "Seite {{currentPage}} von {{totalPages}} • {{count}} Einträge geladen",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "loadErrorFallback": "Ein Fehler ist aufgetreten.",
+    "loadingRegests": "Regeste werden geladen...",
+    "errorPrefix": "Fehler: {{error}}",
+    "toLogin": "Zum Login wechseln",
+    "toLanding": "Zur Landing Page"
+  },
+  "drawer": {
+    "openAria": "Navigation öffnen",
+    "random": "Zufällig",
+    "randomTitle": "Wählt ein zufälliges Regest aus der gesamten RG-Sammlung",
+    "randomFailed": "Zufällige Auswahl fehlgeschlagen",
+    "searchPlaceholder": "Regest ID suchen...",
+    "searchFailed": "Fehler beim Suchen des Regests",
+    "processActions": "Prozessaktionen",
+    "batch": "Batch",
+    "export": "Export",
+    "navigation": "Navigation",
+    "filter": "Filter",
+    "regestConflict": "Regest steht in Konflikt mit anderen Regesten",
+    "regestLabel": "Regest {{id}}",
+    "shortIdFormat": "Kurz-ID Format",
+    "searchInputFormatHint": "Volle ID (z.B. 10300057) oder Kurzform (z.B. 3/57).",
+    "searchPlaceholderFull": "z.B. 10300057",
+    "searchPlaceholderShort": "z.B. 3/57",
+    "versionLabel": "Version {{version}}",
+    "na": "N/A",
+    "loadMore": "Mehr laden",
+    "clearSearch": "Suche zurücksetzen",
+    "loadingMore": "Ladevorgang...",
+    "delete": "Löschen",
+    "deleteAnnotationTitle": "Annotation löschen",
+    "deleteAnnotationMessage": "Sind Sie sicher, dass Sie die Annotation dieses Regests löschen möchten? Dadurch werden auch die zugehörigen Ontologien gelöscht. Dieser Vorgang kann nicht rückgängig gemacht werden.",
+    "deleteOntologyTitle": "Ontologie löschen",
+    "deleteOntologyMessage": "Sind Sie sicher, dass Sie die Ontologie dieses Regests löschen möchten? Dieser Vorgang kann nicht rückgängig gemacht werden.",
+    "currentFilter": "Aktuell: "
+  },
+  "batch": {
+    "title": "Batch-Verarbeitung",
+    "subtitle": "Mehrere Regeste in einem Lauf über den E2E-Workflow verarbeiten.",
+    "regestIds": "Regest-IDs",
+    "idsHint": "Pro Zeile eine ID oder Range. Beispiel: 10300077-10300078",
+    "warningTitle": "Achtung: {{count}} Regeste eingetragen (Schwellwert: {{threshold}}).",
+    "warningRuntime": "Geschätzte Laufzeit: ca. {{parallel}} bei Parallelität {{workers}} (seriell ca. {{serial}}).",
+    "warningCosts": "Rate-Limits können die Laufzeit deutlich erhöhen. Der Lauf kann erhebliche Modellkosten verursachen. Bitte prüfen, ob ein kleinerer Batch sinnvoll ist.",
+    "options": "Optionen",
+    "includeAnnotations": "Annotationen einbeziehen",
+    "includeAnnotationsHint": "Wenn aktiv, wird pro Regest zuerst Annotation (NER) bearbeitet und danach Ontologie erstellt.",
+    "recreate": "Neu anlegen statt Wiederverwenden",
+    "recreateHint": "Standard ist Wiederverwenden: existierende Annotation/Ontologie derselben Version wird nicht erneut erzeugt.",
+    "onlyExistingTerms": "Nur bestehende Ontologie-Terme verwenden",
+    "fullOntology": "Gesamte Ontologie verwenden",
+    "persistDebug": "Debug-Ausgabe serverseitig speichern",
+    "parallelism": "Parallelität",
+    "startDelayMs": "Versatz (ms)",
+    "startDelayHint": "Nur Folgestarts werden versetzt; der erste Start erfolgt sofort.",
+    "annotation": "Annotation",
+    "ontology": "Ontologie",
+    "model": "Modell",
+    "guidelineVersion": "Guideline-Version",
+    "minVersionOptional": "Min Version (optional)",
+    "topN": "Top N",
+    "exampleLimit": "Example Limit",
+    "targetVersion": "Zielversion (Eintrag)",
+    "contextVersion": "Kontextversion",
+    "minExampleVersion": "Min Example Version",
+    "userInput": "User Input",
+    "choose": "Bitte wählen...",
+    "progress": "Fertig: {{done}}/{{total}}",
+    "active": "Aktiv",
+    "results": "Ergebnisse",
+    "exportJson": "JSON exportieren",
+    "summary": "Erfolgreich: {{success}} | Übersprungen: {{skipped}} | Fehler: {{error}}",
+    "statusRegest": "Regest",
+    "status": "Status",
+    "duration": "Dauer",
+    "message": "Nachricht",
+    "start": "Batch starten",
+    "running": "Läuft...",
+    "deleteTitle": "Batch-Ergebnisse löschen",
+    "deleteMessage": "Sind Sie sicher, dass Sie die Ergebnisse dieses Batch-Laufs löschen möchten? Dieser Vorgang kann nicht rückgängig gemacht werden.",
+    "statusValue": {
+      "running": "Läuft",
+      "success": "Erfolgreich",
+      "skipped": "Übersprungen",
+      "error": "Fehler"
+    },
+    "phase": {
+      "annotation": "Annotation",
+      "ontology": "Ontologie"
+    },
+    "messages": {
+      "completed": "E2E-Workflow erfolgreich abgeschlossen.",
+      "reusedOntology": "E2E-Workflow übersprungen: bestehende Ontologie dieser Version wurde wiederverwendet.",
+      "existingAnnotationReused": "Bestehende Annotation wurde wiederverwendet.",
+      "annotationStageSkipped": "Annotationsschritt übersprungen (include_annotations=false).",
+      "noExistingAnnotationForReuse": "Keine bestehende Annotation zum Wiederverwenden gefunden."
+    },
+    "validation": {
+      "idsRequired": "Bitte mindestens eine Regest-ID angeben.",
+      "annotationModelRequired": "Bitte ein Annotation-Modell auswählen.",
+      "ontologyModelRequired": "Bitte ein Ontologie-Modell auswählen.",
+      "annotationGuidelineRequired": "Bitte eine Annotation-Guideline-Version auswählen.",
+      "targetVersionRequired": "Bitte eine Zielversion für den Ontologie-Eintrag auswählen.",
+      "contextVersionRequired": "Bitte eine Ontologie-Kontextversion auswählen.",
+      "minExampleVersionRequired": "Bitte eine minimale Beispielversion auswählen.",
+      "userInputRequired": "Bitte einen Ontologie-User-Input angeben.",
+      "topNMin": "top_n muss mindestens 1 sein.",
+      "exampleLimitMin": "example_limit muss mindestens 1 sein.",
+      "parallelismMin": "Parallelität muss mindestens 1 sein.",
+      "parallelismMax": "Parallelität darf maximal 8 sein.",
+      "startDelayMin": "Versatz darf nicht negativ sein.",
+      "idsInvalid": "Regest-IDs sind ungültig.",
+      "optionsLoadFailed": "Optionen konnten nicht geladen werden."
+    }
+  },
+  "exportDialog": {
+    "title": "Regest-Export",
+    "subtitle": "Exportiert vorhandene MongoDB-Daten (Raw, Annotationen, Ontologien) für ID-Listen oder Ranges als JSON.",
+    "regestIds": "Regest-IDs",
+    "hint": "Pro Zeile eine ID oder Range. Doppelte IDs werden automatisch entfernt.",
+    "created": "Export erstellt. Gefunden: {{found}} / {{requested}}",
+    "missing": "fehlend: {{ids}}",
+    "start": "Export starten",
+    "running": "Export läuft...",
+    "errors": {
+      "idsInvalid": "Regest-IDs sind ungültig.",
+      "idsRequired": "Bitte mindestens eine Regest-ID angeben.",
+      "startFailed": "Export konnte nicht gestartet werden."
+    }
+  },
+  "textField": {
+    "title": "Vollständiger Text"
+  },
+  "curation": {
+    "title": "Kurationsinformationen",
+    "by": "Kuratiert von {{curator}}",
+    "on": "am {{date}}"
+  },
+  "mainContent": {
+    "noneSelected": "Kein Regest ausgewählt. Über die Schaltfläche oben kann eine Auswahl getroffen werden.",
+    "regestTitle": "Regest {{id}}",
+    "noFullText": "Kein Fulltext vorhanden",
+    "type": {
+      "raw": "Rohfassung",
+      "annotated": "Annotiert",
+      "ontology": "Ontologie"
+    }
+  },
+  "cq": {
+    "title": "Competency Questions",
+    "loadQuestions": "Fragen laden",
+    "removeQuestionTitle": "Frage entfernen",
+    "newQuestionPlaceholder": "Neue Frage hier hinzufügen",
+    "add": "Hinzufügen",
+    "errorNoRegestId": "Keine Regest-ID für das Update vorhanden.",
+    "updatedSuccess": "Fragen erfolgreich aktualisiert",
+    "updatedError": "Fehler: {{error}}",
+    "updatedErrorFallback": "Aktualisierung fehlgeschlagen",
+    "unknownError": "Unbekannter Fehler"
+  },
+  "filter": {
+    "title": "Regeste filtern",
+    "regestType": "Regest-Typ",
+    "sortBy": "Sortieren nach",
+    "apply": "Anwenden",
+    "type": {
+      "raw": "Rohtext Regeste",
+      "annotated": "Annotierte Regeste",
+      "ontology": "Ontologie Regeste"
+    },
+    "sort": {
+      "id": "Regest ID",
+      "created_at": "Datum",
+      "version": "Version"
+    }
+  },
+  "login": {
+    "title": "Login",
+    "registerTitle": "Registrieren",
+    "emailOrUsername": "E-Mail oder Benutzername",
+    "username": "Benutzername",
+    "email": "E-Mail",
+    "password": "Passwort",
+    "forgotPassword": "Passwort vergessen?",
+    "submit": "Einloggen",
+    "registerSubmit": "Registrieren",
+    "pleaseWait": "Bitte warten...",
+    "noAccount": "Noch kein Konto?",
+    "registerNow": "Jetzt registrieren",
+    "hasAccount": "Schon ein Konto?",
+    "backToLogin": "Zum Login",
+    "failed": "Anmeldung fehlgeschlagen"
+  },
+  "forgot": {
+    "title": "Passwort vergessen",
+    "email": "E-Mail-Adresse",
+    "requestLink": "Link anfordern",
+    "sent": "Wenn die E-Mail existiert, wurde eine Nachricht versendet.",
+    "failed": "Senden fehlgeschlagen. Bitte später erneut versuchen.",
+    "back": "Zurück"
+  },
+  "reset": {
+    "title": "Neues Passwort",
+    "noToken": "Kein Token in der URL gefunden.",
+    "passwordMismatch": "Passwörter stimmen nicht überein.",
+    "successTitle": "Passwort erfolgreich geändert! Sie werden zum Login weitergeleitet...",
+    "successMessage": "Passwort wurde geändert. Du kannst dich jetzt einloggen.",
+    "invalidToken": "Token ungültig oder abgelaufen.",
+    "loginNow": "Jetzt einloggen",
+    "newPassword": "Neues Passwort",
+    "confirmPassword": "Passwort bestätigen",
+    "submit": "Passwort setzen",
+    "backToLogin": "Zurück zum Login"
+  },
+  "verify": {
+    "title": "E-Mail-Verifikation",
+    "wait": "Bitte warten...",
+    "noToken": "Kein Token gefunden.",
+    "success": "E-Mail erfolgreich verifiziert.",
+    "invalid": "Token ungültig oder abgelaufen.",
+    "toApp": "Weiter zur App"
+  },
+  "profile": {
+    "title": "Profil",
+    "username": "Benutzername",
+    "email": "E-Mail",
+    "status": "Status",
+    "verified": "verifiziert",
+    "unverified": "nicht verifiziert",
+    "resendAction": "E-Mail erneut senden",
+    "resendSending": "Sende...",
+    "resendDone": "E-Mail gesendet",
+    "resendSent": "Bestätigungs-E-Mail wurde gesendet. Bitte Posteingang prüfen.",
+    "resendFailed": "Senden fehlgeschlagen. Bitte später erneut versuchen.",
+    "back": "Zurück",
+    "logout": "Logout",
+    "loading": "Lädt Profil...",
+    "checkingAuth": "Authentifizierung wird überprüft...",
+    "notLoggedIn": "Nicht eingeloggt.",
+    "loadFailed": "Konnte Profil nicht laden."
+  },
+  "landing": {
+    "header": {
+      "title": "Datamodel Workflow",
+      "subtitle": "Plattform zur historischen Regest-Verarbeitung",
+      "login": "Anmelden"
+    },
+    "hero": {
+      "title": "Historische Dokumente strukturiert erfassen",
+      "line1": "Arbeiten Sie mit mittelalterlichen Regesten in einer strukturierten, kollaborativen Umgebung.",
+      "line2": "Annotieren Sie Entitäten, bauen Sie Wissensmodelle auf und stellen Sie aussagekräftige Fragen zu Ihren historischen Quellen.",
+      "start": "Jetzt starten",
+      "more": "Mehr erfahren"
+    },
+    "heroCard": {
+      "doc": "Mittelalterliche Urkunde",
+      "annotatedTitle": "Annotierte Entitäten",
+      "annotatedDesc": "Orte, Personen, Daten...",
+      "modelTitle": "Wissensmodell",
+      "modelDesc": "Beziehungen & Struktur"
+    },
+    "workflow": {
+      "title": "Der Regest-Arbeitsablauf",
+      "steps": [
+        {
+          "title": "Rohregeste",
+          "desc": "Beginnen Sie mit dem Text der ursprünglichen Urkundenabstraktion. Durchsuchen und navigieren Sie die komplette Sammlung von mittelalterlichen Regesten."
+        },
+        {
+          "title": "Entitäten annotieren",
+          "desc": "Identifizieren und kennzeichnen Sie wichtige Entitäten: Personen, Orte, Daten und Ereignisse. Bauen Sie ein strukturiertes Verständnis jedes Dokuments auf."
+        },
+        {
+          "title": "Wissensmodelle erstellen",
+          "desc": "Definieren Sie Beziehungen und erstellen Sie Ontologien. Stellen Sie Kompetenzfragen, um Ihre Modelle gegen das Quellenmaterial zu validieren."
+        }
+      ]
+    },
+    "features": {
+      "title": "Das können Sie tun",
+      "items": [
+        {
+          "title": "Ihre Dokumente durchsuchen",
+          "desc": "Navigieren Sie durch Regeste, gefiltert nach Verarbeitungsstufe (Rohtext, annotiert, modelliert) oder suchen Sie per Regestnummer direkt nach dem gewünschten Eintrag."
+        },
+        {
+          "title": "Präzise annotieren",
+          "desc": "Kennzeichnen Sie Entitäten konsistent unter Verwendung gemeinsamer Annotationsrichtlinien. Verfolgen Sie mehrere Versionen, während sich Ihr Verständnis entwickelt."
+        },
+        {
+          "title": "Wissen modellieren",
+          "desc": "Erstellen Sie formale Ontologien, die die Struktur und Beziehungen in Ihren Dokumenten beschreiben. Repräsentieren Sie, was Sie wissen."
+        },
+        {
+          "title": "Zusammenarbeiten",
+          "desc": "Arbeiten Sie mit anderen Forschern. Gemeinsame Annotationsrichtlinien und Versionskontrolle gewährleisten Konsistenz im Team."
+        }
+      ]
+    },
+    "cta": {
+      "title": "Bereit, Ihre Regeste zu verarbeiten?",
+      "desc": "Treten Sie Kollegen bei der Analyse mittelalterlicher Regeste mit strukturierter Annotation und Wissensmodellierung bei.",
+      "action": "Anmelden oder Konto erstellen"
+    },
+    "footer": {
+      "project": "Teil des HisQu-Projekts für Digital Humanities",
+      "prod": "Produktionsversion:"
+    }
+  },
+  "annotationField": {
+    "title": "Annotationen",
+    "generate": "Erzeugen",
+    "guidelines": "Richtlinien",
+    "guidelineVersion": "Annotationsrichtlinien {{version}}",
+    "latestChanges": "Letzte Änderungen:",
+    "notAnnotatedHint": "Dieses Regest ist noch nicht annotiert. Die aktuelle Guideline-Version wird angezeigt.",
+    "fullView": "Vollansicht",
+    "header": "Header",
+    "less": "Weniger",
+    "more": "Mehr",
+    "entity": "Entität",
+    "instance": "Instanz",
+    "subentry": "Untereintrag {{key}}",
+    "guidelineDialogTitle": "Annotationsrichtlinien Version {{version}}",
+    "selectVersion": "Version auswählen",
+    "chooseVersion": "Wähle eine Version...",
+    "versionLabel": "Version {{version}}",
+    "loadingVersions": "Lade Versionen...",
+    "errorLoadingVersions": "Fehler beim Laden: {{error}}",
+    "guidelineReadOnlyHint": "Richtlinien werden automatisch aus der Ontologie generiert und können nicht manuell bearbeitet werden.",
+    "errors": {
+      "fetchTags": "Tags konnten nicht geladen werden.",
+      "fetchGuideline": "Richtlinieninhalt konnte nicht geladen werden.",
+      "unknown": "Ein Fehler ist aufgetreten."
+    }
+  },
+  "annotationReview": {
+    "title": "Überprüfe generierte Annotationen",
+    "loading": "Lade Annotationen...",
+    "noEntitiesTitle": "Es wurden keine Annotationen erzeugt.",
+    "noEntitiesBody": "Bei der Validierung des AI-Outputs sind Fehler aufgetreten. Sie können Entitäten manuell hinzufügen oder den Vorgang wiederholen.",
+    "headerEntities": "Header Entitäten",
+    "addEntity": "Entität hinzufügen",
+    "noHeaderEntities": "Keine Header Entitäten",
+    "subentryEntities": "Subentry Entitäten",
+    "subentry": "Subentry {{key}}",
+    "add": "Hinzufügen",
+    "noEntities": "Keine Entitäten",
+    "type": "Typ",
+    "value": "Wert",
+    "action": "Aktion",
+    "save": "Speichern",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "success": "Erfolg!",
+    "error": "Fehler!",
+    "curated": "Kuratiert",
+    "requestCuration": "Kuration anfordern",
+    "processing": "Verarbeite...",
+    "actions": {
+      "reject": "Verwerfen",
+      "retry": "Wiederholen",
+      "accept": "Akzeptieren"
+    },
+    "reject": {
+      "failed": "Verwerfen der Annotationen fehlgeschlagen."
+    },
+    "retry": {
+      "deleteFailed": "Annotation konnte vor dem Neuversuch nicht gelöscht werden. Bitte erneut versuchen.",
+      "failed": "Fehler beim erneuten Versuch."
+    },
+    "accept": {
+      "success": "Annotationen erfolgreich akzeptiert!",
+      "failed": "Akzeptieren der Annotationen fehlgeschlagen."
+    },
+    "confirmRejectTitle": "Annotationen verwerfen",
+    "confirmRejectMessage": "Sind Sie sicher, dass diese Annotationen verworfen werden sollen? Dieser Vorgang kann nicht rückgängig gemacht werden.",
+    "defaultEntityType": "Entität",
+    "defaultEntityValue": "Wert",
+    "errors": {
+      "fetchFailed": "Annotationen konnten nicht geladen werden.",
+      "unknown": "Ein Fehler ist aufgetreten.",
+      "typeValueRequired": "Typ und Wert dürfen nicht leer sein."
+    }
+  },
+  "ner": {
+    "title": "NER Annotationsgenerierung",
+    "regestId": "Regest ID",
+    "model": "Modell",
+    "loadingModels": "Lade Modelle...",
+    "guidelineVersion": "Guideline Version",
+    "chooseVersion": "Wähle eine Version...",
+    "loadingVersions": "Lade Versionen...",
+    "minVersionOptional": "Min Version (optional)",
+    "minVersionExample": "z.B. 0.10.0",
+    "topNExamples": "Top N Beispiele",
+    "exampleLimit": "Beispiel-Limit",
+    "generate": "Erzeuge Annotationen",
+    "generating": "Erzeuge...",
+    "result": {
+      "success": "Erfolg!",
+      "error": "Fehler!"
+    },
+    "progress": {
+      "starting": "Startet...",
+      "processing": "Verarbeitung...",
+      "completedOpenReview": "Annotation wurde fertiggestellt. Öffne Überprüfung.",
+      "waitLive": "Warte auf Live-Abschluss..."
+    },
+    "success": {
+      "generationDone": "Annotationserstellung erfolgreich abgeschlossen!"
+    },
+    "errors": {
+      "noModels": "Keine passenden Modelle verfügbar.",
+      "modelsLoadFailed": "Modelle konnten nicht geladen werden.",
+      "modelRequired": "Bitte wählen Sie zuerst ein Modell aus.",
+      "pipelineFailed": "Pipeline wurde mit Fehlern abgeschlossen.",
+      "startFailed": "Start der Annotationserstellung fehlgeschlagen.",
+      "generationFailed": "Fehler bei der Annotationserstellung."
+    }
+  },
+  "ontologyGen": {
+    "title": "Ontologie Generierung",
+    "explanation": "Generieren Sie eine Ontologie basierend auf den Regest-Daten und Ihren Anforderungen. Beschreiben Sie, welche Aspekte die Ontologie abdecken soll.",
+    "regestId": "Regest ID",
+    "model": "Modell",
+    "loadingModels": "Lade Modelle...",
+    "fullContextToggle": "Ganze Ontologie als Kontext verwenden (ohne RAG)",
+    "fullContextHint": "Standard ist RAG. Vollkontext kann explizit aktiviert werden (auf eigenes Risiko bzgl. Modellkontext).",
+    "loadingContextCapabilities": "Prüfe Kontextkapazität...",
+    "contextEstimate": "Geschätzt: ~{{estimated}} Tokens, Grenze: {{threshold}} Tokens{{window, select, null { (Fallback-Grenze)} other { (50% von {{window}})}}}",
+    "includeAnnotations": "Annotationen einbeziehen",
+    "includeAnnotationsHint": "Aktiviert: Annotationen werden in den Prompt aufgenommen. Deaktiviert: Ontologie-Generierung ohne Annotationen.",
+    "onlyExistingTerms": "Nur vorhandene Klassen/Properties verwenden",
+    "onlyExistingTermsHint": "Aktiviert: OPA soll keine neuen Klassen/Properties vorschlagen und keine Defizit-/Erweiterungsabschnitte für neue Terme erzeugen.",
+    "warningContextSize": "Hinweis: Die geschätzte Ontologiegröße liegt über der empfohlenen 50%-Schwelle des Modell-Kontextfensters.",
+    "ontologyVersionLatest": "Ontologie Version (aktuellste)",
+    "ontologyVersion": "Ontologie Version",
+    "noVersion": "Keine Version verfügbar",
+    "latestVersionHint": "Es wird immer die aktuellste Version verwendet.",
+    "ontologyVersionHint": "Standard ist die aktuellste Version. Bei Bedarf kann eine ältere Version ausgewählt werden.",
+    "minExampleVersion": "Min. Beispiel-Version",
+    "minExamplePlaceholder": "1.0.0",
+    "minExampleHint": "Nur Beispiele ab Version.",
+    "userPrompt": "Ihre Anforderungen",
+    "userPromptPlaceholder": "Beschreiben Sie, welche Aspekte die Ontologie modellieren soll...",
+    "userPromptHint": "Geben Sie Details an, welche Entitäten, Beziehungen oder Konzepte modelliert werden sollen.",
+    "generating": "Generiere...",
+    "generate": "Ontologie generieren",
+    "result": {
+      "success": "Erfolg!",
+      "error": "Fehler!"
+    },
+    "validation": {
+      "noAnnotationTitle": "Keine Annotation verfügbar",
+      "noAnnotationBody": "Dieses Regest muss zuerst annotiert werden, bevor eine Ontologie generiert werden kann."
+    },
+    "progress": {
+      "starting": "Startet...",
+      "processing": "Verarbeitung...",
+      "waitLive": "Warte auf Live-Abschluss..."
+    },
+    "success": {
+      "openReview": "Ontologie wurde fertiggestellt. Öffne Überprüfung.",
+      "created": "Ontologie erfolgreich erstellt!"
+    },
+    "errors": {
+      "noModels": "Keine passenden Modelle verfügbar.",
+      "modelsLoadFailed": "Modelle konnten nicht geladen werden.",
+      "contextCapabilitiesFailed": "Kontextkapazität konnte nicht ermittelt werden.",
+      "modelRequired": "Bitte zuerst ein Modell auswählen.",
+      "annotationRequired": "Keine Annotation-Version verfügbar. Bitte zuerst eine Annotation erstellen.",
+      "noOntologyVersion": "Konnte keine Ontologie-Version ermitteln.",
+      "pipelineFailed": "Ontologie Pipeline fehlgeschlagen.",
+      "startFailed": "Fehler beim Starten der Ontologie-Generierung.",
+      "startTimeout": "Start der Ontologie-Generierung hat zu lange gedauert (Timeout bei /api/ontology/generate).",
+      "unknown": "Ein Fehler ist aufgetreten."
+    }
+  },
+  "ontologyReview": {
+    "title": "Überprüfe generierte Ontologie",
+    "loadErrorTitle": "Fehler beim Laden",
+    "debugPrompts": "Debugging: Generierte Prompts",
+    "systemUserInstructions": "System & User Instructions",
+    "systemPrompt": "System Prompt",
+    "userPrompt": "Instruction Prompt (User)",
+    "explanation": "Erklärung",
+    "done": "Fertig",
+    "edit": "Bearbeiten",
+    "tboxSchema": "TBOX (Schema)",
+    "tboxDiffAgainst": "TBox-Diff gegen Ontologie v{{version}}",
+    "recalculateDiff": "Diff neu berechnen",
+    "diffCalculating": "Diff wird berechnet...",
+    "aboxInstances": "ABOX (Instances)",
+    "result": {
+      "success": "Erfolg!",
+      "error": "Fehler!"
+    },
+    "confirmRejectTitle": "Ontologie verwerfen",
+    "confirmRejectMessage": "Sind Sie sicher, dass diese Ontologie verworfen werden soll? Dieser Vorgang kann nicht rückgängig gemacht werden.",
+    "legend": {
+      "existing": "Bestehend",
+      "changed": "Geändert",
+      "new": "Neu"
+    },
+    "summary": {
+      "newClasses": "Klassen neu: {{count}}",
+      "changedClasses": "Klassen geändert: {{count}}",
+      "existingClasses": "Klassen bestehend: {{count}}",
+      "newProperties": "Properties neu: {{count}}",
+      "existingProperties": "Properties bestehend: {{count}}"
+    },
+    "accept": {
+      "action": "Akzeptieren",
+      "pending": "Akzeptiere...",
+      "success": "Ontologie erfolgreich akzeptiert!",
+      "failed": "Fehler beim Akzeptieren der Ontologie"
+    },
+    "reject": {
+      "action": "Verwerfen",
+      "success": "Ontologie verworfen!",
+      "failed": "Fehler beim Verwerfen der Ontologie"
+    },
+    "retry": {
+      "action": "Wiederholen",
+      "deleteFailed": "Fehler beim Löschen der Ontologie vor Neuversuch. Bitte versuchen Sie es erneut.",
+      "failed": "Ein Fehler ist während des erneuten Ontologisierens aufgetreten"
+    },
+    "errors": {
+      "loadFailed": "Ontologie-Reviewdaten konnten nicht geladen werden.",
+      "diffUnavailable": "Diff konnte nicht berechnet werden.",
+      "tboxEmpty": "Die TBox ist leer. Bitte Inhalt eintragen, um den Diff zu berechnen.",
+      "tboxPrefixNotBound": "Die TBox nutzt ':' ohne gueltiges Prefix. Bitte Prefix-Block pruefen.",
+      "tboxInvalidTurtle": "Die TBox ist syntaktisch ungueltig (Turtle). Bitte Syntax und Prefixe pruefen.",
+      "unknown": "Ein Fehler ist aufgetreten"
+    }
+  },
+  "ontologyField": {
+    "title": "Ontologie",
+    "generate": "Erzeugen",
+    "versioning": "Versionierung",
+    "version": "Version: {{version}}",
+    "noVersionHint": "Noch keine Version vorhanden. Vollansicht liefert die verfügbaren Versionen.",
+    "import": "Import",
+    "fullView": "Vollansicht",
+    "tboxSchema": "TBOX (Schema)",
+    "showLess": "Weniger anzeigen",
+    "showMore": "Mehr anzeigen",
+    "hideReasoning": "Reasoning ausblenden",
+    "showReasoning": "Reasoning anzeigen",
+    "aboxInstances": "ABOX (Instances)",
+    "modelingDecisions": "Modeling Decisions & Reasoning:",
+    "createdAt": "Erstellt am: {{date}}",
+    "importTitle": "Ontologie Import",
+    "ttlFile": "TTL Datei",
+    "ttlDropzone": "Klicken oder TTL-Datei hier ablegen",
+    "ttlFormat": ".ttl Format",
+    "removeFile": "Datei entfernen",
+    "preview": "Vorschau",
+    "importHint": "Hinweis: Die Datei wird verarbeitet und im GitHub Repository gespeichert.",
+    "pushGithub": "Zu GitHub Pushen",
+    "ontologyVersions": "Ontologien Versionen",
+    "selectVersion": "Version auswählen",
+    "chooseVersion": "Wähle eine Version...",
+    "loadingVersions": "Lade Versionen...",
+    "errorLoading": "Fehler beim Laden: {{error}}",
+    "ttlProcessed": "TTL Processed",
+    "errors": {
+      "fetchVersions": "Ontologie-Versionen konnten nicht geladen werden.",
+      "fetchFiles": "Ontologie-Dateien konnten nicht geladen werden.",
+      "noFileSelected": "Bitte zuerst eine TTL-Datei auswählen.",
+      "ttlEmpty": "Die ausgewählte TTL-Datei scheint leer zu sein.",
+      "uploadFailed": "Ontologie-Upload fehlgeschlagen.",
+      "unknown": "Ein Fehler ist aufgetreten."
+    }
+  },
+  "versionBump": {
+    "title": "Neue Version erstellen",
+    "currentVersion": "Aktuelle Version:",
+    "nextVersion": "Neue Version:",
+    "changeType": "Änderungstyp auswählen",
+    "commitMessage": "Commit-Nachricht",
+    "commitPlaceholder": "Beschreiben Sie die vorgenommenen Änderungen im Markdown-Format.",
+    "counter": "{{count}}/500 Zeichen",
+    "creating": "Wird erstellt...",
+    "create": "Version erstellen",
+    "submitFailed": "Version konnte nicht erstellt werden. Bitte erneut versuchen.",
+    "example": "Beispiel",
+    "examplePlaceholder": "Platzhalter",
+    "type": {
+      "patch": "Patch",
+      "minor": "Minor",
+      "major": "Major"
+    },
+    "typeDesc": {
+      "patch": "Kleinere Korrekturen, Rechtschreibfehler",
+      "minor": "Neue Richtlinien, zusätzliche Beispiele",
+      "major": "Grundlegende Änderungen der Struktur"
+    }
+  },
+  "backendMessages": {
+    "auth.invalid_or_expired_access_token": "Ungueltiges oder abgelaufenes Zugriffstoken",
+    "auth.missing_bearer_token": "Bearer-Token fehlt",
+    "auth.invalid_token_no_sub": "Ungueltiges Token (kein sub)",
+    "auth.db_unavailable": "Auth-Datenbank nicht verfuegbar",
+    "auth.db_temporarily_unavailable": "Auth-Datenbank voruebergehend nicht verfuegbar",
+    "auth.backend_error": "Fehler im Authentifizierungs-Backend",
+    "auth.user_not_found": "Benutzer nicht gefunden",
+    "auth.username_or_email_exists": "Benutzername oder E-Mail existiert bereits",
+    "auth.invalid_credentials": "Ungueltige Anmeldedaten",
+    "auth.csrf_check_failed": "CSRF-Pruefung fehlgeschlagen",
+    "auth.missing_refresh_cookie": "Refresh-Cookie fehlt",
+    "auth.invalid_refresh": "Ungueltiges Refresh-Token",
+    "auth.invalid_or_expired_token": "Ungueltiges oder abgelaufenes Token",
+    "auth.verify_email.subject": "Bitte bestaetigen Sie Ihre E-Mail-Adresse",
+    "auth.verify_email.greeting": "Guten Tag,",
+    "auth.verify_email.intro": "Bitte klicken Sie auf den folgenden Link, um Ihre E-Mail-Adresse zu verifizieren:",
+    "auth.verify_email.cta": "Jetzt verifizieren",
+    "auth.verify_email.valid_for": "Der Link ist 30 Minuten gueltig.",
+    "auth.verify_email.ignore_hint": "Falls Sie kein Konto bei uns erstellt haben, koennen Sie diese E-Mail ignorieren.",
+    "auth.verify_email.signature": "Mit freundlichen Gruessen,<br/>Ihr HisQu Team",
+    "auth.password_reset.subject": "Passwort zuruecksetzen",
+    "auth.password_reset.intro": "Sie haben die Ruecksetzung Ihres Passwortes angefordert.",
+    "auth.password_reset.cta": "Passwort jetzt zuruecksetzen",
+    "auth.account_not_authorized": "Ihr Konto ist noch nicht freigeschaltet. Bitte wenden Sie sich dafür an patrick.stahl@uni-jena.de",
+    "auth.delete_not_authorized": "Um Einträge zu löschen sind Admin-Rechte erforderlich.",
+    "e2e.regest_id_required": "regest_id ist erforderlich",
+    "e2e.regest_not_found": "Regest mit ID {regest_id} wurde nicht gefunden",
+    "e2e.annotation_stage_skipped": "Annotationsschritt uebersprungen (include_annotations=false).",
+    "e2e.no_existing_annotation_for_reuse": "Keine vorhandene Annotation zur Wiederverwendung gefunden.",
+    "e2e.workflow_skipped_reused_existing_ontology": "E2E-Workflow uebersprungen: vorhandene Ontologie fuer diese Version wurde wiederverwendet.",
+    "e2e.existing_annotation_reused": "Vorhandene Annotation wurde wiederverwendet.",
+    "e2e.failed_delete_existing_annotation_before_recreation": "Vorhandene Annotation fuer Regest {regest_id} v{version} konnte vor der Neuerstellung nicht geloescht werden",
+    "e2e.failed_delete_existing_ontology_before_recreation": "Vorhandene Ontologie fuer Regest {regest_id} v{version} konnte vor der Neuerstellung nicht geloescht werden",
+    "e2e.failed_create_placeholder_annotation_entry": "Platzhalter-Annotation konnte nicht erstellt werden",
+    "common.request_validation_failed": "Anfragevalidierung fehlgeschlagen.",
+    "common.progress_complete": "Abgeschlossen",
+    "common.progress_error": "Fehler",
+    "common.processing": "Verarbeite...",
+    "common.guidelines_content_empty": "Richtlinieninhalt ist leer",
+    "e2e.ner_generation_failed": "NER-Generierung fehlgeschlagen",
+    "e2e.ner_generation_no_output": "NER-Generierung wurde ohne Regest-Ausgabe abgeschlossen",
+    "e2e.failed_save_generated_annotation": "Generierte Annotation konnte nicht gespeichert werden",
+    "e2e.annotation_disappeared": "Annotation ist nach erfolgreicher Generierung nicht mehr vorhanden",
+    "e2e.failed_accept_generated_annotation": "Generierte Annotation konnte nicht akzeptiert werden",
+    "e2e.failed_create_placeholder_ontology_entry": "Platzhalter-Ontologie konnte nicht erstellt werden",
+    "e2e.ontology_generation_finished_without_payload": "Ontologie-Generierung wurde ohne Nutzdaten abgeschlossen",
+    "e2e.failed_save_generated_ontology": "Generierte Ontologie konnte nicht gespeichert werden",
+    "e2e.ontology_disappeared": "Ontologie ist nach erfolgreicher Generierung nicht mehr vorhanden",
+    "e2e.failed_link_ontology_in_annotation": "Ontologie-Verknuepfung im Annotationseintrag fehlgeschlagen",
+    "e2e.workflow_completed_successfully": "E2E-Workflow erfolgreich abgeschlossen.",
+    "ner.no_regest_ids_provided": "Keine Regest-IDs fuer NER-Annotation angegeben",
+    "ner.annotation_already_exists": "Annotation fuer Regest {regest_id} v{version} existiert bereits",
+    "ner.failed_create_placeholder_annotations": "Platzhalter-Annotationen konnten nicht erstellt werden.",
+    "ner.failed_fetch_guidelines": "Richtlinien konnten nicht geladen werden.",
+    "ner.generation_started": "NER-Generierung gestartet.",
+    "ner.no_generated_data_for_regest": "Keine generierten Daten fuer Regest vorhanden",
+    "ner.failed_update_annotation_entry": "Annotationseintrag konnte nicht mit generierten Daten aktualisiert werden",
+    "ner.generation_failed": "NER-Generierung fehlgeschlagen.",
+    "ner.generation_completed": "NER-Generierung abgeschlossen.",
+    "ner.generation_completed_without_output": "NER-Generierung wurde ohne Ausgabedaten abgeschlossen.",
+    "ner.pipeline_started": "Pipeline gestartet",
+    "ner.session_not_found_or_completed": "Sitzung nicht gefunden oder bereits abgeschlossen",
+    "ner.annotation_not_found_for_review": "Annotation nicht gefunden fuer regest_id='{regest_id}', version='{version}'",
+    "ner.failed_update_annotation": "Annotation konnte nicht aktualisiert werden fuer regest_id='{regest_id}', version='{version}'",
+    "ner.annotations_accepted_saved": "Annotationen akzeptiert und gespeichert fuer Regest {regest_id} v{version}",
+    "ner.failed_delete_annotation": "Annotation konnte nicht geloescht werden fuer regest_id='{regest_id}', version='{version}'",
+    "ner.failed_delete_linked_ontology": "Verknuepfte Ontologie konnte nicht geloescht werden fuer regest_id='{regest_id}', version='{version}'",
+    "ner.annotations_rejected_deleted": "Annotationen verworfen und geloescht fuer Regest {regest_id} v{version}",
+    "regest.not_found": "Regest mit ID {regest_id} wurde nicht gefunden",
+    "regest.annotation_version_not_found": "Annotationsversion {version} fuer Regest {regest_id} nicht gefunden",
+    "regest.ontology_version_not_found": "Ontologieversion {version} fuer Regest {regest_id} nicht gefunden",
+    "regest.version_not_found": "Version {version} fuer Regest {regest_id} nicht gefunden",
+    "regest.no_annotation_found": "Keine Annotation fuer Regest {regest_id} gefunden",
+    "regest.annotation_version_label": "Annotationsversion {version}",
+    "regest.raw_collection_unavailable": "Raw-Regest-Collection nicht verfuegbar.",
+    "regest.none_available": "Keine Regesten verfuegbar.",
+    "regest.could_not_select_random": "Zufaelliges Regest konnte nicht ausgewaehlt werden.",
+    "regest.collections_unavailable": "Eine oder mehrere Collections sind nicht verfuegbar.",
+    "ontology.accepted_saved": "Ontologie akzeptiert und gespeichert fuer Regest {regest_id} v{version}",
+    "ontology.rejected_deleted": "Ontologie verworfen und geloescht fuer Regest {regest_id} v{version}",
+    "ontology.regest_not_found": "Regest mit ID {regest_id} wurde nicht gefunden",
+    "ontology.annotation_version_required": "annotation_version ist erforderlich, wenn include_annotations=true",
+    "ontology.annotation_not_found": "Annotation fuer Regest {regest_id} v{version} nicht gefunden",
+    "ontology.failed_normalize_annotation_indices": "Annotation-Indizes fuer Regest {regest_id} v{version} konnten nicht normalisiert werden",
+    "ontology.already_exists_or_generating": "Ontologie fuer Regest {regest_id} v{version} existiert bereits oder wird gerade erzeugt",
+    "ontology.already_exists": "Ontologie fuer Regest {regest_id} v{version} existiert bereits",
+    "ontology.failed_create_placeholder": "Platzhalter-Ontologie konnte nicht erstellt werden.",
+    "ontology.not_found_for_version": "Ontologie nicht gefunden fuer regest_id='{regest_id}', version='{version}'",
+    "ontology.no_candidate_tbox_content": "Kein Kandidaten-TBox-Inhalt fuer den Vergleich verfuegbar.",
+    "ontology.version_missing": "ontology_version fehlt.",
+    "ontology.could_not_load_base_version": "Basis-Ontologieversion '{version}' konnte nicht geladen werden.",
+    "ontology.failed_delete_for_version": "Ontologie konnte nicht geloescht werden fuer regest_id='{regest_id}', version='{version}'",
+    "ontology.failed_update_for_version": "Ontologie konnte nicht aktualisiert werden fuer regest_id='{regest_id}', version='{version}'",
+    "ontology.failed_generate_annotation_guidelines": "Annotation-Richtlinien konnten nicht erzeugt werden.",
+    "ontology.upload_success": "Ontologie-Dateien und Annotationsrichtlinien wurden fuer Version {version} erfolgreich hochgeladen und verarbeitet",
+    "ontology.failed_load_content": "Ontologieinhalt konnte nicht geladen werden.",
+    "ontology.failed_load_model_catalog": "Modellkatalog konnte nicht geladen werden.",
+    "ontology.generation_started": "Ontologie-Generierung gestartet.",
+    "ontology.generation_finished_without_payload": "Ontologie-Generierung wurde ohne Nutzdaten abgeschlossen.",
+    "ontology.generated_for_regest": "Ontologie fuer Regest {regest_id} v{version} erzeugt",
+    "ontology.failed_save_generated": "Generierte Ontologie konnte nicht gespeichert werden.",
+    "ontology.test_generation_started": "Test-Ontologie-Generierung gestartet.",
+    "ontology.test_generated_for_regest": "Test-Ontologie fuer Regest {regest_id} v{version} erzeugt",
+    "ontology.failed_save_test": "Test-Ontologie konnte nicht gespeichert werden.",
+    "ontology.session_not_found_or_expired": "Sitzung nicht gefunden oder abgelaufen",
+    "events.workflow_event_not_found": "Workflow-Ereignis nicht gefunden.",
+    "github_annotation.failed_fetch_tags": "Annotation-Guideline-Tags konnten von GitHub nicht geladen werden.",
+    "github_annotation.failed_fetch_file": "Annotation-Guideline-Datei konnte von GitHub nicht geladen werden.",
+    "github_ontology.failed_fetch_tags": "Ontologie-Tags konnten von GitHub nicht geladen werden.",
+    "github_ontology.failed_fetch_files": "Ontologie-Dateien konnten von GitHub nicht geladen werden.",
+    "regest.export.invalid_regest_id": "Ungueltige Regest-ID '{regest_id}'. Nur numerische IDs sind erlaubt.",
+    "regest.export.at_least_one_id_required": "Mindestens eine Regest-ID ist erforderlich.",
+    "regest.export.too_many_regest_ids": "Zu viele Regest-IDs. Maximal erlaubt sind {max_count}.",
+    "e2e.ontology_generation_failed": "Ontologie-Generierung fehlgeschlagen.",
+    "ontology.model_temporarily_unavailable_retrying": "Modell voruebergehend nicht verfuegbar, erneuter Versuch (Anlauf {next_attempt}/{total_attempts})",
+    "ontology.generation_failed_after_retries": "Ontologie-Generierung ist nach Wiederholungen fehlgeschlagen.",
+    "ontology.failed_create_placeholder_entry": "Platzhalter-Ontologieeintrag konnte nicht erstellt werden",
+    "ontology.test_loading_data": "Lade Testdaten...",
+    "ontology.test_generating_dummy": "Erzeuge Test-Ontologie...",
+    "ontology.test_saving_database": "Speichere in Datenbank...",
+    "ontology.test_linking_annotation": "Verknuepfe Annotation...",
+    "ontology.failed_update_dummy_entry": "Test-Ontologieeintrag konnte nicht aktualisiert werden",
+    "ontology.failed_link_annotation_entry": "Ontologie konnte nicht in Annotationseintrag verknuepft werden",
+    "ontology.tbox_diff_failed": "TBox-Diff konnte nicht berechnet werden.",
+    "ontology.generation_failed": "Ontologiegenerierung fehlgeschlagen."
+  }
+}

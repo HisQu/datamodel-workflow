@@ -1,0 +1,58 @@
+export type ContextMode = "rag" | "full_ontology";
+
+export interface OntologyPrompts {
+  system: string;
+  user: string;
+}
+
+export interface OntologyGeneratedData {
+  explanation: string;
+  tbox: string;
+  abox: string;
+  prompts?: Partial<OntologyPrompts>;
+}
+
+export interface OntologyGenerationTerminalResult {
+  success: boolean;
+  message: string;
+  data?: OntologyGeneratedData;
+  ontology_id?: string;
+}
+
+export interface OntologyProgressResponse {
+  success: boolean;
+  step?: string;
+  percent?: number;
+  result?: OntologyGenerationTerminalResult;
+  message?: string;
+}
+
+export interface OntologyGenerateStartResponse {
+  success: boolean;
+  message: string;
+  session_id: string;
+  ontology_id: string;
+  include_annotations: boolean;
+  use_only_existing_ontology_terms: boolean;
+  context_mode_requested: ContextMode;
+  context_mode_effective: ContextMode;
+  context_mode_threshold_tokens: number;
+  context_mode_estimated_ontology_tokens: number;
+  context_mode_context_window_tokens: number | null;
+  context_mode_context_window_source: string;
+  context_mode_token_count_source: string;
+  context_mode_context_exceeded: boolean;
+  context_mode_show_overflow_warning: boolean;
+}
+
+export interface ContextModeCapabilities {
+  can_use_full_ontology: boolean;
+  estimated_ontology_tokens: number;
+  threshold_tokens: number;
+  context_window_tokens: number | null;
+  context_window_source?: string;
+  token_count_source?: string;
+  context_exceeded?: boolean;
+  show_overflow_warning?: boolean;
+  overflow_warning_message?: string | null;
+}

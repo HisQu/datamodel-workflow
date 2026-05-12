@@ -1,0 +1,109 @@
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--app-accent) 50%, var(--app-border)) var(--app-surface-muted);
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--app-surface-muted);
+}
+
+*::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--app-accent) 45%, var(--app-border));
+  border: 2px solid var(--app-surface-muted);
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--app-accent-hover) 65%, var(--app-border));
+}
+
+.app-markdown {
+  color: var(--app-text);
+}
+
+.app-markdown-fold-heading {
+  cursor: pointer;
+  position: relative;
+  padding-right: 1.2em;
+  color: var(--app-heading-color);
+  letter-spacing: var(--app-heading-letter-spacing);
+  text-shadow: var(--app-heading-text-shadow);
+}
+
+.app-markdown-fold-heading:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--app-focus-ring) 85%, transparent);
+  outline-offset: 2px;
+  border-radius: var(--app-radius-sm);
+}
+
+.app-markdown-fold-heading::after {
+  content: "\25BE";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--app-heading-accent-color);
+  font-size: 0.75em;
+  transition: transform var(--app-transition), color var(--app-transition);
+  user-select: none;
+}
+
+.app-markdown-fold-heading:hover::after {
+  color: var(--app-heading-accent-color);
+}
+
+.app-markdown-fold-heading-collapsed::after {
+  transform: translateY(-50%) rotate(-90deg);
+}
+
+.app-markdown :where(h1, h2, h3, h4, h5, h6) {
+  color: var(--app-heading-color) !important;
+  letter-spacing: var(--app-heading-letter-spacing);
+  text-transform: var(--app-heading-text-transform);
+  text-shadow: var(--app-heading-text-shadow);
+}
+
+.app-markdown :where(strong, th) {
+  color: var(--app-heading-color) !important;
+}
+
+.app-markdown :where(p, li, td, blockquote, figcaption, summary) {
+  color: var(--app-text-muted) !important;
+}
+
+.app-markdown :where(a) {
+  color: var(--app-accent) !important;
+}
+
+.app-markdown :where(hr, table, th, td) {
+  border-color: var(--app-border) !important;
+}
+
+.app-markdown :where(blockquote) {
+  border-left-color: var(--app-border) !important;
+}
+
+.app-markdown :where(pre) {
+  color: var(--app-text) !important;
+  background: color-mix(in srgb, var(--app-surface-muted) 75%, transparent) !important;
+  border: var(--app-border-width) solid var(--app-border);
+  border-radius: var(--app-radius-md);
+}
+
+.app-markdown :where(code):not(:where(pre code)) {
+  color: var(--app-text) !important;
+  background: color-mix(in srgb, var(--app-surface-muted) 85%, transparent) !important;
+  border-radius: var(--app-radius-sm);
+  padding: 0.1rem 0.35rem;
+}
+
+.app-markdown :where(pre code) {
+  color: inherit !important;
+  background: transparent !important;
+  padding: 0;
+}

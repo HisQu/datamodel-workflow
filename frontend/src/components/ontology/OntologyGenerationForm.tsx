@@ -1,0 +1,278 @@
+import React from "react";
+import type { ModelCatalogEntry } from "../../types/modelCatalog";
+import DialogSection from "../ui/DialogSection";
+import LoadingIndicator from "../ui/LoadingIndicator";
+import OntologyUserInputField from "../ui/OntologyUserInputField";
+import ProgressBar from "../ui/ProgressBar";
+import StatusMessage from "../ui/StatusMessage";
+import {
+  FORM_CONTROL_CLASS,
+  FORM_ERROR_TEXT_CLASS,
+  FORM_HELP_TEXT_CLASS,
+  FORM_LABEL_CLASS,
+  FORM_LABEL_WITH_SPACING_CLASS,
+  FORM_SELECT_CLASS,
+} from "../ui/formStyles";
+
+interface ContextCapabilities {
+  can_use_full_ontology: boolean;
+  estimated_ontology_tokens: number;
+  threshold_tokens: number;
+  context_window_tokens: number | null;
+  context_exceeded?: boolean;
+  show_overflow_warning?: boolean;
+  overflow_warning_message?: string | null;
+}
+
+interface OntologyGenerationFormProps {
+  t: (key: string, options?: Record<string, unknown>) => string;
+  regestId: string;
+  currentAnnotationVersion?: string;
+  includeAnnotations: boolean;
+  onIncludeAnnotationsChange: (value: boolean) => void;
+  selectedModel: string;
+  onSelectedModelChange: (value: string) => void;
+  modelOptions: ModelCatalogEntry[];
+  modelsLoading: boolean;
+  modelsError: string | null;
+  isGenerating: boolean;
+  result: { success: boolean; message: string } | null;
+  contextMode: "rag" | "full_ontology";
+  onContextModeChange: (value: "rag" | "full_ontology") => void;
+  contextCapabilitiesLoading: boolean;
+  contextCapabilitiesError: string | null;
+  contextCapabilities: ContextCapabilities | null;
+  useOnlyExistingOntologyTerms: boolean;
+  onUseOnlyExistingOntologyTermsChange: (value: boolean) => void;
+  selectedOntologyVersion: string;
+  onSelectedOntologyVersionChange: (value: string) => void;
+  availableOntologyVersions: string[];
+  tagsLoading: boolean;
+  minExampleVersion: string;
+  onMinExampleVersionChange: (value: string) => void;
+  userPrompt: string;
+  onUserPromptChange: (value: string) => void;
+  progress: number;
+  progressStep: string;
+}
+
+export default function OntologyGenerationForm({
+  t,
+  regestId,
+  currentAnnotationVersion,
+  includeAnnotations,
+  onIncludeAnnotationsChange,
+  selectedModel,
+  onSelectedModelChange,
+  modelOptions,
+  modelsLoading,
+  modelsError,
+  isGenerating,
+  result,
+  contextMode,
+  onContextModeChange,
+  contextCapabilitiesLoading,
+  contextCapabilitiesError,
+  contextCapabilities,
+  useOnlyExistingOntologyTerms,
+  onUseOnlyExistingOntologyTermsChange,
+  selectedOntologyVersion,
+  onSelectedOntologyVersionChange,
+  availableOntologyVersions,
+  tagsLoading,
+  minExampleVersion,
+  onMinExampleVersionChange,
+  userPrompt,
+  onUserPromptChange,
+  progress,
+  progressStep,
+}: OntologyGenerationFormProps) {
+  return (
+    <>
+      <DialogSection title={t("ontologyGen.explanation")}>
+        {includeAnnotations && !currentAnnotationVersion ? (
+          <StatusMessage tone="error" title={t("ontologyGen.validation.noAnnotationTitle")}>
+            {t("ontologyGen.validation.noAnnotationBody")}
+          </StatusMessage>
+        ) : null}
+      </DialogSection>
+
+      <div>
+        <label className={FORM_LABEL_CLASS}>{t("ontologyGen.regestId")}</label>
+        <div className="app-readonly-field">{regestId}</div>
+      </div>
+
+      <div>
+        <label htmlFor="model-select" className={FORM_LABEL_WITH_SPACING_CLASS}>
+          {t("ontologyGen.model")}
+        </label>
+        <select
+          id="model-select"
+          value={selectedModel}
+          onChange={(event) => onSelectedModelChange(event.target.value)}
+          disabled={isGenerating || !!result?.success || modelsLoading || modelOptions.length === 0}
+          className={FORM_SELECT_CLASS}
+        >
+          {modelOptions.map((model) => (
+            <option key={model.input_name} value={model.input_name}>
+              {model.display_name}
+            </option>
+          ))}
+        </select>
+        {modelsLoading ? <p className={FORM_HELP_TEXT_CLASS}>{t("ontologyGen.loadingModels")}</p> : null}
+        {!modelsLoading && modelsError ? <p className={FORM_ERROR_TEXT_CLASS}>{modelsError}</p> : null}
+      </div>
+
+      <div className="app-card-muted p-3">
+        <label className="app-toggle-label">
+          <input
+            type="checkbox"
+            checked={contextMode === "full_ontology"}
+            onChange={(event) => onContextModeChange(event.target.checked ? "full_ontology" : "rag")}
+            disabled={isGenerating || !!result?.success || contextCapabilitiesLoading}
+            className="app-checkbox"
+          />
+          {t("ontologyGen.fullContextToggle")}
+        </label>
+        <p className={FORM_HELP_TEXT_CLASS}>{t("ontologyGen.fullContextHint")}</p>
+        {contextCapabilitiesLoading ? (
+          <p className={FORM_HELP_TEXT_CLASS}>{t("ontologyGen.loadingContextCapabilities")}</p>
+        ) : null}
+        {!contextCapabilitiesLoading && contextCapabilitiesError ? (
+          <p className={FORM_ERROR_TEXT_CLASS}>{contextCapabilitiesError}</p>
+        ) : null}
+        {!contextCapabilitiesLoading && contextCapabilities ? (
+          <p className={FORM_HELP_TEXT_CLASS}>
+            {t("ontologyGen.contextEstimate", {
+              estimated: contextCapabilities.estimated_ontology_tokens.toLocaleString(),
+              threshold: contextCapabilities.threshold_tokens.toLocaleString(),
+              window: contextCapabilities.context_window_tokens
+                ? contextCapabilities.context_window_tokens.toLocaleString()
+                : null,
+            })}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="app-card-muted p-3">
+        <label className="app-toggle-label">
+          <input
+            type="checkbox"
+            checked={includeAnnotations}
+            onChange={(event) => onIncludeAnnotationsChange(event.target.checked)}
+            disabled={isGenerating || !!result?.success}
+            className="app-checkbox"
+          />
+          {t("ontologyGen.includeAnnotations")}
+        </label>
+        <p className={FORM_HELP_TEXT_CLASS}>{t("ontologyGen.includeAnnotationsHint")}</p>
+      </div>
+
+      <div className="app-card-muted p-3">
+        <label className="app-toggle-label">
+          <input
+            type="checkbox"
+            checked={useOnlyExistingOntologyTerms}
+            onChange={(event) => onUseOnlyExistingOntologyTermsChange(event.target.checked)}
+            disabled={isGenerating || !!result?.success}
+            className="app-checkbox"
+          />
+          {t("ontologyGen.onlyExistingTerms")}
+        </label>
+        <p className={FORM_HELP_TEXT_CLASS}>{t("ontologyGen.onlyExistingTermsHint")}</p>
+      </div>
+
+      {contextMode === "full_ontology" &&
+      contextCapabilities &&
+      (contextCapabilities.show_overflow_warning ||
+        contextCapabilities.context_exceeded ||
+        !contextCapabilities.can_use_full_ontology ||
+        !!contextCapabilities.overflow_warning_message) ? (
+        <StatusMessage tone="warning">
+          <>
+            {contextCapabilities.overflow_warning_message ? (
+              <p className="text-xs">{contextCapabilities.overflow_warning_message}</p>
+            ) : null}
+            {!contextCapabilities.can_use_full_ontology ? (
+              <p className="mt-1 text-xs">{t("ontologyGen.warningContextSize")}</p>
+            ) : null}
+          </>
+        </StatusMessage>
+      ) : null}
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label htmlFor="ontology-version-select" className={FORM_LABEL_WITH_SPACING_CLASS}>
+            {t("ontologyGen.ontologyVersion")}
+          </label>
+          <select
+            id="ontology-version-select"
+            value={selectedOntologyVersion}
+            onChange={(event) => onSelectedOntologyVersionChange(event.target.value)}
+            disabled={isGenerating || !!result?.success || tagsLoading}
+            className={FORM_SELECT_CLASS}
+          >
+            {availableOntologyVersions.length === 0 ? (
+              <option value="">{t("ontologyGen.noVersion")}</option>
+            ) : null}
+            {availableOntologyVersions.map((version) => (
+              <option key={`ontology-version-${version}`} value={version}>
+                {version}
+              </option>
+            ))}
+          </select>
+          <p className={FORM_HELP_TEXT_CLASS}>{t("ontologyGen.ontologyVersionHint")}</p>
+        </div>
+
+        <div>
+          <label htmlFor="min-version-input" className={FORM_LABEL_WITH_SPACING_CLASS}>
+            {t("ontologyGen.minExampleVersion")}
+          </label>
+          <input
+            id="min-version-input"
+            type="text"
+            value={minExampleVersion}
+            onChange={(event) => onMinExampleVersionChange(event.target.value)}
+            disabled={isGenerating || !!result?.success}
+            placeholder={t("ontologyGen.minExamplePlaceholder")}
+            className={FORM_CONTROL_CLASS}
+          />
+          <p className={FORM_HELP_TEXT_CLASS}>{t("ontologyGen.minExampleHint")}</p>
+        </div>
+      </div>
+
+      <OntologyUserInputField
+        id="user-prompt"
+        label={t("ontologyGen.userPrompt")}
+        required
+        value={userPrompt}
+        onChange={onUserPromptChange}
+        disabled={isGenerating || !!result?.success}
+        placeholder={t("ontologyGen.userPromptPlaceholder")}
+        hint={t("ontologyGen.userPromptHint")}
+      />
+
+      {isGenerating && !result ? (
+        <div className="mt-4">
+          <div className="mb-2 flex items-center justify-between">
+            <LoadingIndicator
+              label={progressStep || t("ontologyGen.progress.starting")}
+              className="justify-start py-0 [&>span]:font-medium"
+            />
+            <span className="app-text-muted text-sm font-medium">{Math.round(progress)}%</span>
+          </div>
+          <ProgressBar value={progress} />
+        </div>
+      ) : null}
+
+      {result ? (
+        <StatusMessage
+          tone={result.success ? "success" : "error"}
+          title={result.success ? t("ontologyGen.result.success") : t("ontologyGen.result.error")}
+        >
+          {result.message}
+        </StatusMessage>
+      ) : null}
+    </>
+  );
+}
