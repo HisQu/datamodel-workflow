@@ -312,7 +312,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       }, 90_000);
 
       const response = await api
-        .post<OntologyGenerateStartResponse>("/api/ontology/generate", requestBody, {
+        .post<OntologyGenerateStartResponse>("/api/ontology/generate_test", requestBody, {
           signal: startRequestAbortController.signal,
         })
         .finally(() => {

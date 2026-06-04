@@ -720,3 +720,5 @@ async def password_reset_confirm(payload: PasswordResetConfirmIn, response: Resp
 
 # Logout
 # curl -i -b "$JAR" -c "$JAR" -X POST "http://localhost:8000/auth/logout"
+
+
