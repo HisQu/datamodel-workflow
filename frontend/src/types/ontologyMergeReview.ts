@@ -1,0 +1,90 @@
+export type OntologyMergeOperation = "add" | "merge" | "reject";
+export type OntologyMergeSuggestionOperation = OntologyMergeOperation | "review";
+export type OntologyMergeFieldAction = "add" | "replace" | "reject";
+
+export interface OntologyMergeField {
+  predicate_iri: string;
+  predicate_label: string;
+  action: OntologyMergeFieldAction;
+  configured: boolean;
+  source_value_count: number;
+}
+
+export interface OntologyRdfTerm {
+  kind: "iri" | "literal" | "blank_node" | "unknown";
+  value: string;
+  language?: string | null;
+  datatype_iri?: string | null;
+}
+
+export interface OntologyRdfTriple {
+  subject: OntologyRdfTerm;
+  predicate: OntologyRdfTerm;
+  object: OntologyRdfTerm;
+}
+
+export interface OntologyMergeEntity {
+  iri: string;
+  label: string;
+  entity_type: string;
+  labels: string[];
+  alt_labels: string[];
+  definitions: string[];
+  superclasses: string[];
+  subproperties: string[];
+  domains: string[];
+  ranges: string[];
+  merge_fields: OntologyMergeField[];
+  triples: OntologyRdfTriple[];
+  turtle: string;
+}
+
+export interface OntologyMatchConfidence {
+  total: number;
+  lexical: number;
+  synonym: number;
+  structural: number | null;
+  explanation: string;
+}
+
+export interface OntologyMergeCandidate {
+  entity: OntologyMergeEntity;
+  confidence: OntologyMatchConfidence;
+}
+
+export interface OntologyMergeReviewRow {
+  source: OntologyMergeEntity;
+  suggestion: {
+    operation: OntologyMergeSuggestionOperation;
+    target_iri: string | null;
+    confidence: OntologyMatchConfidence;
+    rationale: string;
+  };
+  candidates: OntologyMergeCandidate[];
+}
+
+export interface OntologyMergeReviewData {
+  regest_id: string;
+  version: string;
+  target_ontology_version: string;
+  explanation: string;
+  prompts: { system: string; user: string };
+  tbox: string;
+  abox: string;
+  rows: OntologyMergeReviewRow[];
+  review_entity_count: number;
+  broad_snippet_entity_count: number;
+}
+
+export interface OntologyMergeDecisionState {
+  operation: OntologyMergeOperation | "";
+  target_iri: string;
+  fields: Record<string, OntologyMergeFieldAction>;
+}
+
+export interface OntologyMergeDecisionPayload {
+  operation: OntologyMergeOperation;
+  source_iri: string;
+  target_iri?: string;
+  fields?: Record<string, OntologyMergeFieldAction>;
+}

@@ -553,6 +553,42 @@
       "deleteFailed": "Failed to delete ontology before retry. Please try again.",
       "failed": "An error occurred during retrying ontology generation"
     },
+    "merge": {
+      "title": "Entity matching decisions",
+      "summary": "{{count}} generated TBox entities compared with ontology v{{version}}.",
+      "loading": "Preparing merge review",
+      "loadingHint": "Parsing the ontologies and calculating match candidates.",
+      "proposed": "Proposed",
+      "score": "Score: {{score}}",
+      "source": "Generated source",
+      "target": "Ontology target",
+      "decision": "Decision",
+      "chooseDecision": "Choose add, merge, or reject",
+      "chooseTarget": "Choose a merge target",
+      "noTargetForOperation": "This decision does not use a target entity.",
+      "searchTargets": "Search compatible target entities",
+      "searchPlaceholder": "Search by label or IRI...",
+      "fieldChoices": "Selective merge fields",
+      "valueCount": "Source values: {{count}}",
+      "rankedCandidates": "Ranked candidates ({{count}})",
+      "unresolved": "Unresolved: {{count}}",
+      "readOnly": "Read-only source",
+      "outOfScope": "ABox matching is out of scope",
+      "writeJson": "Write decision JSON",
+      "writing": "Writing JSON...",
+      "writeSuccess": "Decision JSON was validated and written for testing.",
+      "writeFailed": "Could not validate or write the decision JSON.",
+      "operations": {
+        "add": "Add",
+        "merge": "Merge",
+        "reject": "Reject"
+      },
+      "actions": {
+        "add": "Add source values",
+        "replace": "Replace target values",
+        "reject": "Ignore source values"
+      }
+    },
     "errors": {
       "loadFailed": "Could not load ontology review data.",
       "diffUnavailable": "Could not calculate diff.",

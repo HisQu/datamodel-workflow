@@ -19,6 +19,8 @@ ONTOLOGY_COLLECTION_NAME = os.getenv("ONTOLOGIES_COLLECTION", "ontologies")
 from ..api_models import (
     OntologyAcceptRequest,
     OntologyGenerateRequest,
+    OntologyMergeDecisionDebugRequest,
+    OntologyMergeReviewRequest,
     OntologyRejectRequest,
     OntologyReviewRequest,
     OntologyReviewResponse,
@@ -61,6 +63,13 @@ from ..ontology_helpers import (
 )
 from ..model_catalog import build_model_catalog, get_model_context_window
 from ..mock_ontology_generation import build_mock_ontology_generated_data
+from ..ontology_merge_review import (
+    MergeReviewError,
+    build_merge_review,
+    get_target_ontology_context,
+    search_merge_targets,
+    validate_and_write_debug_decisions,
+)
 from ..progress_sessions import get_progress
 from ..i18n import request_locale as _request_locale
 from ..i18n import tr as _tr
@@ -1160,6 +1169,193 @@ def create_ontology_router(
                 status_code=500,
                 detail=_tr(http_request, "common.internal_server_error"),
             )
+
+    @router.post("/api/ontology/merge-review")
+    async def review_ontology_merge(
+        request: OntologyMergeReviewRequest,
+        http_request: Request,
+        current_user=Depends(get_authorized_user),
+    ):
+        """Match a generated TBox against a selected target ontology version."""
+        try:
+            ontology_entry = await ontologies.get_ontology_by_id_and_version(
+                request.regest_id,
+                request.version,
+            )
+            if not ontology_entry:
+                raise HTTPException(
+                    status_code=404,
+                    detail=_tr(
+                        http_request,
+                        "ontology.not_found_for_version",
+                        regest_id=request.regest_id,
+                        version=request.version,
+                    ),
+                )
+
+            generated_payload = _build_generated_data_from_ontology_entry(ontology_entry)
+            target_context = await asyncio.to_thread(
+                get_target_ontology_context,
+                request.target_ontology_version,
+                content_loader=_get_processed_ontology_content,
+            )
+            data = await asyncio.to_thread(
+                build_merge_review,
+                regest_id=request.regest_id,
+                version=request.version,
+                target_ontology_version=request.target_ontology_version,
+                generated_data=generated_payload.model_dump(),
+                target_context=target_context,
+            )
+            return {"success": True, "data": data}
+        except HTTPException:
+            raise
+        except requests.RequestException as exc:
+            logger.error(
+                "Could not load target ontology v%s for merge review: %s",
+                request.target_ontology_version,
+                exc,
+            )
+            raise HTTPException(
+                status_code=502,
+                detail=_tr(
+                    http_request,
+                    "ontology.could_not_load_base_version",
+                    version=request.target_ontology_version,
+                ),
+            ) from exc
+        except MergeReviewError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except Exception as exc:
+            logger.exception("Error building ontology merge review: %s", exc)
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            ) from exc
+
+    @router.get("/api/ontology/merge-targets")
+    async def get_ontology_merge_targets(
+        regest_id: str,
+        version: str,
+        target_ontology_version: str,
+        source_iri: str,
+        http_request: Request,
+        q: str = "",
+        limit: int = 25,
+        current_user=Depends(get_authorized_user),
+    ):
+        """Search compatible target entities for one generated source entity."""
+        try:
+            ontology_entry = await ontologies.get_ontology_by_id_and_version(
+                regest_id,
+                version,
+            )
+            if not ontology_entry:
+                raise HTTPException(
+                    status_code=404,
+                    detail=_tr(
+                        http_request,
+                        "ontology.not_found_for_version",
+                        regest_id=regest_id,
+                        version=version,
+                    ),
+                )
+            target_context = await asyncio.to_thread(
+                get_target_ontology_context,
+                target_ontology_version,
+                content_loader=_get_processed_ontology_content,
+            )
+            targets = await asyncio.to_thread(
+                search_merge_targets,
+                source_iri=source_iri,
+                query=q,
+                limit=limit,
+                generated_tbox=str(ontology_entry.tbox or ""),
+                target_context=target_context,
+            )
+            return {"success": True, "targets": targets}
+        except HTTPException:
+            raise
+        except requests.RequestException as exc:
+            raise HTTPException(
+                status_code=502,
+                detail=_tr(
+                    http_request,
+                    "ontology.could_not_load_base_version",
+                    version=target_ontology_version,
+                ),
+            ) from exc
+        except MergeReviewError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except Exception as exc:
+            logger.exception("Error searching ontology merge targets: %s", exc)
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            ) from exc
+
+    @router.post("/api/ontology/merge-decisions/debug")
+    async def write_ontology_merge_decisions_debug(
+        request: OntologyMergeDecisionDebugRequest,
+        http_request: Request,
+        current_user=Depends(get_authorized_user),
+    ):
+        """Validate current primary decisions and write package-compatible debug JSON."""
+        try:
+            ontology_entry = await ontologies.get_ontology_by_id_and_version(
+                request.regest_id,
+                request.version,
+            )
+            if not ontology_entry:
+                raise HTTPException(
+                    status_code=404,
+                    detail=_tr(
+                        http_request,
+                        "ontology.not_found_for_version",
+                        regest_id=request.regest_id,
+                        version=request.version,
+                    ),
+                )
+            target_context = await asyncio.to_thread(
+                get_target_ontology_context,
+                request.target_ontology_version,
+                content_loader=_get_processed_ontology_content,
+            )
+            debug_path, normalized_decisions = await asyncio.to_thread(
+                validate_and_write_debug_decisions,
+                regest_id=request.regest_id,
+                version=request.version,
+                decisions=[
+                    decision.model_dump(exclude_none=True)
+                    for decision in request.decisions
+                ],
+                generated_tbox=str(ontology_entry.tbox or ""),
+                target_context=target_context,
+            )
+            return {
+                "success": True,
+                "debug_path": debug_path,
+                "decisions": normalized_decisions,
+            }
+        except HTTPException:
+            raise
+        except requests.RequestException as exc:
+            raise HTTPException(
+                status_code=502,
+                detail=_tr(
+                    http_request,
+                    "ontology.could_not_load_base_version",
+                    version=request.target_ontology_version,
+                ),
+            ) from exc
+        except MergeReviewError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except Exception as exc:
+            logger.exception("Error writing ontology merge decision JSON: %s", exc)
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            ) from exc
     
     
     # @router.post("/api/ontology/tbox-diff")

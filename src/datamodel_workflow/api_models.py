@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Literal, Optional
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from .ontology_contracts import OntologyGeneratedData
 from .settings import DEFAULT_MODEL_NAME
 
@@ -170,6 +170,33 @@ class OntologyReviewRequest(BaseModel):
 class OntologyReviewResponse(BaseModel):
     success: bool
     data: OntologyGeneratedData
+
+
+class OntologyMergeReviewRequest(BaseModel):
+    regest_id: str
+    version: str
+    target_ontology_version: str
+
+
+class OntologyMergeDecision(BaseModel):
+    operation: Literal["add", "merge", "reject"]
+    source_iri: str
+    target_iri: Optional[str] = None
+    fields: Optional[dict[str, Literal["add", "replace", "reject"]]] = None
+    note: str = ""
+
+    @model_validator(mode="after")
+    def _validate_operation_payload(self):
+        if self.operation == "merge":
+            if not self.target_iri:
+                raise ValueError("Merge decisions require target_iri.")
+        elif self.target_iri is not None or self.fields is not None:
+            raise ValueError("Only merge decisions may contain target_iri or fields.")
+        return self
+
+
+class OntologyMergeDecisionDebugRequest(OntologyMergeReviewRequest):
+    decisions: list[OntologyMergeDecision] = Field(default_factory=list)
 
 
 class OntologyTboxDiffRequest(BaseModel):

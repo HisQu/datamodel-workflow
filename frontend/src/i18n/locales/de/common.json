@@ -550,6 +550,42 @@
       "deleteFailed": "Fehler beim Löschen der Ontologie vor Neuversuch. Bitte versuchen Sie es erneut.",
       "failed": "Ein Fehler ist während des erneuten Ontologisierens aufgetreten"
     },
+    "merge": {
+      "title": "Entscheidungen zum Entitätsabgleich",
+      "summary": "{{count}} generierte TBox-Entitäten wurden mit Ontologie v{{version}} verglichen.",
+      "loading": "Merge-Review wird vorbereitet",
+      "loadingHint": "Ontologien werden geparst und Match-Kandidaten berechnet.",
+      "proposed": "Vorschlag",
+      "score": "Score: {{score}}",
+      "source": "Generierte Quelle",
+      "target": "Ontologie-Ziel",
+      "decision": "Entscheidung",
+      "chooseDecision": "Hinzufügen, Mergen oder Verwerfen auswählen",
+      "chooseTarget": "Merge-Ziel auswählen",
+      "noTargetForOperation": "Diese Entscheidung verwendet keine Zielentität.",
+      "searchTargets": "Kompatible Zielentitäten suchen",
+      "searchPlaceholder": "Nach Label oder IRI suchen...",
+      "fieldChoices": "Selektive Merge-Felder",
+      "valueCount": "Quellwerte: {{count}}",
+      "rankedCandidates": "Sortierte Kandidaten ({{count}})",
+      "unresolved": "Offen: {{count}}",
+      "readOnly": "Nur-Lese-Quelle",
+      "outOfScope": "ABox-Matching ist nicht Teil dieses Schritts",
+      "writeJson": "Entscheidungs-JSON schreiben",
+      "writing": "JSON wird geschrieben...",
+      "writeSuccess": "Das Entscheidungs-JSON wurde validiert und zum Testen geschrieben.",
+      "writeFailed": "Das Entscheidungs-JSON konnte nicht validiert oder geschrieben werden.",
+      "operations": {
+        "add": "Hinzufügen",
+        "merge": "Mergen",
+        "reject": "Verwerfen"
+      },
+      "actions": {
+        "add": "Quellwerte hinzufügen",
+        "replace": "Zielwerte ersetzen",
+        "reject": "Quellwerte ignorieren"
+      }
+    },
     "errors": {
       "loadFailed": "Ontologie-Reviewdaten konnten nicht geladen werden.",
       "diffUnavailable": "Diff konnte nicht berechnet werden.",

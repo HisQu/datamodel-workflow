@@ -1,0 +1,326 @@
+"""Contract tests for ontology matching review and decision serialization."""
+
+import json
+
+import pytest
+from rdflib import Graph
+
+from ontology_merging.decision_io import load_decisions
+from ontology_merging.model import EntityType
+from ontology_merging.ontology_io import extract_entities
+
+from src.datamodel_workflow.ontology_merge_review import (
+    MergeReviewError,
+    TargetOntologyContext,
+    build_merge_review,
+    clear_target_ontology_cache,
+    get_target_ontology_context,
+    search_merge_targets,
+    validate_and_write_debug_decisions,
+)
+
+
+PREFIXES = """
+@prefix : <http://example.org/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+"""
+
+
+def _target_context(ttl: str, version: str = "1.0.0") -> TargetOntologyContext:
+    graph = Graph().parse(data=PREFIXES + ttl, format="turtle")
+    return TargetOntologyContext(
+        version=version,
+        graph=graph,
+        entities=extract_entities(graph),
+    )
+
+
+def _review(snippet: str, target: str) -> dict:
+    return build_merge_review(
+        regest_id="10300057",
+        version="1.0.0",
+        target_ontology_version="1.0.0",
+        generated_data={
+            "explanation": "Generated",
+            "tbox": PREFIXES + snippet,
+            "abox": PREFIXES + ":instance a :Source .",
+            "prompts": {"system": "sys", "user": "usr"},
+        },
+        target_context=_target_context(target),
+    )
+
+
+def test_build_merge_review_returns_add_merge_reject_and_review_suggestions():
+    review = _review(
+        """
+        :Existing a owl:Class ; rdfs:label "Existing"@en .
+        :MergeSource a owl:Class ; rdfs:label "Hospital"@en .
+        :ReviewSource a owl:Class ; rdfs:label "Cleric"@en .
+        :NewSource a owl:Class ; rdfs:label "Completely unrelated"@en .
+        """,
+        """
+        :Existing a owl:Class ; rdfs:label "Existing"@en .
+        :ExistingAlias a owl:Class ; rdfs:label "Existing"@en .
+        :Hospital a owl:Class ; rdfs:label "Hospital"@en .
+        :ClericA a owl:Class ; rdfs:label "Cleric"@en .
+        :ClericB a owl:Class ; rdfs:label "Cleric"@en .
+        """,
+    )
+
+    operations = {
+        row["source"]["iri"]: row["suggestion"]["operation"]
+        for row in review["rows"]
+    }
+    assert operations["http://example.org/Existing"] == "reject"
+    assert operations["http://example.org/MergeSource"] == "merge"
+    assert operations["http://example.org/ReviewSource"] == "review"
+    assert operations["http://example.org/NewSource"] == "add"
+
+
+def test_unlabeled_entities_and_references_are_not_rows():
+    review = _review(
+        """
+        :ExistingUnlabeled a owl:Class .
+        :NewUnlabeled a owl:Class ; rdfs:subClassOf :ReferenceOnly .
+        :Labeled a owl:Class ; rdfs:label "Labeled"@en .
+        """,
+        ":ExistingUnlabeled a owl:Class .",
+    )
+
+    operations = {
+        row["source"]["iri"]: row["suggestion"]["operation"]
+        for row in review["rows"]
+    }
+    assert operations == {
+        "http://example.org/Labeled": "add",
+    }
+    assert "http://example.org/ReferenceOnly" not in operations
+    assert "http://example.org/ExistingUnlabeled" not in operations
+    assert "http://example.org/NewUnlabeled" not in operations
+    assert review["broad_snippet_entity_count"] == 4
+
+
+def test_review_preserves_literal_language_and_datatype_metadata():
+    review = _review(
+        """
+        :Source a owl:Class ;
+            rdfs:label "Quelle"@de ;
+            skos:definition "42"^^xsd:integer .
+        """,
+        ":Target a owl:Class ; rdfs:label \"Target\"@en .",
+    )
+
+    object_terms = [
+        triple["object"]
+        for triple in review["rows"][0]["source"]["triples"]
+        if triple["object"]["kind"] == "literal"
+    ]
+    assert {
+        (term["value"], term["language"], term["datatype_iri"])
+        for term in object_terms
+    } == {
+        ("Quelle", "de", None),
+        ("42", None, "http://www.w3.org/2001/XMLSchema#integer"),
+    }
+
+
+def test_dynamic_merge_fields_include_all_source_predicates_except_rdf_type():
+    review = _review(
+        """
+        :sourceProperty a owl:ObjectProperty ;
+            rdfs:subPropertyOf :parentProperty ;
+            rdfs:domain :SomeDomain ;
+            rdfs:label "Property"@en .
+        """,
+        ":targetProperty a owl:ObjectProperty ; rdfs:label \"Property\"@en .",
+    )
+
+    source = review["rows"][0]["source"]
+    fields_by_iri = {
+        field["predicate_iri"]: field
+        for field in source["merge_fields"]
+    }
+    assert fields_by_iri["http://www.w3.org/2000/01/rdf-schema#subPropertyOf"]["action"] == "add"
+    assert fields_by_iri["http://www.w3.org/2000/01/rdf-schema#domain"]["source_value_count"] == 1
+    assert fields_by_iri["http://www.w3.org/2000/01/rdf-schema#label"]["predicate_label"] == "label"
+    assert "http://www.w3.org/1999/02/22-rdf-syntax-ns#type" not in fields_by_iri
+
+
+def test_matching_and_target_search_filter_incompatible_entity_types():
+    context = _target_context(
+        """
+        :ClassTarget a owl:Class ; rdfs:label "Shared"@en .
+        :PropertyTarget a owl:ObjectProperty ; rdfs:label "Shared"@en .
+        """
+    )
+    snippet = PREFIXES + ":Source a owl:Class ; rdfs:label \"Shared\"@en ."
+    review = build_merge_review(
+        regest_id="x",
+        version="1",
+        target_ontology_version="1.0.0",
+        generated_data={"tbox": snippet},
+        target_context=context,
+    )
+
+    candidate_iris = {
+        candidate["entity"]["iri"]
+        for candidate in review["rows"][0]["candidates"]
+    }
+    assert candidate_iris == {"http://example.org/ClassTarget"}
+
+    search_results = search_merge_targets(
+        source_iri="http://example.org/Source",
+        query="shared",
+        limit=20,
+        generated_tbox=snippet,
+        target_context=context,
+    )
+    assert [target["iri"] for target in search_results] == [
+        "http://example.org/ClassTarget"
+    ]
+
+
+def test_malformed_turtle_is_rejected():
+    with pytest.raises(MergeReviewError, match="Invalid Turtle in generated TBox"):
+        build_merge_review(
+            regest_id="x",
+            version="1",
+            target_ontology_version="1.0.0",
+            generated_data={"tbox": "@prefix : <http://example.org/> . :Bad a"},
+            target_context=_target_context(":Target a owl:Class ."),
+        )
+
+
+def test_target_context_is_cached_and_loader_errors_propagate():
+    clear_target_ontology_cache()
+    calls = []
+
+    def loader(version: str) -> str:
+        calls.append(version)
+        return PREFIXES + ":Target a owl:Class ."
+
+    first = get_target_ontology_context("v2.0.0", content_loader=loader)
+    second = get_target_ontology_context("2.0.0", content_loader=loader)
+    assert first is second
+    assert calls == ["2.0.0"]
+
+    clear_target_ontology_cache()
+
+    def failing_loader(_version: str) -> str:
+        raise RuntimeError("fetch failed")
+
+    with pytest.raises(RuntimeError, match="fetch failed"):
+        get_target_ontology_context("3.0.0", content_loader=failing_loader)
+
+
+def test_debug_decisions_are_complete_validated_and_package_loadable(tmp_path):
+    target = _target_context(
+        """
+        :TargetClass a owl:Class ; rdfs:label "Target"@en .
+        :TargetProperty a owl:ObjectProperty ; rdfs:label "Property"@en .
+        """
+    )
+    snippet = (
+        PREFIXES
+        + """
+        :AddClass a owl:Class ; rdfs:label "New"@en .
+        :MergeClass a owl:Class ;
+            rdfs:subClassOf :AddClass ;
+            rdfs:label "Target"@en ;
+            skos:definition "Definition"@en .
+        :RejectProperty a owl:ObjectProperty ; rdfs:label "Property"@en .
+        """
+    )
+    decisions = [
+        {"operation": "add", "source_iri": "http://example.org/AddClass"},
+        {
+            "operation": "merge",
+            "source_iri": "http://example.org/MergeClass",
+            "target_iri": "http://example.org/TargetClass",
+            "fields": {
+                "http://www.w3.org/2004/02/skos/core#definition": "replace",
+                "http://www.w3.org/2000/01/rdf-schema#subClassOf": "reject",
+            },
+        },
+        {
+            "operation": "reject",
+            "source_iri": "http://example.org/RejectProperty",
+        },
+    ]
+
+    path, normalized = validate_and_write_debug_decisions(
+        regest_id="10/3",
+        version="1.0.0",
+        decisions=decisions,
+        generated_tbox=snippet,
+        target_context=target,
+        output_dir=tmp_path,
+    )
+
+    output_path = tmp_path / path.split("/")[-1]
+    assert json.loads(output_path.read_text(encoding="utf-8")) == normalized
+    loaded = load_decisions(output_path)
+    assert len(loaded) == 3
+    merge_operation = next(
+        decision.operation
+        for decision in loaded
+        if getattr(decision.operation, "source_iri", "") == "http://example.org/MergeClass"
+    )
+    assert [field.predicate_iri for field in merge_operation.field_actions] == [
+        "http://www.w3.org/2000/01/rdf-schema#subClassOf",
+        "http://www.w3.org/2004/02/skos/core#definition",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("decisions", "message"),
+    [
+        (
+            [
+                {"operation": "add", "source_iri": "http://example.org/Source"},
+                {"operation": "reject", "source_iri": "http://example.org/Source"},
+            ],
+            "Duplicate primary decision",
+        ),
+        ([], "A primary decision is required"),
+        (
+            [
+                {
+                    "operation": "merge",
+                    "source_iri": "http://example.org/Source",
+                    "target_iri": "http://example.org/PropertyTarget",
+                    "fields": {
+                        "http://www.w3.org/2000/01/rdf-schema#label": "add",
+                    },
+                }
+            ],
+            "Incompatible merge entity types",
+        ),
+    ],
+)
+def test_debug_decision_validation_errors(decisions, message, tmp_path):
+    with pytest.raises(MergeReviewError, match=message):
+        validate_and_write_debug_decisions(
+            regest_id="x",
+            version="1",
+            decisions=decisions,
+            generated_tbox=(
+                PREFIXES
+                + ":Source a owl:Class ; rdfs:label \"Source\"@en ."
+            ),
+            target_context=_target_context(
+                ":PropertyTarget a owl:ObjectProperty ; rdfs:label \"Property\"@en ."
+            ),
+            output_dir=tmp_path,
+        )
+
+
+def test_extracted_source_type_remains_a_class():
+    review = _review(
+        ":Source a owl:Class ; rdfs:label \"Source\"@en .",
+        ":Target a owl:Class ; rdfs:label \"Target\"@en .",
+    )
+    assert review["rows"][0]["source"]["entity_type"] == EntityType.CLASS.value
