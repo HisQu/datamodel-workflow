@@ -96,7 +96,10 @@ def normalize_ontology_generation_payload(
     raw_result: Any,
 ) -> tuple[Optional[OntologyGeneratedData], Optional[str]]:
     if not isinstance(raw_result, dict):
-        return None, f"Ontology generation returned invalid type: {type(raw_result).__name__}"
+        return (
+            None,
+            f"Ontology generation returned invalid type: {type(raw_result).__name__}",
+        )
 
     if raw_result.get("error"):
         return None, str(raw_result["error"])
@@ -114,10 +117,14 @@ def normalize_ontology_generation_payload(
         return candidate, None
 
     if raw_result.get("status") == "error":
-        return None, _extract_payload_message(raw_result) or "Ontology generation failed."
+        return None, _extract_payload_message(
+            raw_result
+        ) or "Ontology generation failed."
 
     if raw_result.get("success") is False:
-        return None, _extract_payload_message(raw_result) or "Ontology generation failed."
+        return None, _extract_payload_message(
+            raw_result
+        ) or "Ontology generation failed."
 
     known_keys = ", ".join(sorted(raw_result.keys())) if raw_result else "<empty>"
     return None, (
@@ -145,6 +152,8 @@ def build_ontology_generation_request_data(
         ttl_file_processed=ttl_content,
         context_mode=context_mode,
         use_only_existing_ontology_terms=bool(use_only_existing_ontology_terms),
-        include_annotations=True if include_annotations is None else bool(include_annotations),
+        include_annotations=True
+        if include_annotations is None
+        else bool(include_annotations),
     )
     return payload.model_dump()

@@ -166,7 +166,9 @@ def build_merge_review(
                 "suggestion": _suggestion_to_json(suggestion),
                 "candidates": [
                     {
-                        "entity": _entity_to_json(candidate.target_entity, target_context.graph),
+                        "entity": _entity_to_json(
+                            candidate.target_entity, target_context.graph
+                        ),
                         "confidence": _score_to_json(candidate.score),
                     }
                     for candidate in candidates
@@ -217,7 +219,9 @@ def validate_and_write_debug_decisions(
     for raw_decision in decision_list:
         source_iri = str(raw_decision.get("source_iri") or "").strip()
         if source_iri in seen_sources:
-            raise MergeReviewError(f"Duplicate primary decision for source IRI {source_iri!r}.")
+            raise MergeReviewError(
+                f"Duplicate primary decision for source IRI {source_iri!r}."
+            )
         if source_iri not in expected_sources or source_iri not in source_by_iri:
             raise MergeReviewError(f"Unknown review source IRI: {source_iri}")
         seen_sources.add(source_iri)
@@ -259,8 +263,7 @@ def validate_and_write_debug_decisions(
                 "source_iri": source_iri,
                 "target_iri": target_iri,
                 "fields": {
-                    field.predicate_iri: field.action.value
-                    for field in field_actions
+                    field.predicate_iri: field.action.value for field in field_actions
                 },
             }
         else:
@@ -324,18 +327,19 @@ def _review_entities(
 
 
 def _review_source_iris(graph: Graph) -> set[str]:
-    return {
-        entity.iri
-        for entity in _review_entities(graph, extract_entities(graph))
-    }
+    return {entity.iri for entity in _review_entities(graph, extract_entities(graph))}
 
 
-def _parse_merge_field_decisions(fields: dict[str, Any]) -> tuple[MergeFieldDecision, ...]:
+def _parse_merge_field_decisions(
+    fields: dict[str, Any],
+) -> tuple[MergeFieldDecision, ...]:
     decisions: list[MergeFieldDecision] = []
     for predicate_iri, raw_action in fields.items():
         predicate = str(predicate_iri).strip()
         if not predicate:
-            raise MergeReviewError("Merge field predicate IRIs must be non-empty strings.")
+            raise MergeReviewError(
+                "Merge field predicate IRIs must be non-empty strings."
+            )
         if predicate in NON_MERGE_FIELD_PREDICATES:
             raise MergeReviewError(f"Predicate {predicate!r} is not mergeable.")
         try:

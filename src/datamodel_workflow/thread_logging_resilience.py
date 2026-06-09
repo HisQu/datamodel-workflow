@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Awaitable, Callable, Iterable, Optional
+from typing import Awaitable, Callable, Iterable
 
 
 TRANSIENT_THREAD_LOGGING_MESSAGE_MARKERS = (
@@ -73,7 +73,10 @@ async def resilient_add_message_to_thread(
                 max_attempts,
                 error_message,
             )
-            return {"status": "ok", "message": "Thread logging temporarily unavailable."}
+            return {
+                "status": "ok",
+                "message": "Thread logging temporarily unavailable.",
+            }
 
         last_result = result
 

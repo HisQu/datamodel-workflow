@@ -13,7 +13,9 @@ from MongoDBAPI import RG_raw as rg_raw
 from MongoDBAPI import annotated, ontologies
 from MongoDBAPI.database_connector import get_collection
 
-from ..annotation_entities import normalize_subentry_entities as _normalize_subentry_entities
+from ..annotation_entities import (
+    normalize_subentry_entities as _normalize_subentry_entities,
+)
 from ..auth import get_authorized_user
 from ..i18n import t as _t
 from ..i18n import tr as _tr
@@ -149,7 +151,8 @@ def create_regests_router(
 
             if ontology_version and annotation_version:
                 selected_annotation = next(
-                    (ann for ann in annotations if ann.version == annotation_version), None
+                    (ann for ann in annotations if ann.version == annotation_version),
+                    None,
                 )
                 if not selected_annotation:
                     logger.info("Annotation version %s not found", annotation_version)
@@ -338,7 +341,9 @@ def create_regests_router(
 
             total_regests = await raw_collection.count_documents({})
             if total_regests <= 0:
-                raise HTTPException(status_code=404, detail=_tr(http_request, "regest.none_available"))
+                raise HTTPException(
+                    status_code=404, detail=_tr(http_request, "regest.none_available")
+                )
 
             if seed is None:
                 seed = random.SystemRandom().randrange(0, 2**31 - 1)
@@ -461,7 +466,11 @@ def create_regests_router(
                                 "from": annotated_collection_name,
                                 "let": {"rid": "$id"},
                                 "pipeline": [
-                                    {"$match": {"$expr": {"$eq": ["$regest_id", "$$rid"]}}},
+                                    {
+                                        "$match": {
+                                            "$expr": {"$eq": ["$regest_id", "$$rid"]}
+                                        }
+                                    },
                                     {"$limit": 1},
                                 ],
                                 "as": "anns",
@@ -487,7 +496,14 @@ def create_regests_router(
 
                 pipeline = [
                     {"$match": annotated_match},
-                    {"$project": {"regest_id": 1, "version": 1, "created_at": 1, "_id": 0}},
+                    {
+                        "$project": {
+                            "regest_id": 1,
+                            "version": 1,
+                            "created_at": 1,
+                            "_id": 0,
+                        }
+                    },
                 ]
 
                 if sort_by == "created_at":
@@ -503,7 +519,9 @@ def create_regests_router(
                 page_docs = await cursor.to_list(length=page_size)
 
                 if regest_id:
-                    result["total"] = await ann_collection.count_documents(annotated_match)
+                    result["total"] = await ann_collection.count_documents(
+                        annotated_match
+                    )
                 else:
                     count_pipeline = [
                         {"$match": annotated_match},
@@ -617,13 +635,17 @@ def create_regests_router(
                 )
 
             previous_docs = (
-                await raw_collection.find({"id": {"$lt": regest_id}}, {"id": 1, "_id": 0})
+                await raw_collection.find(
+                    {"id": {"$lt": regest_id}}, {"id": 1, "_id": 0}
+                )
                 .sort("id", -1)
                 .limit(1)
                 .to_list(length=1)
             )
             next_docs = (
-                await raw_collection.find({"id": {"$gt": regest_id}}, {"id": 1, "_id": 0})
+                await raw_collection.find(
+                    {"id": {"$gt": regest_id}}, {"id": 1, "_id": 0}
+                )
                 .sort("id", 1)
                 .limit(1)
                 .to_list(length=1)
@@ -639,7 +661,9 @@ def create_regests_router(
         except HTTPException:
             raise
         except Exception as exc:
-            logger.error("Error fetching global neighbors for regest %s: %s", regest_id, exc)
+            logger.error(
+                "Error fetching global neighbors for regest %s: %s", regest_id, exc
+            )
             raise HTTPException(
                 status_code=500,
                 detail=_tr(http_request, "common.internal_server_error"),
@@ -657,13 +681,19 @@ def create_regests_router(
             raw_collection = await get_collection(db_name, raw_collection_name)
             ann_collection = await get_collection(db_name, annotated_collection_name)
             ont_collection = await get_collection(db_name, ontology_collection_name)
-            if raw_collection is None or ann_collection is None or ont_collection is None:
+            if (
+                raw_collection is None
+                or ann_collection is None
+                or ont_collection is None
+            ):
                 raise HTTPException(
                     status_code=500,
                     detail=_tr(http_request, "regest.collections_unavailable"),
                 )
 
-            raw_docs = await raw_collection.find({"id": {"$in": regest_ids}}).to_list(length=None)
+            raw_docs = await raw_collection.find({"id": {"$in": regest_ids}}).to_list(
+                length=None
+            )
             annotation_docs = await ann_collection.find(
                 {"regest_id": {"$in": regest_ids}}
             ).to_list(length=None)
@@ -683,14 +713,18 @@ def create_regests_router(
                 regest_id = str(doc.get("regest_id", "")).strip()
                 if not regest_id:
                     continue
-                annotations_by_id.setdefault(regest_id, []).append(_serialize_bson_value(doc))
+                annotations_by_id.setdefault(regest_id, []).append(
+                    _serialize_bson_value(doc)
+                )
 
             ontologies_by_id: dict[str, list[dict[str, Any]]] = {}
             for doc in _dedupe_docs_by_id(ontology_docs):
                 regest_id = str(doc.get("regest_id", "")).strip()
                 if not regest_id:
                     continue
-                ontologies_by_id.setdefault(regest_id, []).append(_serialize_bson_value(doc))
+                ontologies_by_id.setdefault(regest_id, []).append(
+                    _serialize_bson_value(doc)
+                )
 
             items: list[dict[str, Any]] = []
             missing_regest_ids: list[str] = []

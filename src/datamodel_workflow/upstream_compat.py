@@ -40,9 +40,7 @@ def install_opa_thread_logging_resilience_patch() -> None:
 
     original_add_message_to_thread = opa_generation_methods.add_message_to_thread
 
-    async def _opa_add_message_to_thread_resilient(
-        thread_id, message, user_id, agent
-    ):
+    async def _opa_add_message_to_thread_resilient(thread_id, message, user_id, agent):
         return await resilient_add_message_to_thread(
             original_add_message=original_add_message_to_thread,
             thread_id=thread_id,

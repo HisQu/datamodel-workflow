@@ -63,7 +63,9 @@ async def get_model_context_window(
     try:
         model_caps = await get_model_capabilities(model_name, prefer_live=prefer_live)
     except Exception:
-        logger.exception("Failed to resolve GTA model capabilities for '%s'.", model_name)
+        logger.exception(
+            "Failed to resolve GTA model capabilities for '%s'.", model_name
+        )
         return None, "unknown"
 
     source = str(getattr(model_caps, "source", "unknown") or "unknown")
@@ -113,7 +115,9 @@ async def build_model_catalog(
                 "display_name": input_name,
                 "provider": provider,
                 "provider_model_id": provider_model_id,
-                "context_window_tokens": getattr(model_caps, "context_window_tokens", None),
+                "context_window_tokens": getattr(
+                    model_caps, "context_window_tokens", None
+                ),
                 "max_output_tokens": getattr(model_caps, "max_output_tokens", None),
                 "supports_tools": getattr(model_caps, "supports_tools", None),
                 "capability_source": getattr(model_caps, "source", "unknown"),
@@ -126,9 +130,7 @@ async def build_model_catalog(
     default_model = DEFAULT_MODEL_NAME
     if not any(item["input_name"] == default_model for item in models):
         available_defaults = [
-            item["input_name"]
-            for item in models
-            if item.get("is_available") is True
+            item["input_name"] for item in models if item.get("is_available") is True
         ]
         if available_defaults:
             default_model = available_defaults[0]

@@ -118,7 +118,9 @@ def create_workflow_events_router() -> APIRouter:
             event_id=payload.event_id,
         )
         if not acked:
-            raise HTTPException(status_code=404, detail=_tr(request, "events.workflow_event_not_found"))
+            raise HTTPException(
+                status_code=404, detail=_tr(request, "events.workflow_event_not_found")
+            )
 
         return {
             "success": True,

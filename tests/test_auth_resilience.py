@@ -64,8 +64,12 @@ class _IndexCollection:
 @pytest.mark.asyncio
 async def test_get_authorized_user_retries_once_on_transient_mongo_failure(monkeypatch):
     user_id = str(ObjectId())
-    first_collection = _FailingCollection(InvalidOperation("Cannot use AsyncMongoClient after close"))
-    second_collection = _ReturningCollection({"_id": ObjectId(user_id), "username": "u"})
+    first_collection = _FailingCollection(
+        InvalidOperation("Cannot use AsyncMongoClient after close")
+    )
+    second_collection = _ReturningCollection(
+        {"_id": ObjectId(user_id), "username": "u"}
+    )
     collections = [first_collection, second_collection]
 
     async def _fake_get_collection(_db_name, _collection_name):
@@ -88,7 +92,9 @@ async def test_get_authorized_user_retries_once_on_transient_mongo_failure(monke
 @pytest.mark.asyncio
 async def test_get_authorized_user_returns_503_after_retry_exhausted(monkeypatch):
     user_id = str(ObjectId())
-    failing_collection = _FailingCollection(InvalidOperation("Cannot use AsyncMongoClient after close"))
+    failing_collection = _FailingCollection(
+        InvalidOperation("Cannot use AsyncMongoClient after close")
+    )
 
     async def _fake_get_collection(_db_name, _collection_name):
         return failing_collection

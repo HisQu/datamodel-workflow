@@ -68,7 +68,9 @@ def _build_annotation_review_payload(annotation_entry: Any) -> dict[str, object]
     }
 
 
-def _build_existing_ontology_review_payload(existing_ontology: Any) -> dict[str, object]:
+def _build_existing_ontology_review_payload(
+    existing_ontology: Any,
+) -> dict[str, object]:
     generated_payload = build_generated_data_from_entry(existing_ontology)
     return {
         "success": True,
@@ -183,7 +185,9 @@ def create_e2e_router() -> APIRouter:
         current_user=Depends(get_authorized_user),
     ):
         owner_user_id = str(current_user["_id"])
-        progress = await get_progress(session_id=session_id, owner_user_id=owner_user_id)
+        progress = await get_progress(
+            session_id=session_id, owner_user_id=owner_user_id
+        )
         if not progress:
             return {
                 "success": False,
@@ -284,9 +288,11 @@ def create_e2e_router() -> APIRouter:
         }
 
         if include_annotations:
-            existing_annotation = await annotated.get_annotated_regest_by_id_and_version(
-                regest_id,
-                annotation_version,
+            existing_annotation = (
+                await annotated.get_annotated_regest_by_id_and_version(
+                    regest_id,
+                    annotation_version,
+                )
             )
         else:
             annotation_entry = await annotated.get_annotated_regest_by_id_and_version(
@@ -305,11 +311,16 @@ def create_e2e_router() -> APIRouter:
                 if not placeholder_id:
                     raise HTTPException(
                         status_code=500,
-                        detail=_tr(http_request, "e2e.failed_create_placeholder_annotation_entry"),
+                        detail=_tr(
+                            http_request,
+                            "e2e.failed_create_placeholder_annotation_entry",
+                        ),
                     )
-                annotation_entry = await annotated.get_annotated_regest_by_id_and_version(
-                    regest_id,
-                    annotation_version,
+                annotation_entry = (
+                    await annotated.get_annotated_regest_by_id_and_version(
+                        regest_id,
+                        annotation_version,
+                    )
                 )
                 if not annotation_entry:
                     raise HTTPException(
@@ -317,7 +328,9 @@ def create_e2e_router() -> APIRouter:
                         detail=_tr(http_request, "e2e.annotation_disappeared"),
                     )
 
-            annotation_review_payload = _build_annotation_review_payload(annotation_entry)
+            annotation_review_payload = _build_annotation_review_payload(
+                annotation_entry
+            )
             annotation_review_payload["skipped"] = True
 
         await _update_parent_progress(
@@ -333,20 +346,28 @@ def create_e2e_router() -> APIRouter:
 
         if existing_data_policy == "reuse" and existing_ontology:
             if include_annotations and existing_annotation:
-                annotation_review_payload = _build_annotation_review_payload(existing_annotation)
+                annotation_review_payload = _build_annotation_review_payload(
+                    existing_annotation
+                )
             elif include_annotations:
                 annotation_review_payload = {
                     "success": True,
                     "skipped": True,
-                    "message": _tr(http_request, "e2e.no_existing_annotation_for_reuse"),
+                    "message": _tr(
+                        http_request, "e2e.no_existing_annotation_for_reuse"
+                    ),
                     "data": None,
                 }
 
             return {
                 "success": True,
-                "message": _tr(http_request, "e2e.workflow_skipped_reused_existing_ontology"),
+                "message": _tr(
+                    http_request, "e2e.workflow_skipped_reused_existing_ontology"
+                ),
                 "regest_id": regest_id,
-                "annotation_version": annotation_version if include_annotations else None,
+                "annotation_version": annotation_version
+                if include_annotations
+                else None,
                 "include_annotations": include_annotations,
                 "ontology_record_version": ontology_record_version,
                 "ontology_context_version": ontology_context_version,
@@ -357,7 +378,9 @@ def create_e2e_router() -> APIRouter:
                     "ontology_session_id": None,
                 },
                 "annotation_review": annotation_review_payload,
-                "ontology_review": _build_existing_ontology_review_payload(existing_ontology),
+                "ontology_review": _build_existing_ontology_review_payload(
+                    existing_ontology
+                ),
                 "debug_output_path": None,
                 "debug_output": None,
             }
@@ -381,7 +404,9 @@ def create_e2e_router() -> APIRouter:
                 existing_annotation = None
 
             if existing_ontology:
-                deleted_ontology = await ontologies.delete_ontology(existing_ontology.mongo_id)
+                deleted_ontology = await ontologies.delete_ontology(
+                    existing_ontology.mongo_id
+                )
                 if not deleted_ontology:
                     raise HTTPException(
                         status_code=500,
@@ -395,7 +420,11 @@ def create_e2e_router() -> APIRouter:
                 existing_ontology = None
 
         # Annotation stage (optional)
-        if include_annotations and existing_data_policy == "reuse" and existing_annotation:
+        if (
+            include_annotations
+            and existing_data_policy == "reuse"
+            and existing_annotation
+        ):
             annotation_entry = existing_annotation
             normalized_subentry_entities = _normalize_subentry_entities(
                 annotation_entry.subentry_entities,
@@ -436,7 +465,10 @@ def create_e2e_router() -> APIRouter:
                 if not created_annotation_id:
                     raise HTTPException(
                         status_code=500,
-                        detail=_tr(http_request, "e2e.failed_create_placeholder_annotation_entry"),
+                        detail=_tr(
+                            http_request,
+                            "e2e.failed_create_placeholder_annotation_entry",
+                        ),
                     )
                 annotation_placeholder_created = True
 
@@ -506,8 +538,8 @@ def create_e2e_router() -> APIRouter:
                         detail=_tr(http_request, "e2e.ner_generation_no_output"),
                     )
 
-                header_entities, subentry_entities = _transform_pipeline_result_to_entities(
-                    generated_annotation
+                header_entities, subentry_entities = (
+                    _transform_pipeline_result_to_entities(generated_annotation)
                 )
                 normalized_subentry_entities = _normalize_subentry_entities(
                     subentry_entities,
@@ -526,12 +558,16 @@ def create_e2e_router() -> APIRouter:
                 if not annotation_saved:
                     raise HTTPException(
                         status_code=500,
-                        detail=_tr(http_request, "e2e.failed_save_generated_annotation"),
+                        detail=_tr(
+                            http_request, "e2e.failed_save_generated_annotation"
+                        ),
                     )
             except HTTPException:
                 if annotation_placeholder_created:
                     try:
-                        await annotated.delete_annotated_regest(regest_id, annotation_version)
+                        await annotated.delete_annotated_regest(
+                            regest_id, annotation_version
+                        )
                     except Exception:
                         logger.exception(
                             "Failed to rollback annotation placeholder for regest '%s' v%s",
@@ -539,10 +575,12 @@ def create_e2e_router() -> APIRouter:
                             annotation_version,
                         )
                 raise
-            except Exception as exc:
+            except Exception:
                 if annotation_placeholder_created:
                     try:
-                        await annotated.delete_annotated_regest(regest_id, annotation_version)
+                        await annotated.delete_annotated_regest(
+                            regest_id, annotation_version
+                        )
                     except Exception:
                         logger.exception(
                             "Failed to rollback annotation placeholder for regest '%s' v%s",
@@ -606,7 +644,10 @@ def create_e2e_router() -> APIRouter:
         ontology_placeholder_id = None
         try:
             ttl_content = _get_processed_ontology_content(ontology_context_version)
-            context_window_tokens, context_window_source = await get_model_context_window(
+            (
+                context_window_tokens,
+                context_window_source,
+            ) = await get_model_context_window(
                 request.ontology.model_name,
                 prefer_live=True,
             )
@@ -637,7 +678,9 @@ def create_e2e_router() -> APIRouter:
             if not ontology_placeholder_id:
                 raise HTTPException(
                     status_code=500,
-                    detail=_tr(http_request, "e2e.failed_create_placeholder_ontology_entry"),
+                    detail=_tr(
+                        http_request, "e2e.failed_create_placeholder_ontology_entry"
+                    ),
                 )
 
             generation_request_data = build_ontology_generation_request_data(
@@ -693,7 +736,9 @@ def create_e2e_router() -> APIRouter:
             if generated_data is None:
                 raise HTTPException(
                     status_code=502,
-                    detail=_tr(http_request, "e2e.ontology_generation_finished_without_payload"),
+                    detail=_tr(
+                        http_request, "e2e.ontology_generation_finished_without_payload"
+                    ),
                 )
 
             generated_payload = OntologyGeneratedData.model_validate(generated_data)
@@ -736,7 +781,9 @@ def create_e2e_router() -> APIRouter:
                 if not annotation_linked:
                     raise HTTPException(
                         status_code=500,
-                        detail=_tr(http_request, "e2e.failed_link_ontology_in_annotation"),
+                        detail=_tr(
+                            http_request, "e2e.failed_link_ontology_in_annotation"
+                        ),
                     )
 
             debug_data = {
@@ -746,16 +793,28 @@ def create_e2e_router() -> APIRouter:
                 "user_input": request.ontology.user_input,
                 "context_mode_requested": context_mode_policy["requested_context_mode"],
                 "context_mode_effective": context_mode_policy["effective_context_mode"],
-                "context_mode_threshold_tokens": context_mode_policy["threshold_tokens"],
+                "context_mode_threshold_tokens": context_mode_policy[
+                    "threshold_tokens"
+                ],
                 "context_mode_estimated_ontology_tokens": context_mode_policy[
                     "estimated_ontology_tokens"
                 ],
-                "context_mode_context_window_tokens": context_mode_policy["context_window_tokens"],
-                "context_mode_context_window_source": context_mode_policy["context_window_source"],
+                "context_mode_context_window_tokens": context_mode_policy[
+                    "context_window_tokens"
+                ],
+                "context_mode_context_window_source": context_mode_policy[
+                    "context_window_source"
+                ],
                 "context_mode_ontology_chars": ontology_chars,
-                "context_mode_opa_limit_before_chars": opa_limit_adjustment["limit_before"],
-                "context_mode_opa_limit_after_chars": opa_limit_adjustment["limit_after"],
-                "context_mode_opa_limit_auto_raised": opa_limit_adjustment["auto_raised"],
+                "context_mode_opa_limit_before_chars": opa_limit_adjustment[
+                    "limit_before"
+                ],
+                "context_mode_opa_limit_after_chars": opa_limit_adjustment[
+                    "limit_after"
+                ],
+                "context_mode_opa_limit_auto_raised": opa_limit_adjustment[
+                    "auto_raised"
+                ],
                 "include_annotations": include_annotations,
                 "use_only_existing_ontology_terms": bool(
                     request.ontology.use_only_existing_ontology_terms
@@ -789,7 +848,9 @@ def create_e2e_router() -> APIRouter:
                 "success": True,
                 "message": _tr(http_request, "e2e.workflow_completed_successfully"),
                 "regest_id": regest_id,
-                "annotation_version": annotation_version if include_annotations else None,
+                "annotation_version": annotation_version
+                if include_annotations
+                else None,
                 "include_annotations": include_annotations,
                 "ontology_record_version": ontology_record_version,
                 "ontology_context_version": ontology_context_version,
@@ -818,16 +879,16 @@ def create_e2e_router() -> APIRouter:
                         ontology_record_version,
                     )
             raise
-        except Exception as exc:
+        except Exception:
             if ontology_placeholder_id:
                 try:
                     await ontologies.delete_ontology(ontology_placeholder_id)
                 except Exception:
-                        logger.exception(
-                            "Failed to rollback ontology placeholder for regest '%s' v%s",
-                            regest_id,
-                            ontology_record_version,
-                        )
+                    logger.exception(
+                        "Failed to rollback ontology placeholder for regest '%s' v%s",
+                        regest_id,
+                        ontology_record_version,
+                    )
             raise HTTPException(
                 status_code=500,
                 detail=_tr(http_request, "common.internal_server_error"),

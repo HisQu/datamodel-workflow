@@ -18,6 +18,7 @@ import resend
 
 from MongoDBAPI.database_connector import get_collection
 from .i18n import resolve_locale, t as _t
+
 try:
     from pymongo.errors import (
         AutoReconnect,
@@ -93,16 +94,18 @@ async def _ensure_expires_ttl_index(coll, collection_name: str):
 
     # Existing TTL index with expected shape.
     for existing_name, existing_spec in index_info.items():
-        if existing_spec.get("key") == [("expires_at", 1)] and existing_spec.get(
-            "expireAfterSeconds"
-        ) == 0:
+        if (
+            existing_spec.get("key") == [("expires_at", 1)]
+            and existing_spec.get("expireAfterSeconds") == 0
+        ):
             return
 
     # Drop non-TTL indexes on expires_at (legacy state).
     for existing_name, existing_spec in index_info.items():
-        if existing_spec.get("key") == [("expires_at", 1)] and existing_spec.get(
-            "expireAfterSeconds"
-        ) is None:
+        if (
+            existing_spec.get("key") == [("expires_at", 1)]
+            and existing_spec.get("expireAfterSeconds") is None
+        ):
             try:
                 await _drop_index_if_exists(coll, existing_name)
             except Exception as exc:
@@ -179,7 +182,7 @@ def verify_access_token(token: str, *, locale: str = "en") -> dict:
         )
         # print(f"DEBUG: Token decoded successfully: {decoded}")
         return decoded
-    except JWTError as e:
+    except JWTError:
         # print(f"DEBUG: JWT decode error: {e}")
         # print(f"DEBUG: Token: {token[:50]}...")
         # print(f"DEBUG: Secret: {JWT_SECRET[:10]}...")
@@ -338,17 +341,23 @@ class PasswordResetConfirmIn(BaseModel):
 
 
 #  Dependency
-async def get_current_user(request: Request, Authorization: Optional[str] = Header(default=None)):
+async def get_current_user(
+    request: Request, Authorization: Optional[str] = Header(default=None)
+):
     locale = resolve_locale(request.headers.get("accept-language"))
     # print(f"DEBUG: Authorization header: {Authorization}")
     if not Authorization or not Authorization.lower().startswith("bearer "):
-        raise HTTPException(status_code=401, detail=_t("auth.missing_bearer_token", locale))
+        raise HTTPException(
+            status_code=401, detail=_t("auth.missing_bearer_token", locale)
+        )
     token = Authorization.split(" ", 1)[1]
     # print(f"DEBUG: Extracted token: {token[:50]}...")
     claims = verify_access_token(token, locale=locale)
     user_id = claims.get("sub")
     if not user_id:
-        raise HTTPException(status_code=401, detail=_t("auth.invalid_token_no_sub", locale))
+        raise HTTPException(
+            status_code=401, detail=_t("auth.invalid_token_no_sub", locale)
+        )
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     if users is None:
         raise HTTPException(status_code=503, detail=_t("auth.db_unavailable", locale))
@@ -368,23 +377,29 @@ async def get_current_user(request: Request, Authorization: Optional[str] = Head
             logger.warning("Transient auth DB failure, retrying once: %s", exc)
             users = await get_collection(DB_NAME, USERS_COLLECTION)
             if users is None:
-                raise HTTPException(status_code=503, detail=_t("auth.db_unavailable", locale))
+                raise HTTPException(
+                    status_code=503, detail=_t("auth.db_unavailable", locale)
+                )
         except Exception as exc:
             logger.error("Unexpected auth DB failure: %s", exc)
-            raise HTTPException(status_code=500, detail=_t("auth.backend_error", locale))
+            raise HTTPException(
+                status_code=500, detail=_t("auth.backend_error", locale)
+            )
 
     if not user:
         raise HTTPException(status_code=401, detail=_t("auth.user_not_found", locale))
     return user
 
-async def get_authorized_user(request: Request,
-                              user=Depends(get_current_user)):
+
+async def get_authorized_user(request: Request, user=Depends(get_current_user)):
     """Like get_current_user but also checks permission_level >= 1"""
     locale = resolve_locale(request.headers.get("accept-language"))
     if user.get("permission_level", 0) < 1:
-        raise HTTPException(status_code=403, 
-                            detail=_t("auth.account_not_authorized", locale))
+        raise HTTPException(
+            status_code=403, detail=_t("auth.account_not_authorized", locale)
+        )
     return user
+
 
 async def get_authorized_root_user(
     request: Request,
@@ -398,6 +413,7 @@ async def get_authorized_root_user(
             detail=_t("auth.root_not_authorized", locale),
         )
     return user
+
 
 #  Routes
 
@@ -541,7 +557,7 @@ async def refresh(
         or doc.get("expires_at") < _now_utc()
     ):
         raise HTTPException(401, detail=_t("auth.invalid_refresh", locale))
-    
+
     user_id = doc["user_id"]
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     db_user = await users.find_one({"_id": ObjectId(user_id)})
@@ -645,7 +661,9 @@ async def password_reset_request(payload: PasswordResetRequestIn, request: Reque
 
 
 @router.post("/password-reset/confirm")
-async def password_reset_confirm(payload: PasswordResetConfirmIn, response: Response, request: Request):
+async def password_reset_confirm(
+    payload: PasswordResetConfirmIn, response: Response, request: Request
+):
     locale = resolve_locale(request.headers.get("accept-language"))
     coll = await get_collection(DB_NAME, PASSWORD_RESET_TOKENS_COLLECTION)
     token = await coll.find_one({"token": payload.token, "purpose": "password_reset"})
@@ -720,5 +738,3 @@ async def password_reset_confirm(payload: PasswordResetConfirmIn, response: Resp
 
 # Logout
 # curl -i -b "$JAR" -c "$JAR" -X POST "http://localhost:8000/auth/logout"
-
-

@@ -29,7 +29,9 @@ MODEL_CONTEXT_WINDOWS = {
 
 try:
     OPA_FULL_ONTOLOGY_MAX_CHARS = int(
-        os.getenv("OPA_FULL_ONTOLOGY_MAX_CHARS", str(DEFAULT_OPA_FULL_ONTOLOGY_MAX_CHARS))
+        os.getenv(
+            "OPA_FULL_ONTOLOGY_MAX_CHARS", str(DEFAULT_OPA_FULL_ONTOLOGY_MAX_CHARS)
+        )
     )
 except ValueError:
     OPA_FULL_ONTOLOGY_MAX_CHARS = DEFAULT_OPA_FULL_ONTOLOGY_MAX_CHARS
@@ -151,7 +153,9 @@ def _normalize_candidate_tbox(candidate_ttl: str) -> str:
     return stripped
 
 
-def _augment_candidate_tbox_with_base_prefixes(candidate_ttl: str, base_ttl: str) -> str:
+def _augment_candidate_tbox_with_base_prefixes(
+    candidate_ttl: str, base_ttl: str
+) -> str:
     candidate_ttl = _normalize_candidate_tbox(candidate_ttl)
     base_prefixes = _extract_turtle_prefixes(base_ttl)
     candidate_prefixes = _extract_turtle_prefixes(candidate_ttl)
@@ -241,7 +245,9 @@ def _ensure_opa_full_ontology_char_limit(
 
 
 def _get_model_context_window_info(model_name: str) -> tuple[Optional[int], str]:
-    context_window_tokens = MODEL_CONTEXT_WINDOWS.get((model_name or "").strip().lower())
+    context_window_tokens = MODEL_CONTEXT_WINDOWS.get(
+        (model_name or "").strip().lower()
+    )
     if context_window_tokens is None:
         return None, "unknown"
     return context_window_tokens, "assumed"
@@ -340,5 +346,3 @@ def _extract_class_property_map(graph: Graph) -> tuple[set, dict]:
                     class_properties[domain_node].add(prop_node)
 
     return classes, class_properties
-
-

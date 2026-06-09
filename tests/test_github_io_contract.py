@@ -65,7 +65,9 @@ def test_get_changelog_entry_for_tag_fetches_changelog_and_extracts(monkeypatch)
 
     monkeypatch.setattr(github_io, "_get_file_from_tag", _fake_get_file_from_tag)
 
-    entry = github_io.get_changelog_entry_for_tag(github_io.ONTOLOGY_REPO_NAME, "v1.5.8")
+    entry = github_io.get_changelog_entry_for_tag(
+        github_io.ONTOLOGY_REPO_NAME, "v1.5.8"
+    )
 
     assert captured["repo_name"] == github_io.ONTOLOGY_REPO_NAME
     assert captured["file_path"] == github_io.CHANGELOG_FILE

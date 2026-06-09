@@ -69,8 +69,7 @@ def test_build_merge_review_returns_add_merge_and_review_suggestions():
     )
 
     operations = {
-        row["source"]["iri"]: row["suggestion"]["operation"]
-        for row in review["rows"]
+        row["source"]["iri"]: row["suggestion"]["operation"] for row in review["rows"]
     }
     assert operations["http://example.org/Existing"] == "merge"
     assert operations["http://example.org/MergeSource"] == "merge"
@@ -89,8 +88,7 @@ def test_unlabeled_entities_and_object_only_references_are_not_rows():
     )
 
     operations = {
-        row["source"]["iri"]: row["suggestion"]["operation"]
-        for row in review["rows"]
+        row["source"]["iri"]: row["suggestion"]["operation"] for row in review["rows"]
     }
     assert operations == {
         "http://example.org/Labeled": "add",
@@ -109,14 +107,14 @@ def test_labeled_subject_uses_entity_type_inferred_by_merging_package():
             rdfs:label "Child"@en .
         :InferredParent rdfs:label "Inferred parent"@en .
         """,
-        ":Target a owl:Class ; rdfs:label \"Target\"@en .",
+        ':Target a owl:Class ; rdfs:label "Target"@en .',
     )
 
-    rows_by_iri = {
-        row["source"]["iri"]: row
-        for row in review["rows"]
-    }
-    assert rows_by_iri["http://example.org/InferredParent"]["source"]["entity_type"] == "class"
+    rows_by_iri = {row["source"]["iri"]: row for row in review["rows"]}
+    assert (
+        rows_by_iri["http://example.org/InferredParent"]["source"]["entity_type"]
+        == "class"
+    )
 
 
 def test_review_preserves_literal_language_and_datatype_metadata():
@@ -126,7 +124,7 @@ def test_review_preserves_literal_language_and_datatype_metadata():
             rdfs:label "Quelle"@de ;
             skos:definition "42"^^xsd:integer .
         """,
-        ":Target a owl:Class ; rdfs:label \"Target\"@en .",
+        ':Target a owl:Class ; rdfs:label "Target"@en .',
     )
 
     object_terms = [
@@ -135,8 +133,7 @@ def test_review_preserves_literal_language_and_datatype_metadata():
         if triple["object"]["kind"] == "literal"
     ]
     assert {
-        (term["value"], term["language"], term["datatype_iri"])
-        for term in object_terms
+        (term["value"], term["language"], term["datatype_iri"]) for term in object_terms
     } == {
         ("Quelle", "de", None),
         ("42", None, "http://www.w3.org/2001/XMLSchema#integer"),
@@ -151,17 +148,25 @@ def test_dynamic_merge_fields_include_all_source_predicates_except_rdf_type():
             rdfs:domain :SomeDomain ;
             rdfs:label "Property"@en .
         """,
-        ":targetProperty a owl:ObjectProperty ; rdfs:label \"Property\"@en .",
+        ':targetProperty a owl:ObjectProperty ; rdfs:label "Property"@en .',
     )
 
     source = review["rows"][0]["source"]
-    fields_by_iri = {
-        field["predicate_iri"]: field
-        for field in source["merge_fields"]
-    }
-    assert fields_by_iri["http://www.w3.org/2000/01/rdf-schema#subPropertyOf"]["action"] == "add"
-    assert fields_by_iri["http://www.w3.org/2000/01/rdf-schema#domain"]["source_value_count"] == 1
-    assert fields_by_iri["http://www.w3.org/2000/01/rdf-schema#label"]["predicate_label"] == "label"
+    fields_by_iri = {field["predicate_iri"]: field for field in source["merge_fields"]}
+    assert (
+        fields_by_iri["http://www.w3.org/2000/01/rdf-schema#subPropertyOf"]["action"]
+        == "add"
+    )
+    assert (
+        fields_by_iri["http://www.w3.org/2000/01/rdf-schema#domain"][
+            "source_value_count"
+        ]
+        == 1
+    )
+    assert (
+        fields_by_iri["http://www.w3.org/2000/01/rdf-schema#label"]["predicate_label"]
+        == "label"
+    )
     assert "http://www.w3.org/1999/02/22-rdf-syntax-ns#type" not in fields_by_iri
 
 
@@ -172,7 +177,7 @@ def test_matching_filters_incompatible_entity_types():
         :PropertyTarget a owl:ObjectProperty ; rdfs:label "Shared"@en .
         """
     )
-    snippet = PREFIXES + ":Source a owl:Class ; rdfs:label \"Shared\"@en ."
+    snippet = PREFIXES + ':Source a owl:Class ; rdfs:label "Shared"@en .'
     review = build_merge_review(
         regest_id="x",
         version="1",
@@ -182,10 +187,10 @@ def test_matching_filters_incompatible_entity_types():
     )
 
     candidate_iris = {
-        candidate["entity"]["iri"]
-        for candidate in review["rows"][0]["candidates"]
+        candidate["entity"]["iri"] for candidate in review["rows"][0]["candidates"]
     }
     assert candidate_iris == {"http://example.org/ClassTarget"}
+
 
 def test_malformed_turtle_is_rejected():
     with pytest.raises(MergeReviewError, match="Invalid Turtle in generated TBox"):
@@ -271,7 +276,8 @@ def test_debug_decisions_are_complete_validated_and_package_loadable(tmp_path):
     merge_operation = next(
         decision.operation
         for decision in loaded
-        if getattr(decision.operation, "source_iri", "") == "http://example.org/MergeClass"
+        if getattr(decision.operation, "source_iri", "")
+        == "http://example.org/MergeClass"
     )
     assert [field.predicate_iri for field in merge_operation.field_actions] == [
         "http://www.w3.org/2000/01/rdf-schema#subClassOf",
@@ -312,11 +318,10 @@ def test_debug_decision_validation_errors(decisions, message, tmp_path):
             version="1",
             decisions=decisions,
             generated_tbox=(
-                PREFIXES
-                + ":Source a owl:Class ; rdfs:label \"Source\"@en ."
+                PREFIXES + ':Source a owl:Class ; rdfs:label "Source"@en .'
             ),
             target_context=_target_context(
-                ":PropertyTarget a owl:ObjectProperty ; rdfs:label \"Property\"@en ."
+                ':PropertyTarget a owl:ObjectProperty ; rdfs:label "Property"@en .'
             ),
             output_dir=tmp_path,
         )
@@ -324,7 +329,7 @@ def test_debug_decision_validation_errors(decisions, message, tmp_path):
 
 def test_extracted_source_type_remains_a_class():
     review = _review(
-        ":Source a owl:Class ; rdfs:label \"Source\"@en .",
-        ":Target a owl:Class ; rdfs:label \"Target\"@en .",
+        ':Source a owl:Class ; rdfs:label "Source"@en .',
+        ':Target a owl:Class ; rdfs:label "Target"@en .',
     )
     assert review["rows"][0]["source"]["entity_type"] == EntityType.CLASS.value

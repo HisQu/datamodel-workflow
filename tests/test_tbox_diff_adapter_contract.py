@@ -50,7 +50,9 @@ def test_adapt_ont_diff_payload_preserves_frontend_contract_shape():
     assert classes_by_iri["http://example.org/City"]["status"] == "existing"
     assert classes_by_iri["http://example.org/Cleric"]["status"] == "new"
 
-    person_props = _index_by(classes_by_iri["http://example.org/Person"]["properties"], "property_iri")
+    person_props = _index_by(
+        classes_by_iri["http://example.org/Person"]["properties"], "property_iri"
+    )
     assert person_props["http://example.org/hasTitle"]["status"] == "new"
     assert person_props["http://example.org/hasRole"]["status"] == "existing"
 
@@ -65,7 +67,9 @@ def test_adapt_ont_diff_payload_preserves_frontend_contract_shape():
 
 
 def test_adapt_ont_diff_payload_tolerates_non_dict_sections():
-    adapted = ontology_module._adapt_ont_diff_payload({"common_labels": None, "diff_labels": None})
+    adapted = ontology_module._adapt_ont_diff_payload(
+        {"common_labels": None, "diff_labels": None}
+    )
 
     assert adapted["classes"] == []
     assert adapted["summary"] == {

@@ -52,7 +52,9 @@ def create_github_annotation_router() -> APIRouter:
             try:
                 changelog_entry = get_changelog_entry_for_tag(ONTOLOGY_REPO_NAME, tag)
             except Exception as exc:
-                logger.warning("Warning: Could not fetch changelog for %s: %s", tag, exc)
+                logger.warning(
+                    "Warning: Could not fetch changelog for %s: %s", tag, exc
+                )
                 changelog_entry = ""
 
             return {

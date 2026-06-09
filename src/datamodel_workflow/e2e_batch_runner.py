@@ -29,7 +29,9 @@ def _parse_ids_file(path: str) -> list[str]:
                 continue
 
             if "-" in line:
-                start_raw, end_raw = [part.strip() for part in line.split("-", maxsplit=1)]
+                start_raw, end_raw = [
+                    part.strip() for part in line.split("-", maxsplit=1)
+                ]
                 if not (start_raw.isdigit() and end_raw.isdigit()):
                     raise ValueError(
                         f"Invalid range '{line}' at line {line_no}. "
@@ -171,13 +173,17 @@ def build_arg_parser() -> argparse.ArgumentParser:
         )
     )
     parser.add_argument("--base-url", default="http://localhost:8000")
-    parser.add_argument("--login", required=True, help="Username or email for /auth/login")
+    parser.add_argument(
+        "--login", required=True, help="Username or email for /auth/login"
+    )
     parser.add_argument(
         "--password",
         default=os.getenv("DATAMODEL_PASSWORD", ""),
         help="Password for /auth/login (or set DATAMODEL_PASSWORD)",
     )
-    parser.add_argument("--ids-file", required=True, help="File with IDs or ranges, one per line")
+    parser.add_argument(
+        "--ids-file", required=True, help="File with IDs or ranges, one per line"
+    )
     parser.add_argument("--output-file", required=True, help="Output JSON file path")
     parser.add_argument("--workers", type=int, default=4, help="Concurrent requests")
     parser.add_argument(
@@ -255,7 +261,9 @@ def run_batch(args: argparse.Namespace) -> int:
         )
     if args.include_annotations:
         if not args.annotation_model.strip():
-            raise SystemExit("--annotation-model is required when --include-annotations is enabled.")
+            raise SystemExit(
+                "--annotation-model is required when --include-annotations is enabled."
+            )
         if not args.annotation_guideline_version.strip():
             raise SystemExit(
                 "--annotation-guideline-version is required when --include-annotations is enabled."
@@ -296,7 +304,10 @@ def run_batch(args: argparse.Namespace) -> int:
 
     max_workers = max(1, args.workers)
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
-        futures = {executor.submit(_run_single, regest_id): regest_id for regest_id in regest_ids}
+        futures = {
+            executor.submit(_run_single, regest_id): regest_id
+            for regest_id in regest_ids
+        }
         for future in as_completed(futures):
             regest_id = futures[future]
             try:
