@@ -4,6 +4,8 @@ import { useAuth } from "../../auth/AuthContext";
 import { apiUrl } from "../../config/api";
 import { OntologyGeneratedData } from "../../types/ontologyContracts";
 import {
+  OntologyMergeApplyResponse,
+  OntologyMergeConflict,
   OntologyMergeDecisionState,
   OntologyMergeReviewData,
 } from "../../types/ontologyMergeReview";
@@ -33,6 +35,7 @@ interface OntologyReviewDialogProps {
   annotationVersion?: string;
   generatedData?: OntologyGeneratedData | null;
   onRetry?: () => void;
+  onApplied?: (result: OntologyMergeApplyResponse) => void | Promise<void>;
 }
 
 type SectionKey = "prompts" | "explanation" | "tbox" | "abox";
@@ -46,6 +49,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   annotationVersion,
   generatedData,
   onRetry,
+  onApplied,
 }) => {
   const { fetchJSON } = useAuth();
   const { t } = useTranslation();
@@ -67,7 +71,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
     success: boolean;
     message: string;
   } | null>(null);
-  const [debugPath, setDebugPath] = useState<string | null>(null);
+  const [conflicts, setConflicts] = useState<OntologyMergeConflict[]>([]);
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
 
   const downloadBaseName = useMemo(
@@ -83,7 +87,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       setLoading(true);
       setReviewLoadError(null);
       setSubmitResult(null);
-      setDebugPath(null);
+      setConflicts([]);
       const response = await fetchJSON<{
         success?: boolean;
         data?: OntologyMergeReviewData;
@@ -131,48 +135,55 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       ).length
     : 0;
 
-  const handleWriteDecisions = async () => {
+  const handleApplyMerge = async () => {
     if (!reviewData || !allDecisionsComplete) {
       return;
     }
     try {
       setSubmitting(true);
       setSubmitResult(null);
-      setDebugPath(null);
-      const response = await fetchJSON<{
-        success?: boolean;
-        debug_path?: string;
-        message?: string;
-        error?: string;
-      }>(apiUrl("/api/ontology/merge-decisions/debug"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          regest_id: regestId,
-          version,
-          target_ontology_version: effectiveTargetVersion,
-          decisions: buildDecisionPayloads(reviewData.rows, decisions),
-        }),
-      });
-      if (!response.success || !response.debug_path) {
+      const response = await fetchJSON<OntologyMergeApplyResponse>(
+        apiUrl("/api/ontology/merge-apply"),
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            regest_id: regestId,
+            version,
+            target_ontology_version: effectiveTargetVersion,
+            annotation_version: annotationVersion || null,
+            decisions: buildDecisionPayloads(reviewData.rows, decisions),
+          }),
+        }
+      );
+      if (!response.success) {
         throw new Error(
           response.error ||
             response.message ||
-            t("ontologyReview.merge.writeFailed")
+            t("ontologyReview.merge.applyFailed")
         );
       }
-      setDebugPath(response.debug_path);
-      setSubmitResult({
-        success: true,
-        message: t("ontologyReview.merge.writeSuccess"),
-      });
+      if (response.status === "conflicts") {
+        setConflicts(response.conflicts || []);
+        return;
+      }
+      if (response.status !== "applied") {
+        throw new Error(t("ontologyReview.merge.applyFailed"));
+      }
+      setConflicts([]);
+      try {
+        await onApplied?.(response);
+      } catch (refreshError) {
+        console.warn("Ontology data refresh after merge failed:", refreshError);
+      }
+      onClose();
     } catch (error) {
       setSubmitResult({
         success: false,
         message:
           error instanceof Error
             ? error.message
-            : t("ontologyReview.merge.writeFailed"),
+            : t("ontologyReview.merge.applyFailed"),
       });
     } finally {
       setSubmitting(false);
@@ -302,7 +313,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
     <>
       <ModalShell
         title={t("ontologyReview.title")}
-        onClose={onClose}
+        onClose={() => void handleCloseWithCleanup()}
         closeDisabled={submitting}
         headerActions={
           <DownloadMenu
@@ -331,7 +342,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
           loading={loading}
           submitting={submitting}
           submitResult={submitResult}
-          debugPath={debugPath}
+          conflicts={conflicts}
           expandedSections={expandedSections}
           decisions={decisions}
           allDecisionsComplete={allDecisionsComplete}
@@ -342,13 +353,14 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
               [section]: !previous[section],
             }))
           }
-          onDecisionChange={(sourceIri, decision) =>
-            setDecisions((previous) => ({ ...previous, [sourceIri]: decision }))
-          }
+          onDecisionChange={(sourceIri, decision) => {
+            setDecisions((previous) => ({ ...previous, [sourceIri]: decision }));
+            setSubmitResult(null);
+          }}
           onCloseWithCleanup={() => void handleCloseWithCleanup()}
           onOpenRejectConfirm={() => setConfirmDialogOpen(true)}
           onRetry={() => void handleRetry()}
-          onWriteDecisions={() => void handleWriteDecisions()}
+          onApplyMerge={() => void handleApplyMerge()}
         />
       </ModalShell>
 

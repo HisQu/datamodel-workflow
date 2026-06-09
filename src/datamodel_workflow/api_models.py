@@ -199,6 +199,18 @@ class OntologyMergeDecisionDebugRequest(OntologyMergeReviewRequest):
     decisions: list[OntologyMergeDecision] = Field(default_factory=list)
 
 
+class OntologyMergeApplyRequest(OntologyMergeDecisionDebugRequest):
+    annotation_version: Optional[str] = None
+
+    @field_validator("annotation_version", mode="before")
+    @classmethod
+    def _normalize_annotation_version(cls, value):
+        if value is None:
+            return None
+        normalized = str(value).strip()
+        return normalized or None
+
+
 class OntologyTboxDiffRequest(BaseModel):
     regest_id: str
     version: str

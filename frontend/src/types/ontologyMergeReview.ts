@@ -88,3 +88,44 @@ export interface OntologyMergeDecisionPayload {
   target_iri?: string;
   fields?: Record<string, OntologyMergeFieldAction>;
 }
+
+export interface OntologyMergeConflictTriple {
+  subject: string;
+  predicate: string;
+  object: string;
+}
+
+export interface OntologyMergeConflict {
+  conflict_id: string;
+  kind: string;
+  blocking: boolean;
+  message: string;
+  unresolved_iri: string;
+  affected_triples: OntologyMergeConflictTriple[];
+  resolution_options: string[];
+}
+
+export interface OntologyMergePatchSummary {
+  applied_decision_count: number;
+  entity_mappings: Record<string, string>;
+  added_entities: string[];
+  rejected_entities: string[];
+  staged_additions_count: number;
+  staged_removals_count: number;
+  staged_additions: OntologyMergeConflictTriple[];
+  staged_removals: OntologyMergeConflictTriple[];
+}
+
+export interface OntologyMergeApplyResponse {
+  success: boolean;
+  status: "conflicts" | "applied";
+  can_apply: boolean;
+  patch: OntologyMergePatchSummary;
+  conflicts: OntologyMergeConflict[];
+  decisions_path?: string;
+  merged_ontology_path?: string;
+  additions_applied?: number;
+  removals_applied?: number;
+  message?: string;
+  error?: string;
+}

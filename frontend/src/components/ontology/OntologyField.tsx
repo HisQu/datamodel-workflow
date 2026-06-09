@@ -422,6 +422,9 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
         annotationVersion={annotationVersion || ""}
         generatedData={generatedOntologyData}
         onRetry={handleRetryGeneration}
+        onApplied={async () => {
+          await onDataUpdate?.();
+        }}
       />
     </div>
   );

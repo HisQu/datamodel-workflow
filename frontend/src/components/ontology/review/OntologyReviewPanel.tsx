@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  OntologyMergeConflict,
   OntologyMergeDecisionState,
   OntologyMergeReviewData,
 } from "../../../types/ontologyMergeReview";
@@ -24,7 +25,7 @@ interface OntologyReviewPanelProps {
   loading: boolean;
   submitting: boolean;
   submitResult: { success: boolean; message: string } | null;
-  debugPath: string | null;
+  conflicts: OntologyMergeConflict[];
   expandedSections: ExpandedSections;
   decisions: Record<string, OntologyMergeDecisionState>;
   allDecisionsComplete: boolean;
@@ -34,7 +35,7 @@ interface OntologyReviewPanelProps {
   onCloseWithCleanup: () => void;
   onOpenRejectConfirm: () => void;
   onRetry: () => void;
-  onWriteDecisions: () => void;
+  onApplyMerge: () => void;
 }
 
 const MARKDOWN_PANEL_CLASS = "app-markdown-panel prose prose-sm max-w-none break-words";
@@ -48,7 +49,7 @@ export default function OntologyReviewPanel({
   loading,
   submitting,
   submitResult,
-  debugPath,
+  conflicts,
   expandedSections,
   decisions,
   allDecisionsComplete,
@@ -58,7 +59,7 @@ export default function OntologyReviewPanel({
   onCloseWithCleanup,
   onOpenRejectConfirm,
   onRetry,
-  onWriteDecisions,
+  onApplyMerge,
 }: OntologyReviewPanelProps) {
   return (
     <>
@@ -174,6 +175,54 @@ export default function OntologyReviewPanel({
           </>
         ) : null}
 
+        {conflicts.length ? (
+          <section className="app-card space-y-3 border border-amber-500/50 p-4">
+            <div>
+              <h2 className="app-title text-base font-semibold">
+                {t("ontologyReview.merge.conflictsTitle")}
+              </h2>
+              <p className="app-text-muted mt-1 text-xs">
+                {t("ontologyReview.merge.conflictsHint", {
+                  count: conflicts.length,
+                })}
+              </p>
+            </div>
+            <div className="space-y-3">
+              {conflicts.map((conflict) => (
+                <article key={conflict.conflict_id} className="app-card-muted space-y-2 p-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="app-chip app-chip-warning">{conflict.kind}</span>
+                    {conflict.blocking ? (
+                      <span className="app-chip app-chip-danger">
+                        {t("ontologyReview.merge.blocking")}
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="app-text text-sm">{conflict.message}</p>
+                  <p className="app-text-muted break-all font-mono text-xs">
+                    {conflict.unresolved_iri}
+                  </p>
+                  <div className="space-y-1">
+                    {conflict.affected_triples.map((triple, index) => (
+                      <pre
+                        key={`${conflict.conflict_id}-${index}`}
+                        className="app-code-panel overflow-auto whitespace-pre-wrap p-2 text-[11px]"
+                      >
+                        {`${triple.subject} ${triple.predicate} ${triple.object}`}
+                      </pre>
+                    ))}
+                  </div>
+                  <ul className="list-disc space-y-1 pl-5 text-xs">
+                    {conflict.resolution_options.map((option) => (
+                      <li key={option}>{option}</li>
+                    ))}
+                  </ul>
+                </article>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
         {submitResult ? (
           <StatusMessage
             tone={submitResult.success ? "success" : "error"}
@@ -184,9 +233,6 @@ export default function OntologyReviewPanel({
             }
           >
             <p>{submitResult.message}</p>
-            {debugPath ? (
-              <p className="mt-2 break-all font-mono text-xs">{debugPath}</p>
-            ) : null}
           </StatusMessage>
         ) : null}
       </div>
@@ -222,13 +268,13 @@ export default function OntologyReviewPanel({
             </AppButton>
             <AppButton
               type="button"
-              onClick={onWriteDecisions}
+              onClick={onApplyMerge}
               disabled={submitting || loading || !allDecisionsComplete}
               variant="primary"
             >
               {submitting
-                ? t("ontologyReview.merge.writing")
-                : t("ontologyReview.merge.writeJson")}
+                ? t("ontologyReview.merge.applying")
+                : t("ontologyReview.merge.apply")}
             </AppButton>
           </>
         }

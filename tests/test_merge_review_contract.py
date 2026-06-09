@@ -14,6 +14,7 @@ from src.datamodel_workflow.ontology_merge_review import (
     TargetOntologyContext,
     build_merge_review,
     clear_target_ontology_cache,
+    evaluate_and_apply_merge,
     get_target_ontology_context,
     validate_and_write_debug_decisions,
 )
@@ -283,6 +284,91 @@ def test_debug_decisions_are_complete_validated_and_package_loadable(tmp_path):
         "http://www.w3.org/2000/01/rdf-schema#subClassOf",
         "http://www.w3.org/2004/02/skos/core#definition",
     ]
+
+
+def test_merge_apply_returns_conflicts_without_writing_artifacts(tmp_path):
+    snippet = (
+        PREFIXES
+        + """
+        :RejectedParent a owl:Class ; rdfs:label "Rejected parent"@en .
+        :Child a owl:Class ;
+            rdfs:subClassOf :RejectedParent ;
+            rdfs:label "Child"@en .
+        """
+    )
+    result = evaluate_and_apply_merge(
+        regest_id="x",
+        version="1",
+        decisions=[
+            {
+                "operation": "reject",
+                "source_iri": "http://example.org/RejectedParent",
+            },
+            {
+                "operation": "add",
+                "source_iri": "http://example.org/Child",
+            },
+        ],
+        generated_tbox=snippet,
+        target_context=_target_context(
+            ':Existing a owl:Class ; rdfs:label "Existing"@en .'
+        ),
+        output_dir=tmp_path,
+    )
+
+    assert result.edited_snippet_turtle is None
+    assert result.response["status"] == "conflicts"
+    assert result.response["can_apply"] is False
+    assert result.response["conflicts"][0]["unresolved_iri"] == (
+        "http://example.org/RejectedParent"
+    )
+    assert result.response["conflicts"][0]["affected_triples"][0] == {
+        "subject": "http://example.org/Child",
+        "predicate": "http://www.w3.org/2000/01/rdf-schema#subClassOf",
+        "object": "http://example.org/RejectedParent",
+    }
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_merge_apply_writes_decisions_and_merged_target(tmp_path):
+    snippet = (
+        PREFIXES
+        + """
+        :Parent a owl:Class ; rdfs:label "Parent"@en .
+        :Child a owl:Class ;
+            rdfs:subClassOf :Parent ;
+            rdfs:label "Child"@en .
+        """
+    )
+    result = evaluate_and_apply_merge(
+        regest_id="x",
+        version="1",
+        decisions=[
+            {"operation": "add", "source_iri": "http://example.org/Parent"},
+            {"operation": "add", "source_iri": "http://example.org/Child"},
+        ],
+        generated_tbox=snippet,
+        target_context=_target_context(
+            ':Existing a owl:Class ; rdfs:label "Existing"@en .'
+        ),
+        output_dir=tmp_path,
+    )
+
+    assert result.response["status"] == "applied"
+    assert result.response["can_apply"] is True
+    assert result.response["additions_applied"] == 5
+    decisions_path = tmp_path / result.response["decisions_path"].split("/")[-1]
+    merged_path = tmp_path / result.response["merged_ontology_path"].split("/")[-1]
+    assert decisions_path.exists()
+    assert merged_path.exists()
+
+    merged_graph = Graph().parse(merged_path, format="turtle")
+    assert len(merged_graph) == 7
+    edited_source_graph = Graph().parse(
+        data=result.edited_snippet_turtle,
+        format="turtle",
+    )
+    assert set(edited_source_graph) == set(Graph().parse(data=snippet, format="turtle"))
 
 
 @pytest.mark.parametrize(

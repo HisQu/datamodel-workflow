@@ -13,6 +13,7 @@ from rdflib import BNode, Graph, Literal, URIRef
 from rdflib.namespace import RDF
 from rdflib.term import Node
 
+from ontology_merging.apply import apply_patch, write_graph
 from ontology_merging.decision_policy import DecisionPolicy
 from ontology_merging.matching import (
     CandidateMatcher,
@@ -40,6 +41,7 @@ from ontology_merging.similarity import (
     CompositeSimilarity,
     JaroWinklerLexicalSimilarity,
 )
+from ontology_merging.workflow import evaluate_workflow
 
 
 NON_MERGE_FIELD_PREDICATES = {str(RDF.type)}
@@ -54,6 +56,12 @@ class TargetOntologyContext:
     version: str
     graph: Graph
     entities: OntologyEntitySet
+
+
+@dataclass(frozen=True, slots=True)
+class MergeApplyResult:
+    response: dict[str, Any]
+    edited_snippet_turtle: str | None = None
 
 
 _target_cache: dict[str, TargetOntologyContext] = {}
@@ -207,6 +215,110 @@ def validate_and_write_debug_decisions(
     output_dir: str | Path = "debug_output",
 ) -> tuple[str, list[dict[str, Any]]]:
     snippet_graph = _parse_turtle(generated_tbox, label="generated TBox")
+    _, normalized = parse_and_validate_decisions(
+        decisions=decisions,
+        snippet_graph=snippet_graph,
+        target_context=target_context,
+    )
+    output_path = _write_decision_json(
+        regest_id=regest_id,
+        version=version,
+        normalized_decisions=normalized,
+        output_dir=output_dir,
+    )
+    return os.path.relpath(output_path), normalized
+
+
+def evaluate_and_apply_merge(
+    *,
+    regest_id: str,
+    version: str,
+    decisions: Iterable[dict[str, Any]],
+    generated_tbox: str,
+    target_context: TargetOntologyContext,
+    output_dir: str | Path = "debug_output",
+) -> MergeApplyResult:
+    snippet_graph = _parse_turtle(generated_tbox, label="generated TBox")
+    snippet_entities = extract_entities(
+        snippet_graph,
+        source_path=f"regest:{regest_id}:v{version}",
+    )
+    user_decisions, normalized = parse_and_validate_decisions(
+        decisions=decisions,
+        snippet_graph=snippet_graph,
+        target_context=target_context,
+    )
+
+    workflow_result = evaluate_workflow(
+        target_graph=target_context.graph,
+        snippet_graph=snippet_graph,
+        target_entities=target_context.entities,
+        snippet_entities=snippet_entities,
+        decisions=user_decisions,
+    )
+    patch_summary = _patch_summary_to_json(workflow_result.patch_plan)
+    conflicts = [
+        _conflict_to_json(conflict)
+        for conflict in workflow_result.conflict_report.conflicts
+    ]
+
+    if not workflow_result.can_apply:
+        return MergeApplyResult(
+            response={
+                "success": True,
+                "status": "conflicts",
+                "can_apply": False,
+                "patch": patch_summary,
+                "conflicts": conflicts,
+            }
+        )
+
+    application_result = apply_patch(
+        target_graph=target_context.graph,
+        patch_plan=workflow_result.patch_plan,
+        conflicts=workflow_result.conflict_report.conflicts,
+    )
+
+    debug_dir = Path(output_dir)
+    debug_dir.mkdir(parents=True, exist_ok=True)
+    artifact_id = uuid.uuid4().hex
+    decision_path = _write_decision_json(
+        regest_id=regest_id,
+        version=version,
+        normalized_decisions=normalized,
+        output_dir=debug_dir,
+        artifact_id=artifact_id,
+    )
+    merged_path = debug_dir / (
+        "ontology_merged_"
+        f"{_safe_filename_part(target_context.version)}_"
+        f"{_safe_filename_part(regest_id)}_"
+        f"{_safe_filename_part(version)}_{artifact_id}.ttl"
+    )
+    write_graph(graph=application_result.graph, path=merged_path)
+
+    return MergeApplyResult(
+        response={
+            "success": True,
+            "status": "applied",
+            "can_apply": True,
+            "patch": patch_summary,
+            "conflicts": [],
+            "decisions_path": os.path.relpath(decision_path),
+            "merged_ontology_path": os.path.relpath(merged_path),
+            "additions_applied": application_result.additions_applied,
+            "removals_applied": application_result.removals_applied,
+        },
+        edited_snippet_turtle=workflow_result.edited_snippet_turtle(),
+    )
+
+
+def parse_and_validate_decisions(
+    *,
+    decisions: Iterable[dict[str, Any]],
+    snippet_graph: Graph,
+    target_context: TargetOntologyContext,
+) -> tuple[tuple[UserDecision, ...], list[dict[str, Any]]]:
     snippet_entities = extract_entities(snippet_graph)
     source_by_iri = snippet_entities.by_iri()
     expected_sources = _review_source_iris(snippet_graph)
@@ -214,6 +326,7 @@ def validate_and_write_debug_decisions(
 
     decision_list = list(decisions)
     seen_sources: set[str] = set()
+    parsed: list[UserDecision] = []
     normalized: list[dict[str, Any]] = []
 
     for raw_decision in decision_list:
@@ -271,7 +384,7 @@ def validate_and_write_debug_decisions(
                 f"Unsupported operation {operation_name!r}; expected add, merge, or reject."
             )
 
-        UserDecision(operation=operation, note=note)
+        parsed.append(UserDecision(operation=operation, note=note))
         if note:
             decision_json["note"] = note
         normalized.append(decision_json)
@@ -284,19 +397,32 @@ def validate_and_write_debug_decisions(
         )
 
     normalized.sort(key=lambda item: item["source_iri"])
+    parsed.sort(key=lambda decision: decision.operation.source_iri)
+    return tuple(parsed), normalized
+
+
+def _write_decision_json(
+    *,
+    regest_id: str,
+    version: str,
+    normalized_decisions: list[dict[str, Any]],
+    output_dir: str | Path,
+    artifact_id: str | None = None,
+) -> Path:
     debug_dir = Path(output_dir)
     debug_dir.mkdir(parents=True, exist_ok=True)
     safe_regest = _safe_filename_part(regest_id)
     safe_version = _safe_filename_part(version)
     filename = (
-        f"ontology_merge_decisions_{safe_regest}_{safe_version}_{uuid.uuid4().hex}.json"
+        f"ontology_merge_decisions_{safe_regest}_{safe_version}_"
+        f"{artifact_id or uuid.uuid4().hex}.json"
     )
     output_path = debug_dir / filename
     output_path.write_text(
-        json.dumps(normalized, indent=2, ensure_ascii=False) + "\n",
+        json.dumps(normalized_decisions, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
-    return os.path.relpath(output_path), normalized
+    return output_path
 
 
 def _parse_turtle(content: str, *, label: str) -> Graph:
@@ -405,6 +531,55 @@ def _triple_to_json(triple: tuple[Node, Node, Node]) -> dict[str, Any]:
         "subject": _term_to_json(subject),
         "predicate": _term_to_json(predicate),
         "object": _term_to_json(obj),
+    }
+
+
+def _plain_triple_to_json(triple: tuple[Node, Node, Node]) -> dict[str, str]:
+    subject, predicate, obj = triple
+    return {
+        "subject": str(subject),
+        "predicate": str(predicate),
+        "object": str(obj),
+    }
+
+
+def _patch_summary_to_json(patch_plan: Any) -> dict[str, Any]:
+    return {
+        "applied_decision_count": patch_plan.applied_decision_count,
+        "entity_mappings": dict(sorted(patch_plan.entity_mappings.items())),
+        "added_entities": sorted(patch_plan.added_entities),
+        "rejected_entities": sorted(patch_plan.rejected_entities),
+        "staged_additions_count": len(patch_plan.staged_additions),
+        "staged_removals_count": len(patch_plan.staged_removals),
+        "staged_additions": [
+            _plain_triple_to_json(triple)
+            for triple in sorted(
+                patch_plan.staged_additions,
+                key=lambda item: tuple(str(part) for part in item),
+            )
+        ],
+        "staged_removals": [
+            _plain_triple_to_json(triple)
+            for triple in sorted(
+                patch_plan.staged_removals,
+                key=lambda item: tuple(str(part) for part in item),
+            )
+        ],
+    }
+
+
+def _conflict_to_json(conflict: Any) -> dict[str, Any]:
+    return {
+        "conflict_id": conflict.conflict_id,
+        "kind": conflict.kind.value,
+        "blocking": conflict.blocking,
+        "message": conflict.message,
+        "unresolved_iri": conflict.unresolved_iri,
+        "affected_triples": [
+            _plain_triple_to_json(triple)
+            for triple in conflict.affected_triples
+        ],
+        "resolution_options": list(conflict.resolution_options),
     }
 
 

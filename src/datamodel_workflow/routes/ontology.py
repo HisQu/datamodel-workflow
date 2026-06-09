@@ -20,6 +20,7 @@ ONTOLOGY_COLLECTION_NAME = os.getenv("ONTOLOGIES_COLLECTION", "ontologies")
 from ..api_models import (
     OntologyAcceptRequest,
     OntologyGenerateRequest,
+    OntologyMergeApplyRequest,
     OntologyMergeDecisionDebugRequest,
     OntologyMergeReviewRequest,
     OntologyRejectRequest,
@@ -66,6 +67,7 @@ from ..mock_ontology_generation import build_mock_ontology_generated_data
 from ..ontology_merge_review import (
     MergeReviewError,
     build_merge_review,
+    evaluate_and_apply_merge,
     get_target_ontology_context,
     validate_and_write_debug_decisions,
 )
@@ -1304,8 +1306,6 @@ def create_ontology_router(
                 generated_data=generated_payload.model_dump(),
                 target_context=target_context,
             )
-            # DEBUG
-            print("DEBUG: Merge review data:", json.dumps(data, indent=2))
             return {"success": True, "data": data}
         except HTTPException:
             raise
@@ -1390,6 +1390,119 @@ def create_ontology_router(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except Exception as exc:
             logger.exception("Error writing ontology merge decision JSON: %s", exc)
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            ) from exc
+
+    @router.post("/api/ontology/merge-apply")
+    async def apply_ontology_merge(
+        request: OntologyMergeApplyRequest,
+        http_request: Request,
+        current_user=Depends(get_authorized_user),
+    ):
+        """Evaluate decisions and write a merged debug ontology when conflict-free."""
+        try:
+            ontology_entry = await ontologies.get_ontology_by_id_and_version(
+                request.regest_id,
+                request.version,
+            )
+            if not ontology_entry:
+                raise HTTPException(
+                    status_code=404,
+                    detail=_tr(
+                        http_request,
+                        "ontology.not_found_for_version",
+                        regest_id=request.regest_id,
+                        version=request.version,
+                    ),
+                )
+
+            target_context = await asyncio.to_thread(
+                get_target_ontology_context,
+                request.target_ontology_version,
+                content_loader=_get_processed_ontology_content,
+            )
+            merge_result = await asyncio.to_thread(
+                evaluate_and_apply_merge,
+                regest_id=request.regest_id,
+                version=request.version,
+                decisions=[
+                    decision.model_dump(exclude_none=True)
+                    for decision in request.decisions
+                ],
+                generated_tbox=str(ontology_entry.tbox or ""),
+                target_context=target_context,
+            )
+            if merge_result.response["status"] == "conflicts":
+                return merge_result.response
+
+            ontology_updates: dict[str, Any] = {
+                "tbox": (
+                    merge_result.edited_snippet_turtle
+                    or str(ontology_entry.tbox or "")
+                ),
+            }
+            annotation = None
+            if request.annotation_version:
+                annotation = await annotated.get_annotated_regest_by_id_and_version(
+                    request.regest_id,
+                    request.annotation_version,
+                )
+                if annotation:
+                    ontology_updates["annotations"] = [
+                        {"annotations_collection_id": annotation.mongo_id}
+                    ]
+                else:
+                    logger.warning(
+                        "Annotation not found while finalizing merge: %s v%s",
+                        request.regest_id,
+                        request.annotation_version,
+                    )
+
+            updated = await ontologies.update_ontology(
+                request.regest_id,
+                request.version,
+                ontology_updates,
+            )
+            if not updated:
+                raise HTTPException(
+                    status_code=400,
+                    detail=_tr(
+                        http_request,
+                        "ontology.failed_update_for_version",
+                        regest_id=request.regest_id,
+                        version=request.version,
+                    ),
+                )
+
+            if annotation:
+                await annotated.update_annotated_regest(
+                    request.regest_id,
+                    request.annotation_version,
+                    {
+                        "ontology": {
+                            "ontology_collection_id": ontology_entry.mongo_id,
+                        }
+                    },
+                )
+
+            return merge_result.response
+        except HTTPException:
+            raise
+        except requests.RequestException as exc:
+            raise HTTPException(
+                status_code=502,
+                detail=_tr(
+                    http_request,
+                    "ontology.could_not_load_base_version",
+                    version=request.target_ontology_version,
+                ),
+            ) from exc
+        except MergeReviewError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except Exception as exc:
+            logger.exception("Error evaluating or applying ontology merge: %s", exc)
             raise HTTPException(
                 status_code=500,
                 detail=_tr(http_request, "common.internal_server_error"),
