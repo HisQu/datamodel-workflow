@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/AuthContext";
 import { apiUrl } from "../../config/api";
@@ -73,6 +73,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   } | null>(null);
   const [conflicts, setConflicts] = useState<OntologyMergeConflict[]>([]);
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+  const mergeAppliedRef = useRef(false);
 
   const downloadBaseName = useMemo(
     () => `ontology_${regestId || "unknown"}_${version || "latest"}`,
@@ -122,6 +123,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
 
   useEffect(() => {
     if (isOpen) {
+      mergeAppliedRef.current = false;
       void loadMergeReview();
     }
   }, [isOpen, loadMergeReview]);
@@ -171,12 +173,13 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
         throw new Error(t("ontologyReview.merge.applyFailed"));
       }
       setConflicts([]);
+      mergeAppliedRef.current = true;
+      onClose();
       try {
         await onApplied?.(response);
       } catch (refreshError) {
         console.warn("Ontology data refresh after merge failed:", refreshError);
       }
-      onClose();
     } catch (error) {
       setSubmitResult({
         success: false,
@@ -244,6 +247,10 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   };
 
   const handleCloseWithCleanup = async () => {
+    if (mergeAppliedRef.current) {
+      onClose();
+      return;
+    }
     try {
       await rejectCurrentOntology();
     } catch {

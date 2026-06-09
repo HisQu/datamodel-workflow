@@ -319,6 +319,34 @@ async def _reject_ontology_impl(
     }
 
 
+async def _persist_merged_snippet(
+    *,
+    regest_id: str,
+    version: str,
+    edited_snippet_turtle: str,
+    updates: dict[str, Any],
+) -> Any | None:
+    """Persist and verify the edited source graph before reporting merge success."""
+    persisted_updates = {**updates, "tbox": edited_snippet_turtle}
+    updated = await ontologies.update_ontology(
+        regest_id,
+        version,
+        persisted_updates,
+    )
+    if not updated:
+        return None
+
+    persisted = await ontologies.get_ontology_by_id_and_version(regest_id, version)
+    if not persisted or str(persisted.tbox or "") != edited_snippet_turtle:
+        logger.error(
+            "Merged snippet persistence verification failed for %s v%s.",
+            regest_id,
+            version,
+        )
+        return None
+    return persisted
+
+
 def create_ontology_router(
     *,
     schedule_progress_update: Callable[..., None],
@@ -1437,12 +1465,13 @@ def create_ontology_router(
             if merge_result.response["status"] == "conflicts":
                 return merge_result.response
 
-            ontology_updates: dict[str, Any] = {
-                "tbox": (
-                    merge_result.edited_snippet_turtle
-                    or str(ontology_entry.tbox or "")
-                ),
-            }
+            edited_snippet_turtle = merge_result.edited_snippet_turtle
+            if edited_snippet_turtle is None:
+                raise MergeReviewError(
+                    "The merge package did not return the edited snippet graph."
+                )
+
+            ontology_updates: dict[str, Any] = {}
             annotation = None
             if request.annotation_version:
                 annotation = await annotated.get_annotated_regest_by_id_and_version(
@@ -1460,12 +1489,13 @@ def create_ontology_router(
                         request.annotation_version,
                     )
 
-            updated = await ontologies.update_ontology(
-                request.regest_id,
-                request.version,
-                ontology_updates,
+            persisted_ontology = await _persist_merged_snippet(
+                regest_id=request.regest_id,
+                version=request.version,
+                edited_snippet_turtle=edited_snippet_turtle,
+                updates=ontology_updates,
             )
-            if not updated:
+            if not persisted_ontology:
                 raise HTTPException(
                     status_code=400,
                     detail=_tr(
@@ -1482,12 +1512,16 @@ def create_ontology_router(
                     request.annotation_version,
                     {
                         "ontology": {
-                            "ontology_collection_id": ontology_entry.mongo_id,
+                            "ontology_collection_id": persisted_ontology.mongo_id,
                         }
                     },
                 )
 
-            return merge_result.response
+            return {
+                **merge_result.response,
+                "ontology_id": str(persisted_ontology.mongo_id),
+                "snippet_persisted": True,
+            }
         except HTTPException:
             raise
         except requests.RequestException as exc:

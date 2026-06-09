@@ -124,6 +124,8 @@ export interface OntologyMergeApplyResponse {
   conflicts: OntologyMergeConflict[];
   decisions_path?: string;
   merged_ontology_path?: string;
+  ontology_id?: string;
+  snippet_persisted?: boolean;
   additions_applied?: number;
   removals_applied?: number;
   message?: string;
