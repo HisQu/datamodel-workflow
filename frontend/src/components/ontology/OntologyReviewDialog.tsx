@@ -5,7 +5,6 @@ import { apiUrl } from "../../config/api";
 import { OntologyGeneratedData } from "../../types/ontologyContracts";
 import {
   OntologyMergeDecisionState,
-  OntologyMergeEntity,
   OntologyMergeReviewData,
 } from "../../types/ontologyMergeReview";
 import {
@@ -122,29 +121,6 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       void loadMergeReview();
     }
   }, [isOpen, loadMergeReview]);
-
-  const searchTargets = useCallback(
-    async (sourceIri: string, query: string): Promise<OntologyMergeEntity[]> => {
-      const params = new URLSearchParams({
-        regest_id: regestId,
-        version,
-        target_ontology_version: effectiveTargetVersion,
-        source_iri: sourceIri,
-        q: query,
-        limit: "25",
-      });
-      try {
-        const response = await fetchJSON<{
-          success?: boolean;
-          targets?: OntologyMergeEntity[];
-        }>(apiUrl(`/api/ontology/merge-targets?${params.toString()}`));
-        return response.success && response.targets ? response.targets : [];
-      } catch {
-        return [];
-      }
-    },
-    [effectiveTargetVersion, fetchJSON, regestId, version]
-  );
 
   const allDecisionsComplete = reviewData
     ? areAllDecisionsComplete(reviewData.rows, decisions)
@@ -369,7 +345,6 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
           onDecisionChange={(sourceIri, decision) =>
             setDecisions((previous) => ({ ...previous, [sourceIri]: decision }))
           }
-          onSearchTargets={searchTargets}
           onCloseWithCleanup={() => void handleCloseWithCleanup()}
           onOpenRejectConfirm={() => setConfirmDialogOpen(true)}
           onRetry={() => void handleRetry()}

@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable
 
 from rdflib import BNode, Graph, Literal, URIRef
-from rdflib.namespace import OWL, RDF, RDFS
+from rdflib.namespace import RDF
 from rdflib.term import Node
 
 from ontology_merging.decision_policy import DecisionPolicy
@@ -23,7 +23,6 @@ from ontology_merging.model import (
     EntityRecord,
     MergeSuggestion,
     OntologyEntitySet,
-    OperationKind,
     SimilarityScore,
 )
 from ontology_merging.normalization import TextNormalizer
@@ -44,20 +43,6 @@ from ontology_merging.similarity import (
 
 
 NON_MERGE_FIELD_PREDICATES = {str(RDF.type)}
-DECLARED_TBOX_TYPES = {
-    OWL.Class,
-    RDFS.Class,
-    OWL.ObjectProperty,
-    OWL.DatatypeProperty,
-    OWL.AnnotationProperty,
-    RDF.Property,
-}
-DECLARATION_PREDICATES = {
-    RDFS.subClassOf,
-    RDFS.subPropertyOf,
-    RDFS.domain,
-    RDFS.range,
-}
 
 
 class MergeReviewError(ValueError):
@@ -85,6 +70,10 @@ def get_target_ontology_context(
     *,
     content_loader: Callable[[str], str],
 ) -> TargetOntologyContext:
+    """
+    Load and parse target ontology for the given version, using caching to optimize repeated access.
+    Returns a TargetOntologyContext containing the version, RDFLib graph, and extracted entities.
+    """
     normalized_version = version.strip().lstrip("v")
     if not normalized_version:
         raise MergeReviewError("target_ontology_version is required.")
@@ -115,6 +104,12 @@ def build_merge_review(
     target_context: TargetOntologyContext,
     top_k: int = 5,
 ) -> dict[str, Any]:
+    """
+    Build merge review data by comparing generated ontology snippet with target ontology context.
+    For this, both TBoxes are parsed with RDFLib. The service then extracts all snippet entities for
+    future conflict work but creates review rows only for package-extracted entities that occur as
+    URI subjects and have labels.
+    """
     normalized_target_version = target_ontology_version.strip().lstrip("v")
     if normalized_target_version != target_context.version:
         raise MergeReviewError(
@@ -127,19 +122,17 @@ def build_merge_review(
         snippet_graph,
         source_path=f"regest:{regest_id}:v{version}",
     )
-    declared_iris = _declared_tbox_subject_iris(snippet_graph)
-    snippet_by_iri = broad_snippet_entities.by_iri()
-    review_entities = tuple(
-        snippet_by_iri[iri]
-        for iri in sorted(declared_iris)
-        if iri in snippet_by_iri
-        and snippet_by_iri[iri].labels
+    review_entities = _review_entities(
+        snippet_graph,
+        broad_snippet_entities,
     )
     review_entity_set = OntologyEntitySet(
         source_path=broad_snippet_entities.source_path,
         entities=review_entities,
     )
 
+    # for each reviewable source-entity create a matcher that will return
+    # the top-k most similar target entities with score and explanation
     matcher = CandidateMatcher(
         similarity_metric=CompositeSimilarity(
             lexical_metric=JaroWinklerLexicalSimilarity(normalizer=TextNormalizer()),
@@ -156,24 +149,16 @@ def build_merge_review(
     )
     match_by_source = {result.source_entity.iri: result for result in match_results}
     policy = DecisionPolicy()
-    target_by_iri = target_context.entities.by_iri()
 
     rows = []
     for source in review_entities:
         match_result = match_by_source.get(source.iri)
-        exact_target = target_by_iri.get(source.iri)
-        if exact_target is not None:
-            suggestion = _exact_iri_suggestion(source=source, target=exact_target)
-            candidates = match_result.candidates if match_result is not None else ()
-        elif match_result is None:
-            suggestion = _fallback_unlabeled_suggestion(
-                source=source,
-                target_by_iri=target_by_iri,
+        if match_result is None:
+            raise MergeReviewError(
+                f"Matcher returned no result for labeled source entity {source.iri!r}."
             )
-            candidates = ()
-        else:
-            suggestion = policy.suggest(match_result)
-            candidates = match_result.candidates
+        suggestion = policy.suggest(match_result)
+        candidates = match_result.candidates
 
         rows.append(
             {
@@ -208,40 +193,6 @@ def build_merge_review(
         "review_entity_count": len(rows),
         "broad_snippet_entity_count": len(broad_snippet_entities.entities),
     }
-
-
-def search_merge_targets(
-    *,
-    source_iri: str,
-    query: str,
-    limit: int,
-    generated_tbox: str,
-    target_context: TargetOntologyContext,
-) -> list[dict[str, Any]]:
-    snippet_graph = _parse_turtle(generated_tbox, label="generated TBox")
-    source = extract_entities(snippet_graph).by_iri().get(source_iri)
-    if source is None or source_iri not in _review_source_iris(snippet_graph):
-        raise MergeReviewError(f"Unknown review source IRI: {source_iri}")
-
-    normalized_query = query.strip().casefold()
-    matching_targets = [
-        entity
-        for entity in target_context.entities.entities
-        if are_compatible_types(source.entity_type, entity.entity_type)
-        and _entity_matches_query(entity, normalized_query)
-    ]
-    matching_targets.sort(
-        key=lambda entity: (
-            0 if normalized_query and entity.display_name().casefold().startswith(normalized_query) else 1,
-            entity.display_name().casefold(),
-            entity.iri,
-        )
-    )
-
-    return [
-        _entity_to_json(entity, target_context.graph)
-        for entity in matching_targets[: max(1, min(limit, 100))]
-    ]
 
 
 def validate_and_write_debug_decisions(
@@ -346,6 +297,7 @@ def validate_and_write_debug_decisions(
 
 
 def _parse_turtle(content: str, *, label: str) -> Graph:
+    """Parse Turtle content into an RDFLib Graph, with error handling for empty content and invalid syntax."""
     if not content.strip():
         raise MergeReviewError(f"{label} is empty.")
     try:
@@ -354,24 +306,27 @@ def _parse_turtle(content: str, *, label: str) -> Graph:
         raise MergeReviewError(f"Invalid Turtle in {label}: {exc}") from exc
 
 
-def _declared_tbox_subject_iris(graph: Graph) -> set[str]:
-    declared: set[str] = set()
-    for subject, _, rdf_type in graph.triples((None, RDF.type, None)):
-        if isinstance(subject, URIRef) and rdf_type in DECLARED_TBOX_TYPES:
-            declared.add(str(subject))
-    for predicate in DECLARATION_PREDICATES:
-        for subject in graph.subjects(predicate, None):
-            if isinstance(subject, URIRef):
-                declared.add(str(subject))
-    return declared
+def _review_entities(
+    graph: Graph,
+    entities: OntologyEntitySet,
+) -> tuple[EntityRecord, ...]:
+    """Filter entities to those that occur as URI subjects in the graph and have labels, as these are relevant for review."""
+    subject_iris = {
+        str(subject)
+        for subject in graph.subjects(unique=True)
+        if isinstance(subject, URIRef)
+    }
+    return tuple(
+        entity
+        for entity in entities.entities
+        if entity.iri in subject_iris and entity.labels
+    )
 
 
 def _review_source_iris(graph: Graph) -> set[str]:
-    entities_by_iri = extract_entities(graph).by_iri()
     return {
-        iri
-        for iri in _declared_tbox_subject_iris(graph)
-        if iri in entities_by_iri and entities_by_iri[iri].labels
+        entity.iri
+        for entity in _review_entities(graph, extract_entities(graph))
     }
 
 
@@ -391,61 +346,6 @@ def _parse_merge_field_decisions(fields: dict[str, Any]) -> tuple[MergeFieldDeci
             ) from exc
         decisions.append(MergeFieldDecision(predicate_iri=predicate, action=action))
     return tuple(sorted(decisions, key=lambda item: item.predicate_iri))
-
-
-def _fallback_unlabeled_suggestion(
-    *,
-    source: EntityRecord,
-    target_by_iri: dict[str, EntityRecord],
-) -> MergeSuggestion:
-    target = target_by_iri.get(source.iri)
-    if target is not None:
-        return MergeSuggestion(
-            source_entity=source,
-            target_entity=target,
-            operation=OperationKind.REJECT,
-            confidence=SimilarityScore(
-                total=1.0,
-                lexical=0.0,
-                synonym=0.0,
-                structural=None,
-                explanation="exact IRI match for unlabeled entity",
-            ),
-            rationale="Source IRI already exists in target ontology.",
-        )
-    return MergeSuggestion(
-        source_entity=source,
-        target_entity=None,
-        operation=OperationKind.ADD,
-        confidence=SimilarityScore(
-            total=0.0,
-            lexical=0.0,
-            synonym=0.0,
-            structural=None,
-            explanation="unlabeled entity cannot be matched lexically",
-        ),
-        rationale="No label is available for matching; propose add.",
-    )
-
-
-def _exact_iri_suggestion(
-    *,
-    source: EntityRecord,
-    target: EntityRecord,
-) -> MergeSuggestion:
-    return MergeSuggestion(
-        source_entity=source,
-        target_entity=target,
-        operation=OperationKind.REJECT,
-        confidence=SimilarityScore(
-            total=1.0,
-            lexical=1.0 if source.labels else 0.0,
-            synonym=0.0,
-            structural=None,
-            explanation="exact source IRI already exists in target ontology",
-        ),
-        rationale="Source IRI already exists in target ontology.",
-    )
 
 
 def _entity_to_json(entity: EntityRecord, graph: Graph) -> dict[str, Any]:
@@ -540,18 +440,6 @@ def _suggestion_to_json(suggestion: MergeSuggestion) -> dict[str, Any]:
         "confidence": _score_to_json(suggestion.confidence),
         "rationale": suggestion.rationale,
     }
-
-
-def _entity_matches_query(entity: EntityRecord, normalized_query: str) -> bool:
-    if not normalized_query:
-        return True
-    values = (
-        entity.iri,
-        entity.display_name(),
-        *entity.labels,
-        *entity.alt_labels,
-    )
-    return any(normalized_query in value.casefold() for value in values)
 
 
 def _to_local_name(iri: str) -> str:

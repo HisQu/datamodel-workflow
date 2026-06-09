@@ -13,108 +13,93 @@ frontend review testing.
 
 
 MOCK_TBOX = """
-@prefix : <https://regesta-imperii.de/ontology#> .
+@prefix : <http://hisqu.de/rg_ontology/ontology/> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-:Treueeid_Leistung a owl:Class ;
-    rdfs:subClassOf :Aktivitaet ;
-    rdfs:label "Treueid Leistung"@de ;
-    :stringInRG "prestandi iuramentum fidelitatis"@la ,
-        "recipiendi eiusdem iuramentum fidelitatis"@la ;
-    skos:definition "Ein Ereignis, bei dem eine Person einer anderen Person oder Institution einen Treueeid leistet."@de .
+#################################################################
+# Expected state: reject
+# Grund: gleiche IRI wie bestehende Zielentität :Hospital.
+#################################################################
 
-:Palliumverleihung a owl:Class ;
-    rdfs:subClassOf :Aktivitaet ;
-    rdfs:label "Palliumverleihung"@de ;
-    :stringInRG "assignandi eidem pallium"@la ;
-    skos:definition "Ein Ereignis, bei dem das Pallium als Zeichen der metropolitanen Gewalt einem Erzbischof zugewiesen oder übergeben wird."@de .
+:Hospital a owl:Class ;
+    rdfs:label "Hospital"@de ;
+    skos:definition "Testduplikat mit bereits existierender IRI."@de .
 
-:Kirchenadministration a owl:Class ;
-    rdfs:subClassOf :Aktivitaet ;
-    rdfs:label "Kirchenadministration"@de ;
-    :stringInRG "administrandi eccl."@la ;
-    skos:definition "Eine Aktivität der administrativen Leitung einer kirchlichen Institution."@de .
 
-:Besetzung_Kirche a owl:Class ;
-    rdfs:subClassOf :Aktivitaet ;
-    rdfs:label "Besetzung (Kirche)"@de ;
-    :stringInRG "occupando ecclesiam"@la ;
-    skos:definition "Ein Ereignis der gewaltsamen oder unrechtmäßigen Inbesitznahme einer kirchlichen Institution."@de .
+#################################################################
+# Expected state: merge
+# Grund: andere IRI, aber identisches rdfs:label zu bestehendem :Hospital.
+#################################################################
 
-:Vollmachtenuebertragung a owl:Class ;
-    rdfs:subClassOf :Gnadenerweis .
+:Hospital_Neu a owl:Class ;
+    rdfs:label "Hospital"@de ;
+    skos:definition "Neue generierte Klasse mit identischem Label zu einer bestehenden Klasse."@de ;
+    rdfs:range xsd:string ;
+    rdfs:domain owl:Thing ;
+    :stringInRGX "Stringus latinum"@la.
 
-:Absolution a owl:Class ;
-    rdfs:subClassOf :Gnadenerweis .
 
-:Pfruendenvergabe a owl:Class ;
-    rdfs:subClassOf :Gnadenerweis .
+#################################################################
+# Expected state: review
+# Grund: rdfs:label ist ähnlich zu Hospital, aber nicht identisch.
+# Jaro-Winkler('Hospitium', 'Hospital') liegt typischerweise im Review-Bereich.
+#################################################################
 
-:Mandat a owl:Class ;
-    rdfs:subClassOf :Gnadenerweis .
+:Hospitium_Test a owl:Class ;
+    rdfs:label "Hospitium"@de ;
+    skos:definition "Absichtlich ähnliches Label, um einen unsicheren Kandidaten zu erzeugen."@de .
 
-:Gnadenerweis a owl:Class ;
-    rdfs:subClassOf :Aktivitaet .
 
-:Aktivitaet a owl:Class ;
-    rdfs:subClassOf :Ereignis .
+#################################################################
+# Expected state: add
+# Grund: Label sollte keine sinnvolle lexikalische Entsprechung in der
+# Zielontologie haben.
+#################################################################
 
-:Ereignis a owl:Class .
+:Xyzzorplonisches_Pruefkonzept a owl:Class ;
+    rdfs:label "Xyzzorplonisches Prüfkonzept"@de ;
+    skos:definition "Absichtlich künstliche Testklasse ohne erwarteten Match."@de .
 
-:Person a owl:Class ;
-    rdfs:subClassOf :Akteur .
+#################################################################
+# Additional workflow test entities
+#################################################################
 
-:Papst a owl:Class ;
-    rdfs:subClassOf :Kirchliches_Amt .
+:Neue_Unterklasse_von_Hospital a owl:Class ;
+  rdfs:subClassOf :Hospital_Neu ;
+  rdfs:label "Neue Unterklasse von Hospital"@de ;
+  skos:definition "Testklasse, deren Superklasse durch ein Merge-Mapping umgeschrieben werden soll."@de .
 
-:Erzbischof a owl:Class ;
-    rdfs:subClassOf :Bischof .
 
-:Bischof a owl:Class ;
-    rdfs:subClassOf :Kirchliches_Amt .
+:hat_Amt_Neu a owl:ObjectProperty ;
+  rdfs:subPropertyOf owl:topObjectProperty ;
+  rdfs:domain :Hospital_Neu ;
+  rdfs:range :Amt ;
+  rdfs:label "hat Amt"@de ;
+  skos:definition "Testproperty, deren Domain durch ein Merge-Mapping umgeschrieben werden soll."@de .
 
-:Kirchliches_Amt a owl:Class ;
-    rdfs:subClassOf :Amt .
 
-:Amt a owl:Class .
+:Konflikt_Mit_Pending_Parent a owl:Class ;
+  rdfs:subClassOf :Unresolved_TBox_Entitaet ;
+  rdfs:label "Konflikt mit pending Parent"@de ;
+  skos:definition "Diese Klasse erzeugt einen Dangling-Reference-Konflikt, wenn die referenzierte Superklasse nicht entschieden wurde."@de .
 
-:Kirche a owl:Class ;
-    rdfs:subClassOf :Kirchliche_Institution .
 
-:Kirchliche_Institution a owl:Class ;
-    rdfs:subClassOf :Institution .
+:Unresolved_TBox_Entitaet a owl:Class ;
+  rdfs:label "Unresolved TBox Entität"@de ;
+  skos:definition "Diese Klasse bleibt absichtlich ohne UserDecision."@de .
 
-:Institution a owl:Class ;
-    rdfs:subClassOf :Akteur .
 
-:Akteur a owl:Class .
+:Konflikt_Mit_Rejected_Parent a owl:Class ;
+  rdfs:subClassOf :Hospitium_Test ;
+  rdfs:label "Konflikt mit rejected Parent"@de ;
+  skos:definition "Diese Klasse erzeugt einen Dangling-Reference-Konflikt, wenn die referenzierte Superklasse rejected wurde."@de .
 
-:Regest a owl:Class ;
-    rdfs:subClassOf :RG-Strukturelement .
-
-:RG-Strukturelement a owl:Class .
-
-:Quellenbeleg a owl:Class .
-
-:Fundstelle a owl:Class .
-
-:ist_zentrales_Ereignis_in a owl:ObjectProperty .
-:ist_nachgeordnetes_Ereignis_in a owl:ObjectProperty .
-:hat_Beteiligten a owl:ObjectProperty .
-:hat_Petenten a owl:ObjectProperty .
-:hat_Kommissionsempfaenger a owl:ObjectProperty .
-:hat_Gnadengewaehrer a owl:ObjectProperty .
-:hat_Gegenstand a owl:ObjectProperty .
-:bezieht_sich_auf a owl:ObjectProperty .
-:hat_Quellenbeleg a owl:ObjectProperty .
-:hat_Fundstelle a owl:ObjectProperty .
-:hat_Amt a owl:ObjectProperty .
-:hat_RG-ID a owl:DatatypeProperty .
-:hat_Datum a owl:DatatypeProperty .
-:hat_Namen a owl:DatatypeProperty .
-:stringInRG a owl:DatatypeProperty .
+:TestLiteral a xsd:string ;
+  rdfs:label "Test Literal"@de ;
+  skos:definition "Ein Testliteral, um zu überprüfen, dass Literale korrekt ignoriert werden."@de .
 """.strip()
 
 

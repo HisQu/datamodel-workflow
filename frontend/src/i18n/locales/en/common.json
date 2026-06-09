@@ -566,8 +566,6 @@
       "chooseDecision": "Choose add, merge, or reject",
       "chooseTarget": "Choose a merge target",
       "noTargetForOperation": "This decision does not use a target entity.",
-      "searchTargets": "Search compatible target entities",
-      "searchPlaceholder": "Search by label or IRI...",
       "fieldChoices": "Selective merge fields",
       "valueCount": "Source values: {{count}}",
       "rankedCandidates": "Ranked candidates ({{count}})",

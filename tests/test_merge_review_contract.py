@@ -15,7 +15,6 @@ from src.datamodel_workflow.ontology_merge_review import (
     build_merge_review,
     clear_target_ontology_cache,
     get_target_ontology_context,
-    search_merge_targets,
     validate_and_write_debug_decisions,
 )
 
@@ -53,7 +52,7 @@ def _review(snippet: str, target: str) -> dict:
     )
 
 
-def test_build_merge_review_returns_add_merge_reject_and_review_suggestions():
+def test_build_merge_review_returns_add_merge_and_review_suggestions():
     review = _review(
         """
         :Existing a owl:Class ; rdfs:label "Existing"@en .
@@ -63,7 +62,6 @@ def test_build_merge_review_returns_add_merge_reject_and_review_suggestions():
         """,
         """
         :Existing a owl:Class ; rdfs:label "Existing"@en .
-        :ExistingAlias a owl:Class ; rdfs:label "Existing"@en .
         :Hospital a owl:Class ; rdfs:label "Hospital"@en .
         :ClericA a owl:Class ; rdfs:label "Cleric"@en .
         :ClericB a owl:Class ; rdfs:label "Cleric"@en .
@@ -74,13 +72,13 @@ def test_build_merge_review_returns_add_merge_reject_and_review_suggestions():
         row["source"]["iri"]: row["suggestion"]["operation"]
         for row in review["rows"]
     }
-    assert operations["http://example.org/Existing"] == "reject"
+    assert operations["http://example.org/Existing"] == "merge"
     assert operations["http://example.org/MergeSource"] == "merge"
     assert operations["http://example.org/ReviewSource"] == "review"
     assert operations["http://example.org/NewSource"] == "add"
 
 
-def test_unlabeled_entities_and_references_are_not_rows():
+def test_unlabeled_entities_and_object_only_references_are_not_rows():
     review = _review(
         """
         :ExistingUnlabeled a owl:Class .
@@ -101,6 +99,24 @@ def test_unlabeled_entities_and_references_are_not_rows():
     assert "http://example.org/ExistingUnlabeled" not in operations
     assert "http://example.org/NewUnlabeled" not in operations
     assert review["broad_snippet_entity_count"] == 4
+
+
+def test_labeled_subject_uses_entity_type_inferred_by_merging_package():
+    review = _review(
+        """
+        :Child a owl:Class ;
+            rdfs:subClassOf :InferredParent ;
+            rdfs:label "Child"@en .
+        :InferredParent rdfs:label "Inferred parent"@en .
+        """,
+        ":Target a owl:Class ; rdfs:label \"Target\"@en .",
+    )
+
+    rows_by_iri = {
+        row["source"]["iri"]: row
+        for row in review["rows"]
+    }
+    assert rows_by_iri["http://example.org/InferredParent"]["source"]["entity_type"] == "class"
 
 
 def test_review_preserves_literal_language_and_datatype_metadata():
@@ -149,7 +165,7 @@ def test_dynamic_merge_fields_include_all_source_predicates_except_rdf_type():
     assert "http://www.w3.org/1999/02/22-rdf-syntax-ns#type" not in fields_by_iri
 
 
-def test_matching_and_target_search_filter_incompatible_entity_types():
+def test_matching_filters_incompatible_entity_types():
     context = _target_context(
         """
         :ClassTarget a owl:Class ; rdfs:label "Shared"@en .
@@ -170,18 +186,6 @@ def test_matching_and_target_search_filter_incompatible_entity_types():
         for candidate in review["rows"][0]["candidates"]
     }
     assert candidate_iris == {"http://example.org/ClassTarget"}
-
-    search_results = search_merge_targets(
-        source_iri="http://example.org/Source",
-        query="shared",
-        limit=20,
-        generated_tbox=snippet,
-        target_context=context,
-    )
-    assert [target["iri"] for target in search_results] == [
-        "http://example.org/ClassTarget"
-    ]
-
 
 def test_malformed_turtle_is_rejected():
     with pytest.raises(MergeReviewError, match="Invalid Turtle in generated TBox"):

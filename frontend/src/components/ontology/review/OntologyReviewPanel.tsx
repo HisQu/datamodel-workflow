@@ -1,7 +1,6 @@
 import React from "react";
 import {
   OntologyMergeDecisionState,
-  OntologyMergeEntity,
   OntologyMergeReviewData,
 } from "../../../types/ontologyMergeReview";
 import AppButton from "../../ui/AppButton";
@@ -32,7 +31,6 @@ interface OntologyReviewPanelProps {
   unresolvedCount: number;
   onToggleSection: (section: keyof ExpandedSections) => void;
   onDecisionChange: (sourceIri: string, decision: OntologyMergeDecisionState) => void;
-  onSearchTargets: (sourceIri: string, query: string) => Promise<OntologyMergeEntity[]>;
   onCloseWithCleanup: () => void;
   onOpenRejectConfirm: () => void;
   onRetry: () => void;
@@ -57,7 +55,6 @@ export default function OntologyReviewPanel({
   unresolvedCount,
   onToggleSection,
   onDecisionChange,
-  onSearchTargets,
   onCloseWithCleanup,
   onOpenRejectConfirm,
   onRetry,
@@ -142,7 +139,6 @@ export default function OntologyReviewPanel({
                     onDecisionChange={(decision) =>
                       onDecisionChange(row.source.iri, decision)
                     }
-                    onSearchTargets={onSearchTargets}
                   />
                 ))}
               </div>

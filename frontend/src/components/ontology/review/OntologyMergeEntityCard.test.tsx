@@ -79,7 +79,6 @@ const row: OntologyMergeReviewRow = {
 describe("OntologyMergeEntityCard", () => {
   it("requires a decision for review suggestions and exposes dynamic predicate choices", async () => {
     const onDecisionChange = jest.fn();
-    const onSearchTargets = jest.fn().mockResolvedValue([]);
     const { rerender } = render(
       <OntologyMergeEntityCard
         row={row}
@@ -87,7 +86,6 @@ describe("OntologyMergeEntityCard", () => {
         disabled={false}
         t={(key) => key}
         onDecisionChange={onDecisionChange}
-        onSearchTargets={onSearchTargets}
       />
     );
 
@@ -116,7 +114,6 @@ describe("OntologyMergeEntityCard", () => {
         disabled={false}
         t={(key) => key}
         onDecisionChange={onDecisionChange}
-        onSearchTargets={onSearchTargets}
       />
     );
 

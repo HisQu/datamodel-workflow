@@ -563,8 +563,6 @@
       "chooseDecision": "Hinzufügen, Mergen oder Verwerfen auswählen",
       "chooseTarget": "Merge-Ziel auswählen",
       "noTargetForOperation": "Diese Entscheidung verwendet keine Zielentität.",
-      "searchTargets": "Kompatible Zielentitäten suchen",
-      "searchPlaceholder": "Nach Label oder IRI suchen...",
       "fieldChoices": "Selektive Merge-Felder",
       "valueCount": "Quellwerte: {{count}}",
       "rankedCandidates": "Sortierte Kandidaten ({{count}})",

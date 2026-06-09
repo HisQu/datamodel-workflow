@@ -67,7 +67,6 @@ from ..ontology_merge_review import (
     MergeReviewError,
     build_merge_review,
     get_target_ontology_context,
-    search_merge_targets,
     validate_and_write_debug_decisions,
 )
 from ..progress_sessions import get_progress
@@ -1193,6 +1192,7 @@ def create_ontology_router(
                     ),
                 )
 
+            # Get TargetOntologyContext (contains version, entities and the graph)
             generated_payload = _build_generated_data_from_ontology_entry(ontology_entry)
             target_context = await asyncio.to_thread(
                 get_target_ontology_context,
@@ -1207,6 +1207,8 @@ def create_ontology_router(
                 generated_data=generated_payload.model_dump(),
                 target_context=target_context,
             )
+            # DEBUG
+            print("DEBUG: Merge review data:", json.dumps(data, indent=2))
             return {"success": True, "data": data}
         except HTTPException:
             raise
@@ -1228,67 +1230,6 @@ def create_ontology_router(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except Exception as exc:
             logger.exception("Error building ontology merge review: %s", exc)
-            raise HTTPException(
-                status_code=500,
-                detail=_tr(http_request, "common.internal_server_error"),
-            ) from exc
-
-    @router.get("/api/ontology/merge-targets")
-    async def get_ontology_merge_targets(
-        regest_id: str,
-        version: str,
-        target_ontology_version: str,
-        source_iri: str,
-        http_request: Request,
-        q: str = "",
-        limit: int = 25,
-        current_user=Depends(get_authorized_user),
-    ):
-        """Search compatible target entities for one generated source entity."""
-        try:
-            ontology_entry = await ontologies.get_ontology_by_id_and_version(
-                regest_id,
-                version,
-            )
-            if not ontology_entry:
-                raise HTTPException(
-                    status_code=404,
-                    detail=_tr(
-                        http_request,
-                        "ontology.not_found_for_version",
-                        regest_id=regest_id,
-                        version=version,
-                    ),
-                )
-            target_context = await asyncio.to_thread(
-                get_target_ontology_context,
-                target_ontology_version,
-                content_loader=_get_processed_ontology_content,
-            )
-            targets = await asyncio.to_thread(
-                search_merge_targets,
-                source_iri=source_iri,
-                query=q,
-                limit=limit,
-                generated_tbox=str(ontology_entry.tbox or ""),
-                target_context=target_context,
-            )
-            return {"success": True, "targets": targets}
-        except HTTPException:
-            raise
-        except requests.RequestException as exc:
-            raise HTTPException(
-                status_code=502,
-                detail=_tr(
-                    http_request,
-                    "ontology.could_not_load_base_version",
-                    version=target_ontology_version,
-                ),
-            ) from exc
-        except MergeReviewError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-        except Exception as exc:
-            logger.exception("Error searching ontology merge targets: %s", exc)
             raise HTTPException(
                 status_code=500,
                 detail=_tr(http_request, "common.internal_server_error"),

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React from "react";
 import {
   OntologyMergeDecisionState,
   OntologyMergeEntity,
@@ -6,7 +6,7 @@ import {
   OntologyMergeOperation,
   OntologyMergeReviewRow,
 } from "../../../types/ontologyMergeReview";
-import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../ui/formStyles";
+import { FORM_SELECT_CLASS } from "../../ui/formStyles";
 
 interface OntologyMergeEntityCardProps {
   row: OntologyMergeReviewRow;
@@ -14,7 +14,6 @@ interface OntologyMergeEntityCardProps {
   disabled: boolean;
   t: (key: string, options?: Record<string, unknown>) => string;
   onDecisionChange: (decision: OntologyMergeDecisionState) => void;
-  onSearchTargets: (sourceIri: string, query: string) => Promise<OntologyMergeEntity[]>;
 }
 
 export default function OntologyMergeEntityCard({
@@ -23,62 +22,11 @@ export default function OntologyMergeEntityCard({
   disabled,
   t,
   onDecisionChange,
-  onSearchTargets,
 }: OntologyMergeEntityCardProps) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<OntologyMergeEntity[]>([]);
-  const [searching, setSearching] = useState(false);
-  const [selectedTargetEntity, setSelectedTargetEntity] = useState<
-    OntologyMergeEntity | undefined
-  >(() =>
-    row.candidates.find((candidate) => candidate.entity.iri === decision.target_iri)
-      ?.entity
-  );
-
-  useEffect(() => {
-    if (decision.operation !== "merge") {
-      setSearchResults([]);
-      setSearchQuery("");
-      return;
-    }
-    if (!searchQuery.trim()) {
-      setSearchResults([]);
-      return;
-    }
-    const timeout = window.setTimeout(async () => {
-      try {
-        setSearching(true);
-        setSearchResults(await onSearchTargets(row.source.iri, searchQuery));
-      } finally {
-        setSearching(false);
-      }
-    }, 250);
-    return () => window.clearTimeout(timeout);
-  }, [decision.operation, onSearchTargets, row.source.iri, searchQuery]);
-
-  const targetOptions = useMemo(() => {
-    const byIri = new Map<string, OntologyMergeEntity>();
-    if (selectedTargetEntity) {
-      byIri.set(selectedTargetEntity.iri, selectedTargetEntity);
-    }
-    row.candidates.forEach((candidate) => byIri.set(candidate.entity.iri, candidate.entity));
-    searchResults.forEach((entity) => byIri.set(entity.iri, entity));
-    return Array.from(byIri.values());
-  }, [row.candidates, searchResults, selectedTargetEntity]);
-
+  const targetOptions = row.candidates.map((candidate) => candidate.entity);
   const selectedTarget = targetOptions.find(
     (target) => target.iri === decision.target_iri
   );
-
-  useEffect(() => {
-    const availableTarget = [
-      ...row.candidates.map((candidate) => candidate.entity),
-      ...searchResults,
-    ].find((target) => target.iri === decision.target_iri);
-    if (availableTarget) {
-      setSelectedTargetEntity(availableTarget);
-    }
-  }, [decision.target_iri, row.candidates, searchResults]);
 
   const changeOperation = (operation: OntologyMergeOperation | "") => {
     onDecisionChange({
@@ -162,28 +110,15 @@ export default function OntologyMergeEntityCard({
       {decision.operation === "merge" ? (
         <div className="app-surface-muted space-y-4 rounded-md p-3">
           <label className="block text-xs font-semibold">
-            {t("ontologyReview.merge.searchTargets")}
-            <input
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              disabled={disabled}
-              className={`${FORM_COMPACT_CONTROL_CLASS} mt-1`}
-              placeholder={t("ontologyReview.merge.searchPlaceholder")}
-            />
-          </label>
-          <label className="block text-xs font-semibold">
             {t("ontologyReview.merge.target")}
             <select
               aria-label={t("ontologyReview.merge.target")}
               value={decision.target_iri}
               onChange={(event) => {
                 const targetIri = event.target.value;
-                setSelectedTargetEntity(
-                  targetOptions.find((target) => target.iri === targetIri)
-                );
                 onDecisionChange({ ...decision, target_iri: targetIri });
               }}
-              disabled={disabled || searching}
+              disabled={disabled}
               className={`${FORM_SELECT_CLASS} mt-1`}
             >
               <option value="">{t("ontologyReview.merge.chooseTarget")}</option>
