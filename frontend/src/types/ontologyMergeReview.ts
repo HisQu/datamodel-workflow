@@ -76,6 +76,12 @@ export interface OntologyMergeReviewData {
   broad_snippet_entity_count: number;
 }
 
+// {
+//   operation: "add" | "merge" | "reject" | "",
+//   target_iri: string,
+//   fields: Record<predicateIri, "add" | "replace" | "reject">
+// }
+// --> a changed decision replaces the previous state instead of appending another
 export interface OntologyMergeDecisionState {
   operation: OntologyMergeOperation | "";
   target_iri: string;

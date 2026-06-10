@@ -171,13 +171,18 @@ class OntologyReviewResponse(BaseModel):
     success: bool
     data: OntologyGeneratedData
 
-
+# version: version of generated snippet/source
+# target_ontology_version: version of the target to merge into
+# they should always be identical but i am not sure if we already disabled the 
+# selection of the target ontology in the UI
+# TODO: only let the user interfere with the current version of annoations and ontology 
+# and let the older versions only be available to read for context but not editable
 class OntologyMergeReviewRequest(BaseModel):
     regest_id: str
-    version: str
-    target_ontology_version: str
+    version: str  
+    target_ontology_version: str 
 
-
+# structural validation, rdf-specific validation happens in merge service
 class OntologyMergeDecision(BaseModel):
     operation: Literal["add", "merge", "reject"]
     source_iri: str

@@ -65,6 +65,7 @@ export function buildDecisionPayloads(
 
   return rows.map((row) => {
     const decision = decisions[row.source.iri];
+    // on merge send source, target, and for each field replace or reject (add is default)
     if (decision.operation === "merge") {
       const fields = Object.fromEntries(
         Object.entries(decision.fields).filter(([, action]) => action !== "add")
@@ -76,6 +77,7 @@ export function buildDecisionPayloads(
         fields,
       };
     }
+    // on add or reject just send source and operation 
     return {
       operation: decision.operation as "add" | "reject",
       source_iri: row.source.iri,
