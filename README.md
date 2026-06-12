@@ -65,6 +65,14 @@ just run-project
 - Frontend: `http://localhost:3000`
 - Backend API: `http://localhost:8000`
 
+### Local ontology development
+For testing a local `Ontology-Development` checkout as ontology version `2.0`
+instead of loading ontology files from GitHub tags, see
+[`LOCAL_ONTOLOGY_BRANCH_SETUP.md`](LOCAL_ONTOLOGY_BRANCH_SETUP.md). It covers
+the required local branches, guideline generation, `.env` overrides, Mongo test
+collections, and reproducibility notes for temporary `pyproject.toml`
+dependency refs.
+
 ### Most used `just` commands
 ```bash
 just sync         # install/sync backend + frontend dependencies

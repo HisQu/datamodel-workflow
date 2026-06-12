@@ -4,6 +4,7 @@ import base64
 import logging
 import os
 import re
+from pathlib import Path
 from typing import Optional
 
 import requests
@@ -24,6 +25,13 @@ ONTOLOGY_TTL_PROCESSED = "files/processed/rg_ontology.ttl"
 ANNOTATION_GUIDELINES_PATH = "files/guidelines/rg_annotation_guidelines.md"
 
 COMMITTER = {"name": "Datamodel-Workflow", "email": "kontakt@datamodel.hisqu.de"}
+
+LOCAL_ONTOLOGY_PATH = os.getenv("LOCAL_ONTOLOGY_PATH", "").strip().strip("\"'")
+LOCAL_ONTOLOGY_VERSION = os.getenv("LOCAL_ONTOLOGY_VERSION", "2.0").strip().lstrip("v")
+LOCAL_ONTOLOGY_TAG = f"v{LOCAL_ONTOLOGY_VERSION}" if LOCAL_ONTOLOGY_VERSION else ""
+LOCAL_ANNOTATION_GUIDELINES_PATH = (
+    os.getenv("LOCAL_ANNOTATION_GUIDELINES_PATH", "").strip().strip("\"'")
+)
 
 CACHE_PATH = os.getenv("GITHUB_CACHE_PATH", "/tmp/github_cache.sqlite")
 session = requests_cache.CachedSession(
@@ -77,6 +85,9 @@ def _put_github_file(
 
 
 def _get_github_tags(repo_name: str) -> list[dict]:
+    if _local_ontology_enabled():
+        return [{"name": LOCAL_ONTOLOGY_TAG, "commit": "local"}]
+
     url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/tags"
     response = session.get(url, headers=_get_github_headers(), expire_after=60)
     response.raise_for_status()
@@ -97,6 +108,11 @@ def _get_file_from_branch(repo_name: str, file_path: str, branch: str = "main") 
 
 
 def _get_file_from_tag(repo_name: str, file_path: str, tag: str) -> tuple[str, str]:
+    if _is_local_ontology_request(file_path, tag):
+        return _read_local_ontology(), "local"
+    if _is_local_annotation_guidelines_request(file_path, tag):
+        return _read_local_annotation_guidelines(), "local"
+
     file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={tag}"
     file_response = session.get(file_url, headers=_get_github_headers(), expire_after=60)
     logger.info("GET %s -> from_cache=%s", file_url, getattr(file_response, "from_cache", False))
@@ -157,11 +173,62 @@ def get_processed_ontology_content(
     repo_name: str = ONTOLOGY_REPO_NAME,
     processed_path: str = ONTOLOGY_TTL_PROCESSED,
 ) -> str:
+    if _is_local_ontology_version(ontology_version):
+        return _read_local_ontology()
+
     tag_to_fetch = (
         ontology_version if ontology_version.startswith("v") else f"v{ontology_version}"
     )
     fetched_content, _ = _get_file_from_tag(repo_name, processed_path, tag_to_fetch)
     return fetched_content or ""
+
+
+def _local_ontology_enabled() -> bool:
+    return bool(LOCAL_ONTOLOGY_PATH and LOCAL_ONTOLOGY_TAG)
+
+
+def _is_local_ontology_version(ontology_version: str) -> bool:
+    if not _local_ontology_enabled():
+        return False
+    normalized = str(ontology_version or "").strip().lstrip("v")
+    return normalized == LOCAL_ONTOLOGY_VERSION
+
+
+def _is_local_ontology_request(file_path: str, tag: str) -> bool:
+    return (
+        _is_local_ontology_version(tag)
+        and file_path in {ONTOLOGY_TTL_RAW, ONTOLOGY_TTL_PROCESSED}
+    )
+
+
+def _is_local_annotation_guidelines_request(file_path: str, tag: str) -> bool:
+    return (
+        bool(LOCAL_ANNOTATION_GUIDELINES_PATH)
+        and _is_local_ontology_version(tag)
+        and file_path == ANNOTATION_GUIDELINES_PATH
+    )
+
+
+def _read_local_ontology() -> str:
+    ontology_path = Path(LOCAL_ONTOLOGY_PATH).expanduser()
+    if not ontology_path.exists():
+        raise requests.RequestException(f"Local ontology file not found: {ontology_path}")
+    if not ontology_path.is_file():
+        raise requests.RequestException(f"Local ontology path is not a file: {ontology_path}")
+    return ontology_path.read_text(encoding="utf-8")
+
+
+def _read_local_annotation_guidelines() -> str:
+    guidelines_path = Path(LOCAL_ANNOTATION_GUIDELINES_PATH).expanduser()
+    if not guidelines_path.exists():
+        raise requests.RequestException(
+            f"Local annotation guidelines file not found: {guidelines_path}"
+        )
+    if not guidelines_path.is_file():
+        raise requests.RequestException(
+            f"Local annotation guidelines path is not a file: {guidelines_path}"
+        )
+    return guidelines_path.read_text(encoding="utf-8")
 
 
 _CHANGELOG_HEADER_RE = re.compile(
@@ -198,6 +265,9 @@ def extract_changelog_entry(changelog_content: str, version: str) -> str:
 
 def get_changelog_entry_for_tag(repo_name: str, tag: str) -> str:
     """Fetch CHANGELOG.md for a tag and return the entry body for that version."""
+
+    if _is_local_ontology_version(tag):
+        return ""
 
     tag_to_fetch = tag if tag.startswith("v") else f"v{tag}"
     try:

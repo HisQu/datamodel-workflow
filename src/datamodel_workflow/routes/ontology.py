@@ -83,6 +83,15 @@ logger = logging.getLogger(__name__)
 DEFAULT_ONTOLOGY_WORKER_TIMEOUT_SECONDS = 20 * 60
 
 
+def _barebones_ontology_examples_enabled() -> bool:
+    return os.getenv("ONTOLOGY_BAREBONES_EXAMPLES", "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+
+
 def _to_local_name(iri_or_label: Any) -> str:
     text = str(iri_or_label or "")
     if "#" in text:
@@ -716,7 +725,11 @@ def create_ontology_router(
                         user_id=user_id,
                         regest_id=regest_id,
                         user_input=request.user_input,
-                        min_example_version=request.min_example_version,
+                        min_example_version=(
+                            None
+                            if _barebones_ontology_examples_enabled()
+                            else request.min_example_version
+                        ),
                         ttl_content=ttl_content,
                         context_mode=context_mode_policy["effective_context_mode"],
                         use_only_existing_ontology_terms=request.use_only_existing_ontology_terms,

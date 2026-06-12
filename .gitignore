@@ -59,6 +59,10 @@ yarn-error.log*
 
 # dotenv
 .env
+env.shared
+
+# Local database dumps
+*.archive.gz
 
 # Vectorstores
 vector_stores/

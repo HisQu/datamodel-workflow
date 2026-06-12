@@ -134,7 +134,7 @@ async def _run_ner_generation_async(payload: dict[str, Any]) -> dict[str, Any]:
         message = _t("ner.generation_completed_without_output", locale=locale)
         errors = [message]
     else:
-        message = _t("ner.generation_failed", locale=locale)
+        message = str(result.message or "").strip() or _t("ner.generation_failed", locale=locale)
         errors = [message]
 
     return {
