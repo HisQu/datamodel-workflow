@@ -36,6 +36,12 @@ npm i
 just sync
 ```
 
+You may run into an error with your authentification. In this case you need to install gh
+```bash
+sudo apt install gh
+gh auth login # connects to your Github Account
+```
+
 
 ### 2) Populate `.env` file
 Create `.env` in the repo root by copying `.env.example`:
