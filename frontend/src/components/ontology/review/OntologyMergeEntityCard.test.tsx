@@ -72,6 +72,10 @@ const row: OntologyMergeReviewRow = {
         structural: null,
         explanation: "candidate",
       },
+      same_fields: ["http://www.w3.org/2000/01/rdf-schema#label"],
+      different_fields: [
+        "http://www.w3.org/2000/01/rdf-schema#subPropertyOf",
+      ],
     },
   ],
 };
@@ -118,9 +122,65 @@ describe("OntologyMergeEntityCard", () => {
     );
 
     expect(screen.getByText("subPropertyOf")).toBeTruthy();
+    expect(screen.queryByText("label")).toBeNull();
     expect(screen.getByText("http://www.w3.org/2000/01/rdf-schema#subPropertyOf")).toBeTruthy();
     expect(
       screen.getByText(":targetProperty a owl:ObjectProperty .")
     ).toBeTruthy();
+  });
+
+  it("rebuilds automatic and editable fields when the target changes", async () => {
+    const secondTarget = {
+      ...row.candidates[0],
+      entity: {
+        ...row.candidates[0].entity,
+        iri: "http://example.org/secondTargetProperty",
+        label: "Second target property",
+      },
+      same_fields: [
+        "http://www.w3.org/2000/01/rdf-schema#subPropertyOf",
+      ],
+      different_fields: [
+        "http://www.w3.org/2000/01/rdf-schema#label",
+      ],
+    };
+    const reviewRow = {
+      ...row,
+      candidates: [...row.candidates, secondTarget],
+    };
+    const onDecisionChange = jest.fn();
+
+    render(
+      <OntologyMergeEntityCard
+        row={reviewRow}
+        decision={{
+          ...buildInitialDecision(reviewRow),
+          operation: "merge",
+          target_iri: row.candidates[0].entity.iri,
+          fields: {
+            "http://www.w3.org/2000/01/rdf-schema#label": "reject",
+            "http://www.w3.org/2000/01/rdf-schema#subPropertyOf": "replace",
+          },
+        }}
+        disabled={false}
+        t={(key) => key}
+        onDecisionChange={onDecisionChange}
+      />
+    );
+
+    await userEvent.selectOptions(
+      screen.getByLabelText("ontologyReview.merge.target"),
+      secondTarget.entity.iri
+    );
+
+    expect(onDecisionChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        target_iri: secondTarget.entity.iri,
+        fields: {
+          "http://www.w3.org/2000/01/rdf-schema#label": "add",
+          "http://www.w3.org/2000/01/rdf-schema#subPropertyOf": "reject",
+        },
+      })
+    );
   });
 });

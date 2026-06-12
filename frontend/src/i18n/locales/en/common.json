@@ -567,6 +567,7 @@
       "chooseTarget": "Choose a merge target",
       "noTargetForOperation": "This decision does not use a target entity.",
       "fieldChoices": "Selective merge fields",
+      "noFieldDifferences": "All source fields already have the same values on this target.",
       "valueCount": "Source values: {{count}}",
       "rankedCandidates": "Ranked candidates ({{count}})",
       "unresolved": "Unresolved: {{count}}",

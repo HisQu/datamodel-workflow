@@ -5,12 +5,20 @@ import {
   OntologyMergeReviewRow,
 } from "../../../types/ontologyMergeReview";
 
-export function buildDefaultMergeFields(
-  row: OntologyMergeReviewRow
+export function buildMergeFieldsForTarget(
+  row: OntologyMergeReviewRow,
+  targetIri: string
 ): Record<string, OntologyMergeFieldAction> {
+  const candidate = row.candidates.find(
+    (item) => item.entity.iri === targetIri
+  );
+  const sameFields = new Set(candidate?.same_fields || []);
+
   return row.source.merge_fields.reduce(
     (result, field) => {
-      result[field.predicate_iri] = field.action;
+      result[field.predicate_iri] = sameFields.has(field.predicate_iri)
+        ? "reject"
+        : field.action;
       return result;
     },
     {} as Record<string, OntologyMergeFieldAction>
@@ -22,11 +30,12 @@ export function buildInitialDecision(
 ): OntologyMergeDecisionState {
   const suggestedOperation =
     row.suggestion.operation === "review" ? "" : row.suggestion.operation;
+  const targetIri =
+    suggestedOperation === "merge" ? row.suggestion.target_iri || "" : "";
   return {
     operation: suggestedOperation,
-    target_iri:
-      suggestedOperation === "merge" ? row.suggestion.target_iri || "" : "",
-    fields: buildDefaultMergeFields(row),
+    target_iri: targetIri,
+    fields: buildMergeFieldsForTarget(row, targetIri),
   };
 }
 

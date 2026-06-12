@@ -170,6 +170,42 @@ def test_dynamic_merge_fields_include_all_source_predicates_except_rdf_type():
     )
     assert "http://www.w3.org/1999/02/22-rdf-syntax-ns#type" not in fields_by_iri
 
+    candidate = review["rows"][0]["candidates"][0]
+    assert candidate["same_fields"] == [
+        "http://www.w3.org/2000/01/rdf-schema#label"
+    ]
+    assert candidate["different_fields"] == [
+        "http://www.w3.org/2000/01/rdf-schema#domain",
+        "http://www.w3.org/2000/01/rdf-schema#subPropertyOf",
+    ]
+
+
+def test_candidate_field_comparison_uses_separate_graphs_for_identical_iris():
+    review = _review(
+        """
+        :Hospital a owl:Class ;
+            rdfs:label "Hospital"@de ;
+            skos:altLabel "Spital"@de ;
+            skos:definition "Source definition"@de .
+        """,
+        """
+        :Hospital a owl:Class ;
+            rdfs:label "Hospital"@de ;
+            skos:altLabel "Spital"@de ;
+            skos:definition "Target definition"@de .
+        """,
+    )
+
+    candidate = review["rows"][0]["candidates"][0]
+    assert candidate["entity"]["iri"] == "http://example.org/Hospital"
+    assert candidate["same_fields"] == [
+        "http://www.w3.org/2000/01/rdf-schema#label",
+        "http://www.w3.org/2004/02/skos/core#altLabel",
+    ]
+    assert candidate["different_fields"] == [
+        "http://www.w3.org/2004/02/skos/core#definition"
+    ]
+
 
 def test_matching_filters_incompatible_entity_types():
     context = _target_context(
@@ -281,9 +317,68 @@ def test_debug_decisions_are_complete_validated_and_package_loadable(tmp_path):
         == "http://example.org/MergeClass"
     )
     assert [field.predicate_iri for field in merge_operation.field_actions] == [
+        "http://www.w3.org/2000/01/rdf-schema#label",
         "http://www.w3.org/2000/01/rdf-schema#subClassOf",
         "http://www.w3.org/2004/02/skos/core#definition",
     ]
+    assert {
+        field.predicate_iri: field.action.value
+        for field in merge_operation.field_actions
+    }["http://www.w3.org/2000/01/rdf-schema#label"] == "reject"
+
+
+def test_merge_validation_rejects_non_source_predicates(tmp_path):
+    with pytest.raises(MergeReviewError, match="not a merge field on the source"):
+        validate_and_write_debug_decisions(
+            regest_id="x",
+            version="1",
+            decisions=[
+                {
+                    "operation": "merge",
+                    "source_iri": "http://example.org/Source",
+                    "target_iri": "http://example.org/Target",
+                    "fields": {
+                        "http://www.w3.org/2004/02/skos/core#definition": "replace",
+                    },
+                }
+            ],
+            generated_tbox=(
+                PREFIXES + ':Source a owl:Class ; rdfs:label "Source"@en .'
+            ),
+            target_context=_target_context(
+                """
+                :Target a owl:Class ;
+                    rdfs:label "Target"@en ;
+                    skos:definition "Target-only value"@en .
+                """
+            ),
+            output_dir=tmp_path,
+        )
+
+
+def test_merge_validation_requires_reject_for_identical_fields(tmp_path):
+    with pytest.raises(MergeReviewError, match="must use the reject action"):
+        validate_and_write_debug_decisions(
+            regest_id="x",
+            version="1",
+            decisions=[
+                {
+                    "operation": "merge",
+                    "source_iri": "http://example.org/Source",
+                    "target_iri": "http://example.org/Target",
+                    "fields": {
+                        "http://www.w3.org/2000/01/rdf-schema#label": "replace",
+                    },
+                }
+            ],
+            generated_tbox=(
+                PREFIXES + ':Source a owl:Class ; rdfs:label "Shared"@en .'
+            ),
+            target_context=_target_context(
+                ':Target a owl:Class ; rdfs:label "Shared"@en .'
+            ),
+            output_dir=tmp_path,
+        )
 
 
 def test_merge_apply_returns_conflicts_without_writing_artifacts(tmp_path):

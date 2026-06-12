@@ -4,6 +4,7 @@ import {
   buildDecisionPayloads,
   buildInitialDecision,
   buildInitialDecisionMap,
+  buildMergeFieldsForTarget,
 } from "./ontologyMergeDecisionState";
 
 function row(
@@ -12,6 +13,8 @@ function row(
   options?: {
     targetIri?: string;
     predicates?: string[];
+    sameFields?: string[];
+    differentFields?: string[];
   }
 ): OntologyMergeReviewRow {
   const predicates = options?.predicates || [];
@@ -49,7 +52,36 @@ function row(
       },
       rationale: "test",
     },
-    candidates: [],
+    candidates: options?.targetIri
+      ? [
+          {
+            entity: {
+              iri: options.targetIri,
+              label: "Target",
+              entity_type: "class",
+              labels: [],
+              alt_labels: [],
+              definitions: [],
+              superclasses: [],
+              subproperties: [],
+              domains: [],
+              ranges: [],
+              merge_fields: [],
+              triples: [],
+              turtle: "",
+            },
+            confidence: {
+              total: 0.9,
+              lexical: 0.9,
+              synonym: 0,
+              structural: null,
+              explanation: "test",
+            },
+            same_fields: options.sameFields || [],
+            different_fields: options.differentFields || predicates,
+          },
+        ]
+      : [],
   };
 }
 
@@ -85,6 +117,24 @@ describe("ontology merge decision state", () => {
     expect(decision.fields).toEqual({
       "http://www.w3.org/2000/01/rdf-schema#label": "add",
       "http://www.w3.org/2000/01/rdf-schema#subPropertyOf": "add",
+    });
+  });
+
+  it("marks identical target fields as automatic rejects", () => {
+    const label = "http://www.w3.org/2000/01/rdf-schema#label";
+    const definition = "http://www.w3.org/2004/02/skos/core#definition";
+    const reviewRow = row("http://example.org/Merge", "merge", {
+      targetIri: "http://example.org/Target",
+      predicates: [label, definition],
+      sameFields: [label],
+      differentFields: [definition],
+    });
+
+    expect(
+      buildMergeFieldsForTarget(reviewRow, "http://example.org/Target")
+    ).toEqual({
+      [label]: "reject",
+      [definition]: "add",
     });
   });
 
@@ -128,6 +178,28 @@ describe("ontology merge decision state", () => {
       fields: {
         "http://www.w3.org/2000/01/rdf-schema#subPropertyOf": "reject",
         "http://www.w3.org/2004/02/skos/core#definition": "replace",
+      },
+    });
+  });
+
+  it("includes automatic rejects for identical fields in the payload", () => {
+    const label = "http://www.w3.org/2000/01/rdf-schema#label";
+    const definition = "http://www.w3.org/2004/02/skos/core#definition";
+    const rows = [
+      row("http://example.org/Source", "merge", {
+        targetIri: "http://example.org/Target",
+        predicates: [label, definition],
+        sameFields: [label],
+        differentFields: [definition],
+      }),
+    ];
+
+    expect(buildDecisionPayloads(rows, buildInitialDecisionMap(rows))[0]).toEqual({
+      operation: "merge",
+      source_iri: "http://example.org/Source",
+      target_iri: "http://example.org/Target",
+      fields: {
+        [label]: "reject",
       },
     });
   });

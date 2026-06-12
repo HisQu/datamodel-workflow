@@ -26,7 +26,9 @@ MOCK_TBOX = """
 
 :Hospital a owl:Class ;
     rdfs:label "Hospital"@de ;
-    skos:definition "Testduplikat mit bereits existierender IRI."@de .
+    skos:definition "Testduplikat mit bereits existierender IRI."@de ;
+    skos:altLabel "Spital"@de ;
+    :stringInRGX "domus hosp."@la .
 
 
 #################################################################

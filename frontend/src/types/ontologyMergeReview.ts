@@ -50,6 +50,8 @@ export interface OntologyMatchConfidence {
 export interface OntologyMergeCandidate {
   entity: OntologyMergeEntity;
   confidence: OntologyMatchConfidence;
+  same_fields: string[];
+  different_fields: string[];
 }
 
 export interface OntologyMergeReviewRow {

@@ -7,6 +7,7 @@ import {
   OntologyMergeReviewRow,
 } from "../../../types/ontologyMergeReview";
 import { FORM_SELECT_CLASS } from "../../ui/formStyles";
+import { buildMergeFieldsForTarget } from "./ontologyMergeDecisionState";
 
 interface OntologyMergeEntityCardProps {
   row: OntologyMergeReviewRow;
@@ -27,15 +28,30 @@ export default function OntologyMergeEntityCard({
   const selectedTarget = targetOptions.find(
     (target) => target.iri === decision.target_iri
   );
+  const selectedCandidate = row.candidates.find(
+    (candidate) => candidate.entity.iri === decision.target_iri
+  );
+  const differentFields = new Set(selectedCandidate?.different_fields || []);
+  const visibleMergeFields = row.source.merge_fields.filter((field) =>
+    differentFields.has(field.predicate_iri)
+  );
 
   const changeOperation = (operation: OntologyMergeOperation | "") => {
+    const targetIri =
+      operation === "merge"
+        ? decision.target_iri ||
+          row.suggestion.target_iri ||
+          row.candidates[0]?.entity.iri ||
+          ""
+        : "";
     onDecisionChange({
       ...decision,
       operation,
-      target_iri:
+      target_iri: targetIri,
+      fields:
         operation === "merge"
-          ? decision.target_iri || row.suggestion.target_iri || row.candidates[0]?.entity.iri || ""
-          : "",
+          ? buildMergeFieldsForTarget(row, targetIri)
+          : decision.fields,
     });
   };
 
@@ -116,7 +132,11 @@ export default function OntologyMergeEntityCard({
               value={decision.target_iri}
               onChange={(event) => {
                 const targetIri = event.target.value;
-                onDecisionChange({ ...decision, target_iri: targetIri });
+                onDecisionChange({
+                  ...decision,
+                  target_iri: targetIri,
+                  fields: buildMergeFieldsForTarget(row, targetIri),
+                });
               }}
               disabled={disabled}
               className={`${FORM_SELECT_CLASS} mt-1`}
@@ -134,44 +154,54 @@ export default function OntologyMergeEntityCard({
             <h4 className="app-subsection-title mb-2">
               {t("ontologyReview.merge.fieldChoices")}
             </h4>
-            <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-              {row.source.merge_fields.map((field) => {
-                return (
-                  <label key={field.predicate_iri} className="app-card-muted block p-2 text-xs">
-                    <span className="font-semibold">{field.predicate_label}</span>
-                    <span className="app-text-muted mt-1 block break-all font-mono text-[10px]">
-                      {field.predicate_iri}
-                    </span>
-                    <select
-                      value={decision.fields[field.predicate_iri] || "add"}
-                      onChange={(event) =>
-                        changeField(
-                          field.predicate_iri,
-                          event.target.value as OntologyMergeFieldAction
-                        )
-                      }
-                      disabled={disabled}
-                      className={`${FORM_SELECT_CLASS} mt-1`}
-                    >
-                      <option value="add">
-                        {t("ontologyReview.merge.actions.add")}
-                      </option>
-                      <option value="replace">
-                        {t("ontologyReview.merge.actions.replace")}
-                      </option>
-                      <option value="reject">
-                        {t("ontologyReview.merge.actions.reject")}
-                      </option>
-                    </select>
-                    <span className="app-text-muted mt-1 block">
-                      {t("ontologyReview.merge.valueCount", {
-                        count: field.source_value_count,
-                      })}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
+            {!selectedCandidate ? (
+              <p className="app-text-muted text-xs">
+                {t("ontologyReview.merge.chooseTarget")}
+              </p>
+            ) : visibleMergeFields.length ? (
+              <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+                {visibleMergeFields.map((field) => {
+                  return (
+                    <label key={field.predicate_iri} className="app-card-muted block p-2 text-xs">
+                      <span className="font-semibold">{field.predicate_label}</span>
+                      <span className="app-text-muted mt-1 block break-all font-mono text-[10px]">
+                        {field.predicate_iri}
+                      </span>
+                      <select
+                        value={decision.fields[field.predicate_iri] || "add"}
+                        onChange={(event) =>
+                          changeField(
+                            field.predicate_iri,
+                            event.target.value as OntologyMergeFieldAction
+                          )
+                        }
+                        disabled={disabled}
+                        className={`${FORM_SELECT_CLASS} mt-1`}
+                      >
+                        <option value="add">
+                          {t("ontologyReview.merge.actions.add")}
+                        </option>
+                        <option value="replace">
+                          {t("ontologyReview.merge.actions.replace")}
+                        </option>
+                        <option value="reject">
+                          {t("ontologyReview.merge.actions.reject")}
+                        </option>
+                      </select>
+                      <span className="app-text-muted mt-1 block">
+                        {t("ontologyReview.merge.valueCount", {
+                          count: field.source_value_count,
+                        })}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="app-text-muted text-xs">
+                {t("ontologyReview.merge.noFieldDifferences")}
+              </p>
+            )}
           </div>
 
         </div>

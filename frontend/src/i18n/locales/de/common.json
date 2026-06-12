@@ -564,6 +564,7 @@
       "chooseTarget": "Merge-Ziel auswählen",
       "noTargetForOperation": "Diese Entscheidung verwendet keine Zielentität.",
       "fieldChoices": "Selektive Merge-Felder",
+      "noFieldDifferences": "Alle Quellfelder haben in diesem Ziel bereits dieselben Werte.",
       "valueCount": "Quellwerte: {{count}}",
       "rankedCandidates": "Sortierte Kandidaten ({{count}})",
       "unresolved": "Offen: {{count}}",

@@ -36,7 +36,7 @@ from ontology_merging.operations import (
     RejectEntityOperation,
     UserDecision,
 )
-from ontology_merging.patch import PatchPlanner
+from ontology_merging.patch import MergeFieldComparison, PatchPlanner
 from ontology_merging.similarity import (
     CompositeSimilarity,
     JaroWinklerLexicalSimilarity,
@@ -157,6 +157,10 @@ def build_merge_review(
     )
     match_by_source = {result.source_entity.iri: result for result in match_results}
     policy = DecisionPolicy()
+    planner = PatchPlanner(
+        target_graph=target_context.graph,
+        snippet_graph=snippet_graph,
+    )
 
     rows = []
     for source in review_entities:
@@ -172,12 +176,21 @@ def build_merge_review(
             {
                 "source": _entity_to_json(source, snippet_graph),
                 "suggestion": _suggestion_to_json(suggestion),
+                # for each candidate, include the entity data, the similarity score and an
+                # explanation of which predicates have identical or different values compared 
+                # to the source entity
                 "candidates": [
                     {
                         "entity": _entity_to_json(
                             candidate.target_entity, target_context.graph
                         ),
                         "confidence": _score_to_json(candidate.score),
+                        **_merge_field_comparison_to_json(
+                            planner.compare_merge_fields(
+                                source_iri=source.iri,
+                                target_iri=candidate.target_entity.iri,
+                            )
+                        ),
                     }
                     for candidate in candidates
                 ],
@@ -346,6 +359,10 @@ def parse_and_validate_decisions(
     seen_sources: set[str] = set()
     parsed: list[UserDecision] = []
     normalized: list[dict[str, Any]] = []
+    planner = PatchPlanner(
+        target_graph=target_context.graph,
+        snippet_graph=snippet_graph,
+    )
 
     for raw_decision in decision_list:
         source_iri = str(raw_decision.get("source_iri") or "").strip()
@@ -386,7 +403,15 @@ def parse_and_validate_decisions(
             raw_fields = raw_decision.get("fields", {})
             if not isinstance(raw_fields, dict):
                 raise MergeReviewError("Merge decisions require a fields object.")
-            field_actions = _parse_merge_field_decisions(raw_fields)
+            comparison = planner.compare_merge_fields(
+                source_iri=source_iri,
+                target_iri=target_iri,
+            )
+            field_actions = _parse_merge_field_decisions(
+                raw_fields,
+                same_fields=comparison.same_fields,
+                different_fields=comparison.different_fields,
+            )
             try:
                 operation = MergeEntityOperation(
                     source_iri=source_iri,
@@ -483,10 +508,16 @@ def _review_source_iris(graph: Graph) -> set[str]:
 
 def _parse_merge_field_decisions(
     fields: dict[str, Any],
+    *,
+    same_fields: Iterable[str],
+    different_fields: Iterable[str],
 ) -> tuple[MergeFieldDecision, ...]:
     """Parse and validate merge field decisions from the raw input, 
     ensuring predicates are valid and actions are recognized."""
-    decisions: list[MergeFieldDecision] = []
+    same_predicates = set(same_fields)
+    available_predicates = same_predicates | set(different_fields)
+    decisions_by_predicate: dict[str, MergeFieldDecision] = {}
+
     for predicate_iri, raw_action in fields.items():
         predicate = str(predicate_iri).strip()
         if not predicate:
@@ -498,14 +529,37 @@ def _parse_merge_field_decisions(
         # the target has already been checked for compatible entity types beforehand 
         if predicate in NON_MERGE_FIELD_PREDICATES:
             raise MergeReviewError(f"Predicate {predicate!r} is not mergeable.")
+        if predicate not in available_predicates:
+            raise MergeReviewError(
+                f"Predicate {predicate!r} is not a merge field on the source entity."
+            )
         try:
             action = MergeFieldAction(str(raw_action))
         except ValueError as exc:
             raise MergeReviewError(
                 "Merge field actions must be add, replace, or reject."
             ) from exc
-        decisions.append(MergeFieldDecision(predicate_iri=predicate, action=action))
-    return tuple(sorted(decisions, key=lambda item: item.predicate_iri))
+        if predicate in same_predicates and action != MergeFieldAction.REJECT:
+            raise MergeReviewError(
+                f"Identical merge field {predicate!r} must use the reject action."
+            )
+        decisions_by_predicate[predicate] = MergeFieldDecision(
+            predicate_iri=predicate,
+            action=action,
+        )
+
+    # any merge fields with identical values that were not explicitly included in the 
+    # decisions are rejected. Functinally this is identical to use accept/replace here 
+    # but this is more explicit
+    for predicate in same_predicates:
+        decisions_by_predicate[predicate] = MergeFieldDecision(
+            predicate_iri=predicate,
+            action=MergeFieldAction.REJECT,
+        )
+
+    return tuple(
+        sorted(decisions_by_predicate.values(), key=lambda item: item.predicate_iri)
+    )
 
 
 def _entity_to_json(entity: EntityRecord, graph: Graph) -> dict[str, Any]:
@@ -640,6 +694,16 @@ def _score_to_json(score: SimilarityScore) -> dict[str, Any]:
         "synonym": score.synonym,
         "structural": score.structural,
         "explanation": score.explanation,
+    }
+
+
+def _merge_field_comparison_to_json(
+    comparison: MergeFieldComparison,
+) -> dict[str, list[str]]:
+    """Return a summary of merge predicates with identical values (same_fields) and different values (different_fields) for debugging."""
+    return {
+        "same_fields": list(comparison.same_fields),
+        "different_fields": list(comparison.different_fields),
     }
 
 
