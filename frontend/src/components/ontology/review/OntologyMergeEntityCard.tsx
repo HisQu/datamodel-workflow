@@ -70,7 +70,6 @@ export default function OntologyMergeEntityCard({
             <h3 className="app-title break-words text-sm font-semibold">{row.source.label}</h3>
             <span className="app-chip px-2 py-0.5 text-[11px]">{row.source.entity_type}</span>
           </div>
-          <p className="app-text-muted mt-1 break-all text-[11px]">{row.source.iri}</p>
         </div>
         <div className="text-right text-xs">
           <p className="app-text-muted">
@@ -84,9 +83,6 @@ export default function OntologyMergeEntityCard({
           </p>
         </div>
       </div>
-
-      <p className="app-text-muted text-xs">{row.suggestion.rationale}</p>
-      <p className="app-text-muted text-[11px]">{row.suggestion.confidence.explanation}</p>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <OntologyEntityBlock

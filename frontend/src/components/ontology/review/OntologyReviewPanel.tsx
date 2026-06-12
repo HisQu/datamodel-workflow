@@ -111,40 +111,6 @@ export default function OntologyReviewPanel({
               />
             </ExpandableSection>
 
-            <section className="space-y-3">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <h2 className="app-title text-base font-semibold">
-                    {t("ontologyReview.merge.title")}
-                  </h2>
-                  <p className="app-text-muted mt-1 text-xs">
-                    {t("ontologyReview.merge.summary", {
-                      count: data.review_entity_count,
-                      version: data.target_ontology_version,
-                    })}
-                  </p>
-                </div>
-                <span className={unresolvedCount ? "app-chip-warning app-chip" : "app-chip-success app-chip"}>
-                  {t("ontologyReview.merge.unresolved", { count: unresolvedCount })}
-                </span>
-              </div>
-
-              <div className="space-y-4">
-                {data.rows.map((row) => (
-                  <OntologyMergeEntityCard
-                    key={row.source.iri}
-                    row={row}
-                    decision={decisions[row.source.iri]}
-                    disabled={submitting}
-                    t={t}
-                    onDecisionChange={(decision) =>
-                      onDecisionChange(row.source.iri, decision)
-                    }
-                  />
-                ))}
-              </div>
-            </section>
-
             <ExpandableSection
               title={t("ontologyReview.tboxSchema")}
               expanded={expandedSections.tbox}
@@ -172,6 +138,40 @@ export default function OntologyReviewPanel({
             >
               <pre className={CODE_PANEL_CLASS}>{data.abox}</pre>
             </ExpandableSection>
+
+            <section className="min-h-0 space-y-3">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h2 className="app-title text-base font-semibold">
+                    {t("ontologyReview.merge.title")}
+                  </h2>
+                  <p className="app-text-muted mt-1 text-xs">
+                    {t("ontologyReview.merge.summary", {
+                      count: data.review_entity_count,
+                      version: data.target_ontology_version,
+                    })}
+                  </p>
+                </div>
+                <span className={unresolvedCount ? "app-chip-warning app-chip" : "app-chip-success app-chip"}>
+                  {t("ontologyReview.merge.unresolved", { count: unresolvedCount })}
+                </span>
+              </div>
+
+              <div className="max-h-[60vh] space-y-4 overflow-y-auto overscroll-contain pr-2">
+                {data.rows.map((row) => (
+                  <OntologyMergeEntityCard
+                    key={row.source.iri}
+                    row={row}
+                    decision={decisions[row.source.iri]}
+                    disabled={submitting}
+                    t={t}
+                    onDecisionChange={(decision) =>
+                      onDecisionChange(row.source.iri, decision)
+                    }
+                  />
+                ))}
+              </div>
+            </section>
           </>
         ) : null}
 
