@@ -747,7 +747,7 @@ requires-dist = [
     { name = "mongodbapi", git = "https://github.com/HisQu/MongoDBAPI.git?rev=main" },
     { name = "mypy", marker = "extra == 'dev'" },
     { name = "ner", git = "https://github.com/HisQu/NER.git?rev=main" },
-    { name = "ontology-merging", git = "https://github.com/HisQu/ontology-merging.git?rev=main" },
+    { name = "ontology-merging", git = "https://github.com/HisQu/ontology-merging.git?rev=feature%2Fimprove-differ" },
     { name = "opa", git = "https://github.com/HisQu/OPA.git?rev=main" },
     { name = "pydantic", extras = ["email"] },
     { name = "pymongo", specifier = ">=4.6" },
@@ -2525,8 +2525,9 @@ wheels = [
 [[package]]
 name = "ontology-merging"
 version = "0.1.0"
-source = { git = "https://github.com/HisQu/ontology-merging.git?rev=main#281f09a07618214d2a6a379e45f0ff9e4399bfd4" }
+source = { git = "https://github.com/HisQu/ontology-merging.git?rev=feature%2Fimprove-differ#7f40357f2e0c27acec3a530ce7810f837d7f6b02" }
 dependencies = [
+    { name = "pytest" },
     { name = "rdflib" },
 ]
 

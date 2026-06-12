@@ -31,7 +31,7 @@ dependencies = [
     "ner @ git+https://github.com/HisQu/NER.git@main",
     "rg_ontology_processor @ git+https://github.com/HisQu/Ontology-Development.git@feature/guideline-generation-method",
     "opa @ git+https://github.com/HisQu/OPA.git@main",
-    "ontology_merging @ git+https://github.com/HisQu/ontology-merging.git@main",
+    "ontology_merging @ git+https://github.com/HisQu/ontology-merging.git@feature/improve-differ",
 ]
 
 [project.optional-dependencies]
