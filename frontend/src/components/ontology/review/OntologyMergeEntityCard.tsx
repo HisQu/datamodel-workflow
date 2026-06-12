@@ -184,11 +184,6 @@ export default function OntologyMergeEntityCard({
                           {t("ontologyReview.merge.actions.reject")}
                         </option>
                       </select>
-                      <span className="app-text-muted mt-1 block">
-                        {t("ontologyReview.merge.valueCount", {
-                          count: field.source_value_count,
-                        })}
-                      </span>
                     </label>
                   );
                 })}
@@ -246,7 +241,7 @@ function OntologyEntityBlock({
           <p className="app-text mb-2 text-xs font-semibold">{entity.label}</p>
           <p className="app-text-muted mb-2 break-all text-[11px]">{entity.iri}</p>
           <pre className="app-code-panel max-h-72 overflow-auto whitespace-pre-wrap p-3 text-[11px]">
-            {entity.turtle}
+            {stripTurtlePrefixes(entity.turtle)}
           </pre>
         </>
       ) : (
@@ -254,4 +249,20 @@ function OntologyEntityBlock({
       )}
     </section>
   );
+}
+
+function stripTurtlePrefixes(turtle: string): string {
+  const lines = turtle.split("\n");
+  let contentStart = 0;
+
+  while (contentStart < lines.length) {
+    const line = lines[contentStart].trim();
+    if (!line || line.startsWith("@prefix ") || /^prefix\s+/i.test(line)) {
+      contentStart += 1;
+      continue;
+    }
+    break;
+  }
+
+  return lines.slice(contentStart).join("\n").trim();
 }

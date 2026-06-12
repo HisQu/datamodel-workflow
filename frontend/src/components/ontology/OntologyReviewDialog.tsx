@@ -338,7 +338,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
             }
           />
         }
-        size="4xl"
+        size="6xl"
         containerClassName="flex flex-col"
         bodyClassName="flex min-h-0 flex-1 flex-col p-0"
       >
