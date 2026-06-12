@@ -19,7 +19,31 @@ Datamodel Workflow is a web app for historical regests: annotate entities (NER),
 - `just` (recommended)
 
 ### 1) Prepare environment
-Create a virtual environment:
+- Create/update `.env` in repo root.
+- Keep local defaults safe for dev:
+  - `SEND_EMAILS=false`
+  - `COOKIE_SECURE=false`
+  - `FRONTEND_ORIGIN=http://localhost:3000`
+  - `ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1`
+- Set up HAIU separately through its AppRC wizard:
+
+```bash
+haiu config setup
+```
+- Configure haiu:
+
+```bash
+haiu config edit
+```
+
+Datamodel Workflow owns application bootstrapping. Haiu owns Haiu-specific
+model, provider, RAG, LightRAG, and storage-local settings in the active
+Haiu storage's `.env.local`. `haiu config setup` lets each host choose the
+registry and default storage locations, including server paths under `/srv`.
+Server deployments may export `HAIU_STORAGE` when they want to select a storage
+root explicitly.
+
+### 2) Install dependencies
 ```bash
 python -m venv .venv
 source .venv/bin/activate
@@ -27,8 +51,7 @@ source .venv/bin/activate
 
 And install the necessary dependencies:
 ```bash
-pip install uv
-uv sync
+uv sync --all-extras
 cd frontend
 npm i
 
@@ -36,14 +59,18 @@ npm i
 just sync
 ```
 
-You may run into an error with your authentification. In this case you need to install gh
+> [!TIP]
+> Install development tools with `pip install -e . --group dev`.
+
+If GitHub-hosted dependencies fail to resolve because `gh` is not authenticated,
+install the GitHub CLI and log in:
+
 ```bash
 sudo apt install gh
-gh auth login # connects to your Github Account
+gh auth login
 ```
 
-
-### 2) Populate `.env` file
+### 3) Populate `.env` file
 Create `.env` in the repo root by copying `.env.example`:
   ```bash
   cp .env.example .env
@@ -52,10 +79,10 @@ Open `.env` and fill in the required secrets. At a minimum, you will need:
   - `MONGO_URI`: The connection string for your MongoDB instance.
   - `JWT_SECRET`: A long, random string for signing authentication tokens.
   - API keys for the services you intend to use (`GOOGLE_API_KEY`, `OPENAI_API_KEY`, etc.).
-  - `FAISS_INDEX_PATH`, `OPA_RAG_ONTO_STORAGE`, `RAGATHA_D_STORAGE`: The paths to your Vectorstores
+  - `FAISS_INDEX_PATH`, `HAIU_STORAGE`: The paths to your Vectorstores
 
 
-### 3) Run app
+### 4) Run app
 ```bash
 python -m src.datamodel_workflow.app
 
@@ -73,7 +100,7 @@ just run-project
 
 ### Most used `just` commands
 ```bash
-just sync         # install/sync backend + frontend dependencies
+just sync         # install/sync backend, frontend, extras, and default dev tools
 just update       # upgrade backend/frontend dependencies
 just test         # backend contract tests + targeted frontend tests
 just build        # production frontend build
@@ -123,6 +150,7 @@ just run          # update + test + build, then start backend and frontend
 |---|---|---|
 | `GITHUB_TOKEN`, `GITHUB_CACHE_PATH` | Annotation guideline GitHub integration | `src/datamodel_workflow/github_io.py` |
 | Provider API keys resolved by GTA (`OPENAI`/`GOOGLE`) | Model availability/catalog and generation backends | `src/datamodel_workflow/model_catalog.py` + GTA |
+| Haiu storage and RAG settings | Configure with `haiu config setup` and `haiu config edit`; optionally export `HAIU_STORAGE` in deployment | Haiu AppRC storage `.env.local` |
 
 ## Core Systems (How They Work)
 

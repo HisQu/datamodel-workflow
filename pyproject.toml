@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "datamodel-workflow"
-version = "1.0.0"
+version = "1.1.0"
 description = "Regest Management System for Digital Humanities"
 authors = [
     {name = "Patrick Stahl", email = "patrick.stahl@uni-jena.de"},
@@ -30,19 +30,57 @@ dependencies = [
     "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@main",
     "ner @ git+https://github.com/HisQu/NER.git@main",
     "rg_ontology_processor @ git+https://github.com/HisQu/Ontology-Development.git@feature/guideline-generation-method",
+    "ontology-merging @ git+https://github.com/HisQu/ontology-merging.git@main",
     "opa @ git+https://github.com/HisQu/OPA.git@main",
-    "ontology_merging @ git+https://github.com/HisQu/ontology-merging.git@main",
+    # !! haiu dependency resolution is owned by opa
 ]
 
-[project.optional-dependencies]
+
+
+# ===============================================================
+# == Convenience switches for overriding dependency sources
+# > Uncomment these to save yourself the hassle of re-locking and/or pushing to GitHub for every change in the dependencies!
+# > requires uv>=
+# !! Comment back out before merging !!
+
+# -- Always lock to latest commit (@branch)
+# > Uncomment to set latest as default, replacing `uv lock -P <dependency>`
+[tool.uv]
+upgrade-package = ["apprc", "haiu", "opa"] # < Always install latest version or commit
+
+
+# -- Use local source code as editable dependencies (sibling repos at ../*)
+# > Uncomment to make changes testable immediately, replacing committing/pushing
+[tool.uv.sources]
+opa = { path = "../OPA", editable = true }
+
+# -- Refactoring across repo boundaries ==
+# [tool.pyright]
+# include = ["src", "../opa/src"]
+# extraPaths = ["src", "../opa/src"]
+
+
+
+
+
+# ===============================================================
+# == Dev dependencies
+
+# !! Install with `pip install . --extra dev` to include the development dependencies
+[dependency-groups]
 dev = [
     "pytest",
     "pytest-asyncio",
     "black",
     "flake8",
     "mypy",
+    "pyright",
     "ruff",
 ]
+
+
+# ===============================================================
+# == Packaging
 
 [tool.setuptools.packages.find]
 where = ["src"]

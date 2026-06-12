@@ -1,45 +1,47 @@
 import asyncio
 import concurrent.futures
-from contextlib import asynccontextmanager
-from typing import Optional
+import logging
 import os
 import sys
-import logging
-from dotenv import load_dotenv
+from contextlib import asynccontextmanager
+from typing import Optional
 
-from .runtime_bootstrap import ensure_stdlib_uuid_preload, install_global_log_redaction
-
-ensure_stdlib_uuid_preload()
-
-from .upstream_compat import install_all_upstream_compat_patches
-
-install_global_log_redaction()
-
+import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-import uvicorn
-from . import auth
 
-from .progress_sessions import ensure_progress_indexes, update_progress
-from .workflow_events import ensure_workflow_event_indexes
+from . import auth
+from .background_workers import shutdown_background_workers
 from .github_io import GITHUB_TOKEN
 from .i18n import tr as _tr
 from .ontology_helpers import OPA_FULL_ONTOLOGY_MAX_CHARS
+from .progress_sessions import ensure_progress_indexes, update_progress
 from .request_logging import (
     sanitize_request_body_for_logging,
     should_omit_request_body_logging,
 )
-from .background_workers import shutdown_background_workers
+from .routes.e2e import create_e2e_router
+from .routes.events import create_workflow_events_router
+from .routes.github_annotation import create_github_annotation_router
 from .routes.ner import create_ner_router
 from .routes.ontology import create_ontology_router
-from .routes.events import create_workflow_events_router
-from .routes.e2e import create_e2e_router
-from .routes.github_annotation import create_github_annotation_router
 from .routes.regests import create_regests_router
 
-load_dotenv()
+from .runtime_bootstrap import (
+    ensure_stdlib_uuid_preload,
+    install_global_log_redaction,
+    load_project_env,
+)
+from .upstream_compat import install_all_upstream_compat_patches
+from .workflow_events import ensure_workflow_event_indexes
+
+
+# == Runtime Initialization ==
+ensure_stdlib_uuid_preload()
+install_global_log_redaction()
+load_project_env()
 
 DB_NAME = os.getenv("MONGO_DB", "UserData")
 RAW_COLLECTION_NAME = os.getenv("RG_RAW_COLLECTION", "RG_raw")
