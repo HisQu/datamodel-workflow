@@ -29,6 +29,7 @@ export default function OntologyMergeEntityCard({
   const [activePredicateIri, setActivePredicateIri] = useState<string | null>(
     null
   );
+  const bestCandidate = row.candidates[0];
   const targetOptions = row.candidates.map((candidate) => candidate.entity);
   const selectedTarget = targetOptions.find(
     (target) => target.iri === decision.target_iri
@@ -91,11 +92,44 @@ export default function OntologyMergeEntityCard({
   return (
     <article className="app-card space-y-4 p-4" data-testid={`merge-row-${row.source.iri}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="app-title break-words text-sm font-semibold">{row.source.label}</h3>
             <span className="app-chip px-2 py-0.5 text-[11px]">{row.source.entity_type}</span>
           </div>
+          {bestCandidate ? (
+            <p className="app-text-muted mt-1 text-xs">
+              {t("ontologyReview.merge.mostSimilarEntity")}:{" "}
+              <span className="app-text font-semibold">
+                {bestCandidate.entity.label}
+              </span>{" "}
+
+            </p>
+          ) : null}
+          {row.candidates.length > 0 ? (
+            <details className="mt-1 text-xs">
+              <summary className="app-action-link cursor-pointer">
+                {t("ontologyReview.merge.rankedCandidates", {
+                  count: row.candidates.length,
+                })}
+              </summary>
+              <div className="mt-2 space-y-1">
+                {row.candidates.map((candidate) => (
+                  <div
+                    key={candidate.entity.iri}
+                    className="app-card-muted flex items-center justify-between gap-3 p-2"
+                  >
+                    <span className="min-w-0 break-all">
+                      {candidate.entity.label} ({candidate.entity.iri})
+                    </span>
+                    <span className="shrink-0 font-mono">
+                      {candidate.confidence.total.toFixed(3)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </details>
+          ) : null}
         </div>
         <div className="text-right text-xs">
           <p className="app-text-muted">
@@ -258,28 +292,6 @@ export default function OntologyMergeEntityCard({
         </div>
       ) : null}
 
-      {row.candidates.length > 0 ? (
-        <details className="text-xs">
-          <summary className="app-action-link cursor-pointer">
-            {t("ontologyReview.merge.rankedCandidates", { count: row.candidates.length })}
-          </summary>
-          <div className="mt-2 space-y-1">
-            {row.candidates.map((candidate) => (
-              <div
-                key={candidate.entity.iri}
-                className="app-card-muted flex items-center justify-between gap-3 p-2"
-              >
-                <span className="min-w-0 break-all">
-                  {candidate.entity.label} ({candidate.entity.iri})
-                </span>
-                <span className="shrink-0 font-mono">
-                  {candidate.confidence.total.toFixed(3)}
-                </span>
-              </div>
-            ))}
-          </div>
-        </details>
-      ) : null}
     </article>
   );
 }

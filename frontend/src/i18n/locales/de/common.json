@@ -567,6 +567,7 @@
       "noFieldDifferences": "Alle Quellfelder haben in diesem Ziel bereits dieselben Werte.",
       "noPredicateValue": "Kein Wert für dieses Prädikat",
       "valueCount": "Quellwerte: {{count}}",
+      "mostSimilarEntity": "Ähnlichste Entität",
       "rankedCandidates": "Sortierte Kandidaten ({{count}})",
       "unresolved": "Offen: {{count}}",
       "openDecisions": "Offene Entscheidungen: {{count}}",

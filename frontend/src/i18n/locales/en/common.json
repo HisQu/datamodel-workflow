@@ -570,6 +570,7 @@
       "noFieldDifferences": "All source fields already have the same values on this target.",
       "noPredicateValue": "No value for this predicate",
       "valueCount": "Source values: {{count}}",
+      "mostSimilarEntity": "Most similar entity",
       "rankedCandidates": "Ranked candidates ({{count}})",
       "unresolved": "Unresolved: {{count}}",
       "openDecisions": "Open decisions: {{count}}",
