@@ -1,4 +1,5 @@
-import React from "react";
+import { ArrowRightEndOnRectangleIcon } from "@heroicons/react/24/outline";
+import React, { useRef } from "react";
 import {
   OntologyMergeConflict,
   OntologyMergeDecisionState,
@@ -10,6 +11,7 @@ import ExpandableSection from "../../ui/ExpandableSection";
 import MarkdownRenderer from "../../ui/MarkdownRenderer";
 import StatusMessage from "../../ui/StatusMessage";
 import OntologyMergeEntityCard from "./OntologyMergeEntityCard";
+import { isDecisionComplete } from "./ontologyMergeDecisionState";
 
 interface ExpandedSections {
   prompts: boolean;
@@ -61,6 +63,35 @@ export default function OntologyReviewPanel({
   onRetry,
   onApplyMerge,
 }: OntologyReviewPanelProps) {
+  const decisionCardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const lastJumpedSourceIri = useRef<string | null>(null);
+
+  const jumpToNextUnresolved = () => {
+    if (!data) {
+      return;
+    }
+
+    const currentIndex = data.rows.findIndex(
+      (row) => row.source.iri === lastJumpedSourceIri.current
+    );
+    const rowsAfterCurrent = [
+      ...data.rows.slice(currentIndex + 1),
+      ...data.rows.slice(0, currentIndex + 1),
+    ];
+    const nextRow = rowsAfterCurrent.find(
+      (row) => !isDecisionComplete(decisions[row.source.iri])
+    );
+    if (!nextRow) {
+      return;
+    }
+
+    lastJumpedSourceIri.current = nextRow.source.iri;
+    decisionCardRefs.current[nextRow.source.iri]?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  };
+
   return (
     <>
       <div className="flex-1 space-y-6 overflow-y-auto px-6 py-4">
@@ -140,35 +171,64 @@ export default function OntologyReviewPanel({
             </ExpandableSection>
 
             <section className="min-h-0 space-y-3">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="app-title text-base font-semibold">
                     {t("ontologyReview.merge.title")}
                   </h2>
-                  <p className="app-text-muted mt-1 text-xs">
+                  <span
+                    className={`app-chip inline-flex min-w-48 justify-center px-3 py-0 ${
+                      unresolvedCount
+                        ? "app-chip-warning"
+                        : "app-chip-success"
+                    }`}
+                  >
+                    {t("ontologyReview.merge.openDecisions", {
+                      count: unresolvedCount,
+                    })}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="app-text-muted text-xs">
                     {t("ontologyReview.merge.summary", {
                       count: data.review_entity_count,
                       version: data.target_ontology_version,
                     })}
                   </p>
+                  {unresolvedCount ? (
+                    <button
+                      type="button"
+                      onClick={jumpToNextUnresolved}
+                      aria-label={t("ontologyReview.merge.jumpToNextUnresolved")}
+                      title={t("ontologyReview.merge.jumpToNextUnresolved")}
+                      className="app-action-link inline-flex items-center gap-1 text-xs"
+                    >
+                      <span>{t("ontologyReview.merge.goToNext")}</span>
+                      <ArrowRightEndOnRectangleIcon className="h-4 w-4" />
+                    </button>
+                  ) : null}
                 </div>
-                <span className={unresolvedCount ? "app-chip-warning app-chip" : "app-chip-success app-chip"}>
-                  {t("ontologyReview.merge.unresolved", { count: unresolvedCount })}
-                </span>
               </div>
 
               <div className="max-h-[60vh] space-y-4 overflow-y-auto overscroll-contain pr-2">
                 {data.rows.map((row) => (
-                  <OntologyMergeEntityCard
+                  <div
                     key={row.source.iri}
-                    row={row}
-                    decision={decisions[row.source.iri]}
-                    disabled={submitting}
-                    t={t}
-                    onDecisionChange={(decision) =>
-                      onDecisionChange(row.source.iri, decision)
-                    }
-                  />
+                    ref={(element) => {
+                      decisionCardRefs.current[row.source.iri] = element;
+                    }}
+                    className="scroll-mt-2"
+                  >
+                    <OntologyMergeEntityCard
+                      row={row}
+                      decision={decisions[row.source.iri]}
+                      disabled={submitting}
+                      t={t}
+                      onDecisionChange={(decision) =>
+                        onDecisionChange(row.source.iri, decision)
+                      }
+                    />
+                  </div>
                 ))}
               </div>
             </section>
