@@ -5,6 +5,7 @@ import {
   OntologyMergeReviewRow,
 } from "../../../types/ontologyMergeReview";
 
+// use source iri as key so that each review row has exactly one current decision
 export function buildMergeFieldsForTarget(
   row: OntologyMergeReviewRow,
   targetIri: string
@@ -17,7 +18,7 @@ export function buildMergeFieldsForTarget(
   return row.source.merge_fields.reduce(
     (result, field) => {
       result[field.predicate_iri] = sameFields.has(field.predicate_iri)
-        ? "reject"
+        ? "reject" // if the predicate is in samefields we reject as no information changes
         : field.action;
       return result;
     },

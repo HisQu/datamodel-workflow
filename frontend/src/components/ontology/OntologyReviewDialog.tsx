@@ -54,7 +54,10 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   const { fetchJSON } = useAuth();
   const { t } = useTranslation();
   const effectiveTargetVersion = targetOntologyVersion || version;
+  // generated tbox/abox, explanation, soruce + target entities with similarity-scores, 
+  // same/different fields, structured rdf triples and ttl 
   const [reviewData, setReviewData] = useState<OntologyMergeReviewData | null>(null);
+  // add/merge/reject, selected target iri, for merges also field-level decisions (add/replace/reject)
   const [decisions, setDecisions] = useState<
     Record<string, OntologyMergeDecisionState>
   >({});

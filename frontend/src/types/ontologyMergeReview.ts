@@ -78,12 +78,49 @@ export interface OntologyMergeReviewData {
   broad_snippet_entity_count: number;
 }
 
+// a row looks like this:
+// {
+//   source: {
+//     iri: "...",
+//     label: "Hospital",
+//     entity_type: "class",
+//     merge_fields: [...],
+//     triples: [...],
+//     turtle: "..."
+//   },
+//   suggestion: {
+//     operation: "merge",
+//     target_iri: "...",
+//     confidence: { total: 1.0 }
+//   },
+//   candidates: [
+//     {
+//       entity: { ... },
+//       confidence: { total: 1.0 },
+//       same_fields: [...],
+//       different_fields: [...]
+//     }
+//   ]
+// }
+
+// with triples such as this:
+// {
+//   subject: { kind: "iri", value: "..." },
+//   predicate: { kind: "iri", value: "..." },
+//   object: {
+//     kind: "literal",
+//     value: "Hospital",
+//     language: "de"
+//   }
+// }
+
+
+
 // {
 //   operation: "add" | "merge" | "reject" | "",
 //   target_iri: string,
 //   fields: Record<predicateIri, "add" | "replace" | "reject">
 // }
-// --> a changed decision replaces the previous state instead of appending another
 export interface OntologyMergeDecisionState {
   operation: OntologyMergeOperation | "";
   target_iri: string;

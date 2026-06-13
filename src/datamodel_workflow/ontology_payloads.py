@@ -43,6 +43,7 @@ def build_generated_data_from_entry(
     *,
     fallback_prompts: Optional[dict[str, str]] = None,
 ) -> OntologyGeneratedData:
+    """Return explanation, tbox, abox and prompts for a given ontology entry, coercing the prompts if necessary. If prompts are not found in the entry, fallback_prompts will be used if provided."""
     raw_prompts = (
         getattr(ontology_entry, "prompts", None)
         if not isinstance(ontology_entry, dict)

@@ -1,10 +1,12 @@
-import React from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   OntologyMergeDecisionState,
   OntologyMergeEntity,
   OntologyMergeFieldAction,
   OntologyMergeOperation,
   OntologyMergeReviewRow,
+  OntologyRdfTerm,
+  OntologyRdfTriple,
 } from "../../../types/ontologyMergeReview";
 import { FORM_SELECT_CLASS } from "../../ui/formStyles";
 import { buildMergeFieldsForTarget } from "./ontologyMergeDecisionState";
@@ -24,17 +26,41 @@ export default function OntologyMergeEntityCard({
   t,
   onDecisionChange,
 }: OntologyMergeEntityCardProps) {
+  const [activePredicateIri, setActivePredicateIri] = useState<string | null>(
+    null
+  );
   const targetOptions = row.candidates.map((candidate) => candidate.entity);
   const selectedTarget = targetOptions.find(
     (target) => target.iri === decision.target_iri
   );
+  // find selected candidate
   const selectedCandidate = row.candidates.find(
     (candidate) => candidate.entity.iri === decision.target_iri
   );
-  const differentFields = new Set(selectedCandidate?.different_fields || []);
+  // for the selected candidate find the fields that are different compared to source
+  const differentFields = useMemo(
+    () => new Set(selectedCandidate?.different_fields || []),
+    [selectedCandidate]
+  );
+  // only show fields that differ between source and selected target
   const visibleMergeFields = row.source.merge_fields.filter((field) =>
     differentFields.has(field.predicate_iri)
   );
+  const namespaceByIri = useMemo(
+    () =>
+      buildNamespaceIndex(
+        row.source.iri,
+        row.source.turtle,
+        selectedTarget?.turtle
+      ),
+    [row.source.iri, row.source.turtle, selectedTarget?.turtle]
+  );
+
+  useEffect(() => {
+    if (activePredicateIri && !differentFields.has(activePredicateIri)) {
+      setActivePredicateIri(null);
+    }
+  }, [activePredicateIri, differentFields]);
 
   const changeOperation = (operation: OntologyMergeOperation | "") => {
     const targetIri =
@@ -89,6 +115,9 @@ export default function OntologyMergeEntityCard({
           title={t("ontologyReview.merge.source")}
           entity={row.source}
           emptyText=""
+          activePredicateIri={activePredicateIri}
+          namespaceByIri={namespaceByIri}
+          missingPredicateText={t("ontologyReview.merge.noPredicateValue")}
         />
         <OntologyEntityBlock
           title={t("ontologyReview.merge.target")}
@@ -98,6 +127,9 @@ export default function OntologyMergeEntityCard({
               ? t("ontologyReview.merge.chooseTarget")
               : t("ontologyReview.merge.noTargetForOperation")
           }
+          activePredicateIri={activePredicateIri}
+          namespaceByIri={namespaceByIri}
+          missingPredicateText={t("ontologyReview.merge.noPredicateValue")}
         />
       </div>
 
@@ -157,20 +189,48 @@ export default function OntologyMergeEntityCard({
             ) : visibleMergeFields.length ? (
               <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
                 {visibleMergeFields.map((field) => {
+                  const isActive =
+                    activePredicateIri === field.predicate_iri;
                   return (
-                    <label key={field.predicate_iri} className="app-card-muted block p-2 text-xs">
-                      <span className="font-semibold">{field.predicate_label}</span>
-                      <span className="app-text-muted mt-1 block break-all font-mono text-[10px]">
-                        {field.predicate_iri}
-                      </span>
+                    <div
+                      key={field.predicate_iri}
+                      className={`app-card-muted cursor-pointer p-2 text-xs transition-colors ${
+                        isActive
+                          ? "border-amber-500/70 bg-amber-500/10 ring-1 ring-amber-500/40"
+                          : ""
+                      }`}
+                      onClick={() =>
+                        setActivePredicateIri((current) =>
+                          current === field.predicate_iri
+                            ? null
+                            : field.predicate_iri
+                        )
+                      }
+                    >
+                      <button
+                        type="button"
+                        className="block w-full text-left font-mono font-semibold"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setActivePredicateIri((current) =>
+                            current === field.predicate_iri
+                              ? null
+                              : field.predicate_iri
+                          );
+                        }}
+                      >
+                        {compactIri(field.predicate_iri, namespaceByIri)}
+                      </button>
                       <select
                         value={decision.fields[field.predicate_iri] || "add"}
-                        onChange={(event) =>
+                        onClick={(event) => event.stopPropagation()}
+                        onChange={(event) => {
+                          setActivePredicateIri(field.predicate_iri);
                           changeField(
                             field.predicate_iri,
                             event.target.value as OntologyMergeFieldAction
-                          )
-                        }
+                          );
+                        }}
                         disabled={disabled}
                         className={`${FORM_SELECT_CLASS} mt-1`}
                       >
@@ -184,7 +244,7 @@ export default function OntologyMergeEntityCard({
                           {t("ontologyReview.merge.actions.reject")}
                         </option>
                       </select>
-                    </label>
+                    </div>
                   );
                 })}
               </div>
@@ -228,10 +288,16 @@ function OntologyEntityBlock({
   title,
   entity,
   emptyText,
+  activePredicateIri,
+  namespaceByIri,
+  missingPredicateText,
 }: {
   title: string;
   entity?: OntologyMergeEntity;
   emptyText: string;
+  activePredicateIri: string | null;
+  namespaceByIri: Map<string, string>;
+  missingPredicateText: string;
 }) {
   return (
     <section className="app-card-muted min-w-0 p-3">
@@ -240,9 +306,12 @@ function OntologyEntityBlock({
         <>
           <p className="app-text mb-2 text-xs font-semibold">{entity.label}</p>
           <p className="app-text-muted mb-2 break-all text-[11px]">{entity.iri}</p>
-          <pre className="app-code-panel max-h-72 overflow-auto whitespace-pre-wrap p-3 text-[11px]">
-            {stripTurtlePrefixes(entity.turtle)}
-          </pre>
+          <OntologyEntityTriples
+            entity={entity}
+            activePredicateIri={activePredicateIri}
+            namespaceByIri={namespaceByIri}
+            missingPredicateText={missingPredicateText}
+          />
         </>
       ) : (
         <p className="app-text-muted text-xs">{emptyText}</p>
@@ -251,18 +320,219 @@ function OntologyEntityBlock({
   );
 }
 
-function stripTurtlePrefixes(turtle: string): string {
-  const lines = turtle.split("\n");
-  let contentStart = 0;
+function OntologyEntityTriples({
+  entity,
+  activePredicateIri,
+  namespaceByIri,
+  missingPredicateText,
+}: {
+  entity: OntologyMergeEntity;
+  activePredicateIri: string | null;
+  namespaceByIri: Map<string, string>;
+  missingPredicateText: string;
+}) {
+  const triplesPanelRef = useRef<HTMLDivElement>(null);
+  const groups = groupTriplesByPredicate(entity.triples);
+  const hasActivePredicate = activePredicateIri
+    ? groups.some((group) => group.predicateIri === activePredicateIri)
+    : false;
 
-  while (contentStart < lines.length) {
-    const line = lines[contentStart].trim();
-    if (!line || line.startsWith("@prefix ") || /^prefix\s+/i.test(line)) {
-      contentStart += 1;
-      continue;
+  useEffect(() => {
+    if (!activePredicateIri) {
+      return;
     }
-    break;
+    triplesPanelRef.current
+      ?.querySelector('[data-active-predicate="true"]')
+      ?.scrollIntoView({ block: "nearest" });
+  }, [activePredicateIri, entity.iri]);
+
+  return (
+    <div
+      ref={triplesPanelRef}
+      className="app-code-panel max-h-72 space-y-1 overflow-auto p-3 font-mono text-[11px]"
+    >
+      {groups.map((group, groupIndex) => (
+        <PredicateGroup
+          key={group.predicateIri}
+          predicateIri={group.predicateIri}
+          objects={group.objects}
+          isActive={group.predicateIri === activePredicateIri}
+          isLast={groupIndex === groups.length - 1}
+          namespaceByIri={namespaceByIri}
+        />
+      ))}
+      {activePredicateIri && !hasActivePredicate ? (
+        <div
+          data-active-predicate="true"
+          className="grid grid-cols-[minmax(7rem,auto)_1fr] gap-x-3 rounded bg-amber-500/15 px-2 py-1 ring-1 ring-amber-500/40"
+        >
+          <span className="font-semibold text-amber-800 dark:text-amber-200">
+            {compactIri(activePredicateIri, namespaceByIri)}
+          </span>
+          <span className="italic text-amber-800/80 dark:text-amber-200/80">
+            {missingPredicateText}
+          </span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function PredicateGroup({
+  predicateIri,
+  objects,
+  isActive,
+  isLast,
+  namespaceByIri,
+}: {
+  predicateIri: string;
+  objects: OntologyRdfTerm[];
+  isActive: boolean;
+  isLast: boolean;
+  namespaceByIri: Map<string, string>;
+}) {
+  return (
+    <div
+      data-active-predicate={isActive ? "true" : undefined}
+      className={`grid grid-cols-[minmax(7rem,auto)_1fr] gap-x-3 rounded px-2 py-1 ${
+        isActive
+          ? "bg-amber-500/15 ring-1 ring-amber-500/40"
+          : ""
+      }`}
+    >
+      <span
+        className={
+          isActive
+            ? "font-semibold text-amber-800 dark:text-amber-200"
+            : ""
+        }
+      >
+        {compactIri(predicateIri, namespaceByIri)}
+      </span>
+      <span className="min-w-0 break-words">
+        {objects.map((object, objectIndex) => {
+          const isLastObject = objectIndex === objects.length - 1;
+          const punctuation = isLastObject
+            ? isLast
+              ? "."
+              : ";"
+            : ",";
+          return (
+            <span
+              key={`${formatTerm(object, namespaceByIri)}-${objectIndex}`}
+              className="block"
+            >
+              {formatTerm(object, namespaceByIri)}
+              {punctuation}
+            </span>
+          );
+        })}
+      </span>
+    </div>
+  );
+}
+
+function groupTriplesByPredicate(
+  triples: OntologyRdfTriple[]
+): Array<{ predicateIri: string; objects: OntologyRdfTerm[] }> {
+  const objectsByPredicate = new Map<string, OntologyRdfTerm[]>();
+
+  for (const triple of triples) {
+    const predicateIri = triple.predicate.value;
+    const objects = objectsByPredicate.get(predicateIri) || [];
+    objects.push(triple.object);
+    objectsByPredicate.set(predicateIri, objects);
   }
 
-  return lines.slice(contentStart).join("\n").trim();
+  return Array.from(objectsByPredicate, ([predicateIri, objects]) => ({
+    predicateIri,
+    objects,
+  }));
+}
+
+function formatTerm(
+  term: OntologyRdfTerm,
+  namespaceByIri: Map<string, string>
+): string {
+  if (term.kind === "iri") {
+    return compactIri(term.value, namespaceByIri);
+  }
+  if (term.kind === "blank_node") {
+    return `_:${term.value}`;
+  }
+  if (term.kind === "literal") {
+    const escapedValue = term.value
+      .replace(/\\/g, "\\\\")
+      .replace(/"/g, '\\"')
+      .replace(/\n/g, "\\n");
+    const suffix = term.language
+      ? `@${term.language}`
+      : term.datatype_iri
+        ? `^^${compactIri(term.datatype_iri, namespaceByIri)}`
+        : "";
+    return `"${escapedValue}"${suffix}`;
+  }
+  return term.value;
+}
+
+function buildNamespaceIndex(
+  defaultEntityIri: string,
+  ...turtles: Array<string | undefined>
+): Map<string, string> {
+  const namespaceByIri = new Map<string, string>([
+    ["http://www.w3.org/1999/02/22-rdf-syntax-ns#", "rdf"],
+    ["http://www.w3.org/2000/01/rdf-schema#", "rdfs"],
+    ["http://www.w3.org/2002/07/owl#", "owl"],
+    ["http://www.w3.org/2004/02/skos/core#", "skos"],
+    ["http://www.w3.org/2001/XMLSchema#", "xsd"],
+  ]);
+  const defaultNamespace = namespaceOf(defaultEntityIri);
+  if (defaultNamespace) {
+    namespaceByIri.set(defaultNamespace, "");
+  }
+
+  const prefixPattern = /(?:@prefix|prefix)\s+([^:\s]*):\s*<([^>]+)>/gi;
+  for (const turtle of turtles) {
+    if (!turtle) {
+      continue;
+    }
+    prefixPattern.lastIndex = 0;
+    let match = prefixPattern.exec(turtle);
+    while (match) {
+      const prefix = match[1];
+      const namespaceIri = match[2];
+      if (!namespaceByIri.has(namespaceIri) || prefix === "") {
+        namespaceByIri.set(namespaceIri, prefix);
+      }
+      match = prefixPattern.exec(turtle);
+    }
+  }
+
+  return namespaceByIri;
+}
+
+function namespaceOf(iri: string): string | null {
+  const hashIndex = iri.lastIndexOf("#");
+  const slashIndex = iri.lastIndexOf("/");
+  const separatorIndex = Math.max(hashIndex, slashIndex);
+  return separatorIndex >= 0 ? iri.slice(0, separatorIndex + 1) : null;
+}
+
+// transform a namespace iri into a prefix if available, otherwise 
+// return the full iri in angle brackets. Known prefixes are only added 
+// manually right now
+function compactIri(iri: string, namespaceByIri: Map<string, string>): string {
+  if (iri === "http://www.w3.org/1999/02/22-rdf-syntax-ns#type") {
+    return "a";
+  }
+
+  const match = Array.from(namespaceByIri.entries())
+    .filter(([namespaceIri]) => iri.startsWith(namespaceIri))
+    .sort(([left], [right]) => right.length - left.length)[0];
+  if (!match) {
+    return `<${iri}>`;
+  }
+
+  const [namespaceIri, prefix] = match;
+  return `${prefix}:${iri.slice(namespaceIri.length)}`;
 }

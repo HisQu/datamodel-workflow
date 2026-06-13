@@ -565,6 +565,7 @@
       "noTargetForOperation": "Diese Entscheidung verwendet keine Zielentität.",
       "fieldChoices": "Selektive Merge-Felder",
       "noFieldDifferences": "Alle Quellfelder haben in diesem Ziel bereits dieselben Werte.",
+      "noPredicateValue": "Kein Wert für dieses Prädikat",
       "valueCount": "Quellwerte: {{count}}",
       "rankedCandidates": "Sortierte Kandidaten ({{count}})",
       "unresolved": "Offen: {{count}}",
