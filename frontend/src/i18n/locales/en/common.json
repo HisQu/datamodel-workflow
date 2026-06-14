@@ -585,7 +585,7 @@
       "goToNext": "Go to next",
       "jumpToNextUnresolved": "Jump to next unresolved decision",
       "readOnly": "Read-only source",
-      "outOfScope": "ABox matching is out of scope",
+      "outOfScope": "To be implemented...",
       "apply": "Evaluate and apply merge",
       "applying": "Evaluating merge...",
       "applyFailed": "Could not evaluate or apply the ontology merge.",

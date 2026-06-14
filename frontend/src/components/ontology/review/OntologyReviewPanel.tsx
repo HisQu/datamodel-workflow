@@ -241,7 +241,7 @@ export default function OntologyReviewPanel({
               <pre className={CODE_PANEL_CLASS}>{data.abox}</pre>
             </ExpandableSection>
 
-            <section className="min-h-0 space-y-3">
+            <section className="flex h-[calc(92vh-11rem)] min-h-[28rem] flex-col space-y-3">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="app-title text-base font-semibold">
@@ -281,7 +281,7 @@ export default function OntologyReviewPanel({
                 </div>
               </div>
 
-              <div className="max-h-[60vh] space-y-4 overflow-y-auto overscroll-contain pr-2">
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pr-2">
                 {data.rows.map((row) => (
                   <div
                     key={row.source.iri}

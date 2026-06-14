@@ -582,7 +582,7 @@
       "goToNext": "Zur nächsten",
       "jumpToNextUnresolved": "Zur nächsten offenen Entscheidung springen",
       "readOnly": "Nur-Lese-Quelle",
-      "outOfScope": "ABox-Matching ist nicht Teil dieses Schritts",
+      "outOfScope": "Noch nicht implementiert...",
       "apply": "Merge prüfen und anwenden",
       "applying": "Merge wird geprüft...",
       "applyFailed": "Der Ontologie-Merge konnte nicht geprüft oder angewendet werden.",
