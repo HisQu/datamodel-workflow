@@ -16,6 +16,7 @@ from src.datamodel_workflow.ontology_merge_review import (
     clear_target_ontology_cache,
     evaluate_and_apply_merge,
     get_target_ontology_context,
+    validate_generated_tbox,
     validate_and_write_debug_decisions,
 )
 
@@ -238,6 +239,15 @@ def test_malformed_turtle_is_rejected():
             generated_data={"tbox": "@prefix : <http://example.org/> . :Bad a"},
             target_context=_target_context(":Target a owl:Class ."),
         )
+
+
+def test_generated_tbox_validation_accepts_valid_turtle_and_rejects_invalid():
+    validate_generated_tbox(
+        PREFIXES + ':Source a owl:Class ; rdfs:label "Source"@en .'
+    )
+
+    with pytest.raises(MergeReviewError, match="Invalid Turtle in generated TBox"):
+        validate_generated_tbox("@prefix : <http://example.org/> . :Source a")
 
 
 def test_target_context_is_cached_and_loader_errors_propagate():

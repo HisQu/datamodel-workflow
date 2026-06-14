@@ -182,6 +182,13 @@ class OntologyMergeReviewRequest(BaseModel):
     version: str  
     target_ontology_version: str 
 
+
+class OntologyMergeTboxUpdateRequest(BaseModel):
+    regest_id: str
+    version: str
+    tbox: str
+
+
 # structural validation, rdf-specific validation happens in merge service
 class OntologyMergeDecision(BaseModel):
     operation: Literal["add", "merge", "reject"]

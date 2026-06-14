@@ -67,6 +67,10 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
     tbox: false,
     abox: false,
   });
+  const [editingTbox, setEditingTbox] = useState(false);
+  const [tboxDraft, setTboxDraft] = useState("");
+  const [tboxEditError, setTboxEditError] = useState<string | null>(null);
+  const [savingTbox, setSavingTbox] = useState(false);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [reviewLoadError, setReviewLoadError] = useState<string | null>(null);
@@ -83,36 +87,44 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
     [regestId, version]
   );
 
-  const loadMergeReview = useCallback(async () => {
+  const fetchMergeReviewData = useCallback(async () => {
     if (!regestId || !version || !effectiveTargetVersion) {
-      return;
+      throw new Error(t("ontologyReview.errors.loadFailed"));
     }
+    const response = await fetchJSON<{
+      success?: boolean;
+      data?: OntologyMergeReviewData;
+      message?: string;
+      error?: string;
+    }>(apiUrl("/api/ontology/merge-review"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        regest_id: regestId,
+        version,
+        target_ontology_version: effectiveTargetVersion,
+      }),
+    });
+    if (!response.success || !response.data) {
+      throw new Error(
+        response.error || response.message || t("ontologyReview.errors.loadFailed")
+      );
+    }
+    return response.data;
+  }, [effectiveTargetVersion, fetchJSON, regestId, t, version]);
+
+  const loadMergeReview = useCallback(async () => {
     try {
       setLoading(true);
       setReviewLoadError(null);
       setSubmitResult(null);
       setConflicts([]);
-      const response = await fetchJSON<{
-        success?: boolean;
-        data?: OntologyMergeReviewData;
-        message?: string;
-        error?: string;
-      }>(apiUrl("/api/ontology/merge-review"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          regest_id: regestId,
-          version,
-          target_ontology_version: effectiveTargetVersion,
-        }),
-      });
-      if (!response.success || !response.data) {
-        throw new Error(
-          response.error || response.message || t("ontologyReview.errors.loadFailed")
-        );
-      }
-      setReviewData(response.data);
-      setDecisions(buildInitialDecisionMap(response.data.rows));
+      const data = await fetchMergeReviewData();
+      setReviewData(data);
+      setDecisions(buildInitialDecisionMap(data.rows));
+      setEditingTbox(false);
+      setTboxDraft("");
+      setTboxEditError(null);
     } catch (error) {
       setReviewData(null);
       setDecisions({});
@@ -122,7 +134,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [effectiveTargetVersion, fetchJSON, regestId, t, version]);
+  }, [fetchMergeReviewData, t]);
 
   useEffect(() => {
     if (isOpen) {
@@ -140,8 +152,83 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       ).length
     : 0;
 
+  const handleStartTboxEdit = () => {
+    if (!reviewData) {
+      return;
+    }
+    setExpandedSections((previous) => ({ ...previous, tbox: true }));
+    setTboxDraft(reviewData.tbox);
+    setTboxEditError(null);
+    setEditingTbox(true);
+  };
+
+  const handleCancelTboxEdit = () => {
+    setTboxDraft("");
+    setTboxEditError(null);
+    setEditingTbox(false);
+  };
+
+  const handleSaveTbox = async () => {
+    if (!reviewData || !tboxDraft.trim()) {
+      return;
+    }
+
+    try {
+      setSavingTbox(true);
+      setTboxEditError(null);
+      const updateResponse = await fetchJSON<{
+        success?: boolean;
+        message?: string;
+        error?: string;
+      }>(apiUrl("/api/ontology/merge-review/tbox"), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          regest_id: regestId,
+          version,
+          tbox: tboxDraft,
+        }),
+      });
+      if (!updateResponse.success) {
+        throw new Error(
+          updateResponse.error ||
+            updateResponse.message ||
+            t("ontologyReview.merge.tboxSaveFailed")
+        );
+      }
+
+      try {
+        const refreshedReview = await fetchMergeReviewData();
+        setReviewData(refreshedReview);
+        setDecisions(buildInitialDecisionMap(refreshedReview.rows));
+        setConflicts([]);
+        setSubmitResult(null);
+        setReviewLoadError(null);
+        setTboxDraft("");
+        setEditingTbox(false);
+      } catch (error) {
+        setTboxEditError(
+          t("ontologyReview.merge.tboxSavedRefreshFailed", {
+            error:
+              error instanceof Error
+                ? error.message
+                : t("ontologyReview.errors.loadFailed"),
+          })
+        );
+      }
+    } catch (error) {
+      setTboxEditError(
+        error instanceof Error
+          ? error.message
+          : t("ontologyReview.merge.tboxSaveFailed")
+      );
+    } finally {
+      setSavingTbox(false);
+    }
+  };
+
   const handleApplyMerge = async () => {
-    if (!reviewData || !allDecisionsComplete) {
+    if (!reviewData || !allDecisionsComplete || editingTbox || savingTbox) {
       return;
     }
     try {
@@ -324,13 +411,13 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       <ModalShell
         title={t("ontologyReview.title")}
         onClose={() => void handleCloseWithCleanup()}
-        closeDisabled={submitting}
+        closeDisabled={submitting || savingTbox}
         headerActions={
           <DownloadMenu
             label={t("common.download", { defaultValue: "Download" })}
             iconOnly={true}
-            disabled={!reviewData}
-            busy={submitting}
+            disabled={!reviewData || editingTbox}
+            busy={submitting || savingTbox}
             defaultFilename={downloadBaseName}
             onSelectFormat={(format) =>
               downloadFile({
@@ -351,6 +438,10 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
           reviewLoadError={reviewLoadError}
           loading={loading}
           submitting={submitting}
+          editingTbox={editingTbox}
+          savingTbox={savingTbox}
+          tboxDraft={tboxDraft}
+          tboxEditError={tboxEditError}
           submitResult={submitResult}
           conflicts={conflicts}
           expandedSections={expandedSections}
@@ -367,6 +458,13 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
             setDecisions((previous) => ({ ...previous, [sourceIri]: decision }));
             setSubmitResult(null);
           }}
+          onStartTboxEdit={handleStartTboxEdit}
+          onTboxDraftChange={(value) => {
+            setTboxDraft(value);
+            setTboxEditError(null);
+          }}
+          onCancelTboxEdit={handleCancelTboxEdit}
+          onSaveTbox={() => void handleSaveTbox()}
           onCloseWithCleanup={() => void handleCloseWithCleanup()}
           onOpenRejectConfirm={() => setConfirmDialogOpen(true)}
           onRetry={() => void handleRetry()}

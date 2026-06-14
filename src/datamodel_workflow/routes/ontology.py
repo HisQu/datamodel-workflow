@@ -23,6 +23,7 @@ from ..api_models import (
     OntologyMergeApplyRequest,
     OntologyMergeDecisionDebugRequest,
     OntologyMergeReviewRequest,
+    OntologyMergeTboxUpdateRequest,
     OntologyRejectRequest,
     OntologyReviewRequest,
     OntologyReviewResponse,
@@ -69,6 +70,7 @@ from ..ontology_merge_review import (
     build_merge_review,
     evaluate_and_apply_merge,
     get_target_ontology_context,
+    validate_generated_tbox,
     validate_and_write_debug_decisions,
 )
 from ..progress_sessions import get_progress
@@ -227,15 +229,15 @@ async def _reject_ontology_impl(
     }
 
 
-async def _persist_merged_snippet(
+async def _persist_ontology_tbox(
     *,
     regest_id: str,
     version: str,
-    edited_snippet_turtle: str,
+    tbox: str,
     updates: dict[str, Any],
 ) -> Any | None:
-    """Persist and verify the edited source graph before reporting merge success."""
-    persisted_updates = {**updates, "tbox": edited_snippet_turtle}
+    """Persist and verify ontology TBox content before reporting success."""
+    persisted_updates = {**updates, "tbox": tbox}
     updated = await ontologies.update_ontology(
         regest_id,
         version,
@@ -245,9 +247,9 @@ async def _persist_merged_snippet(
         return None
 
     persisted = await ontologies.get_ontology_by_id_and_version(regest_id, version)
-    if not persisted or str(persisted.tbox or "") != edited_snippet_turtle:
+    if not persisted or str(persisted.tbox or "") != tbox:
         logger.error(
-            "Merged snippet persistence verification failed for %s v%s.",
+            "Ontology TBox persistence verification failed for %s v%s.",
             regest_id,
             version,
         )
@@ -1268,6 +1270,63 @@ def create_ontology_router(
                 detail=_tr(http_request, "common.internal_server_error"),
             ) from exc
 
+    # TODO: later this should also consider abox changes that originate from editing the tbox
+    # Suggestion: reuse the current .../accept endpoint (and update its name to fit the semantic).
+    # The frontend can then call a /adapt or something endpoint that updates the abox with the 
+    # changes tbox content and then writes both with the /accept endpoint
+    @router.patch("/api/ontology/merge-review/tbox")
+    async def update_ontology_merge_review_tbox(
+        request: OntologyMergeTboxUpdateRequest,
+        http_request: Request,
+        current_user=Depends(get_authorized_user),
+    ):
+        """Validate and persist only the generated TBox used by merge review."""
+        try:
+            ontology_entry = await ontologies.get_ontology_by_id_and_version(
+                request.regest_id,
+                request.version,
+            )
+            if not ontology_entry:
+                raise HTTPException(
+                    status_code=404,
+                    detail=_tr(
+                        http_request,
+                        "ontology.not_found_for_version",
+                        regest_id=request.regest_id,
+                        version=request.version,
+                    ),
+                )
+
+            await asyncio.to_thread(validate_generated_tbox, request.tbox)
+            persisted = await _persist_ontology_tbox(
+                regest_id=request.regest_id,
+                version=request.version,
+                tbox=request.tbox,
+                updates={},
+            )
+            if not persisted:
+                raise HTTPException(
+                    status_code=400,
+                    detail=_tr(
+                        http_request,
+                        "ontology.failed_update_for_version",
+                        regest_id=request.regest_id,
+                        version=request.version,
+                    ),
+                )
+
+            return {"success": True}
+        except HTTPException:
+            raise
+        except MergeReviewError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except Exception as exc:
+            logger.exception("Error updating ontology merge-review TBox: %s", exc)
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            ) from exc
+
     @router.post("/api/ontology/merge-decisions/debug")
     async def write_ontology_merge_decisions_debug(
         request: OntologyMergeDecisionDebugRequest,
@@ -1397,10 +1456,10 @@ def create_ontology_router(
                         request.annotation_version,
                     )
 
-            persisted_ontology = await _persist_merged_snippet(
+            persisted_ontology = await _persist_ontology_tbox(
                 regest_id=request.regest_id,
                 version=request.version,
-                edited_snippet_turtle=edited_snippet_turtle,
+                tbox=edited_snippet_turtle,
                 updates=ontology_updates,
             )
             if not persisted_ontology:
@@ -1450,81 +1509,6 @@ def create_ontology_router(
                 detail=_tr(http_request, "common.internal_server_error"),
             ) from exc
 
-    # @router.post("/api/ontology/tbox-diff")
-    # async def ontology_tbox_diff(
-    #     request: OntologyTboxDiffRequest,
-    #     http_request: Request,
-    #     current_user=Depends(get_authorized_user),
-    # ):
-    #     """Compare review TBox against base ontology TBox from processed ontology file."""
-    #     try:
-    #         ontology_entry = await ontologies.get_ontology_by_id_and_version(
-    #             request.regest_id,
-    #             request.version,
-    #         )
-    #         if not ontology_entry:
-    #             raise HTTPException(
-    #                 status_code=404,
-    #                 detail=_tr(
-    #                     http_request,
-    #                     "ontology.not_found_for_version",
-    #                     regest_id=request.regest_id,
-    #                     version=request.version,
-    #                 ),
-    #             )
-
-    #         candidate_tbox = (request.tbox or "").strip() or str(ontology_entry.tbox or "").strip()
-    #         if not candidate_tbox:
-    #             raise HTTPException(
-    #                 status_code=400,
-    #                 detail=_tr(http_request, "ontology.no_candidate_tbox_content"),
-    #             )
-
-    #         selected_ontology_version = (request.ontology_version or request.version or "").strip()
-    #         if not selected_ontology_version:
-    #             raise HTTPException(status_code=400, detail=_tr(http_request, "ontology.version_missing"))
-
-    #         tag = selected_ontology_version if selected_ontology_version.startswith("v") else f"v{selected_ontology_version}"
-    #         base_ttl, _ = _get_file_from_tag(ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_PROCESSED, tag)
-    #         try:
-    #             diff_payload = _adapt_ont_diff_payload(ont_diff(base_ttl, candidate_tbox))
-    #         except Exception as diff_error:
-    #             raise ValueError(str(diff_error)) from diff_error
-
-    #         return {
-    #             "success": True,
-    #             "data": {
-    #                 "regest_id": request.regest_id,
-    #                 "version": request.version,
-    #                 "ontology_version": selected_ontology_version.lstrip("v"),
-    #                 **diff_payload,
-    #             },
-    #         }
-
-    #     except HTTPException:
-    #         raise
-    #     except ValueError as e:
-    #         return {
-    #             "success": False,
-    #             "message": _tr(http_request, "ontology.tbox_diff_failed"),
-    #             "data": None,
-    #         }
-    #     except requests.RequestException as e:
-    #         logger.error(f"Error loading base ontology for TBox diff: {e}")
-    #         raise HTTPException(
-    #             status_code=502,
-    #             detail=_tr(
-    #                 http_request,
-    #                 "ontology.could_not_load_base_version",
-    #                 version=request.ontology_version or request.version,
-    #             ),
-    #         )
-    #     except Exception as e:
-    #         logger.error(f"Error computing ontology TBox diff: {e}")
-    #         raise HTTPException(
-    #             status_code=500,
-    #             detail=_tr(http_request, "common.internal_server_error"),
-    #         )
 
     @router.post("/api/ontology/reject")
     async def reject_ontology(

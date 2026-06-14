@@ -26,6 +26,10 @@ interface OntologyReviewPanelProps {
   reviewLoadError: string | null;
   loading: boolean;
   submitting: boolean;
+  editingTbox: boolean;
+  savingTbox: boolean;
+  tboxDraft: string;
+  tboxEditError: string | null;
   submitResult: { success: boolean; message: string } | null;
   conflicts: OntologyMergeConflict[];
   expandedSections: ExpandedSections;
@@ -34,6 +38,10 @@ interface OntologyReviewPanelProps {
   unresolvedCount: number;
   onToggleSection: (section: keyof ExpandedSections) => void;
   onDecisionChange: (sourceIri: string, decision: OntologyMergeDecisionState) => void;
+  onStartTboxEdit: () => void;
+  onTboxDraftChange: (value: string) => void;
+  onCancelTboxEdit: () => void;
+  onSaveTbox: () => void;
   onCloseWithCleanup: () => void;
   onOpenRejectConfirm: () => void;
   onRetry: () => void;
@@ -50,6 +58,10 @@ export default function OntologyReviewPanel({
   reviewLoadError,
   loading,
   submitting,
+  editingTbox,
+  savingTbox,
+  tboxDraft,
+  tboxEditError,
   submitResult,
   conflicts,
   expandedSections,
@@ -58,6 +70,10 @@ export default function OntologyReviewPanel({
   unresolvedCount,
   onToggleSection,
   onDecisionChange,
+  onStartTboxEdit,
+  onTboxDraftChange,
+  onCancelTboxEdit,
+  onSaveTbox,
   onCloseWithCleanup,
   onOpenRejectConfirm,
   onRetry,
@@ -148,12 +164,67 @@ export default function OntologyReviewPanel({
               onToggle={() => onToggleSection("tbox")}
               persistAfterFirstExpand={true}
               headerActions={
-                <span className="app-text-muted text-xs">
-                  {t("ontologyReview.merge.readOnly")}
-                </span>
+                editingTbox ? (
+                  <span className="app-chip app-chip-warning">
+                    {t("ontologyReview.merge.editingTbox")}
+                  </span>
+                ) : (
+                  <AppButton
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    onClick={onStartTboxEdit}
+                    disabled={submitting || savingTbox}
+                  >
+                    {t("common.edit")}
+                  </AppButton>
+                )
               }
             >
-              <pre className={CODE_PANEL_CLASS}>{data.tbox}</pre>
+              {editingTbox ? (
+                <div className="space-y-3">
+                  <textarea
+                    value={tboxDraft}
+                    onChange={(event) => onTboxDraftChange(event.target.value)}
+                    disabled={savingTbox}
+                    spellCheck={false}
+                    aria-label={t("ontologyReview.merge.editTbox")}
+                    className="app-input min-h-[45vh] w-full resize-y whitespace-pre font-mono text-xs"
+                  />
+                  {tboxEditError ? (
+                    <StatusMessage
+                      tone="error"
+                      title={t("ontologyReview.merge.tboxEditError")}
+                    >
+                      {tboxEditError}
+                    </StatusMessage>
+                  ) : null}
+                  <div className="flex justify-end gap-2">
+                    <AppButton
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={onCancelTboxEdit}
+                      disabled={savingTbox}
+                    >
+                      {t("common.cancel")}
+                    </AppButton>
+                    <AppButton
+                      type="button"
+                      size="sm"
+                      variant="primary"
+                      onClick={onSaveTbox}
+                      disabled={savingTbox || !tboxDraft.trim()}
+                    >
+                      {savingTbox
+                        ? t("ontologyReview.merge.savingTbox")
+                        : t("ontologyReview.merge.saveTbox")}
+                    </AppButton>
+                  </div>
+                </div>
+              ) : (
+                <pre className={CODE_PANEL_CLASS}>{data.tbox}</pre>
+              )}
             </ExpandableSection>
 
             <ExpandableSection
@@ -195,7 +266,7 @@ export default function OntologyReviewPanel({
                       version: data.target_ontology_version,
                     })}
                   </p>
-                  {unresolvedCount ? (
+                  {unresolvedCount && !editingTbox ? (
                     <button
                       type="button"
                       onClick={jumpToNextUnresolved}
@@ -222,7 +293,7 @@ export default function OntologyReviewPanel({
                     <OntologyMergeEntityCard
                       row={row}
                       decision={decisions[row.source.iri]}
-                      disabled={submitting}
+                      disabled={submitting || editingTbox || savingTbox}
                       t={t}
                       onDecisionChange={(decision) =>
                         onDecisionChange(row.source.iri, decision)
@@ -302,7 +373,7 @@ export default function OntologyReviewPanel({
           <AppButton
             type="button"
             onClick={onCloseWithCleanup}
-            disabled={submitting}
+            disabled={submitting || savingTbox}
             variant="secondary"
           >
             {t("common.cancel")}
@@ -313,7 +384,7 @@ export default function OntologyReviewPanel({
             <AppButton
               type="button"
               onClick={onOpenRejectConfirm}
-              disabled={submitting}
+              disabled={submitting || editingTbox || savingTbox}
               variant="danger"
             >
               {t("ontologyReview.reject.action")}
@@ -321,7 +392,7 @@ export default function OntologyReviewPanel({
             <AppButton
               type="button"
               onClick={onRetry}
-              disabled={submitting}
+              disabled={submitting || editingTbox || savingTbox}
               variant="secondary"
             >
               {t("ontologyReview.retry.action")}
@@ -329,7 +400,13 @@ export default function OntologyReviewPanel({
             <AppButton
               type="button"
               onClick={onApplyMerge}
-              disabled={submitting || loading || !allDecisionsComplete}
+              disabled={
+                submitting ||
+                loading ||
+                editingTbox ||
+                savingTbox ||
+                !allDecisionsComplete
+              }
               variant="primary"
             >
               {submitting

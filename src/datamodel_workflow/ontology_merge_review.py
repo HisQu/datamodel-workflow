@@ -242,6 +242,11 @@ def validate_and_write_debug_decisions(
     return os.path.relpath(output_path), normalized
 
 
+def validate_generated_tbox(tbox: str) -> None:
+    """Validate edited generated TBox content with the review parser."""
+    _parse_turtle(tbox, label="generated TBox")
+
+
 def evaluate_and_apply_merge(
     *,
     regest_id: str,

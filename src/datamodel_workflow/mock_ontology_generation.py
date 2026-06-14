@@ -19,16 +19,14 @@ MOCK_TBOX = """
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-#################################################################
-# Expected state: reject
-# Grund: gleiche IRI wie bestehende Zielentität :Hospital.
-#################################################################
-
 :Hospital a owl:Class ;
-    rdfs:label "Hospital"@de ;
-    skos:definition "Testduplikat mit bereits existierender IRI."@de ;
-    skos:altLabel "Spital"@de ;
-    :stringInRGX "domus hosp."@la .
+  rdfs:subClassOf :Kirchliche_Institution ;
+  :stringInRGX "domus hosp."@la ;
+  :stringInRG "dom. hosp."@la ,
+  "hosp."@la ,
+  "hosp. paup."@la ;
+  rdfs:label "Hospital"@de ;
+  skos:altLabel "Spital"@de .
 
 
 #################################################################

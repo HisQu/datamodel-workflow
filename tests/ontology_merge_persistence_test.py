@@ -7,7 +7,7 @@ import src.datamodel_workflow.routes.ontology as ontology_routes
 
 
 @pytest.mark.asyncio
-async def test_persist_merged_snippet_updates_and_verifies_tbox(monkeypatch):
+async def test_persist_ontology_tbox_updates_and_verifies_tbox(monkeypatch):
     persisted = SimpleNamespace(mongo_id="ontology-id", tbox="edited turtle")
     update_ontology = AsyncMock(return_value=True)
     get_ontology = AsyncMock(return_value=persisted)
@@ -19,10 +19,10 @@ async def test_persist_merged_snippet_updates_and_verifies_tbox(monkeypatch):
     )
     updates = {"annotations": [{"annotations_collection_id": "annotation-id"}]}
 
-    result = await ontology_routes._persist_merged_snippet(
+    result = await ontology_routes._persist_ontology_tbox(
         regest_id="10100004",
         version="1.15.0",
-        edited_snippet_turtle="edited turtle",
+        tbox="edited turtle",
         updates=updates,
     )
 
@@ -40,7 +40,7 @@ async def test_persist_merged_snippet_updates_and_verifies_tbox(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_persist_merged_snippet_rejects_unverified_write(monkeypatch):
+async def test_persist_ontology_tbox_rejects_unverified_write(monkeypatch):
     monkeypatch.setattr(
         ontology_routes.ontologies,
         "update_ontology",
@@ -52,10 +52,10 @@ async def test_persist_merged_snippet_rejects_unverified_write(monkeypatch):
         AsyncMock(return_value=SimpleNamespace(tbox="old turtle")),
     )
 
-    result = await ontology_routes._persist_merged_snippet(
+    result = await ontology_routes._persist_ontology_tbox(
         regest_id="10100004",
         version="1.15.0",
-        edited_snippet_turtle="edited turtle",
+        tbox="edited turtle",
         updates={},
     )
 
