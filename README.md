@@ -9,6 +9,8 @@ Datamodel Workflow is a web app for historical regests: annotate entities (NER),
 - Shared EN/DE localization (frontend locale files are also used by backend i18n).
 - Centralized theme system (light, dark, retro, neon) and reusable UI primitives.
 
+<br>
+
 ## Quick Start (Contributor Path)
 
 ### Prerequisites
@@ -17,6 +19,8 @@ Datamodel Workflow is a web app for historical regests: annotate entities (NER),
 - Node.js `>=20` + `npm`
 - MongoDB
 - `just` (recommended)
+
+<br>
 
 ### 1) Prepare environment
 - Create/update `.env` in repo root.
@@ -43,6 +47,8 @@ registry and default storage locations, including server paths under `/srv`.
 Server deployments may export `HAIU_STORAGE` when they want to select a storage
 root explicitly.
 
+<br>
+
 ### 2) Install dependencies
 ```bash
 python -m venv .venv
@@ -54,13 +60,19 @@ And install the necessary dependencies:
 uv sync --all-extras
 cd frontend
 npm i
-
-# Or with just
-just sync
 ```
 
-> [!TIP]
-> Install development tools with `pip install -e . --group dev`.
+Or with just, this runs `uv sync --python 3.12 --all-extras --all-groups`:
+```bash
+just sync   
+```
+
+> [!NOTE]
+> `just sync` is currently equivalent to `pip install -e . --group dev`:
+> 
+> **`--all-groups`** Installs all `[dependency-groups]`, currently includes only `dev` tools group, hence is equivalent to `--group dev`.
+> 
+> **`--all-extras`** Installs all `[project.optional-dependencies]`, currently unused but would include any optional dependency extras defined there, installable via `pip install -e .[<group>]`.
 
 If GitHub-hosted dependencies fail to resolve because `gh` is not authenticated,
 install the GitHub CLI and log in:
@@ -70,7 +82,42 @@ sudo apt install gh
 gh auth login
 ```
 
-### 3) Populate `.env` file
+<br>
+
+### 3) Setup `haiu`
+
+Enter the setup wizard:
+
+```bash
+haiu config setup
+```
+
+1. The wizard creates a haiu storage registry at a desired location (e.g. `~/.config/haiu/haiu.apprc.toml`), and optionally sets a default storage root (e.g. `/srv/haiu_storage`).
+2. Set up a storage (e.g. `/srv/haiu_storage`) for the project's RAG database. This also creates a `.env.local` file for project/storage-specific env vars that override defaults (but not user exported env vars).
+
+> [!NOTE]
+> ***Storages*** keep projects data separated. Each storage independently manages one ***workdir*** per embedding model and creates one embedding cache. Each workdir manages different ***workspace*** that manages async requests.
+> HAIU still needs env vars `HAIU_APPRC_TOML` and `HAIU_STORAGE` to be set.
+> 
+
+
+
+Enter config interface and set `HAIU_OPENAI_API_KEY` and `HAIU_OPENAI_BASE_URL`:
+
+```bash
+haiu config edit
+```
+
+> [!TIP]
+> Edit further settings if needed.
+> This edits `<path/to/storage/>/.env.local`. That overrides haiu's defaults, but not user exported env vars or the Repos `.env`.
+
+> [!WARNING]
+> Please do not place `HAIU_OPENAI_API_KEY` into the main repo .env to avoid leakage.
+
+<br>
+
+### 4) Populate `.env` file
 Create `.env` in the repo root by copying `.env.example`:
   ```bash
   cp .env.example .env
@@ -79,10 +126,18 @@ Open `.env` and fill in the required secrets. At a minimum, you will need:
   - `MONGO_URI`: The connection string for your MongoDB instance.
   - `JWT_SECRET`: A long, random string for signing authentication tokens.
   - API keys for the services you intend to use (`GOOGLE_API_KEY`, `OPENAI_API_KEY`, etc.).
-  - `FAISS_INDEX_PATH`, `HAIU_STORAGE`: The paths to your Vectorstores
+  - `FAISS_INDEX_PATH`: The path to the multilingual Vectorstore
+  - `HAIU_APPRC_TOML`: The path to HAIU's storage registry.
+  - `HAIU_STORAGE`: Set HAIU's default storage.
 
+> [!TIP]
+> `HAIU_APPRC_TOML` is required to locate the haiu storage registry.
+> 
+> `HAIU_STORAGE` points to the currently selected storage (default). 
 
-### 4) Run app
+<br>
+
+### 5) Run app
 ```bash
 python -m src.datamodel_workflow.app
 
