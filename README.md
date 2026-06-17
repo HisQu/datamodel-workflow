@@ -29,23 +29,27 @@ Datamodel Workflow is a web app for historical regests: annotate entities (NER),
   - `COOKIE_SECURE=false`
   - `FRONTEND_ORIGIN=http://localhost:3000`
   - `ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1`
-- Set up HAIU separately through its AppRC wizard:
+- Choose one Haiu storage root. The packaged default is
+  `~/.local/share/haiu/default`; create it before runtime:
 
 ```bash
-haiu config setup
+mkdir -p ~/.local/share/haiu/default
 ```
-- Configure haiu:
+
+- If this deployment uses another absolute path, create that directory and set
+  `HAIU_STORAGE` in `.env` to the same path.
+- Configure Haiu-specific provider/model/RAG settings:
 
 ```bash
 haiu config edit
 ```
 
 Datamodel Workflow owns application bootstrapping. Haiu owns Haiu-specific
-model, provider, RAG, LightRAG, and storage-local settings in the active
-Haiu storage's `.env.local`. `haiu config setup` lets each host choose the
-registry and default storage locations, including server paths under `/srv`.
-Server deployments may export `HAIU_STORAGE` when they want to select a storage
-root explicitly.
+model, provider, RAG, LightRAG, and storage-local settings in the configured
+Haiu storage root's `.env.local`. `haiu config edit` creates that file if it
+is missing. `haiu config setup` is an optional
+convenience that can create/check the root and write `.env.local`; runtime
+bootstrap expects the selected root to already exist.
 
 <br>
 
@@ -86,21 +90,32 @@ gh auth login
 
 ### 3) Setup `haiu`
 
-Enter the setup wizard:
+Use a single Haiu storage root for the project's RAG database. The default
+root is `~/.local/share/haiu/default`:
 
 ```bash
-haiu config setup
+mkdir -p ~/.local/share/haiu/default
 ```
 
-1. The wizard creates a haiu storage registry at a desired location (e.g. `~/.config/haiu/haiu.apprc.toml`), and optionally sets a default storage root (e.g. `/srv/haiu_storage`).
-2. Set up a storage (e.g. `/srv/haiu_storage`) for the project's RAG database. This also creates a `.env.local` file for project/storage-specific env vars that override defaults (but not user exported env vars).
+For a server path such as `/srv/haiu_storage`, create the directory and set
+`HAIU_STORAGE` in `.env`:
+
+```bash
+mkdir -p /srv/haiu_storage
+HAIU_STORAGE=/srv/haiu_storage
+```
+
+Optionally run the setup wizard to create/check the same root and initialize
+its storage-local `.env.local`:
+
+```bash
+haiu config setup --yes --storage-root "${HAIU_STORAGE:-$HOME/.local/share/haiu/default}"
+```
 
 > [!NOTE]
-> ***Storages*** keep projects data separated. Each storage independently manages one ***workdir*** per embedding model and creates one embedding cache. Each workdir manages different ***workspace*** that manages async requests.
-> HAIU still needs env vars `HAIU_APPRC_TOML` and `HAIU_STORAGE` to be set.
-> 
-
-
+> Datamodel Workflow expects a single Haiu storage root. Set `HAIU_STORAGE`
+> only when the deployment should use a path other than Haiu's packaged
+> `~/.local/share/haiu/default`.
 
 Enter config interface and set `HAIU_OPENAI_API_KEY` and `HAIU_OPENAI_BASE_URL`:
 
@@ -110,7 +125,9 @@ haiu config edit
 
 > [!TIP]
 > Edit further settings if needed.
-> This edits `<path/to/storage/>/.env.local`. That overrides haiu's defaults, but not user exported env vars or the Repos `.env`.
+> This edits `<path/to/storage>/.env.local`, creating the file if it is
+> missing. That overrides haiu's defaults, but not user exported env vars or
+> the repo's main `.env`.
 
 > [!WARNING]
 > Please do not place `HAIU_OPENAI_API_KEY` into the main repo .env to avoid leakage.
@@ -127,13 +144,10 @@ Open `.env` and fill in the required secrets. At a minimum, you will need:
   - `JWT_SECRET`: A long, random string for signing authentication tokens.
   - API keys for the services you intend to use (`GOOGLE_API_KEY`, `OPENAI_API_KEY`, etc.).
   - `FAISS_INDEX_PATH`: The path to the multilingual Vectorstore
-  - `HAIU_APPRC_TOML`: The path to HAIU's storage registry.
-  - `HAIU_STORAGE`: Set HAIU's default storage.
+  - `HAIU_STORAGE`: The absolute path to the Haiu storage root.
 
 > [!TIP]
-> `HAIU_APPRC_TOML` is required to locate the haiu storage registry.
-> 
-> `HAIU_STORAGE` points to the currently selected storage (default). 
+> Use `haiu config edit` to edit `<HAIU_STORAGE>/.env.local` for Haiu provider, model, RAG, and LightRAG settings.
 
 <br>
 
@@ -205,7 +219,7 @@ just run          # update + test + build, then start backend and frontend
 |---|---|---|
 | `GITHUB_TOKEN`, `GITHUB_CACHE_PATH` | Annotation guideline GitHub integration | `src/datamodel_workflow/github_io.py` |
 | Provider API keys resolved by GTA (`OPENAI`/`GOOGLE`) | Model availability/catalog and generation backends | `src/datamodel_workflow/model_catalog.py` + GTA |
-| Haiu storage and RAG settings | Configure with `haiu config setup` and `haiu config edit`; optionally export `HAIU_STORAGE` in deployment | Haiu AppRC storage `.env.local` |
+| Haiu storage and RAG settings | Use one existing Haiu storage root; optionally run `haiu config setup`, then edit Haiu settings with `haiu config edit` | Haiu storage `.env.local` |
 
 ## Core Systems (How They Work)
 

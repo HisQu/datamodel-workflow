@@ -25,7 +25,9 @@ def ensure_stdlib_uuid_preload() -> None:
     Prevents accidental shadowing by the legacy PyPI `uuid` package.
     """
     loaded_uuid = sys.modules.get("uuid")
-    loaded_uuid_path = str(getattr(loaded_uuid, "__file__", "")).replace("\\", "/").lower()
+    loaded_uuid_path = (
+        str(getattr(loaded_uuid, "__file__", "")).replace("\\", "/").lower()
+    )
     if loaded_uuid is not None and "/site-packages/uuid.py" not in loaded_uuid_path:
         return
 

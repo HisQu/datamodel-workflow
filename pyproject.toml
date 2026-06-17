@@ -32,16 +32,15 @@ dependencies = [
     "rg_ontology_processor @ git+https://github.com/HisQu/Ontology-Development.git@feature/guideline-generation-method",
     "ontology-merging @ git+https://github.com/HisQu/ontology-merging.git@main",
     "opa @ git+https://github.com/HisQu/OPA.git@main",
-    # !! haiu dependency resolution is owned by opa
+    "haiu[rag]",
 ]
 
 
 
 # ===============================================================
-# == Convenience switches for overriding dependency sources
-# > Uncomment these to save yourself the hassle of re-locking and/or pushing to GitHub for every change in the dependencies!
-# > requires uv>=
-# !! Comment back out before merging !!
+# == Dependency source overrides
+# > Local development resolves OPA, Haiu, and AppRC from sibling editable
+# > checkouts so cross-repository refactors can be tested before publishing.
 
 # -- Always lock to latest commit (@branch)
 # > Uncomment to set latest as default, replacing `uv lock -P <dependency>`
@@ -50,9 +49,10 @@ upgrade-package = ["apprc", "haiu", "opa"] # < Always install latest version or 
 
 
 # -- Use local source code as editable dependencies (sibling repos at ../*)
-# > Uncomment to make changes testable immediately, replacing committing/pushing
 [tool.uv.sources]
 opa = { path = "../OPA", editable = true }
+haiu = { path = "../haiu", editable = true }
+apprc = { path = "../apprc", editable = true }
 
 # -- Refactoring across repo boundaries ==
 # [tool.pyright]
@@ -76,6 +76,15 @@ dev = [
     "mypy",
     "pyright",
     "ruff",
+]
+
+
+[tool.pytest.ini_options]
+pythonpath = [
+    ".",
+    "../apprc/src",
+    "../haiu/src",
+    "../OPA/src",
 ]
 
 
