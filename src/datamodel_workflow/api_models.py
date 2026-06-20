@@ -37,6 +37,7 @@ class NERRequest(BaseModel):
     model: str
     guideline_version: str
     regest_ids: list[str]
+    branch: str = "main"
     min_version: Optional[str] = None
     top_n: int = 5
     example_limit: int = 10
@@ -53,11 +54,13 @@ class NERResponse(BaseModel):
 class AnnotationReviewRequest(BaseModel):
     regest_id: str
     version: str
+    branch: str = "main"
 
 
 class AnnotationAcceptRequest(BaseModel):
     regest_id: str
     version: str
+    branch: str = "main"
     header_entities: list[dict]
     subentry_entities: list[dict]
 
@@ -65,18 +68,28 @@ class AnnotationAcceptRequest(BaseModel):
 class AnnotationRejectRequest(BaseModel):
     regest_id: str
     version: str
+    branch: str = "main"
 
 
 class OntologyUploadRequest(BaseModel):
     ttl_content: str
     version: str
     changelog_entry: str
+    branch: str = "main"
     commit_prefix: Optional[str] = None
+
+
+class OntologyBranchCreateRequest(BaseModel):
+    branch_slug: str
+    branch_name: Optional[str] = None
+    ttl_content: str
+    changelog_entry: str
 
 
 class OntologyGenerateRequest(BaseModel):
     regest_id: str
     version: str
+    branch: str = "main"
     annotation_version: Optional[str] = None
     ontology_version: str
     user_input: str
@@ -140,6 +153,7 @@ class E2EOntologyConfig(BaseModel):
 
 class E2ERunRequest(BaseModel):
     regest_id: str
+    branch: str = "main"
     annotation: E2EAnnotationConfig
     ontology: E2EOntologyConfig
     persist_debug_output: bool = True
@@ -165,27 +179,31 @@ class OntologyRegenerateRequest(BaseModel):
 class OntologyReviewRequest(BaseModel):
     regest_id: str
     version: str
+    branch: str = "main"
 
 
 class OntologyReviewResponse(BaseModel):
     success: bool
     data: OntologyGeneratedData
 
+
 # version: version of generated snippet/source
 # target_ontology_version: version of the target to merge into
-# they should always be identical but i am not sure if we already disabled the 
+# they should always be identical but i am not sure if we already disabled the
 # selection of the target ontology in the UI
-# TODO: only let the user interfere with the current version of annoations and ontology 
+# TODO: only let the user interfere with the current version of annoations and ontology
 # and let the older versions only be available to read for context but not editable
 class OntologyMergeReviewRequest(BaseModel):
     regest_id: str
-    version: str  
-    target_ontology_version: str 
+    version: str
+    branch: str = "main"
+    target_ontology_version: str
 
 
 class OntologyMergeTboxUpdateRequest(BaseModel):
     regest_id: str
     version: str
+    branch: str = "main"
     tbox: str
 
 
@@ -233,6 +251,7 @@ class OntologyTboxDiffRequest(BaseModel):
 class OntologyAcceptRequest(BaseModel):
     regest_id: str
     version: str
+    branch: str = "main"
     annotation_version: Optional[str] = None
     explanation: str
     tbox: str
@@ -250,6 +269,7 @@ class OntologyAcceptRequest(BaseModel):
 class OntologyRejectRequest(BaseModel):
     regest_id: str
     version: str
+    branch: str = "main"
     delete_linked_annotations: bool | None = None
 
 

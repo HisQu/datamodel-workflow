@@ -36,7 +36,7 @@ just sync
 ```
 
 
-### 2) Pollute `.env` file
+### 2) Populate `.env` file
 Create `.env` in the repo root by copying `.env.example`:
   ```bash
   cp .env.example .env

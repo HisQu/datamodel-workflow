@@ -8,16 +8,11 @@ from typing import Any, Callable
 
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
-# from ontology_merging import ont_diff
-
-from MongoDBAPI import annotated, ontologies
 from MongoDBAPI.annotated import get_collection
 
-DB_NAME = os.getenv("MONGO_DB", "UserData")
-ANNOTATION_COLLECTION_NAME = os.getenv("ANNOTATION_COLLECTION", "annotations")
-ONTOLOGY_COLLECTION_NAME = os.getenv("ONTOLOGIES_COLLECTION", "ontologies")
-
+from .. import branch_storage
 from ..api_models import (
+    OntologyBranchCreateRequest,
     OntologyAcceptRequest,
     OntologyGenerateRequest,
     OntologyMergeApplyRequest,
@@ -46,6 +41,8 @@ from ..github_io import (
     _get_processed_ontology_content,
     _invalidate_cache_urls,
     _put_github_file,
+    build_scoped_tag_name,
+    create_branch_ref,
     create_tag_ref,
     get_changelog_entry_for_tag,
     get_head_commit_sha,
@@ -93,10 +90,11 @@ from rg_ontology_processor.generate_annotation_guidelines import (
     generate_guidelines_with_annotation_labels,
 )
 
+DB_NAME = branch_storage.DB_NAME
+
 logger = logging.getLogger(__name__)
 
 DEFAULT_ONTOLOGY_WORKER_TIMEOUT_SECONDS = 20 * 60
-
 
 
 def _get_ontology_worker_timeout_seconds() -> int:
@@ -147,13 +145,14 @@ def _build_generated_data_from_ontology_entry(
 async def _finalize_error_and_cleanup(
     *,
     placeholder_id: Any,
+    branch_context: branch_storage.BranchContext,
     session_id: str,
     owner_user_id: str,
     kind: str,
     http_request: Request,
     message: str,
 ) -> None:
-    await safe_delete_ontology_entry(placeholder_id)
+    await safe_delete_ontology_entry(placeholder_id, branch_context)
     await finalize_progress_and_emit_event(
         session_id=session_id,
         owner_user_id=owner_user_id,
@@ -171,9 +170,10 @@ async def _reject_ontology_impl(
     request: OntologyRejectRequest,
     http_request: Request,
 ):
+    branch_context = await branch_storage.resolve_branch_context(request.branch)
     # Get ontology to find its mongo_id
-    ontology = await ontologies.get_ontology_by_id_and_version(
-        request.regest_id, request.version
+    ontology = await branch_storage.get_ontology_by_id_and_version(
+        branch_context, request.regest_id, request.version
     )
 
     if not ontology:
@@ -188,7 +188,7 @@ async def _reject_ontology_impl(
         )
 
     # find and sever links to annotations
-    ann_collection = await get_collection(DB_NAME, ANNOTATION_COLLECTION_NAME)
+    ann_collection = await get_collection(DB_NAME, branch_context.annotation_collection)
     linked_annotations = await ann_collection.find(
         {"ontology.ontology_collection_id": str(ontology.mongo_id)}
     ).to_list(length=None)
@@ -196,7 +196,9 @@ async def _reject_ontology_impl(
     # Remove annoation entries aswell
     if request.delete_linked_annotations:
         for ann in linked_annotations:
-            await annotated.delete_annotated_regest_by_mongo_id(str(ann["_id"]))
+            await branch_storage.delete_annotated_regest_by_mongo_id(
+                branch_context, str(ann["_id"])
+            )
     # Just sever the link but keep annotations
     else:
         for ann in linked_annotations:
@@ -205,7 +207,7 @@ async def _reject_ontology_impl(
             )
 
     # Delete the ontology from database
-    success = await ontologies.delete_ontology(ontology.mongo_id)
+    success = await branch_storage.delete_ontology(branch_context, ontology.mongo_id)
 
     if not success:
         raise HTTPException(
@@ -231,6 +233,7 @@ async def _reject_ontology_impl(
 
 async def _persist_ontology_tbox(
     *,
+    branch_context: branch_storage.BranchContext,
     regest_id: str,
     version: str,
     tbox: str,
@@ -238,7 +241,8 @@ async def _persist_ontology_tbox(
 ) -> Any | None:
     """Persist and verify ontology TBox content before reporting success."""
     persisted_updates = {**updates, "tbox": tbox}
-    updated = await ontologies.update_ontology(
+    updated = await branch_storage.update_ontology(
+        branch_context,
         regest_id,
         version,
         persisted_updates,
@@ -246,7 +250,9 @@ async def _persist_ontology_tbox(
     if not updated:
         return None
 
-    persisted = await ontologies.get_ontology_by_id_and_version(regest_id, version)
+    persisted = await branch_storage.get_ontology_by_id_and_version(
+        branch_context, regest_id, version
+    )
     if not persisted or str(persisted.tbox or "") != tbox:
         logger.error(
             "Ontology TBox persistence verification failed for %s v%s.",
@@ -265,13 +271,177 @@ def create_ontology_router(
 
     # Ontology versioning
     # ---------------------------------------------------------------
+    @router.get("/api/github_ontology/branches")
+    async def get_ontology_branches(
+        http_request: Request, current_user=Depends(get_authorized_user)
+    ):
+        try:
+            branches = await branch_storage.list_branches()
+            return {
+                "success": True,
+                "branches": [branch.model_dump() for branch in branches],
+            }
+        except Exception as exc:
+            logger.error("Error fetching ontology branches: %s", exc)
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
+
+    @router.post("/api/github_ontology/branches")
+    async def create_ontology_branch(
+        payload: OntologyBranchCreateRequest,
+        http_request: Request,
+        current_user=Depends(get_authorized_user),
+    ):
+        try:
+            # Validate branch slug and check that it is not main
+            branch_slug = branch_storage.normalize_branch_slug(payload.branch_slug)
+            if branch_slug == branch_storage.MAIN_BRANCH:
+                raise HTTPException(
+                    status_code=409,
+                    detail="The main ontology branch already exists.",
+                )
+
+            try:
+                # Exit early if branch already exists
+                await branch_storage.get_branch(branch_slug)
+                raise HTTPException(
+                    status_code=409,
+                    detail=f"Ontology branch '{branch_slug}' already exists.",
+                )
+            except branch_storage.BranchNotFoundError:
+                pass
+
+            processed_ttl_content = process_ttl_content(payload.ttl_content)
+            # Right now this is hardcoded on main and used for the auto-generation of annotation guidelines, but we might want to make this branch-specific in the future? TODO: evalutate if this is the case and refactor if necessary
+            annotation_label_classes_content, _ = _get_file_from_branch(
+                ONTOLOGY_REPO_NAME,
+                "files/raw/annotation_label_classes.md",
+                "main",
+            )
+            guidelines_content = generate_guidelines_with_annotation_labels(
+                processed_ttl_content,
+                annotation_label_classes_content,
+            )
+
+            # First create a new branch on GitHub that is based on main
+            # Then write the ontology, auto-generated guidelines, version file
+            # and changelog to update with the proper data
+            create_branch_ref(ONTOLOGY_REPO_NAME, branch_slug, "main")
+            version = branch_storage.INITIAL_BRANCH_VERSION  # v0.1.0
+            prefix = "[BRANCH] "
+
+            _put_github_file(
+                ONTOLOGY_REPO_NAME,
+                ONTOLOGY_TTL_RAW,
+                payload.ttl_content,
+                f"{prefix} add raw TTL {version}",
+                _get_file_sha(ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_RAW, branch_slug),
+                branch_slug,
+            )
+            _put_github_file(
+                ONTOLOGY_REPO_NAME,
+                ONTOLOGY_TTL_PROCESSED,
+                processed_ttl_content,
+                f"{prefix} update processed TTL to {version}",
+                _get_file_sha(ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_PROCESSED, branch_slug),
+                branch_slug,
+            )
+            _put_github_file(
+                ONTOLOGY_REPO_NAME,
+                ANNOTATION_GUIDELINES_PATH,
+                guidelines_content,
+                f"{prefix} auto-generate guidelines for {version}",
+                _get_file_sha(
+                    ONTOLOGY_REPO_NAME, ANNOTATION_GUIDELINES_PATH, branch_slug
+                ),
+                branch_slug,
+            )
+            _put_github_file(
+                ONTOLOGY_REPO_NAME,
+                VERSION_FILE,
+                version + "\n",
+                f"{prefix} set VERSION to {version}",
+                _get_file_sha(ONTOLOGY_REPO_NAME, VERSION_FILE, branch_slug),
+                branch_slug,
+            )
+
+            today = date.today().strftime("%Y-%m-%d")
+            actor_name = current_user.get("username") or f"User {current_user['_id']}"
+            actor_email = current_user.get("email") or f"{current_user['_id']}@hisqu.de"
+            changelog_content = (
+                f"## {version} ({today})\n"
+                f"{payload.changelog_entry}\n"
+                f"_Branch created by {actor_name} ({actor_email})_\n\n"
+            )
+            _put_github_file(
+                ONTOLOGY_REPO_NAME,
+                CHANGELOG_FILE,
+                changelog_content,
+                f"{prefix} initialize changelog for {version}",
+                _get_file_sha(ONTOLOGY_REPO_NAME, CHANGELOG_FILE, branch_slug),
+                branch_slug,
+            )
+
+            # build tag name and create tag pointing to the new branch (i.e. dev_test_v0.1.0)
+            commit_sha = get_head_commit_sha(ONTOLOGY_REPO_NAME, branch_slug)
+            tag_name = build_scoped_tag_name(branch_slug, version)
+            create_tag_ref(ONTOLOGY_REPO_NAME, tag_name, commit_sha)
+            branch_record = await branch_storage.create_branch_record(
+                branch_slug=branch_slug,
+                branch_name=payload.branch_name,
+                creator_id=str(current_user["_id"]),
+                latest_version=version,
+            )
+            _invalidate_cache_urls(
+                ONTOLOGY_REPO_NAME,
+                [
+                    ONTOLOGY_TTL_RAW,
+                    ONTOLOGY_TTL_PROCESSED,
+                    ANNOTATION_GUIDELINES_PATH,
+                    VERSION_FILE,
+                    CHANGELOG_FILE,
+                ],
+                tag_name,
+                branch_slug,
+            )
+            return {
+                "success": True,
+                "branch": branch_record.model_dump(),  # branch slug, annotation_collection, ontology_collection
+                "version": version,
+                "tag": tag_name,
+                "commit": commit_sha,
+            }
+        except HTTPException:
+            raise
+        except branch_storage.BranchValidationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except branch_storage.BranchAlreadyExistsError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except requests.RequestException as exc:
+            logger.error("Error creating ontology branch on GitHub: %s", exc)
+            raise HTTPException(
+                status_code=502,
+                detail=_tr(http_request, "common.internal_server_error"),
+            ) from exc
+        except Exception as exc:
+            logger.error("Error creating ontology branch: %s", exc)
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            ) from exc
+
     @router.get("/api/github_ontology/tags")
     async def get_ontology_tags(
-        http_request: Request, current_user=Depends(get_authorized_user)
+        http_request: Request,
+        branch: str = branch_storage.MAIN_BRANCH,
+        current_user=Depends(get_authorized_user),
     ):
         """Get all available tags from the Ontology-Development repository."""
         try:
-            tag_list = _get_github_tags(ONTOLOGY_REPO_NAME)
+            branch_context = await branch_storage.resolve_branch_context(branch)
+            tag_list = _get_github_tags(ONTOLOGY_REPO_NAME, branch_context.branch_slug)
             return {"success": True, "tags": tag_list}
         except requests.RequestException as e:
             logger.error(f"Error fetching ontology tags from GitHub: {e}")
@@ -282,10 +452,15 @@ def create_ontology_router(
 
     @router.get("/api/github_ontology/files/{tag}")
     async def get_ontology_files(
-        tag, http_request: Request, current_user=Depends(get_authorized_user)
+        tag,
+        http_request: Request,
+        branch: str = branch_storage.MAIN_BRANCH,
+        current_user=Depends(get_authorized_user),
     ):
         """Get ttl file (raw and processed) from a tag/version."""
         try:
+            branch_context = await branch_storage.resolve_branch_context(branch)
+            tag = build_scoped_tag_name(branch_context.branch_slug, tag)
             files = {}
             file_paths = [
                 ("ttl_raw", ONTOLOGY_TTL_RAW),
@@ -349,6 +524,7 @@ def create_ontology_router(
             Success response with file paths and commit SHA
         """
         try:
+            branch_context = await branch_storage.resolve_branch_context(payload.branch)
             prefix = payload.commit_prefix or "[RELEASE]"
             ver = payload.version
 
@@ -362,7 +538,7 @@ def create_ontology_router(
                 annotation_label_classes_content, _ = _get_file_from_branch(
                     ONTOLOGY_REPO_NAME,
                     "files/raw/annotation_label_classes.md",
-                    "main",
+                    branch_context.github_branch,
                 )
                 guidelines_content = generate_guidelines_with_annotation_labels(
                     processed_ttl_content,
@@ -384,7 +560,12 @@ def create_ontology_router(
                 ONTOLOGY_TTL_RAW,
                 payload.ttl_content,
                 f"{prefix} add raw TTL {ver}",
-                _get_file_sha(ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_RAW),
+                _get_file_sha(
+                    ONTOLOGY_REPO_NAME,
+                    ONTOLOGY_TTL_RAW,
+                    branch_context.github_branch,
+                ),
+                branch_context.github_branch,
             )
 
             logger.info("Uploading processed file...")
@@ -393,7 +574,12 @@ def create_ontology_router(
                 ONTOLOGY_TTL_PROCESSED,
                 processed_ttl_content,
                 f"{prefix} update processed TTL to {ver}",
-                _get_file_sha(ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_PROCESSED),
+                _get_file_sha(
+                    ONTOLOGY_REPO_NAME,
+                    ONTOLOGY_TTL_PROCESSED,
+                    branch_context.github_branch,
+                ),
+                branch_context.github_branch,
             )
 
             logger.info("Uploading annotation guidelines...")
@@ -402,7 +588,12 @@ def create_ontology_router(
                 ANNOTATION_GUIDELINES_PATH,
                 guidelines_content,
                 f"{prefix} auto-generate guidelines for {ver}",
-                _get_file_sha(ONTOLOGY_REPO_NAME, ANNOTATION_GUIDELINES_PATH),
+                _get_file_sha(
+                    ONTOLOGY_REPO_NAME,
+                    ANNOTATION_GUIDELINES_PATH,
+                    branch_context.github_branch,
+                ),
+                branch_context.github_branch,
             )
 
             logger.info("Updating version file...")
@@ -411,13 +602,18 @@ def create_ontology_router(
                 VERSION_FILE,
                 ver + "\n",
                 f"{prefix} bump VERSION to {ver}",
-                _get_file_sha(ONTOLOGY_REPO_NAME, VERSION_FILE),
+                _get_file_sha(
+                    ONTOLOGY_REPO_NAME,
+                    VERSION_FILE,
+                    branch_context.github_branch,
+                ),
+                branch_context.github_branch,
             )
 
             logger.info("Updating changelog...")
             try:
                 old_changelog_content, _ = _get_file_from_branch(
-                    ONTOLOGY_REPO_NAME, CHANGELOG_FILE, "main"
+                    ONTOLOGY_REPO_NAME, CHANGELOG_FILE, branch_context.github_branch
                 )
             except Exception as e:
                 logger.warning(f"Warning: Could not fetch existing changelog: {e}")
@@ -438,15 +634,25 @@ def create_ontology_router(
                 CHANGELOG_FILE,
                 new_changelog_content,
                 f"{prefix} update changelog for {ver}",
-                _get_file_sha(ONTOLOGY_REPO_NAME, CHANGELOG_FILE),
+                _get_file_sha(
+                    ONTOLOGY_REPO_NAME,
+                    CHANGELOG_FILE,
+                    branch_context.github_branch,
+                ),
+                branch_context.github_branch,
             )
 
             # Create tag
-            logger.info(f"Creating tag v{ver}...")
-            commit_sha = get_head_commit_sha(ONTOLOGY_REPO_NAME, "main")
+            tag_name = build_scoped_tag_name(branch_context.branch_slug, ver)
+            logger.info("Creating tag %s...", tag_name)
+            commit_sha = get_head_commit_sha(
+                ONTOLOGY_REPO_NAME, branch_context.github_branch
+            )
 
-            tag_name = f"v{ver}"
             create_tag_ref(ONTOLOGY_REPO_NAME, tag_name, commit_sha)
+            await branch_storage.update_branch_latest_version(
+                branch_context.branch_slug, ver
+            )
 
             # Invalidate cache
             _invalidate_cache_urls(
@@ -459,6 +665,7 @@ def create_ontology_router(
                     CHANGELOG_FILE,
                 ],
                 tag_name,
+                branch_context.github_branch,
             )
 
             return {
@@ -492,11 +699,15 @@ def create_ontology_router(
         model_name: str,
         ontology_version: str,
         http_request: Request,
+        branch: str = branch_storage.MAIN_BRANCH,
         current_user=Depends(get_authorized_user),
     ):
         """Return whether full ontology context is allowed for the selected model/version."""
         try:
-            ttl_content = _get_processed_ontology_content(ontology_version)
+            branch_context = await branch_storage.resolve_branch_context(branch)
+            ttl_content = _get_processed_ontology_content(
+                ontology_version, branch_slug=branch_context.branch_slug
+            )
         except Exception as e:
             logger.warning(
                 "Could not fetch ontology content for context capability check (version=%s, model=%s): %s",
@@ -576,6 +787,7 @@ def create_ontology_router(
         include_annotations = bool(request.include_annotations)
         user_id = str(current_user["_id"])
         placeholder_id = None
+        branch_context = await branch_storage.resolve_branch_context(request.branch)
         worker_timeout_seconds = _get_ontology_worker_timeout_seconds()
 
         logger.info(
@@ -590,6 +802,7 @@ def create_ontology_router(
 
         try:
             await validate_regest_and_optional_annotation(
+                branch_context=branch_context,
                 regest_id=regest_id,
                 annotation_version=annotation_version,
                 include_annotations=include_annotations,
@@ -597,6 +810,7 @@ def create_ontology_router(
                 normalize_annotation_indices=True,
             )
             await ensure_ontology_absent(
+                branch_context=branch_context,
                 regest_id=regest_id,
                 version=version,
                 http_request=http_request,
@@ -611,7 +825,9 @@ def create_ontology_router(
                     ONTOLOGY_REPO_NAME,
                     ONTOLOGY_TTL_PROCESSED,
                 )
-                ttl_content = _get_processed_ontology_content(ontology_version)
+                ttl_content = _get_processed_ontology_content(
+                    ontology_version, branch_slug=branch_context.branch_slug
+                )
                 if ttl_content:
                     logger.debug(
                         "DEBUG: Successfully fetched ontology content. Length: %s chars",
@@ -648,6 +864,7 @@ def create_ontology_router(
             # Create placeholder entry to lock regest.
             try:
                 placeholder_id = await create_placeholder_ontology(
+                    branch_context=branch_context,
                     regest_id=regest_id,
                     version=version,
                     user_id=user_id,
@@ -655,7 +872,7 @@ def create_ontology_router(
                     http_request=http_request,
                 )
             except Exception:
-                await safe_delete_ontology_entry(placeholder_id)
+                await safe_delete_ontology_entry(placeholder_id, branch_context)
                 raise HTTPException(
                     status_code=500,
                     detail=_tr(http_request, "ontology.failed_create_placeholder"),
@@ -707,6 +924,7 @@ def create_ontology_router(
                     if pipeline_error:
                         await _finalize_error_and_cleanup(
                             placeholder_id=placeholder_id,
+                            branch_context=branch_context,
                             session_id=session_id,
                             owner_user_id=user_id,
                             kind="ontology",
@@ -717,6 +935,7 @@ def create_ontology_router(
                     if generated_data is None:
                         await _finalize_error_and_cleanup(
                             placeholder_id=placeholder_id,
+                            branch_context=branch_context,
                             session_id=session_id,
                             owner_user_id=user_id,
                             kind="ontology",
@@ -739,8 +958,8 @@ def create_ontology_router(
                             "abox": generated_payload.abox,
                         }
 
-                        success = await ontologies.update_ontology(
-                            regest_id, version, updates
+                        success = await branch_storage.update_ontology(
+                            branch_context, regest_id, version, updates
                         )
                         if not success:
                             raise Exception(
@@ -821,6 +1040,7 @@ def create_ontology_router(
                     except Exception:
                         await _finalize_error_and_cleanup(
                             placeholder_id=placeholder_id,
+                            branch_context=branch_context,
                             session_id=session_id,
                             owner_user_id=user_id,
                             kind="ontology",
@@ -835,6 +1055,7 @@ def create_ontology_router(
                     logger.error(f"Background ontology pipeline error: {e}")
                     await _finalize_error_and_cleanup(
                         placeholder_id=placeholder_id,
+                        branch_context=branch_context,
                         session_id=session_id,
                         owner_user_id=user_id,
                         kind="ontology",
@@ -879,7 +1100,7 @@ def create_ontology_router(
             raise
         except Exception as e:
             logger.error(f"Error starting ontology generation: {e}")
-            await safe_delete_ontology_entry(placeholder_id)
+            await safe_delete_ontology_entry(placeholder_id, branch_context)
             raise HTTPException(
                 status_code=500,
                 detail=_tr(http_request, "common.internal_server_error"),
@@ -947,6 +1168,7 @@ def create_ontology_router(
         annotation_version = (request.annotation_version or "").strip()
         include_annotations = bool(request.include_annotations)
         user_id = str(current_user["_id"])
+        branch_context = await branch_storage.resolve_branch_context(request.branch)
         generated_payload = build_mock_ontology_generated_data(
             regest_id=regest_id,
             version=version,
@@ -961,12 +1183,14 @@ def create_ontology_router(
 
         try:
             annotation = await validate_regest_and_optional_annotation(
+                branch_context=branch_context,
                 regest_id=regest_id,
                 annotation_version=annotation_version,
                 include_annotations=include_annotations,
                 http_request=http_request,
             )
             await ensure_ontology_absent(
+                branch_context=branch_context,
                 regest_id=regest_id,
                 version=version,
                 http_request=http_request,
@@ -975,6 +1199,7 @@ def create_ontology_router(
 
             try:
                 placeholder_id = await create_placeholder_ontology(
+                    branch_context=branch_context,
                     regest_id=regest_id,
                     version=version,
                     user_id=user_id,
@@ -982,7 +1207,7 @@ def create_ontology_router(
                     http_request=http_request,
                 )
             except Exception:
-                await safe_delete_ontology_entry(placeholder_id)
+                await safe_delete_ontology_entry(placeholder_id, branch_context)
                 raise HTTPException(
                     status_code=500,
                     detail=_tr(http_request, "ontology.failed_create_placeholder"),
@@ -1040,8 +1265,8 @@ def create_ontology_router(
                                 {"annotations_collection_id": annotation.mongo_id}
                             ]
 
-                        success = await ontologies.update_ontology(
-                            regest_id, version, updates
+                        success = await branch_storage.update_ontology(
+                            branch_context, regest_id, version, updates
                         )
                         if not success:
                             raise Exception(
@@ -1050,8 +1275,8 @@ def create_ontology_router(
 
                         # Get updated ontology entry
                         ontology_entry = (
-                            await ontologies.get_ontology_by_id_and_version(
-                                regest_id, version
+                            await branch_storage.get_ontology_by_id_and_version(
+                                branch_context, regest_id, version
                             )
                         )
 
@@ -1066,8 +1291,11 @@ def create_ontology_router(
                                 }
                             }
                             annotation_updated_success = (
-                                await annotated.update_annotated_regest(
-                                    regest_id, annotation_version, annotation_updates
+                                await branch_storage.update_annotated_regest(
+                                    branch_context,
+                                    regest_id,
+                                    annotation_version,
+                                    annotation_updates,
                                 )
                             )
 
@@ -1103,6 +1331,7 @@ def create_ontology_router(
                     except Exception:
                         await _finalize_error_and_cleanup(
                             placeholder_id=placeholder_id,
+                            branch_context=branch_context,
                             session_id=session_id,
                             owner_user_id=user_id,
                             kind="ontology",
@@ -1114,6 +1343,7 @@ def create_ontology_router(
                     logger.error("Background test ontology error: %s", e)
                     await _finalize_error_and_cleanup(
                         placeholder_id=placeholder_id,
+                        branch_context=branch_context,
                         session_id=session_id,
                         owner_user_id=user_id,
                         kind="ontology",
@@ -1158,7 +1388,7 @@ def create_ontology_router(
             raise
         except Exception as e:
             logger.error("Error starting test ontology generation: %s", e)
-            await safe_delete_ontology_entry(placeholder_id)
+            await safe_delete_ontology_entry(placeholder_id, branch_context)
             raise HTTPException(
                 status_code=500,
                 detail=_tr(http_request, "common.internal_server_error"),
@@ -1172,9 +1402,10 @@ def create_ontology_router(
     ):
         """Fetch generated ontology for review before accepting/rejecting."""
         try:
+            branch_context = await branch_storage.resolve_branch_context(request.branch)
             # Fetch the ontology from database
-            ontology_entry = await ontologies.get_ontology_by_id_and_version(
-                request.regest_id, request.version
+            ontology_entry = await branch_storage.get_ontology_by_id_and_version(
+                branch_context, request.regest_id, request.version
             )
 
             if not ontology_entry:
@@ -1212,7 +1443,9 @@ def create_ontology_router(
     ):
         """Match a generated TBox against a selected target ontology version."""
         try:
-            ontology_entry = await ontologies.get_ontology_by_id_and_version(
+            branch_context = await branch_storage.resolve_branch_context(request.branch)
+            ontology_entry = await branch_storage.get_ontology_by_id_and_version(
+                branch_context,
                 request.regest_id,
                 request.version,
             )
@@ -1234,7 +1467,9 @@ def create_ontology_router(
             target_context = await asyncio.to_thread(
                 get_target_ontology_context,
                 request.target_ontology_version,
-                content_loader=_get_processed_ontology_content,
+                content_loader=lambda version: _get_processed_ontology_content(
+                    version, branch_slug=branch_context.branch_slug
+                ),
             )
             data = await asyncio.to_thread(
                 build_merge_review,
@@ -1272,7 +1507,7 @@ def create_ontology_router(
 
     # TODO: later this should also consider abox changes that originate from editing the tbox
     # Suggestion: reuse the current .../accept endpoint (and update its name to fit the semantic).
-    # The frontend can then call a /adapt or something endpoint that updates the abox with the 
+    # The frontend can then call a /adapt or something endpoint that updates the abox with the
     # changes tbox content and then writes both with the /accept endpoint
     @router.patch("/api/ontology/merge-review/tbox")
     async def update_ontology_merge_review_tbox(
@@ -1282,7 +1517,9 @@ def create_ontology_router(
     ):
         """Validate and persist only the generated TBox used by merge review."""
         try:
-            ontology_entry = await ontologies.get_ontology_by_id_and_version(
+            branch_context = await branch_storage.resolve_branch_context(request.branch)
+            ontology_entry = await branch_storage.get_ontology_by_id_and_version(
+                branch_context,
                 request.regest_id,
                 request.version,
             )
@@ -1299,6 +1536,7 @@ def create_ontology_router(
 
             await asyncio.to_thread(validate_generated_tbox, request.tbox)
             persisted = await _persist_ontology_tbox(
+                branch_context=branch_context,
                 regest_id=request.regest_id,
                 version=request.version,
                 tbox=request.tbox,
@@ -1335,7 +1573,9 @@ def create_ontology_router(
     ):
         """Validate current primary decisions and write package-compatible debug JSON."""
         try:
-            ontology_entry = await ontologies.get_ontology_by_id_and_version(
+            branch_context = await branch_storage.resolve_branch_context(request.branch)
+            ontology_entry = await branch_storage.get_ontology_by_id_and_version(
+                branch_context,
                 request.regest_id,
                 request.version,
             )
@@ -1352,7 +1592,9 @@ def create_ontology_router(
             target_context = await asyncio.to_thread(
                 get_target_ontology_context,
                 request.target_ontology_version,
-                content_loader=_get_processed_ontology_content,
+                content_loader=lambda version: _get_processed_ontology_content(
+                    version, branch_slug=branch_context.branch_slug
+                ),
             )
             debug_path, normalized_decisions = await asyncio.to_thread(
                 validate_and_write_debug_decisions,
@@ -1398,7 +1640,9 @@ def create_ontology_router(
     ):
         """Evaluate decisions and write a merged debug ontology when conflict-free."""
         try:
-            ontology_entry = await ontologies.get_ontology_by_id_and_version(
+            branch_context = await branch_storage.resolve_branch_context(request.branch)
+            ontology_entry = await branch_storage.get_ontology_by_id_and_version(
+                branch_context,
                 request.regest_id,
                 request.version,
             )
@@ -1416,7 +1660,9 @@ def create_ontology_router(
             target_context = await asyncio.to_thread(
                 get_target_ontology_context,
                 request.target_ontology_version,
-                content_loader=_get_processed_ontology_content,
+                content_loader=lambda version: _get_processed_ontology_content(
+                    version, branch_slug=branch_context.branch_slug
+                ),
             )
             merge_result = await asyncio.to_thread(
                 evaluate_and_apply_merge,
@@ -1441,9 +1687,12 @@ def create_ontology_router(
             ontology_updates: dict[str, Any] = {}
             annotation = None
             if request.annotation_version:
-                annotation = await annotated.get_annotated_regest_by_id_and_version(
-                    request.regest_id,
-                    request.annotation_version,
+                annotation = (
+                    await branch_storage.get_annotated_regest_by_id_and_version(
+                        branch_context,
+                        request.regest_id,
+                        request.annotation_version,
+                    )
                 )
                 if annotation:
                     ontology_updates["annotations"] = [
@@ -1457,6 +1706,7 @@ def create_ontology_router(
                     )
 
             persisted_ontology = await _persist_ontology_tbox(
+                branch_context=branch_context,
                 regest_id=request.regest_id,
                 version=request.version,
                 tbox=edited_snippet_turtle,
@@ -1474,7 +1724,8 @@ def create_ontology_router(
                 )
 
             if annotation:
-                await annotated.update_annotated_regest(
+                await branch_storage.update_annotated_regest(
+                    branch_context,
                     request.regest_id,
                     request.annotation_version,
                     {
@@ -1508,7 +1759,6 @@ def create_ontology_router(
                 status_code=500,
                 detail=_tr(http_request, "common.internal_server_error"),
             ) from exc
-
 
     @router.post("/api/ontology/reject")
     async def reject_ontology(
@@ -1554,12 +1804,16 @@ def create_ontology_router(
     ):
         """Accept and finalize the generated ontology by updating it with edited content."""
         try:
+            branch_context = await branch_storage.resolve_branch_context(request.branch)
             annotation_version = (request.annotation_version or "").strip()
             annotation = None
             if annotation_version:
-                annotation = await annotated.get_annotated_regest_by_id_and_version(
-                    request.regest_id,
-                    annotation_version,
+                annotation = (
+                    await branch_storage.get_annotated_regest_by_id_and_version(
+                        branch_context,
+                        request.regest_id,
+                        annotation_version,
+                    )
                 )
                 if not annotation:
                     logger.warning(
@@ -1580,8 +1834,8 @@ def create_ontology_router(
                     {"annotations_collection_id": annotation.mongo_id}
                 ]
 
-            success = await ontologies.update_ontology(
-                request.regest_id, request.version, ontology_updates
+            success = await branch_storage.update_ontology(
+                branch_context, request.regest_id, request.version, ontology_updates
             )
 
             if not success:
@@ -1597,15 +1851,18 @@ def create_ontology_router(
 
             # Create bidirectional link in annotation entry
             if annotation:
-                ontology_entry = await ontologies.get_ontology_by_id_and_version(
-                    request.regest_id, request.version
+                ontology_entry = await branch_storage.get_ontology_by_id_and_version(
+                    branch_context, request.regest_id, request.version
                 )
                 if ontology_entry:
                     annotation_updates = {
                         "ontology": {"ontology_collection_id": ontology_entry.mongo_id}
                     }
-                    await annotated.update_annotated_regest(
-                        request.regest_id, annotation_version, annotation_updates
+                    await branch_storage.update_annotated_regest(
+                        branch_context,
+                        request.regest_id,
+                        annotation_version,
+                        annotation_updates,
                     )
 
             return {

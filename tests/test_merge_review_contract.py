@@ -172,9 +172,7 @@ def test_dynamic_merge_fields_include_all_source_predicates_except_rdf_type():
     assert "http://www.w3.org/1999/02/22-rdf-syntax-ns#type" not in fields_by_iri
 
     candidate = review["rows"][0]["candidates"][0]
-    assert candidate["same_fields"] == [
-        "http://www.w3.org/2000/01/rdf-schema#label"
-    ]
+    assert candidate["same_fields"] == ["http://www.w3.org/2000/01/rdf-schema#label"]
     assert candidate["different_fields"] == [
         "http://www.w3.org/2000/01/rdf-schema#domain",
         "http://www.w3.org/2000/01/rdf-schema#subPropertyOf",
@@ -242,9 +240,7 @@ def test_malformed_turtle_is_rejected():
 
 
 def test_generated_tbox_validation_accepts_valid_turtle_and_rejects_invalid():
-    validate_generated_tbox(
-        PREFIXES + ':Source a owl:Class ; rdfs:label "Source"@en .'
-    )
+    validate_generated_tbox(PREFIXES + ':Source a owl:Class ; rdfs:label "Source"@en .')
 
     with pytest.raises(MergeReviewError, match="Invalid Turtle in generated TBox"):
         validate_generated_tbox("@prefix : <http://example.org/> . :Source a")
