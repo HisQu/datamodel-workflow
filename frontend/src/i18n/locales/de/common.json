@@ -30,6 +30,27 @@
     "toLogin": "Zum Login wechseln",
     "toLanding": "Zur Landing Page"
   },
+  "ontologyBranch": {
+    "title": "Branch erstellen",
+    "subtitle": "Benennen Sie den gemeinsamen Branch und wählen Sie die Ontologie, mit der er startet.",
+    "name": "Branch-Name",
+    "namePlaceholder": "Review-Ontologie",
+    "slug": "Branch-Slug",
+    "slugPlaceholder": "review_ontology",
+    "slugHint": "Nur Kleinbuchstaben, Zahlen, Bindestrich und Unterstrich. Der Slug wird für GitHub-Branch und Mongo-Collection-Suffix verwendet.",
+    "importTitle": "Initiale Ontologie hochladen",
+    "changelogTitle": "Branch-Version erstellen",
+    "continue": "Weiter",
+    "create": "Branch erstellen",
+    "creating": "Branch wird erstellt...",
+    "createAction": "Branch erstellen",
+    "errors": {
+      "invalidSlug": "Verwenden Sie Kleinbuchstaben, Zahlen, Bindestrich oder Unterstrich. Der Slug darf nicht main sein.",
+      "exists": "Ein Branch mit diesem Slug existiert bereits.",
+      "ttlRequired": "Bitte zuerst eine TTL-Datei hochladen.",
+      "createFailed": "Branch konnte nicht erstellt werden."
+    }
+  },
   "drawer": {
     "openAria": "Navigation öffnen",
     "random": "Zufällig",

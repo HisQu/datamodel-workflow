@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -82,8 +83,17 @@ class OntologyUploadRequest(BaseModel):
 class OntologyBranchCreateRequest(BaseModel):
     branch_slug: str
     branch_name: Optional[str] = None
+    version: str = "0.1.0"
     ttl_content: str
     changelog_entry: str
+
+    @field_validator("version", mode="before")
+    @classmethod
+    def _normalize_initial_version(cls, value):
+        normalized = str(value or "").strip().removeprefix("v")
+        if not re.fullmatch(r"\d+\.\d+\.\d+", normalized):
+            raise ValueError("Version must use semantic version format, e.g. 0.1.0.")
+        return normalized
 
 
 class OntologyGenerateRequest(BaseModel):

@@ -329,7 +329,7 @@ def create_ontology_router(
             # Then write the ontology, auto-generated guidelines, version file
             # and changelog to update with the proper data
             create_branch_ref(ONTOLOGY_REPO_NAME, branch_slug, "main")
-            version = branch_storage.INITIAL_BRANCH_VERSION  # v0.1.0
+            version = payload.version
             prefix = "[BRANCH] "
 
             _put_github_file(

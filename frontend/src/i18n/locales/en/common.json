@@ -34,6 +34,27 @@
     "toLogin": "Switch To Login",
     "toLanding": "Back To Landing"
   },
+  "ontologyBranch": {
+    "title": "Create branch",
+    "subtitle": "Name the shared branch and choose the ontology it starts from.",
+    "name": "Branch name",
+    "namePlaceholder": "Review ontology",
+    "slug": "Branch slug",
+    "slugPlaceholder": "review_ontology",
+    "slugHint": "Lowercase letters, numbers, hyphen, and underscore only. The slug becomes the GitHub branch and Mongo collection suffix.",
+    "importTitle": "Upload initial ontology",
+    "changelogTitle": "Create branch version",
+    "continue": "Continue",
+    "create": "Create branch",
+    "creating": "Creating branch...",
+    "createAction": "Create branch",
+    "errors": {
+      "invalidSlug": "Use lowercase letters, numbers, hyphen, or underscore. The slug cannot be main.",
+      "exists": "A branch with this slug already exists.",
+      "ttlRequired": "Please upload a TTL file first.",
+      "createFailed": "Branch creation failed."
+    }
+  },
   "drawer": {
     "openAria": "Open navigation",
     "random": "Random",
