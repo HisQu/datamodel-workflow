@@ -101,12 +101,31 @@ def strip_scoped_tag_name(tag_name: str, branch_slug: str) -> str:
 
 def _get_github_tags(repo_name: str, branch_slug: str = "main") -> list[dict]:
     url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/tags"
-    response = session.get(url, headers=_get_github_headers(), expire_after=60)
-    response.raise_for_status()
-    tags = response.json()
+    tags = []
+    page = 1
+    while True:
+        response = session.get(
+            url,
+            headers=_get_github_headers(),
+            params={"per_page": 100, "page": page},
+            expire_after=60,
+        )
+        response.raise_for_status()
+        page_tags = response.json()
+        if not page_tags:
+            break
+        tags.extend(page_tags)
+        if len(page_tags) < 100:
+            break
+        page += 1
+
     prefix = f"{branch_slug}_v"
     return [
-        {"name": tag["name"], "commit": tag["commit"]["sha"]}
+        {
+            "name": f"v{strip_scoped_tag_name(tag['name'], branch_slug)}",
+            "scoped_name": tag["name"],
+            "commit": tag["commit"]["sha"],
+        }
         for tag in tags
         if tag["name"].startswith(prefix)
     ]
@@ -169,6 +188,9 @@ def _invalidate_cache_urls(
 
         tags_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/tags"
         session.cache.delete(tags_url)
+        for page in range(1, 11):
+            session.cache.delete(f"{tags_url}?page={page}&per_page=100")
+            session.cache.delete(f"{tags_url}?per_page=100&page={page}")
 
         head_url = (
             f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/ref/heads/{branch}"

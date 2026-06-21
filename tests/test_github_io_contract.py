@@ -60,7 +60,54 @@ def test_get_github_tags_filters_by_branch(monkeypatch):
 
     tags = github_io._get_github_tags(github_io.ONTOLOGY_REPO_NAME, "draft")
 
-    assert tags == [{"name": "draft_v0.1.0", "commit": "sha-draft"}]
+    assert tags == [
+        {
+            "name": "v0.1.0",
+            "scoped_name": "draft_v0.1.0",
+            "commit": "sha-draft",
+        }
+    ]
+
+
+def test_get_github_tags_paginates_before_filtering(monkeypatch):
+    class _Response:
+        def __init__(self, payload):
+            self._payload = payload
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return self._payload
+
+    calls = []
+
+    def _fake_get(_url, **kwargs):
+        calls.append(kwargs.get("params"))
+        page = kwargs.get("params", {}).get("page")
+        if page == 1:
+            return _Response(
+                [
+                    {"name": f"main_v1.0.{idx}", "commit": {"sha": f"sha-{idx}"}}
+                    for idx in range(100)
+                ]
+            )
+        return _Response(
+            [{"name": "draft_v0.2.0", "commit": {"sha": "sha-draft-2"}}]
+        )
+
+    monkeypatch.setattr(github_io.session, "get", _fake_get)
+
+    tags = github_io._get_github_tags(github_io.ONTOLOGY_REPO_NAME, "draft")
+
+    assert calls == [{"per_page": 100, "page": 1}, {"per_page": 100, "page": 2}]
+    assert tags == [
+        {
+            "name": "v0.2.0",
+            "scoped_name": "draft_v0.2.0",
+            "commit": "sha-draft-2",
+        }
+    ]
 
 
 def test_create_branch_ref_posts_head_ref(monkeypatch):
