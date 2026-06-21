@@ -15,6 +15,7 @@
   },
   "app": {
     "title": "Regest Viewer",
+    "branch": "Branch",
     "profile": "Profile",
     "language": "Language",
     "theme": "Theme",

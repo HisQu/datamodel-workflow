@@ -4,6 +4,7 @@ import { ArrowLeftIcon, ArrowRightIcon } from "@heroicons/react/24/outline";
 import LanguageThemeControls from "../ui/LanguageThemeControls";
 import TopbarControl from "../ui/TopbarControl";
 import { classNames } from "../ui/classNames";
+import { useOntologyBranch } from "../../ontologyBranch/OntologyBranchContext";
 
 interface DrawerTopBarProps {
   open: boolean;
@@ -30,6 +31,14 @@ export default function DrawerTopBar({
   onOpenDrawer,
   t,
 }: DrawerTopBarProps) {
+  const {
+    activeBranch,
+    branches,
+    loading: branchesLoading,
+    error: branchesError,
+    setActiveBranch,
+  } = useOntologyBranch();
+
   return (
     <header
       className={`
@@ -53,6 +62,27 @@ export default function DrawerTopBar({
       </button>
       <h1 className="ml-4 text-xl font-semibold">{t("app.title")}</h1>
       <div className="ml-auto mr-4 flex items-center gap-2">
+        <label className="flex items-center gap-2 text-sm">
+          <span>{t("app.branch")}</span>
+          <select
+            className="app-input app-input-compact app-select min-w-[9rem]"
+            value={activeBranch}
+            onChange={(event) => setActiveBranch(event.target.value)}
+            disabled={branchesLoading || branches.length === 0}
+            aria-label={t("app.branch")}
+            title={branchesError || t("app.branch")}
+          >
+            {branches.length === 0 ? (
+              <option value={activeBranch}>{activeBranch}</option>
+            ) : (
+              branches.map((branch) => (
+                <option key={branch.branch_slug} value={branch.branch_slug}>
+                  {branch.branch_name || branch.branch_slug}
+                </option>
+              ))
+            )}
+          </select>
+        </label>
         <div className="text-sm">
           {t("app.pageInfo", {
             currentPage,

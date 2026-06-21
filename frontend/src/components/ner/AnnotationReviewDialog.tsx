@@ -25,6 +25,7 @@ interface AnnotationReviewDialogProps {
   onClose: () => void;
   regestId: string;
   guideline_version: string;
+  branch: string;
   onRetry?: () => void;
   onSuccess?: () => void;
   headerText?: string;
@@ -47,6 +48,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
   onClose,
   regestId,
   guideline_version,
+  branch,
   onRetry,
   onSuccess,
   headerText,
@@ -104,7 +106,11 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
       }>(apiUrl("/api/ner/review"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ regest_id: regestId, version: guideline_version }),
+        body: JSON.stringify({
+          regest_id: regestId,
+          version: guideline_version,
+          branch,
+        }),
       });
 
       if (!response.success || !response.data) {
@@ -143,7 +149,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [fetchJSON, guideline_version, regestId, t]);
+  }, [branch, fetchJSON, guideline_version, regestId, t]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -249,7 +255,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
       header_entities: headerForExport,
       subentry_entities: subentryForExport,
     };
-  }, [flattenedSubentryEntities, guideline_version, headerEntities, headerText, regestId, subentryEntries.length, subentryTexts]);
+  }, [flattenedSubentryEntities, guideline_version, headerEntities, headerText, regestId, subentryTexts]);
 
   const formatDownloadContent = useCallback(
     (format: DownloadFormat): string => {
@@ -317,6 +323,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
           body: JSON.stringify({
             regest_id: regestId,
             version: guideline_version,
+            branch,
             header_entities: headerEntities.map(({ type, value }) => ({ type, value })),
             subentry_entities: flattenedSubentryEntities.map(({ type, value, subentry_index }) => ({
               type,
@@ -358,7 +365,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
     const response = await fetchJSON<{ success?: boolean; error?: string }>(apiUrl("/api/ner/reject"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ regest_id: regestId, version: guideline_version }),
+      body: JSON.stringify({ regest_id: regestId, version: guideline_version, branch }),
     });
     return response;
   };

@@ -8,6 +8,8 @@ import NERGenerationDialog from "./NerDialog";
 import { apiUrl } from "../../config/api";
 import { createApiClient } from "../../api/client";
 import { useGithubTags } from "../../hooks/useGithubTags";
+import { useOntologyBranch } from "../../ontologyBranch/OntologyBranchContext";
+import { withBranchQuery } from "../../ontologyBranch/branchUrls";
 import ActionBar from "../ui/ActionBar";
 import AppButton from "../ui/AppButton";
 import DefinitionListItem from "../ui/DefinitionListItem";
@@ -111,6 +113,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
 }) => {
   const { t } = useTranslation();
   const { fetchJSON } = useAuth();
+  const { activeBranch } = useOntologyBranch();
   const api = createApiClient(fetchJSON);
 
   const [headerExpanded, setHeaderExpanded] = useState(true);
@@ -124,14 +127,14 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   const [guidelineChangelogEntry, setGuidelineChangelogEntry] = useState<string>("");
   const [selectedTag, setSelectedTag] = useState("");
   const guidelineDropdownRef = useRef<HTMLDivElement>(null);
-  const tagsLoadedRef = useRef(false);
+  const loadedBranchRef = useRef("");
 
   const {
     tags,
     loading: tagsLoading,
     error: tagsError,
     reload: reloadTags,
-  } = useGithubTags({ api, kind: "annotation" });
+  } = useGithubTags({ api, kind: "annotation", branch: activeBranch });
 
   const isDialogStateControlled = typeof onDialogStateChange === "function";
   const nerDialogOpen = isDialogStateControlled
@@ -151,12 +154,15 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   );
 
   useEffect(() => {
-    if (tagsLoadedRef.current) {
+    if (loadedBranchRef.current === activeBranch) {
       return;
     }
-    tagsLoadedRef.current = true;
+    loadedBranchRef.current = activeBranch;
+    setSelectedTag("");
+    setGuidelineContent("");
+    setGuidelineChangelogEntry("");
     void reloadTags();
-  }, [reloadTags]);
+  }, [activeBranch, reloadTags]);
 
   useEffect(() => {
     const currentVersion = annotation_guideline_delta?.version
@@ -179,7 +185,9 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
           content?: string;
           changelog_entry?: string;
           error?: string;
-        }>(apiUrl(`/api/github_annotation/file/${tag}`));
+        }>(
+          apiUrl(withBranchQuery(`/api/github_annotation/file/${tag}`, activeBranch))
+        );
         if (data.success) {
           setGuidelineContent(data.content || "");
           setGuidelineChangelogEntry(data.changelog_entry || "");
@@ -193,7 +201,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
         setGuidelineChangelogEntry("");
       }
     },
-    [fetchJSON, t]
+    [activeBranch, fetchJSON, t]
   );
 
   useEffect(() => {

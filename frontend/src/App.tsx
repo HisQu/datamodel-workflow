@@ -14,6 +14,11 @@ import Profile from "./components/auth/Profile";
 import { useTranslation } from "react-i18next";
 import { apiUrl } from "./config/api";
 import { useGlobalRegestNavigation } from "./hooks/useGlobalRegestNavigation";
+import {
+  OntologyBranchProvider,
+  useOntologyBranch,
+} from "./ontologyBranch/OntologyBranchContext";
+import { withBranchQuery } from "./ontologyBranch/branchUrls";
 
 const mockConflicts: Record<string, string[]> = {
   // "110110110": ["regest2", "regest3"],
@@ -78,6 +83,7 @@ const parseDialogState = (value: string | null): WorkflowDialogState => {
 
 const AppInner: React.FC = () => {
   const {isAuthenticated, fetchJSON, logout} = useAuth();
+  const { activeBranch } = useOntologyBranch();
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
@@ -112,6 +118,11 @@ const AppInner: React.FC = () => {
   const regestMetadataCacheRef = useRef<Map<string, CachedRegestMetadata>>(new Map());
   const regestMetadataRequestSeqRef = useRef(0);
   const regestMetadataInitializedRef = useRef(false);
+  const activeBranchRef = useRef(activeBranch);
+
+  useEffect(() => {
+    activeBranchRef.current = activeBranch;
+  }, [activeBranch]);
 
   const updateUrlParams = useCallback(
     (updates: Record<string, string | null | undefined>) => {
@@ -140,8 +151,9 @@ const AppInner: React.FC = () => {
   const showingProfileInApp = location.pathname === "/app/profile";
 
   const buildMetadataCacheKey = useCallback(
-    (type: RegestType, sortBy: SortBy): string => `${type}::${sortBy}`,
-    []
+    (type: RegestType, sortBy: SortBy): string =>
+      `${activeBranch}::${type}::${sortBy}`,
+    [activeBranch]
   );
 
   const loadRegestsMetadata = useCallback( async (page: number = 1, append: boolean = false) => {
@@ -171,7 +183,10 @@ const AppInner: React.FC = () => {
       }
 
       const url = apiUrl(
-        `/api/regests/metadata?regest_type=${activeType}&sort_by=${activeSortBy}&page=${page}&page_size=${REGESTS_PAGE_SIZE}`
+        withBranchQuery(
+          `/api/regests/metadata?regest_type=${activeType}&sort_by=${activeSortBy}&page=${page}&page_size=${REGESTS_PAGE_SIZE}`,
+          activeBranch
+        )
       );
       const data = await fetchJSON<MetadataResponse>(url);
       if (requestSeq !== regestMetadataRequestSeqRef.current) {
@@ -255,7 +270,35 @@ const AppInner: React.FC = () => {
         setLoadingMore(false);
       }
     }
-  }, [activeType, activeSortBy, buildMetadataCacheKey, fetchJSON, t]);
+  }, [activeBranch, activeType, activeSortBy, buildMetadataCacheKey, fetchJSON, t]);
+
+  const previousBranchRef = useRef(activeBranch);
+  useEffect(() => {
+    if (previousBranchRef.current === activeBranch) {
+      return;
+    }
+    previousBranchRef.current = activeBranch;
+    regestMetadataRequestSeqRef.current += 1;
+    regestDetailsCacheRef.current.clear();
+    regestDetailsInFlightRef.current.clear();
+    regestMetadataCacheRef.current.clear();
+    regestMetadataInitializedRef.current = false;
+    restoredSelectionKeyRef.current = "";
+    setSelectedRegesta(null);
+    setRegests([]);
+    setCurrentPage(1);
+    setTotalPages(0);
+    setHasNext(false);
+    updateUrlParams({
+      rid: null,
+      sel_type: null,
+      version: null,
+      ann_version: null,
+      dialog: null,
+      ner_version: null,
+      ontology_version: null,
+    });
+  }, [activeBranch, updateUrlParams]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -289,23 +332,25 @@ const AppInner: React.FC = () => {
   };
 
   const getCachedRegestEntry = useCallback((regestId: string): IRegestaEntry | null => {
-    const cached = regestDetailsCacheRef.current.get(regestId);
+    const cacheKey = `${activeBranch}::${regestId}`;
+    const cached = regestDetailsCacheRef.current.get(cacheKey);
     if (!cached) {
       return null;
     }
     if (Date.now() - cached.cachedAt > REGEST_DETAILS_CACHE_TTL_MS) {
-      regestDetailsCacheRef.current.delete(regestId);
+      regestDetailsCacheRef.current.delete(cacheKey);
       return null;
     }
     // Refresh insertion order for a simple LRU behavior.
-    regestDetailsCacheRef.current.delete(regestId);
-    regestDetailsCacheRef.current.set(regestId, cached);
+    regestDetailsCacheRef.current.delete(cacheKey);
+    regestDetailsCacheRef.current.set(cacheKey, cached);
     return cached.entry;
-  }, []);
+  }, [activeBranch]);
 
   const setCachedRegestEntry = useCallback((regestId: string, entry: IRegestaEntry) => {
-    regestDetailsCacheRef.current.delete(regestId);
-    regestDetailsCacheRef.current.set(regestId, {
+    const cacheKey = `${activeBranch}::${regestId}`;
+    regestDetailsCacheRef.current.delete(cacheKey);
+    regestDetailsCacheRef.current.set(cacheKey, {
       entry,
       cachedAt: Date.now(),
     });
@@ -317,7 +362,7 @@ const AppInner: React.FC = () => {
       }
       regestDetailsCacheRef.current.delete(oldestKey);
     }
-  }, []);
+  }, [activeBranch]);
 
   const fetchLatestRegestEntryById = useCallback(
     async (
@@ -332,14 +377,20 @@ const AppInner: React.FC = () => {
         }
       }
 
-      const inFlight = regestDetailsInFlightRef.current.get(regestId);
+      const cacheKey = `${activeBranch}::${regestId}`;
+      const inFlight = regestDetailsInFlightRef.current.get(cacheKey);
       if (inFlight) {
         return inFlight;
       }
 
       const requestPromise = (async () => {
-        const apiURL = apiUrl(`/api/regest/${regestId}`);
+        const apiURL = apiUrl(
+          withBranchQuery(`/api/regest/${regestId}`, activeBranch)
+        );
         const data = await fetchJSON<any>(apiURL);
+        if (activeBranchRef.current !== activeBranch) {
+          return null;
+        }
         if (!data?.success || !data?.data) {
           return null;
         }
@@ -369,13 +420,13 @@ const AppInner: React.FC = () => {
         setCachedRegestEntry(regestId, resolvedEntry);
         return resolvedEntry;
       })().finally(() => {
-        regestDetailsInFlightRef.current.delete(regestId);
+        regestDetailsInFlightRef.current.delete(cacheKey);
       });
 
-      regestDetailsInFlightRef.current.set(regestId, requestPromise);
+      regestDetailsInFlightRef.current.set(cacheKey, requestPromise);
       return requestPromise;
     },
-    [fetchJSON, getCachedRegestEntry, setCachedRegestEntry]
+    [activeBranch, fetchJSON, getCachedRegestEntry, setCachedRegestEntry]
   );
 
   const prefetchLatestRegestById = useCallback(
@@ -427,9 +478,15 @@ const AppInner: React.FC = () => {
     ): Promise<IRegestaEntry | null> => {
       try {
         const apiURL = apiUrl(
-          `/api/regest/${regestId}/${version}?regest_type=${encodeURIComponent(regestType)}`
+          withBranchQuery(
+            `/api/regest/${regestId}/${version}?regest_type=${encodeURIComponent(regestType)}`,
+            activeBranch
+          )
         );
         const data = await fetchJSON<any>(apiURL);
+        if (activeBranchRef.current !== activeBranch) {
+          return null;
+        }
         if (!data?.success || !data?.data) {
           if (fallbackEntry) {
             setSelectedRegesta(fallbackEntry);
@@ -474,7 +531,7 @@ const AppInner: React.FC = () => {
         return null;
       }
     },
-    [fetchJSON]
+    [activeBranch, fetchJSON]
   );
 
   const handleSelectRegesta = async (regestaEntry: IRegestaEntry, fromSearch: boolean = false) => {
@@ -535,6 +592,7 @@ const AppInner: React.FC = () => {
       restoredSelectionKeyRef.current = "";
     },
     updateUrlParams,
+    branch: activeBranch,
   });
 
   useEffect(() => {
@@ -543,7 +601,7 @@ const AppInner: React.FC = () => {
       return;
     }
 
-    const selectionKey = regestId;
+    const selectionKey = `${activeBranch}::${regestId}`;
 
     if (restoredSelectionKeyRef.current === selectionKey) {
       return;
@@ -561,7 +619,7 @@ const AppInner: React.FC = () => {
     if (isAuthenticated) {
       restoreSelectedRegest();
     }
-  }, [searchParams, loadLatestRegestById, isAuthenticated]);
+  }, [activeBranch, searchParams, loadLatestRegestById, isAuthenticated]);
 
   useEffect(() => {
     if (!selectedRegesta) {
@@ -578,7 +636,7 @@ const AppInner: React.FC = () => {
     }
 
     const originalId = selectedRegesta.id.split("_")[0];
-    const selectionKey = originalId;
+    const selectionKey = `${activeBranch}::${originalId}`;
     restoredSelectionKeyRef.current = selectionKey;
 
     updateUrlParams({
@@ -587,7 +645,7 @@ const AppInner: React.FC = () => {
       version: null,
       ann_version: null,
     });
-  }, [selectedRegesta, hasRidInUrl, updateUrlParams]);
+  }, [activeBranch, selectedRegesta, hasRidInUrl, updateUrlParams]);
 
   useEffect(() => {
     if (!selectedRegesta || selectedRegesta.type !== activeType || selectedRegesta.id.includes("_ont_")) {
@@ -795,10 +853,16 @@ const App: React.FC = () => (
       <Route path="/forgot" element={<ForgotPassword />} />
       <Route path="/reset" element={<ResetPassword />} />
       <Route path="/profile" element={<Profile />} />
-      <Route path="/app/*" element={<AppInner />} />
+      <Route
+        path="/app/*"
+        element={
+          <OntologyBranchProvider>
+            <AppInner />
+          </OntologyBranchProvider>
+        }
+      />
     </Routes>
   </AuthProvider>
 );
 
 export default App;
-

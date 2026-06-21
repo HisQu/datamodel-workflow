@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/AuthContext";
 import { apiUrl } from "../../config/api";
+import { useOntologyBranch } from "../../ontologyBranch/OntologyBranchContext";
 import { OntologyGeneratedData } from "../../types/ontologyContracts";
 import {
   OntologyMergeApplyResponse,
@@ -52,6 +53,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   onApplied,
 }) => {
   const { fetchJSON } = useAuth();
+  const { activeBranch } = useOntologyBranch();
   const { t } = useTranslation();
   const effectiveTargetVersion = targetOntologyVersion || version;
   // generated tbox/abox, explanation, soruce + target entities with similarity-scores, 
@@ -102,6 +104,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       body: JSON.stringify({
         regest_id: regestId,
         version,
+        branch: activeBranch,
         target_ontology_version: effectiveTargetVersion,
       }),
     });
@@ -111,7 +114,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       );
     }
     return response.data;
-  }, [effectiveTargetVersion, fetchJSON, regestId, t, version]);
+  }, [activeBranch, effectiveTargetVersion, fetchJSON, regestId, t, version]);
 
   const loadMergeReview = useCallback(async () => {
     try {
@@ -186,6 +189,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
         body: JSON.stringify({
           regest_id: regestId,
           version,
+          branch: activeBranch,
           tbox: tboxDraft,
         }),
       });
@@ -242,6 +246,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
           body: JSON.stringify({
             regest_id: regestId,
             version,
+            branch: activeBranch,
             target_ontology_version: effectiveTargetVersion,
             annotation_version: annotationVersion || null,
             decisions: buildDecisionPayloads(reviewData.rows, decisions),
@@ -290,10 +295,10 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ regest_id: regestId, version }),
+          body: JSON.stringify({ regest_id: regestId, version, branch: activeBranch }),
         }
       ),
-    [fetchJSON, regestId, version]
+    [activeBranch, fetchJSON, regestId, version]
   );
 
   const handleConfirmReject = async () => {
