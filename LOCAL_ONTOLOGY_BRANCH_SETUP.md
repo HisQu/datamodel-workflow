@@ -12,12 +12,14 @@ Install Git, Python, Node.js/npm, and `just`, then open a terminal in the
 just run-local
 ```
 
-The command guides you through the remaining setup interactively. On the first
+The command first lists previously used and discovered local instances together
+with their ontology version. Select one of them or choose `Neue Instanz erstellen`;
+the selection is remembered locally for the next run. On the first
 run, it copies `.env.example` to `.env` and then replaces template values with
 your input. If `.env` already exists, the setup asks whether to preserve it or
 overwrite it from `.env.example`. The setup also:
 
-- asks for the workspace folder name and creates it if necessary
+- lets you select an existing workspace instance or create a new one
 - locates or clones `Ontology-Development` on `core2duo` (SSH first, HTTPS as fallback)
 - checks out the required branches and generates the local guidelines
 - configures local paths and installs backend and frontend dependencies

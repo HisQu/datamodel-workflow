@@ -131,6 +131,12 @@ trap cleanup EXIT INT TERM
 banner
 [ -d "$PROJECT_DIR/.git" ] || fail "Dieses Rezept muss im datamodel-workflow-Repository ausgefuehrt werden."
 
+ensure_tool python "Bitte Python installieren."
+instance_json="$(python "$PROJECT_DIR/scripts/select-local-instance.py" "$PROJECT_DIR")" || fail "Die lokale Instanz konnte nicht ausgewaehlt werden."
+MEPHISTO_DIR="$(printf '%s' "$instance_json" | python -c 'import json,sys; print(json.load(sys.stdin)["workspace"])')"
+ONTOLOGY_VERSION="$(printf '%s' "$instance_json" | python -c 'import json,sys; print(json.load(sys.stdin)["ontology_version"])')"
+success "Instanz: $MEPHISTO_DIR (Ontologie v$ONTOLOGY_VERSION)"
+
 step "1/7 Grundkonfiguration"
 [ -f .env.example ] || fail ".env.example fehlt."
 if [ ! -f .env ]; then
@@ -143,13 +149,6 @@ else
         *) success "Vorhandene .env wird beibehalten." ;;
     esac
 fi
-
-workspace_name="$(ask "Name des Arbeitsordners" "$DEFAULT_WORKSPACE_NAME")"
-case "$workspace_name" in *[\\/:\*?\"\<\>\|]*) fail "Der Ordnername enthaelt ungueltige Zeichen: $workspace_name";; esac
-MEPHISTO_DIR="$DEFAULT_WORKSPACE_PARENT/$workspace_name"
-if [ ! -d "$MEPHISTO_DIR" ]; then mkdir -p "$MEPHISTO_DIR"; success "Arbeitsordner angelegt: $MEPHISTO_DIR"
-else success "Arbeitsordner verwendet: $MEPHISTO_DIR"; fi
-MEPHISTO_DIR="$(cd "$MEPHISTO_DIR" && pwd)"
 
 step "2/7 Werkzeuge und Repositories"
 ensure_tool git "Bitte Git installieren."
@@ -198,9 +197,10 @@ else success ".env: MONGO_URI ist gesetzt."; fi
 ensure_env_value RG_RAW_COLLECTION RG_raw "Raw-Collection"
 ensure_env_value ANNOTATION_COLLECTION annotations_test "Annotation-Test-Collection"
 ensure_env_value ONTOLOGIES_COLLECTION ontologies_test "Ontology-Test-Collection"
-ensure_env_path LOCAL_ONTOLOGY_PATH "$ONTOLOGY_DIR/reasoned.ttl" "Pfad zu reasoned.ttl"
-ensure_env_path LOCAL_ANNOTATION_GUIDELINES_PATH "$guidelines" "Pfad zu rg_annotation_guidelines.md"
-ensure_env_value LOCAL_ONTOLOGY_VERSION 2.0 "Lokale Ontologie-Version"
+env_set LOCAL_ONTOLOGY_PATH "$ONTOLOGY_DIR/reasoned.ttl"
+env_set LOCAL_ANNOTATION_GUIDELINES_PATH "$guidelines"
+env_set LOCAL_ONTOLOGY_VERSION "$ONTOLOGY_VERSION"
+success ".env: lokale Instanz und Ontologie v$ONTOLOGY_VERSION sind gesetzt."
 faiss_directory="$PROJECT_DIR/external_data/paraphrase-multilingual-mpnet_resolved"
 mkdir -p "$faiss_directory"
 ensure_deferred_file_path FAISS_INDEX_PATH "$faiss_directory/paraphrase-multilingual-mpnet_resolved" "Zielpfad der Save-Vector-/FAISS-Datei"
@@ -230,7 +230,7 @@ step "6/7 Konfiguration pruefen"
 if ! uv run --python 3.12 python -c "import socket,sys; s=socket.socket(socket.AF_INET, socket.SOCK_STREAM); rc=s.connect_ex(('127.0.0.1', 8000)); s.close(); sys.exit(1 if rc == 0 else 0)"; then
     fail "Backend-Port $BACKEND_PORT ist bereits belegt. Stoppe den alten Prozess und starte erneut."
 fi
-uv run --python 3.12 python -c "from dotenv import load_dotenv; load_dotenv('.env'); from src.datamodel_workflow import github_io; print(github_io._get_github_tags('Ontology-Development')); print(len(github_io.get_processed_ontology_content('2.0')))" || fail "Der lokale Ontologie-Override konnte nicht geladen werden."
+uv run --python 3.12 python -c "from dotenv import load_dotenv; load_dotenv('.env'); from src.datamodel_workflow import github_io; print(github_io._get_github_tags('Ontology-Development')); print(len(github_io.get_processed_ontology_content('$ONTOLOGY_VERSION')))" || fail "Der lokale Ontologie-Override konnte nicht geladen werden."
 
 step "7/7 Anwendung starten"
 success "Backend API: http://localhost:$BACKEND_PORT"

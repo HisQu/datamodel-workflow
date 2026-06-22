@@ -175,6 +175,14 @@ if (-not (Test-Path -LiteralPath (Join-Path $ProjectDir '.git'))) {
     Fail "Dieses Rezept muss im datamodel-workflow-Repository ausgefuehrt werden."
 }
 
+Ensure-Cmd python "Bitte Python installieren."
+$instanceJson = & python (Join-Path $ProjectDir 'scripts/select-local-instance.py') $ProjectDir
+if ($LASTEXITCODE -ne 0) { Fail "Die lokale Instanz konnte nicht ausgewaehlt werden." }
+$instance = $instanceJson | ConvertFrom-Json
+$MephistoDir = [string]$instance.workspace
+$OntologyVersion = [string]$instance.ontology_version
+Success "Instanz: $MephistoDir (Ontologie v$OntologyVersion)"
+
 Write-Step "1/7 Grundkonfiguration"
 if (-not (Test-Path -LiteralPath '.env.example')) { Fail ".env.example fehlt." }
 if (-not (Test-Path -LiteralPath '.env')) {
@@ -189,22 +197,6 @@ if (-not (Test-Path -LiteralPath '.env')) {
         Success "Vorhandene .env wird beibehalten."
     }
 }
-
-$currentWorkspace = Split-Path $ProjectDir -Parent
-$defaultWorkspaceName = Split-Path $currentWorkspace -Leaf
-$workspaceParent = Split-Path $currentWorkspace -Parent
-$workspaceName = Ask "Name des Arbeitsordners" $defaultWorkspaceName
-if ($workspaceName.IndexOfAny([System.IO.Path]::GetInvalidFileNameChars()) -ge 0) {
-    Fail "Der Ordnername enthaelt ungueltige Zeichen: $workspaceName"
-}
-$MephistoDir = Join-Path $workspaceParent $workspaceName
-if (-not (Test-Path -LiteralPath $MephistoDir)) {
-    New-Item -ItemType Directory -Path $MephistoDir | Out-Null
-    Success "Arbeitsordner angelegt: $MephistoDir"
-} else {
-    Success "Arbeitsordner verwendet: $MephistoDir"
-}
-$MephistoDir = (Resolve-Path -LiteralPath $MephistoDir).Path
 
 Write-Step "2/7 Werkzeuge und Repositories"
 Ensure-Cmd git "Bitte Git installieren."
@@ -272,9 +264,10 @@ if (Test-TemplateValue $mongoUri) {
 Ensure-EnvValue 'RG_RAW_COLLECTION' 'RG_raw' 'Raw-Collection'
 Ensure-EnvValue 'ANNOTATION_COLLECTION' 'annotations_test' 'Annotation-Test-Collection'
 Ensure-EnvValue 'ONTOLOGIES_COLLECTION' 'ontologies_test' 'Ontology-Test-Collection'
-Ensure-EnvPath 'LOCAL_ONTOLOGY_PATH' (Join-Path $OntologyDir 'reasoned.ttl') 'Pfad zu reasoned.ttl'
-Ensure-EnvPath 'LOCAL_ANNOTATION_GUIDELINES_PATH' $guidelines 'Pfad zu rg_annotation_guidelines.md'
-Ensure-EnvValue 'LOCAL_ONTOLOGY_VERSION' '2.0' 'Lokale Ontologie-Version'
+Env-Set 'LOCAL_ONTOLOGY_PATH' (Join-Path $OntologyDir 'reasoned.ttl').Replace('\', '/')
+Env-Set 'LOCAL_ANNOTATION_GUIDELINES_PATH' $guidelines.Replace('\', '/')
+Env-Set 'LOCAL_ONTOLOGY_VERSION' $OntologyVersion
+Success ".env: lokale Instanz und Ontologie v$OntologyVersion sind gesetzt."
 
 $faissDirectory = Join-Path $ProjectDir 'external_data/paraphrase-multilingual-mpnet_resolved'
 if (-not (Test-Path -LiteralPath $faissDirectory)) {
@@ -324,7 +317,7 @@ $BackendPort = 8000
 $FrontendPort = if ($env:PORT) { $env:PORT } else { '3000' }
 & uv run --python 3.12 python -c "import socket,sys; s=socket.socket(socket.AF_INET, socket.SOCK_STREAM); rc=s.connect_ex(('127.0.0.1', 8000)); s.close(); sys.exit(0 if rc == 0 else 1)"
 if ($LASTEXITCODE -eq 0) { Fail "Backend-Port $BackendPort ist bereits belegt. Stoppe den alten Prozess und starte erneut." }
-& uv run --python 3.12 python -c "from dotenv import load_dotenv; load_dotenv('.env'); from src.datamodel_workflow import github_io; print(github_io._get_github_tags('Ontology-Development')); print(len(github_io.get_processed_ontology_content('2.0')))"
+& uv run --python 3.12 python -c "from dotenv import load_dotenv; load_dotenv('.env'); from src.datamodel_workflow import github_io; print(github_io._get_github_tags('Ontology-Development')); print(len(github_io.get_processed_ontology_content('$OntologyVersion')))"
 if ($LASTEXITCODE -ne 0) { Fail "Der lokale Ontologie-Override konnte nicht geladen werden." }
 
 Write-Step "7/7 Anwendung starten"
