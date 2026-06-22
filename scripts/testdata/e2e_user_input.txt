@@ -1,3 +1,0 @@
-Bitte modelliere das Regest praezise auf Basis der aktuellen Ontologie.
-Erzeuge nur konsistente TBox- und ABox-Aussagen in sauberem Turtle.
-Wenn der Strict-Terms-Modus aktiv ist, fuehre keine neuen Klassen oder Properties ein.

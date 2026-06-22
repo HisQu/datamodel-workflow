@@ -1,6 +1,7 @@
 # Use POSIX `sh` to avoid resolving to WSL `bash.exe` on Windows.
 # In Git Bash this resolves to the bundled MSYS shell; on Linux it uses system `sh`.
 set shell := ["sh", "-lc"]
+set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command"]
 # Load variables from `.env` automatically for all recipes.
 set dotenv-load := true
 # Use `uv.exe` on Windows and `uv` elsewhere.
@@ -113,138 +114,8 @@ run: update test build
     cd frontend
     npm run start
 
-# Local-ontology dev mode: validates Ontology-Development checkout, patches .env with
-# machine-local paths, syncs deps, then starts backend + frontend dev server.
-# Mirrors the standard `run` launch but skips update/test/build and wires up local files first.
+# Local-ontology dev mode from LOCAL_ONTOLOGY_BRANCH_SETUP.md.
+# Dispatches to the OS-specific script, because Windows cannot execute
+# POSIX shebang recipes from PowerShell without MSYS/Cygwin `cygpath`.
 run-local:
-    #!/usr/bin/env sh
-    set -eu
-
-    DW_DIR="$(pwd)"
-    DEFAULT_ONTO_DIR="$(cd "$DW_DIR/.." && pwd)/Ontology-Development"
-
-    # ── 1. Locate Ontology-Development ───────────────────────────────────────
-    if [ -d "$DEFAULT_ONTO_DIR" ]; then
-        ONTO_DIR="$DEFAULT_ONTO_DIR"
-        echo "Ontology-Development found at: $ONTO_DIR"
-    else
-        echo ""
-        echo "Ontology-Development not found at default location:"
-        echo "  $DEFAULT_ONTO_DIR"
-        printf "Enter path to your Ontology-Development checkout: "
-        read -r ONTO_DIR
-        if [ ! -d "$ONTO_DIR" ]; then
-            echo "ERROR: '$ONTO_DIR' is not a directory." >&2
-            exit 1
-        fi
-    fi
-
-    # ── 2. Verify required ontology files ────────────────────────────────────
-    MISSING=0
-    for rel in "reasoned.ttl" \
-                "files/guidelines/rg_annotation_guidelines.md" \
-                "files/raw/annotation_label_classes.md"; do
-        if [ ! -f "$ONTO_DIR/$rel" ]; then
-            echo "  MISSING: $ONTO_DIR/$rel"
-            MISSING=1
-        fi
-    done
-    if [ "$MISSING" = "1" ]; then
-        echo ""
-        echo "Run 'just guidelines' inside Ontology-Development to generate the missing files, then retry."
-        exit 1
-    fi
-    echo "Required ontology files: OK"
-
-    # ── 3. Check storage paths copied from server (warn only) ────────────────
-    for rel in "external_data/vector_stores/paraphrase-multilingual-mpnet-resolved" \
-                "external_data/current_ontology" \
-                "data/ragatha"; do
-        if [ ! -e "$DW_DIR/$rel" ]; then
-            echo "WARNING: storage path missing (copy from server if needed): $DW_DIR/$rel"
-        fi
-    done
-
-    # ── 4. Patch .env with resolved machine-local paths ──────────────────────
-    # Python handles path normalisation (MSYS /c/… → C:/…, backslash → slash)
-    # and the key-exists-or-append logic so sed quoting issues are avoided.
-    {{uv_exec}} run --python 3.12 python - "$ONTO_DIR" "$DW_DIR" <<'PYEOF'
-import sys, re
-
-def normalize(p):
-    m = re.match(r'^/([a-zA-Z])/(.*)', p)
-    if m:
-        p = m.group(1).upper() + ':/' + m.group(2)
-    return p.replace('\\', '/').rstrip('/')
-
-onto = normalize(sys.argv[1])
-dw   = normalize(sys.argv[2])
-
-updates = {
-    "LOCAL_ONTOLOGY_PATH":              f'"{onto}/reasoned.ttl"',
-    "LOCAL_ANNOTATION_GUIDELINES_PATH": f'"{onto}/files/guidelines/rg_annotation_guidelines.md"',
-    "LOCAL_ONTOLOGY_VERSION":           '"2.0"',
-    "FAISS_INDEX_PATH":                 f'"{dw}/external_data/vector_stores/paraphrase-multilingual-mpnet-resolved"',
-    "OPA_RAG_ONTO_STORAGE":             f'"{dw}/external_data/current_ontology"',
-    "RAGATHA_D_STORAGE":                f'"{dw}/data/ragatha"',
-}
-
-with open(".env") as f:
-    content = f.read()
-
-for key, val in updates.items():
-    pattern = rf'^{re.escape(key)}\s*=.*'
-    if re.search(pattern, content, re.MULTILINE):
-        content = re.sub(pattern, f'{key}={val}', content, flags=re.MULTILINE)
-    else:
-        content += f'\n{key}={val}\n'
-
-with open(".env", "w") as f:
-    f.write(content)
-print(".env patched with local paths")
-PYEOF
-
-    # ── 5. Sync dependencies ─────────────────────────────────────────────────
-    just sync
-
-    # ── 6. Launch backend + frontend (same as `run`, no update/test/build) ───
-    command -v {{uv_exec}} >/dev/null 2>&1 || { echo "uv not found in PATH"; exit 1; }
-    command -v npm >/dev/null 2>&1 || { echo "npm not found in PATH"; exit 1; }
-    FRONTEND_PORT="${PORT:-3000}"
-    BACKEND_PORT="8000"
-    BACKEND_PID=""
-
-    cleanup() {
-        if [ -n "${BACKEND_PID}" ] && kill -0 "${BACKEND_PID}" >/dev/null 2>&1; then
-            kill "${BACKEND_PID}" >/dev/null 2>&1 || true
-            wait "${BACKEND_PID}" >/dev/null 2>&1 || true
-        fi
-    }
-    trap cleanup EXIT INT TERM
-
-    if ! {{uv_exec}} run --python 3.12 python -c "import socket,sys; s=socket.socket(socket.AF_INET, socket.SOCK_STREAM); rc=s.connect_ex(('127.0.0.1', 8000)); s.close(); sys.exit(1 if rc == 0 else 0)"
-    then
-        echo "ERROR: Backend port ${BACKEND_PORT} already in use. Stop the old backend and retry." >&2
-        exit 1
-    fi
-
-    echo ""
-    echo "Backend API:  http://localhost:${BACKEND_PORT}"
-    echo "Frontend UI:  http://localhost:${FRONTEND_PORT}"
-    echo "Set OPEN_BROWSER=0 to disable auto-open."
-    if [ "${OPEN_BROWSER:-1}" = "1" ]; then
-        (
-            sleep 2
-            if [ "{{os_family()}}" = "windows" ]; then
-                explorer.exe "http://localhost:${FRONTEND_PORT}" >/dev/null 2>&1 || true
-            elif [ "$(uname -s)" = "Darwin" ]; then
-                open "http://localhost:${FRONTEND_PORT}" >/dev/null 2>&1 || true
-            elif command -v xdg-open >/dev/null 2>&1; then
-                xdg-open "http://localhost:${FRONTEND_PORT}" >/dev/null 2>&1 || true
-            fi
-        ) &
-    fi
-    {{uv_exec}} run --python 3.12 uvicorn src.datamodel_workflow.app:app --host 0.0.0.0 --port "${BACKEND_PORT}" --workers "${UVICORN_WORKERS:-1}" &
-    BACKEND_PID=$!
-    cd frontend
-    npm run start
+    @{{ if os_family() == "windows" { "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File scripts/run-local.ps1" } else { "sh scripts/run-local.sh" } }}
