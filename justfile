@@ -2,8 +2,8 @@
 # In Git Bash this resolves to the bundled MSYS shell; on Linux it uses system `sh`.
 set shell := ["sh", "-lc"]
 set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command"]
-# Load variables from `.env` automatically for all recipes.
-set dotenv-load := true
+# The backend loads `.env` itself. `run-local` must remain callable even when
+# `.env` is malformed so it can offer to replace it from `.env.example`.
 # Use `uv.exe` on Windows and `uv` elsewhere.
 uv_exec := if os_family() == "windows" { "uv.exe" } else { "uv" }
 

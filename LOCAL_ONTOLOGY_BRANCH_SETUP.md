@@ -3,9 +3,52 @@
 This branch lets `datamodel-workflow` test an ontology from a local
 `Ontology-Development` checkout instead of loading ontology files from GitHub tags.
 
-## Required Checkouts
+## Quick Start with `just run-local`
 
-### Clone the necessary repositorys
+Install Git, Python, Node.js/npm, and `just`, then open a terminal in the
+`datamodel-workflow` repository and run:
+
+```bash
+just run-local
+```
+
+The command guides you through the remaining setup interactively. On the first
+run, it copies `.env.example` to `.env` and then replaces template values with
+your input. If `.env` already exists, the setup asks whether to preserve it or
+overwrite it from `.env.example`. The setup also:
+
+- asks for the workspace folder name and creates it if necessary
+- locates or clones `Ontology-Development` on `core2duo` (SSH first, HTTPS as fallback)
+- checks out the required branches and generates the local guidelines
+- configures local paths and installs backend and frontend dependencies
+- verifies the local ontology override and starts both servers
+
+The FAISS save-vector file is provided separately by the administrators. You need three values:
+- an mongo DB Link 
+- a link to the current ontoloy files
+- a link to faiss vectorstore
+
+
+If it is missing, the setup saves its intended path in `.env`, prints the exact target
+location, and exits successfully. Contact the administrators, place the file at
+that location, and run `just run-local` again.
+
+Unless configured otherwise, the application is available at:
+
+- frontend: <http://localhost:3000>
+- backend API: <http://localhost:8000>
+- backend documentation: <http://localhost:8000/docs>
+
+Stop both servers with `Ctrl+C` in the terminal running `just run-local`.
+
+## Manual Setup
+
+The following sections describe the same setup step by step for cases where the
+automated command cannot be used or individual steps need to be inspected.
+
+### Required Checkouts
+
+#### Clone the necessary repositories
 
 Keep both repositories next to each other under `MEPHISTO`:
 
@@ -15,12 +58,16 @@ MEPHISTO/
   Ontology-Development/
 ```
 
-You can run these commands in your terminal: 
+SSH is preferred because it avoids HTTPS credential-prompt failures:
+
 ```bash
 mkdir MEPHISTO
-git clone https://github.com/HisQu/datamodel-workflow
-git clone https://github.com/HisQu/Ontology-Development
+git clone git@github.com:HisQu/datamodel-workflow.git
+git clone git@github.com:HisQu/Ontology-Development.git
 ```
+
+If no GitHub SSH key is configured, use the HTTPS URLs together with Git
+Credential Manager instead.
 
 Use these local branches:
 
@@ -40,17 +87,19 @@ files/guidelines/rg_annotation_guidelines.md
 files/raw/annotation_label_classes.md
 ```
 
-### UV-Tool
+#### UV-Tool
 Make sure, you've installed uv. If not you can install it with this command in your terminal:
 .\.venv\Scripts\python.exe -m pip install uv
 
-## Generate Local Guidelines
+### Generate Local Guidelines
 
 In `Ontology-Development`, regenerate guidelines from the local `reasoned.ttl` and
-the selected label list:
+the selected label list. These commands do not require an Ontology-Development
+`.venv`:
 
 ```bash
-just guidelines
+uv run --no-project --python 3.12 --with rdflib python src/rg_ontology_processor/mark_annotation_labels.py reasoned.ttl --class-list files/raw/annotation_label_classes.md --output files/processed/rg_ontology_annotation_labels.ttl
+uv run --no-project --python 3.12 --with rdflib python src/rg_ontology_processor/generate_annotation_guidelines.py files/processed/rg_ontology_annotation_labels.ttl --output_file files/guidelines/rg_annotation_guidelines.md
 ```
 
 This updates:
@@ -77,10 +126,20 @@ CurialUnitOfTransmission
 
 Further you can download MongoDB from [website](https://www.mongodb.com/try/download/community) and install it through the installer file.
 
-## Datamodel `.env`
+### Datamodel `.env`
 
-In `datamodel-workflow/.env`, keep the normal database but write generated test
-data into test collections:
+Create `.env` from the tracked template before changing any values:
+
+```bash
+cp .env.example .env
+```
+
+On Windows PowerShell, use `Copy-Item .env.example .env` instead. Keep the normal
+database but write generated test data into test collections:
+
+Use forward slashes in all `.env` paths, including on Windows. Backslashes in
+double-quoted dotenv values can be interpreted as escape sequences such as
+`\r` or `\f`.
 
 ```env
 MONGO_DB="UserData"
@@ -101,20 +160,21 @@ LOCAL_ONTOLOGY_VERSION="2.0"
 
 Adjust the paths for another machine.
 
-Keep the vectorstore paths local as well. They must point to existing
-files/directories, but they do not need to live next to the shared database.
-`FAISS_INDEX_PATH` must point to the FAISS index file used by NER example
-retrieval:
+Keep the vectorstore paths local as well. `RAGATHA_D_STORAGE` and
+`OPA_RAG_ONTO_STORAGE` must point to existing directories. `FAISS_INDEX_PATH`
+must point to the save-vector/FAISS index file used by NER example retrieval:
 
 ```env
-FAISS_INDEX_PATH=C:/Path/To/MEPHISTO/datamodel-workflow/external_data/vector_stores/paraphrase-multilingual-mpnet-resolved
-RAGATHA_D_STORAGE=C:/Path/To//MEPHISTO/datamodel-workflow/data/ragatha
-OPA_RAG_ONTO_STORAGE=C:/Path/To/MEPHISTO/datamodel-workflow/xternal_data/current_ontology
+FAISS_INDEX_PATH=C:/Path/To/MEPHISTO/datamodel-workflow/external_data/paraphrase-multilingual-mpnet_resolved/paraphrase-multilingual-mpnet_resolved
+RAGATHA_D_STORAGE=C:/Path/To/MEPHISTO/datamodel-workflow/data/ragatha
+OPA_RAG_ONTO_STORAGE=C:/Path/To/MEPHISTO/datamodel-workflow/data/opa
 ```
 
-Set in the ``.env`` your personal gemini-api-key or open-ai-api-key.
+The FAISS file belongs in `external_data/paraphrase-multilingual-mpnet_resolved`. It is not created by this setup. Contact the administrators, request
+the file, and place it at the configured path before starting the application.
+Also set your personal `GOOGLE_API_KEY` or `OPENAI_API_KEY` in `.env`.
 
-## Start Locally
+### Start Locally
 
 <details>
   <summary>On Windows</summary>
@@ -208,7 +268,7 @@ Set in the ``.env`` your personal gemini-api-key or open-ai-api-key.
 
 
 
-## Expected Behavior
+### Expected Behavior
 
 The backend exposes exactly one ontology tag for this local setup:
 
@@ -225,7 +285,7 @@ For tag `v2.0`:
 - local ontology edits remain in the `Ontology-Development` checkout until you
   intentionally commit and push them there
 
-## Quick Checks
+### Quick Checks
 
 Backend:
 
@@ -251,7 +311,7 @@ Expected first line:
 [{'name': 'v2.0', 'commit': 'local'}]
 ```
 
-## Development Dependencies
+### Development Dependencies
 
 For development, `pyproject.toml` can temporarily point dependencies at another
 Git branch, a commit, or a local checkout.
@@ -283,7 +343,7 @@ Local path dependencies are convenient while iterating, but they are not portabl
 Before pushing a shared branch, switch them back to a Git branch or commit SHA that
 other machines can resolve.
 
-## Notes Before Pushing
+### Notes Before Pushing
 
 - Do not commit real secrets from `.env`.
 - Do not commit local dump archives such as `UserData.archive.gz`.

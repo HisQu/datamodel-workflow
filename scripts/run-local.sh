@@ -1,318 +1,246 @@
 #!/usr/bin/env sh
 set -eu
 
-UV_CMD="{{uv_exec}}"
 PROJECT_DIR="$(pwd)"
-DEFAULT_MEPHISTO_DIR="$(cd "$PROJECT_DIR/.." >/dev/null 2>&1 && pwd)"
-DEFAULT_ONTOLOGY_URL="https://github.com/HisQu/Ontology-Development"
+CURRENT_WORKSPACE="$(cd "$PROJECT_DIR/.." && pwd)"
+DEFAULT_WORKSPACE_NAME="$(basename "$CURRENT_WORKSPACE")"
+DEFAULT_WORKSPACE_PARENT="$(cd "$CURRENT_WORKSPACE/.." && pwd)"
 DEFAULT_DATAMODEL_BRANCH="local/ontology-2-barebones"
 DEFAULT_ONTOLOGY_BRANCH="core2duo"
 FRONTEND_PORT="${PORT:-3000}"
 BACKEND_PORT="8000"
 BACKEND_PID=""
+UV_CMD="uv"
+MISSING_ADMIN_FILE=""
 
-say() { printf '%s\n' "$*"; }
-warn() { printf 'WARN: %s\n' "$*" >&2; }
-fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+if [ -t 1 ]; then
+    CYAN='\033[36m'; GREEN='\033[32m'; YELLOW='\033[33m'; RED='\033[31m'; GRAY='\033[90m'; RESET='\033[0m'
+else
+    CYAN=''; GREEN=''; YELLOW=''; RED=''; GRAY=''; RESET=''
+fi
 
-ask() {
-    prompt="$1"
-    default="${2:-}"
-    if [ -n "$default" ]; then
-        printf '%s [%s]: ' "$prompt" "$default" >&2
-    else
-        printf '%s: ' "$prompt" >&2
-    fi
-    IFS= read -r answer
-    if [ -z "$answer" ]; then
-        printf '%s' "$default"
-    else
-        printf '%s' "$answer"
-    fi
+banner() {
+    printf '\n%s============================================================%s\n' "$CYAN" "$RESET"
+    printf '%s  Local Ontology Setup%s\n' "$CYAN" "$RESET"
+    printf '%s============================================================%s\n' "$CYAN" "$RESET"
 }
-
+step() { printf '\n%s-- %s%s\n' "$CYAN" "$*" "$RESET"; }
+info() { printf '%s   %s%s\n' "$GRAY" "$*" "$RESET"; }
+success() { printf '%s   OK: %s%s\n' "$GREEN" "$*" "$RESET"; }
+warn() { printf '%s   WARNUNG: %s%s\n' "$YELLOW" "$*" "$RESET" >&2; }
+fail() { printf '%s   FEHLER: %s%s\n' "$RED" "$*" "$RESET" >&2; exit 1; }
+ask() {
+    prompt="$1"; default="${2:-}"
+    if [ -n "$default" ]; then printf '   > %s [%s]: ' "$prompt" "$default" >&2
+    else printf '   > %s: ' "$prompt" >&2; fi
+    IFS= read -r answer
+    if [ -n "$answer" ]; then printf '%s' "$answer"; else printf '%s' "$default"; fi
+}
 ask_secret() {
-    prompt="$1"
-    default_present="${2:-0}"
-    if [ "$default_present" = "1" ]; then
-        printf '%s [vorhanden, leer lassen = behalten]: ' "$prompt" >&2
-    else
-        printf '%s: ' "$prompt" >&2
-    fi
+    printf '   > %s: ' "$1" >&2
     stty -echo 2>/dev/null || true
     IFS= read -r answer
     stty echo 2>/dev/null || true
     printf '\n' >&2
     printf '%s' "$answer"
 }
-
 command_exists() { command -v "$1" >/dev/null 2>&1; }
-
-ensure_tool() {
-    tool="$1"
-    hint="$2"
-    command_exists "$tool" || fail "$tool nicht gefunden. $hint"
+ensure_tool() { command_exists "$1" || fail "$1 nicht gefunden. $2"; }
+is_template_value() {
+    value="${1:-}"
+    [ -z "$value" ] || printf '%s' "$value" | grep -Eq '<[^>]+>|^[Cc]:/path/to/|^some-long-random-secret$'
 }
-
-ensure_uv() {
-    if command_exists "$UV_CMD"; then
-        return 0
-    fi
-    if command_exists uv; then
-        UV_CMD="uv"
-        return 0
-    fi
-    warn "uv nicht gefunden. Versuche Installation über python -m pip install uv."
-    ensure_tool python "Bitte Python installieren oder aktivieren."
-    python -m pip install uv
-    if command_exists "$UV_CMD"; then
-        return 0
-    fi
-    if command_exists uv; then
-        UV_CMD="uv"
-        return 0
-    fi
-    fail "uv konnte nicht installiert oder im PATH gefunden werden."
+env_get() {
+    key="$1"; [ -f .env ] || return 0
+    sed -n "s/^${key}=//p" .env | tail -n 1 | sed 's/^"//; s/"$//'
 }
-
-normalize_path() {
-    # Convert existing relative paths to absolute paths. Non-existing values remain unchanged.
-    candidate="$1"
-    if [ -e "$candidate" ]; then
-        cd "$candidate" 2>/dev/null && pwd
-    else
-        printf '%s' "$candidate"
-    fi
+env_set() {
+    key="$1"; value="$2"; tmp=".env.tmp.$$"
+    escaped="$(printf '%s' "$value" | sed 's/[\\&]/\\&/g')"
+    if grep -q "^${key}=" .env; then
+        sed "s|^${key}=.*|${key}=\"${escaped}\"|" .env > "$tmp" && mv "$tmp" .env
+    else printf '%s="%s"\n' "$key" "$value" >> .env; fi
 }
-
-current_branch() {
-    git -C "$1" branch --show-current 2>/dev/null || true
+env_set_raw() {
+    key="$1"; value="$2"; tmp=".env.tmp.$$"
+    escaped="$(printf '%s' "$value" | sed 's/[\\&]/\\&/g')"
+    if grep -q "^${key}=" .env; then
+        sed "s|^${key}=.*|${key}=${escaped}|" .env > "$tmp" && mv "$tmp" .env
+    else printf '%s=%s\n' "$key" "$value" >> .env; fi
 }
-
+ensure_env_value() {
+    key="$1"; default="$2"; prompt="$3"; current="$(env_get "$key")"
+    if ! is_template_value "$current"; then success ".env: $key ist gesetzt."; return; fi
+    value="$(ask "$prompt" "$default")"; [ -n "$value" ] || fail "$key darf nicht leer sein."
+    env_set "$key" "$value"
+}
+ensure_env_path() {
+    key="$1"; default="$2"; prompt="$3"; current="$(env_get "$key")"
+    if ! is_template_value "$current" && [ -e "$current" ]; then success ".env: $key -> $current"; return; fi
+    if ! is_template_value "$current"; then warn "$key zeigt auf einen nicht vorhandenen Pfad: $current"; fi
+    value="$(ask "$prompt" "$default")"; [ -e "$value" ] || fail "Pfad existiert nicht: $value"
+    absolute="$(cd "$(dirname "$value")" && pwd)/$(basename "$value")"
+    env_set "$key" "$absolute"
+}
+ensure_deferred_file_path() {
+    key="$1"; default="$2"; prompt="$3"; current="$(env_get "$key")"
+    if ! is_template_value "$current" && [ -f "$current" ]; then success ".env: $key -> $current"; return; fi
+    if ! is_template_value "$current"; then warn "$key zeigt auf eine fehlende Datei: $current"; fi
+    value="$(ask "$prompt" "$default")"; [ -n "$value" ] || fail "$key darf nicht leer sein."
+    parent="$(dirname "$value")"; [ -d "$parent" ] || fail "Zielordner existiert nicht: $parent"
+    absolute="$(cd "$parent" && pwd)/$(basename "$value")"
+    env_set "$key" "$absolute"
+    if [ -f "$absolute" ]; then success ".env: $key -> $absolute"
+    else warn "Die benoetigte Vektordatei fehlt noch: $absolute"; MISSING_ADMIN_FILE="$absolute"; fi
+}
+current_branch() { git -C "$1" branch --show-current 2>/dev/null || true; }
 switch_branch() {
-    repo_dir="$1"
-    branch="$2"
-    label="$3"
-    current="$(current_branch "$repo_dir")"
-    if [ "$current" = "$branch" ]; then
-        say "$label: Branch passt ($branch)."
-        return 0
-    fi
-    say "$label: aktueller Branch ist '${current:-unknown}', erwartet '$branch'."
+    repo="$1"; branch="$2"; label="$3"; required="${4:-0}"; current="$(current_branch "$repo")"
+    if [ "$current" = "$branch" ]; then success "$label: Branch $branch ist aktiv."; return; fi
+    warn "$label verwendet '${current:-unbekannt}'; erwartet wird '$branch'."
     choice="$(ask "Auf '$branch' wechseln? (j/n)" "j")"
     case "$choice" in
         j|J|y|Y|yes|Yes|YES)
-            git -C "$repo_dir" fetch origin || true
-            if git -C "$repo_dir" show-ref --verify --quiet "refs/heads/$branch"; then
-                git -C "$repo_dir" switch "$branch"
-            else
-                git -C "$repo_dir" switch -c "$branch" "origin/$branch"
-            fi
+            git -C "$repo" fetch origin || fail "Git fetch fuer $label ist fehlgeschlagen."
+            if git -C "$repo" show-ref --verify --quiet "refs/heads/$branch"; then git -C "$repo" switch "$branch"
+            else git -C "$repo" switch -c "$branch" "origin/$branch"; fi
             ;;
-        *) warn "$label bleibt auf Branch '${current:-unknown}'." ;;
+        *)
+            if [ "$required" = "1" ]; then fail "Branch $branch ist fuer das lokale Ontologie-Setup erforderlich."
+            else warn "$label bleibt auf Branch '${current:-unbekannt}'."; fi
+            ;;
     esac
 }
-
-env_get() {
-    key="$1"
-    [ -f .env ] || return 0
-    sed -n "s/^${key}=//p" .env | tail -n 1 | sed 's/^"//; s/"$//'
+clone_ontology_repository() {
+    destination="$1"; ssh_url='git@github.com:HisQu/Ontology-Development.git'; https_url='https://github.com/HisQu/Ontology-Development.git'
+    info "Pruefe GitHub-Zugriff per SSH (empfohlen)."
+    if GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND='ssh -o BatchMode=yes -o ConnectTimeout=8 -o StrictHostKeyChecking=accept-new' git ls-remote "$ssh_url" HEAD >/dev/null 2>&1; then
+        info "Klone Ontology-Development per SSH."
+        GIT_SSH_COMMAND='ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new' git clone --branch "$DEFAULT_ONTOLOGY_BRANCH" "$ssh_url" "$destination" && return
+    fi
+    warn "SSH ist nicht eingerichtet. Versuche HTTPS als Fallback."
+    GIT_TERMINAL_PROMPT=0 git clone --branch "$DEFAULT_ONTOLOGY_BRANCH" "$https_url" "$destination" || fail "Clone fehlgeschlagen. Richte einen GitHub-SSH-Key oder Git Credential Manager ein und starte erneut."
 }
-
-env_set() {
-    key="$1"
-    value="$2"
-    tmp=".env.tmp.$$"
-    escaped="$(printf '%s' "$value" | sed 's/[\\&]/\\&/g')"
-    if [ -f .env ] && grep -q "^${key}=" .env; then
-        sed "s|^${key}=.*|${key}=\"${escaped}\"|" .env > "$tmp"
-        mv "$tmp" .env
-    else
-        [ -f .env ] || : > .env
-        printf '%s="%s"\n' "$key" "$value" >> .env
-    fi
-}
-
-env_set_raw() {
-    key="$1"
-    value="$2"
-    tmp=".env.tmp.$$"
-    escaped="$(printf '%s' "$value" | sed 's/[\\&]/\\&/g')"
-    if [ -f .env ] && grep -q "^${key}=" .env; then
-        sed "s|^${key}=.*|${key}=${escaped}|" .env > "$tmp"
-        mv "$tmp" .env
-    else
-        [ -f .env ] || : > .env
-        printf '%s=%s\n' "$key" "$value" >> .env
-    fi
-}
-
-ensure_env_value() {
-    key="$1"
-    default="$2"
-    description="$3"
-    current="$(env_get "$key")"
-    if [ -n "$current" ]; then
-        say ".env: $key vorhanden."
-        return 0
-    fi
-    value="$(ask "$description" "$default")"
-    [ -n "$value" ] || fail "$key darf nicht leer sein."
-    env_set "$key" "$value"
-}
-
-ensure_env_path() {
-    key="$1"
-    default="$2"
-    description="$3"
-    current="$(env_get "$key")"
-    if [ -n "$current" ] && [ -e "$current" ]; then
-        say ".env: $key existiert ($current)."
-        return 0
-    fi
-    if [ -n "$current" ] && [ ! -e "$current" ]; then
-        warn ".env: $key zeigt auf nicht vorhandenen Pfad: $current"
-    fi
-    value="$(ask "$description" "$default")"
-    [ -e "$value" ] || fail "Pfad existiert nicht: $value"
-    env_set "$key" "$value"
-}
-
-ensure_optional_api_key() {
-    key="$1"
-    current="$(env_get "$key")"
-    if [ -n "$current" ]; then
-        return 0
-    fi
-    answer="$(ask_secret "Optional: $key eintragen? Leer lassen zum Überspringen" 0)"
-    if [ -n "$answer" ]; then
-        env_set "$key" "$answer"
-    fi
-}
-
 cleanup() {
-    if [ -n "${BACKEND_PID}" ] && kill -0 "${BACKEND_PID}" >/dev/null 2>&1; then
-        kill "${BACKEND_PID}" >/dev/null 2>&1 || true
-        wait "${BACKEND_PID}" >/dev/null 2>&1 || true
+    if [ -n "$BACKEND_PID" ] && kill -0 "$BACKEND_PID" >/dev/null 2>&1; then
+        kill "$BACKEND_PID" >/dev/null 2>&1 || true; wait "$BACKEND_PID" >/dev/null 2>&1 || true
     fi
 }
 trap cleanup EXIT INT TERM
 
-ensure_tool git "Bitte Git installieren."
-ensure_tool npm "Bitte Node/npm installieren."
-ensure_tool python "Bitte Python installieren."
-ensure_uv
+banner
+[ -d "$PROJECT_DIR/.git" ] || fail "Dieses Rezept muss im datamodel-workflow-Repository ausgefuehrt werden."
 
-if [ ! -d "$PROJECT_DIR/.git" ]; then
-    fail "Dieses Rezept muss im datamodel-workflow-Repository ausgeführt werden."
-fi
-
-MEPHISTO_DIR="$(ask "MEPHISTO-Basisordner" "$DEFAULT_MEPHISTO_DIR")"
-mkdir -p "$MEPHISTO_DIR"
-MEPHISTO_DIR="$(cd "$MEPHISTO_DIR" && pwd)"
-
-ONTOLOGY_DIR="$MEPHISTO_DIR/Ontology-Development"
-if [ ! -d "$ONTOLOGY_DIR/.git" ]; then
-    warn "Ontology-Development wurde nicht neben datamodel-workflow gefunden: $ONTOLOGY_DIR"
-    existing="$(ask "Pfad zu existierendem Ontology-Development oder leer für Clone" "")"
-    if [ -n "$existing" ]; then
-        ONTOLOGY_DIR="$(normalize_path "$existing")"
-        [ -d "$ONTOLOGY_DIR/.git" ] || fail "Kein Git-Repository: $ONTOLOGY_DIR"
-    else
-        repo_url="$(ask "Clone-URL für Ontology-Development" "$DEFAULT_ONTOLOGY_URL")"
-        git clone "$repo_url" "$ONTOLOGY_DIR"
-    fi
-fi
-
-switch_branch "$PROJECT_DIR" "$DEFAULT_DATAMODEL_BRANCH" "datamodel-workflow"
-switch_branch "$ONTOLOGY_DIR" "$DEFAULT_ONTOLOGY_BRANCH" "Ontology-Development"
-
-missing_required="0"
-for required in \
-    "reasoned.ttl" \
-    "files/raw/annotation_label_classes.md"
-do
-    if [ ! -f "$ONTOLOGY_DIR/$required" ]; then
-        warn "Fehlt in Ontology-Development: $required"
-        missing_required="1"
-    fi
-done
-[ "$missing_required" = "0" ] || fail "Pflichtdateien fehlen im Ontology-Development-Checkout."
-
-if [ ! -f "$ONTOLOGY_DIR/files/guidelines/rg_annotation_guidelines.md" ]; then
-    warn "Guidelines fehlen. Versuche Generierung mit 'just guidelines'."
-    ensure_tool just "Bitte just installieren."
-    (cd "$ONTOLOGY_DIR" && just guidelines)
+step "1/7 Grundkonfiguration"
+[ -f .env.example ] || fail ".env.example fehlt."
+if [ ! -f .env ]; then
+    cp .env.example .env
+    success ".env wurde aus .env.example erstellt."
 else
-    regenerate="$(ask "Guidelines aus lokaler Ontologie neu generieren? (j/n)" "j")"
-    case "$regenerate" in
-        j|J|y|Y|yes|Yes|YES)
-            ensure_tool just "Bitte just installieren."
-            (cd "$ONTOLOGY_DIR" && just guidelines)
-            ;;
-        *) say "Guideline-Generierung übersprungen." ;;
+    overwrite_env="$(ask "Vorhandene .env mit .env.example ueberschreiben? (j/n)" "n")"
+    case "$overwrite_env" in
+        j|J|y|Y|yes|Yes|YES) cp .env.example .env; success ".env wurde mit .env.example ueberschrieben." ;;
+        *) success "Vorhandene .env wird beibehalten." ;;
     esac
 fi
-[ -f "$ONTOLOGY_DIR/files/guidelines/rg_annotation_guidelines.md" ] || fail "Guidelines fehlen weiterhin."
 
-[ -f .env ] || { warn ".env fehlt. Lege neue .env an."; : > .env; }
+workspace_name="$(ask "Name des Arbeitsordners" "$DEFAULT_WORKSPACE_NAME")"
+case "$workspace_name" in *[\\/:\*?\"\<\>\|]*) fail "Der Ordnername enthaelt ungueltige Zeichen: $workspace_name";; esac
+MEPHISTO_DIR="$DEFAULT_WORKSPACE_PARENT/$workspace_name"
+if [ ! -d "$MEPHISTO_DIR" ]; then mkdir -p "$MEPHISTO_DIR"; success "Arbeitsordner angelegt: $MEPHISTO_DIR"
+else success "Arbeitsordner verwendet: $MEPHISTO_DIR"; fi
+MEPHISTO_DIR="$(cd "$MEPHISTO_DIR" && pwd)"
 
-ensure_env_value "MONGO_DB" "UserData" "MongoDB-Datenbankname"
-if [ -z "$(env_get MONGO_URI)" ]; then
-    mongo_uri="$(ask_secret "MONGO_URI eintragen, z.B. mongodb://<user>:<password>@94.16.31.179:27017/UserData" 0)"
-    [ -n "$mongo_uri" ] || fail "MONGO_URI ist erforderlich."
-    env_set_raw "MONGO_URI" "$mongo_uri"
-else
-    say ".env: MONGO_URI vorhanden."
+step "2/7 Werkzeuge und Repositories"
+ensure_tool git "Bitte Git installieren."
+ensure_tool npm "Bitte Node.js/npm installieren."
+ensure_tool python "Bitte Python installieren."
+if ! command_exists uv; then
+    warn "uv wurde nicht gefunden. Installation ueber python -m pip install uv wird versucht."
+    python -m pip install uv
 fi
-ensure_env_value "RG_RAW_COLLECTION" "RG_raw" "Raw-Collection"
-ensure_env_value "ANNOTATION_COLLECTION" "annotations_test" "Annotation-Test-Collection"
-ensure_env_value "ONTOLOGIES_COLLECTION" "ontologies_test" "Ontology-Test-Collection"
+ensure_tool uv "Bitte uv installieren oder PATH pruefen."
+ONTOLOGY_DIR="$MEPHISTO_DIR/Ontology-Development"
+if [ ! -d "$ONTOLOGY_DIR/.git" ]; then
+    warn "Ontology-Development wurde nicht gefunden: $ONTOLOGY_DIR"
+    existing="$(ask "Pfad zu einem vorhandenen Checkout (leer = automatisch klonen)" "")"
+    if [ -n "$existing" ]; then [ -d "$existing/.git" ] || fail "Kein Git-Repository: $existing"; ONTOLOGY_DIR="$(cd "$existing" && pwd)"
+    else clone_ontology_repository "$ONTOLOGY_DIR"; fi
+fi
+switch_branch "$PROJECT_DIR" "$DEFAULT_DATAMODEL_BRANCH" "datamodel-workflow"
+switch_branch "$ONTOLOGY_DIR" "$DEFAULT_ONTOLOGY_BRANCH" "Ontology-Development" "1"
 
-ensure_env_path "LOCAL_ONTOLOGY_PATH" "$ONTOLOGY_DIR/reasoned.ttl" "Pfad zu reasoned.ttl"
-ensure_env_path "LOCAL_ANNOTATION_GUIDELINES_PATH" "$ONTOLOGY_DIR/files/guidelines/rg_annotation_guidelines.md" "Pfad zu rg_annotation_guidelines.md"
-ensure_env_value "LOCAL_ONTOLOGY_VERSION" "2.0" "Lokale Ontologie-Version"
+step "3/7 Lokale Ontologie und Guidelines"
+for required in reasoned.ttl files/raw/annotation_label_classes.md; do
+    [ -f "$ONTOLOGY_DIR/$required" ] || fail "Fehlt in Ontology-Development: $required"
+done
+guidelines="$ONTOLOGY_DIR/files/guidelines/rg_annotation_guidelines.md"
+regenerate="j"
+if [ -f "$guidelines" ]; then regenerate="$(ask "Guidelines neu generieren? (j/n)" "j")"; fi
+case "$regenerate" in
+    j|J|y|Y|yes|Yes|YES)
+        info "Erzeuge Annotation-Label-TTL."
+        (cd "$ONTOLOGY_DIR" && uv run --no-project --python 3.12 --with rdflib python src/rg_ontology_processor/mark_annotation_labels.py reasoned.ttl --class-list files/raw/annotation_label_classes.md --output files/processed/rg_ontology_annotation_labels.ttl)
+        info "Erzeuge Annotationsrichtlinien."
+        (cd "$ONTOLOGY_DIR" && uv run --no-project --python 3.12 --with rdflib python src/rg_ontology_processor/generate_annotation_guidelines.py files/processed/rg_ontology_annotation_labels.ttl --output_file files/guidelines/rg_annotation_guidelines.md)
+        ;;
+esac
+[ -f "$guidelines" ] || fail "Guidelines fehlen weiterhin: $guidelines"
+success "Ontologie und Guidelines sind vorhanden."
 
-ensure_env_path "FAISS_INDEX_PATH" "$PROJECT_DIR/external_data/vector_stores/paraphrase-multilingual-mpnet-resolved" "Pfad zum FAISS-Index"
-ensure_env_path "RAGATHA_D_STORAGE" "$PROJECT_DIR/data/ragatha" "Pfad zu RAGATHA_D_STORAGE"
-ensure_env_path "OPA_RAG_ONTO_STORAGE" "$PROJECT_DIR/external_data/current_ontology" "Pfad zu OPA_RAG_ONTO_STORAGE"
+step "4/7 .env konfigurieren"
+ensure_env_value MONGO_DB UserData "MongoDB-Datenbankname"
+mongo_uri="$(env_get MONGO_URI)"
+if is_template_value "$mongo_uri"; then
+    mongo_uri="$(ask_secret "MONGO_URI (bei Bedarf bei den Admins erfragen)")"; [ -n "$mongo_uri" ] || fail "MONGO_URI ist erforderlich."
+    env_set_raw MONGO_URI "$mongo_uri"
+else success ".env: MONGO_URI ist gesetzt."; fi
+ensure_env_value RG_RAW_COLLECTION RG_raw "Raw-Collection"
+ensure_env_value ANNOTATION_COLLECTION annotations_test "Annotation-Test-Collection"
+ensure_env_value ONTOLOGIES_COLLECTION ontologies_test "Ontology-Test-Collection"
+ensure_env_path LOCAL_ONTOLOGY_PATH "$ONTOLOGY_DIR/reasoned.ttl" "Pfad zu reasoned.ttl"
+ensure_env_path LOCAL_ANNOTATION_GUIDELINES_PATH "$guidelines" "Pfad zu rg_annotation_guidelines.md"
+ensure_env_value LOCAL_ONTOLOGY_VERSION 2.0 "Lokale Ontologie-Version"
+faiss_directory="$PROJECT_DIR/external_data/paraphrase-multilingual-mpnet_resolved"
+mkdir -p "$faiss_directory"
+ensure_deferred_file_path FAISS_INDEX_PATH "$faiss_directory/paraphrase-multilingual-mpnet_resolved" "Zielpfad der Save-Vector-/FAISS-Datei"
+ensure_env_path RAGATHA_D_STORAGE "$PROJECT_DIR/data/ragatha" "Pfad zu RAGATHA_D_STORAGE"
+ensure_env_path OPA_RAG_ONTO_STORAGE "$PROJECT_DIR/data/opa" "Pfad zu OPA_RAG_ONTO_STORAGE"
+for key in GOOGLE_API_KEY OPENAI_API_KEY; do
+    current="$(env_get "$key")"
+    if is_template_value "$current"; then answer="$(ask_secret "Optional: $key (leer lassen zum Ueberspringen)")"; [ -z "$answer" ] || env_set "$key" "$answer"; fi
+done
 
-ensure_optional_api_key "GEMINI_API_KEY"
-ensure_optional_api_key "OPENAI_API_KEY"
-
-if [ ! -d ".venv" ]; then
-    say "Erstelle lokale Python-venv (.venv)."
-    python -m venv .venv
+if [ -n "$MISSING_ADMIN_FILE" ]; then
+    step "Aktion erforderlich"
+    warn "Der lokale Start wird pausiert, bis die Vektordatei vorhanden ist."
+    info "Kontaktiere die Admins und fordere folgende Save-Vector-/FAISS-Datei an:"
+    printf '      %s\n' "$MISSING_ADMIN_FILE"
+    info "Lege die Datei exakt unter diesem Pfad ab und starte danach erneut: just run-local"
+    exit 0
 fi
 
-say "Synchronisiere Backend- und Frontend-Abhängigkeiten."
-just sync
+step "5/7 Abhaengigkeiten installieren"
+if [ ! -d .venv ]; then info "Erstelle lokale Python-Umgebung .venv."; python -m venv .venv; fi
+GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=true SSH_ASKPASS=true GIT_SSH_COMMAND='ssh -o BatchMode=yes' uv lock --python 3.12
+GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=true SSH_ASKPASS=true GIT_SSH_COMMAND='ssh -o BatchMode=yes' uv sync --python 3.12 --dev
+(cd frontend && npm install)
 
-if ! "$UV_CMD" run --python 3.12 python -c "import socket,sys; s=socket.socket(socket.AF_INET, socket.SOCK_STREAM); rc=s.connect_ex(('127.0.0.1', 8000)); s.close(); sys.exit(1 if rc == 0 else 0)"; then
-    fail "Backend-Port ${BACKEND_PORT} ist bereits belegt. Stoppe den alten Prozess und starte erneut."
+step "6/7 Konfiguration pruefen"
+if ! uv run --python 3.12 python -c "import socket,sys; s=socket.socket(socket.AF_INET, socket.SOCK_STREAM); rc=s.connect_ex(('127.0.0.1', 8000)); s.close(); sys.exit(1 if rc == 0 else 0)"; then
+    fail "Backend-Port $BACKEND_PORT ist bereits belegt. Stoppe den alten Prozess und starte erneut."
 fi
+uv run --python 3.12 python -c "from dotenv import load_dotenv; load_dotenv('.env'); from src.datamodel_workflow import github_io; print(github_io._get_github_tags('Ontology-Development')); print(len(github_io.get_processed_ontology_content('2.0')))" || fail "Der lokale Ontologie-Override konnte nicht geladen werden."
 
-say "Prüfe lokalen Ontologie-Override."
-"$UV_CMD" run --python 3.12 python -c "from dotenv import load_dotenv; load_dotenv('.env'); from src.datamodel_workflow import github_io; print(github_io._get_github_tags('Ontology-Development')); print(len(github_io.get_processed_ontology_content('2.0')))"
-
-say "Backend API:  http://localhost:${BACKEND_PORT}"
-say "Frontend UI:  http://localhost:${FRONTEND_PORT}"
-say "Setze OPEN_BROWSER=0, um Auto-Open zu deaktivieren."
-
+step "7/7 Anwendung starten"
+success "Backend API: http://localhost:$BACKEND_PORT"
+success "Frontend UI: http://localhost:$FRONTEND_PORT"
+info "Mit Ctrl+C werden beide Server beendet. OPEN_BROWSER=0 deaktiviert das automatische Oeffnen."
 if [ "${OPEN_BROWSER:-1}" = "1" ]; then
-    (
-        sleep 2
-        if [ "{{os_family()}}" = "windows" ]; then
-            explorer.exe "http://localhost:${FRONTEND_PORT}" >/dev/null 2>&1 || true
-        elif [ "$(uname -s)" = "Darwin" ]; then
-            open "http://localhost:${FRONTEND_PORT}" >/dev/null 2>&1 || true
-        elif command -v xdg-open >/dev/null 2>&1; then
-            xdg-open "http://localhost:${FRONTEND_PORT}" >/dev/null 2>&1 || true
-        fi
-    ) &
+    (sleep 2; if [ "$(uname -s)" = Darwin ]; then open "http://localhost:$FRONTEND_PORT" >/dev/null 2>&1 || true
+    elif command_exists xdg-open; then xdg-open "http://localhost:$FRONTEND_PORT" >/dev/null 2>&1 || true; fi) &
 fi
-
-"$UV_CMD" run --python 3.12 uvicorn src.datamodel_workflow.app:app --host 0.0.0.0 --port "$BACKEND_PORT" --workers "${UVICORN_WORKERS:-1}" &
+uv run --python 3.12 uvicorn src.datamodel_workflow.app:app --host 0.0.0.0 --port "$BACKEND_PORT" --workers "${UVICORN_WORKERS:-1}" &
 BACKEND_PID=$!
 cd frontend
 BROWSER=none PORT="$FRONTEND_PORT" npm run start
