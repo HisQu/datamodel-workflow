@@ -7,6 +7,7 @@ import { createApiClient } from "../../api/client";
 import { useModelCatalog } from "../../hooks/useModelCatalog";
 import { normalizeTagVersion, useGithubTags } from "../../hooks/useGithubTags";
 import { useWorkflowRunner } from "../../hooks/useWorkflowRunner";
+import { useOntologyBranch } from "../../ontologyBranch/OntologyBranchContext";
 import AppButton from "../ui/AppButton";
 import ModalShell from "../ui/ModalShell";
 import NerGenerationForm from "./NerGenerationForm";
@@ -41,6 +42,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   onWorkflowStateChange,
 }) => {
   const { fetchJSON, accessToken } = useAuth();
+  const { activeBranch } = useOntologyBranch();
   const { t } = useTranslation();
   const api = createApiClient(fetchJSON);
   const { runWorkflowWithEvents } = useWorkflowRunner();
@@ -66,6 +68,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   } = useGithubTags({
     api,
     kind: "annotation",
+    branch: activeBranch,
   });
 
   const [selectedGuidelineVersion, setSelectedGuidelineVersion] = useState("");
@@ -85,7 +88,10 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   const wasOpenRef = useRef(false);
 
   useEffect(() => {
-    if (tags.length > 0 && !selectedGuidelineVersion) {
+    if (tags.length > 0) {
+      if (selectedGuidelineVersion && tags.some((tag) => tag.name === selectedGuidelineVersion)) {
+        return;
+      }
       if (currentGuidelineVersion) {
         const matchingTag = tags.find((tag) => tag.name === `v${currentGuidelineVersion}`);
         setSelectedGuidelineVersion(matchingTag ? matchingTag.name : tags[0].name);
@@ -94,6 +100,12 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       }
     }
   }, [tags, currentGuidelineVersion, selectedGuidelineVersion]);
+
+  useEffect(() => {
+    setSelectedGuidelineVersion("");
+    setIsMinVersionDirty(false);
+    setMinVersion("");
+  }, [activeBranch]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -178,6 +190,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
         model: selectedModel,
         guideline_version: versionNumber,
         regest_ids: [normalizedRegestId],
+        branch: activeBranch,
         min_version: minVersion || undefined,
         top_n: topN,
         example_limit: exampleLimit
@@ -197,6 +210,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
               {
                 regest_id: normalizedRegestId,
                 version: versionNumber,
+                branch: activeBranch,
               }
             );
 
@@ -398,6 +412,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
         onClose={handleReviewDialogClose}
         regestId={normalizedRegestId || regestId}
         guideline_version={generatedVersion}
+        branch={activeBranch}
         onRetry={handleReviewDialogRetry}
         onSuccess={handleReviewDialogSuccess}
         headerText={headerText}

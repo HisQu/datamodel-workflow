@@ -10,10 +10,12 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, field_validator
 
 from MongoDBAPI import RG_raw as rg_raw
-from MongoDBAPI import annotated, ontologies
 from MongoDBAPI.database_connector import get_collection
 
-from ..annotation_entities import normalize_subentry_entities as _normalize_subentry_entities
+from .. import branch_storage
+from ..annotation_entities import (
+    normalize_subentry_entities as _normalize_subentry_entities,
+)
 from ..auth import get_authorized_user
 from ..i18n import t as _t
 from ..i18n import tr as _tr
@@ -25,6 +27,7 @@ MAX_EXPORT_REGEST_IDS = 2000
 
 class RegestsExportRequest(BaseModel):
     regest_ids: list[str]
+    branch: str = branch_storage.MAIN_BRANCH
 
     @field_validator("regest_ids")
     @classmethod
@@ -103,6 +106,7 @@ def create_regests_router(
         ontology_version: Optional[str] = None,
         annotation_version: Optional[str] = None,
         regest_type: Optional[str] = None,
+        branch: str = branch_storage.MAIN_BRANCH,
         current_user=Depends(get_authorized_user),
     ):
         """
@@ -124,7 +128,10 @@ def create_regests_router(
                     detail=_tr(http_request, "regest.not_found", regest_id=regest_id),
                 )
 
-            annotations = await annotated.get_annotated_regests_by_regest_id(regest_id)
+            branch_context = await branch_storage.resolve_branch_context(branch)
+            annotations = await branch_storage.get_annotated_regests_by_regest_id(
+                branch_context, regest_id
+            )
 
             full_text_parts = [raw_regest.header]
             if raw_regest.subentries:
@@ -149,7 +156,8 @@ def create_regests_router(
 
             if ontology_version and annotation_version:
                 selected_annotation = next(
-                    (ann for ann in annotations if ann.version == annotation_version), None
+                    (ann for ann in annotations if ann.version == annotation_version),
+                    None,
                 )
                 if not selected_annotation:
                     logger.info("Annotation version %s not found", annotation_version)
@@ -163,7 +171,9 @@ def create_regests_router(
                         ),
                     )
 
-                ont_list = await ontologies.get_ontology_by_regest_id(regest_id)
+                ont_list = await branch_storage.get_ontology_by_regest_id(
+                    branch_context, regest_id
+                )
                 selected_ontology = next(
                     (ont for ont in ont_list if ont.version == ontology_version), None
                 )
@@ -196,7 +206,9 @@ def create_regests_router(
                 selected_ontology = None
 
             elif version and regest_type == "ontology":
-                ont_list = await ontologies.get_ontology_by_regest_id(regest_id)
+                ont_list = await branch_storage.get_ontology_by_regest_id(
+                    branch_context, regest_id
+                )
                 selected_ontology = next(
                     (ont for ont in ont_list if ont.version == version), None
                 )
@@ -296,8 +308,8 @@ def create_regests_router(
                 and selected_annotation.ontology.ontology_collection_id
             ):
                 logger.info("Ontology found for regest: %s", regest_id)
-                selected_ontology = await ontologies.get_ontology_by_mongo_id(
-                    selected_annotation.ontology.ontology_collection_id
+                selected_ontology = await branch_storage.get_ontology_by_mongo_id(
+                    branch_context, selected_annotation.ontology.ontology_collection_id
                 )
 
             if selected_ontology:
@@ -338,7 +350,9 @@ def create_regests_router(
 
             total_regests = await raw_collection.count_documents({})
             if total_regests <= 0:
-                raise HTTPException(status_code=404, detail=_tr(http_request, "regest.none_available"))
+                raise HTTPException(
+                    status_code=404, detail=_tr(http_request, "regest.none_available")
+                )
 
             if seed is None:
                 seed = random.SystemRandom().randrange(0, 2**31 - 1)
@@ -410,6 +424,7 @@ def create_regests_router(
         regest_type: Optional[str] = None,  # 'raw', 'annotated', 'ontology'
         regest_id: Optional[str] = None,
         sort_by: Optional[str] = None,  # 'created_at'
+        branch: str = branch_storage.MAIN_BRANCH,
         current_user=Depends(get_authorized_user),
     ):
         """Get paginated metadata for regests."""
@@ -423,10 +438,17 @@ def create_regests_router(
             }
 
             offset = (page - 1) * page_size
+            branch_context = await branch_storage.resolve_branch_context(branch)
+            branch_annotation_collection_name = branch_context.annotation_collection
+            branch_ontology_collection_name = branch_context.ontology_collection
 
             raw_collection = await get_collection(db_name, raw_collection_name)
-            ann_collection = await get_collection(db_name, annotated_collection_name)
-            ont_collection = await get_collection(db_name, ontology_collection_name)
+            ann_collection = await get_collection(
+                db_name, branch_annotation_collection_name
+            )
+            ont_collection = await get_collection(
+                db_name, branch_ontology_collection_name
+            )
 
             if regest_type in (None, "raw"):
                 raw_match = {"id": regest_id} if regest_id else None
@@ -434,7 +456,7 @@ def create_regests_router(
                     *([{"$match": raw_match}] if raw_match else []),
                     {
                         "$lookup": {
-                            "from": annotated_collection_name,
+                            "from": branch_annotation_collection_name,
                             "let": {"rid": "$id"},
                             "pipeline": [
                                 {"$match": {"$expr": {"$eq": ["$regest_id", "$$rid"]}}},
@@ -458,10 +480,14 @@ def create_regests_router(
                         *([{"$match": raw_match}] if raw_match else []),
                         {
                             "$lookup": {
-                                "from": annotated_collection_name,
+                                "from": branch_annotation_collection_name,
                                 "let": {"rid": "$id"},
                                 "pipeline": [
-                                    {"$match": {"$expr": {"$eq": ["$regest_id", "$$rid"]}}},
+                                    {
+                                        "$match": {
+                                            "$expr": {"$eq": ["$regest_id", "$$rid"]}
+                                        }
+                                    },
                                     {"$limit": 1},
                                 ],
                                 "as": "anns",
@@ -487,7 +513,14 @@ def create_regests_router(
 
                 pipeline = [
                     {"$match": annotated_match},
-                    {"$project": {"regest_id": 1, "version": 1, "created_at": 1, "_id": 0}},
+                    {
+                        "$project": {
+                            "regest_id": 1,
+                            "version": 1,
+                            "created_at": 1,
+                            "_id": 0,
+                        }
+                    },
                 ]
 
                 if sort_by == "created_at":
@@ -503,7 +536,9 @@ def create_regests_router(
                 page_docs = await cursor.to_list(length=page_size)
 
                 if regest_id:
-                    result["total"] = await ann_collection.count_documents(annotated_match)
+                    result["total"] = await ann_collection.count_documents(
+                        annotated_match
+                    )
                 else:
                     count_pipeline = [
                         {"$match": annotated_match},
@@ -530,7 +565,7 @@ def create_regests_router(
                     *([{"$match": ontology_match}] if ontology_match else []),
                     {
                         "$lookup": {
-                            "from": annotated_collection_name,
+                            "from": branch_annotation_collection_name,
                             "let": {"ont_id": {"$toString": "$_id"}},
                             "pipeline": [
                                 {
@@ -617,13 +652,17 @@ def create_regests_router(
                 )
 
             previous_docs = (
-                await raw_collection.find({"id": {"$lt": regest_id}}, {"id": 1, "_id": 0})
+                await raw_collection.find(
+                    {"id": {"$lt": regest_id}}, {"id": 1, "_id": 0}
+                )
                 .sort("id", -1)
                 .limit(1)
                 .to_list(length=1)
             )
             next_docs = (
-                await raw_collection.find({"id": {"$gt": regest_id}}, {"id": 1, "_id": 0})
+                await raw_collection.find(
+                    {"id": {"$gt": regest_id}}, {"id": 1, "_id": 0}
+                )
                 .sort("id", 1)
                 .limit(1)
                 .to_list(length=1)
@@ -639,7 +678,9 @@ def create_regests_router(
         except HTTPException:
             raise
         except Exception as exc:
-            logger.error("Error fetching global neighbors for regest %s: %s", regest_id, exc)
+            logger.error(
+                "Error fetching global neighbors for regest %s: %s", regest_id, exc
+            )
             raise HTTPException(
                 status_code=500,
                 detail=_tr(http_request, "common.internal_server_error"),
@@ -653,17 +694,28 @@ def create_regests_router(
     ):
         try:
             regest_ids = request.regest_ids
+            branch_context = await branch_storage.resolve_branch_context(request.branch)
 
             raw_collection = await get_collection(db_name, raw_collection_name)
-            ann_collection = await get_collection(db_name, annotated_collection_name)
-            ont_collection = await get_collection(db_name, ontology_collection_name)
-            if raw_collection is None or ann_collection is None or ont_collection is None:
+            ann_collection = await get_collection(
+                db_name, branch_context.annotation_collection
+            )
+            ont_collection = await get_collection(
+                db_name, branch_context.ontology_collection
+            )
+            if (
+                raw_collection is None
+                or ann_collection is None
+                or ont_collection is None
+            ):
                 raise HTTPException(
                     status_code=500,
                     detail=_tr(http_request, "regest.collections_unavailable"),
                 )
 
-            raw_docs = await raw_collection.find({"id": {"$in": regest_ids}}).to_list(length=None)
+            raw_docs = await raw_collection.find({"id": {"$in": regest_ids}}).to_list(
+                length=None
+            )
             annotation_docs = await ann_collection.find(
                 {"regest_id": {"$in": regest_ids}}
             ).to_list(length=None)
@@ -683,14 +735,18 @@ def create_regests_router(
                 regest_id = str(doc.get("regest_id", "")).strip()
                 if not regest_id:
                     continue
-                annotations_by_id.setdefault(regest_id, []).append(_serialize_bson_value(doc))
+                annotations_by_id.setdefault(regest_id, []).append(
+                    _serialize_bson_value(doc)
+                )
 
             ontologies_by_id: dict[str, list[dict[str, Any]]] = {}
             for doc in _dedupe_docs_by_id(ontology_docs):
                 regest_id = str(doc.get("regest_id", "")).strip()
                 if not regest_id:
                     continue
-                ontologies_by_id.setdefault(regest_id, []).append(_serialize_bson_value(doc))
+                ontologies_by_id.setdefault(regest_id, []).append(
+                    _serialize_bson_value(doc)
+                )
 
             items: list[dict[str, Any]] = []
             missing_regest_ids: list[str] = []

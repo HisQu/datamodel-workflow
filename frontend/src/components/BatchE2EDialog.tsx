@@ -9,6 +9,7 @@ import { apiUrl } from "../config/api";
 import { ExistingDataPolicy, useBatchE2EState } from "../hooks/useBatchE2EState";
 import { normalizeTagVersion, useGithubTags } from "../hooks/useGithubTags";
 import { useModelCatalog } from "../hooks/useModelCatalog";
+import { useOntologyBranch } from "../ontologyBranch/OntologyBranchContext";
 import ModalShell from "./ui/ModalShell";
 import AppButton from "./ui/AppButton";
 import BatchE2EForm from "./batch/BatchE2EForm";
@@ -22,7 +23,6 @@ import {
   validateBatchRun,
 } from "./batch/batchRun";
 import ConfirmDialog from "./ConfirmDialog";
-import { normalizeRegestIdInput } from "../utils/regestIdFormatter";
 
 const FALLBACK_BATCH_WARNING_REGEST_THRESHOLD = 15;
 const FALLBACK_ESTIMATED_MINUTES_PER_REGEST = 5;
@@ -126,6 +126,7 @@ function formatBatchExportContent(payload: Record<string, unknown>, format: Down
 
 const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({ isOpen, onClose, onDataUpdate }) => {
   const { fetchJSON } = useAuth();
+  const { activeBranch } = useOntologyBranch();
   const { t } = useTranslation();
   const api = createApiClient(fetchJSON);
 
@@ -220,14 +221,14 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({ isOpen, onClose, onData
     loading: annotationTagsLoading,
     error: annotationTagsError,
     reload: reloadAnnotationTags,
-  } = useGithubTags({ api, kind: "annotation" });
+  } = useGithubTags({ api, kind: "annotation", branch: activeBranch });
 
   const {
     tags: ontologyTags,
     loading: ontologyTagsLoading,
     error: ontologyTagsError,
     reload: reloadOntologyTags,
-  } = useGithubTags({ api, kind: "ontology" });
+  } = useGithubTags({ api, kind: "ontology", branch: activeBranch });
 
   const [runtimeConfigLoading, setRuntimeConfigLoading] = useState(false);
   const [runtimeConfigError, setRuntimeConfigError] = useState<string | null>(null);
@@ -412,6 +413,7 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({ isOpen, onClose, onData
         body: JSON.stringify({
           regest_id: pendingDelete.regestId,
           version: pendingDelete.version,
+          branch: activeBranch,
           delete_linked_annotations: true,
         }),
       });
@@ -490,6 +492,7 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({ isOpen, onClose, onData
         includeAnnotations,
         persistDebugOutput,
         existingDataPolicy,
+        branch: activeBranch,
         setActiveRegestIds,
         setRunResults,
       });
@@ -527,6 +530,7 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({ isOpen, onClose, onData
       ontologyContextVersion,
       ontologyMinExampleVersion,
       ontologyContextMode,
+      branch: activeBranch,
     });
 
     try {
@@ -541,7 +545,7 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({ isOpen, onClose, onData
       const regestExport = await fetchJSON<RegestExportResponse>(apiUrl("/api/regests/export"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ regest_ids: uniqueRegestIds }),
+        body: JSON.stringify({ regest_ids: uniqueRegestIds, branch: activeBranch }),
       });
 
       const exportPayload = createSemanticBatchExportPayload(reportPayload, regestExport);

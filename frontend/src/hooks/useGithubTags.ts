@@ -1,5 +1,7 @@
 import { useCallback, useState } from "react";
 import { ApiClient } from "../api/client";
+import { DEFAULT_ONTOLOGY_BRANCH } from "../ontologyBranch/OntologyBranchContext";
+import { withBranchQuery } from "../ontologyBranch/branchUrls";
 
 export type TagKind = "annotation" | "ontology";
 
@@ -17,6 +19,7 @@ interface TagsResponse {
 interface UseGithubTagsOptions {
   api: ApiClient;
   kind: TagKind;
+  branch?: string;
 }
 
 interface UseGithubTagsResult {
@@ -33,6 +36,7 @@ export function normalizeTagVersion(tagName: string): string {
 export function useGithubTags({
   api,
   kind,
+  branch = DEFAULT_ONTOLOGY_BRANCH,
 }: UseGithubTagsOptions): UseGithubTagsResult {
   const [tags, setTags] = useState<GitHubTag[]>([]);
   const [loading, setLoading] = useState(false);
@@ -42,7 +46,9 @@ export function useGithubTags({
     try {
       setLoading(true);
       setError(null);
-      const response = await api.get<TagsResponse>(`/api/github_${kind}/tags`);
+      const response = await api.get<TagsResponse>(
+        withBranchQuery(`/api/github_${kind}/tags`, branch)
+      );
       if (response?.success && Array.isArray(response.tags)) {
         setTags(response.tags);
       } else {
@@ -55,7 +61,7 @@ export function useGithubTags({
     } finally {
       setLoading(false);
     }
-  }, [api, kind]);
+  }, [api, branch, kind]);
 
   return {
     tags,
@@ -64,4 +70,3 @@ export function useGithubTags({
     reload,
   };
 }
-

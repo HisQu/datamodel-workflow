@@ -29,7 +29,9 @@ MODEL_CONTEXT_WINDOWS = {
 
 try:
     OPA_FULL_ONTOLOGY_MAX_CHARS = int(
-        os.getenv("OPA_FULL_ONTOLOGY_MAX_CHARS", str(DEFAULT_OPA_FULL_ONTOLOGY_MAX_CHARS))
+        os.getenv(
+            "OPA_FULL_ONTOLOGY_MAX_CHARS", str(DEFAULT_OPA_FULL_ONTOLOGY_MAX_CHARS)
+        )
     )
 except ValueError:
     OPA_FULL_ONTOLOGY_MAX_CHARS = DEFAULT_OPA_FULL_ONTOLOGY_MAX_CHARS
@@ -151,7 +153,9 @@ def _normalize_candidate_tbox(candidate_ttl: str) -> str:
     return stripped
 
 
-def _augment_candidate_tbox_with_base_prefixes(candidate_ttl: str, base_ttl: str) -> str:
+def _augment_candidate_tbox_with_base_prefixes(
+    candidate_ttl: str, base_ttl: str
+) -> str:
     candidate_ttl = _normalize_candidate_tbox(candidate_ttl)
     base_prefixes = _extract_turtle_prefixes(base_ttl)
     candidate_prefixes = _extract_turtle_prefixes(candidate_ttl)
@@ -241,7 +245,9 @@ def _ensure_opa_full_ontology_char_limit(
 
 
 def _get_model_context_window_info(model_name: str) -> tuple[Optional[int], str]:
-    context_window_tokens = MODEL_CONTEXT_WINDOWS.get((model_name or "").strip().lower())
+    context_window_tokens = MODEL_CONTEXT_WINDOWS.get(
+        (model_name or "").strip().lower()
+    )
     if context_window_tokens is None:
         return None, "unknown"
     return context_window_tokens, "assumed"
@@ -340,78 +346,3 @@ def _extract_class_property_map(graph: Graph) -> tuple[set, dict]:
                     class_properties[domain_node].add(prop_node)
 
     return classes, class_properties
-
-
-def _build_tbox_diff(base_ttl: str, candidate_ttl: str) -> dict:
-    if not candidate_ttl or not candidate_ttl.strip():
-        raise ValueError("candidate tbox is empty.")
-    candidate_ttl = _augment_candidate_tbox_with_base_prefixes(candidate_ttl, base_ttl)
-    base_graph = _parse_turtle_or_raise(base_ttl, "base ontology")
-    candidate_graph = _parse_turtle_or_raise(candidate_ttl, "candidate tbox")
-
-    base_classes, base_class_props = _extract_class_property_map(base_graph)
-    candidate_classes, candidate_class_props = _extract_class_property_map(candidate_graph)
-
-    classes_payload = []
-    summary = {
-        "new_classes": 0,
-        "existing_classes": 0,
-        "changed_classes": 0,
-        "new_properties": 0,
-        "existing_properties": 0,
-    }
-
-    for class_node in sorted(
-        candidate_classes,
-        key=lambda value: _term_label(value, candidate_graph, base_graph),
-    ):
-        in_base = class_node in base_classes
-        candidate_props = candidate_class_props.get(class_node, set())
-        base_props = base_class_props.get(class_node, set())
-
-        new_props = candidate_props - base_props
-        existing_props = candidate_props & base_props
-        if not in_base:
-            class_status = "new"
-            summary["new_classes"] += 1
-        elif new_props:
-            class_status = "changed"
-            summary["changed_classes"] += 1
-        else:
-            class_status = "existing"
-            summary["existing_classes"] += 1
-
-        properties_payload = []
-
-        for prop_node in sorted(
-            candidate_props,
-            key=lambda value: _term_label(value, candidate_graph, base_graph),
-        ):
-            if prop_node in new_props:
-                prop_status = "new"
-                summary["new_properties"] += 1
-            else:
-                prop_status = "existing"
-                summary["existing_properties"] += 1
-
-            properties_payload.append(
-                {
-                    "property_iri": str(prop_node),
-                    "property_label": _term_label(prop_node, candidate_graph, base_graph),
-                    "status": prop_status,
-                }
-            )
-
-        classes_payload.append(
-            {
-                "class_iri": str(class_node),
-                "class_label": _term_label(class_node, candidate_graph, base_graph),
-                "status": class_status,
-                "properties": properties_payload,
-            }
-        )
-
-    return {
-        "classes": classes_payload,
-        "summary": summary,
-    }

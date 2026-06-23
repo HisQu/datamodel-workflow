@@ -48,7 +48,9 @@ class _RecordingCollection:
         def _matches(doc):
             if doc.get("owner_user_id") != query.get("owner_user_id"):
                 return False
-            if "session_id" in query and doc.get("session_id") != query.get("session_id"):
+            if "session_id" in query and doc.get("session_id") != query.get(
+                "session_id"
+            ):
                 return False
             if "kind" in query and doc.get("kind") != query.get("kind"):
                 return False
@@ -62,7 +64,9 @@ class _RecordingCollection:
 
     async def update_one(self, filter_doc, update_doc):
         for doc in self.docs:
-            if doc["_id"] == filter_doc.get("_id") and doc.get("owner_user_id") == filter_doc.get("owner_user_id"):
+            if doc["_id"] == filter_doc.get("_id") and doc.get(
+                "owner_user_id"
+            ) == filter_doc.get("owner_user_id"):
                 for key, value in update_doc.get("$set", {}).items():
                     doc[key] = value
                 return _FakeUpdateResult(1)
@@ -96,7 +100,9 @@ async def test_append_workflow_event_persists_payload_and_returns_event_id(monke
 
 
 @pytest.mark.asyncio
-async def test_list_workflow_events_replays_only_events_after_last_event_id(monkeypatch):
+async def test_list_workflow_events_replays_only_events_after_last_event_id(
+    monkeypatch,
+):
     coll = _RecordingCollection()
 
     async def _fake_get_collection(_db_name, _collection_name):

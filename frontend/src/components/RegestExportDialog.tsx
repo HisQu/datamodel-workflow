@@ -3,6 +3,7 @@ import { useAuth } from "../auth/AuthContext";
 import { parseRegestIdsInput } from "../utils/regestIdParser";
 import { useTranslation } from "react-i18next";
 import { apiUrl } from "../config/api";
+import { useOntologyBranch } from "../ontologyBranch/OntologyBranchContext";
 import ModalShell from "./ui/ModalShell";
 import AppButton from "./ui/AppButton";
 import StatusMessage from "./ui/StatusMessage";
@@ -23,6 +24,7 @@ interface RegestExportResponse {
 
 const RegestExportDialog: React.FC<RegestExportDialogProps> = ({ isOpen, onClose }) => {
   const { fetchJSON } = useAuth();
+  const { activeBranch } = useOntologyBranch();
   const { t } = useTranslation();
   const [idsInput, setIdsInput] = useState("");
   const [isExporting, setIsExporting] = useState(false);
@@ -55,7 +57,7 @@ const RegestExportDialog: React.FC<RegestExportDialogProps> = ({ isOpen, onClose
       const response = await fetchJSON<RegestExportResponse>(apiUrl("/api/regests/export"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ regest_ids: regestIds }),
+        body: JSON.stringify({ regest_ids: regestIds, branch: activeBranch }),
       });
 
       const exportPayload = {
@@ -139,4 +141,3 @@ const RegestExportDialog: React.FC<RegestExportDialogProps> = ({ isOpen, onClose
 };
 
 export default RegestExportDialog;
-

@@ -47,7 +47,10 @@ async def test_retry_wrapper_recovers_after_transient_payload_error(monkeypatch)
     def _progress_callback(step: str, percent: float):
         progress_updates.append((step, percent))
 
-    generated_data, pipeline_error = await retry_module.run_generate_ontology_with_unavailable_retries(
+    (
+        generated_data,
+        pipeline_error,
+    ) = await retry_module.run_generate_ontology_with_unavailable_retries(
         request_data={"regID": "10900765"},
         model_name="gemini-2.5-pro",
         locale="en",
@@ -85,7 +88,10 @@ async def test_retry_wrapper_retries_exception_and_recovers(monkeypatch):
 
     monkeypatch.setattr(retry_module.asyncio, "sleep", _no_sleep)
 
-    generated_data, pipeline_error = await retry_module.run_generate_ontology_with_unavailable_retries(
+    (
+        generated_data,
+        pipeline_error,
+    ) = await retry_module.run_generate_ontology_with_unavailable_retries(
         request_data={"regID": "10204170"},
         model_name="gemini-2.5-pro",
         max_attempts=3,
@@ -114,7 +120,10 @@ async def test_retry_wrapper_does_not_retry_non_transient_payload_error(monkeypa
 
     monkeypatch.setattr(retry_module.asyncio, "sleep", _no_sleep)
 
-    generated_data, pipeline_error = await retry_module.run_generate_ontology_with_unavailable_retries(
+    (
+        generated_data,
+        pipeline_error,
+    ) = await retry_module.run_generate_ontology_with_unavailable_retries(
         request_data={"regID": "10100003"},
         model_name="gemini-2.5-pro",
         locale="en",
@@ -152,7 +161,10 @@ async def test_retry_wrapper_retries_on_opa_stage2_response_failure(monkeypatch)
 
     monkeypatch.setattr(retry_module.asyncio, "sleep", _no_sleep)
 
-    generated_data, pipeline_error = await retry_module.run_generate_ontology_with_unavailable_retries(
+    (
+        generated_data,
+        pipeline_error,
+    ) = await retry_module.run_generate_ontology_with_unavailable_retries(
         request_data={"regID": "10204170"},
         model_name="gemini-2.5-pro",
         max_attempts=3,

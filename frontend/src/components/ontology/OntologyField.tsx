@@ -11,6 +11,8 @@ import { useTranslation } from "react-i18next";
 import { apiUrl } from "../../config/api";
 import { createApiClient } from "../../api/client";
 import { normalizeTagVersion, useGithubTags } from "../../hooks/useGithubTags";
+import { useOntologyBranch } from "../../ontologyBranch/OntologyBranchContext";
+import { withBranchQuery } from "../../ontologyBranch/branchUrls";
 import ActionBar from "../ui/ActionBar";
 import AppButton from "../ui/AppButton";
 import DropdownChevron from "../ui/DropdownChevron";
@@ -54,6 +56,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const { fetchJSON } = useAuth();
+  const { activeBranch } = useOntologyBranch();
   const api = createApiClient(fetchJSON);
 
   const [ontologyDropdownOpen, setOntologyDropdownOpen] = useState(false);
@@ -72,14 +75,14 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
   const [generatedOntologyData, setGeneratedOntologyData] = useState<OntologyGeneratedData | null>(null);
   const [generatedVersion, setGeneratedVersion] = useState("");
-  const ontologyTagsLoadedRef = useRef(false);
+  const loadedBranchRef = useRef("");
 
   const {
     tags: ontologyTags,
     loading: ontologyVersionsLoading,
     error: ontologyVersionsError,
     reload: reloadOntologyVersions,
-  } = useGithubTags({ api, kind: "ontology" });
+  } = useGithubTags({ api, kind: "ontology", branch: activeBranch });
 
   const latestOntologyVersion = normalizeTagVersion(ontologyTags[0]?.name || "");
   const versionOptions = useMemo(
@@ -92,12 +95,15 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   );
 
   useEffect(() => {
-    if (ontologyTagsLoadedRef.current) {
+    if (loadedBranchRef.current === activeBranch) {
       return;
     }
-    ontologyTagsLoadedRef.current = true;
+    loadedBranchRef.current = activeBranch;
+    setSelectedOntologyTag("");
+    setOntologyFileContent(null);
+    setOntologyChangelogEntry("");
     void reloadOntologyVersions();
-  }, [reloadOntologyVersions]);
+  }, [activeBranch, reloadOntologyVersions]);
 
   useEffect(() => {
     const ontologyVersionTag = ontology?.version ? `v${ontology.version}` : "";
@@ -154,7 +160,9 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   const fetchOntologyFiles = useCallback(
     async (tag: string) => {
       try {
-        const response = await fetchJSON<OntologyFilesResponse>(apiUrl(`/api/github_ontology/files/${tag}`));
+        const response = await fetchJSON<OntologyFilesResponse>(
+          apiUrl(withBranchQuery(`/api/github_ontology/files/${tag}`, activeBranch))
+        );
         if (!response.success || !response.files) {
           throw new Error(response.error || FETCH_ONTOLOGY_FILES_FALLBACK_ERROR);
         }
@@ -167,7 +175,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
         setOntologyChangelogEntry("");
       }
     },
-    [fetchJSON]
+    [activeBranch, fetchJSON]
   );
 
   useEffect(() => {
@@ -206,6 +214,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
           ttl_content: ttlContent,
           version: nextVersion,
           changelog_entry: commitMessage,
+          branch: activeBranch,
           commit_prefix: `[${versionType.toUpperCase()}] `,
         }),
       }
@@ -418,12 +427,12 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
         }}
         regestId={regestId || ""}
         version={generatedVersion}
+        targetOntologyVersion={generatedVersion}
         annotationVersion={annotationVersion || ""}
         generatedData={generatedOntologyData}
         onRetry={handleRetryGeneration}
-        onSuccess={async () => {
+        onApplied={async () => {
           await onDataUpdate?.();
-          onDialogStateChange?.("none");
         }}
       />
     </div>

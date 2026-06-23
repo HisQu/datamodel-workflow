@@ -21,6 +21,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 import uvicorn
 from . import auth
+from . import branch_storage
 
 from .progress_sessions import ensure_progress_indexes, update_progress
 from .workflow_events import ensure_workflow_event_indexes
@@ -50,16 +51,16 @@ ONTOLOGY_COLLECTION_NAME = os.getenv("ONTOLOGIES_COLLECTION", "ontologies")
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-    handlers=[
-        logging.StreamHandler(sys.stdout)
-    ]
+    handlers=[logging.StreamHandler(sys.stdout)],
 )
 logger = logging.getLogger(__name__)
 install_all_upstream_compat_patches()
 
+
 @asynccontextmanager
 async def _app_lifespan(_app: FastAPI):
     await auth.ensure_auth_indexes()
+    await branch_storage.ensure_main_branch()
     await ensure_progress_indexes()
     await ensure_workflow_event_indexes()
     try:
@@ -80,7 +81,9 @@ app.add_middleware(
 app.include_router(auth.router, prefix="/auth", tags=["auth"])
 
 
-async def handle_request_validation_error(request: Request, exc: RequestValidationError):
+async def handle_request_validation_error(
+    request: Request, exc: RequestValidationError
+):
     """
     Log FastAPI request validation failures with sanitized payload snippets.
     """
@@ -108,6 +111,7 @@ async def handle_request_validation_error(request: Request, exc: RequestValidati
         },
     )
 
+
 app.add_exception_handler(RequestValidationError, handle_request_validation_error)
 
 # Keep OPA's own runtime guardrail in sync with configured startup value.
@@ -120,6 +124,7 @@ def _attach_progress_future_logging(
     session_id: str,
 ) -> None:
     """Log unobserved progress-update failures from fire-and-forget scheduling."""
+
     def _on_done(done_future):
         try:
             done_future.result()
@@ -141,6 +146,7 @@ def _schedule_progress_update(
     target_loop: Optional[asyncio.AbstractEventLoop] = None,
 ) -> None:
     """Fire-and-forget progress update from synchronous callbacks."""
+
     def _dispatch_to_loop(loop: asyncio.AbstractEventLoop) -> None:
         thread_future = asyncio.run_coroutine_threadsafe(
             update_progress(
@@ -159,11 +165,7 @@ def _schedule_progress_update(
         # If caller provided an explicit target loop and we're currently on a
         # different loop/thread, dispatch there to avoid dropping updates on
         # short-lived worker loops.
-        if (
-            target_loop
-            and target_loop.is_running()
-            and target_loop is not current_loop
-        ):
+        if target_loop and target_loop.is_running() and target_loop is not current_loop:
             _dispatch_to_loop(target_loop)
             return
 
@@ -184,6 +186,7 @@ def _schedule_progress_update(
             "Skipping progress update for session '%s': no running event loop",
             session_id,
         )
+
 
 app.include_router(
     create_ner_router(),
@@ -221,7 +224,6 @@ app.include_router(
 # NER and ontology endpoints moved to dedicated router modules.
 
 if __name__ == "__main__":
-
     if not GITHUB_TOKEN:
         print(
             "Warning: GITHUB_TOKEN is not set. GitHub API calls will not work.",
@@ -246,6 +248,3 @@ if __name__ == "__main__":
         port=8000,
         workers=uvicorn_workers,
     )
-
-
-

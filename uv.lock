@@ -711,6 +711,7 @@ dependencies = [
     { name = "fastapi" },
     { name = "mongodbapi" },
     { name = "ner" },
+    { name = "ontology-merging" },
     { name = "opa" },
     { name = "pydantic", extra = ["email"] },
     { name = "pymongo" },
@@ -746,6 +747,7 @@ requires-dist = [
     { name = "mongodbapi", git = "https://github.com/HisQu/MongoDBAPI.git?rev=main" },
     { name = "mypy", marker = "extra == 'dev'" },
     { name = "ner", git = "https://github.com/HisQu/NER.git?rev=main" },
+    { name = "ontology-merging", git = "https://github.com/HisQu/ontology-merging.git?rev=main" },
     { name = "opa", git = "https://github.com/HisQu/OPA.git?rev=main" },
     { name = "pydantic", extras = ["email"] },
     { name = "pymongo", specifier = ">=4.6" },
@@ -759,7 +761,7 @@ requires-dist = [
     { name = "requests", specifier = ">=2.0" },
     { name = "requests-cache" },
     { name = "resend" },
-    { name = "rg-ontology-processor", git = "https://github.com/HisQu/Ontology-Development.git?rev=main" },
+    { name = "rg-ontology-processor", git = "https://github.com/HisQu/Ontology-Development.git?rev=feature%2Fguideline-generation-method" },
     { name = "ruff", marker = "extra == 'dev'" },
     { name = "uvicorn", specifier = ">=0.22.0" },
     { name = "werkzeug" },
@@ -2521,6 +2523,14 @@ wheels = [
 ]
 
 [[package]]
+name = "ontology-merging"
+version = "0.1.0"
+source = { git = "https://github.com/HisQu/ontology-merging.git?rev=main#281f09a07618214d2a6a379e45f0ff9e4399bfd4" }
+dependencies = [
+    { name = "rdflib" },
+]
+
+[[package]]
 name = "opa"
 version = "1.3.3"
 source = { git = "https://github.com/HisQu/OPA.git?rev=main#f197a40e4bffc4756f2add5dc1c65cf60aa76a25" }
@@ -3672,7 +3682,7 @@ wheels = [
 [[package]]
 name = "rg-ontology-processor"
 version = "0.1.0"
-source = { git = "https://github.com/HisQu/Ontology-Development.git?rev=main#b3bba47ef3010a76d4d0da02e47cc8a3386c085e" }
+source = { git = "https://github.com/HisQu/Ontology-Development.git?rev=feature%2Fguideline-generation-method#add1da8b60442e3abaf284b820f8f6cd6eb36316" }
 dependencies = [
     { name = "beautifulsoup4" },
     { name = "openpyxl" },

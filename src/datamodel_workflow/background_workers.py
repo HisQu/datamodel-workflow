@@ -169,7 +169,10 @@ async def _run_ontology_generation_async(payload: dict[str, Any]) -> dict[str, A
             pending_tasks=pending_progress_tasks,
         )
 
-    generated_data, pipeline_error = await run_generate_ontology_with_unavailable_retries(
+    (
+        generated_data,
+        pipeline_error,
+    ) = await run_generate_ontology_with_unavailable_retries(
         request_data=payload["request_data"],
         model_name=payload["model_name"],
         locale=locale,
@@ -180,7 +183,9 @@ async def _run_ontology_generation_async(payload: dict[str, Any]) -> dict[str, A
             next_attempt=next_attempt,
             total_attempts=total_attempts,
         ),
-        final_failure_message=_t("ontology.generation_failed_after_retries", locale=locale),
+        final_failure_message=_t(
+            "ontology.generation_failed_after_retries", locale=locale
+        ),
     )
 
     if pending_progress_tasks:
@@ -194,7 +199,9 @@ async def _run_ontology_generation_async(payload: dict[str, Any]) -> dict[str, A
 
 async def submit_ner_generation(payload: dict[str, Any]) -> dict[str, Any]:
     loop = asyncio.get_running_loop()
-    return await loop.run_in_executor(_get_executor(), _run_ner_generation_sync, payload)
+    return await loop.run_in_executor(
+        _get_executor(), _run_ner_generation_sync, payload
+    )
 
 
 async def submit_ontology_generation(payload: dict[str, Any]) -> dict[str, Any]:

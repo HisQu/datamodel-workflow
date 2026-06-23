@@ -46,6 +46,7 @@ interface RunBatchE2EParams {
   includeAnnotations: boolean;
   persistDebugOutput: boolean;
   existingDataPolicy: ExistingDataPolicy;
+  branch: string;
   setActiveRegestIds: Dispatch<SetStateAction<string[]>>;
   setRunResults: Dispatch<SetStateAction<RunResultItem[]>>;
 }
@@ -85,6 +86,7 @@ interface BatchReportConfig {
   ontologyContextVersion: string;
   ontologyMinExampleVersion: string;
   ontologyContextMode: "rag" | "full_ontology";
+  branch: string;
 }
 
 interface RegestExportResponseLike {
@@ -193,6 +195,7 @@ export async function runBatchE2E({
   includeAnnotations,
   persistDebugOutput,
   existingDataPolicy,
+  branch,
   setActiveRegestIds,
   setRunResults,
 }: RunBatchE2EParams): Promise<void> {
@@ -234,6 +237,7 @@ export async function runBatchE2E({
 
     const payload = {
       regest_id: regestId,
+      branch,
       annotation: {
         model: annotationModel,
         guideline_version: annotationGuidelineVersion,
@@ -446,6 +450,7 @@ export function createBatchReportPayload(
       ontology_context_version: config.ontologyContextVersion,
       ontology_min_example_version: config.ontologyMinExampleVersion,
       ontology_context_mode: config.ontologyContextMode,
+      branch: config.branch,
     },
     results: runResults,
   };

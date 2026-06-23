@@ -7,6 +7,8 @@ import { useGithubTags, normalizeTagVersion } from "../../hooks/useGithubTags";
 import { useModelCatalog } from "../../hooks/useModelCatalog";
 import { useOntologyGenerationState } from "../../hooks/useOntologyGenerationState";
 import { useWorkflowRunner } from "../../hooks/useWorkflowRunner";
+import { useOntologyBranch } from "../../ontologyBranch/OntologyBranchContext";
+import { withBranchQuery } from "../../ontologyBranch/branchUrls";
 import {
   OntologyGeneratedData,
   OntologyGenerateStartResponse,
@@ -33,6 +35,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   onGenerationSuccess,
 }) => {
   const { fetchJSON, accessToken } = useAuth();
+  const { activeBranch } = useOntologyBranch();
   const { t } = useTranslation();
   const api = createApiClient(fetchJSON);
   const { runWorkflowWithEvents } = useWorkflowRunner();
@@ -58,6 +61,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   } = useGithubTags({
     api,
     kind: "ontology",
+    branch: activeBranch,
   });
 
   const latestOntologyVersion = normalizeTagVersion(ontologyTags[0]?.name || "");
@@ -136,7 +140,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   useEffect(() => {
     resetGenerationState("");
     wasOpenRef.current = false;
-  }, [regestId, resetGenerationState]);
+  }, [activeBranch, regestId, resetGenerationState]);
 
   useEffect(() => {
     if (latestOntologyVersion && !isMinExampleVersionDirty) {
@@ -161,9 +165,12 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       setContextCapabilitiesError(null);
 
       const response = await api.get<any>(
-        `/api/ontology/context-mode-capabilities?model_name=${encodeURIComponent(
-          selectedModel
-        )}&ontology_version=${encodeURIComponent(selectedOntologyVersion)}`
+        withBranchQuery(
+          `/api/ontology/context-mode-capabilities?model_name=${encodeURIComponent(
+            selectedModel
+          )}&ontology_version=${encodeURIComponent(selectedOntologyVersion)}`,
+          activeBranch
+        )
       );
 
       if (response?.success) {
@@ -206,6 +213,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
     }
   }, [
     api,
+    activeBranch,
     selectedOntologyVersion,
     selectedModel,
     setContextCapabilities,
@@ -250,6 +258,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         const reviewResponse = await api.post<any>("/api/ontology/review", {
           regest_id: normalizedRegestId,
           version: selectedOntologyVersion,
+          branch: activeBranch,
         });
 
         if (reviewResponse?.success) {
@@ -268,7 +277,15 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 
       return false;
     },
-    [api, onGenerationSuccess, regestId, selectedOntologyVersion, setResult, t]
+    [
+      activeBranch,
+      api,
+      normalizedRegestId,
+      onGenerationSuccess,
+      selectedOntologyVersion,
+      setResult,
+      t,
+    ]
   );
 
   const handleGenerate = async () => {
@@ -296,6 +313,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       const requestBody = {
         regest_id: normalizedRegestId,
         version: selectedOntologyVersion,
+        branch: activeBranch,
         annotation_version: includeAnnotations ? currentAnnotationVersion || "" : "",
         ontology_version: selectedOntologyVersion,
         user_input: userPrompt,
@@ -312,7 +330,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       }, 90_000);
 
       const response = await api
-        .post<OntologyGenerateStartResponse>("/api/ontology/generate", requestBody, {
+        .post<OntologyGenerateStartResponse>("/api/ontology/generate_test", requestBody, {
           signal: startRequestAbortController.signal,
         })
         .finally(() => {

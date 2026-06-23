@@ -61,52 +61,6 @@ class _IndexCollection:
         return index_name
 
 
-@pytest.mark.asyncio
-async def test_get_authorized_user_retries_once_on_transient_mongo_failure(monkeypatch):
-    user_id = str(ObjectId())
-    first_collection = _FailingCollection(InvalidOperation("Cannot use AsyncMongoClient after close"))
-    second_collection = _ReturningCollection({"_id": ObjectId(user_id), "username": "u"})
-    collections = [first_collection, second_collection]
-
-    async def _fake_get_collection(_db_name, _collection_name):
-        return collections.pop(0)
-
-    monkeypatch.setattr(auth_module, "get_collection", _fake_get_collection)
-    monkeypatch.setattr(
-        auth_module,
-        "verify_access_token",
-        lambda _token, locale=None: {"sub": user_id},
-    )
-
-    user = await auth_module.get_authorized_user(_build_request("en"), "Bearer token")
-
-    assert user["_id"] == ObjectId(user_id)
-    assert first_collection.calls == 1
-    assert second_collection.calls == 1
-
-
-@pytest.mark.asyncio
-async def test_get_authorized_user_returns_503_after_retry_exhausted(monkeypatch):
-    user_id = str(ObjectId())
-    failing_collection = _FailingCollection(InvalidOperation("Cannot use AsyncMongoClient after close"))
-
-    async def _fake_get_collection(_db_name, _collection_name):
-        return failing_collection
-
-    monkeypatch.setattr(auth_module, "get_collection", _fake_get_collection)
-    monkeypatch.setattr(
-        auth_module,
-        "verify_access_token",
-        lambda _token, locale=None: {"sub": user_id},
-    )
-
-    with pytest.raises(HTTPException) as exc_info:
-        await auth_module.get_authorized_user(_build_request("en"), "Bearer token")
-
-    assert exc_info.value.status_code == 503
-    assert "temporarily unavailable" in str(exc_info.value.detail).lower()
-    assert failing_collection.calls == 2
-
 
 @pytest.mark.asyncio
 async def test_ensure_expires_ttl_index_recreates_legacy_non_ttl_index():

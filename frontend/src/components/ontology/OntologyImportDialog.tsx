@@ -6,6 +6,8 @@ import IconButton from "../ui/IconButton";
 
 interface OntologyImportDialogProps {
   isOpen: boolean;
+  title?: string;
+  actionLabel?: string;
   ttlFile: File | null;
   ttlContent: string;
   canPushToGithub: boolean;
@@ -20,6 +22,8 @@ interface OntologyImportDialogProps {
 
 export default function OntologyImportDialog({
   isOpen,
+  title,
+  actionLabel,
   ttlFile,
   ttlContent,
   canPushToGithub,
@@ -37,7 +41,7 @@ export default function OntologyImportDialog({
 
   return (
     <ModalShell
-      title={t("ontologyField.importTitle")}
+      title={title || t("ontologyField.importTitle")}
       onClose={onClose}
       size="2xl"
       bodyClassName="flex-1 space-y-6 overflow-y-auto px-6 py-4"
@@ -53,7 +57,7 @@ export default function OntologyImportDialog({
               onClick={onPushToGithub}
               disabled={!canPushToGithub}
             >
-              {t("ontologyField.pushGithub")}
+              {actionLabel || t("ontologyField.pushGithub")}
             </AppButton>
           ) : null}
         </div>

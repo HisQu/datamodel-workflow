@@ -1,5 +1,6 @@
 import { type Dispatch, type SetStateAction, useCallback, useEffect, useState } from "react";
 import { apiUrl } from "../config/api";
+import { withBranchQuery } from "../ontologyBranch/branchUrls";
 import { IRegestaEntry, RegestType } from "../types/regestTypes";
 
 interface GlobalNeighborsResponse {
@@ -20,6 +21,7 @@ interface UseGlobalRegestNavigationOptions {
   setSelectedRegesta: Dispatch<SetStateAction<IRegestaEntry | null>>;
   clearSelectionRestore: () => void;
   updateUrlParams: (updates: Record<string, string | null | undefined>) => void;
+  branch: string;
 }
 
 interface UseGlobalRegestNavigationResult {
@@ -42,6 +44,7 @@ export function useGlobalRegestNavigation({
   setSelectedRegesta,
   clearSelectionRestore,
   updateUrlParams,
+  branch,
 }: UseGlobalRegestNavigationOptions): UseGlobalRegestNavigationResult {
   const [neighbors, setNeighbors] = useState<{ previousId: string | null; nextId: string | null }>({
     previousId: null,
@@ -100,7 +103,7 @@ export function useGlobalRegestNavigation({
     const loadNeighbors = async () => {
       try {
         const response = await fetchJSON<GlobalNeighborsResponse>(
-          apiUrl(`/api/regests/neighbors/${currentId}`)
+          apiUrl(withBranchQuery(`/api/regests/neighbors/${currentId}`, branch))
         );
         if (cancelled || !response?.success) {
           return;
@@ -122,15 +125,17 @@ export function useGlobalRegestNavigation({
     return () => {
       cancelled = true;
     };
-  }, [fetchJSON, isAuthenticated, prefetchGlobalLatestRegest, selectedRegesta]);
+  }, [branch, fetchJSON, isAuthenticated, prefetchGlobalLatestRegest, selectedRegesta]);
 
   const selectRandomRegest = useCallback(async () => {
-    const response = await fetchJSON<any>(apiUrl("/api/regests/random"));
+    const response = await fetchJSON<any>(
+      apiUrl(withBranchQuery("/api/regests/random", branch))
+    );
     if (!response?.success || !response?.id) {
       throw new Error(response?.error || response?.message || "Random regest selection failed.");
     }
     await selectGlobalRegestById(String(response.id));
-  }, [fetchJSON, selectGlobalRegestById]);
+  }, [branch, fetchJSON, selectGlobalRegestById]);
 
   const selectPreviousRegest = useCallback(async () => {
     if (!neighbors.previousId || navigationBusy) {
