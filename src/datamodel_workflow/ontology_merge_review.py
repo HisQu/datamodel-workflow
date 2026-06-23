@@ -13,6 +13,7 @@ from rdflib import BNode, Graph, Literal, URIRef
 from rdflib.namespace import RDF
 from rdflib.term import Node
 
+from ontology_merging import transform_abox
 from ontology_merging.apply import apply_patch, write_graph
 from ontology_merging.decision_policy import DecisionPolicy
 from ontology_merging.matching import (
@@ -62,6 +63,7 @@ class TargetOntologyContext:
 class MergeApplyResult:
     response: dict[str, Any]
     edited_snippet_turtle: str | None = None
+    edited_abox_turtle: str | None = None
 
 
 _target_cache: dict[str, TargetOntologyContext] = {}
@@ -247,12 +249,18 @@ def validate_generated_tbox(tbox: str) -> None:
     _parse_turtle(tbox, label="generated TBox")
 
 
+def validate_generated_abox(abox: str) -> None:
+    """Validate edited generated ABox content with the review parser."""
+    _parse_turtle(abox, label="generated ABox")
+
+
 def evaluate_and_apply_merge(
     *,
     regest_id: str,
     version: str,
     decisions: Iterable[dict[str, Any]],
     generated_tbox: str,
+    generated_abox: str,
     target_context: TargetOntologyContext,
     output_dir: str | Path = "debug_output",
 ) -> MergeApplyResult:
@@ -304,6 +312,15 @@ def evaluate_and_apply_merge(
         patch_plan=workflow_result.patch_plan,
         conflicts=workflow_result.conflict_report.conflicts,
     )
+    (
+        edited_abox_turtle,
+        abox_dropped_triples,
+        abox_dropped_subjects,
+        abox_transform_skipped,
+    ) = _transform_generated_abox(
+        generated_abox=generated_abox,
+        patch_plan=workflow_result.patch_plan,
+    )
 
     debug_dir = Path(output_dir)
     debug_dir.mkdir(parents=True, exist_ok=True)
@@ -336,10 +353,14 @@ def evaluate_and_apply_merge(
             "merged_ontology_path": os.path.relpath(merged_path),
             "additions_applied": application_result.additions_applied,
             "removals_applied": application_result.removals_applied,
+            "abox_dropped_triples": abox_dropped_triples,
+            "abox_dropped_subjects": abox_dropped_subjects,
+            "abox_transform_skipped": abox_transform_skipped,
         },
         # Update the snippet to reflect the new changes so that the db
         # stays in sync with the modified target graph
         edited_snippet_turtle=workflow_result.edited_snippet_turtle(),
+        edited_abox_turtle=edited_abox_turtle,
     )
 
 
@@ -490,6 +511,27 @@ def _parse_turtle(content: str, *, label: str) -> Graph:
         raise MergeReviewError(f"Invalid Turtle in {label}: {exc}") from exc
 
 
+def _transform_generated_abox(
+    *,
+    generated_abox: str,
+    patch_plan: Any,
+) -> tuple[str, int, list[str], bool]:
+    if not generated_abox.strip():
+        return "", 0, [], True
+
+    abox_graph = _parse_turtle(generated_abox, label="generated ABox")
+    abox_result = transform_abox(
+        abox_graph=abox_graph,
+        patch_plan=patch_plan,
+    )
+    return (
+        _serialize_graph(abox_result.graph),
+        len(abox_result.dropped_triples),
+        sorted(abox_result.dropped_subjects),
+        False,
+    )
+
+
 def _review_entities(
     graph: Graph,
     entities: OntologyEntitySet,
@@ -611,7 +653,11 @@ def _serialize_entity(graph: Graph, triples: list[tuple[Node, Node, Node]]) -> s
         entity_graph.bind(prefix, namespace)
     for triple in triples:
         entity_graph.add(triple)
-    return str(entity_graph.serialize(format="turtle")).strip()
+    return _serialize_graph(entity_graph)
+
+
+def _serialize_graph(graph: Graph) -> str:
+    return str(graph.serialize(format="turtle")).strip()
 
 
 def _triple_to_json(triple: tuple[Node, Node, Node]) -> dict[str, Any]:

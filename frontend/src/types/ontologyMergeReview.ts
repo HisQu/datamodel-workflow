@@ -171,8 +171,12 @@ export interface OntologyMergeApplyResponse {
   merged_ontology_path?: string;
   ontology_id?: string;
   snippet_persisted?: boolean;
+  abox_persisted?: boolean;
   additions_applied?: number;
   removals_applied?: number;
+  abox_dropped_triples?: number;
+  abox_dropped_subjects?: string[];
+  abox_transform_skipped?: boolean;
   message?: string;
   error?: string;
 }

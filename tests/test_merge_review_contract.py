@@ -16,6 +16,7 @@ from src.datamodel_workflow.ontology_merge_review import (
     clear_target_ontology_cache,
     evaluate_and_apply_merge,
     get_target_ontology_context,
+    validate_generated_abox,
     validate_generated_tbox,
     validate_and_write_debug_decisions,
 )
@@ -246,6 +247,13 @@ def test_generated_tbox_validation_accepts_valid_turtle_and_rejects_invalid():
         validate_generated_tbox("@prefix : <http://example.org/> . :Source a")
 
 
+def test_generated_abox_validation_accepts_valid_turtle_and_rejects_invalid():
+    validate_generated_abox(PREFIXES + ":instance a :Source .")
+
+    with pytest.raises(MergeReviewError, match="Invalid Turtle in generated ABox"):
+        validate_generated_abox("@prefix : <http://example.org/> . :instance a :Source")
+
+
 def test_target_context_is_cached_and_loader_errors_propagate():
     clear_target_ontology_cache()
     calls = []
@@ -411,6 +419,7 @@ def test_merge_apply_returns_conflicts_without_writing_artifacts(tmp_path):
             },
         ],
         generated_tbox=snippet,
+        generated_abox=PREFIXES + ":instance a :Child .",
         target_context=_target_context(
             ':Existing a owl:Class ; rdfs:label "Existing"@en .'
         ),
@@ -449,6 +458,7 @@ def test_merge_apply_writes_decisions_and_merged_target(tmp_path):
             {"operation": "add", "source_iri": "http://example.org/Child"},
         ],
         generated_tbox=snippet,
+        generated_abox=PREFIXES + ":instance a :Child .",
         target_context=_target_context(
             ':Existing a owl:Class ; rdfs:label "Existing"@en .'
         ),
@@ -470,6 +480,63 @@ def test_merge_apply_writes_decisions_and_merged_target(tmp_path):
         format="turtle",
     )
     assert set(edited_source_graph) == set(Graph().parse(data=snippet, format="turtle"))
+
+
+def test_merge_apply_transforms_abox_from_patch_plan(tmp_path):
+    snippet = (
+        PREFIXES
+        + """
+        :Source a owl:Class ; rdfs:label "Source"@en .
+        :Rejected a owl:Class ; rdfs:label "Rejected"@en .
+        """
+    )
+    abox = (
+        PREFIXES
+        + """
+        :kept a :Source ;
+            :referencesRejected :Rejected ;
+            :referencesUnknown :Unknown .
+        :dropped a :Rejected ;
+            :note "removed with rejected type" .
+        """
+    )
+
+    result = evaluate_and_apply_merge(
+        regest_id="x",
+        version="1",
+        decisions=[
+            {
+                "operation": "merge",
+                "source_iri": "http://example.org/Source",
+                "target_iri": "http://example.org/Target",
+            },
+            {"operation": "reject", "source_iri": "http://example.org/Rejected"},
+        ],
+        generated_tbox=snippet,
+        generated_abox=abox,
+        target_context=_target_context(
+            ':Target a owl:Class ; rdfs:label "Source"@en .'
+        ),
+        output_dir=tmp_path,
+    )
+
+    assert result.response["status"] == "applied"
+    assert result.response["abox_dropped_triples"] == 3
+    assert result.response["abox_dropped_subjects"] == ["http://example.org/dropped"]
+
+    transformed_abox = Graph().parse(data=result.edited_abox_turtle, format="turtle")
+    assert set(transformed_abox) == set(
+        Graph().parse(
+            data=(
+                PREFIXES
+                + """
+                :kept a :Target ;
+                    :referencesUnknown :Unknown .
+                """
+            ),
+            format="turtle",
+        )
+    )
 
 
 @pytest.mark.parametrize(

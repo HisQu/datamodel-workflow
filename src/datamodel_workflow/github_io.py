@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 GITHUB_API_URL = "https://api.github.com"
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
 
-REPO_OWNER = "PatrickStahl"
+REPO_OWNER = "HisQu"
 VERSION_FILE = "VERSION"
 CHANGELOG_FILE = "CHANGELOG.md"
 

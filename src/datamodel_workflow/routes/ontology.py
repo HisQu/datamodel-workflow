@@ -12,6 +12,7 @@ from MongoDBAPI.annotated import get_collection
 
 from .. import branch_storage
 from ..api_models import (
+    OntologyMergeAboxUpdateRequest,
     OntologyBranchCreateRequest,
     OntologyAcceptRequest,
     OntologyGenerateRequest,
@@ -67,6 +68,7 @@ from ..ontology_merge_review import (
     build_merge_review,
     evaluate_and_apply_merge,
     get_target_ontology_context,
+    validate_generated_abox,
     validate_generated_tbox,
     validate_and_write_debug_decisions,
 )
@@ -256,6 +258,75 @@ async def _persist_ontology_tbox(
     if not persisted or str(persisted.tbox or "") != tbox:
         logger.error(
             "Ontology TBox persistence verification failed for %s v%s.",
+            regest_id,
+            version,
+        )
+        return None
+    return persisted
+
+
+async def _persist_ontology_abox(
+    *,
+    branch_context: branch_storage.BranchContext,
+    regest_id: str,
+    version: str,
+    abox: str,
+    updates: dict[str, Any],
+) -> Any | None:
+    """Persist and verify ontology ABox content before reporting success."""
+    persisted_updates = {**updates, "abox": abox}
+    updated = await branch_storage.update_ontology(
+        branch_context,
+        regest_id,
+        version,
+        persisted_updates,
+    )
+    if not updated:
+        return None
+
+    persisted = await branch_storage.get_ontology_by_id_and_version(
+        branch_context, regest_id, version
+    )
+    if not persisted or str(persisted.abox or "") != abox:
+        logger.error(
+            "Ontology ABox persistence verification failed for %s v%s.",
+            regest_id,
+            version,
+        )
+        return None
+    return persisted
+
+
+async def _persist_ontology_merge_graphs(
+    *,
+    branch_context: branch_storage.BranchContext,
+    regest_id: str,
+    version: str,
+    tbox: str,
+    abox: str,
+    updates: dict[str, Any],
+) -> Any | None:
+    """Persist and verify ontology TBox and ABox content before reporting success."""
+    persisted_updates = {**updates, "tbox": tbox, "abox": abox}
+    updated = await branch_storage.update_ontology(
+        branch_context,
+        regest_id,
+        version,
+        persisted_updates,
+    )
+    if not updated:
+        return None
+
+    persisted = await branch_storage.get_ontology_by_id_and_version(
+        branch_context, regest_id, version
+    )
+    if (
+        not persisted
+        or str(persisted.tbox or "") != tbox
+        or str(persisted.abox or "") != abox
+    ):
+        logger.error(
+            "Ontology graph persistence verification failed for %s v%s.",
             regest_id,
             version,
         )
@@ -1505,10 +1576,9 @@ def create_ontology_router(
                 detail=_tr(http_request, "common.internal_server_error"),
             ) from exc
 
-    # TODO: later this should also consider abox changes that originate from editing the tbox
-    # Suggestion: reuse the current .../accept endpoint (and update its name to fit the semantic).
-    # The frontend can then call a /adapt or something endpoint that updates the abox with the
-    # changes tbox content and then writes both with the /accept endpoint
+    # Manual draft edits only validate and persist the generated TBox. The final
+    # merge-apply step adapts and persists the generated ABox from the accepted
+    # TBox patch plan.
     @router.patch("/api/ontology/merge-review/tbox")
     async def update_ontology_merge_review_tbox(
         request: OntologyMergeTboxUpdateRequest,
@@ -1560,6 +1630,62 @@ def create_ontology_router(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except Exception as exc:
             logger.exception("Error updating ontology merge-review TBox: %s", exc)
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            ) from exc
+
+    @router.patch("/api/ontology/merge-review/abox")
+    async def update_ontology_merge_review_abox(
+        request: OntologyMergeAboxUpdateRequest,
+        http_request: Request,
+        current_user=Depends(get_authorized_user),
+    ):
+        """Validate and persist only the generated ABox used by merge review."""
+        try:
+            branch_context = await branch_storage.resolve_branch_context(request.branch)
+            ontology_entry = await branch_storage.get_ontology_by_id_and_version(
+                branch_context,
+                request.regest_id,
+                request.version,
+            )
+            if not ontology_entry:
+                raise HTTPException(
+                    status_code=404,
+                    detail=_tr(
+                        http_request,
+                        "ontology.not_found_for_version",
+                        regest_id=request.regest_id,
+                        version=request.version,
+                    ),
+                )
+
+            await asyncio.to_thread(validate_generated_abox, request.abox)
+            persisted = await _persist_ontology_abox(
+                branch_context=branch_context,
+                regest_id=request.regest_id,
+                version=request.version,
+                abox=request.abox,
+                updates={},
+            )
+            if not persisted:
+                raise HTTPException(
+                    status_code=400,
+                    detail=_tr(
+                        http_request,
+                        "ontology.failed_update_for_version",
+                        regest_id=request.regest_id,
+                        version=request.version,
+                    ),
+                )
+
+            return {"success": True}
+        except HTTPException:
+            raise
+        except MergeReviewError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except Exception as exc:
+            logger.exception("Error updating ontology merge-review ABox: %s", exc)
             raise HTTPException(
                 status_code=500,
                 detail=_tr(http_request, "common.internal_server_error"),
@@ -1673,6 +1799,7 @@ def create_ontology_router(
                     for decision in request.decisions
                 ],
                 generated_tbox=str(ontology_entry.tbox or ""),
+                generated_abox=str(ontology_entry.abox or ""),
                 target_context=target_context,
             )
             if merge_result.response["status"] == "conflicts":
@@ -1682,6 +1809,11 @@ def create_ontology_router(
             if edited_snippet_turtle is None:
                 raise MergeReviewError(
                     "The merge package did not return the edited snippet graph."
+                )
+            edited_abox_turtle = merge_result.edited_abox_turtle
+            if edited_abox_turtle is None:
+                raise MergeReviewError(
+                    "The merge package did not return the edited ABox graph."
                 )
 
             ontology_updates: dict[str, Any] = {}
@@ -1705,11 +1837,12 @@ def create_ontology_router(
                         request.annotation_version,
                     )
 
-            persisted_ontology = await _persist_ontology_tbox(
+            persisted_ontology = await _persist_ontology_merge_graphs(
                 branch_context=branch_context,
                 regest_id=request.regest_id,
                 version=request.version,
                 tbox=edited_snippet_turtle,
+                abox=edited_abox_turtle,
                 updates=ontology_updates,
             )
             if not persisted_ontology:
@@ -1739,6 +1872,7 @@ def create_ontology_router(
                 **merge_result.response,
                 "ontology_id": str(persisted_ontology.mongo_id),
                 "snippet_persisted": True,
+                "abox_persisted": True,
             }
         except HTTPException:
             raise
@@ -1752,6 +1886,12 @@ def create_ontology_router(
                 ),
             ) from exc
         except MergeReviewError as exc:
+            logger.warning(
+                "Ontology merge apply rejected for %s v%s: %s",
+                request.regest_id,
+                request.version,
+                exc,
+            )
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except Exception as exc:
             logger.exception("Error evaluating or applying ontology merge: %s", exc)
