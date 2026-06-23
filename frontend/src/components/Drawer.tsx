@@ -353,6 +353,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
         hasConflicts: false,
       };
 
+      // Then fetch metadata for all regests with the same ID to find all versions
       const metadataResponse = await fetchJSON<MetadataResponse>(
         apiUrl(
           withBranchQuery(
