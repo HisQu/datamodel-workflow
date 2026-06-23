@@ -91,6 +91,4 @@ def test_ensure_opa_limit_auto_raised_for_full_ontology(monkeypatch):
     assert adjustment["auto_raised"] is True
     assert adjustment["limit_before"] == 500000
     assert adjustment["limit_after"] > 659_453
-    assert os.getenv("OPA_FULL_ONTOLOGY_MAX_CHARS") == str(
-        adjustment["limit_after"]
-    )
+    assert os.getenv("OPA_FULL_ONTOLOGY_MAX_CHARS") == str(adjustment["limit_after"])

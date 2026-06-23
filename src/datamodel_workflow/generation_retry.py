@@ -109,7 +109,9 @@ async def run_generate_ontology_with_unavailable_retries(
                 model_name=model_name,
                 progress_callback=progress_callback,
             )
-            generated_data, pipeline_error = normalize_ontology_generation_payload(raw_result)
+            generated_data, pipeline_error = normalize_ontology_generation_payload(
+                raw_result
+            )
             if not pipeline_error:
                 return generated_data.model_dump() if generated_data else None, None
 

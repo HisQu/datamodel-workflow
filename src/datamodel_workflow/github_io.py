@@ -84,10 +84,16 @@ def _get_github_tags(repo_name: str) -> list[dict]:
     return [{"name": tag["name"], "commit": tag["commit"]["sha"]} for tag in tags]
 
 
-def _get_file_from_branch(repo_name: str, file_path: str, branch: str = "main") -> tuple[str, str]:
+def _get_file_from_branch(
+    repo_name: str, file_path: str, branch: str = "main"
+) -> tuple[str, str]:
     file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={branch}"
-    file_response = session.get(file_url, headers=_get_github_headers(), expire_after=60)
-    logger.info("GET %s -> from_cache=%s", file_url, getattr(file_response, "from_cache", False))
+    file_response = session.get(
+        file_url, headers=_get_github_headers(), expire_after=60
+    )
+    logger.info(
+        "GET %s -> from_cache=%s", file_url, getattr(file_response, "from_cache", False)
+    )
     file_response.raise_for_status()
     file_content = file_response.json()
 
@@ -98,8 +104,12 @@ def _get_file_from_branch(repo_name: str, file_path: str, branch: str = "main") 
 
 def _get_file_from_tag(repo_name: str, file_path: str, tag: str) -> tuple[str, str]:
     file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={tag}"
-    file_response = session.get(file_url, headers=_get_github_headers(), expire_after=60)
-    logger.info("GET %s -> from_cache=%s", file_url, getattr(file_response, "from_cache", False))
+    file_response = session.get(
+        file_url, headers=_get_github_headers(), expire_after=60
+    )
+    logger.info(
+        "GET %s -> from_cache=%s", file_url, getattr(file_response, "from_cache", False)
+    )
 
     if file_response.status_code == 404:
         logger.error("File not found at %s in tag %s", file_path, tag)
@@ -113,7 +123,9 @@ def _get_file_from_tag(repo_name: str, file_path: str, tag: str) -> tuple[str, s
     return content, commit_sha
 
 
-def _invalidate_cache_urls(repo_name: str, file_paths: list[str], tag_name: Optional[str] = None):
+def _invalidate_cache_urls(
+    repo_name: str, file_paths: list[str], tag_name: Optional[str] = None
+):
     try:
         for file_path in file_paths:
             session.cache.delete(
@@ -190,7 +202,11 @@ def extract_changelog_entry(changelog_content: str, version: str) -> str:
             continue
 
         start = match.end()
-        end = matches[idx + 1].start() if idx + 1 < len(matches) else len(changelog_content)
+        end = (
+            matches[idx + 1].start()
+            if idx + 1 < len(matches)
+            else len(changelog_content)
+        )
         return changelog_content[start:end].strip("\n").strip()
 
     return ""
@@ -201,7 +217,9 @@ def get_changelog_entry_for_tag(repo_name: str, tag: str) -> str:
 
     tag_to_fetch = tag if tag.startswith("v") else f"v{tag}"
     try:
-        changelog_content, _ = _get_file_from_tag(repo_name, CHANGELOG_FILE, tag_to_fetch)
+        changelog_content, _ = _get_file_from_tag(
+            repo_name, CHANGELOG_FILE, tag_to_fetch
+        )
     except requests.RequestException:
         return ""
 

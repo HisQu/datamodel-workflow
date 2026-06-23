@@ -1,7 +1,7 @@
 import React from "react";
 import DialogHeader from "./DialogHeader";
 
-type ModalSize = "md" | "lg" | "xl" | "2xl" | "4xl" | "5xl";
+type ModalSize = "md" | "lg" | "xl" | "2xl" | "4xl" | "5xl" | "6xl";
 
 interface ModalShellProps {
   title: string;
@@ -25,6 +25,7 @@ const SIZE_CLASS: Record<ModalSize, string> = {
   "2xl": "max-w-2xl",
   "4xl": "max-w-4xl",
   "5xl": "max-w-5xl",
+  "6xl": "max-w-6xl",
 };
 
 export default function ModalShell({

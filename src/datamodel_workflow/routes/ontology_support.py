@@ -8,7 +8,9 @@ from fastapi import HTTPException, Request
 from MongoDBAPI import RG_raw as rg_raw
 from MongoDBAPI import annotated, ontologies
 
-from ..annotation_entities import normalize_subentry_entities as _normalize_subentry_entities
+from ..annotation_entities import (
+    normalize_subentry_entities as _normalize_subentry_entities,
+)
 from ..i18n import tr as _tr
 
 logger = logging.getLogger(__name__)
@@ -20,7 +22,9 @@ async def safe_delete_ontology_entry(ontology_id: Any) -> None:
     try:
         await ontologies.delete_ontology(ontology_id)
     except Exception:
-        logger.debug("Could not delete ontology entry '%s' during cleanup.", ontology_id)
+        logger.debug(
+            "Could not delete ontology entry '%s' during cleanup.", ontology_id
+        )
 
 
 async def validate_regest_and_optional_annotation(
@@ -126,5 +130,7 @@ async def create_placeholder_ontology(
     )
     placeholder_id = await ontologies.add_ontology(placeholder_data)
     if not placeholder_id:
-        raise RuntimeError(_tr(http_request, "ontology.failed_create_placeholder_entry"))
+        raise RuntimeError(
+            _tr(http_request, "ontology.failed_create_placeholder_entry")
+        )
     return placeholder_id

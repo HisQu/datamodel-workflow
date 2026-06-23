@@ -41,7 +41,9 @@ def test_get_single_regest_returns_annotated_payload_after_accept_flow(monkeypat
     async def _fake_get_annotations(_regest_id):
         return [annotation]
 
-    monkeypatch.setattr(regests_module.rg_raw, "get_regest_raw_by_regest_id", _fake_get_raw)
+    monkeypatch.setattr(
+        regests_module.rg_raw, "get_regest_raw_by_regest_id", _fake_get_raw
+    )
     monkeypatch.setattr(
         regests_module.annotated,
         "get_annotated_regests_by_regest_id",
@@ -61,7 +63,9 @@ def test_get_single_regest_returns_annotated_payload_after_accept_flow(monkeypat
     ]
 
 
-def test_get_single_regest_ontology_payload_falls_back_when_annotation_not_linked(monkeypatch):
+def test_get_single_regest_ontology_payload_falls_back_when_annotation_not_linked(
+    monkeypatch,
+):
     raw_regest = SimpleNamespace(
         header="Header text",
         subentries=["Subentry one"],
@@ -89,7 +93,9 @@ def test_get_single_regest_ontology_payload_falls_back_when_annotation_not_linke
     async def _fake_get_ontology_by_regest_id(_regest_id):
         return [ontology]
 
-    monkeypatch.setattr(regests_module.rg_raw, "get_regest_raw_by_regest_id", _fake_get_raw)
+    monkeypatch.setattr(
+        regests_module.rg_raw, "get_regest_raw_by_regest_id", _fake_get_raw
+    )
     monkeypatch.setattr(
         regests_module.annotated,
         "get_annotated_regests_by_regest_id",
@@ -102,7 +108,9 @@ def test_get_single_regest_ontology_payload_falls_back_when_annotation_not_linke
     )
 
     client = _build_test_client()
-    response = client.get("/api/regest/10206519/1.5.8", params={"regest_type": "ontology"})
+    response = client.get(
+        "/api/regest/10206519/1.5.8", params={"regest_type": "ontology"}
+    )
 
     assert response.status_code == 200
     payload = response.json()
@@ -122,7 +130,9 @@ def test_get_single_regest_returns_500_when_annotation_read_fails(monkeypatch):
     async def _boom_annotations(_regest_id):
         raise RuntimeError("annotation read failed")
 
-    monkeypatch.setattr(regests_module.rg_raw, "get_regest_raw_by_regest_id", _fake_get_raw)
+    monkeypatch.setattr(
+        regests_module.rg_raw, "get_regest_raw_by_regest_id", _fake_get_raw
+    )
     monkeypatch.setattr(
         regests_module.annotated,
         "get_annotated_regests_by_regest_id",

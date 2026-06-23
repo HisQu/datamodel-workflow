@@ -418,12 +418,12 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
         }}
         regestId={regestId || ""}
         version={generatedVersion}
+        targetOntologyVersion={generatedVersion}
         annotationVersion={annotationVersion || ""}
         generatedData={generatedOntologyData}
         onRetry={handleRetryGeneration}
-        onSuccess={async () => {
+        onApplied={async () => {
           await onDataUpdate?.();
-          onDialogStateChange?.("none");
         }}
       />
     </div>

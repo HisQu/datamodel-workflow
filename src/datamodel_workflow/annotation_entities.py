@@ -3,7 +3,9 @@ from __future__ import annotations
 from typing import Optional
 
 
-def transform_pipeline_result_to_entities(generated_entry: dict) -> tuple[list[dict], list[dict]]:
+def transform_pipeline_result_to_entities(
+    generated_entry: dict,
+) -> tuple[list[dict], list[dict]]:
     header_entities = generated_entry.get("header", {}).get("entities", [])
 
     subentry_entities = []
@@ -27,13 +29,17 @@ def coerce_subentry_index(value) -> Optional[int]:
         return None
 
 
-def infer_subentry_index_base(indices: list[int], total_subentries: Optional[int] = None) -> int:
+def infer_subentry_index_base(
+    indices: list[int], total_subentries: Optional[int] = None
+) -> int:
     if not indices:
         return 0
     if any(idx == 0 for idx in indices):
         return 0
-    if total_subentries is not None and total_subentries > 0 and any(
-        idx >= total_subentries for idx in indices
+    if (
+        total_subentries is not None
+        and total_subentries > 0
+        and any(idx >= total_subentries for idx in indices)
     ):
         return 1
     return 1

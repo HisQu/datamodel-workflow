@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Literal, Optional
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from .ontology_contracts import OntologyGeneratedData
 from .settings import DEFAULT_MODEL_NAME
 
@@ -170,6 +170,57 @@ class OntologyReviewRequest(BaseModel):
 class OntologyReviewResponse(BaseModel):
     success: bool
     data: OntologyGeneratedData
+
+# version: version of generated snippet/source
+# target_ontology_version: version of the target to merge into
+# they should always be identical but i am not sure if we already disabled the 
+# selection of the target ontology in the UI
+# TODO: only let the user interfere with the current version of annoations and ontology 
+# and let the older versions only be available to read for context but not editable
+class OntologyMergeReviewRequest(BaseModel):
+    regest_id: str
+    version: str  
+    target_ontology_version: str 
+
+
+class OntologyMergeTboxUpdateRequest(BaseModel):
+    regest_id: str
+    version: str
+    tbox: str
+
+
+# structural validation, rdf-specific validation happens in merge service
+class OntologyMergeDecision(BaseModel):
+    operation: Literal["add", "merge", "reject"]
+    source_iri: str
+    target_iri: Optional[str] = None
+    fields: Optional[dict[str, Literal["add", "replace", "reject"]]] = None
+    note: str = ""
+
+    @model_validator(mode="after")
+    def _validate_operation_payload(self):
+        if self.operation == "merge":
+            if not self.target_iri:
+                raise ValueError("Merge decisions require target_iri.")
+        elif self.target_iri is not None or self.fields is not None:
+            raise ValueError("Only merge decisions may contain target_iri or fields.")
+        return self
+
+
+class OntologyMergeDecisionDebugRequest(OntologyMergeReviewRequest):
+    decisions: list[OntologyMergeDecision] = Field(default_factory=list)
+
+
+class OntologyMergeApplyRequest(OntologyMergeDecisionDebugRequest):
+    annotation_version: Optional[str] = None
+
+    @field_validator("annotation_version", mode="before")
+    @classmethod
+    def _normalize_annotation_version(cls, value):
+        if value is None:
+            return None
+        normalized = str(value).strip()
+        return normalized or None
 
 
 class OntologyTboxDiffRequest(BaseModel):
