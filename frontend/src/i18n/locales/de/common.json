@@ -614,6 +614,8 @@
       "apply": "Merge prüfen und anwenden",
       "applying": "Merge wird geprüft...",
       "applyFailed": "Der Ontologie-Merge konnte nicht geprüft oder angewendet werden.",
+      "publishFailed": "Die gemergte Ontologie konnte nicht auf GitHub veröffentlicht werden.",
+      "publishMissingMergedOntology": "Das Merge-Ergebnis enthält keine gemergte Ontologiedatei.",
       "conflictsTitle": "Merge-Konflikte",
       "conflictsHint": "{{count}} Konflikt(e) müssen vor dem Anwenden gelöst werden.",
       "blocking": "Blockierend",

@@ -474,6 +474,11 @@ def test_merge_apply_writes_decisions_and_merged_target(tmp_path):
     assert merged_path.exists()
 
     merged_graph = Graph().parse(merged_path, format="turtle")
+    response_merged_graph = Graph().parse(
+        data=result.response["merged_ontology_ttl"],
+        format="turtle",
+    )
+    assert set(response_merged_graph) == set(merged_graph)
     assert len(merged_graph) == 7
     edited_source_graph = Graph().parse(
         data=result.edited_snippet_turtle,

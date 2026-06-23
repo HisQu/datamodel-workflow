@@ -168,6 +168,7 @@ export interface OntologyMergeApplyResponse {
   patch: OntologyMergePatchSummary;
   conflicts: OntologyMergeConflict[];
   decisions_path?: string;
+  merged_ontology_ttl?: string;
   merged_ontology_path?: string;
   ontology_id?: string;
   snippet_persisted?: boolean;

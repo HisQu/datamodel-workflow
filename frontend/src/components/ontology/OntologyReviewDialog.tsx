@@ -16,7 +16,12 @@ import {
   formatBodyForDownload,
   formatDownloadFilename,
 } from "../../utils/download";
+import {
+  calculateNextVersion,
+  formatVersionWithoutPrefix,
+} from "../../utils/versionUtils";
 import ConfirmDialog from "../ConfirmDialog";
+import VersionBumpDialog from "../VersionBump";
 import DownloadMenu from "../ui/DownloadMenu";
 import ModalShell from "../ui/ModalShell";
 import OntologyReviewPanel from "./review/OntologyReviewPanel";
@@ -40,6 +45,8 @@ interface OntologyReviewDialogProps {
 }
 
 type SectionKey = "prompts" | "explanation" | "tbox" | "abox";
+
+const MOCK_GITHUB_ONTOLOGY_UPLOAD = true;
 
 const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   isOpen,
@@ -86,6 +93,9 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   } | null>(null);
   const [conflicts, setConflicts] = useState<OntologyMergeConflict[]>([]);
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+  const [versionBumpDialogOpen, setVersionBumpDialogOpen] = useState(false);
+  const [pendingPublishResult, setPendingPublishResult] =
+    useState<OntologyMergeApplyResponse | null>(null);
   const mergeAppliedRef = useRef(false);
 
   const downloadBaseName = useMemo(
@@ -126,6 +136,8 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       setReviewLoadError(null);
       setSubmitResult(null);
       setConflicts([]);
+      setVersionBumpDialogOpen(false);
+      setPendingPublishResult(null);
       const data = await fetchMergeReviewData();
       setReviewData(data);
       setDecisions(buildInitialDecisionMap(data.rows));
@@ -302,6 +314,10 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   };
 
   const handleApplyMerge = async () => {
+    if (pendingPublishResult) {
+      setVersionBumpDialogOpen(true);
+      return;
+    }
     if (
       !reviewData ||
       !allDecisionsComplete ||
@@ -346,12 +362,8 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       }
       setConflicts([]);
       mergeAppliedRef.current = true;
-      onClose();
-      try {
-        await onApplied?.(response);
-      } catch (refreshError) {
-        console.warn("Ontology data refresh after merge failed:", refreshError);
-      }
+      setPendingPublishResult(response);
+      setVersionBumpDialogOpen(true);
     } catch (error) {
       setSubmitResult({
         success: false,
@@ -363,6 +375,61 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handlePublishMergedOntology = async (
+    versionType: "major" | "minor" | "patch",
+    commitMessage: string
+  ): Promise<boolean> => {
+    if (!pendingPublishResult?.merged_ontology_ttl?.trim()) {
+      throw new Error(t("ontologyReview.merge.publishMissingMergedOntology"));
+    }
+
+    const nextVersion = formatVersionWithoutPrefix(
+      calculateNextVersion(effectiveTargetVersion || "0.0.0", versionType)
+    );
+
+    if (MOCK_GITHUB_ONTOLOGY_UPLOAD) {
+      console.info("Mocked ontology GitHub upload", {
+        version: nextVersion,
+        versionType,
+        commitMessage,
+        mergedOntologyPath: pendingPublishResult.merged_ontology_path,
+      });
+    } else {
+      const response = await fetchJSON<{
+        success?: boolean;
+        error?: string;
+        message?: string;
+      }>(apiUrl("/api/github_ontology/upload"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ttl_content: pendingPublishResult.merged_ontology_ttl,
+          version: nextVersion,
+          changelog_entry: commitMessage,
+          branch: activeBranch,
+          commit_prefix: `[${versionType.toUpperCase()}] `,
+        }),
+      });
+
+      if (!response.success) {
+        throw new Error(
+          response.error ||
+            response.message ||
+            t("ontologyReview.merge.publishFailed")
+        );
+      }
+    }
+
+    setVersionBumpDialogOpen(false);
+    onClose();
+    try {
+      await onApplied?.(pendingPublishResult);
+    } catch (refreshError) {
+      console.warn("Ontology data refresh after merge publish failed:", refreshError);
+    }
+    return true;
   };
 
   const rejectCurrentOntology = useCallback(
@@ -575,6 +642,13 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
         onConfirm={handleConfirmReject}
         onCancel={() => setConfirmDialogOpen(false)}
         isLoading={submitting}
+      />
+
+      <VersionBumpDialog
+        isOpen={versionBumpDialogOpen}
+        onClose={() => setVersionBumpDialogOpen(false)}
+        onSubmit={handlePublishMergedOntology}
+        currentVersion={effectiveTargetVersion || "0.0.0"}
       />
     </>
   );

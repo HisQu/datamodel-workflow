@@ -339,7 +339,7 @@ def evaluate_and_apply_merge(
         f"{_safe_filename_part(regest_id)}_"
         f"{_safe_filename_part(version)}_{artifact_id}.ttl"
     )
-    # TODO: write this to the git repo and bump version instead of writing to a debug folder
+    # DEBUG, can be commented out if not needed
     write_graph(graph=application_result.graph, path=merged_path)
 
     return MergeApplyResult(
@@ -351,6 +351,7 @@ def evaluate_and_apply_merge(
             "conflicts": [],
             "decisions_path": os.path.relpath(decision_path),
             "merged_ontology_path": os.path.relpath(merged_path),
+            "merged_ontology_ttl": _serialize_graph(application_result.graph),
             "additions_applied": application_result.additions_applied,
             "removals_applied": application_result.removals_applied,
             "abox_dropped_triples": abox_dropped_triples,
