@@ -21,6 +21,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 import uvicorn
 from . import auth
+from . import branch_storage
 
 from .progress_sessions import ensure_progress_indexes, update_progress
 from .workflow_events import ensure_workflow_event_indexes
@@ -59,6 +60,7 @@ install_all_upstream_compat_patches()
 @asynccontextmanager
 async def _app_lifespan(_app: FastAPI):
     await auth.ensure_auth_indexes()
+    await branch_storage.ensure_main_branch()
     await ensure_progress_indexes()
     await ensure_workflow_event_indexes()
     try:

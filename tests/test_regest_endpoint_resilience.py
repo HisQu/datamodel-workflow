@@ -7,6 +7,7 @@ from src.datamodel_workflow.auth import get_authorized_user
 from src.datamodel_workflow.i18n import t as _t
 from src.datamodel_workflow.routes.regests import create_regests_router
 from src.datamodel_workflow.routes import regests as regests_module
+from src.datamodel_workflow import branch_storage
 
 
 def _build_test_client() -> TestClient:
@@ -38,16 +39,24 @@ def test_get_single_regest_returns_annotated_payload_after_accept_flow(monkeypat
     async def _fake_get_raw(_regest_id):
         return raw_regest
 
-    async def _fake_get_annotations(_regest_id):
+    async def _fake_get_annotations(_branch_context, _regest_id):
         return [annotation]
+
+    async def _fake_resolve_branch(_branch):
+        return branch_storage.build_branch_context("main")
 
     monkeypatch.setattr(
         regests_module.rg_raw, "get_regest_raw_by_regest_id", _fake_get_raw
     )
     monkeypatch.setattr(
-        regests_module.annotated,
+        regests_module.branch_storage,
         "get_annotated_regests_by_regest_id",
         _fake_get_annotations,
+    )
+    monkeypatch.setattr(
+        regests_module.branch_storage,
+        "resolve_branch_context",
+        _fake_resolve_branch,
     )
 
     client = _build_test_client()
@@ -87,24 +96,32 @@ def test_get_single_regest_ontology_payload_falls_back_when_annotation_not_linke
     async def _fake_get_raw(_regest_id):
         return raw_regest
 
-    async def _fake_get_annotations(_regest_id):
+    async def _fake_get_annotations(_branch_context, _regest_id):
         return [annotation]
 
-    async def _fake_get_ontology_by_regest_id(_regest_id):
+    async def _fake_get_ontology_by_regest_id(_branch_context, _regest_id):
         return [ontology]
+
+    async def _fake_resolve_branch(_branch):
+        return branch_storage.build_branch_context("main")
 
     monkeypatch.setattr(
         regests_module.rg_raw, "get_regest_raw_by_regest_id", _fake_get_raw
     )
     monkeypatch.setattr(
-        regests_module.annotated,
+        regests_module.branch_storage,
         "get_annotated_regests_by_regest_id",
         _fake_get_annotations,
     )
     monkeypatch.setattr(
-        regests_module.ontologies,
+        regests_module.branch_storage,
         "get_ontology_by_regest_id",
         _fake_get_ontology_by_regest_id,
+    )
+    monkeypatch.setattr(
+        regests_module.branch_storage,
+        "resolve_branch_context",
+        _fake_resolve_branch,
     )
 
     client = _build_test_client()
@@ -127,16 +144,24 @@ def test_get_single_regest_returns_500_when_annotation_read_fails(monkeypatch):
     async def _fake_get_raw(_regest_id):
         return raw_regest
 
-    async def _boom_annotations(_regest_id):
+    async def _boom_annotations(_branch_context, _regest_id):
         raise RuntimeError("annotation read failed")
+
+    async def _fake_resolve_branch(_branch):
+        return branch_storage.build_branch_context("main")
 
     monkeypatch.setattr(
         regests_module.rg_raw, "get_regest_raw_by_regest_id", _fake_get_raw
     )
     monkeypatch.setattr(
-        regests_module.annotated,
+        regests_module.branch_storage,
         "get_annotated_regests_by_regest_id",
         _boom_annotations,
+    )
+    monkeypatch.setattr(
+        regests_module.branch_storage,
+        "resolve_branch_context",
+        _fake_resolve_branch,
     )
 
     client = _build_test_client()
@@ -150,7 +175,15 @@ def test_get_regests_metadata_returns_500_when_collection_read_fails(monkeypatch
     async def _boom_get_collection(*_args, **_kwargs):
         raise RuntimeError("db unavailable")
 
+    async def _fake_resolve_branch(_branch):
+        return branch_storage.build_branch_context("main")
+
     monkeypatch.setattr(regests_module, "get_collection", _boom_get_collection)
+    monkeypatch.setattr(
+        regests_module.branch_storage,
+        "resolve_branch_context",
+        _fake_resolve_branch,
+    )
 
     client = _build_test_client()
     response = client.get(
@@ -197,11 +230,19 @@ def test_get_regests_metadata_applies_regest_id_filter_for_ontology(monkeypatch)
     default_collection = _FakeCollection([])
 
     async def _fake_get_collection(_db_name, collection_name):
-        if collection_name == "ontologies":
+        if collection_name == "ontologies__main":
             return ont_collection
         return default_collection
 
+    async def _fake_resolve_branch(_branch):
+        return branch_storage.build_branch_context("main")
+
     monkeypatch.setattr(regests_module, "get_collection", _fake_get_collection)
+    monkeypatch.setattr(
+        regests_module.branch_storage,
+        "resolve_branch_context",
+        _fake_resolve_branch,
+    )
 
     client = _build_test_client()
     response = client.get(
@@ -227,3 +268,59 @@ def test_get_regests_metadata_applies_regest_id_filter_for_ontology(monkeypatch)
     ]
     assert ont_collection.last_pipeline[0] == {"$match": {"regest_id": "10206519"}}
     assert ont_collection.last_count_query == {"regest_id": "10206519"}
+
+
+def test_get_regests_metadata_uses_branch_specific_collections(monkeypatch):
+    class _FakeCursor:
+        def __init__(self, docs):
+            self._docs = docs
+
+        async def to_list(self, length=None):
+            return self._docs
+
+    class _FakeCollection:
+        def __init__(self, docs=None):
+            self.docs = docs or []
+            self.last_pipeline = None
+
+        async def aggregate(self, pipeline):
+            self.last_pipeline = pipeline
+            return _FakeCursor(self.docs)
+
+        async def count_documents(self, _query):
+            return len(self.docs)
+
+    seen_collections = []
+    ann_collection = _FakeCollection([{"regest_id": "10206519", "version": "0.1.0"}])
+    default_collection = _FakeCollection([])
+
+    async def _fake_get_collection(_db_name, collection_name):
+        seen_collections.append(collection_name)
+        if collection_name == "annotations__analysis":
+            return ann_collection
+        return default_collection
+
+    async def _fake_resolve_branch(_branch):
+        return branch_storage.build_branch_context(_branch)
+
+    monkeypatch.setattr(regests_module, "get_collection", _fake_get_collection)
+    monkeypatch.setattr(
+        regests_module.branch_storage,
+        "resolve_branch_context",
+        _fake_resolve_branch,
+    )
+
+    client = _build_test_client()
+    response = client.get(
+        "/api/regests/metadata",
+        params={
+            "branch": "analysis",
+            "page": 1,
+            "page_size": 50,
+            "regest_type": "annotated",
+        },
+    )
+
+    assert response.status_code == 200
+    assert "annotations__analysis" in seen_collections
+    assert "ontologies__analysis" in seen_collections

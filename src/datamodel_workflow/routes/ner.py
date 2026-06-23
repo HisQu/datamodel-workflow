@@ -1,18 +1,14 @@
 import asyncio
 import logging
-import os
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from MongoDBAPI import annotated, ontologies
 from MongoDBAPI.ontologies import get_collection
 from MongoDBAPI.annotated import AnnotatedRegestCreate
 from ner.scripts.ner_pipeline import PipelineResult
 
-DB_NAME = os.getenv("MONGO_DB", "UserData")
-ONTOLOGY_COLLECTION_NAME = os.getenv("ONTOLOGIES_COLLECTION", "ontologies")
-
+from .. import branch_storage
 from ..annotation_entities import (
     normalize_subentry_entities as _normalize_subentry_entities,
     transform_pipeline_result_to_entities as _transform_pipeline_result_to_entities,
@@ -29,6 +25,7 @@ from ..github_io import (
     ANNOTATION_GUIDELINES_PATH,
     ONTOLOGY_REPO_NAME,
     _get_file_from_tag,
+    build_scoped_tag_name,
 )
 from ..i18n import request_locale as _request_locale
 from ..i18n import tr as _tr
@@ -39,6 +36,8 @@ from ._shared import (
     warn_if_terminal_event_missing_for_completed_progress,
 )
 
+DB_NAME = branch_storage.DB_NAME
+
 logger = logging.getLogger(__name__)
 
 
@@ -47,9 +46,9 @@ async def _reject_annotation_impl(
     request: AnnotationRejectRequest,
     http_request: Request,
 ):
-    annotation_entry = await annotated.get_annotated_regest_by_id_and_version(
-        request.regest_id,
-        request.version,
+    branch_context = await branch_storage.resolve_branch_context(request.branch)
+    annotation_entry = await branch_storage.get_annotated_regest_by_id_and_version(
+        branch_context, request.regest_id, request.version
     )
     if not annotation_entry:
         raise HTTPException(
@@ -63,7 +62,7 @@ async def _reject_annotation_impl(
         )
 
     # Find and delete linked ontologies
-    ont_collection = await get_collection(DB_NAME, ONTOLOGY_COLLECTION_NAME)
+    ont_collection = await get_collection(DB_NAME, branch_context.ontology_collection)
     linked_ontologies = await ont_collection.find(
         {
             "annotations": {
@@ -75,7 +74,7 @@ async def _reject_annotation_impl(
     ).to_list(length=None)
 
     for ont in linked_ontologies:
-        success = await ontologies.delete_ontology(ont["_id"])
+        success = await branch_storage.delete_ontology(branch_context, str(ont["_id"]))
         if not success:
             raise HTTPException(
                 status_code=400,
@@ -86,9 +85,8 @@ async def _reject_annotation_impl(
                 ),
             )
 
-    success = await annotated.delete_annotated_regest(
-        request.regest_id,
-        request.version,
+    success = await branch_storage.delete_annotated_regest(
+        branch_context, request.regest_id, request.version
     )
 
     if not success:
@@ -128,6 +126,7 @@ def create_ner_router() -> APIRouter:
         """Run NER pipeline to generate annotations for specified regests."""
         regest_id = request.regest_ids[0] if request.regest_ids else None
         owner_user_id = str(current_user["_id"])
+        branch_context = await branch_storage.resolve_branch_context(request.branch)
 
         try:
             if not regest_id:
@@ -136,8 +135,8 @@ def create_ner_router() -> APIRouter:
                     detail=_tr(http_request, "ner.no_regest_ids_provided"),
                 )
 
-            existing = await annotated.get_annotated_regest_by_id_and_version(
-                regest_id, request.guideline_version
+            existing = await branch_storage.get_annotated_regest_by_id_and_version(
+                branch_context, regest_id, request.guideline_version
             )
             if existing:
                 raise HTTPException(
@@ -158,14 +157,16 @@ def create_ner_router() -> APIRouter:
                     header_entities=[],
                     subentry_entities=[],
                 )
-                placeholder_id = await annotated.add_annotated_regest(placeholder_data)
+                placeholder_id = await branch_storage.add_annotated_regest(
+                    branch_context, placeholder_data
+                )
                 if not placeholder_id:
                     raise Exception("Failed to create placeholder annotation entry")
             except Exception:
                 if placeholder_id:
                     try:
-                        await annotated.delete_annotated_regest(
-                            regest_id, request.guideline_version
+                        await branch_storage.delete_annotated_regest(
+                            branch_context, regest_id, request.guideline_version
                         )
                     except Exception:
                         logger.warning(
@@ -186,12 +187,14 @@ def create_ner_router() -> APIRouter:
                 guideline_content, _ = _get_file_from_tag(
                     ONTOLOGY_REPO_NAME,
                     ANNOTATION_GUIDELINES_PATH,
-                    f"v{request.guideline_version}",
+                    build_scoped_tag_name(
+                        branch_context.branch_slug, request.guideline_version
+                    ),
                 )
             except Exception:
                 try:
-                    await annotated.delete_annotated_regest(
-                        regest_id, request.guideline_version
+                    await branch_storage.delete_annotated_regest(
+                        branch_context, regest_id, request.guideline_version
                     )
                 except Exception:
                     logger.warning(
@@ -206,8 +209,8 @@ def create_ner_router() -> APIRouter:
 
             if not guideline_content.strip():
                 try:
-                    await annotated.delete_annotated_regest(
-                        regest_id, request.guideline_version
+                    await branch_storage.delete_annotated_regest(
+                        branch_context, regest_id, request.guideline_version
                     )
                 except Exception:
                     logger.warning(
@@ -282,8 +285,11 @@ def create_ner_router() -> APIRouter:
                                 "subentry_entities": subentry_entities,
                             }
 
-                            success = await annotated.update_annotated_regest(
-                                regest_id, request.guideline_version, updates
+                            success = await branch_storage.update_annotated_regest(
+                                branch_context,
+                                regest_id,
+                                request.guideline_version,
+                                updates,
                             )
 
                             if not success:
@@ -314,8 +320,8 @@ def create_ner_router() -> APIRouter:
                         # Handle errors during saving generated data
                         except Exception:
                             try:
-                                await annotated.delete_annotated_regest(
-                                    regest_id, request.guideline_version
+                                await branch_storage.delete_annotated_regest(
+                                    branch_context, regest_id, request.guideline_version
                                 )
                             except Exception:
                                 logger.warning(
@@ -353,8 +359,8 @@ def create_ner_router() -> APIRouter:
                                 http_request, "ner.generation_completed_without_output"
                             )
                         try:
-                            await annotated.delete_annotated_regest(
-                                regest_id, request.guideline_version
+                            await branch_storage.delete_annotated_regest(
+                                branch_context, regest_id, request.guideline_version
                             )
                         except Exception:
                             logger.warning(
@@ -380,8 +386,8 @@ def create_ner_router() -> APIRouter:
                 except Exception as e:
                     logger.error(f"Background pipeline error: {e}")
                     try:
-                        await annotated.delete_annotated_regest(
-                            regest_id, request.guideline_version
+                        await branch_storage.delete_annotated_regest(
+                            branch_context, regest_id, request.guideline_version
                         )
                     except Exception:
                         logger.warning(
@@ -472,8 +478,11 @@ def create_ner_router() -> APIRouter:
         """Fetch generated annotations for review before accepting/rejecting."""
         try:
             # Fetch the annotation from database
-            annotation_entry = await annotated.get_annotated_regest_by_id_and_version(
-                request.regest_id, request.version
+            branch_context = await branch_storage.resolve_branch_context(request.branch)
+            annotation_entry = (
+                await branch_storage.get_annotated_regest_by_id_and_version(
+                    branch_context, request.regest_id, request.version
+                )
             )
 
             if not annotation_entry:
@@ -535,8 +544,9 @@ def create_ner_router() -> APIRouter:
             }
 
             # Update the annotation in database
-            success = await annotated.update_annotated_regest(
-                request.regest_id, request.version, updates
+            branch_context = await branch_storage.resolve_branch_context(request.branch)
+            success = await branch_storage.update_annotated_regest(
+                branch_context, request.regest_id, request.version, updates
             )
 
             if not success:

@@ -11,8 +11,8 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from MongoDBAPI import RG_raw as rg_raw
-from MongoDBAPI import annotated, ontologies
 from MongoDBAPI.annotated import AnnotatedRegestCreate
+from MongoDBAPI import ontologies
 from ner.scripts.ner_pipeline import PipelineResult
 
 from ..annotation_entities import (
@@ -21,12 +21,14 @@ from ..annotation_entities import (
 )
 from ..api_models import E2ERunRequest
 from ..auth import get_authorized_user
+from .. import branch_storage
 from ..background_workers import submit_ner_generation, submit_ontology_generation
 from ..github_io import (
     ANNOTATION_GUIDELINES_PATH,
     ONTOLOGY_REPO_NAME,
     _get_file_from_tag,
     _get_processed_ontology_content,
+    build_scoped_tag_name,
 )
 from ..ontology_contracts import (
     OntologyGeneratedData,
@@ -233,6 +235,7 @@ def create_e2e_router() -> APIRouter:
         ontology_context_version = request.ontology.ontology_version.strip().lstrip("v")
         include_annotations = bool(request.ontology.include_annotations)
         existing_data_policy = request.existing_data_policy
+        branch_context = await branch_storage.resolve_branch_context(request.branch)
 
         if not regest_id:
             raise HTTPException(
@@ -289,15 +292,17 @@ def create_e2e_router() -> APIRouter:
 
         if include_annotations:
             existing_annotation = (
-                await annotated.get_annotated_regest_by_id_and_version(
+                await branch_storage.get_annotated_regest_by_id_and_version(
+                    branch_context,
                     regest_id,
                     annotation_version,
                 )
             )
         else:
-            annotation_entry = await annotated.get_annotated_regest_by_id_and_version(
-                regest_id,
-                annotation_version,
+            annotation_entry = (
+                await branch_storage.get_annotated_regest_by_id_and_version(
+                    branch_context, regest_id, annotation_version
+                )
             )
             # Create an empty Entry so that the frontend still shows the full regest
             if not annotation_entry:
@@ -307,7 +312,9 @@ def create_e2e_router() -> APIRouter:
                     header_entities=[],
                     subentry_entities=[],
                 )
-                placeholder_id = await annotated.add_annotated_regest(placeholder)
+                placeholder_id = await branch_storage.add_annotated_regest(
+                    branch_context, placeholder
+                )
                 if not placeholder_id:
                     raise HTTPException(
                         status_code=500,
@@ -317,7 +324,8 @@ def create_e2e_router() -> APIRouter:
                         ),
                     )
                 annotation_entry = (
-                    await annotated.get_annotated_regest_by_id_and_version(
+                    await branch_storage.get_annotated_regest_by_id_and_version(
+                        branch_context,
                         regest_id,
                         annotation_version,
                     )
@@ -339,9 +347,8 @@ def create_e2e_router() -> APIRouter:
             phase="annotation" if include_annotations else "ontology",
         )
 
-        existing_ontology = await ontologies.get_ontology_by_id_and_version(
-            regest_id,
-            ontology_record_version,
+        existing_ontology = await branch_storage.get_ontology_by_id_and_version(
+            branch_context, regest_id, ontology_record_version
         )
 
         if existing_data_policy == "reuse" and existing_ontology:
@@ -387,7 +394,8 @@ def create_e2e_router() -> APIRouter:
 
         if existing_data_policy == "recreate":
             if include_annotations and existing_annotation:
-                deleted_annotation = await annotated.delete_annotated_regest(
+                deleted_annotation = await branch_storage.delete_annotated_regest(
+                    branch_context,
                     regest_id,
                     annotation_version,
                 )
@@ -404,8 +412,8 @@ def create_e2e_router() -> APIRouter:
                 existing_annotation = None
 
             if existing_ontology:
-                deleted_ontology = await ontologies.delete_ontology(
-                    existing_ontology.mongo_id
+                deleted_ontology = await branch_storage.delete_ontology(
+                    branch_context, existing_ontology.mongo_id
                 )
                 if not deleted_ontology:
                     raise HTTPException(
@@ -459,8 +467,8 @@ def create_e2e_router() -> APIRouter:
                     header_entities=[],
                     subentry_entities=[],
                 )
-                created_annotation_id = await annotated.add_annotated_regest(
-                    annotation_placeholder_data
+                created_annotation_id = await branch_storage.add_annotated_regest(
+                    branch_context, annotation_placeholder_data
                 )
                 if not created_annotation_id:
                     raise HTTPException(
@@ -475,7 +483,9 @@ def create_e2e_router() -> APIRouter:
                 guideline_content, _ = _get_file_from_tag(
                     ONTOLOGY_REPO_NAME,
                     ANNOTATION_GUIDELINES_PATH,
-                    f"v{annotation_version}",
+                    build_scoped_tag_name(
+                        branch_context.branch_slug, annotation_version
+                    ),
                 )
                 if not guideline_content.strip():
                     raise HTTPException(
@@ -547,7 +557,8 @@ def create_e2e_router() -> APIRouter:
                     total_subentries=len(raw_regest.subentries),
                 )
 
-                annotation_saved = await annotated.update_annotated_regest(
+                annotation_saved = await branch_storage.update_annotated_regest(
+                    branch_context,
                     regest_id,
                     annotation_version,
                     {
@@ -565,8 +576,8 @@ def create_e2e_router() -> APIRouter:
             except HTTPException:
                 if annotation_placeholder_created:
                     try:
-                        await annotated.delete_annotated_regest(
-                            regest_id, annotation_version
+                        await branch_storage.delete_annotated_regest(
+                            branch_context, regest_id, annotation_version
                         )
                     except Exception:
                         logger.exception(
@@ -578,8 +589,8 @@ def create_e2e_router() -> APIRouter:
             except Exception:
                 if annotation_placeholder_created:
                     try:
-                        await annotated.delete_annotated_regest(
-                            regest_id, annotation_version
+                        await branch_storage.delete_annotated_regest(
+                            branch_context, regest_id, annotation_version
                         )
                     except Exception:
                         logger.exception(
@@ -592,9 +603,10 @@ def create_e2e_router() -> APIRouter:
                     detail=_tr(http_request, "common.internal_server_error"),
                 )
 
-            annotation_entry = await annotated.get_annotated_regest_by_id_and_version(
-                regest_id,
-                annotation_version,
+            annotation_entry = (
+                await branch_storage.get_annotated_regest_by_id_and_version(
+                    branch_context, regest_id, annotation_version
+                )
             )
             if not annotation_entry:
                 raise HTTPException(
@@ -607,7 +619,8 @@ def create_e2e_router() -> APIRouter:
                 target_base=0,
                 total_subentries=len(raw_regest.subentries),
             )
-            annotation_accepted = await annotated.update_annotated_regest(
+            annotation_accepted = await branch_storage.update_annotated_regest(
+                branch_context,
                 regest_id,
                 annotation_version,
                 {
@@ -643,7 +656,9 @@ def create_e2e_router() -> APIRouter:
         # Ontology stage
         ontology_placeholder_id = None
         try:
-            ttl_content = _get_processed_ontology_content(ontology_context_version)
+            ttl_content = _get_processed_ontology_content(
+                ontology_context_version, branch_slug=branch_context.branch_slug
+            )
             (
                 context_window_tokens,
                 context_window_source,
@@ -674,7 +689,9 @@ def create_e2e_router() -> APIRouter:
                 version=ontology_record_version,
                 annotations=[],
             )
-            ontology_placeholder_id = await ontologies.add_ontology(placeholder_data)
+            ontology_placeholder_id = await branch_storage.add_ontology(
+                branch_context, placeholder_data
+            )
             if not ontology_placeholder_id:
                 raise HTTPException(
                     status_code=500,
@@ -751,7 +768,8 @@ def create_e2e_router() -> APIRouter:
                 ontology_updates["annotations"] = [
                     {"annotations_collection_id": annotation_entry.mongo_id}
                 ]
-            ontology_saved = await ontologies.update_ontology(
+            ontology_saved = await branch_storage.update_ontology(
+                branch_context,
                 regest_id,
                 ontology_record_version,
                 ontology_updates,
@@ -762,7 +780,8 @@ def create_e2e_router() -> APIRouter:
                     detail=_tr(http_request, "e2e.failed_save_generated_ontology"),
                 )
 
-            ontology_entry = await ontologies.get_ontology_by_id_and_version(
+            ontology_entry = await branch_storage.get_ontology_by_id_and_version(
+                branch_context,
                 regest_id,
                 ontology_record_version,
             )
@@ -773,7 +792,8 @@ def create_e2e_router() -> APIRouter:
                 )
 
             if annotation_entry:
-                annotation_linked = await annotated.update_annotated_regest(
+                annotation_linked = await branch_storage.update_annotated_regest(
+                    branch_context,
                     regest_id,
                     annotation_version,
                     {"ontology": {"ontology_collection_id": ontology_entry.mongo_id}},
@@ -871,7 +891,9 @@ def create_e2e_router() -> APIRouter:
         except HTTPException:
             if ontology_placeholder_id:
                 try:
-                    await ontologies.delete_ontology(ontology_placeholder_id)
+                    await branch_storage.delete_ontology(
+                        branch_context, ontology_placeholder_id
+                    )
                 except Exception:
                     logger.exception(
                         "Failed to rollback ontology placeholder for regest '%s' v%s",
@@ -882,7 +904,9 @@ def create_e2e_router() -> APIRouter:
         except Exception:
             if ontology_placeholder_id:
                 try:
-                    await ontologies.delete_ontology(ontology_placeholder_id)
+                    await branch_storage.delete_ontology(
+                        branch_context, ontology_placeholder_id
+                    )
                 except Exception:
                     logger.exception(
                         "Failed to rollback ontology placeholder for regest '%s' v%s",

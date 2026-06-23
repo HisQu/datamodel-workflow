@@ -15,6 +15,7 @@
   },
   "app": {
     "title": "Regest Viewer",
+    "branch": "Branch",
     "profile": "Profile",
     "language": "Language",
     "theme": "Theme",
@@ -32,6 +33,27 @@
     "errorPrefix": "Error: {{error}}",
     "toLogin": "Switch To Login",
     "toLanding": "Back To Landing"
+  },
+  "ontologyBranch": {
+    "title": "Create branch",
+    "subtitle": "Name the shared branch and choose the ontology it starts from.",
+    "name": "Branch name",
+    "namePlaceholder": "Review ontology",
+    "slug": "Branch slug",
+    "slugPlaceholder": "review_ontology",
+    "slugHint": "Lowercase letters, numbers, hyphen, and underscore only. The slug becomes the GitHub branch and Mongo collection suffix.",
+    "importTitle": "Upload initial ontology",
+    "changelogTitle": "Create branch version",
+    "continue": "Continue",
+    "create": "Create branch",
+    "creating": "Creating branch...",
+    "createAction": "Create branch",
+    "errors": {
+      "invalidSlug": "Use lowercase letters, numbers, hyphen, or underscore. The slug cannot be main.",
+      "exists": "A branch with this slug already exists.",
+      "ttlRequired": "Please upload a TTL file first.",
+      "createFailed": "Branch creation failed."
+    }
   },
   "drawer": {
     "openAria": "Open navigation",
@@ -577,6 +599,12 @@
       "tboxEditError": "Could not save the TBox",
       "tboxSaveFailed": "The edited TBox could not be saved.",
       "tboxSavedRefreshFailed": "The TBox was saved, but the merge review could not be refreshed: {{error}}",
+      "editAbox": "Edit generated ABox",
+      "editingAbox": "Editing",
+      "saveAbox": "Save ABox",
+      "savingAbox": "Saving ABox...",
+      "aboxEditError": "Could not save the ABox",
+      "aboxSaveFailed": "The edited ABox could not be saved.",
       "valueCount": "Source values: {{count}}",
       "mostSimilarEntity": "Most similar entity",
       "rankedCandidates": "Ranked candidates ({{count}})",
@@ -589,6 +617,8 @@
       "apply": "Evaluate and apply merge",
       "applying": "Evaluating merge...",
       "applyFailed": "Could not evaluate or apply the ontology merge.",
+      "publishFailed": "The merged ontology could not be published to GitHub.",
+      "publishMissingMergedOntology": "The merge result did not include a merged ontology file.",
       "conflictsTitle": "Merge conflicts",
       "conflictsHint": "{{count}} conflict(s) must be resolved before the merge can be applied.",
       "blocking": "Blocking",

@@ -13,6 +13,7 @@ from rdflib import BNode, Graph, Literal, URIRef
 from rdflib.namespace import RDF
 from rdflib.term import Node
 
+from ontology_merging import transform_abox
 from ontology_merging.apply import apply_patch, write_graph
 from ontology_merging.decision_policy import DecisionPolicy
 from ontology_merging.matching import (
@@ -62,6 +63,7 @@ class TargetOntologyContext:
 class MergeApplyResult:
     response: dict[str, Any]
     edited_snippet_turtle: str | None = None
+    edited_abox_turtle: str | None = None
 
 
 _target_cache: dict[str, TargetOntologyContext] = {}
@@ -177,7 +179,7 @@ def build_merge_review(
                 "source": _entity_to_json(source, snippet_graph),
                 "suggestion": _suggestion_to_json(suggestion),
                 # for each candidate, include the entity data, the similarity score and an
-                # explanation of which predicates have identical or different values compared 
+                # explanation of which predicates have identical or different values compared
                 # to the source entity
                 "candidates": [
                     {
@@ -247,12 +249,18 @@ def validate_generated_tbox(tbox: str) -> None:
     _parse_turtle(tbox, label="generated TBox")
 
 
+def validate_generated_abox(abox: str) -> None:
+    """Validate edited generated ABox content with the review parser."""
+    _parse_turtle(abox, label="generated ABox")
+
+
 def evaluate_and_apply_merge(
     *,
     regest_id: str,
     version: str,
     decisions: Iterable[dict[str, Any]],
     generated_tbox: str,
+    generated_abox: str,
     target_context: TargetOntologyContext,
     output_dir: str | Path = "debug_output",
 ) -> MergeApplyResult:
@@ -263,7 +271,7 @@ def evaluate_and_apply_merge(
         source_path=f"regest:{regest_id}:v{version}",
     )
 
-    # validate decisions and convert to UserDecision objects, also 
+    # validate decisions and convert to UserDecision objects, also
     # return a normalized version for debugging output
     user_decisions, normalized = parse_and_validate_decisions(
         decisions=decisions,
@@ -271,8 +279,8 @@ def evaluate_and_apply_merge(
         target_context=target_context,
     )
 
-    # return a WorkflowResult containing a patchplan (staged changes), a conflict report  
-    # resulting from that changes and a modified version of the snippet (source) graph 
+    # return a WorkflowResult containing a patchplan (staged changes), a conflict report
+    # resulting from that changes and a modified version of the snippet (source) graph
     # with potentionally modified entities (TODO: actually implement editable annotations in the UI)
     workflow_result = evaluate_workflow(
         target_graph=target_context.graph,
@@ -304,6 +312,15 @@ def evaluate_and_apply_merge(
         patch_plan=workflow_result.patch_plan,
         conflicts=workflow_result.conflict_report.conflicts,
     )
+    (
+        edited_abox_turtle,
+        abox_dropped_triples,
+        abox_dropped_subjects,
+        abox_transform_skipped,
+    ) = _transform_generated_abox(
+        generated_abox=generated_abox,
+        patch_plan=workflow_result.patch_plan,
+    )
 
     debug_dir = Path(output_dir)
     debug_dir.mkdir(parents=True, exist_ok=True)
@@ -322,7 +339,7 @@ def evaluate_and_apply_merge(
         f"{_safe_filename_part(regest_id)}_"
         f"{_safe_filename_part(version)}_{artifact_id}.ttl"
     )
-    # TODO: write this to the git repo and bump version instead of writing to a debug folder
+    # DEBUG, can be commented out if not needed
     write_graph(graph=application_result.graph, path=merged_path)
 
     return MergeApplyResult(
@@ -334,12 +351,17 @@ def evaluate_and_apply_merge(
             "conflicts": [],
             "decisions_path": os.path.relpath(decision_path),
             "merged_ontology_path": os.path.relpath(merged_path),
+            "merged_ontology_ttl": _serialize_graph(application_result.graph),
             "additions_applied": application_result.additions_applied,
             "removals_applied": application_result.removals_applied,
+            "abox_dropped_triples": abox_dropped_triples,
+            "abox_dropped_subjects": abox_dropped_subjects,
+            "abox_transform_skipped": abox_transform_skipped,
         },
-        # Update the snippet to reflect the new changes so that the db 
+        # Update the snippet to reflect the new changes so that the db
         # stays in sync with the modified target graph
         edited_snippet_turtle=workflow_result.edited_snippet_turtle(),
+        edited_abox_turtle=edited_abox_turtle,
     )
 
 
@@ -350,9 +372,9 @@ def parse_and_validate_decisions(
     target_context: TargetOntologyContext,
 ) -> tuple[tuple[UserDecision, ...], list[dict[str, Any]]]:
     """
-    Parse and validate user decisions for merge review, ensuring each 
+    Parse and validate user decisions for merge review, ensuring each
     decision is well-formed and corresponds to expected review entities.
-        
+
     Returns a tuple of parsed UserDecision objects and a list of normalized decision dicts for debugging.
     """
     snippet_entities = extract_entities(snippet_graph)
@@ -382,7 +404,7 @@ def parse_and_validate_decisions(
 
         operation_name = str(raw_decision.get("operation") or "")
         note = str(raw_decision.get("note") or "")
-        # on add we only need source_iri and operation 
+        # on add we only need source_iri and operation
         if operation_name == "add":
             operation = AddEntityOperation(source_iri=source_iri)
             decision_json = {"operation": "add", "source_iri": source_iri}
@@ -404,7 +426,7 @@ def parse_and_validate_decisions(
                     f"Incompatible merge entity types: {source.entity_type.value} -> "
                     f"{target.entity_type.value}."
                 )
-            # validate fields and create a decision for this operation  
+            # validate fields and create a decision for this operation
             raw_fields = raw_decision.get("fields", {})
             if not isinstance(raw_fields, dict):
                 raise MergeReviewError("Merge decisions require a fields object.")
@@ -490,6 +512,27 @@ def _parse_turtle(content: str, *, label: str) -> Graph:
         raise MergeReviewError(f"Invalid Turtle in {label}: {exc}") from exc
 
 
+def _transform_generated_abox(
+    *,
+    generated_abox: str,
+    patch_plan: Any,
+) -> tuple[str, int, list[str], bool]:
+    if not generated_abox.strip():
+        return "", 0, [], True
+
+    abox_graph = _parse_turtle(generated_abox, label="generated ABox")
+    abox_result = transform_abox(
+        abox_graph=abox_graph,
+        patch_plan=patch_plan,
+    )
+    return (
+        _serialize_graph(abox_result.graph),
+        len(abox_result.dropped_triples),
+        sorted(abox_result.dropped_subjects),
+        False,
+    )
+
+
 def _review_entities(
     graph: Graph,
     entities: OntologyEntitySet,
@@ -517,7 +560,7 @@ def _parse_merge_field_decisions(
     same_fields: Iterable[str],
     different_fields: Iterable[str],
 ) -> tuple[MergeFieldDecision, ...]:
-    """Parse and validate merge field decisions from the raw input, 
+    """Parse and validate merge field decisions from the raw input,
     ensuring predicates are valid and actions are recognized."""
     same_predicates = set(same_fields)
     available_predicates = same_predicates | set(different_fields)
@@ -531,7 +574,7 @@ def _parse_merge_field_decisions(
             )
 
         # restrict rdf:type so that users cannot change the type of an entity through a merge
-        # the target has already been checked for compatible entity types beforehand 
+        # the target has already been checked for compatible entity types beforehand
         if predicate in NON_MERGE_FIELD_PREDICATES:
             raise MergeReviewError(f"Predicate {predicate!r} is not mergeable.")
         if predicate not in available_predicates:
@@ -553,8 +596,8 @@ def _parse_merge_field_decisions(
             action=action,
         )
 
-    # any merge fields with identical values that were not explicitly included in the 
-    # decisions are rejected. Functinally this is identical to use accept/replace here 
+    # any merge fields with identical values that were not explicitly included in the
+    # decisions are rejected. Functinally this is identical to use accept/replace here
     # but this is more explicit
     for predicate in same_predicates:
         decisions_by_predicate[predicate] = MergeFieldDecision(
@@ -611,7 +654,11 @@ def _serialize_entity(graph: Graph, triples: list[tuple[Node, Node, Node]]) -> s
         entity_graph.bind(prefix, namespace)
     for triple in triples:
         entity_graph.add(triple)
-    return str(entity_graph.serialize(format="turtle")).strip()
+    return _serialize_graph(entity_graph)
+
+
+def _serialize_graph(graph: Graph) -> str:
+    return str(graph.serialize(format="turtle")).strip()
 
 
 def _triple_to_json(triple: tuple[Node, Node, Node]) -> dict[str, Any]:
@@ -634,7 +681,7 @@ def _plain_triple_to_json(triple: tuple[Node, Node, Node]) -> dict[str, str]:
 
 def _patch_summary_to_json(patch_plan: Any) -> dict[str, Any]:
     """
-    Convenience function to generate a json-summary including changes, 
+    Convenience function to generate a json-summary including changes,
     decisions and mappings for debugging
     """
     return {
@@ -670,8 +717,7 @@ def _conflict_to_json(conflict: Any) -> dict[str, Any]:
         "message": conflict.message,
         "unresolved_iri": conflict.unresolved_iri,
         "affected_triples": [
-            _plain_triple_to_json(triple)
-            for triple in conflict.affected_triples
+            _plain_triple_to_json(triple) for triple in conflict.affected_triples
         ],
         "resolution_options": list(conflict.resolution_options),
     }

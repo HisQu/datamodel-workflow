@@ -7,6 +7,8 @@ import { useAuth } from "../auth/AuthContext";
 import { compareVersionLikeDesc } from "../utils/versionSort";
 import { useTranslation } from "react-i18next";
 import { apiUrl } from "../config/api";
+import { useOntologyBranch } from "../ontologyBranch/OntologyBranchContext";
+import { withBranchQuery } from "../ontologyBranch/branchUrls";
 import DrawerSidebarControls from "./drawer/DrawerSidebarControls";
 import DrawerTopBar from "./drawer/DrawerTopBar";
 import RegestList from "./drawer/RegestList";
@@ -124,6 +126,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   children,
 }) => {
   const { fetchJSON, permissionLevel } = useAuth();
+  const { activeBranch } = useOntologyBranch();
   const { t } = useTranslation();
 
   const [open, setOpen] = React.useState(() => {
@@ -166,6 +169,17 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   React.useEffect(() => {
     setSelectedId(selectedRegestaId);
   }, [selectedRegestaId]);
+
+  React.useEffect(() => {
+    setSelectedId(null);
+    setSearchResultEntries(null);
+    setSearchResultType(null);
+    setSearchQuery("");
+    setSearchError(null);
+    setSearchRestoreFilter(null);
+    setExpandedRegests(new Set());
+    setExpandedOntologyVersions(new Set());
+  }, [activeBranch]);
 
   React.useEffect(() => {
     localStorage.setItem("useShortRegestIds", JSON.stringify(useShortRegestIds));
@@ -251,7 +265,12 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
 
     try {
       const data = await fetchJSON<any>(
-        apiUrl(`/api/regest/${originalId}/${ontologyVersion}/${annotationVersion}?regest_type=ontology`)
+        apiUrl(
+          withBranchQuery(
+            `/api/regest/${originalId}/${ontologyVersion}/${annotationVersion}?regest_type=ontology`,
+            activeBranch
+          )
+        )
       );
       const fullRegestaEntry: IRegestaEntry = {
         ...tempEntry,
@@ -301,7 +320,9 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     setSearchLoading(true);
     setSearchError(null);
     try {
-      const data = await fetchJSON<any>(apiUrl(`/api/regest/${normalizedRegestId}`));
+      const data = await fetchJSON<any>(
+        apiUrl(withBranchQuery(`/api/regest/${normalizedRegestId}`, activeBranch))
+      );
       if (!data?.success || !data?.data) {
         setSearchError(t("drawer.searchFailed"));
         return;
@@ -334,9 +355,12 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
 
       const metadataResponse = await fetchJSON<MetadataResponse>(
         apiUrl(
-          `/api/regests/metadata?regest_type=${encodeURIComponent(
-            resolvedType
-          )}&sort_by=version&page=1&page_size=200&regest_id=${encodeURIComponent(normalizedRegestId)}`
+          withBranchQuery(
+            `/api/regests/metadata?regest_type=${encodeURIComponent(
+              resolvedType
+            )}&sort_by=version&page=1&page_size=200&regest_id=${encodeURIComponent(normalizedRegestId)}`,
+            activeBranch
+          )
         )
       );
 
@@ -421,9 +445,15 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
 
     try {
       const endpoint = pendingDelete.kind === "annotated" ? "/api/ner/delete" : "/api/ontology/delete";
-      const body: { regest_id: string; version: string; delete_linked_annotations?: boolean } = {
+      const body: {
+        regest_id: string;
+        version: string;
+        branch: string;
+        delete_linked_annotations?: boolean;
+      } = {
         regest_id: pendingDelete.regestId,
         version: pendingDelete.version,
+        branch: activeBranch,
       };
 
       if (pendingDelete.kind === "both") {

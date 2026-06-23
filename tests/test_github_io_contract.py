@@ -1,7 +1,15 @@
 import src.datamodel_workflow.github_io as github_io
 
 
-def test_get_processed_ontology_content_adds_v_prefix(monkeypatch):
+def test_build_scoped_tag_name_formats_branch_version():
+    assert github_io.build_scoped_tag_name("main", "1.5.8") == "main_v1.5.8"
+    assert github_io.build_scoped_tag_name("draft-a", "v1.5.8") == "draft-a_v1.5.8"
+    assert (
+        github_io.build_scoped_tag_name("draft-a", "draft-a_v1.5.8") == "draft-a_v1.5.8"
+    )
+
+
+def test_get_processed_ontology_content_uses_branch_scoped_tag(monkeypatch):
     captured = {}
 
     def _fake_get_file_from_tag(repo_name: str, file_path: str, tag: str):
@@ -12,15 +20,15 @@ def test_get_processed_ontology_content_adds_v_prefix(monkeypatch):
 
     monkeypatch.setattr(github_io, "_get_file_from_tag", _fake_get_file_from_tag)
 
-    content = github_io.get_processed_ontology_content("1.5.8")
+    content = github_io.get_processed_ontology_content("1.5.8", branch_slug="main")
 
     assert content == "ttl-content"
     assert captured["repo_name"] == github_io.ONTOLOGY_REPO_NAME
     assert captured["file_path"] == github_io.ONTOLOGY_TTL_PROCESSED
-    assert captured["tag"] == "v1.5.8"
+    assert captured["tag"] == "main_v1.5.8"
 
 
-def test_legacy_processed_ontology_helper_keeps_existing_tag(monkeypatch):
+def test_processed_ontology_helper_accepts_existing_scoped_tag(monkeypatch):
     captured = {}
 
     def _fake_get_file_from_tag(repo_name: str, file_path: str, tag: str):
@@ -29,10 +37,108 @@ def test_legacy_processed_ontology_helper_keeps_existing_tag(monkeypatch):
 
     monkeypatch.setattr(github_io, "_get_file_from_tag", _fake_get_file_from_tag)
 
-    content = github_io._get_processed_ontology_content("v1.5.8")
+    content = github_io._get_processed_ontology_content(
+        "analysis_v1.5.8", branch_slug="analysis"
+    )
 
     assert content == "ttl-content"
-    assert captured["tag"] == "v1.5.8"
+    assert captured["tag"] == "analysis_v1.5.8"
+
+
+def test_get_github_tags_filters_by_branch(monkeypatch):
+    class _Response:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return [
+                {"name": "main_v1.0.0", "commit": {"sha": "sha-main"}},
+                {"name": "draft_v0.1.0", "commit": {"sha": "sha-draft"}},
+            ]
+
+    monkeypatch.setattr(github_io.session, "get", lambda *_args, **_kwargs: _Response())
+
+    tags = github_io._get_github_tags(github_io.ONTOLOGY_REPO_NAME, "draft")
+
+    assert tags == [
+        {
+            "name": "v0.1.0",
+            "scoped_name": "draft_v0.1.0",
+            "commit": "sha-draft",
+        }
+    ]
+
+
+def test_get_github_tags_paginates_before_filtering(monkeypatch):
+    class _Response:
+        def __init__(self, payload):
+            self._payload = payload
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return self._payload
+
+    calls = []
+
+    def _fake_get(_url, **kwargs):
+        calls.append(kwargs.get("params"))
+        page = kwargs.get("params", {}).get("page")
+        if page == 1:
+            return _Response(
+                [
+                    {"name": f"main_v1.0.{idx}", "commit": {"sha": f"sha-{idx}"}}
+                    for idx in range(100)
+                ]
+            )
+        return _Response(
+            [{"name": "draft_v0.2.0", "commit": {"sha": "sha-draft-2"}}]
+        )
+
+    monkeypatch.setattr(github_io.session, "get", _fake_get)
+
+    tags = github_io._get_github_tags(github_io.ONTOLOGY_REPO_NAME, "draft")
+
+    assert calls == [{"per_page": 100, "page": 1}, {"per_page": 100, "page": 2}]
+    assert tags == [
+        {
+            "name": "v0.2.0",
+            "scoped_name": "draft_v0.2.0",
+            "commit": "sha-draft-2",
+        }
+    ]
+
+
+def test_create_branch_ref_posts_head_ref(monkeypatch):
+    captured = {}
+
+    def _fake_get_head(_repo_name, source_branch="main"):
+        captured["source_branch"] = source_branch
+        return "sha-source"
+
+    class _Response:
+        def raise_for_status(self):
+            return None
+
+    def _fake_post(url, headers, json):
+        captured["url"] = url
+        captured["json"] = json
+        return _Response()
+
+    monkeypatch.setattr(github_io, "get_head_commit_sha", _fake_get_head)
+    monkeypatch.setattr(github_io.requests, "post", _fake_post)
+    monkeypatch.setattr(
+        github_io, "_invalidate_cache_urls", lambda *_args, **_kwargs: None
+    )
+
+    commit_sha = github_io.create_branch_ref(
+        github_io.ONTOLOGY_REPO_NAME, "analysis", "main"
+    )
+
+    assert commit_sha == "sha-source"
+    assert captured["source_branch"] == "main"
+    assert captured["json"] == {"ref": "refs/heads/analysis", "sha": "sha-source"}
 
 
 def test_extract_changelog_entry_returns_body_for_version():
@@ -66,11 +172,11 @@ def test_get_changelog_entry_for_tag_fetches_changelog_and_extracts(monkeypatch)
     monkeypatch.setattr(github_io, "_get_file_from_tag", _fake_get_file_from_tag)
 
     entry = github_io.get_changelog_entry_for_tag(
-        github_io.ONTOLOGY_REPO_NAME, "v1.5.8"
+        github_io.ONTOLOGY_REPO_NAME, "main_v1.5.8"
     )
 
     assert captured["repo_name"] == github_io.ONTOLOGY_REPO_NAME
     assert captured["file_path"] == github_io.CHANGELOG_FILE
-    assert captured["tag"] == "v1.5.8"
+    assert captured["tag"] == "main_v1.5.8"
     assert "Hello" in entry
     assert "Old" not in entry

@@ -24,6 +24,7 @@ ONTOLOGY_TTL_PROCESSED = "files/processed/rg_ontology.ttl"
 ANNOTATION_GUIDELINES_PATH = "files/guidelines/rg_annotation_guidelines.md"
 
 COMMITTER = {"name": "Datamodel-Workflow", "email": "kontakt@datamodel.hisqu.de"}
+SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
 
 CACHE_PATH = os.getenv("GITHUB_CACHE_PATH", "/tmp/github_cache.sqlite")
 session = requests_cache.CachedSession(
@@ -76,12 +77,58 @@ def _put_github_file(
     ).raise_for_status()
 
 
-def _get_github_tags(repo_name: str) -> list[dict]:
+def build_scoped_tag_name(branch_slug: str, version: str) -> str:
+    """
+    For a given branch slug and version,
+    build a tag name in the format {branch_slug}_v{version}.
+    """
+    normalized_branch = (branch_slug or "main").strip().lower()
+    normalized_version = version.strip()
+    if normalized_version.startswith(f"{normalized_branch}_v"):
+        return normalized_version
+    normalized_version = normalized_version.removeprefix("v")
+    if not SEMVER_RE.fullmatch(normalized_version):
+        raise ValueError(f"Invalid semantic version: {version}")
+    return f"{normalized_branch}_v{normalized_version}"
+
+
+def strip_scoped_tag_name(tag_name: str, branch_slug: str) -> str:
+    prefix = f"{branch_slug}_v"
+    if not tag_name.startswith(prefix):
+        raise ValueError(f"Tag '{tag_name}' does not belong to branch '{branch_slug}'.")
+    return tag_name[len(prefix) :]
+
+
+def _get_github_tags(repo_name: str, branch_slug: str = "main") -> list[dict]:
     url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/tags"
-    response = session.get(url, headers=_get_github_headers(), expire_after=60)
-    response.raise_for_status()
-    tags = response.json()
-    return [{"name": tag["name"], "commit": tag["commit"]["sha"]} for tag in tags]
+    tags = []
+    page = 1
+    while True:
+        response = session.get(
+            url,
+            headers=_get_github_headers(),
+            params={"per_page": 100, "page": page},
+            expire_after=60,
+        )
+        response.raise_for_status()
+        page_tags = response.json()
+        if not page_tags:
+            break
+        tags.extend(page_tags)
+        if len(page_tags) < 100:
+            break
+        page += 1
+
+    prefix = f"{branch_slug}_v"
+    return [
+        {
+            "name": f"v{strip_scoped_tag_name(tag['name'], branch_slug)}",
+            "scoped_name": tag["name"],
+            "commit": tag["commit"]["sha"],
+        }
+        for tag in tags
+        if tag["name"].startswith(prefix)
+    ]
 
 
 def _get_file_from_branch(
@@ -124,12 +171,15 @@ def _get_file_from_tag(repo_name: str, file_path: str, tag: str) -> tuple[str, s
 
 
 def _invalidate_cache_urls(
-    repo_name: str, file_paths: list[str], tag_name: Optional[str] = None
+    repo_name: str,
+    file_paths: list[str],
+    tag_name: Optional[str] = None,
+    branch: str = "main",
 ):
     try:
         for file_path in file_paths:
             session.cache.delete(
-                f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref=main"
+                f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={branch}"
             )
 
         if tag_name:
@@ -138,8 +188,13 @@ def _invalidate_cache_urls(
 
         tags_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/tags"
         session.cache.delete(tags_url)
+        for page in range(1, 11):
+            session.cache.delete(f"{tags_url}?page={page}&per_page=100")
+            session.cache.delete(f"{tags_url}?per_page=100&page={page}")
 
-        head_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/ref/heads/main"
+        head_url = (
+            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/ref/heads/{branch}"
+        )
         session.cache.delete(head_url)
     except Exception as exc:
         logger.warning("Could not invalidate cache: %s", exc)
@@ -155,6 +210,29 @@ def get_head_commit_sha(repo_name: str, branch: str = "main") -> str:
     return response.json()["object"]["sha"]
 
 
+def create_branch_ref(
+    repo_name: str, branch_name: str, source_branch: str = "main"
+) -> str:
+    """Create a new branch pointing to the head commit of the source branch,
+    and return the commit SHA.
+    """
+    commit_sha = get_head_commit_sha(repo_name, source_branch)
+    requests.post(
+        f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/refs",
+        headers=_get_github_headers(),
+        json={"ref": f"refs/heads/{branch_name}", "sha": commit_sha},
+    ).raise_for_status()
+    _invalidate_cache_urls(repo_name, [], branch=branch_name)
+    return commit_sha
+
+
+def delete_branch_ref(repo_name: str, branch_name: str) -> None:
+    requests.delete(
+        f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/refs/heads/{branch_name}",
+        headers=_get_github_headers(),
+    ).raise_for_status()
+
+
 def create_tag_ref(repo_name: str, tag_name: str, commit_sha: str) -> None:
     requests.post(
         f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/refs",
@@ -163,15 +241,21 @@ def create_tag_ref(repo_name: str, tag_name: str, commit_sha: str) -> None:
     ).raise_for_status()
 
 
+def delete_tag_ref(repo_name: str, tag_name: str) -> None:
+    requests.delete(
+        f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/refs/tags/{tag_name}",
+        headers=_get_github_headers(),
+    ).raise_for_status()
+
+
 def get_processed_ontology_content(
     ontology_version: str,
     *,
+    branch_slug: str = "main",
     repo_name: str = ONTOLOGY_REPO_NAME,
     processed_path: str = ONTOLOGY_TTL_PROCESSED,
 ) -> str:
-    tag_to_fetch = (
-        ontology_version if ontology_version.startswith("v") else f"v{ontology_version}"
-    )
+    tag_to_fetch = build_scoped_tag_name(branch_slug, ontology_version)
     fetched_content, _ = _get_file_from_tag(repo_name, processed_path, tag_to_fetch)
     return fetched_content or ""
 
@@ -192,7 +276,14 @@ def extract_changelog_entry(changelog_content: str, version: str) -> str:
     Leading/trailing blank lines are trimmed.
     """
 
-    normalized_version = version[1:] if version.startswith("v") else version
+    normalized_version = version
+    if "_v" in normalized_version:
+        normalized_version = normalized_version.rsplit("_v", 1)[1]
+    normalized_version = (
+        normalized_version[1:]
+        if normalized_version.startswith("v")
+        else normalized_version
+    )
     if not changelog_content.strip() or not normalized_version:
         return ""
 
@@ -215,7 +306,7 @@ def extract_changelog_entry(changelog_content: str, version: str) -> str:
 def get_changelog_entry_for_tag(repo_name: str, tag: str) -> str:
     """Fetch CHANGELOG.md for a tag and return the entry body for that version."""
 
-    tag_to_fetch = tag if tag.startswith("v") else f"v{tag}"
+    tag_to_fetch = tag
     try:
         changelog_content, _ = _get_file_from_tag(
             repo_name, CHANGELOG_FILE, tag_to_fetch
@@ -229,12 +320,14 @@ def get_changelog_entry_for_tag(repo_name: str, tag: str) -> str:
 def _get_processed_ontology_content(
     ontology_version: str,
     *,
+    branch_slug: str = "main",
     repo_name: str = ONTOLOGY_REPO_NAME,
     processed_path: str = ONTOLOGY_TTL_PROCESSED,
 ) -> str:
     # Backward-compatible helper name for existing callsites.
     return get_processed_ontology_content(
         ontology_version,
+        branch_slug=branch_slug,
         repo_name=repo_name,
         processed_path=processed_path,
     )

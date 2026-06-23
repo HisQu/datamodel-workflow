@@ -11,6 +11,7 @@
   },
   "app": {
     "title": "Regest Viewer",
+    "branch": "Branch",
     "profile": "Profil",
     "language": "Sprache",
     "theme": "Design",
@@ -28,6 +29,27 @@
     "errorPrefix": "Fehler: {{error}}",
     "toLogin": "Zum Login wechseln",
     "toLanding": "Zur Landing Page"
+  },
+  "ontologyBranch": {
+    "title": "Branch erstellen",
+    "subtitle": "Benennen Sie den gemeinsamen Branch und wählen Sie die Ontologie, mit der er startet.",
+    "name": "Branch-Name",
+    "namePlaceholder": "Review-Ontologie",
+    "slug": "Branch-Slug",
+    "slugPlaceholder": "review_ontology",
+    "slugHint": "Nur Kleinbuchstaben, Zahlen, Bindestrich und Unterstrich. Der Slug wird für GitHub-Branch und Mongo-Collection-Suffix verwendet.",
+    "importTitle": "Initiale Ontologie hochladen",
+    "changelogTitle": "Branch-Version erstellen",
+    "continue": "Weiter",
+    "create": "Branch erstellen",
+    "creating": "Branch wird erstellt...",
+    "createAction": "Branch erstellen",
+    "errors": {
+      "invalidSlug": "Verwenden Sie Kleinbuchstaben, Zahlen, Bindestrich oder Unterstrich. Der Slug darf nicht main sein.",
+      "exists": "Ein Branch mit diesem Slug existiert bereits.",
+      "ttlRequired": "Bitte zuerst eine TTL-Datei hochladen.",
+      "createFailed": "Branch konnte nicht erstellt werden."
+    }
   },
   "drawer": {
     "openAria": "Navigation öffnen",
@@ -574,6 +596,12 @@
       "tboxEditError": "Die TBox konnte nicht gespeichert werden",
       "tboxSaveFailed": "Die bearbeitete TBox konnte nicht gespeichert werden.",
       "tboxSavedRefreshFailed": "Die TBox wurde gespeichert, aber das Merge-Review konnte nicht aktualisiert werden: {{error}}",
+      "editAbox": "Generierte ABox bearbeiten",
+      "editingAbox": "Wird bearbeitet",
+      "saveAbox": "ABox speichern",
+      "savingAbox": "ABox wird gespeichert...",
+      "aboxEditError": "Die ABox konnte nicht gespeichert werden",
+      "aboxSaveFailed": "Die bearbeitete ABox konnte nicht gespeichert werden.",
       "valueCount": "Quellwerte: {{count}}",
       "mostSimilarEntity": "Ähnlichste Entität",
       "rankedCandidates": "Sortierte Kandidaten ({{count}})",
@@ -586,6 +614,8 @@
       "apply": "Merge prüfen und anwenden",
       "applying": "Merge wird geprüft...",
       "applyFailed": "Der Ontologie-Merge konnte nicht geprüft oder angewendet werden.",
+      "publishFailed": "Die gemergte Ontologie konnte nicht auf GitHub veröffentlicht werden.",
+      "publishMissingMergedOntology": "Das Merge-Ergebnis enthält keine gemergte Ontologiedatei.",
       "conflictsTitle": "Merge-Konflikte",
       "conflictsHint": "{{count}} Konflikt(e) müssen vor dem Anwenden gelöst werden.",
       "blocking": "Blockierend",

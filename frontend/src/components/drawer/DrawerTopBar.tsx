@@ -4,6 +4,7 @@ import { ArrowLeftIcon, ArrowRightIcon } from "@heroicons/react/24/outline";
 import LanguageThemeControls from "../ui/LanguageThemeControls";
 import TopbarControl from "../ui/TopbarControl";
 import { classNames } from "../ui/classNames";
+import BranchSelector from "../../ontologyBranch/BranchSelector";
 
 interface DrawerTopBarProps {
   open: boolean;
@@ -53,6 +54,7 @@ export default function DrawerTopBar({
       </button>
       <h1 className="ml-4 text-xl font-semibold">{t("app.title")}</h1>
       <div className="ml-auto mr-4 flex items-center gap-2">
+        <BranchSelector label={t("app.branch")} createLabel={t("ontologyBranch.createAction")} />
         <div className="text-sm">
           {t("app.pageInfo", {
             currentPage,
