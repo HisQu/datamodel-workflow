@@ -9,6 +9,15 @@ Datamodel Workflow is a web app for historical regests: annotate entities (NER),
 - Shared EN/DE localization (frontend locale files are also used by backend i18n).
 - Centralized theme system (light, dark, retro, neon) and reusable UI primitives.
 
+## Architecture Notes
+
+Detailed developer notes for architecture decisions and workflow-specific
+behavior live in `docs/`. Start with:
+
+- `docs/ontology_merging.md` for the generated ontology merge-review flow.
+- `docs/branch_versioning.md` for ontology branch, MongoDB collection, GitHub
+  branch, and version-tag behavior.
+
 ## Quick Start (Contributor Path)
 
 ### Prerequisites
