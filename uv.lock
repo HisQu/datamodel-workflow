@@ -1335,7 +1335,7 @@ wheels = [
 [[package]]
 name = "gta"
 version = "0.2.3"
-source = { git = "https://github.com/HisQu/GTA.git?rev=feature%2Fkisski_impl#4c4ace22858b4b527dcd0281f1013befcd560d7b" }
+source = { git = "https://github.com/HisQu/GTA.git?rev=feature%2Fkisski_impl#9a31fa99ce1d04c91f5b4f2ccccc6dbd2455f503" }
 dependencies = [
     { name = "backoff" },
     { name = "google-genai" },
