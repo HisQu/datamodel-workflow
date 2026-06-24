@@ -5,7 +5,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 from .ontology_contracts import OntologyGeneratedData
-from .settings import DEFAULT_MODEL_NAME
+from .settings import DEFAULT_ONTOLOGY_MODEL_NAME
 
 
 class RegestUpdate(BaseModel):
@@ -104,7 +104,7 @@ class OntologyGenerateRequest(BaseModel):
     ontology_version: str
     user_input: str
     min_example_version: Optional[str] = "1.0.0"
-    model_name: str = DEFAULT_MODEL_NAME
+    model_name: str = DEFAULT_ONTOLOGY_MODEL_NAME
     context_mode: Literal["rag", "full_ontology"] = "rag"
     use_only_existing_ontology_terms: Optional[bool] = False
     include_annotations: bool = True
@@ -155,7 +155,7 @@ class E2EOntologyConfig(BaseModel):
     ontology_version: str
     user_input: str
     min_example_version: Optional[str] = "1.0.0"
-    model_name: str = DEFAULT_MODEL_NAME
+    model_name: str = DEFAULT_ONTOLOGY_MODEL_NAME
     context_mode: Literal["rag", "full_ontology"] = "rag"
     use_only_existing_ontology_terms: Optional[bool] = False
     include_annotations: bool = True

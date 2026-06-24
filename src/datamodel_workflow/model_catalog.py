@@ -15,7 +15,11 @@ from gta.model_definitions import (
     SUPPORTED_OPENAI_MODELS,
     resolve_model_api,
 )
-from .settings import DEFAULT_MODEL_NAME
+from .settings import (
+    DEFAULT_ANNOTATION_MODEL_NAME,
+    DEFAULT_MODEL_NAME,
+    DEFAULT_ONTOLOGY_MODEL_NAME,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -157,7 +161,12 @@ async def build_model_catalog(
 
     models.sort(key=lambda item: (item["provider"], item["display_name"]))
 
-    default_model = DEFAULT_MODEL_NAME
+    if normalized_use_case == "ner":
+        default_model = DEFAULT_ANNOTATION_MODEL_NAME
+    elif normalized_use_case == "ontology":
+        default_model = DEFAULT_ONTOLOGY_MODEL_NAME
+    else:
+        default_model = DEFAULT_MODEL_NAME
     if not any(item["input_name"] == default_model for item in models):
         available_defaults = [
             item["input_name"] for item in models if item.get("is_available") is True

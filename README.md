@@ -112,7 +112,9 @@ just run          # update + test + build, then start backend and frontend
 ### Workflow + model knobs
 | Knob | Default | Effect | Owner file |
 |---|---|---|---|
-| `DEFAULT_MODEL_NAME` | `gemini-2.5-pro` | Fallback model selection | `src/datamodel_workflow/settings.py` |
+| `DEFAULT_MODEL_NAME` | `qwen3.5-397b-a17b` | Generic fallback model selection | `src/datamodel_workflow/settings.py` |
+| `DEFAULT_ANNOTATION_MODEL_NAME` | `mistral-large-3-675b-instruct-2512` | Default NER/annotation model selection | `src/datamodel_workflow/settings.py` |
+| `DEFAULT_ONTOLOGY_MODEL_NAME` | `qwen3.5-397b-a17b` | Default ontology generation model selection | `src/datamodel_workflow/settings.py` |
 | `BATCH_WARNING_REGEST_THRESHOLD` | `15` | Batch warning threshold | `src/datamodel_workflow/settings.py` |
 | `BATCH_ESTIMATED_MINUTES_PER_REGEST` | `5.0` | Batch runtime estimate | `src/datamodel_workflow/settings.py` |
 | `WORKFLOW_PROGRESS_COLLECTION` | `workflow_progress` | Progress storage collection | `src/datamodel_workflow/progress_sessions.py` |
