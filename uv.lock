@@ -2310,7 +2310,7 @@ wheels = [
 [[package]]
 name = "ner"
 version = "0.1.2"
-source = { git = "https://github.com/HisQu/NER.git?rev=feature%2Fkisski-gta-models#74d7aa4e53b36f4208adfa3759433c0b5622353a" }
+source = { git = "https://github.com/HisQu/NER.git?rev=feature%2Fkisski-gta-models#e053fef6558183e05045aae3f14d15f793ddca43" }
 dependencies = [
     { name = "dkpro-cassis" },
     { name = "faiss-cpu" },
