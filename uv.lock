@@ -747,9 +747,9 @@ requires-dist = [
     { name = "flake8", marker = "extra == 'dev'" },
     { name = "mongodbapi", git = "https://github.com/HisQu/MongoDBAPI.git?rev=c113a78" },
     { name = "mypy", marker = "extra == 'dev'" },
-    { name = "ner", git = "https://github.com/HisQu/NER.git?rev=04766fc" },
+    { name = "ner", git = "https://github.com/HisQu/NER.git?rev=feature%2Fkisski-gta-models" },
     { name = "ontology-merging", git = "https://github.com/HisQu/ontology-merging.git?rev=d989388" },
-    { name = "opa", git = "https://github.com/HisQu/OPA.git?rev=226f965" },
+    { name = "opa", git = "https://github.com/HisQu/OPA.git?rev=feature%2Fkisski-gta-models" },
     { name = "pydantic", extras = ["email"] },
     { name = "pymongo", specifier = ">=4.6" },
     { name = "pytest", marker = "extra == 'dev'" },
@@ -864,7 +864,7 @@ wheels = [
 [[package]]
 name = "embedding"
 version = "0.1.0"
-source = { git = "https://github.com/HisQu/Embedding.git?rev=dc86fe9#dc86fe9e859fe1b8cec0444ee3975daf4d8260ce" }
+source = { git = "https://github.com/HisQu/Embedding.git?rev=main#f7afa80f140e171e66ec892c60d2077623276539" }
 dependencies = [
     { name = "faiss-cpu" },
     { name = "lxml" },
@@ -1335,7 +1335,7 @@ wheels = [
 [[package]]
 name = "gta"
 version = "0.2.3"
-source = { git = "https://github.com/HisQu/GTA.git?rev=main#5f59ff53aba2e8e92f0f96f1040e6017decc4626" }
+source = { git = "https://github.com/HisQu/GTA.git?rev=feature%2Fkisski_impl#4c4ace22858b4b527dcd0281f1013befcd560d7b" }
 dependencies = [
     { name = "backoff" },
     { name = "google-genai" },
@@ -2110,7 +2110,7 @@ wheels = [
 [[package]]
 name = "mongodbapi"
 version = "1.0.0"
-source = { git = "https://github.com/HisQu/MongoDBAPI.git?rev=c113a78#c113a782d6140bdd6520fba935db5945a9b426ee" }
+source = { git = "https://github.com/HisQu/MongoDBAPI.git?rev=main#c113a782d6140bdd6520fba935db5945a9b426ee" }
 dependencies = [
     { name = "asyncio" },
     { name = "black" },
@@ -2310,7 +2310,7 @@ wheels = [
 [[package]]
 name = "ner"
 version = "0.1.2"
-source = { git = "https://github.com/HisQu/NER.git?rev=04766fc#04766fc04910591141eea952e9b46df98fb9315e" }
+source = { git = "https://github.com/HisQu/NER.git?rev=feature%2Fkisski-gta-models#74d7aa4e53b36f4208adfa3759433c0b5622353a" }
 dependencies = [
     { name = "dkpro-cassis" },
     { name = "faiss-cpu" },
@@ -2537,7 +2537,7 @@ dependencies = [
 [[package]]
 name = "opa"
 version = "1.3.3"
-source = { git = "https://github.com/HisQu/OPA.git?rev=226f965#226f965d25ce0208c43cf3663d1e8c022c17be0e" }
+source = { git = "https://github.com/HisQu/OPA.git?rev=feature%2Fkisski-gta-models#9cc016b9638ad47c3e4821da13ff77223eff7984" }
 dependencies = [
     { name = "annotated-types" },
     { name = "anyio" },

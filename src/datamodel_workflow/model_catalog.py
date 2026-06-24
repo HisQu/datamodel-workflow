@@ -7,8 +7,11 @@ from typing import Any, Optional
 from gta.capabilities import get_model_capabilities, list_available_models
 from gta.model_definitions import (
     GOOGLE_API_KEY_ENV,
+    KISSKI_API_KEY_ENV,
+    KISSKI_BASE_URL_ENV,
     OPENAI_API_KEY_ENV,
     SUPPORTED_GEMINI_MODELS,
+    SUPPORTED_KISSKI_MODELS,
     SUPPORTED_OPENAI_MODELS,
     resolve_model_api,
 )
@@ -17,13 +20,30 @@ from .settings import DEFAULT_MODEL_NAME
 logger = logging.getLogger(__name__)
 
 _USE_CASES = {"general", "ontology", "ner"}
+_LEGACY_KISSKI_API_KEY_ENV = "OPENAI_API_KEY_KISSKI"
+_LEGACY_KISSKI_BASE_URL_ENV = "OPENAI_BASE_URL_KISSKI"
+
+
+def _ensure_kisski_env_aliases() -> None:
+    if not os.getenv(KISSKI_API_KEY_ENV):
+        legacy_key = os.getenv(_LEGACY_KISSKI_API_KEY_ENV)
+        if legacy_key:
+            os.environ[KISSKI_API_KEY_ENV] = legacy_key
+    if not os.getenv(KISSKI_BASE_URL_ENV):
+        legacy_base_url = os.getenv(_LEGACY_KISSKI_BASE_URL_ENV)
+        if legacy_base_url:
+            os.environ[KISSKI_BASE_URL_ENV] = legacy_base_url
 
 
 def _candidate_input_names() -> list[str]:
     # Build canonical input names from public GTA symbols only.
     seen: set[tuple[str, str]] = set()
     selected: list[str] = []
-    for model_name in [*SUPPORTED_OPENAI_MODELS, *SUPPORTED_GEMINI_MODELS]:
+    for model_name in [
+        *SUPPORTED_OPENAI_MODELS,
+        *SUPPORTED_GEMINI_MODELS,
+        *SUPPORTED_KISSKI_MODELS,
+    ]:
         try:
             resolved_model_name, provider = resolve_model_api(model_name)
         except Exception:
@@ -37,18 +57,26 @@ def _candidate_input_names() -> list[str]:
 
 
 async def _load_available_models() -> tuple[dict[str, set[str]], dict[str, bool]]:
+    _ensure_kisski_env_aliases()
     provider_has_key = {
         "openai": bool(os.getenv(OPENAI_API_KEY_ENV)),
         "google": bool(os.getenv(GOOGLE_API_KEY_ENV)),
+        "kisski": bool(os.getenv(KISSKI_API_KEY_ENV)),
     }
-    available_sets: dict[str, set[str]] = {"openai": set(), "google": set()}
-    try:
-        available_map = await list_available_models()
-    except Exception:
-        logger.exception("Failed to load live available model IDs from GTA.")
-        return available_sets, provider_has_key
-
-    for provider in ("openai", "google"):
+    providers = tuple(provider_has_key)
+    available_sets: dict[str, set[str]] = {provider: set() for provider in providers}
+    for provider in providers:
+        if not provider_has_key.get(provider, False):
+            continue
+        try:
+            available_map = await list_available_models(provider=provider)
+        except Exception as exc:
+            logger.warning(
+                "Failed to load live available %s model IDs from GTA: %s",
+                provider,
+                exc,
+            )
+            continue
         ids = available_map.get(provider) or []
         available_sets[provider] = set(str(model_id) for model_id in ids)
     return available_sets, provider_has_key
@@ -60,6 +88,7 @@ async def get_model_context_window(
     prefer_live: bool = True,
 ) -> tuple[Optional[int], str]:
     """Return context window and source for a single GTA model name."""
+    _ensure_kisski_env_aliases()
     try:
         model_caps = await get_model_capabilities(model_name, prefer_live=prefer_live)
     except Exception:
@@ -77,6 +106,7 @@ async def build_model_catalog(
     use_case: str = "general",
     prefer_live_capabilities: bool = False,
 ) -> dict[str, Any]:
+    _ensure_kisski_env_aliases()
     normalized_use_case = (use_case or "general").strip().lower()
     if normalized_use_case not in _USE_CASES:
         normalized_use_case = "general"
