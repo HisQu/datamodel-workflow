@@ -17,8 +17,10 @@ import {
 interface ContextCapabilities {
   can_use_full_ontology: boolean;
   estimated_ontology_tokens: number;
+  estimated_prompt_tokens?: number | null;
   threshold_tokens: number;
   context_window_tokens: number | null;
+  prompt_estimate_error?: string | null;
   context_exceeded?: boolean;
   show_overflow_warning?: boolean;
   overflow_warning_message?: string | null;
@@ -131,7 +133,7 @@ export default function OntologyGenerationForm({
             type="checkbox"
             checked={contextMode === "full_ontology"}
             onChange={(event) => onContextModeChange(event.target.checked ? "full_ontology" : "rag")}
-            disabled={isGenerating || !!result?.success || contextCapabilitiesLoading}
+            disabled={isGenerating || !!result?.success}
             className="app-checkbox"
           />
           {t("ontologyGen.fullContextToggle")}
@@ -143,16 +145,27 @@ export default function OntologyGenerationForm({
         {!contextCapabilitiesLoading && contextCapabilitiesError ? (
           <p className={FORM_ERROR_TEXT_CLASS}>{contextCapabilitiesError}</p>
         ) : null}
-        {!contextCapabilitiesLoading && contextCapabilities ? (
-          <p className={FORM_HELP_TEXT_CLASS}>
-            {t("ontologyGen.contextEstimate", {
-              estimated: contextCapabilities.estimated_ontology_tokens.toLocaleString(),
-              threshold: contextCapabilities.threshold_tokens.toLocaleString(),
-              window: contextCapabilities.context_window_tokens
-                ? contextCapabilities.context_window_tokens.toLocaleString()
-                : null,
-            })}
-          </p>
+        {contextCapabilities ? (
+          <div className={FORM_HELP_TEXT_CLASS}>
+            <p>
+              {t("ontologyGen.contextEstimate", {
+                estimated: contextCapabilities.estimated_ontology_tokens.toLocaleString(),
+                threshold: contextCapabilities.threshold_tokens.toLocaleString(),
+                window: contextCapabilities.context_window_tokens
+                  ? contextCapabilities.context_window_tokens.toLocaleString()
+                  : t("ontologyGen.fallbackThreshold"),
+              })}
+            </p>
+            {typeof contextCapabilities.estimated_prompt_tokens === "number" ? (
+              <p>
+                {t("ontologyGen.promptContextEstimate", {
+                  estimated: contextCapabilities.estimated_prompt_tokens.toLocaleString(),
+                })}
+              </p>
+            ) : contextCapabilities.prompt_estimate_error ? (
+              <p>{t("ontologyGen.promptContextEstimateFailed")}</p>
+            ) : null}
+          </div>
         ) : null}
       </div>
 

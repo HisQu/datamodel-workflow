@@ -49,10 +49,14 @@ export interface OntologyGenerateStartResponse {
 export interface ContextModeCapabilities {
   can_use_full_ontology: boolean;
   estimated_ontology_tokens: number;
+  estimated_prompt_tokens?: number | null;
   threshold_tokens: number;
   context_window_tokens: number | null;
   context_window_source?: string;
   token_count_source?: string;
+  prompt_estimate_source?: string;
+  prompt_estimate_error?: string | null;
+  prompt_token_report?: Record<string, unknown>;
   context_exceeded?: boolean;
   show_overflow_warning?: boolean;
   overflow_warning_message?: string | null;

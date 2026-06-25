@@ -173,11 +173,19 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       setContextCapabilitiesLoading(true);
       setContextCapabilitiesError(null);
 
+      const params = new URLSearchParams({
+        model_name: selectedModel,
+        ontology_version: selectedOntologyVersion,
+        regest_id: normalizedRegestId || "",
+        user_input: userPrompt,
+        min_example_version: minExampleVersion,
+        include_annotations: String(includeAnnotations),
+        use_only_existing_ontology_terms: String(useOnlyExistingOntologyTerms),
+      });
+
       const response = await api.get<any>(
         withBranchQuery(
-          `/api/ontology/context-mode-capabilities?model_name=${encodeURIComponent(
-            selectedModel
-          )}&ontology_version=${encodeURIComponent(selectedOntologyVersion)}`,
+          `/api/ontology/context-mode-capabilities?${params.toString()}`,
           activeBranch
         )
       );
@@ -186,6 +194,10 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         setContextCapabilities({
           can_use_full_ontology: Boolean(response.can_use_full_ontology),
           estimated_ontology_tokens: Number(response.estimated_ontology_tokens || 0),
+          estimated_prompt_tokens:
+            typeof response.estimated_prompt_tokens === "number"
+              ? response.estimated_prompt_tokens
+              : null,
           threshold_tokens: Number(response.threshold_tokens || 0),
           context_window_tokens:
             typeof response.context_window_tokens === "number"
@@ -198,6 +210,18 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
           token_count_source:
             typeof response.token_count_source === "string"
               ? response.token_count_source
+              : undefined,
+          prompt_estimate_source:
+            typeof response.prompt_estimate_source === "string"
+              ? response.prompt_estimate_source
+              : undefined,
+          prompt_estimate_error:
+            typeof response.prompt_estimate_error === "string"
+              ? response.prompt_estimate_error
+              : null,
+          prompt_token_report:
+            response.prompt_token_report && typeof response.prompt_token_report === "object"
+              ? response.prompt_token_report
               : undefined,
           context_exceeded: Boolean(response.context_exceeded),
           show_overflow_warning: Boolean(response.show_overflow_warning),
@@ -223,19 +247,27 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   }, [
     api,
     activeBranch,
+    includeAnnotations,
+    minExampleVersion,
+    normalizedRegestId,
     selectedOntologyVersion,
     selectedModel,
     setContextCapabilities,
     setContextCapabilitiesError,
     setContextCapabilitiesLoading,
     t,
+    useOnlyExistingOntologyTerms,
+    userPrompt,
   ]);
 
   useEffect(() => {
     if (!isOpen) {
       return;
     }
-    void loadContextModeCapabilities();
+    const timeout = window.setTimeout(() => {
+      void loadContextModeCapabilities();
+    }, 600);
+    return () => window.clearTimeout(timeout);
   }, [isOpen, loadContextModeCapabilities]);
 
   const handleClose = () => {
