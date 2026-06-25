@@ -10,6 +10,7 @@ export interface OntologyGeneratedData {
   tbox: string;
   abox: string;
   prompts?: Partial<OntologyPrompts>;
+  prompt_token_report?: Record<string, unknown>;
 }
 
 export interface OntologyGenerationTerminalResult {

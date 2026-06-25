@@ -1335,7 +1335,7 @@ wheels = [
 [[package]]
 name = "gta"
 version = "0.2.3"
-source = { git = "https://github.com/HisQu/GTA.git?rev=feature%2Fkisski_impl#9a31fa99ce1d04c91f5b4f2ccccc6dbd2455f503" }
+source = { git = "https://github.com/HisQu/GTA.git?rev=feature%2Fkisski_impl#61a373f3eaa069cf94d4797047445fcc735048cc" }
 dependencies = [
     { name = "backoff" },
     { name = "google-genai" },
@@ -2537,7 +2537,7 @@ dependencies = [
 [[package]]
 name = "opa"
 version = "1.3.3"
-source = { git = "https://github.com/HisQu/OPA.git?rev=feature%2Fkisski-gta-models#6ba7dab76e9497d60ce3aa87f3520ae70906ae11" }
+source = { git = "https://github.com/HisQu/OPA.git?rev=feature%2Fkisski-gta-models#346ea3bf7bb9af16c9b0ac461c487591e5b3ad9c" }
 dependencies = [
     { name = "annotated-types" },
     { name = "anyio" },
