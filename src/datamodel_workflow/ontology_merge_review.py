@@ -212,6 +212,11 @@ def build_merge_review(
             "system": str(prompts.get("system") or ""),
             "user": str(prompts.get("user") or ""),
         },
+        "promptTokenReport": generated_data.get("promptTokenReport")
+        if isinstance(generated_data.get("promptTokenReport"), dict)
+        else generated_data.get("prompt_token_report")
+        if isinstance(generated_data.get("prompt_token_report"), dict)
+        else {},
         "tbox": snippet_ttl,
         "abox": str(generated_data.get("abox") or ""),
         "rows": rows,

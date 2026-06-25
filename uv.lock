@@ -2537,7 +2537,7 @@ dependencies = [
 [[package]]
 name = "opa"
 version = "1.3.3"
-source = { git = "https://github.com/HisQu/OPA.git?rev=feature%2Fkisski-gta-models#355c91d1ebcfb62c1e09af155b10a1f0b15d3ec8" }
+source = { git = "https://github.com/HisQu/OPA.git?rev=feature%2Fkisski-gta-models#1646ae438787a1f9d2b493592358125dec48d614" }
 dependencies = [
     { name = "annotated-types" },
     { name = "anyio" },

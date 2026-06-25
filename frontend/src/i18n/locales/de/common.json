@@ -547,6 +547,13 @@
       "success": "Erfolg!",
       "error": "Fehler!"
     },
+    "contextFallback": {
+      "title": "Vollständiger Ontologie-Kontext wurde reduziert",
+      "message": "OPA blieb im Vollontologie-Modus, hat den Kontext aber vor dem Prompt kompakt gemacht.",
+      "applied": "Angewendet: {{actions}}",
+      "dropped": "Ausgelassen: {{items}}",
+      "tokens": "Referenzontologie: {{refBefore}} -> {{refAfter}} Tokens. Few-shot-Beispiele: {{examplesBefore}} -> {{examplesAfter}} Tokens. Limit: {{limit}} Tokens."
+    },
     "confirmRejectTitle": "Ontologie verwerfen",
     "confirmRejectMessage": "Sind Sie sicher, dass diese Ontologie verworfen werden soll? Dieser Vorgang kann nicht rückgängig gemacht werden.",
     "legend": {

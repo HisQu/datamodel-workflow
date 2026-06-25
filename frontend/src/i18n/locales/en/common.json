@@ -550,6 +550,13 @@
       "success": "Success!",
       "error": "Error!"
     },
+    "contextFallback": {
+      "title": "Full ontology context was reduced",
+      "message": "OPA kept full ontology mode, but compacted context before sending the prompt.",
+      "applied": "Applied: {{actions}}",
+      "dropped": "Dropped: {{items}}",
+      "tokens": "Reference ontology: {{refBefore}} -> {{refAfter}} tokens. Few-shot examples: {{examplesBefore}} -> {{examplesAfter}} tokens. Limit: {{limit}} tokens."
+    },
     "confirmRejectTitle": "Reject ontology",
     "confirmRejectMessage": "Are you sure you want to reject this ontology? This cannot be undone.",
     "legend": {
