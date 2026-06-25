@@ -48,6 +48,7 @@ interface OntologyGenerationFormProps {
   onSelectedOntologyVersionChange: (value: string) => void;
   availableOntologyVersions: string[];
   tagsLoading: boolean;
+  tagsError: string | null;
   minExampleVersion: string;
   onMinExampleVersionChange: (value: string) => void;
   userPrompt: string;
@@ -80,6 +81,7 @@ export default function OntologyGenerationForm({
   onSelectedOntologyVersionChange,
   availableOntologyVersions,
   tagsLoading,
+  tagsError,
   minExampleVersion,
   onMinExampleVersionChange,
   userPrompt,
@@ -221,6 +223,7 @@ export default function OntologyGenerationForm({
               </option>
             ))}
           </select>
+            {!tagsLoading && tagsError ? <p className={FORM_ERROR_TEXT_CLASS}>{tagsError}</p> : null}
           <p className={FORM_HELP_TEXT_CLASS}>{t("ontologyGen.ontologyVersionHint")}</p>
         </div>
 

@@ -61,7 +61,11 @@ from ..ontology_helpers import (
     _ensure_opa_full_ontology_char_limit,
     _resolve_context_mode_policy,
 )
-from ..model_catalog import build_model_catalog, get_model_context_window
+from ..model_catalog import (
+    ONTOLOGY_TEST_MODEL_NAME,
+    build_model_catalog,
+    get_model_context_window,
+)
 from ..mock_ontology_generation import build_mock_ontology_generated_data
 from ..ontology_merge_review import (
     MergeReviewError,
@@ -791,10 +795,14 @@ def create_ontology_router(
                 "message": _tr(http_request, "ontology.failed_load_content"),
             }
 
-        context_window_tokens, context_window_source = await get_model_context_window(
-            model_name,
-            prefer_live=True,
-        )
+        if model_name == ONTOLOGY_TEST_MODEL_NAME:
+            context_window_tokens = None
+            context_window_source = "synthetic"
+        else:
+            context_window_tokens, context_window_source = await get_model_context_window(
+                model_name,
+                prefer_live=True,
+            )
 
         policy = _resolve_context_mode_policy(
             requested_context_mode=CONTEXT_MODE_FULL_ONTOLOGY,

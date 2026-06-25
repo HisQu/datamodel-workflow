@@ -46,6 +46,7 @@ def test_context_mode_policy_does_not_force_rag_when_full_ontology_exceeds_thres
     assert policy["can_use_full_ontology"] is False
     assert policy["context_exceeded"] is True
     assert policy["show_overflow_warning"] is False
+    assert policy["overflow_warning_message"] is None
 
 
 def test_context_mode_policy_uses_fallback_threshold_for_unknown_model():

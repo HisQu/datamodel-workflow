@@ -500,7 +500,11 @@
     },
     "validation": {
       "noAnnotationTitle": "Keine Annotation verfügbar",
-      "noAnnotationBody": "Dieses Regest muss zuerst annotiert werden, bevor eine Ontologie generiert werden kann."
+      "noAnnotationBody": "Dieses Regest muss zuerst annotiert werden, bevor eine Ontologie generiert werden kann.",
+      "disabledHint": "Noch nicht startbar: {{reason}}",
+      "modelsLoading": "Modelle werden noch geladen.",
+      "versionsLoading": "Ontologie-Versionen werden noch geladen.",
+      "promptRequired": "Bitte zuerst Ontologie-Anforderungen angeben."
     },
     "progress": {
       "starting": "Startet...",

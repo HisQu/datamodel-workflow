@@ -503,7 +503,11 @@
     },
     "validation": {
       "noAnnotationTitle": "No annotation available",
-      "noAnnotationBody": "This regest must be annotated before ontology generation can run."
+      "noAnnotationBody": "This regest must be annotated before ontology generation can run.",
+      "disabledHint": "Cannot start yet: {{reason}}",
+      "modelsLoading": "Models are still loading.",
+      "versionsLoading": "Ontology versions are still loading.",
+      "promptRequired": "Please provide ontology requirements first."
     },
     "progress": {
       "starting": "Starting...",
