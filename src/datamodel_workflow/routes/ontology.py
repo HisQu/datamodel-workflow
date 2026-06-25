@@ -16,6 +16,7 @@ from ..api_models import (
     OntologyBranchCreateRequest,
     OntologyAcceptRequest,
     OntologyGenerateRequest,
+    OntologyPromptPreviewRequest,
     OntologyMergeApplyRequest,
     OntologyMergeDecisionDebugRequest,
     OntologyMergeReviewRequest,
@@ -59,7 +60,6 @@ from ..ontology_payloads import build_generated_data_from_entry
 from ..ontology_helpers import (
     CONTEXT_MODE_FULL_ONTOLOGY,
     _ensure_opa_full_ontology_char_limit,
-    _estimate_token_count,
     _resolve_context_mode_policy,
 )
 from ..model_catalog import (
@@ -776,11 +776,6 @@ def create_ontology_router(
         ontology_version: str,
         http_request: Request,
         branch: str = branch_storage.MAIN_BRANCH,
-        regest_id: str = "",
-        user_input: str = "",
-        min_example_version: str = "",
-        include_annotations: bool = True,
-        use_only_existing_ontology_terms: bool = False,
         current_user=Depends(get_authorized_user),
     ):
         """Return full-context preview data for the selected model/version."""
@@ -833,63 +828,63 @@ def create_ontology_router(
             "overflow_warning_message": policy["overflow_warning_message"],
         }
 
-        if regest_id.strip() and user_input.strip():
-            try:
-                from opa.nlp_ont_pipeline import create_prompts
-
-                prompts_data = await create_prompts(
-                    user_input=user_input,
-                    regest_id_input=regest_id.strip(),
-                    ontology_ttl_string=ttl_content,
-                    min_version_string=min_example_version or None,
-                    include_current_ontology=True,
-                    current_ontology_override=ttl_content,
-                    model_name=model_name,
-                    context_mode=CONTEXT_MODE_FULL_ONTOLOGY,
-                    include_annotations=include_annotations,
-                    use_only_existing_ontology_terms=use_only_existing_ontology_terms,
-                )
-                if prompts_data:
-                    (
-                        instruction_prompt,
-                        _rag_context_elements,
-                        _regest_structured_data,
-                        system_prompt,
-                        _reference_ontology_ttl,
-                        context_fallback_report,
-                    ) = prompts_data
-                    system_tokens = _estimate_token_count(system_prompt)
-                    instruction_tokens = _estimate_token_count(instruction_prompt)
-                    response_payload["estimated_prompt_tokens"] = (
-                        system_tokens + instruction_tokens
-                    )
-                    response_payload["prompt_token_report"] = {
-                        "stage1": {
-                            "model_name": model_name,
-                            "system_tokens": system_tokens,
-                            "instruction_tokens": instruction_tokens,
-                            "total_tokens": system_tokens + instruction_tokens,
-                            "contextFallback": context_fallback_report,
-                        }
-                    }
-                    response_payload["prompt_estimate_source"] = "opa_stage1_prompt"
-                else:
-                    response_payload["prompt_estimate_error"] = (
-                        "OPA prompt preview returned no prompt data."
-                    )
-            except Exception as exc:
-                logger.warning(
-                    "Could not assemble OPA prompt preview for context capability check "
-                    "(regest_id=%s, version=%s, model=%s): %s",
-                    regest_id,
-                    ontology_version,
-                    model_name,
-                    exc,
-                    exc_info=True,
-                )
-                response_payload["prompt_estimate_error"] = str(exc)
-
         return response_payload
+
+    @router.post("/api/ontology/prompt-preview")
+    async def preview_ontology_prompt(
+        request: OntologyPromptPreviewRequest,
+        http_request: Request,
+        current_user=Depends(get_authorized_user),
+    ):
+        """Return OPA's assembled Stage-1 prompt token report without running generation."""
+        try:
+            branch_context = await branch_storage.resolve_branch_context(request.branch)
+            ttl_content = _get_processed_ontology_content(
+                request.ontology_version,
+                branch_slug=branch_context.branch_slug,
+            )
+            from opa.nlp_ont_pipeline import preview_ontology_stage1_prompt
+
+            preview = await preview_ontology_stage1_prompt(
+                user_input=request.user_input,
+                regest_id=request.regest_id,
+                ontology_ttl_string=ttl_content,
+                min_version_string=request.min_example_version,
+                model_name=request.model_name,
+                context_mode=request.context_mode,
+                include_annotations=request.include_annotations,
+                use_only_existing_ontology_terms=bool(
+                    request.use_only_existing_ontology_terms
+                ),
+            )
+            return {
+                "success": True,
+                "model_name": request.model_name,
+                "ontology_version": request.ontology_version,
+                "context_mode": request.context_mode,
+                "prompt_token_report": preview.get("promptTokenReport", {}),
+                "estimated_prompt_tokens": (
+                    preview.get("promptTokenReport", {})
+                    .get("stage1", {})
+                    .get("total_tokens")
+                ),
+                "context_examples_used": preview.get("contextExamplesUsed", 0),
+                "reference_ontology_chars": preview.get("referenceOntologyChars", 0),
+            }
+        except Exception as exc:
+            logger.warning(
+                "Could not preview OPA prompt (regest_id=%s, version=%s, model=%s): %s",
+                request.regest_id,
+                request.ontology_version,
+                request.model_name,
+                exc,
+                exc_info=True,
+            )
+            return {
+                "success": False,
+                "message": _tr(http_request, "ontology.failed_load_content"),
+                "prompt_estimate_error": str(exc),
+            }
 
     @router.get("/api/models/catalog")
     async def get_model_catalog(

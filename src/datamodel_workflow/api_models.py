@@ -142,6 +142,18 @@ class OntologyGenerateRequest(BaseModel):
         return bool(value)
 
 
+class OntologyPromptPreviewRequest(BaseModel):
+    regest_id: str
+    branch: str = "main"
+    ontology_version: str
+    user_input: str
+    min_example_version: Optional[str] = "1.0.0"
+    model_name: str = DEFAULT_ONTOLOGY_MODEL_NAME
+    context_mode: Literal["rag", "full_ontology"] = "full_ontology"
+    use_only_existing_ontology_terms: Optional[bool] = False
+    include_annotations: bool = True
+
+
 class E2EAnnotationConfig(BaseModel):
     model: str
     guideline_version: str

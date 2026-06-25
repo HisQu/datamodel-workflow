@@ -42,6 +42,7 @@ interface OntologyGenerationFormProps {
   contextMode: "rag" | "full_ontology";
   onContextModeChange: (value: "rag" | "full_ontology") => void;
   contextCapabilitiesLoading: boolean;
+  promptPreviewLoading: boolean;
   contextCapabilitiesError: string | null;
   contextCapabilities: ContextCapabilities | null;
   useOnlyExistingOntologyTerms: boolean;
@@ -75,6 +76,7 @@ export default function OntologyGenerationForm({
   contextMode,
   onContextModeChange,
   contextCapabilitiesLoading,
+  promptPreviewLoading,
   contextCapabilitiesError,
   contextCapabilities,
   useOnlyExistingOntologyTerms,
@@ -162,6 +164,8 @@ export default function OntologyGenerationForm({
                   estimated: contextCapabilities.estimated_prompt_tokens.toLocaleString(),
                 })}
               </p>
+            ) : promptPreviewLoading ? (
+              <p>{t("ontologyGen.promptContextEstimateLoading")}</p>
             ) : contextCapabilities.prompt_estimate_error ? (
               <p>{t("ontologyGen.promptContextEstimateFailed")}</p>
             ) : null}

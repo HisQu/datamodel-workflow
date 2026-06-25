@@ -479,6 +479,7 @@
     "fullContextHint": "Default is RAG. Full context can be enabled explicitly (at your own context-window risk).",
     "loadingContextCapabilities": "Checking context capacity...",
     "contextEstimate": "Ontology file estimate: ~{{estimated}} tokens. Threshold: {{threshold}} tokens ({{window}}).",
+    "promptContextEstimateLoading": "Calculating assembled OPA prompt estimate...",
     "promptContextEstimate": "Assembled OPA prompt estimate: ~{{estimated}} tokens.",
     "promptContextEstimateFailed": "Assembled OPA prompt estimate is not available yet.",
     "fallbackThreshold": "fallback threshold",
