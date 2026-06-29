@@ -9,7 +9,7 @@ def test_default_model_name_falls_back_for_invalid_env(monkeypatch):
     monkeypatch.setenv("DEFAULT_MODEL_NAME", "this-model-does-not-exist")
     reloaded = importlib.reload(settings_module)
 
-    assert reloaded.DEFAULT_MODEL_NAME == "qwen3.5-397b-a17b"
+    assert reloaded.DEFAULT_MODEL_NAME == "gpt-oss-120b"
 
 
 def test_default_model_name_uses_valid_env(monkeypatch):
@@ -25,8 +25,8 @@ def test_workflow_model_defaults_ignore_generic_default_env(monkeypatch):
     monkeypatch.delenv("DEFAULT_ONTOLOGY_MODEL_NAME", raising=False)
     reloaded = importlib.reload(settings_module)
 
-    assert reloaded.DEFAULT_ANNOTATION_MODEL_NAME == "mistral-large-3-675b-instruct-2512"
-    assert reloaded.DEFAULT_ONTOLOGY_MODEL_NAME == "qwen3.5-397b-a17b"
+    assert reloaded.DEFAULT_ANNOTATION_MODEL_NAME == "gpt-oss-120b"
+    assert reloaded.DEFAULT_ONTOLOGY_MODEL_NAME == "gpt-oss-120b"
 
 
 def test_workflow_model_defaults_use_specific_env(monkeypatch):
