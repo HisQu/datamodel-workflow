@@ -28,10 +28,10 @@ dependencies = [
     "python-socketio>=5.0",
     "rdflib>=7.0,<8.0",
     "uv",
-    "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@feature/kisski-gta-models-user-collection",
-    "ner @ git+https://github.com/HisQu/NER.git@feature/kisski-gta-models",
+    "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@main",
+    "ner @ git+https://github.com/HisQu/NER.git@main",
     "rg_ontology_processor @ git+https://github.com/HisQu/Ontology-Development.git@add1da8",
-    "opa @ git+https://github.com/HisQu/OPA.git@feature/kisski-gta-models",
+    "opa @ git+https://github.com/HisQu/OPA.git@main",
     "ontology_merging @ git+https://github.com/HisQu/ontology-merging.git@d989388",
 ]
 
