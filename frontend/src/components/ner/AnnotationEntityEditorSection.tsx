@@ -44,6 +44,13 @@ export default function AnnotationEntityEditorSection({
   onDeleteSubentryEntity,
   t,
 }: AnnotationEntityEditorSectionProps) {
+  const subentryTextKeys = Object.keys(subentryTexts || {});
+  const subentryEntityKeys = subentryEntries.map(([key]) => key);
+  const subentryKeys = Array.from(new Set([...subentryTextKeys, ...subentryEntityKeys])).sort(
+    (left, right) => Number.parseInt(left, 10) - Number.parseInt(right, 10)
+  );
+  const entitiesBySubentry = Object.fromEntries(subentryEntries);
+
   return (
     <>
       <section>
@@ -63,7 +70,7 @@ export default function AnnotationEntityEditorSection({
 
         {headerText ? (
           <div className="app-card-muted mb-4 p-4">
-            <p className="app-text text-sm leading-relaxed">{headerText}</p>
+            <p className="app-text whitespace-pre-wrap break-words text-sm leading-relaxed">{headerText}</p>
           </div>
         ) : null}
 
@@ -89,11 +96,13 @@ export default function AnnotationEntityEditorSection({
         />
       </section>
 
-      {subentryEntries.length > 0 ? (
+      {subentryKeys.length > 0 ? (
         <section>
           <h3 className="app-title mb-3 text-base font-semibold">{t("annotationReview.subentryEntities")}</h3>
           <div className="space-y-4">
-            {subentryEntries.map(([subentryKey, entities]) => (
+            {subentryKeys.map((subentryKey) => {
+              const entities = entitiesBySubentry[subentryKey] || [];
+              return (
               <div key={subentryKey} className="app-card p-4">
                 <div className="mb-3 flex items-center justify-between">
                   <h4 className="app-title text-sm font-semibold">
@@ -113,7 +122,9 @@ export default function AnnotationEntityEditorSection({
 
                 {subentryTexts?.[subentryKey] ? (
                   <div className="app-card-muted mb-4 p-3">
-                    <p className="app-text text-sm leading-relaxed">{subentryTexts[subentryKey]}</p>
+                    <p className="app-text whitespace-pre-wrap break-words text-sm leading-relaxed">
+                      {subentryTexts[subentryKey]}
+                    </p>
                   </div>
                 ) : null}
 
@@ -138,7 +149,8 @@ export default function AnnotationEntityEditorSection({
                   deleteLabel={t("annotationReview.delete")}
                 />
               </div>
-            ))}
+            );
+            })}
           </div>
         </section>
       ) : null}

@@ -205,7 +205,14 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       if (response.success && response.session_id) {
         const tryRecoverCompletedReview = async (): Promise<boolean> => {
           try {
-            const reviewResponse = await api.post<{ success?: boolean }>(
+            const reviewResponse = await api.post<{
+              success?: boolean;
+              data?: {
+                has_entities?: boolean;
+                header_entities?: unknown[];
+                subentry_entities?: unknown[];
+              };
+            }>(
               "/api/ner/review",
               {
                 regest_id: normalizedRegestId,
@@ -214,7 +221,12 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
               }
             );
 
-            if (reviewResponse?.success) {
+            const hasGeneratedEntities =
+              reviewResponse?.data?.has_entities === true ||
+              (reviewResponse?.data?.header_entities?.length || 0) > 0 ||
+              (reviewResponse?.data?.subentry_entities?.length || 0) > 0;
+
+            if (reviewResponse?.success && hasGeneratedEntities) {
               setResult({
                 success: true,
                 message: t("ner.progress.completedOpenReview"),
@@ -244,16 +256,19 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
               setProgress(percent0to100);
               setProgressStep(step);
             },
-            maxUnchangedRetries: 120,
+            maxUnchangedRetries: 480,
           });
         } catch (pollError) {
           const pollMessage =
             pollError instanceof Error ? pollError.message.toLowerCase() : "";
+          const isTimeoutError =
+            pollMessage.includes("timed out") || pollMessage.includes("timeout");
           const shouldAttemptRecovery =
-            pollMessage.includes("stalled") ||
-            pollMessage.includes("session lost") ||
-            pollMessage.includes("expired") ||
-            pollMessage.includes("completed but no result");
+            !isTimeoutError &&
+            (pollMessage.includes("stalled") ||
+              pollMessage.includes("session lost") ||
+              pollMessage.includes("expired") ||
+              pollMessage.includes("completed but no result"));
 
           if (shouldAttemptRecovery && (await tryRecoverCompletedReview())) {
             return;
@@ -269,6 +284,15 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
           setGeneratedVersion(versionNumber);
           setReviewDialogOpen(true);
           onWorkflowStateChange?.("ner-review", { reviewVersion: versionNumber });
+        } else if (pipelineResult.review_available) {
+          setResult({
+            success: false,
+            message: pipelineResult.message || t("ner.errors.pipelineFailed"),
+          });
+          const reviewVersion = pipelineResult.review_version || versionNumber;
+          setGeneratedVersion(reviewVersion);
+          setReviewDialogOpen(true);
+          onWorkflowStateChange?.("ner-review", { reviewVersion });
         } else {
           setResult({
             success: false,

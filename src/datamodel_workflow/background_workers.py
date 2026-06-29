@@ -2,6 +2,7 @@ import asyncio
 import logging
 import multiprocessing
 import os
+import threading
 from concurrent.futures import ProcessPoolExecutor
 from typing import Any, Optional
 
@@ -63,7 +64,46 @@ def _schedule_progress_update_from_worker(
 ) -> None:
     from .progress_sessions import update_progress
 
+    def _write_progress_update_sync() -> None:
+        error: list[BaseException] = []
+
+        def _runner() -> None:
+            try:
+                asyncio.run(
+                    update_progress(
+                        session_id=session_id,
+                        owner_user_id=owner_user_id,
+                        step=step,
+                        percent=percent,
+                    )
+                )
+            except BaseException as exc:
+                error.append(exc)
+
+        thread = threading.Thread(target=_runner, daemon=True)
+        thread.start()
+        thread.join(timeout=10)
+        if thread.is_alive():
+            logger.warning(
+                "Worker progress update timed out for session '%s'.",
+                session_id,
+            )
+            return
+        if error:
+            raise error[0]
+
     loop = asyncio.get_running_loop()
+    if loop.is_running():
+        try:
+            _write_progress_update_sync()
+            return
+        except Exception:
+            logger.exception(
+                "Worker progress update failed for session '%s'.",
+                session_id,
+            )
+            return
+
     task = loop.create_task(
         update_progress(
             session_id=session_id,
@@ -124,6 +164,15 @@ async def _run_ner_generation_async(payload: dict[str, Any]) -> dict[str, Any]:
 
     if pending_progress_tasks:
         await asyncio.gather(*list(pending_progress_tasks), return_exceptions=True)
+
+    if result is None:
+        message = _t("ner.generation_failed", locale=locale)
+        return {
+            "success": False,
+            "message": message,
+            "processed_data": {},
+            "errors": [message],
+        }
 
     success = bool(result.success)
     has_processed_data = bool(result.processed_data)
