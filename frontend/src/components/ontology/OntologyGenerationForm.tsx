@@ -18,6 +18,7 @@ interface ContextCapabilities {
   can_use_full_ontology: boolean;
   estimated_ontology_tokens: number;
   estimated_prompt_tokens?: number | null;
+  effective_prompt_tokens?: number | null;
   threshold_tokens: number;
   context_window_tokens: number | null;
   prompt_estimate_error?: string | null;
@@ -167,7 +168,20 @@ export default function OntologyGenerationForm({
             ) : promptPreviewLoading ? (
               <p>{t("ontologyGen.promptContextEstimateLoading")}</p>
             ) : contextCapabilities.prompt_estimate_error ? (
-              <p>{t("ontologyGen.promptContextEstimateFailed")}</p>
+              <p>
+                {t("ontologyGen.promptContextEstimateFailed", {
+                  reason: contextCapabilities.prompt_estimate_error,
+                })}
+              </p>
+            ) : null}
+            {typeof contextCapabilities.effective_prompt_tokens === "number" &&
+            typeof contextCapabilities.estimated_prompt_tokens === "number" &&
+            contextCapabilities.effective_prompt_tokens !== contextCapabilities.estimated_prompt_tokens ? (
+              <p>
+                {t("ontologyGen.effectivePromptContextEstimate", {
+                  estimated: contextCapabilities.effective_prompt_tokens.toLocaleString(),
+                })}
+              </p>
             ) : null}
           </div>
         ) : null}

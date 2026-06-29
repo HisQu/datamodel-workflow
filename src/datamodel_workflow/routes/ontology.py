@@ -59,6 +59,7 @@ from ..ontology_contracts import (
 from ..ontology_payloads import build_generated_data_from_entry
 from ..ontology_helpers import (
     CONTEXT_MODE_FULL_ONTOLOGY,
+    _augment_candidate_tbox_with_base_prefixes,
     _ensure_opa_full_ontology_char_limit,
     _resolve_context_mode_policy,
 )
@@ -857,17 +858,26 @@ def create_ontology_router(
                     request.use_only_existing_ontology_terms
                 ),
             )
+            prompt_token_report = preview.get("promptTokenReport", {})
+            stage1_report = (
+                prompt_token_report.get("stage1", {})
+                if isinstance(prompt_token_report, dict)
+                else {}
+            )
             return {
                 "success": True,
                 "model_name": request.model_name,
                 "ontology_version": request.ontology_version,
                 "context_mode": request.context_mode,
-                "prompt_token_report": preview.get("promptTokenReport", {}),
+                "prompt_token_report": prompt_token_report,
                 "estimated_prompt_tokens": (
-                    preview.get("promptTokenReport", {})
-                    .get("stage1", {})
-                    .get("total_tokens")
+                    stage1_report.get("requested_total_tokens")
+                    or stage1_report.get("total_tokens")
                 ),
+                "requested_prompt_tokens": stage1_report.get(
+                    "requested_total_tokens"
+                ),
+                "effective_prompt_tokens": stage1_report.get("total_tokens"),
                 "context_examples_used": preview.get("contextExamplesUsed", 0),
                 "reference_ontology_chars": preview.get("referenceOntologyChars", 0),
             }
@@ -1052,11 +1062,21 @@ def create_ontology_router(
                             ),
                             timeout=worker_timeout_seconds,
                         )
-                    except asyncio.TimeoutError as exc:
-                        raise RuntimeError(
-                            "Background ontology worker timed out after "
-                            f"{worker_timeout_seconds}s."
-                        ) from exc
+                    except asyncio.TimeoutError:
+                        await _finalize_error_and_cleanup(
+                            placeholder_id=placeholder_id,
+                            branch_context=branch_context,
+                            session_id=session_id,
+                            owner_user_id=user_id,
+                            kind="ontology",
+                            http_request=http_request,
+                            message=(
+                                "Ontology generation timed out after "
+                                f"{worker_timeout_seconds}s while waiting for "
+                                "the background workflow."
+                            ),
+                        )
+                        return
                     generated_data = worker_result.get("generated_data")
                     pipeline_error = worker_result.get("pipeline_error")
                     if pipeline_error:
@@ -1087,6 +1107,33 @@ def create_ontology_router(
                     generated_payload = OntologyGeneratedData.model_validate(
                         generated_data
                     )
+                    if ttl_content:
+                        repaired_tbox = _augment_candidate_tbox_with_base_prefixes(
+                            generated_payload.tbox,
+                            ttl_content,
+                        )
+                        repaired_abox = _augment_candidate_tbox_with_base_prefixes(
+                            generated_payload.abox,
+                            ttl_content,
+                        )
+                        if (
+                            repaired_tbox != generated_payload.tbox
+                            or repaired_abox != generated_payload.abox
+                        ):
+                            logger.warning(
+                                "Repaired generated ontology prefixes before persistence "
+                                "(regest_id=%s version=%s tbox_changed=%s abox_changed=%s).",
+                                regest_id,
+                                version,
+                                repaired_tbox != generated_payload.tbox,
+                                repaired_abox != generated_payload.abox,
+                            )
+                            generated_payload = generated_payload.model_copy(
+                                update={
+                                    "tbox": repaired_tbox,
+                                    "abox": repaired_abox,
+                                }
+                            )
 
                     # Update ontology with generated data
                     try:
@@ -2090,5 +2137,15 @@ def create_ontology_router(
                 status_code=500,
                 detail=_tr(http_request, "common.internal_server_error"),
             )
+
+    if not any(
+        getattr(route, "path", None) == "/api/ontology/prompt-preview"
+        for route in router.routes
+    ):
+        router.add_api_route(
+            "/api/ontology/prompt-preview",
+            preview_ontology_prompt,
+            methods=["POST"],
+        )
 
     return router

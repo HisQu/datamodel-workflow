@@ -266,6 +266,10 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
             typeof response.estimated_prompt_tokens === "number"
               ? response.estimated_prompt_tokens
               : null,
+          effective_prompt_tokens:
+            typeof response.effective_prompt_tokens === "number"
+              ? response.effective_prompt_tokens
+              : null,
           prompt_estimate_source: "opa_stage1_prompt",
           prompt_estimate_error: null,
           prompt_token_report:
