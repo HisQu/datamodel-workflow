@@ -5,6 +5,7 @@ import LanguageThemeControls from "../ui/LanguageThemeControls";
 import TopbarControl from "../ui/TopbarControl";
 import { classNames } from "../ui/classNames";
 import BranchSelector from "../../ontologyBranch/BranchSelector";
+import { Link } from "react-router-dom";
 
 interface DrawerTopBarProps {
   open: boolean;
@@ -90,7 +91,10 @@ export default function DrawerTopBar({
         layout="inline"
         variant="topbar"
       />
-      <TopbarControl as="link" to="/app/profile" className="mr-2">
+      <TopbarControl as="externalLink" to="http://mephisto.inf-ki.uni-jena.de:8080" className="mr-2">
+        {t("app.toInception")}
+      </TopbarControl>
+      <TopbarControl as="internalLink" to="/app/profile" className="mr-2">
         {t("app.profile")}
       </TopbarControl>
     </header>

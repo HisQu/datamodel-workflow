@@ -28,7 +28,8 @@
     "loadingRegests": "Regeste werden geladen...",
     "errorPrefix": "Fehler: {{error}}",
     "toLogin": "Zum Login wechseln",
-    "toLanding": "Zur Landing Page"
+    "toLanding": "Zur Landing Page",
+    "toInception": "Zu INCEpTION"
   },
   "ontologyBranch": {
     "title": "Branch erstellen",
@@ -379,7 +380,8 @@
       "fetchTags": "Tags konnten nicht geladen werden.",
       "fetchGuideline": "Richtlinieninhalt konnte nicht geladen werden.",
       "unknown": "Ein Fehler ist aufgetreten."
-    }
+    },
+    "curate": "Kuratieren"
   },
   "annotationReview": {
     "title": "Überprüfe generierte Annotationen",

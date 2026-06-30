@@ -39,6 +39,7 @@ from .routes.events import create_workflow_events_router
 from .routes.e2e import create_e2e_router
 from .routes.github_annotation import create_github_annotation_router
 from .routes.regests import create_regests_router
+from .routes.inception import create_inception_router
 
 load_dotenv()
 
@@ -218,6 +219,10 @@ app.include_router(
         ontology_collection_name=ONTOLOGY_COLLECTION_NAME,
     ),
     tags=["regests"],
+)
+app.include_router(
+    create_inception_router(),
+    tags=["inception"],
 )
 
 

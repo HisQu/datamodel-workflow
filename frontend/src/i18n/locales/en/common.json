@@ -32,7 +32,8 @@
     "loadingRegests": "Loading regests...",
     "errorPrefix": "Error: {{error}}",
     "toLogin": "Switch To Login",
-    "toLanding": "Back To Landing"
+    "toLanding": "Back To Landing",
+    "toInception": "Go To INCEpTION"
   },
   "ontologyBranch": {
     "title": "Create branch",
@@ -382,7 +383,8 @@
       "fetchTags": "Could not fetch tags.",
       "fetchGuideline": "Could not fetch guideline content.",
       "unknown": "An error occurred."
-    }
+    },
+    "curate": "Curate"
   },
   "annotationReview": {
     "title": "Review generated annotations",
