@@ -857,6 +857,7 @@ def create_ontology_router(
                 use_only_existing_ontology_terms=bool(
                     request.use_only_existing_ontology_terms
                 ),
+                allow_text_interpretation=bool(request.allow_text_interpretation),
             )
             prompt_token_report = preview.get("promptTokenReport", {})
             stage1_report = (
@@ -877,7 +878,10 @@ def create_ontology_router(
                 "requested_prompt_tokens": stage1_report.get(
                     "requested_total_tokens"
                 ),
-                "effective_prompt_tokens": stage1_report.get("total_tokens"),
+                "effective_prompt_tokens": (
+                    stage1_report.get("effective_total_tokens")
+                    or stage1_report.get("total_tokens")
+                ),
                 "context_examples_used": preview.get("contextExamplesUsed", 0),
                 "reference_ontology_chars": preview.get("referenceOntologyChars", 0),
             }
@@ -1047,6 +1051,7 @@ def create_ontology_router(
                         ttl_content=ttl_content,
                         context_mode=context_mode_policy["effective_context_mode"],
                         use_only_existing_ontology_terms=request.use_only_existing_ontology_terms,
+                        allow_text_interpretation=request.allow_text_interpretation,
                         include_annotations=request.include_annotations,
                     )
                     try:
@@ -1260,6 +1265,7 @@ def create_ontology_router(
                 use_only_existing_ontology_terms=bool(
                     request.use_only_existing_ontology_terms
                 ),
+                allow_text_interpretation=bool(request.allow_text_interpretation),
                 context_mode_requested=context_mode_policy["requested_context_mode"],
                 context_mode_effective=context_mode_policy["effective_context_mode"],
                 context_mode_threshold_tokens=context_mode_policy["threshold_tokens"],
@@ -1548,6 +1554,7 @@ def create_ontology_router(
                 use_only_existing_ontology_terms=bool(
                     request.use_only_existing_ontology_terms
                 ),
+                allow_text_interpretation=bool(request.allow_text_interpretation),
                 context_mode_requested=context_mode_policy["requested_context_mode"],
                 context_mode_effective=context_mode_policy["effective_context_mode"],
                 context_mode_threshold_tokens=context_mode_policy["threshold_tokens"],

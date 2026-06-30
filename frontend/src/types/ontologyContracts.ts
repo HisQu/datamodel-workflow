@@ -35,6 +35,7 @@ export interface OntologyGenerateStartResponse {
   ontology_id: string;
   include_annotations: boolean;
   use_only_existing_ontology_terms: boolean;
+  allow_text_interpretation: boolean;
   context_mode_requested: ContextMode;
   context_mode_effective: ContextMode;
   context_mode_threshold_tokens: number;

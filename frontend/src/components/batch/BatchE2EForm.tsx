@@ -38,6 +38,8 @@ interface BatchE2EFormProps {
   onRecreateExistingDataChange: (value: boolean) => void;
   useOnlyExistingTerms: boolean;
   onUseOnlyExistingTermsChange: (value: boolean) => void;
+  allowTextInterpretation: boolean;
+  onAllowTextInterpretationChange: (value: boolean) => void;
   ontologyContextMode: "rag" | "full_ontology";
   onOntologyContextModeChange: (value: "rag" | "full_ontology") => void;
   persistDebugOutput: boolean;
@@ -94,6 +96,8 @@ export default function BatchE2EForm({
   onRecreateExistingDataChange,
   useOnlyExistingTerms,
   onUseOnlyExistingTermsChange,
+  allowTextInterpretation,
+  onAllowTextInterpretationChange,
   ontologyContextMode,
   onOntologyContextModeChange,
   persistDebugOutput,
@@ -209,6 +213,16 @@ export default function BatchE2EForm({
               className="app-checkbox"
             />
             {t("batch.onlyExistingTerms")}
+          </label>
+          <label className={FORM_OPTION_ROW_CLASS}>
+            <input
+              type="checkbox"
+              checked={allowTextInterpretation}
+              onChange={(event) => onAllowTextInterpretationChange(event.target.checked)}
+              disabled={isRunning}
+              className="app-checkbox"
+            />
+            {t("batch.allowTextInterpretation")}
           </label>
           <label className={FORM_OPTION_ROW_CLASS}>
             <input

@@ -95,6 +95,7 @@
     "recreate": "Neu anlegen statt Wiederverwenden",
     "recreateHint": "Standard ist Wiederverwenden: existierende Annotation/Ontologie derselben Version wird nicht erneut erzeugt.",
     "onlyExistingTerms": "Nur bestehende Ontologie-Terme verwenden",
+    "allowTextInterpretation": "Textinterpretationen erlauben",
     "fullOntology": "Gesamte Ontologie verwenden",
     "persistDebug": "Debug-Ausgabe serverseitig speichern",
     "parallelism": "Parallelität",
@@ -485,6 +486,15 @@
     "includeAnnotationsHint": "Aktiviert: Annotationen werden in den Prompt aufgenommen. Deaktiviert: Ontologie-Generierung ohne Annotationen.",
     "onlyExistingTerms": "Nur vorhandene Klassen/Properties verwenden",
     "onlyExistingTermsHint": "Aktiviert: OPA soll keine neuen Klassen/Properties vorschlagen und keine Defizit-/Erweiterungsabschnitte für neue Terme erzeugen.",
+    "allowTextInterpretation": "Textinterpretationen erlauben",
+    "allowTextInterpretationHint": "Aktiviert: OPA darf Abkuerzungen, Koreferenzen und stark gestuetzte implizite Informationen aufloesen. Deaktiviert: nur expliziten Text, Annotationen und Ontologie-Kontext nutzen.",
+    "contextFallback": {
+      "detailsSummary": "OPA-Compaction-Details anzeigen",
+      "message": "OPA hat den Prompt vor der Generierung kompaktiert.",
+      "applied": "Angewendet: {{actions}}",
+      "dropped": "Ausgelassen: {{items}}",
+      "tokens": "Referenzontologie: {{refBefore}} -> {{refAfter}} Tokens. Few-shot-Beispiele: {{examplesBefore}} -> {{examplesAfter}} Tokens. Kompaktierter Kontext: {{contextAfter}} / {{limit}} Tokens."
+    },
     "warningContextSize": "Hinweis: Die geschätzte Ontologiegröße liegt über der empfohlenen 50%-Schwelle des Modell-Kontextfensters.",
     "ontologyVersionLatest": "Ontologie Version (aktuellste)",
     "ontologyVersion": "Ontologie Version",

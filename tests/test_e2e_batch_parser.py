@@ -82,6 +82,7 @@ def test_e2e_request_contract_defaults_persist_debug_output_true():
     assert request.annotation.example_limit == 10
     assert request.ontology.context_mode == "rag"
     assert request.ontology.include_annotations is True
+    assert request.ontology.allow_text_interpretation is False
 
 
 def test_build_request_payload_sets_include_annotations_true_by_default():
@@ -98,6 +99,7 @@ def test_build_request_payload_sets_include_annotations_true_by_default():
         ontology_model_name="gemini-2.5-pro",
         ontology_context_mode="rag",
         use_only_existing_ontology_terms=False,
+        allow_text_interpretation=False,
         include_annotations=True,
         persist_debug_output=False,
         existing_data_policy="reuse",
@@ -105,6 +107,7 @@ def test_build_request_payload_sets_include_annotations_true_by_default():
 
     payload = _build_request_payload(args, "10100003")
     assert payload["ontology"]["include_annotations"] is True
+    assert payload["ontology"]["allow_text_interpretation"] is False
     assert payload["existing_data_policy"] == "reuse"
 
 
@@ -122,6 +125,7 @@ def test_build_request_payload_sets_include_annotations_false_when_toggled_off()
         ontology_model_name="gemini-2.5-pro",
         ontology_context_mode="rag",
         use_only_existing_ontology_terms=False,
+        allow_text_interpretation=True,
         include_annotations=False,
         persist_debug_output=False,
         existing_data_policy="reuse",
@@ -129,4 +133,5 @@ def test_build_request_payload_sets_include_annotations_false_when_toggled_off()
 
     payload = _build_request_payload(args, "10100003")
     assert payload["ontology"]["include_annotations"] is False
+    assert payload["ontology"]["allow_text_interpretation"] is True
     assert payload["existing_data_policy"] == "reuse"

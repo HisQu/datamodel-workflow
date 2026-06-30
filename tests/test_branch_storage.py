@@ -27,6 +27,9 @@ def test_validate_branch_slug_rejects_unsafe_values():
 
 @pytest.mark.asyncio
 async def test_ensure_branch_collections_creates_indexes(monkeypatch):
+    monkeypatch.setattr(branch_storage, "BASE_ANNOTATION_COLLECTION", "annotations")
+    monkeypatch.setattr(branch_storage, "BASE_ONTOLOGY_COLLECTION", "ontologies")
+
     class _FakeCollection:
         def __init__(self):
             self.indexes = []
@@ -55,6 +58,12 @@ async def test_ensure_branch_collections_creates_indexes(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_ensure_main_branch_bootstraps_registry_and_collections(monkeypatch):
+    monkeypatch.setattr(branch_storage, "BASE_ANNOTATION_COLLECTION", "annotations")
+    monkeypatch.setattr(branch_storage, "BASE_ONTOLOGY_COLLECTION", "ontologies")
+    monkeypatch.setattr(
+        branch_storage, "BRANCH_REGISTRY_COLLECTION", "ontology_branches"
+    )
+
     class _FakeCollection:
         def __init__(self):
             self.docs = {}

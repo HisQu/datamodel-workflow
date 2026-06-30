@@ -151,6 +151,7 @@ def _build_request_payload(args: argparse.Namespace, regest_id: str) -> dict[str
             "use_only_existing_ontology_terms": bool(
                 args.use_only_existing_ontology_terms
             ),
+            "allow_text_interpretation": bool(args.allow_text_interpretation),
             "include_annotations": bool(args.include_annotations),
         },
         "persist_debug_output": bool(args.persist_debug_output),
@@ -222,6 +223,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--use-only-existing-ontology-terms",
         action="store_true",
         help="Enable strict term reuse in ontology generation",
+    )
+    parser.add_argument(
+        "--allow-text-interpretation",
+        action="store_true",
+        help="Allow OPA to interpret strongly supported implicit text information",
     )
     parser.set_defaults(include_annotations=True)
     parser.add_argument(

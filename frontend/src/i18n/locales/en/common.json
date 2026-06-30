@@ -98,6 +98,7 @@
     "recreate": "Recreate instead of reuse",
     "recreateHint": "Default is reuse: existing annotation/ontology of the same version is not regenerated.",
     "onlyExistingTerms": "Use existing ontology terms only",
+    "allowTextInterpretation": "Allow text interpretation",
     "fullOntology": "Use full ontology",
     "persistDebug": "Store debug output on server",
     "parallelism": "Parallelism",
@@ -488,6 +489,15 @@
     "includeAnnotationsHint": "Enabled: annotations are included in prompt. Disabled: ontology generation without annotations.",
     "onlyExistingTerms": "Use existing classes/properties only",
     "onlyExistingTermsHint": "Enabled: OPA should not propose new classes/properties or generate extension sections for new terms.",
+    "allowTextInterpretation": "Allow text interpretation",
+    "allowTextInterpretationHint": "Enabled: OPA may resolve abbreviations, coreferences, and strongly supported implicit information. Disabled: use only explicit text, annotations, and ontology context.",
+    "contextFallback": {
+      "detailsSummary": "Show OPA compaction details",
+      "message": "OPA compacted the prompt before generation.",
+      "applied": "Applied: {{actions}}",
+      "dropped": "Dropped: {{items}}",
+      "tokens": "Reference ontology: {{refBefore}} -> {{refAfter}} tokens. Few-shot examples: {{examplesBefore}} -> {{examplesAfter}} tokens. Compacted context: {{contextAfter}} / {{limit}} tokens."
+    },
     "warningContextSize": "Warning: estimated ontology size is above the recommended 50% context-window threshold.",
     "ontologyVersionLatest": "Ontology version (latest)",
     "ontologyVersion": "Ontology version",

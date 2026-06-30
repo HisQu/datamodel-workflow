@@ -189,32 +189,37 @@ export default function OntologyReviewPanel({
           <>
             {contextFallbackReport ? (
               <StatusMessage tone="warning" title={t("ontologyReview.contextFallback.title")}>
-                <div className="space-y-1 text-xs">
-                  <p>{t("ontologyReview.contextFallback.message")}</p>
-                  {formatFallbackList(contextFallbackReport.applied) ? (
+                <details className="text-xs">
+                  <summary className="cursor-pointer select-none font-medium">
+                    {t("ontologyReview.contextFallback.detailsSummary")}
+                  </summary>
+                  <div className="mt-2 space-y-1">
+                    <p>{t("ontologyReview.contextFallback.message")}</p>
+                    {formatFallbackList(contextFallbackReport.applied) ? (
+                      <p>
+                        {t("ontologyReview.contextFallback.applied", {
+                          actions: formatFallbackList(contextFallbackReport.applied),
+                        })}
+                      </p>
+                    ) : null}
+                    {formatFallbackList(contextFallbackReport.dropped) ? (
+                      <p>
+                        {t("ontologyReview.contextFallback.dropped", {
+                          items: formatFallbackList(contextFallbackReport.dropped),
+                        })}
+                      </p>
+                    ) : null}
                     <p>
-                      {t("ontologyReview.contextFallback.applied", {
-                        actions: formatFallbackList(contextFallbackReport.applied),
+                      {t("ontologyReview.contextFallback.tokens", {
+                        refBefore: formatFallbackNumber(contextFallbackReport.reference_original_tokens),
+                        refAfter: formatFallbackNumber(contextFallbackReport.reference_final_tokens),
+                        examplesBefore: formatFallbackNumber(contextFallbackReport.examples_original_tokens),
+                        examplesAfter: formatFallbackNumber(contextFallbackReport.examples_final_tokens),
+                        limit: formatFallbackNumber(contextFallbackReport.limit_tokens),
                       })}
                     </p>
-                  ) : null}
-                  {formatFallbackList(contextFallbackReport.dropped) ? (
-                    <p>
-                      {t("ontologyReview.contextFallback.dropped", {
-                        items: formatFallbackList(contextFallbackReport.dropped),
-                      })}
-                    </p>
-                  ) : null}
-                  <p>
-                    {t("ontologyReview.contextFallback.tokens", {
-                      refBefore: formatFallbackNumber(contextFallbackReport.reference_original_tokens),
-                      refAfter: formatFallbackNumber(contextFallbackReport.reference_final_tokens),
-                      examplesBefore: formatFallbackNumber(contextFallbackReport.examples_original_tokens),
-                      examplesAfter: formatFallbackNumber(contextFallbackReport.examples_final_tokens),
-                      limit: formatFallbackNumber(contextFallbackReport.limit_tokens),
-                    })}
-                  </p>
-                </div>
+                  </div>
+                </details>
               </StatusMessage>
             ) : null}
 

@@ -753,7 +753,7 @@ requires-dist = [
     { name = "mypy", marker = "extra == 'dev'" },
     { name = "ner", git = "https://github.com/HisQu/NER.git?rev=45facefc3e2ecd56809162d17fce649f9770f9c3" },
     { name = "ontology-merging", git = "https://github.com/HisQu/ontology-merging.git?rev=d9893887a11f269b5c4b7e323c2e5fad98ba5661" },
-    { name = "opa", git = "https://github.com/HisQu/OPA.git?rev=9a71af89ea7984fc9635de8dfba165ffd3914399" },
+    { name = "opa", git = "https://github.com/HisQu/OPA.git?rev=193b96d4ffb0e3c16cce5af274c3dd6ebc132d16" },
     { name = "pydantic", extras = ["email"] },
     { name = "pymongo", specifier = ">=4.6" },
     { name = "pytest", marker = "extra == 'dev'" },
@@ -2541,7 +2541,7 @@ dependencies = [
 [[package]]
 name = "opa"
 version = "1.3.3"
-source = { git = "https://github.com/HisQu/OPA.git?rev=9a71af89ea7984fc9635de8dfba165ffd3914399#9a71af89ea7984fc9635de8dfba165ffd3914399" }
+source = { git = "https://github.com/HisQu/OPA.git?rev=193b96d4ffb0e3c16cce5af274c3dd6ebc132d16#193b96d4ffb0e3c16cce5af274c3dd6ebc132d16" }
 dependencies = [
     { name = "annotated-types" },
     { name = "anyio" },

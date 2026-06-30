@@ -124,6 +124,8 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
     setContextCapabilitiesError,
     useOnlyExistingOntologyTerms,
     setUseOnlyExistingOntologyTerms,
+    allowTextInterpretation,
+    setAllowTextInterpretation,
     includeAnnotations,
     setIncludeAnnotations,
     resetGenerationState,
@@ -258,6 +260,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         context_mode: contextMode,
         include_annotations: includeAnnotations,
         use_only_existing_ontology_terms: useOnlyExistingOntologyTerms,
+        allow_text_interpretation: allowTextInterpretation,
       });
 
       if (response?.success) {
@@ -305,6 +308,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
     selectedModel,
     selectedOntologyVersion,
     t,
+    allowTextInterpretation,
     useOnlyExistingOntologyTerms,
     userPrompt,
   ]);
@@ -470,6 +474,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         model_name: selectedModel,
         context_mode: contextMode,
         use_only_existing_ontology_terms: useOnlyExistingOntologyTerms,
+        allow_text_interpretation: allowTextInterpretation,
         include_annotations: includeAnnotations,
       };
 
@@ -641,6 +646,8 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         contextCapabilities={mergedContextCapabilities}
         useOnlyExistingOntologyTerms={useOnlyExistingOntologyTerms}
         onUseOnlyExistingOntologyTermsChange={setUseOnlyExistingOntologyTerms}
+        allowTextInterpretation={allowTextInterpretation}
+        onAllowTextInterpretationChange={setAllowTextInterpretation}
         selectedOntologyVersion={selectedOntologyVersion}
         onSelectedOntologyVersionChange={setSelectedOntologyVersion}
         availableOntologyVersions={availableOntologyVersions}

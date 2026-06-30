@@ -107,6 +107,7 @@ class OntologyGenerateRequest(BaseModel):
     model_name: str = DEFAULT_ONTOLOGY_MODEL_NAME
     context_mode: Literal["rag", "full_ontology"] = "rag"
     use_only_existing_ontology_terms: Optional[bool] = False
+    allow_text_interpretation: Optional[bool] = False
     include_annotations: bool = True
 
     @field_validator("annotation_version", mode="before")
@@ -151,6 +152,7 @@ class OntologyPromptPreviewRequest(BaseModel):
     model_name: str = DEFAULT_ONTOLOGY_MODEL_NAME
     context_mode: Literal["rag", "full_ontology"] = "full_ontology"
     use_only_existing_ontology_terms: Optional[bool] = False
+    allow_text_interpretation: Optional[bool] = False
     include_annotations: bool = True
 
 
@@ -170,6 +172,7 @@ class E2EOntologyConfig(BaseModel):
     model_name: str = DEFAULT_ONTOLOGY_MODEL_NAME
     context_mode: Literal["rag", "full_ontology"] = "rag"
     use_only_existing_ontology_terms: Optional[bool] = False
+    allow_text_interpretation: Optional[bool] = False
     include_annotations: bool = True
 
 
