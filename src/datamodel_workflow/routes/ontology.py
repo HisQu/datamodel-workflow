@@ -48,6 +48,7 @@ from ..github_io import (
     get_changelog_entry_for_tag,
     get_head_commit_sha,
 )
+from ..generation_placeholders import clear_generation_placeholder_fields
 from ..ontology_contracts import (
     OntologyGenerateStartResponse,
     OntologyGeneratedData,
@@ -1027,6 +1028,7 @@ def create_ontology_router(
                             "explanation": generated_payload.explanation,
                             "tbox": generated_payload.tbox,
                             "abox": generated_payload.abox,
+                            **clear_generation_placeholder_fields(),
                         }
 
                         success = await branch_storage.update_ontology(
@@ -1330,6 +1332,7 @@ def create_ontology_router(
                             "tbox": generated_payload.tbox,
                             "abox": generated_payload.abox,
                             "prompts": generated_payload.prompts.model_dump(),
+                            **clear_generation_placeholder_fields(),
                         }
                         if include_annotations and annotation:
                             updates["annotations"] = [
@@ -1816,7 +1819,7 @@ def create_ontology_router(
                     "The merge package did not return the edited ABox graph."
                 )
 
-            ontology_updates: dict[str, Any] = {}
+            ontology_updates: dict[str, Any] = clear_generation_placeholder_fields()
             annotation = None
             if request.annotation_version:
                 annotation = (
@@ -1967,6 +1970,7 @@ def create_ontology_router(
                 "explanation": request.explanation,
                 "tbox": request.tbox,
                 "abox": request.abox,
+                **clear_generation_placeholder_fields(),
             }
 
             if annotation:

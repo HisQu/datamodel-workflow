@@ -28,10 +28,10 @@ dependencies = [
     "python-socketio>=5.0",
     "rdflib>=7.0,<8.0",
     "uv",
-    "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@c113a78",
-    "ner @ git+https://github.com/HisQu/NER.git@04766fc",
+    "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@f455e5c",
+    "ner @ git+https://github.com/HisQu/NER.git@f686808",
     "rg_ontology_processor @ git+https://github.com/HisQu/Ontology-Development.git@add1da8",
-    "opa @ git+https://github.com/HisQu/OPA.git@226f965",
+    "opa @ git+https://github.com/HisQu/OPA.git@1fa2972",
     "ontology_merging @ git+https://github.com/HisQu/ontology-merging.git@d989388",
 ]
 

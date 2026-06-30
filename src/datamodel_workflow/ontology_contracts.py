@@ -15,6 +15,7 @@ class OntologyGeneratedData(BaseModel):
     tbox: str = ""
     abox: str = ""
     prompts: OntologyPrompts = Field(default_factory=OntologyPrompts)
+    generation_placeholder: bool = False
 
 
 class OntologyGenerationTerminalResult(BaseModel):

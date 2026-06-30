@@ -35,6 +35,7 @@ interface MetadataItem {
   type: 'raw' | 'annotated' | 'ontology';
   version?: string | null;
   linked_annotations?: { version: string }[];
+  generation_placeholder?: boolean;
 }
 
 interface MetadataResponse {
@@ -208,6 +209,7 @@ const AppInner: React.FC = () => {
             header: { text: loadingLabel, entities: [] },
             subentries: {},
             regest_type: item.type,
+            generation_placeholder: item.type === "ontology" ? false : Boolean(item.generation_placeholder),
             // Add version info if it exists
             ...(item.version && item.type === 'ontology' && {
               ontology: {
@@ -215,7 +217,8 @@ const AppInner: React.FC = () => {
                 explanation: loadingLabel,
                 tbox: loadingLabel,
                 abox: loadingLabel,
-                annotation_versions: item.linked_annotations?.map(ann => ann.version) || []
+                annotation_versions: item.linked_annotations?.map(ann => ann.version) || [],
+                generation_placeholder: Boolean(item.generation_placeholder)
               }
             }),
             ...(item.version && item.type === 'annotated' && {

@@ -10,6 +10,7 @@ export interface OntologyGeneratedData {
   tbox: string;
   abox: string;
   prompts?: Partial<OntologyPrompts>;
+  generation_placeholder?: boolean;
 }
 
 export interface OntologyGenerationTerminalResult {

@@ -55,6 +55,7 @@ type PendingDelete = {
   kind: DeleteKind,
   regestId: string;
   version: string;
+  generationPlaceholder?: boolean;
 };
 
 type MetadataItem = {
@@ -62,6 +63,7 @@ type MetadataItem = {
   type: RegestType;
   version?: string | null;
   linked_annotations?: { version: string }[];
+  generation_placeholder?: boolean;
 };
 
 type MetadataResponse = {
@@ -80,6 +82,7 @@ function metadataItemToEntry(item: MetadataItem, loadingLabel: string): IRegesta
       subentries: {},
       regest_type: item.type,
       competency_questions: [],
+      generation_placeholder: item.type === "ontology" ? false : Boolean(item.generation_placeholder),
       ...(item.version && item.type === "ontology"
         ? {
             ontology: {
@@ -88,6 +91,7 @@ function metadataItemToEntry(item: MetadataItem, loadingLabel: string): IRegesta
               tbox: loadingLabel,
               abox: loadingLabel,
               annotation_versions: item.linked_annotations?.map((annotation) => annotation.version) || [],
+              generation_placeholder: Boolean(item.generation_placeholder),
             },
           }
         : {}),
@@ -259,6 +263,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           tbox: loadingLabel,
           abox: loadingLabel,
           annotation_versions: [],
+          generation_placeholder: false,
         },
       },
     };
@@ -500,7 +505,9 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
 
   const deleteDialogMessage = deleteError
     ? `${deleteDialogBaseMessage}\n\n${deleteError}`
-    : deleteDialogBaseMessage;
+    : pendingDelete?.generationPlaceholder
+      ? `${deleteDialogBaseMessage}\n\n${t("drawer.generationPlaceholderDeleteHint")}`
+      : deleteDialogBaseMessage;
 
 
   return (

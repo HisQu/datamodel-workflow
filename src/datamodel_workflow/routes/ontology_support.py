@@ -13,6 +13,7 @@ from ..annotation_entities import (
 )
 from .. import branch_storage
 from ..branch_storage import BranchContext
+from ..generation_placeholders import generation_placeholder_fields
 from ..i18n import tr as _tr
 
 logger = logging.getLogger(__name__)
@@ -140,6 +141,7 @@ async def create_placeholder_ontology(
         creator_id=user_id,
         version=version,
         annotations=[],
+        **generation_placeholder_fields(),
     )
     placeholder_id = await branch_storage.add_ontology(branch_context, placeholder_data)
     if not placeholder_id:

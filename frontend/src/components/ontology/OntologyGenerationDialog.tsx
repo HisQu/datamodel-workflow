@@ -262,6 +262,13 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         });
 
         if (reviewResponse?.success) {
+          if (reviewResponse?.data?.generation_placeholder) {
+            setResult({
+              success: false,
+              message: t("generationPlaceholder.detailHint"),
+            });
+            return true;
+          }
           setResult({
             success: true,
             message: t("ontologyGen.success.openReview"),

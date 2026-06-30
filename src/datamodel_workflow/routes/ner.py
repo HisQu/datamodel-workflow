@@ -27,6 +27,11 @@ from ..github_io import (
     _get_file_from_tag,
     build_scoped_tag_name,
 )
+from ..generation_placeholders import (
+    clear_generation_placeholder_fields,
+    generation_placeholder_fields,
+    is_generation_placeholder_entry,
+)
 from ..i18n import request_locale as _request_locale
 from ..i18n import tr as _tr
 from ..progress_sessions import get_progress
@@ -156,6 +161,7 @@ def create_ner_router() -> APIRouter:
                     version=request.guideline_version,
                     header_entities=[],
                     subentry_entities=[],
+                    **generation_placeholder_fields(),
                 )
                 placeholder_id = await branch_storage.add_annotated_regest(
                     branch_context, placeholder_data
@@ -283,6 +289,7 @@ def create_ner_router() -> APIRouter:
                             updates = {
                                 "header_entities": header_entities,
                                 "subentry_entities": subentry_entities,
+                                **clear_generation_placeholder_fields(),
                             }
 
                             success = await branch_storage.update_annotated_regest(
@@ -510,6 +517,9 @@ def create_ner_router() -> APIRouter:
                     "version": annotation_entry.version,
                     "header_entities": annotation_entry.header_entities,
                     "subentry_entities": normalized_subentry_entities,
+                    "generation_placeholder": is_generation_placeholder_entry(
+                        annotation_entry
+                    ),
                     "created_at": annotation_entry.created_at.isoformat(),
                 },
             }
@@ -541,6 +551,7 @@ def create_ner_router() -> APIRouter:
             updates = {
                 "header_entities": request.header_entities,
                 "subentry_entities": normalized_subentry_entities,
+                **clear_generation_placeholder_fields(),
             }
 
             # Update the annotation in database

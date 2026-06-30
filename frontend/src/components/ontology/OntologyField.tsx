@@ -20,9 +20,11 @@ import DropdownPopover from "../ui/DropdownPopover";
 import OntologyContentView from "./OntologyContentView";
 import OntologyImportDialog from "./OntologyImportDialog";
 import OntologyVersionsDialog from "./OntologyVersionsDialog";
+import StatusMessage from "../ui/StatusMessage";
 
 interface OntologyFieldProps {
   ontology?: IOntology;
+  generationPlaceholder?: boolean;
   regestId?: string;
   annotationVersion?: string;
   onDataUpdate?: () => Promise<void>;
@@ -47,6 +49,7 @@ const FETCH_ONTOLOGY_FILES_FALLBACK_ERROR = "Failed to fetch ontology files.";
 
 const OntologyField: React.FC<OntologyFieldProps> = ({
   ontology,
+  generationPlaceholder = false,
   regestId,
   annotationVersion,
   onDataUpdate,
@@ -349,6 +352,12 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
           </div>
         </ActionBar>
       </div>
+
+      {generationPlaceholder ? (
+        <StatusMessage tone="warning" className="mt-4">
+          {t("generationPlaceholder.detailHint")}
+        </StatusMessage>
+      ) : null}
 
       {ontology && ontology.tbox && ontology.tbox.length > 1 ? (
         <OntologyContentView ontology={ontology} t={t} />

@@ -18,12 +18,14 @@ import DropdownPopover from "../ui/DropdownPopover";
 import EntityTable from "../ui/EntityTable";
 import MarkdownRenderer from "../ui/MarkdownRenderer";
 import ModalShell from "../ui/ModalShell";
+import StatusMessage from "../ui/StatusMessage";
 import VersionSelector from "../ui/VersionSelector";
 
 interface AnnotationFieldProps {
   header: IHeader;
   subentries: Record<string, ISubentry>;
   annotation_guideline_delta?: IAnnotationGuidelineDelta;
+  generationPlaceholder?: boolean;
   regestId?: string;
   onDataUpdate?: () => Promise<void>;
   dialogState?: WorkflowDialogState;
@@ -105,6 +107,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   header,
   subentries,
   annotation_guideline_delta,
+  generationPlaceholder = false,
   regestId,
   onDataUpdate,
   dialogState = "none",
@@ -322,6 +325,11 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
       </div>
 
       <div className="app-divider-top mt-6">
+        {generationPlaceholder ? (
+          <StatusMessage tone="warning" className="mt-4">
+            {t("generationPlaceholder.detailHint")}
+          </StatusMessage>
+        ) : null}
         <dl className="app-divide-y">
           <AnnotationSegment
             title={t("annotationField.header")}

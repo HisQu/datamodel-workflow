@@ -17,6 +17,10 @@ from ..annotation_entities import (
     normalize_subentry_entities as _normalize_subentry_entities,
 )
 from ..auth import get_authorized_user
+from ..generation_placeholders import (
+    generation_placeholder_projection,
+    is_generation_placeholder_entry,
+)
 from ..i18n import t as _t
 from ..i18n import tr as _tr
 
@@ -139,7 +143,11 @@ def create_regests_router(
                     full_text_parts.append(subentry_text)
             full_text = "\n".join(full_text_parts)
 
-            if not annotations:  # return raw
+            wants_ontology_version = bool(
+                (version and regest_type == "ontology") or ontology_version
+            )
+
+            if not annotations and not wants_ontology_version:  # return raw
                 regesta_data = {
                     "full_text": full_text,
                     "header": {"text": raw_regest.header, "entities": []},
@@ -245,13 +253,11 @@ def create_regests_router(
                             selected_annotation.version,
                         )
                     else:
-                        raise HTTPException(
-                            status_code=404,
-                            detail=_tr(
-                                http_request,
-                                "regest.no_annotation_found",
-                                regest_id=regest_id,
-                            ),
+                        logger.info(
+                            "No annotation linked to ontology %s for regest %s; "
+                            "returning ontology with empty annotation entities.",
+                            version,
+                            regest_id,
                         )
 
             else:
@@ -263,22 +269,29 @@ def create_regests_router(
                 "full_text": full_text,
                 "header": {
                     "text": raw_regest.header,
-                    "entities": selected_annotation.header_entities,
+                    "entities": selected_annotation.header_entities
+                    if selected_annotation
+                    else [],
                 },
                 "subentries": {},
-                "annotation_guideline_delta": {
+                "generation_placeholder": is_generation_placeholder_entry(
+                    selected_annotation
+                ),
+            }
+
+            if selected_annotation:
+                regesta_data["annotation_guideline_delta"] = {
                     "version": selected_annotation.version,
                     "changes_summary": _tr(
                         http_request,
                         "regest.annotation_version_label",
                         version=selected_annotation.version,
                     ),
-                },
-            }
+                }
 
             # Normalize to 1-based indices for API payload keyed as "1..n"
             normalized_subentry_entities = _normalize_subentry_entities(
-                selected_annotation.subentry_entities,
+                selected_annotation.subentry_entities if selected_annotation else [],
                 target_base=1,
                 total_subentries=len(raw_regest.subentries),
             )
@@ -304,6 +317,7 @@ def create_regests_router(
             # Check for linked ontology
             if (
                 not selected_ontology
+                and selected_annotation
                 and selected_annotation.ontology
                 and selected_annotation.ontology.ontology_collection_id
             ):
@@ -318,6 +332,9 @@ def create_regests_router(
                     "tbox": str(selected_ontology.tbox),
                     "abox": str(selected_ontology.abox),
                     "version": selected_ontology.version,
+                    "generation_placeholder": is_generation_placeholder_entry(
+                        selected_ontology
+                    ),
                 }
                 entry_type = "ontology"
 
@@ -518,6 +535,7 @@ def create_regests_router(
                             "regest_id": 1,
                             "version": 1,
                             "created_at": 1,
+                            "generation_placeholder": generation_placeholder_projection(),
                             "_id": 0,
                         }
                     },
@@ -556,6 +574,9 @@ def create_regests_router(
                             "id": doc["regest_id"],
                             "type": "annotated",
                             "version": doc["version"],
+                            "generation_placeholder": bool(
+                                doc.get("generation_placeholder")
+                            ),
                         }
                     )
 
@@ -589,6 +610,7 @@ def create_regests_router(
                             "version": 1,
                             "created_at": 1,
                             "linked_annotations": 1,
+                            "generation_placeholder": generation_placeholder_projection(),
                             "_id": 0,
                         }
                     },
@@ -617,6 +639,9 @@ def create_regests_router(
                             "type": "ontology",
                             "version": doc["version"],
                             "linked_annotations": doc.get("linked_annotations", []),
+                            "generation_placeholder": bool(
+                                doc.get("generation_placeholder")
+                            ),
                         }
                     )
 

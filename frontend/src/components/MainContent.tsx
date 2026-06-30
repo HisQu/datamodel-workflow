@@ -82,6 +82,7 @@ const MainContent: React.FC<MainContentProps> = ({
           annotation_guideline_delta={
             "annotation_guideline_delta" in regesta ? regesta.annotation_guideline_delta : undefined
           }
+          generationPlaceholder={Boolean(regesta.generation_placeholder)}
           regestId={originalRegestId}
           onDataUpdate={onDataUpdate}
           dialogState={dialogState}
@@ -97,6 +98,7 @@ const MainContent: React.FC<MainContentProps> = ({
       <div>
         <OntologyField
           ontology={"ontology" in regesta && regesta.ontology ? regesta.ontology : undefined}
+          generationPlaceholder={Boolean(regesta.ontology?.generation_placeholder)}
           regestId={originalRegestId}
           annotationVersion={regesta.annotation_guideline_delta?.version}
           onDataUpdate={onDataUpdate}

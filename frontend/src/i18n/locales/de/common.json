@@ -79,7 +79,12 @@
     "deleteAnnotationMessage": "Sind Sie sicher, dass Sie die Annotation dieses Regests löschen möchten? Dadurch werden auch die zugehörigen Ontologien gelöscht. Dieser Vorgang kann nicht rückgängig gemacht werden.",
     "deleteOntologyTitle": "Ontologie löschen",
     "deleteOntologyMessage": "Sind Sie sicher, dass Sie die Ontologie dieses Regests löschen möchten? Dieser Vorgang kann nicht rückgängig gemacht werden.",
+    "generationPlaceholderDeleteHint": "Dieser Eintrag ist als Generierungs-Platzhalter markiert. Er wird moeglicherweise noch erzeugt oder ist nach einer fehlgeschlagenen/abgebrochenen Generierung veraltet. Falls er veraltet ist, koennen Sie ihn loeschen und erneut starten.",
     "currentFilter": "Aktuell: "
+  },
+  "generationPlaceholder": {
+    "title": "Generierungs-Platzhalter",
+    "detailHint": "Dieser Eintrag wird moeglicherweise noch erzeugt oder ist nach einer fehlgeschlagenen/abgebrochenen Generierung veraltet. Falls er veraltet ist, loeschen Sie ihn und starten Sie erneut."
   },
   "batch": {
     "title": "Batch-Verarbeitung",
@@ -754,7 +759,7 @@
     "e2e.failed_link_ontology_in_annotation": "Ontologie-Verknuepfung im Annotationseintrag fehlgeschlagen",
     "e2e.workflow_completed_successfully": "E2E-Workflow erfolgreich abgeschlossen.",
     "ner.no_regest_ids_provided": "Keine Regest-IDs fuer NER-Annotation angegeben",
-    "ner.annotation_already_exists": "Annotation fuer Regest {regest_id} v{version} existiert bereits",
+    "ner.annotation_already_exists": "Annotation fuer Regest {regest_id} v{version} existiert bereits. Sie wird moeglicherweise noch erzeugt oder ist veraltet; falls sie veraltet ist, loeschen Sie sie und starten Sie erneut.",
     "ner.failed_create_placeholder_annotations": "Platzhalter-Annotationen konnten nicht erstellt werden.",
     "ner.failed_fetch_guidelines": "Richtlinien konnten nicht geladen werden.",
     "ner.generation_started": "NER-Generierung gestartet.",
@@ -787,8 +792,8 @@
     "ontology.annotation_version_required": "annotation_version ist erforderlich, wenn include_annotations=true",
     "ontology.annotation_not_found": "Annotation fuer Regest {regest_id} v{version} nicht gefunden",
     "ontology.failed_normalize_annotation_indices": "Annotation-Indizes fuer Regest {regest_id} v{version} konnten nicht normalisiert werden",
-    "ontology.already_exists_or_generating": "Ontologie fuer Regest {regest_id} v{version} existiert bereits oder wird gerade erzeugt",
-    "ontology.already_exists": "Ontologie fuer Regest {regest_id} v{version} existiert bereits",
+    "ontology.already_exists_or_generating": "Ontologie fuer Regest {regest_id} v{version} existiert bereits oder wird gerade erzeugt. Sie wird moeglicherweise noch erzeugt oder ist veraltet; falls sie veraltet ist, loeschen Sie sie und starten Sie erneut.",
+    "ontology.already_exists": "Ontologie fuer Regest {regest_id} v{version} existiert bereits. Sie wird moeglicherweise noch erzeugt oder ist veraltet; falls sie veraltet ist, loeschen Sie sie und starten Sie erneut.",
     "ontology.failed_create_placeholder": "Platzhalter-Ontologie konnte nicht erstellt werden.",
     "ontology.not_found_for_version": "Ontologie nicht gefunden fuer regest_id='{regest_id}', version='{version}'",
     "ontology.no_candidate_tbox_content": "Kein Kandidaten-TBox-Inhalt fuer den Vergleich verfuegbar.",
