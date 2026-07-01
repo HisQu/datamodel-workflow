@@ -10,8 +10,12 @@ except Exception:  # pragma: no cover
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_MODEL_FALLBACK = "gemini-3-flash-preview"
+DEFAULT_MODEL_FALLBACK = "gpt-oss-120b"
+DEFAULT_ANNOTATION_MODEL_FALLBACK = "gpt-oss-120b"
+DEFAULT_ONTOLOGY_MODEL_FALLBACK = "gpt-oss-120b"
 DEFAULT_MODEL_ENV_VAR = "DEFAULT_MODEL_NAME"
+DEFAULT_ANNOTATION_MODEL_ENV_VAR = "DEFAULT_ANNOTATION_MODEL_NAME"
+DEFAULT_ONTOLOGY_MODEL_ENV_VAR = "DEFAULT_ONTOLOGY_MODEL_NAME"
 DEFAULT_BATCH_WARNING_REGEST_THRESHOLD = 15
 DEFAULT_BATCH_ESTIMATED_MINUTES_PER_REGEST = 5.0
 
@@ -28,21 +32,39 @@ def _is_supported_gta_model_name(model_name: str) -> bool:
     return True
 
 
-def get_default_model_name() -> str:
-    configured_value = os.getenv(DEFAULT_MODEL_ENV_VAR, "").strip()
+def _get_supported_model_from_env(var_name: str, fallback: str) -> str:
+    configured_value = os.getenv(var_name, "").strip()
     if not configured_value:
-        return DEFAULT_MODEL_FALLBACK
+        return fallback
 
     if _is_supported_gta_model_name(configured_value):
         return configured_value
 
     logger.warning(
         "Ignoring unsupported %s='%s'; falling back to '%s'.",
-        DEFAULT_MODEL_ENV_VAR,
+        var_name,
         configured_value,
-        DEFAULT_MODEL_FALLBACK,
+        fallback,
     )
-    return DEFAULT_MODEL_FALLBACK
+    return fallback
+
+
+def get_default_model_name() -> str:
+    return _get_supported_model_from_env(DEFAULT_MODEL_ENV_VAR, DEFAULT_MODEL_FALLBACK)
+
+
+def get_default_annotation_model_name() -> str:
+    return _get_supported_model_from_env(
+        DEFAULT_ANNOTATION_MODEL_ENV_VAR,
+        DEFAULT_ANNOTATION_MODEL_FALLBACK,
+    )
+
+
+def get_default_ontology_model_name() -> str:
+    return _get_supported_model_from_env(
+        DEFAULT_ONTOLOGY_MODEL_ENV_VAR,
+        DEFAULT_ONTOLOGY_MODEL_FALLBACK,
+    )
 
 
 def _get_positive_int_env(var_name: str, default_value: int) -> int:
@@ -96,6 +118,8 @@ def _get_positive_float_env(var_name: str, default_value: float) -> float:
 
 
 DEFAULT_MODEL_NAME = get_default_model_name()
+DEFAULT_ANNOTATION_MODEL_NAME = get_default_annotation_model_name()
+DEFAULT_ONTOLOGY_MODEL_NAME = get_default_ontology_model_name()
 BATCH_WARNING_REGEST_THRESHOLD = _get_positive_int_env(
     "BATCH_WARNING_REGEST_THRESHOLD",
     DEFAULT_BATCH_WARNING_REGEST_THRESHOLD,

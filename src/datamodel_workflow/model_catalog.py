@@ -7,23 +7,62 @@ from typing import Any, Optional
 from gta.capabilities import get_model_capabilities, list_available_models
 from gta.model_definitions import (
     GOOGLE_API_KEY_ENV,
+    KISSKI_API_KEY_ENV,
+    KISSKI_BASE_URL_ENV,
     OPENAI_API_KEY_ENV,
     SUPPORTED_GEMINI_MODELS,
+    SUPPORTED_KISSKI_MODELS,
     SUPPORTED_OPENAI_MODELS,
     resolve_model_api,
 )
-from .settings import DEFAULT_MODEL_NAME
+from .settings import (
+    DEFAULT_ANNOTATION_MODEL_NAME,
+    DEFAULT_MODEL_NAME,
+    DEFAULT_ONTOLOGY_MODEL_NAME,
+)
 
 logger = logging.getLogger(__name__)
 
 _USE_CASES = {"general", "ontology", "ner"}
+_LEGACY_KISSKI_API_KEY_ENV = "OPENAI_API_KEY_KISSKI"
+_LEGACY_KISSKI_BASE_URL_ENV = "OPENAI_BASE_URL_KISSKI"
+ONTOLOGY_TEST_MODEL_NAME = "test"
+
+
+def _build_ontology_test_model_entry() -> dict[str, Any]:
+    return {
+        "input_name": ONTOLOGY_TEST_MODEL_NAME,
+        "display_name": "Test mode (dummy ontology)",
+        "provider": "test",
+        "provider_model_id": ONTOLOGY_TEST_MODEL_NAME,
+        "context_window_tokens": None,
+        "max_output_tokens": None,
+        "supports_tools": False,
+        "capability_source": "synthetic",
+        "is_available": True,
+    }
+
+
+def _ensure_kisski_env_aliases() -> None:
+    if not os.getenv(KISSKI_API_KEY_ENV):
+        legacy_key = os.getenv(_LEGACY_KISSKI_API_KEY_ENV)
+        if legacy_key:
+            os.environ[KISSKI_API_KEY_ENV] = legacy_key
+    if not os.getenv(KISSKI_BASE_URL_ENV):
+        legacy_base_url = os.getenv(_LEGACY_KISSKI_BASE_URL_ENV)
+        if legacy_base_url:
+            os.environ[KISSKI_BASE_URL_ENV] = legacy_base_url
 
 
 def _candidate_input_names() -> list[str]:
     # Build canonical input names from public GTA symbols only.
     seen: set[tuple[str, str]] = set()
     selected: list[str] = []
-    for model_name in [*SUPPORTED_OPENAI_MODELS, *SUPPORTED_GEMINI_MODELS]:
+    for model_name in [
+        *SUPPORTED_OPENAI_MODELS,
+        *SUPPORTED_GEMINI_MODELS,
+        *SUPPORTED_KISSKI_MODELS,
+    ]:
         try:
             resolved_model_name, provider = resolve_model_api(model_name)
         except Exception:
@@ -37,18 +76,26 @@ def _candidate_input_names() -> list[str]:
 
 
 async def _load_available_models() -> tuple[dict[str, set[str]], dict[str, bool]]:
+    _ensure_kisski_env_aliases()
     provider_has_key = {
         "openai": bool(os.getenv(OPENAI_API_KEY_ENV)),
         "google": bool(os.getenv(GOOGLE_API_KEY_ENV)),
+        "kisski": bool(os.getenv(KISSKI_API_KEY_ENV)),
     }
-    available_sets: dict[str, set[str]] = {"openai": set(), "google": set()}
-    try:
-        available_map = await list_available_models()
-    except Exception:
-        logger.exception("Failed to load live available model IDs from GTA.")
-        return available_sets, provider_has_key
-
-    for provider in ("openai", "google"):
+    providers = tuple(provider_has_key)
+    available_sets: dict[str, set[str]] = {provider: set() for provider in providers}
+    for provider in providers:
+        if not provider_has_key.get(provider, False):
+            continue
+        try:
+            available_map = await list_available_models(provider=provider)
+        except Exception as exc:
+            logger.warning(
+                "Failed to load live available %s model IDs from GTA: %s",
+                provider,
+                exc,
+            )
+            continue
         ids = available_map.get(provider) or []
         available_sets[provider] = set(str(model_id) for model_id in ids)
     return available_sets, provider_has_key
@@ -60,6 +107,7 @@ async def get_model_context_window(
     prefer_live: bool = True,
 ) -> tuple[Optional[int], str]:
     """Return context window and source for a single GTA model name."""
+    _ensure_kisski_env_aliases()
     try:
         model_caps = await get_model_capabilities(model_name, prefer_live=prefer_live)
     except Exception:
@@ -77,6 +125,7 @@ async def build_model_catalog(
     use_case: str = "general",
     prefer_live_capabilities: bool = False,
 ) -> dict[str, Any]:
+    _ensure_kisski_env_aliases()
     normalized_use_case = (use_case or "general").strip().lower()
     if normalized_use_case not in _USE_CASES:
         normalized_use_case = "general"
@@ -125,9 +174,17 @@ async def build_model_catalog(
             }
         )
 
+    if normalized_use_case == "ontology":
+        models.append(_build_ontology_test_model_entry())
+
     models.sort(key=lambda item: (item["provider"], item["display_name"]))
 
-    default_model = DEFAULT_MODEL_NAME
+    if normalized_use_case == "ner":
+        default_model = DEFAULT_ANNOTATION_MODEL_NAME
+    elif normalized_use_case == "ontology":
+        default_model = DEFAULT_ONTOLOGY_MODEL_NAME
+    else:
+        default_model = DEFAULT_MODEL_NAME
     if not any(item["input_name"] == default_model for item in models):
         available_defaults = [
             item["input_name"] for item in models if item.get("is_available") is True

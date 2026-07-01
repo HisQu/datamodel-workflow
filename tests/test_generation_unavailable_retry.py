@@ -133,7 +133,7 @@ async def test_retry_wrapper_does_not_retry_non_transient_payload_error(monkeypa
     )
 
     assert generated_data is None
-    assert pipeline_error == retry_module._t("ontology.generation_failed", locale="en")
+    assert pipeline_error == "Validation failed: malformed response"
     assert attempts["count"] == 1
 
 

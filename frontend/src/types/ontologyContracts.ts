@@ -11,6 +11,7 @@ export interface OntologyGeneratedData {
   abox: string;
   prompts?: Partial<OntologyPrompts>;
   generation_placeholder?: boolean;
+  prompt_token_report?: Record<string, unknown>;
 }
 
 export interface OntologyGenerationTerminalResult {
@@ -35,6 +36,7 @@ export interface OntologyGenerateStartResponse {
   ontology_id: string;
   include_annotations: boolean;
   use_only_existing_ontology_terms: boolean;
+  allow_text_interpretation: boolean;
   context_mode_requested: ContextMode;
   context_mode_effective: ContextMode;
   context_mode_threshold_tokens: number;
@@ -49,10 +51,15 @@ export interface OntologyGenerateStartResponse {
 export interface ContextModeCapabilities {
   can_use_full_ontology: boolean;
   estimated_ontology_tokens: number;
+  estimated_prompt_tokens?: number | null;
+  effective_prompt_tokens?: number | null;
   threshold_tokens: number;
   context_window_tokens: number | null;
   context_window_source?: string;
   token_count_source?: string;
+  prompt_estimate_source?: string;
+  prompt_estimate_error?: string | null;
+  prompt_token_report?: Record<string, unknown>;
   context_exceeded?: boolean;
   show_overflow_warning?: boolean;
   overflow_warning_message?: string | null;

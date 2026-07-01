@@ -100,6 +100,7 @@
     "recreate": "Neu anlegen statt Wiederverwenden",
     "recreateHint": "Standard ist Wiederverwenden: existierende Annotation/Ontologie derselben Version wird nicht erneut erzeugt.",
     "onlyExistingTerms": "Nur bestehende Ontologie-Terme verwenden",
+    "allowTextInterpretation": "Textinterpretationen erlauben",
     "fullOntology": "Gesamte Ontologie verwenden",
     "persistDebug": "Debug-Ausgabe serverseitig speichern",
     "parallelism": "Parallelität",
@@ -480,11 +481,25 @@
     "fullContextToggle": "Ganze Ontologie als Kontext verwenden (ohne RAG)",
     "fullContextHint": "Standard ist RAG. Vollkontext kann explizit aktiviert werden (auf eigenes Risiko bzgl. Modellkontext).",
     "loadingContextCapabilities": "Prüfe Kontextkapazität...",
-    "contextEstimate": "Geschätzt: ~{{estimated}} Tokens, Grenze: {{threshold}} Tokens{{window, select, null { (Fallback-Grenze)} other { (50% von {{window}})}}}",
+    "contextEstimate": "Ontologie-Datei geschätzt: ~{{estimated}} Tokens. Grenze: {{threshold}} Tokens ({{window}}).",
+    "promptContextEstimateLoading": "Zusammengesetzte OPA-Prompt-Schätzung wird berechnet...",
+    "promptContextEstimate": "Angeforderter vollständiger OPA-Prompt geschätzt: ~{{estimated}} Tokens.",
+    "effectivePromptContextEstimate": "Effektiver OPA-Prompt nach Fallback/Kompaktierung: ~{{estimated}} Tokens.",
+    "promptContextEstimateFailed": "Zusammengesetzte OPA-Prompt-Schätzung fehlgeschlagen: {{reason}}",
+    "fallbackThreshold": "Fallback-Grenze",
     "includeAnnotations": "Annotationen einbeziehen",
     "includeAnnotationsHint": "Aktiviert: Annotationen werden in den Prompt aufgenommen. Deaktiviert: Ontologie-Generierung ohne Annotationen.",
     "onlyExistingTerms": "Nur vorhandene Klassen/Properties verwenden",
     "onlyExistingTermsHint": "Aktiviert: OPA soll keine neuen Klassen/Properties vorschlagen und keine Defizit-/Erweiterungsabschnitte für neue Terme erzeugen.",
+    "allowTextInterpretation": "Textinterpretationen erlauben",
+    "allowTextInterpretationHint": "Aktiviert: OPA darf Abkuerzungen, Koreferenzen und stark gestuetzte implizite Informationen aufloesen. Deaktiviert: nur expliziten Text, Annotationen und Ontologie-Kontext nutzen.",
+    "contextFallback": {
+      "detailsSummary": "OPA-Compaction-Details anzeigen",
+      "message": "OPA hat den Prompt vor der Generierung kompaktiert.",
+      "applied": "Angewendet: {{actions}}",
+      "dropped": "Ausgelassen: {{items}}",
+      "tokens": "Referenzontologie: {{refBefore}} -> {{refAfter}} Tokens. Few-shot-Beispiele: {{examplesBefore}} -> {{examplesAfter}} Tokens. Kompaktierter Kontext: {{contextAfter}} / {{limit}} Tokens."
+    },
     "warningContextSize": "Hinweis: Die geschätzte Ontologiegröße liegt über der empfohlenen 50%-Schwelle des Modell-Kontextfensters.",
     "ontologyVersionLatest": "Ontologie Version (aktuellste)",
     "ontologyVersion": "Ontologie Version",
@@ -505,7 +520,11 @@
     },
     "validation": {
       "noAnnotationTitle": "Keine Annotation verfügbar",
-      "noAnnotationBody": "Dieses Regest muss zuerst annotiert werden, bevor eine Ontologie generiert werden kann."
+      "noAnnotationBody": "Dieses Regest muss zuerst annotiert werden, bevor eine Ontologie generiert werden kann.",
+      "disabledHint": "Noch nicht startbar: {{reason}}",
+      "modelsLoading": "Modelle werden noch geladen.",
+      "versionsLoading": "Ontologie-Versionen werden noch geladen.",
+      "promptRequired": "Bitte zuerst Ontologie-Anforderungen angeben."
     },
     "progress": {
       "starting": "Startet...",
@@ -547,6 +566,13 @@
     "result": {
       "success": "Erfolg!",
       "error": "Fehler!"
+    },
+    "contextFallback": {
+      "title": "Vollständiger Ontologie-Kontext wurde reduziert",
+      "message": "OPA blieb im Vollontologie-Modus, hat den Kontext aber vor dem Prompt kompakt gemacht.",
+      "applied": "Angewendet: {{actions}}",
+      "dropped": "Ausgelassen: {{items}}",
+      "tokens": "Referenzontologie: {{refBefore}} -> {{refAfter}} Tokens. Few-shot-Beispiele: {{examplesBefore}} -> {{examplesAfter}} Tokens. Limit: {{limit}} Tokens."
     },
     "confirmRejectTitle": "Ontologie verwerfen",
     "confirmRejectMessage": "Sind Sie sicher, dass diese Ontologie verworfen werden soll? Dieser Vorgang kann nicht rückgängig gemacht werden.",

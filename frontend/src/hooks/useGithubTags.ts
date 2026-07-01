@@ -52,11 +52,9 @@ export function useGithubTags({
       if (response?.success && Array.isArray(response.tags)) {
         setTags(response.tags);
       } else {
-        setTags([]);
         setError(response?.message || "Failed to load tags.");
       }
     } catch (err) {
-      setTags([]);
       setError(err instanceof Error ? err.message : "Failed to load tags.");
     } finally {
       setLoading(false);

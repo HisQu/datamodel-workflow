@@ -53,6 +53,15 @@ def build_generated_data_from_entry(
     prompts = coerce_prompts_payload(raw_prompts)
     if not prompts and fallback_prompts:
         prompts = coerce_prompts_payload(fallback_prompts)
+    prompt_token_report = (
+        getattr(ontology_entry, "prompt_token_report", None)
+        or getattr(ontology_entry, "promptTokenReport", None)
+        if not isinstance(ontology_entry, dict)
+        else ontology_entry.get("prompt_token_report")
+        or ontology_entry.get("promptTokenReport")
+    )
+    if not isinstance(prompt_token_report, dict):
+        prompt_token_report = {}
 
     return OntologyGeneratedData.model_validate(
         {
@@ -67,5 +76,6 @@ def build_generated_data_from_entry(
             else ontology_entry.get("abox", ""),
             "prompts": prompts,
             "generation_placeholder": is_generation_placeholder_entry(ontology_entry),
+            "promptTokenReport": prompt_token_report,
         }
     )

@@ -34,6 +34,7 @@ export function useBatchE2EState({
   const [idsInput, setIdsInput] = useState("");
   const [includeAnnotations, setIncludeAnnotations] = useState(true);
   const [useOnlyExistingTerms, setUseOnlyExistingTerms] = useState(false);
+  const [allowTextInterpretation, setAllowTextInterpretation] = useState(false);
   const [persistDebugOutput, setPersistDebugOutput] = useState(false);
   const [recreateExistingData, setRecreateExistingData] = useState(false);
   const [parallelWorkers, setParallelWorkers] = useState(1);
@@ -78,6 +79,8 @@ export function useBatchE2EState({
     setIncludeAnnotations,
     useOnlyExistingTerms,
     setUseOnlyExistingTerms,
+    allowTextInterpretation,
+    setAllowTextInterpretation,
     persistDebugOutput,
     setPersistDebugOutput,
     recreateExistingData,

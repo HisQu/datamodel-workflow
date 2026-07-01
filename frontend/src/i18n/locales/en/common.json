@@ -105,6 +105,7 @@
     "recreate": "Recreate instead of reuse",
     "recreateHint": "Default is reuse: existing annotation/ontology of the same version is not regenerated.",
     "onlyExistingTerms": "Use existing ontology terms only",
+    "allowTextInterpretation": "Allow text interpretation",
     "fullOntology": "Use full ontology",
     "persistDebug": "Store debug output on server",
     "parallelism": "Parallelism",
@@ -485,11 +486,25 @@
     "fullContextToggle": "Use full ontology as context (without RAG)",
     "fullContextHint": "Default is RAG. Full context can be enabled explicitly (at your own context-window risk).",
     "loadingContextCapabilities": "Checking context capacity...",
-    "contextEstimate": "Estimated: ~{{estimated}} tokens, threshold: {{threshold}} tokens{{window, select, null { (fallback threshold)} other { (50% of {{window}})}}}",
+    "contextEstimate": "Ontology file estimate: ~{{estimated}} tokens. Threshold: {{threshold}} tokens ({{window}}).",
+    "promptContextEstimateLoading": "Calculating assembled OPA prompt estimate...",
+    "promptContextEstimate": "Requested full OPA prompt estimate: ~{{estimated}} tokens.",
+    "effectivePromptContextEstimate": "Effective OPA prompt after fallback/compaction: ~{{estimated}} tokens.",
+    "promptContextEstimateFailed": "Assembled OPA prompt estimate failed: {{reason}}",
+    "fallbackThreshold": "fallback threshold",
     "includeAnnotations": "Include annotations",
     "includeAnnotationsHint": "Enabled: annotations are included in prompt. Disabled: ontology generation without annotations.",
     "onlyExistingTerms": "Use existing classes/properties only",
     "onlyExistingTermsHint": "Enabled: OPA should not propose new classes/properties or generate extension sections for new terms.",
+    "allowTextInterpretation": "Allow text interpretation",
+    "allowTextInterpretationHint": "Enabled: OPA may resolve abbreviations, coreferences, and strongly supported implicit information. Disabled: use only explicit text, annotations, and ontology context.",
+    "contextFallback": {
+      "detailsSummary": "Show OPA compaction details",
+      "message": "OPA compacted the prompt before generation.",
+      "applied": "Applied: {{actions}}",
+      "dropped": "Dropped: {{items}}",
+      "tokens": "Reference ontology: {{refBefore}} -> {{refAfter}} tokens. Few-shot examples: {{examplesBefore}} -> {{examplesAfter}} tokens. Compacted context: {{contextAfter}} / {{limit}} tokens."
+    },
     "warningContextSize": "Warning: estimated ontology size is above the recommended 50% context-window threshold.",
     "ontologyVersionLatest": "Ontology version (latest)",
     "ontologyVersion": "Ontology version",
@@ -510,7 +525,11 @@
     },
     "validation": {
       "noAnnotationTitle": "No annotation available",
-      "noAnnotationBody": "This regest must be annotated before ontology generation can run."
+      "noAnnotationBody": "This regest must be annotated before ontology generation can run.",
+      "disabledHint": "Cannot start yet: {{reason}}",
+      "modelsLoading": "Models are still loading.",
+      "versionsLoading": "Ontology versions are still loading.",
+      "promptRequired": "Please provide ontology requirements first."
     },
     "progress": {
       "starting": "Starting...",
@@ -552,6 +571,13 @@
     "result": {
       "success": "Success!",
       "error": "Error!"
+    },
+    "contextFallback": {
+      "title": "Full ontology context was reduced",
+      "message": "OPA kept full ontology mode, but compacted context before sending the prompt.",
+      "applied": "Applied: {{actions}}",
+      "dropped": "Dropped: {{items}}",
+      "tokens": "Reference ontology: {{refBefore}} -> {{refAfter}} tokens. Few-shot examples: {{examplesBefore}} -> {{examplesAfter}} tokens. Limit: {{limit}} tokens."
     },
     "confirmRejectTitle": "Reject ontology",
     "confirmRejectMessage": "Are you sure you want to reject this ontology? This cannot be undone.",

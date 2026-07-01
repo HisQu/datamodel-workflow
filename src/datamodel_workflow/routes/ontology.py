@@ -16,6 +16,7 @@ from ..api_models import (
     OntologyBranchCreateRequest,
     OntologyAcceptRequest,
     OntologyGenerateRequest,
+    OntologyPromptPreviewRequest,
     OntologyMergeApplyRequest,
     OntologyMergeDecisionDebugRequest,
     OntologyMergeReviewRequest,
@@ -59,10 +60,15 @@ from ..ontology_contracts import (
 from ..ontology_payloads import build_generated_data_from_entry
 from ..ontology_helpers import (
     CONTEXT_MODE_FULL_ONTOLOGY,
+    _augment_candidate_tbox_with_base_prefixes,
     _ensure_opa_full_ontology_char_limit,
     _resolve_context_mode_policy,
 )
-from ..model_catalog import build_model_catalog, get_model_context_window
+from ..model_catalog import (
+    ONTOLOGY_TEST_MODEL_NAME,
+    build_model_catalog,
+    get_model_context_window,
+)
 from ..mock_ontology_generation import build_mock_ontology_generated_data
 from ..ontology_merge_review import (
     MergeReviewError,
@@ -774,7 +780,7 @@ def create_ontology_router(
         branch: str = branch_storage.MAIN_BRANCH,
         current_user=Depends(get_authorized_user),
     ):
-        """Return whether full ontology context is allowed for the selected model/version."""
+        """Return full-context preview data for the selected model/version."""
         try:
             branch_context = await branch_storage.resolve_branch_context(branch)
             ttl_content = _get_processed_ontology_content(
@@ -792,10 +798,17 @@ def create_ontology_router(
                 "message": _tr(http_request, "ontology.failed_load_content"),
             }
 
-        context_window_tokens, context_window_source = await get_model_context_window(
-            model_name,
-            prefer_live=True,
-        )
+        if model_name == ONTOLOGY_TEST_MODEL_NAME:
+            context_window_tokens = None
+            context_window_source = "synthetic"
+        else:
+            (
+                context_window_tokens,
+                context_window_source,
+            ) = await get_model_context_window(
+                model_name,
+                prefer_live=True,
+            )
 
         policy = _resolve_context_mode_policy(
             requested_context_mode=CONTEXT_MODE_FULL_ONTOLOGY,
@@ -805,7 +818,7 @@ def create_ontology_router(
             context_window_source_override=context_window_source,
         )
 
-        return {
+        response_payload: dict[str, Any] = {
             "success": True,
             "model_name": model_name,
             "ontology_version": ontology_version,
@@ -819,6 +832,75 @@ def create_ontology_router(
             "show_overflow_warning": policy["show_overflow_warning"],
             "overflow_warning_message": policy["overflow_warning_message"],
         }
+
+        return response_payload
+
+    @router.post("/api/ontology/prompt-preview")
+    async def preview_ontology_prompt(
+        request: OntologyPromptPreviewRequest,
+        http_request: Request,
+        current_user=Depends(get_authorized_user),
+    ):
+        """Return OPA's assembled Stage-1 prompt token report without running generation."""
+        try:
+            branch_context = await branch_storage.resolve_branch_context(request.branch)
+            ttl_content = _get_processed_ontology_content(
+                request.ontology_version,
+                branch_slug=branch_context.branch_slug,
+            )
+            from opa.nlp_ont_pipeline import preview_ontology_stage1_prompt
+
+            preview = await preview_ontology_stage1_prompt(
+                user_input=request.user_input,
+                regest_id=request.regest_id,
+                ontology_ttl_string=ttl_content,
+                min_version_string=request.min_example_version,
+                model_name=request.model_name,
+                context_mode=request.context_mode,
+                include_annotations=request.include_annotations,
+                use_only_existing_ontology_terms=bool(
+                    request.use_only_existing_ontology_terms
+                ),
+                allow_text_interpretation=bool(request.allow_text_interpretation),
+            )
+            prompt_token_report = preview.get("promptTokenReport", {})
+            stage1_report = (
+                prompt_token_report.get("stage1", {})
+                if isinstance(prompt_token_report, dict)
+                else {}
+            )
+            return {
+                "success": True,
+                "model_name": request.model_name,
+                "ontology_version": request.ontology_version,
+                "context_mode": request.context_mode,
+                "prompt_token_report": prompt_token_report,
+                "estimated_prompt_tokens": (
+                    stage1_report.get("requested_total_tokens")
+                    or stage1_report.get("total_tokens")
+                ),
+                "requested_prompt_tokens": stage1_report.get("requested_total_tokens"),
+                "effective_prompt_tokens": (
+                    stage1_report.get("effective_total_tokens")
+                    or stage1_report.get("total_tokens")
+                ),
+                "context_examples_used": preview.get("contextExamplesUsed", 0),
+                "reference_ontology_chars": preview.get("referenceOntologyChars", 0),
+            }
+        except Exception as exc:
+            logger.warning(
+                "Could not preview OPA prompt (regest_id=%s, version=%s, model=%s): %s",
+                request.regest_id,
+                request.ontology_version,
+                request.model_name,
+                exc,
+                exc_info=True,
+            )
+            return {
+                "success": False,
+                "message": _tr(http_request, "ontology.failed_load_content"),
+                "prompt_estimate_error": str(exc),
+            }
 
     @router.get("/api/models/catalog")
     async def get_model_catalog(
@@ -971,6 +1053,7 @@ def create_ontology_router(
                         ttl_content=ttl_content,
                         context_mode=context_mode_policy["effective_context_mode"],
                         use_only_existing_ontology_terms=request.use_only_existing_ontology_terms,
+                        allow_text_interpretation=request.allow_text_interpretation,
                         include_annotations=request.include_annotations,
                     )
                     try:
@@ -986,11 +1069,21 @@ def create_ontology_router(
                             ),
                             timeout=worker_timeout_seconds,
                         )
-                    except asyncio.TimeoutError as exc:
-                        raise RuntimeError(
-                            "Background ontology worker timed out after "
-                            f"{worker_timeout_seconds}s."
-                        ) from exc
+                    except asyncio.TimeoutError:
+                        await _finalize_error_and_cleanup(
+                            placeholder_id=placeholder_id,
+                            branch_context=branch_context,
+                            session_id=session_id,
+                            owner_user_id=user_id,
+                            kind="ontology",
+                            http_request=http_request,
+                            message=(
+                                "Ontology generation timed out after "
+                                f"{worker_timeout_seconds}s while waiting for "
+                                "the background workflow."
+                            ),
+                        )
+                        return
                     generated_data = worker_result.get("generated_data")
                     pipeline_error = worker_result.get("pipeline_error")
                     if pipeline_error:
@@ -1021,6 +1114,33 @@ def create_ontology_router(
                     generated_payload = OntologyGeneratedData.model_validate(
                         generated_data
                     )
+                    if ttl_content:
+                        repaired_tbox = _augment_candidate_tbox_with_base_prefixes(
+                            generated_payload.tbox,
+                            ttl_content,
+                        )
+                        repaired_abox = _augment_candidate_tbox_with_base_prefixes(
+                            generated_payload.abox,
+                            ttl_content,
+                        )
+                        if (
+                            repaired_tbox != generated_payload.tbox
+                            or repaired_abox != generated_payload.abox
+                        ):
+                            logger.warning(
+                                "Repaired generated ontology prefixes before persistence "
+                                "(regest_id=%s version=%s tbox_changed=%s abox_changed=%s).",
+                                regest_id,
+                                version,
+                                repaired_tbox != generated_payload.tbox,
+                                repaired_abox != generated_payload.abox,
+                            )
+                            generated_payload = generated_payload.model_copy(
+                                update={
+                                    "tbox": repaired_tbox,
+                                    "abox": repaired_abox,
+                                }
+                            )
 
                     # Update ontology with generated data
                     try:
@@ -1148,6 +1268,7 @@ def create_ontology_router(
                 use_only_existing_ontology_terms=bool(
                     request.use_only_existing_ontology_terms
                 ),
+                allow_text_interpretation=bool(request.allow_text_interpretation),
                 context_mode_requested=context_mode_policy["requested_context_mode"],
                 context_mode_effective=context_mode_policy["effective_context_mode"],
                 context_mode_threshold_tokens=context_mode_policy["threshold_tokens"],
@@ -1437,6 +1558,7 @@ def create_ontology_router(
                 use_only_existing_ontology_terms=bool(
                     request.use_only_existing_ontology_terms
                 ),
+                allow_text_interpretation=bool(request.allow_text_interpretation),
                 context_mode_requested=context_mode_policy["requested_context_mode"],
                 context_mode_effective=context_mode_policy["effective_context_mode"],
                 context_mode_threshold_tokens=context_mode_policy["threshold_tokens"],
@@ -2027,5 +2149,15 @@ def create_ontology_router(
                 status_code=500,
                 detail=_tr(http_request, "common.internal_server_error"),
             )
+
+    if not any(
+        getattr(route, "path", None) == "/api/ontology/prompt-preview"
+        for route in router.routes
+    ):
+        router.add_api_route(
+            "/api/ontology/prompt-preview",
+            preview_ontology_prompt,
+            methods=["POST"],
+        )
 
     return router

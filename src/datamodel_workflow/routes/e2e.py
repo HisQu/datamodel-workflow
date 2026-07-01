@@ -70,9 +70,7 @@ def _build_annotation_review_payload(annotation_entry: Any) -> dict[str, object]
             "version": annotation_entry.version,
             "header_entities": annotation_entry.header_entities,
             "subentry_entities": annotation_entry.subentry_entities,
-            "generation_placeholder": is_generation_placeholder_entry(
-                annotation_entry
-            ),
+            "generation_placeholder": is_generation_placeholder_entry(annotation_entry),
             "created_at": annotation_entry.created_at.isoformat(),
         },
     }
@@ -724,6 +722,7 @@ def create_e2e_router() -> APIRouter:
                 ttl_content=ttl_content,
                 context_mode=context_mode_policy["effective_context_mode"],
                 use_only_existing_ontology_terms=request.ontology.use_only_existing_ontology_terms,
+                allow_text_interpretation=request.ontology.allow_text_interpretation,
                 include_annotations=request.ontology.include_annotations,
             )
 
@@ -855,6 +854,9 @@ def create_e2e_router() -> APIRouter:
                 "include_annotations": include_annotations,
                 "use_only_existing_ontology_terms": bool(
                     request.ontology.use_only_existing_ontology_terms
+                ),
+                "allow_text_interpretation": bool(
+                    request.ontology.allow_text_interpretation
                 ),
                 "explanation": generated_payload.explanation,
                 "tbox": generated_payload.tbox,

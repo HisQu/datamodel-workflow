@@ -1,8 +1,10 @@
 import asyncio
 import logging
+import os
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from gta.model_definitions import get_kisski_timeout_seconds
 
 from MongoDBAPI.ontologies import get_collection
 from MongoDBAPI.annotated import AnnotatedRegestCreate
@@ -42,8 +44,45 @@ from ._shared import (
 )
 
 DB_NAME = branch_storage.DB_NAME
+DEFAULT_NER_WORKER_TIMEOUT_MARGIN_SECONDS = 30
+DEFAULT_NER_LLM_ATTEMPTS = 2
 
 logger = logging.getLogger(__name__)
+
+
+def _get_ner_worker_timeout_seconds() -> int:
+    raw_value = os.getenv("NER_WORKER_TIMEOUT_SECONDS", "").strip()
+    try:
+        gta_timeout = int(float(get_kisski_timeout_seconds()))
+    except Exception:
+        logger.exception("Failed to resolve GTA KISSKI timeout; falling back to 360s.")
+        gta_timeout = 360
+
+    default_timeout = (
+        gta_timeout * DEFAULT_NER_LLM_ATTEMPTS
+        + DEFAULT_NER_WORKER_TIMEOUT_MARGIN_SECONDS
+    )
+
+    if not raw_value:
+        return default_timeout
+
+    try:
+        timeout = int(raw_value)
+    except ValueError:
+        logger.warning(
+            "Ignoring invalid NER_WORKER_TIMEOUT_SECONDS='%s'; using %ss.",
+            raw_value,
+            default_timeout,
+        )
+        return default_timeout
+    if timeout <= 0:
+        logger.warning(
+            "Ignoring non-positive NER_WORKER_TIMEOUT_SECONDS='%s'; using %ss.",
+            raw_value,
+            default_timeout,
+        )
+        return default_timeout
+    return timeout
 
 
 # Deletion Helper
@@ -242,19 +281,23 @@ def create_ner_router() -> APIRouter:
             # actual pipeline run in background
             async def run_pipeline_background():
                 try:
-                    result_payload = await submit_ner_generation(
-                        {
-                            "session_id": session_id,
-                            "owner_user_id": owner_user_id,
-                            "locale": _request_locale(http_request),
-                            "model": request.model,
-                            "guideline_version": request.guideline_version,
-                            "guideline_content": guideline_content,
-                            "regest_ids": request.regest_ids,
-                            "min_version": request.min_version,
-                            "top_n": request.top_n,
-                            "example_limit": request.example_limit,
-                        }
+                    worker_timeout_seconds = _get_ner_worker_timeout_seconds()
+                    result_payload = await asyncio.wait_for(
+                        submit_ner_generation(
+                            {
+                                "session_id": session_id,
+                                "owner_user_id": owner_user_id,
+                                "locale": _request_locale(http_request),
+                                "model": request.model,
+                                "guideline_version": request.guideline_version,
+                                "guideline_content": guideline_content,
+                                "regest_ids": request.regest_ids,
+                                "min_version": request.min_version,
+                                "top_n": request.top_n,
+                                "example_limit": request.example_limit,
+                            }
+                        ),
+                        timeout=worker_timeout_seconds,
                     )
                     result = PipelineResult(
                         success=bool(result_payload.get("success")),
@@ -325,7 +368,16 @@ def create_ner_router() -> APIRouter:
                             )
 
                         # Handle errors during saving generated data
-                        except Exception:
+                        except Exception as save_error:
+                            error_message = str(save_error) or _tr(
+                                http_request, "common.internal_server_error"
+                            )
+                            logger.exception(
+                                "Failed to persist generated annotation for regest '%s' v%s: %s",
+                                regest_id,
+                                request.guideline_version,
+                                error_message,
+                            )
                             try:
                                 await branch_storage.delete_annotated_regest(
                                     branch_context, regest_id, request.guideline_version
@@ -343,15 +395,9 @@ def create_ner_router() -> APIRouter:
                                 step=_tr(http_request, "common.progress_error"),
                                 result_payload={
                                     "success": False,
-                                    "message": _tr(
-                                        http_request, "common.internal_server_error"
-                                    ),
+                                    "message": error_message,
                                     "processed_count": 0,
-                                    "errors": [
-                                        _tr(
-                                            http_request, "common.internal_server_error"
-                                        )
-                                    ],
+                                    "errors": [error_message],
                                 },
                                 logger=logger,
                             )
@@ -365,16 +411,13 @@ def create_ner_router() -> APIRouter:
                             error_message = _tr(
                                 http_request, "ner.generation_completed_without_output"
                             )
-                        try:
-                            await branch_storage.delete_annotated_regest(
-                                branch_context, regest_id, request.guideline_version
-                            )
-                        except Exception:
-                            logger.warning(
-                                "Failed to rollback annotation placeholder for regest '%s' v%s after pipeline failure.",
-                                regest_id,
-                                request.guideline_version,
-                            )
+                        errors = result.errors or [error_message]
+                        logger.error(
+                            "NER pipeline failed for regest '%s' v%s: %s",
+                            regest_id,
+                            request.guideline_version,
+                            "; ".join(str(error) for error in errors),
+                        )
                         await finalize_progress_and_emit_event(
                             session_id=session_id,
                             owner_user_id=owner_user_id,
@@ -384,24 +427,27 @@ def create_ner_router() -> APIRouter:
                                 "success": False,
                                 "message": error_message,
                                 "processed_count": 0,
-                                "errors": [error_message],
+                                "errors": errors,
+                                "review_available": True,
+                                "review_version": request.guideline_version,
                             },
                             logger=logger,
                         )
 
-                # Handle unexpected exceptions
-                except Exception as e:
-                    logger.error(f"Background pipeline error: {e}")
-                    try:
-                        await branch_storage.delete_annotated_regest(
-                            branch_context, regest_id, request.guideline_version
-                        )
-                    except Exception:
-                        logger.warning(
-                            "Failed to rollback annotation placeholder for regest '%s' v%s after unexpected error.",
-                            regest_id,
-                            request.guideline_version,
-                        )
+                except asyncio.TimeoutError:
+                    timeout_seconds = _get_ner_worker_timeout_seconds()
+                    error_message = (
+                        "NER generation timed out after "
+                        f"{timeout_seconds}s while waiting for model "
+                        f"'{request.model}'."
+                    )
+                    logger.error(
+                        "NER generation timed out for regest '%s' v%s with model '%s' after %ss.",
+                        regest_id,
+                        request.guideline_version,
+                        request.model,
+                        timeout_seconds,
+                    )
                     await finalize_progress_and_emit_event(
                         session_id=session_id,
                         owner_user_id=owner_user_id,
@@ -409,13 +455,37 @@ def create_ner_router() -> APIRouter:
                         step=_tr(http_request, "common.progress_error"),
                         result_payload={
                             "success": False,
-                            "message": _tr(
-                                http_request, "common.internal_server_error"
-                            ),
+                            "message": error_message,
+                            "processed_count": 0,
+                            "errors": [error_message],
+                            "error_code": "workflow_timeout",
+                            "model": request.model,
+                            "timeout_seconds": timeout_seconds,
+                            "review_available": True,
+                            "review_version": request.guideline_version,
+                        },
+                        logger=logger,
+                    )
+
+                # Handle unexpected exceptions
+                except Exception as e:
+                    logger.exception("Background NER pipeline error: %s", e)
+                    await finalize_progress_and_emit_event(
+                        session_id=session_id,
+                        owner_user_id=owner_user_id,
+                        kind="ner",
+                        step=_tr(http_request, "common.progress_error"),
+                        result_payload={
+                            "success": False,
+                            "message": str(e)
+                            or _tr(http_request, "common.internal_server_error"),
                             "processed_count": 0,
                             "errors": [
-                                _tr(http_request, "common.internal_server_error")
+                                str(e)
+                                or _tr(http_request, "common.internal_server_error")
                             ],
+                            "review_available": True,
+                            "review_version": request.guideline_version,
                         },
                         logger=logger,
                     )
@@ -519,6 +589,9 @@ def create_ner_router() -> APIRouter:
                     "subentry_entities": normalized_subentry_entities,
                     "generation_placeholder": is_generation_placeholder_entry(
                         annotation_entry
+                    ),
+                    "has_entities": bool(
+                        annotation_entry.header_entities or normalized_subentry_entities
                     ),
                     "created_at": annotation_entry.created_at.isoformat(),
                 },

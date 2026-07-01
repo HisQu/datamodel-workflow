@@ -61,7 +61,6 @@ class _IndexCollection:
         return index_name
 
 
-
 @pytest.mark.asyncio
 async def test_ensure_expires_ttl_index_recreates_legacy_non_ttl_index():
     collection = _IndexCollection(

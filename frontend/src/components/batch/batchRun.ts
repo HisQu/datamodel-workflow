@@ -43,6 +43,7 @@ interface RunBatchE2EParams {
   ontologyModel: string;
   ontologyContextMode: "rag" | "full_ontology";
   useOnlyExistingTerms: boolean;
+  allowTextInterpretation: boolean;
   includeAnnotations: boolean;
   persistDebugOutput: boolean;
   existingDataPolicy: ExistingDataPolicy;
@@ -72,6 +73,7 @@ type E2EProgressResponse = ProgressResponse<E2ERunResultPayload> & {
 interface BatchReportConfig {
   includeAnnotations: boolean;
   useOnlyExistingTerms: boolean;
+  allowTextInterpretation: boolean;
   persistDebugOutput: boolean;
   existingDataPolicy: ExistingDataPolicy;
   parallelWorkers: number;
@@ -192,6 +194,7 @@ export async function runBatchE2E({
   ontologyModel,
   ontologyContextMode,
   useOnlyExistingTerms,
+  allowTextInterpretation,
   includeAnnotations,
   persistDebugOutput,
   existingDataPolicy,
@@ -253,6 +256,7 @@ export async function runBatchE2E({
         model_name: ontologyModel,
         context_mode: ontologyContextMode,
         use_only_existing_ontology_terms: useOnlyExistingTerms,
+        allow_text_interpretation: allowTextInterpretation,
         include_annotations: includeAnnotations,
       },
       persist_debug_output: persistDebugOutput,
@@ -436,6 +440,7 @@ export function createBatchReportPayload(
     configuration: {
       include_annotations: config.includeAnnotations,
       use_only_existing_ontology_terms: config.useOnlyExistingTerms,
+      allow_text_interpretation: config.allowTextInterpretation,
       persist_debug_output: config.persistDebugOutput,
       existing_data_policy: config.existingDataPolicy,
       parallel_workers: config.parallelWorkers,

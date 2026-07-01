@@ -137,6 +137,8 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({ isOpen, onClose, onData
     setIncludeAnnotations,
     useOnlyExistingTerms,
     setUseOnlyExistingTerms,
+    allowTextInterpretation,
+    setAllowTextInterpretation,
     persistDebugOutput,
     setPersistDebugOutput,
     recreateExistingData,
@@ -488,6 +490,7 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({ isOpen, onClose, onData
         ontologyMinExampleVersion,
         ontologyModel,
         ontologyContextMode,
+        allowTextInterpretation,
         useOnlyExistingTerms,
         includeAnnotations,
         persistDebugOutput,
@@ -516,6 +519,7 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({ isOpen, onClose, onData
     const reportPayload = createBatchReportPayload(summary, runResults, {
       includeAnnotations,
       useOnlyExistingTerms,
+      allowTextInterpretation,
       persistDebugOutput,
       existingDataPolicy,
       parallelWorkers,
@@ -615,6 +619,8 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({ isOpen, onClose, onData
         onRecreateExistingDataChange={setRecreateExistingData}
         useOnlyExistingTerms={useOnlyExistingTerms}
         onUseOnlyExistingTermsChange={setUseOnlyExistingTerms}
+        allowTextInterpretation={allowTextInterpretation}
+        onAllowTextInterpretationChange={setAllowTextInterpretation}
         ontologyContextMode={ontologyContextMode}
         onOntologyContextModeChange={setOntologyContextMode}
         persistDebugOutput={persistDebugOutput}

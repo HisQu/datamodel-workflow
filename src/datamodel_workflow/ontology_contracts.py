@@ -16,6 +16,10 @@ class OntologyGeneratedData(BaseModel):
     abox: str = ""
     prompts: OntologyPrompts = Field(default_factory=OntologyPrompts)
     generation_placeholder: bool = False
+    prompt_token_report: dict[str, Any] = Field(
+        default_factory=dict,
+        alias="promptTokenReport",
+    )
 
 
 class OntologyGenerationTerminalResult(BaseModel):
@@ -32,6 +36,7 @@ class OntologyGenerateStartResponse(BaseModel):
     ontology_id: str
     include_annotations: bool
     use_only_existing_ontology_terms: bool
+    allow_text_interpretation: bool
     context_mode_requested: Literal["rag", "full_ontology"]
     context_mode_effective: Literal["rag", "full_ontology"]
     context_mode_threshold_tokens: int
@@ -59,6 +64,7 @@ class OntologyOPARequestPayload(BaseModel):
     ttl_file_processed: str
     context_mode: Literal["rag", "full_ontology"]
     use_only_existing_ontology_terms: bool = False
+    allow_text_interpretation: bool = False
     include_annotations: bool = True
 
 
@@ -143,6 +149,7 @@ def build_ontology_generation_request_data(
     ttl_content: str,
     context_mode: str,
     use_only_existing_ontology_terms: Optional[bool],
+    allow_text_interpretation: Optional[bool],
     include_annotations: Optional[bool],
 ) -> dict[str, Any]:
     payload = OntologyOPARequestPayload(
@@ -153,6 +160,7 @@ def build_ontology_generation_request_data(
         ttl_file_processed=ttl_content,
         context_mode=context_mode,
         use_only_existing_ontology_terms=bool(use_only_existing_ontology_terms),
+        allow_text_interpretation=bool(allow_text_interpretation),
         include_annotations=True
         if include_annotations is None
         else bool(include_annotations),

@@ -63,7 +63,6 @@ export function useModelCatalog({
       setDefaultModel(requestedDefault);
 
       if (nextModels.length === 0) {
-        setSelectedModel("");
         setError(noModelsErrorRef.current);
         return;
       }
@@ -78,9 +77,6 @@ export function useModelCatalog({
         return nextModels[0].input_name;
       });
     } catch (err) {
-      setModels([]);
-      setSelectedModel("");
-      setDefaultModel("");
       setError(err instanceof Error ? err.message : loadFailedErrorRef.current);
     } finally {
       setLoading(false);

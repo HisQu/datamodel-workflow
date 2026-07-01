@@ -1,7 +1,7 @@
 export interface ModelCatalogEntry {
   input_name: string;
   display_name: string;
-  provider: "openai" | "google";
+  provider: string;
   provider_model_id: string;
   context_window_tokens: number | null;
   max_output_tokens: number | null;

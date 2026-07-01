@@ -197,6 +197,9 @@ def test_get_regests_metadata_returns_500_when_collection_read_fails(monkeypatch
 
 
 def test_get_regests_metadata_applies_regest_id_filter_for_ontology(monkeypatch):
+    monkeypatch.setattr(branch_storage, "BASE_ANNOTATION_COLLECTION", "annotations")
+    monkeypatch.setattr(branch_storage, "BASE_ONTOLOGY_COLLECTION", "ontologies")
+
     class _FakeCursor:
         def __init__(self, docs):
             self._docs = docs
@@ -271,6 +274,9 @@ def test_get_regests_metadata_applies_regest_id_filter_for_ontology(monkeypatch)
 
 
 def test_get_regests_metadata_uses_branch_specific_collections(monkeypatch):
+    monkeypatch.setattr(branch_storage, "BASE_ANNOTATION_COLLECTION", "annotations")
+    monkeypatch.setattr(branch_storage, "BASE_ONTOLOGY_COLLECTION", "ontologies")
+
     class _FakeCursor:
         def __init__(self, docs):
             self._docs = docs

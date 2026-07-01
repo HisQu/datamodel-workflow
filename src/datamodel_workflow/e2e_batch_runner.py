@@ -11,7 +11,7 @@ from typing import Any
 
 import requests
 
-from .settings import DEFAULT_MODEL_NAME
+from .settings import DEFAULT_ANNOTATION_MODEL_NAME, DEFAULT_ONTOLOGY_MODEL_NAME
 
 
 def _utc_now_iso() -> str:
@@ -151,6 +151,7 @@ def _build_request_payload(args: argparse.Namespace, regest_id: str) -> dict[str
             "use_only_existing_ontology_terms": bool(
                 args.use_only_existing_ontology_terms
             ),
+            "allow_text_interpretation": bool(args.allow_text_interpretation),
             "include_annotations": bool(args.include_annotations),
         },
         "persist_debug_output": bool(args.persist_debug_output),
@@ -193,7 +194,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Per-request timeout in seconds",
     )
 
-    parser.add_argument("--annotation-model", default=DEFAULT_MODEL_NAME)
+    parser.add_argument("--annotation-model", default=DEFAULT_ANNOTATION_MODEL_NAME)
     parser.add_argument("--annotation-guideline-version", default="1.5.8")
     parser.add_argument("--annotation-min-version", default=None)
     parser.add_argument("--annotation-top-n", type=int, default=5)
@@ -201,7 +202,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
     parser.add_argument("--ontology-version", required=True)
     parser.add_argument("--ontology-context-version", required=True)
-    parser.add_argument("--ontology-model-name", default=DEFAULT_MODEL_NAME)
+    parser.add_argument("--ontology-model-name", default=DEFAULT_ONTOLOGY_MODEL_NAME)
     parser.add_argument(
         "--ontology-context-mode",
         choices=("rag", "full_ontology"),
@@ -222,6 +223,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--use-only-existing-ontology-terms",
         action="store_true",
         help="Enable strict term reuse in ontology generation",
+    )
+    parser.add_argument(
+        "--allow-text-interpretation",
+        action="store_true",
+        help="Allow OPA to interpret strongly supported implicit text information",
     )
     parser.set_defaults(include_annotations=True)
     parser.add_argument(
