@@ -1,6 +1,7 @@
 """Contract tests for ontology matching review and decision serialization."""
 
 import json
+from pathlib import Path
 
 import pytest
 from rdflib import Graph
@@ -320,7 +321,7 @@ def test_debug_decisions_are_complete_validated_and_package_loadable(tmp_path):
         output_dir=tmp_path,
     )
 
-    output_path = tmp_path / path.split("/")[-1]
+    output_path = tmp_path / Path(path).name
     assert json.loads(output_path.read_text(encoding="utf-8")) == normalized
     loaded = load_decisions(output_path)
     assert len(loaded) == 3
@@ -468,8 +469,8 @@ def test_merge_apply_writes_decisions_and_merged_target(tmp_path):
     assert result.response["status"] == "applied"
     assert result.response["can_apply"] is True
     assert result.response["additions_applied"] == 5
-    decisions_path = tmp_path / result.response["decisions_path"].split("/")[-1]
-    merged_path = tmp_path / result.response["merged_ontology_path"].split("/")[-1]
+    decisions_path = tmp_path / Path(result.response["decisions_path"]).name
+    merged_path = tmp_path / Path(result.response["merged_ontology_path"]).name
     assert decisions_path.exists()
     assert merged_path.exists()
 

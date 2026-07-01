@@ -7,7 +7,7 @@ from src.datamodel_workflow.ontology_contracts import (
     build_ontology_generation_request_data,
     normalize_ontology_generation_payload,
 )
-from src.datamodel_workflow.settings import DEFAULT_MODEL_NAME
+from src.datamodel_workflow.settings import DEFAULT_ONTOLOGY_MODEL_NAME
 from src.datamodel_workflow.routes.ontology import (
     _build_generated_data_from_ontology_entry,
     _load_prompts_from_debug_output,
@@ -25,17 +25,18 @@ def test_ontology_generate_request_defaults_use_only_existing_to_false():
     )
 
     assert request.use_only_existing_ontology_terms is False
+    assert request.allow_text_interpretation is False
     assert request.include_annotations is True
-    assert request.model_name == DEFAULT_MODEL_NAME
+    assert request.model_name == DEFAULT_ONTOLOGY_MODEL_NAME
 
 
-def test_e2e_ontology_config_uses_shared_default_model_name():
+def test_e2e_ontology_config_uses_shared_default_ontology_model_name():
     config = E2EOntologyConfig(
         version="1.5.8",
         ontology_version="1.5.8",
         user_input="Modelliere das Regest.",
     )
-    assert config.model_name == DEFAULT_MODEL_NAME
+    assert config.model_name == DEFAULT_ONTOLOGY_MODEL_NAME
 
 
 def test_build_generation_request_data_includes_toggle_true():
@@ -47,10 +48,12 @@ def test_build_generation_request_data_includes_toggle_true():
         ttl_content="ttl",
         context_mode="rag",
         use_only_existing_ontology_terms=True,
+        allow_text_interpretation=True,
         include_annotations=True,
     )
 
     assert payload["use_only_existing_ontology_terms"] is True
+    assert payload["allow_text_interpretation"] is True
     assert payload["include_annotations"] is True
     assert payload["context_mode"] == "rag"
 
@@ -64,10 +67,12 @@ def test_build_generation_request_data_defaults_toggle_to_false_for_none():
         ttl_content="ttl",
         context_mode="rag",
         use_only_existing_ontology_terms=None,
+        allow_text_interpretation=None,
         include_annotations=None,
     )
 
     assert payload["use_only_existing_ontology_terms"] is False
+    assert payload["allow_text_interpretation"] is False
     assert payload["include_annotations"] is True
 
 
@@ -80,6 +85,7 @@ def test_build_generation_request_data_respects_include_annotations_false():
         ttl_content="ttl",
         context_mode="rag",
         use_only_existing_ontology_terms=False,
+        allow_text_interpretation=False,
         include_annotations=False,
     )
 

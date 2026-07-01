@@ -13,7 +13,9 @@ import {
   OntologyGeneratedData,
   OntologyGenerateStartResponse,
   OntologyProgressResponse,
+  ContextModeCapabilities,
 } from "../../types/ontologyContracts";
+import { ApiError } from "../../utils/apiError";
 import AppButton from "../ui/AppButton";
 import ModalShell from "../ui/ModalShell";
 import OntologyGenerationForm from "./OntologyGenerationForm";
@@ -26,6 +28,8 @@ interface OntologyGenerationDialogProps {
   currentAnnotationVersion?: string;
   onGenerationSuccess?: (data: OntologyGeneratedData, version: string) => void;
 }
+
+const ONTOLOGY_TEST_MODEL_NAME = "test";
 
 const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   isOpen,
@@ -57,6 +61,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   const {
     tags: ontologyTags,
     loading: tagsLoading,
+    error: tagsError,
     reload: reloadTags,
   } = useGithubTags({
     api,
@@ -74,6 +79,9 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   const latestOntologyVersionRef = useRef("");
 
   const normalizedRegestId = normalizeRegestIdInput(regestId);
+  const [promptPreview, setPromptPreview] =
+    useState<Partial<ContextModeCapabilities> | null>(null);
+  const [promptPreviewLoading, setPromptPreviewLoading] = useState(false);
 
   useEffect(() => {
     latestOntologyVersionRef.current = latestOntologyVersion;
@@ -117,6 +125,8 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
     setContextCapabilitiesError,
     useOnlyExistingOntologyTerms,
     setUseOnlyExistingOntologyTerms,
+    allowTextInterpretation,
+    setAllowTextInterpretation,
     includeAnnotations,
     setIncludeAnnotations,
     resetGenerationState,
@@ -155,6 +165,12 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 
   const loadContextModeCapabilities = useCallback(async () => {
     if (!selectedOntologyVersion || !selectedModel) {
+      setContextCapabilities(null);
+      setContextCapabilitiesError(null);
+      return;
+    }
+
+    if (selectedModel === ONTOLOGY_TEST_MODEL_NAME) {
       setContextCapabilities(null);
       setContextCapabilitiesError(null);
       return;
@@ -222,36 +238,176 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
     t,
   ]);
 
+  const loadPromptPreview = useCallback(async () => {
+    if (!selectedOntologyVersion || !selectedModel || !normalizedRegestId || !userPrompt.trim()) {
+      setPromptPreview(null);
+      return;
+    }
+    if (selectedModel === ONTOLOGY_TEST_MODEL_NAME) {
+      setPromptPreview(null);
+      return;
+    }
+
+    try {
+      setPromptPreviewLoading(true);
+      setPromptPreview(null);
+      const response = await api.post<any>("/api/ontology/prompt-preview", {
+        regest_id: normalizedRegestId,
+        branch: activeBranch,
+        ontology_version: selectedOntologyVersion,
+        user_input: userPrompt,
+        min_example_version: minExampleVersion,
+        model_name: selectedModel,
+        context_mode: contextMode,
+        include_annotations: includeAnnotations,
+        use_only_existing_ontology_terms: useOnlyExistingOntologyTerms,
+        allow_text_interpretation: allowTextInterpretation,
+      });
+
+      if (response?.success) {
+        setPromptPreview({
+          estimated_prompt_tokens:
+            typeof response.estimated_prompt_tokens === "number"
+              ? response.estimated_prompt_tokens
+              : null,
+          effective_prompt_tokens:
+            typeof response.effective_prompt_tokens === "number"
+              ? response.effective_prompt_tokens
+              : null,
+          prompt_estimate_source: "opa_stage1_prompt",
+          prompt_estimate_error: null,
+          prompt_token_report:
+            response.prompt_token_report && typeof response.prompt_token_report === "object"
+              ? response.prompt_token_report
+              : undefined,
+        });
+      } else {
+        setPromptPreview({
+          estimated_prompt_tokens: null,
+          prompt_estimate_error:
+            typeof response?.prompt_estimate_error === "string"
+              ? response.prompt_estimate_error
+              : response?.message || t("ontologyGen.errors.contextCapabilitiesFailed"),
+        });
+      }
+    } catch (err) {
+      setPromptPreview({
+        estimated_prompt_tokens: null,
+        prompt_estimate_error:
+          err instanceof Error ? err.message : t("ontologyGen.errors.contextCapabilitiesFailed"),
+      });
+    } finally {
+      setPromptPreviewLoading(false);
+    }
+  }, [
+    activeBranch,
+    api,
+    contextMode,
+    includeAnnotations,
+    minExampleVersion,
+    normalizedRegestId,
+    selectedModel,
+    selectedOntologyVersion,
+    t,
+    allowTextInterpretation,
+    useOnlyExistingOntologyTerms,
+    userPrompt,
+  ]);
+
   useEffect(() => {
     if (!isOpen) {
       return;
     }
-    void loadContextModeCapabilities();
+    const timeout = window.setTimeout(() => {
+      void loadContextModeCapabilities();
+    }, 600);
+    return () => window.clearTimeout(timeout);
   }, [isOpen, loadContextModeCapabilities]);
 
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+    const timeout = window.setTimeout(() => {
+      void loadPromptPreview();
+    }, 900);
+    return () => window.clearTimeout(timeout);
+  }, [isOpen, loadPromptPreview]);
+
   const handleClose = () => {
+    setPromptPreview(null);
+    setPromptPreviewLoading(false);
     resetGenerationState(latestOntologyVersion);
     setSelectedOntologyVersion(latestOntologyVersion);
     onClose();
   };
 
+  const generateDisabledReason = useMemo(() => {
+    if (isGenerating) {
+      return null;
+    }
+    if (modelsLoading) {
+      return t("ontologyGen.validation.modelsLoading");
+    }
+    if (tagsLoading) {
+      return t("ontologyGen.validation.versionsLoading");
+    }
+    if (tagsError && !selectedOntologyVersion) {
+      return tagsError;
+    }
+    if (includeAnnotations && !currentAnnotationVersion) {
+      return t("ontologyGen.errors.annotationRequired");
+    }
+    if (!selectedModel) {
+      return t("ontologyGen.errors.modelRequired");
+    }
+    if (!selectedOntologyVersion) {
+      return t("ontologyGen.errors.noOntologyVersion");
+    }
+    if (!userPrompt.trim()) {
+      return t("ontologyGen.validation.promptRequired");
+    }
+    return null;
+  }, [
+    currentAnnotationVersion,
+    includeAnnotations,
+    isGenerating,
+    modelsLoading,
+    selectedModel,
+    selectedOntologyVersion,
+    t,
+    tagsError,
+    tagsLoading,
+    userPrompt,
+  ]);
+
+  const isGenerateDisabled =
+    isGenerating ||
+    (includeAnnotations && !currentAnnotationVersion) ||
+    !selectedModel ||
+    !selectedOntologyVersion ||
+    !userPrompt.trim() ||
+    tagsLoading;
+
   const tryRecoverCompletedReview = useCallback(
     async (sessionId: string): Promise<boolean> => {
-      try {
-        const progressResponse = await api.get<OntologyProgressResponse>(
-          `/api/ontology/progress/${sessionId}`
-        );
-        const terminalResult = progressResponse?.result;
-        if (progressResponse?.success && terminalResult?.success && terminalResult?.data) {
-          setResult({
-            success: true,
-            message: t("ontologyGen.success.openReview"),
-          });
-          onGenerationSuccess?.(terminalResult.data, selectedOntologyVersion);
-          return true;
+      if (sessionId) {
+        try {
+          const progressResponse = await api.get<OntologyProgressResponse>(
+            `/api/ontology/progress/${sessionId}`
+          );
+          const terminalResult = progressResponse?.result;
+          if (progressResponse?.success && terminalResult?.success && terminalResult?.data) {
+            setResult({
+              success: true,
+              message: t("ontologyGen.success.openReview"),
+            });
+            onGenerationSuccess?.(terminalResult.data, selectedOntologyVersion);
+            return true;
+          }
+        } catch (progressRecoveryError) {
+          console.warn("Ontology progress recovery probe failed:", progressRecoveryError);
         }
-      } catch (progressRecoveryError) {
-        console.warn("Ontology progress recovery probe failed:", progressRecoveryError);
       }
 
       try {
@@ -321,6 +477,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         model_name: selectedModel,
         context_mode: contextMode,
         use_only_existing_ontology_terms: useOnlyExistingOntologyTerms,
+        allow_text_interpretation: allowTextInterpretation,
         include_annotations: includeAnnotations,
       };
 
@@ -330,9 +487,15 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       }, 90_000);
 
       const response = await api
-        .post<OntologyGenerateStartResponse>("/api/ontology/generate_test", requestBody, {
+        .post<OntologyGenerateStartResponse>(
+          selectedModel === ONTOLOGY_TEST_MODEL_NAME
+            ? "/api/ontology/generate_test"
+            : "/api/ontology/generate",
+          requestBody,
+          {
           signal: startRequestAbortController.signal,
-        })
+          }
+        )
         .finally(() => {
           window.clearTimeout(startRequestTimeout);
         });
@@ -377,6 +540,13 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         throw pollError;
       }
 
+      if (!pipelineResult) {
+        const recovered = await tryRecoverCompletedReview(response.session_id);
+        if (recovered) {
+          return;
+        }
+      }
+
       if (pipelineResult?.success && !pipelineResult.data) {
         const recovered = await tryRecoverCompletedReview(response.session_id);
         if (recovered) {
@@ -401,6 +571,13 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         message: pipelineResult?.message || t("ontologyGen.errors.pipelineFailed"),
       });
     } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        const recovered = await tryRecoverCompletedReview("");
+        if (recovered) {
+          return;
+        }
+      }
+
       const isAbortError =
         err instanceof Error &&
         (err.name === "AbortError" || err.message.toLowerCase().includes("aborted"));
@@ -421,6 +598,13 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
     return null;
   }
 
+  const mergedContextCapabilities = contextCapabilities
+    ? {
+        ...contextCapabilities,
+        ...(promptPreview || {}),
+      }
+    : contextCapabilities;
+
   return (
     <ModalShell
       title={t("ontologyGen.title")}
@@ -429,32 +613,32 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       size="2xl"
       bodyClassName="flex-1 space-y-6 overflow-y-auto px-6 py-4"
       footer={
-        <div className="flex justify-end gap-3">
-          <AppButton
-            type="button"
-            onClick={handleClose}
-            disabled={isGenerating}
-            variant="secondary"
-          >
-            {result ? t("common.close") : t("common.cancel")}
-          </AppButton>
-          {(!result || !result.success) && (
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-h-[1.25rem] text-sm text-amber-300">
+            {(!result || !result.success) && generateDisabledReason
+              ? t("ontologyGen.validation.disabledHint", { reason: generateDisabledReason })
+              : null}
+          </div>
+          <div className="flex justify-end gap-3">
             <AppButton
               type="button"
-              onClick={handleGenerate}
-              disabled={
-                isGenerating ||
-                (includeAnnotations && !currentAnnotationVersion) ||
-                !selectedModel ||
-                !selectedOntologyVersion ||
-                !userPrompt.trim() ||
-                tagsLoading
-              }
-              variant="primary"
+              onClick={handleClose}
+              disabled={isGenerating}
+              variant="secondary"
             >
-              {isGenerating ? t("ontologyGen.generating") : t("ontologyGen.generate")}
+              {result ? t("common.close") : t("common.cancel")}
             </AppButton>
-          )}
+            {(!result || !result.success) && (
+              <AppButton
+                type="button"
+                onClick={handleGenerate}
+                disabled={isGenerateDisabled}
+                variant="primary"
+              >
+                {isGenerating ? t("ontologyGen.generating") : t("ontologyGen.generate")}
+              </AppButton>
+            )}
+          </div>
         </div>
       }
     >
@@ -474,14 +658,18 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         contextMode={contextMode}
         onContextModeChange={setContextMode}
         contextCapabilitiesLoading={contextCapabilitiesLoading}
+        promptPreviewLoading={promptPreviewLoading}
         contextCapabilitiesError={contextCapabilitiesError}
-        contextCapabilities={contextCapabilities}
+        contextCapabilities={mergedContextCapabilities}
         useOnlyExistingOntologyTerms={useOnlyExistingOntologyTerms}
         onUseOnlyExistingOntologyTermsChange={setUseOnlyExistingOntologyTerms}
+        allowTextInterpretation={allowTextInterpretation}
+        onAllowTextInterpretationChange={setAllowTextInterpretation}
         selectedOntologyVersion={selectedOntologyVersion}
         onSelectedOntologyVersionChange={setSelectedOntologyVersion}
         availableOntologyVersions={availableOntologyVersions}
         tagsLoading={tagsLoading}
+        tagsError={tagsError}
         minExampleVersion={minExampleVersion}
         onMinExampleVersionChange={(value) => {
           setMinExampleVersion(value);

@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable
 
 from rdflib import BNode, Graph, Literal, URIRef
-from rdflib.namespace import RDF
+from rdflib.namespace import OWL, RDF, RDFS, SKOS, XSD
 from rdflib.term import Node
 
 from ontology_merging import transform_abox
@@ -127,7 +127,11 @@ def build_merge_review(
         )
 
     snippet_ttl = str(generated_data.get("tbox") or "")
-    snippet_graph = _parse_turtle(snippet_ttl, label="generated TBox")
+    snippet_graph = _parse_turtle(
+        snippet_ttl,
+        label="generated TBox",
+        base_graph=target_context.graph,
+    )
     broad_snippet_entities = extract_entities(
         snippet_graph,
         source_path=f"regest:{regest_id}:v{version}",
@@ -212,6 +216,11 @@ def build_merge_review(
             "system": str(prompts.get("system") or ""),
             "user": str(prompts.get("user") or ""),
         },
+        "promptTokenReport": generated_data.get("promptTokenReport")
+        if isinstance(generated_data.get("promptTokenReport"), dict)
+        else generated_data.get("prompt_token_report")
+        if isinstance(generated_data.get("prompt_token_report"), dict)
+        else {},
         "tbox": snippet_ttl,
         "abox": str(generated_data.get("abox") or ""),
         "rows": rows,
@@ -502,13 +511,64 @@ def _write_decision_json(
     return output_path
 
 
-def _parse_turtle(content: str, *, label: str) -> Graph:
+def _namespace_prefixes_from_graph(base_graph: Graph | None) -> dict[str, str]:
+    prefixes: dict[str, str] = {
+        "": "http://hisqu.de/rg_ontology/ontology/",
+        "owl": str(OWL),
+        "rdf": str(RDF),
+        "rdfs": str(RDFS),
+        "skos": str(SKOS),
+        "xsd": str(XSD),
+    }
+    if base_graph is None:
+        return prefixes
+    for prefix, namespace in base_graph.namespace_manager.namespaces():
+        prefixes[str(prefix or "")] = str(namespace)
+    return prefixes
+
+
+def _declared_prefixes(content: str) -> set[str]:
+    declared: set[str] = set()
+    for line in (content or "").splitlines():
+        stripped = line.strip()
+        match = re.match(r"^@?prefix\s+([^:\s]*)\s*:", stripped, flags=re.IGNORECASE)
+        if match:
+            declared.add(match.group(1) or "")
+    return declared
+
+
+def _repair_missing_prefixes(content: str, *, base_graph: Graph | None = None) -> str:
+    declared = _declared_prefixes(content)
+    prefixes = _namespace_prefixes_from_graph(base_graph)
+    missing: dict[str, str] = {}
+    for prefix, iri in prefixes.items():
+        if prefix in declared:
+            continue
+        token = f"{prefix}:" if prefix else ":"
+        if token in content:
+            missing[prefix] = iri
+    if not missing:
+        return content
+    prefix_lines = [
+        f"@prefix {prefix + ':' if prefix else ':'} <{iri}> ."
+        for prefix, iri in sorted(missing.items(), key=lambda item: (item[0] != "", item[0]))
+    ]
+    return "\n".join(prefix_lines) + "\n\n" + content.strip()
+
+
+def _parse_turtle(content: str, *, label: str, base_graph: Graph | None = None) -> Graph:
     """Parse Turtle content into an RDFLib Graph, with error handling for empty content and invalid syntax."""
     if not content.strip():
         raise MergeReviewError(f"{label} is empty.")
     try:
         return Graph().parse(data=content, format="turtle")
     except Exception as exc:
+        repaired = _repair_missing_prefixes(content, base_graph=base_graph)
+        if repaired != content:
+            try:
+                return Graph().parse(data=repaired, format="turtle")
+            except Exception:
+                pass
         raise MergeReviewError(f"Invalid Turtle in {label}: {exc}") from exc
 
 

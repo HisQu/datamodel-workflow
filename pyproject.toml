@@ -28,11 +28,13 @@ dependencies = [
     "python-socketio>=5.0",
     "rdflib>=7.0,<8.0",
     "uv",
-    "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@c113a78",
-    "ner @ git+https://github.com/HisQu/NER.git@04766fc",
-    "rg_ontology_processor @ git+https://github.com/HisQu/Ontology-Development.git@add1da8",
-    "opa @ git+https://github.com/HisQu/OPA.git@226f965",
-    "ontology_merging @ git+https://github.com/HisQu/ontology-merging.git@d989388",
+    "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@ec4c447bdf7afd4bb9919b203cd29039cb31a214",
+    "embedding @ git+https://github.com/HisQu/Embedding.git@41a3b11d22e2394cff0e18bd6ae958afc46e02e6",
+    "gta @ git+https://github.com/HisQu/GTA.git@69700731275d6a3df7ff648b5361fc141060176b",
+    "ner @ git+https://github.com/HisQu/NER.git@45facefc3e2ecd56809162d17fce649f9770f9c3",
+    "rg_ontology_processor @ git+https://github.com/HisQu/Ontology-Development.git@add1da8b60442e3abaf284b820f8f6cd6eb36316",
+    "opa @ git+https://github.com/HisQu/OPA.git@193b96d4ffb0e3c16cce5af274c3dd6ebc132d16",
+    "ontology_merging @ git+https://github.com/HisQu/ontology-merging.git@d9893887a11f269b5c4b7e323c2e5fad98ba5661",
 ]
 
 [project.optional-dependencies]

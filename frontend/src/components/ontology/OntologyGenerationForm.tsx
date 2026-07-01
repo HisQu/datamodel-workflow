@@ -5,6 +5,7 @@ import LoadingIndicator from "../ui/LoadingIndicator";
 import OntologyUserInputField from "../ui/OntologyUserInputField";
 import ProgressBar from "../ui/ProgressBar";
 import StatusMessage from "../ui/StatusMessage";
+import ContextFallbackDetails, { getContextFallbackReport } from "./ContextFallbackDetails";
 import {
   FORM_CONTROL_CLASS,
   FORM_ERROR_TEXT_CLASS,
@@ -17,8 +18,12 @@ import {
 interface ContextCapabilities {
   can_use_full_ontology: boolean;
   estimated_ontology_tokens: number;
+  estimated_prompt_tokens?: number | null;
+  effective_prompt_tokens?: number | null;
   threshold_tokens: number;
   context_window_tokens: number | null;
+  prompt_token_report?: Record<string, unknown>;
+  prompt_estimate_error?: string | null;
   context_exceeded?: boolean;
   show_overflow_warning?: boolean;
   overflow_warning_message?: string | null;
@@ -40,14 +45,18 @@ interface OntologyGenerationFormProps {
   contextMode: "rag" | "full_ontology";
   onContextModeChange: (value: "rag" | "full_ontology") => void;
   contextCapabilitiesLoading: boolean;
+  promptPreviewLoading: boolean;
   contextCapabilitiesError: string | null;
   contextCapabilities: ContextCapabilities | null;
   useOnlyExistingOntologyTerms: boolean;
   onUseOnlyExistingOntologyTermsChange: (value: boolean) => void;
+  allowTextInterpretation: boolean;
+  onAllowTextInterpretationChange: (value: boolean) => void;
   selectedOntologyVersion: string;
   onSelectedOntologyVersionChange: (value: string) => void;
   availableOntologyVersions: string[];
   tagsLoading: boolean;
+  tagsError: string | null;
   minExampleVersion: string;
   onMinExampleVersionChange: (value: string) => void;
   userPrompt: string;
@@ -72,14 +81,18 @@ export default function OntologyGenerationForm({
   contextMode,
   onContextModeChange,
   contextCapabilitiesLoading,
+  promptPreviewLoading,
   contextCapabilitiesError,
   contextCapabilities,
   useOnlyExistingOntologyTerms,
   onUseOnlyExistingOntologyTermsChange,
+  allowTextInterpretation,
+  onAllowTextInterpretationChange,
   selectedOntologyVersion,
   onSelectedOntologyVersionChange,
   availableOntologyVersions,
   tagsLoading,
+  tagsError,
   minExampleVersion,
   onMinExampleVersionChange,
   userPrompt,
@@ -87,6 +100,8 @@ export default function OntologyGenerationForm({
   progress,
   progressStep,
 }: OntologyGenerationFormProps) {
+  const contextFallbackReport = getContextFallbackReport(contextCapabilities);
+
   return (
     <>
       <DialogSection title={t("ontologyGen.explanation")}>
@@ -129,7 +144,7 @@ export default function OntologyGenerationForm({
             type="checkbox"
             checked={contextMode === "full_ontology"}
             onChange={(event) => onContextModeChange(event.target.checked ? "full_ontology" : "rag")}
-            disabled={isGenerating || !!result?.success || contextCapabilitiesLoading}
+            disabled={isGenerating || !!result?.success}
             className="app-checkbox"
           />
           {t("ontologyGen.fullContextToggle")}
@@ -141,16 +156,50 @@ export default function OntologyGenerationForm({
         {!contextCapabilitiesLoading && contextCapabilitiesError ? (
           <p className={FORM_ERROR_TEXT_CLASS}>{contextCapabilitiesError}</p>
         ) : null}
-        {!contextCapabilitiesLoading && contextCapabilities ? (
-          <p className={FORM_HELP_TEXT_CLASS}>
-            {t("ontologyGen.contextEstimate", {
-              estimated: contextCapabilities.estimated_ontology_tokens.toLocaleString(),
-              threshold: contextCapabilities.threshold_tokens.toLocaleString(),
-              window: contextCapabilities.context_window_tokens
-                ? contextCapabilities.context_window_tokens.toLocaleString()
-                : null,
-            })}
-          </p>
+        {contextCapabilities ? (
+          <div className={FORM_HELP_TEXT_CLASS}>
+            <p>
+              {t("ontologyGen.contextEstimate", {
+                estimated: contextCapabilities.estimated_ontology_tokens.toLocaleString(),
+                threshold: contextCapabilities.threshold_tokens.toLocaleString(),
+                window: contextCapabilities.context_window_tokens
+                  ? contextCapabilities.context_window_tokens.toLocaleString()
+                  : t("ontologyGen.fallbackThreshold"),
+              })}
+            </p>
+            {typeof contextCapabilities.estimated_prompt_tokens === "number" ? (
+              <p>
+                {t("ontologyGen.promptContextEstimate", {
+                  estimated: contextCapabilities.estimated_prompt_tokens.toLocaleString(),
+                })}
+              </p>
+            ) : promptPreviewLoading ? (
+              <p>{t("ontologyGen.promptContextEstimateLoading")}</p>
+            ) : contextCapabilities.prompt_estimate_error ? (
+              <p>
+                {t("ontologyGen.promptContextEstimateFailed", {
+                  reason: contextCapabilities.prompt_estimate_error,
+                })}
+              </p>
+            ) : null}
+            {typeof contextCapabilities.effective_prompt_tokens === "number" &&
+            typeof contextCapabilities.estimated_prompt_tokens === "number" &&
+            contextCapabilities.effective_prompt_tokens !== contextCapabilities.estimated_prompt_tokens ? (
+              <p>
+                {t("ontologyGen.effectivePromptContextEstimate", {
+                  estimated: contextCapabilities.effective_prompt_tokens.toLocaleString(),
+                })}
+              </p>
+            ) : null}
+            {contextFallbackReport ? (
+              <ContextFallbackDetails
+                t={t}
+                report={contextFallbackReport}
+                translationPrefix="ontologyGen.contextFallback"
+                className="mt-2 border-t border-current/10 pt-2"
+              />
+            ) : null}
+          </div>
         ) : null}
       </div>
 
@@ -180,6 +229,20 @@ export default function OntologyGenerationForm({
           {t("ontologyGen.onlyExistingTerms")}
         </label>
         <p className={FORM_HELP_TEXT_CLASS}>{t("ontologyGen.onlyExistingTermsHint")}</p>
+      </div>
+
+      <div className="app-card-muted p-3">
+        <label className="app-toggle-label">
+          <input
+            type="checkbox"
+            checked={allowTextInterpretation}
+            onChange={(event) => onAllowTextInterpretationChange(event.target.checked)}
+            disabled={isGenerating || !!result?.success}
+            className="app-checkbox"
+          />
+          {t("ontologyGen.allowTextInterpretation")}
+        </label>
+        <p className={FORM_HELP_TEXT_CLASS}>{t("ontologyGen.allowTextInterpretationHint")}</p>
       </div>
 
       {contextMode === "full_ontology" &&
@@ -221,6 +284,7 @@ export default function OntologyGenerationForm({
               </option>
             ))}
           </select>
+            {!tagsLoading && tagsError ? <p className={FORM_ERROR_TEXT_CLASS}>{tagsError}</p> : null}
           <p className={FORM_HELP_TEXT_CLASS}>{t("ontologyGen.ontologyVersionHint")}</p>
         </div>
 

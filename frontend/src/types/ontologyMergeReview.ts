@@ -71,6 +71,7 @@ export interface OntologyMergeReviewData {
   target_ontology_version: string;
   explanation: string;
   prompts: { system: string; user: string };
+  promptTokenReport?: Record<string, unknown>;
   tbox: string;
   abox: string;
   rows: OntologyMergeReviewRow[];

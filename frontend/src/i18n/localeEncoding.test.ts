@@ -1,7 +1,7 @@
 import de from "./locales/de/common.json";
 import en from "./locales/en/common.json";
 
-const MOJIBAKE_MARKERS = /[ÃÂâ�]/;
+const MOJIBAKE_MARKERS = /[\u00C3\u00C2\u00E2\uFFFD]/u;
 
 function collectStrings(value: unknown, out: string[] = []): string[] {
   if (typeof value === "string") {

@@ -80,6 +80,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     return refreshInFlightRef.current;
   }, [setAccessTokenSynced]);
 
+  const loadPermissionLevel = useCallback(async (token: string) => {
+    const res = await fetch(`${API_BASE}/auth/me`, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      credentials: "include",
+    });
+    const me = await parseJsonResponse<MeResponse>(res);
+    setPermissionLevel(
+      Number.isFinite(me.permission_level) ? me.permission_level : 0
+    );
+  }, []);
+
   const login = useCallback(
     async (loginName: string, password: string) => {
       const res = await fetch(`${API_BASE}/auth/login`, {
@@ -92,7 +106,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       setAccessTokenSynced(data.access_token);
       await loadPermissionLevel(data.access_token);
     },
-    [setAccessTokenSynced]
+    [loadPermissionLevel, setAccessTokenSynced]
   );
 
   const register = useCallback(
@@ -116,20 +130,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     setAccessTokenSynced(null);
     setPermissionLevel(null);
   }, [setAccessTokenSynced]);
-
-  const loadPermissionLevel = useCallback(async (token: string) => {
-    const res = await fetch(`${API_BASE}/auth/me`, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      credentials: "include",
-    });
-    const me = await parseJsonResponse<MeResponse>(res);
-    setPermissionLevel(
-      Number.isFinite(me.permission_level) ? me.permission_level : 0
-    );
-  }, []);
 
   const fetchJSON = useCallback(
     async <T,>(input: RequestInfo | URL, init: RequestInit = {}): Promise<T> => {

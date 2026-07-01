@@ -82,12 +82,6 @@ export default function RegestList({
       isActive ? "app-nav-item-active" : ""
     );
 
-  const annotationItemClass = (isActive: boolean) =>
-    classNames(
-      "app-nav-item group flex flex-1 items-center px-2 py-1 text-xs",
-      isActive ? "app-nav-item-active" : ""
-    );
-
   return (
   <ul className="space-y-1">
     {Array.from(groupedRegests.entries()).map(([originalID, versions]) => {

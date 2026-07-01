@@ -10,6 +10,7 @@ import DialogFooter from "../../ui/DialogFooter";
 import ExpandableSection from "../../ui/ExpandableSection";
 import MarkdownRenderer from "../../ui/MarkdownRenderer";
 import StatusMessage from "../../ui/StatusMessage";
+import ContextFallbackDetails, { getContextFallbackReport } from "../ContextFallbackDetails";
 import OntologyMergeEntityCard from "./OntologyMergeEntityCard";
 import { isDecisionComplete } from "./ontologyMergeDecisionState";
 
@@ -97,6 +98,7 @@ export default function OntologyReviewPanel({
 }: OntologyReviewPanelProps) {
   const decisionCardRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const lastJumpedSourceIri = useRef<string | null>(null);
+  const contextFallbackReport = getContextFallbackReport(data);
 
   const jumpToNextUnresolved = () => {
     if (!data) {
@@ -154,6 +156,17 @@ export default function OntologyReviewPanel({
 
         {data ? (
           <>
+            {contextFallbackReport ? (
+              <StatusMessage tone="warning" title={t("ontologyReview.contextFallback.title")}>
+                <ContextFallbackDetails
+                  t={t}
+                  report={contextFallbackReport}
+                  translationPrefix="ontologyReview.contextFallback"
+                  className="text-xs"
+                />
+              </StatusMessage>
+            ) : null}
+
             {data.prompts.system || data.prompts.user ? (
               <ExpandableSection
                 title={t("ontologyReview.debugPrompts")}
