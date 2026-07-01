@@ -267,6 +267,7 @@ def test_get_regests_metadata_applies_regest_id_filter_for_ontology(monkeypatch)
             "type": "ontology",
             "version": "1.2.3",
             "linked_annotations": [{"version": "1.2.3"}],
+            "generation_placeholder": False,
         }
     ]
     assert ont_collection.last_pipeline[0] == {"$match": {"regest_id": "10206519"}}

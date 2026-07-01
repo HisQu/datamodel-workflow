@@ -32,7 +32,7 @@ dependencies = [
     "gta @ git+https://github.com/HisQu/GTA.git@69700731275d6a3df7ff648b5361fc141060176b",
     "ner @ git+https://github.com/HisQu/NER.git@997f355",
     "rg_ontology_processor @ git+https://github.com/HisQu/Ontology-Development.git@add1da8",
-    "opa @ git+https://github.com/HisQu/OPA.git@15b99c2",
+    "opa @ git+https://github.com/HisQu/OPA.git@7f275079f7a975928e66989e0706838bcce50cc0",
     "ontology_merging @ git+https://github.com/HisQu/ontology-merging.git@d989388",
 ]
 
