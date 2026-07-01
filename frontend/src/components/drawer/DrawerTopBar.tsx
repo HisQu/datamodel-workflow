@@ -54,7 +54,11 @@ export default function DrawerTopBar({
       </button>
       <h1 className="ml-4 text-xl font-semibold">{t("app.title")}</h1>
       <div className="ml-auto mr-4 flex items-center gap-2">
-        <BranchSelector label={t("app.branch")} createLabel={t("ontologyBranch.createAction")} />
+        <BranchSelector
+          label={t("app.branch")}
+          createLabel={t("ontologyBranch.createAction")}
+          importLabel={t("ontologyBranch.importAction")}
+        />
         <div className="text-sm">
           {t("app.pageInfo", {
             currentPage,
