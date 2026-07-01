@@ -14,6 +14,7 @@ from .. import branch_storage
 from ..api_models import (
     OntologyMergeAboxUpdateRequest,
     OntologyBranchCreateRequest,
+    OntologyBranchImportRequest,
     OntologyAcceptRequest,
     OntologyGenerateRequest,
     OntologyPromptPreviewRequest,
@@ -505,6 +506,34 @@ def create_ontology_router(
             ) from exc
         except Exception as exc:
             logger.error("Error creating ontology branch: %s", exc)
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            ) from exc
+
+    @router.post("/api/github_ontology/branches/import")
+    async def import_ontology_branch_examples(
+        payload: OntologyBranchImportRequest,
+        http_request: Request,
+        current_user=Depends(get_authorized_user),
+    ):
+        """
+        Import entries from one branch to another. This can be done by either specifying a list of regest_ids to import or by copying all entries. The import starts from the latest annotations and copies their linked ontologies (if present) as well."""
+        try:
+            result = await branch_storage.import_latest_branch_examples(
+                source_branch=payload.source_branch,
+                target_branch=payload.target_branch,
+                regest_ids=None if payload.import_all else payload.regest_ids,
+                creator_id=str(current_user["_id"]),
+                annotator_id=str(current_user["_id"]),
+            )
+            return {"success": True, **result.model_dump()}
+        except branch_storage.BranchValidationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except branch_storage.BranchNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except Exception as exc:
+            logger.error("Error importing branch examples: %s", exc, exc_info=True)
             raise HTTPException(
                 status_code=500,
                 detail=_tr(http_request, "common.internal_server_error"),

@@ -1,17 +1,23 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { PlusIcon } from "@heroicons/react/20/solid";
+import { ArrowDownTrayIcon, PlusIcon } from "@heroicons/react/20/solid";
 import DropdownChevron from "../components/ui/DropdownChevron";
 import DropdownPopover from "../components/ui/DropdownPopover";
 import { classNames } from "../components/ui/classNames";
 import { useOntologyBranch } from "./OntologyBranchContext";
 import CreateOntologyBranchDialog from "./CreateOntologyBranchDialog";
+import ImportOntologyBranchDialog from "./ImportOntologyBranchDialog";
 
 interface BranchSelectorProps {
   label: string;
   createLabel: string;
+  importLabel: string;
 }
 
-export default function BranchSelector({ label, createLabel }: BranchSelectorProps) {
+export default function BranchSelector({
+  label,
+  createLabel,
+  importLabel,
+}: BranchSelectorProps) {
   const {
     activeBranch,
     activeBranchInfo,
@@ -22,6 +28,7 @@ export default function BranchSelector({ label, createLabel }: BranchSelectorPro
   } = useOntologyBranch();
   const [open, setOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const activeLabel = useMemo(
@@ -92,6 +99,17 @@ export default function BranchSelector({ label, createLabel }: BranchSelectorPro
                 className="app-text flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition hover:opacity-80"
                 onClick={() => {
                   setOpen(false);
+                  setImportOpen(true);
+                }}
+              >
+                <ArrowDownTrayIcon className="h-4 w-4" />
+                <span>{importLabel}</span>
+              </button>
+              <button
+                type="button"
+                className="app-text flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition hover:opacity-80"
+                onClick={() => {
+                  setOpen(false);
                   setCreateOpen(true);
                 }}
               >
@@ -106,6 +124,10 @@ export default function BranchSelector({ label, createLabel }: BranchSelectorPro
       <CreateOntologyBranchDialog
         isOpen={createOpen}
         onClose={() => setCreateOpen(false)}
+      />
+      <ImportOntologyBranchDialog
+        isOpen={importOpen}
+        onClose={() => setImportOpen(false)}
       />
     </>
   );
