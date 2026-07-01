@@ -10,6 +10,7 @@ import DialogFooter from "../../ui/DialogFooter";
 import ExpandableSection from "../../ui/ExpandableSection";
 import MarkdownRenderer from "../../ui/MarkdownRenderer";
 import StatusMessage from "../../ui/StatusMessage";
+import ContextFallbackDetails, { getContextFallbackReport } from "../ContextFallbackDetails";
 import OntologyMergeEntityCard from "./OntologyMergeEntityCard";
 import { isDecisionComplete } from "./ontologyMergeDecisionState";
 
@@ -59,38 +60,6 @@ interface OntologyReviewPanelProps {
 const MARKDOWN_PANEL_CLASS = "app-markdown-panel prose prose-sm max-w-none break-words";
 const CODE_PANEL_CLASS =
   "app-code-panel max-h-[65vh] overflow-auto whitespace-pre-wrap p-3 font-mono text-xs";
-
-const getContextFallbackReport = (data: OntologyMergeReviewData | null) => {
-  const report = data?.promptTokenReport;
-  if (!report || typeof report !== "object") {
-    return null;
-  }
-  const stage1 = (report as { stage1?: unknown }).stage1;
-  if (!stage1 || typeof stage1 !== "object") {
-    return null;
-  }
-  const fallback = (stage1 as { contextFallback?: unknown }).contextFallback;
-  if (!fallback || typeof fallback !== "object") {
-    return null;
-  }
-  const typed = fallback as {
-    did_fallback?: unknown;
-    applied?: unknown;
-    dropped?: unknown;
-    reference_original_tokens?: unknown;
-    reference_final_tokens?: unknown;
-    examples_original_tokens?: unknown;
-    examples_final_tokens?: unknown;
-    limit_tokens?: unknown;
-  };
-  return typed.did_fallback ? typed : null;
-};
-
-const formatFallbackList = (value: unknown) =>
-  Array.isArray(value) ? value.map((item) => String(item)).join(", ") : "";
-
-const formatFallbackNumber = (value: unknown) =>
-  typeof value === "number" && Number.isFinite(value) ? value.toLocaleString() : "n/a";
 
 export default function OntologyReviewPanel({
   t,
@@ -189,37 +158,12 @@ export default function OntologyReviewPanel({
           <>
             {contextFallbackReport ? (
               <StatusMessage tone="warning" title={t("ontologyReview.contextFallback.title")}>
-                <details className="text-xs">
-                  <summary className="cursor-pointer select-none font-medium">
-                    {t("ontologyReview.contextFallback.detailsSummary")}
-                  </summary>
-                  <div className="mt-2 space-y-1">
-                    <p>{t("ontologyReview.contextFallback.message")}</p>
-                    {formatFallbackList(contextFallbackReport.applied) ? (
-                      <p>
-                        {t("ontologyReview.contextFallback.applied", {
-                          actions: formatFallbackList(contextFallbackReport.applied),
-                        })}
-                      </p>
-                    ) : null}
-                    {formatFallbackList(contextFallbackReport.dropped) ? (
-                      <p>
-                        {t("ontologyReview.contextFallback.dropped", {
-                          items: formatFallbackList(contextFallbackReport.dropped),
-                        })}
-                      </p>
-                    ) : null}
-                    <p>
-                      {t("ontologyReview.contextFallback.tokens", {
-                        refBefore: formatFallbackNumber(contextFallbackReport.reference_original_tokens),
-                        refAfter: formatFallbackNumber(contextFallbackReport.reference_final_tokens),
-                        examplesBefore: formatFallbackNumber(contextFallbackReport.examples_original_tokens),
-                        examplesAfter: formatFallbackNumber(contextFallbackReport.examples_final_tokens),
-                        limit: formatFallbackNumber(contextFallbackReport.limit_tokens),
-                      })}
-                    </p>
-                  </div>
-                </details>
+                <ContextFallbackDetails
+                  t={t}
+                  report={contextFallbackReport}
+                  translationPrefix="ontologyReview.contextFallback"
+                  className="text-xs"
+                />
               </StatusMessage>
             ) : null}
 

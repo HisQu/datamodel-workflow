@@ -44,9 +44,7 @@ router = APIRouter()
 logger = logging.getLogger(__name__)
 
 # --- Collections
-USERS_COLLECTION = os.getenv("USERS_COLLECTION") or os.getenv(
-    "USER_COLLECTION", "users"
-)
+USERS_COLLECTION = os.getenv("USERS_COLLECTION", "users")
 REFRESH_TOKENS_COLLECTION = "refresh_tokens"
 VERIFICATION_TOKENS_COLLECTION = "verification_tokens"
 PASSWORD_RESET_TOKENS_COLLECTION = "password_reset_tokens"

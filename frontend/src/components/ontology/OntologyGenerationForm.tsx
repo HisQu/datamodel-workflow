@@ -5,6 +5,7 @@ import LoadingIndicator from "../ui/LoadingIndicator";
 import OntologyUserInputField from "../ui/OntologyUserInputField";
 import ProgressBar from "../ui/ProgressBar";
 import StatusMessage from "../ui/StatusMessage";
+import ContextFallbackDetails, { getContextFallbackReport } from "./ContextFallbackDetails";
 import {
   FORM_CONTROL_CLASS,
   FORM_ERROR_TEXT_CLASS,
@@ -63,39 +64,6 @@ interface OntologyGenerationFormProps {
   progress: number;
   progressStep: string;
 }
-
-const getContextFallbackReport = (capabilities: ContextCapabilities | null) => {
-  const report = capabilities?.prompt_token_report;
-  if (!report || typeof report !== "object") {
-    return null;
-  }
-  const stage1 = (report as { stage1?: unknown }).stage1;
-  if (!stage1 || typeof stage1 !== "object") {
-    return null;
-  }
-  const fallback = (stage1 as { contextFallback?: unknown }).contextFallback;
-  if (!fallback || typeof fallback !== "object") {
-    return null;
-  }
-  const typed = fallback as {
-    did_fallback?: unknown;
-    applied?: unknown;
-    dropped?: unknown;
-    reference_original_tokens?: unknown;
-    reference_final_tokens?: unknown;
-    examples_original_tokens?: unknown;
-    examples_final_tokens?: unknown;
-    final_context_tokens?: unknown;
-    limit_tokens?: unknown;
-  };
-  return typed.did_fallback ? typed : null;
-};
-
-const formatFallbackList = (value: unknown) =>
-  Array.isArray(value) ? value.map((item) => String(item)).join(", ") : "";
-
-const formatFallbackNumber = (value: unknown) =>
-  typeof value === "number" ? value.toLocaleString() : "?";
 
 export default function OntologyGenerationForm({
   t,
@@ -224,38 +192,12 @@ export default function OntologyGenerationForm({
               </p>
             ) : null}
             {contextFallbackReport ? (
-              <details className="mt-2 border-t border-current/10 pt-2">
-                <summary className="cursor-pointer select-none font-medium">
-                  {t("ontologyGen.contextFallback.detailsSummary")}
-                </summary>
-                <div className="mt-2 space-y-1">
-                  <p>{t("ontologyGen.contextFallback.message")}</p>
-                  {formatFallbackList(contextFallbackReport.applied) ? (
-                    <p>
-                      {t("ontologyGen.contextFallback.applied", {
-                        actions: formatFallbackList(contextFallbackReport.applied),
-                      })}
-                    </p>
-                  ) : null}
-                  {formatFallbackList(contextFallbackReport.dropped) ? (
-                    <p>
-                      {t("ontologyGen.contextFallback.dropped", {
-                        items: formatFallbackList(contextFallbackReport.dropped),
-                      })}
-                    </p>
-                  ) : null}
-                  <p>
-                    {t("ontologyGen.contextFallback.tokens", {
-                      refBefore: formatFallbackNumber(contextFallbackReport.reference_original_tokens),
-                      refAfter: formatFallbackNumber(contextFallbackReport.reference_final_tokens),
-                      examplesBefore: formatFallbackNumber(contextFallbackReport.examples_original_tokens),
-                      examplesAfter: formatFallbackNumber(contextFallbackReport.examples_final_tokens),
-                      contextAfter: formatFallbackNumber(contextFallbackReport.final_context_tokens),
-                      limit: formatFallbackNumber(contextFallbackReport.limit_tokens),
-                    })}
-                  </p>
-                </div>
-              </details>
+              <ContextFallbackDetails
+                t={t}
+                report={contextFallbackReport}
+                translationPrefix="ontologyGen.contextFallback"
+                className="mt-2 border-t border-current/10 pt-2"
+              />
             ) : null}
           </div>
         ) : null}
