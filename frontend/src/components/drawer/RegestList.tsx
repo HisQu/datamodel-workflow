@@ -11,6 +11,7 @@ type DeleteTarget = {
   kind: "annotated" | "ontology";
   regestId: string;
   version: string;
+  generationPlaceholder?: boolean;
 };
 
 interface RegestListProps {
@@ -47,6 +48,10 @@ function hasVersionDropdown(activeType: RegestType, versions: IRegestaEntry[]): 
   const firstVersion = versions[0];
   const annotationVersionCount = firstVersion?.regesta.ontology?.annotation_versions?.length ?? 0;
   return annotationVersionCount > 1;
+}
+
+function isGenerationPlaceholder(entry: IRegestaEntry): boolean {
+  return Boolean(entry.regesta.generation_placeholder || entry.regesta.ontology?.generation_placeholder);
 }
 
 export default function RegestList({
@@ -95,6 +100,7 @@ export default function RegestList({
           : deleteKind === "annotated"
             ? versions[0]?.regesta.annotation_guideline_delta?.version
             : undefined;
+      const topLevelGenerationPlaceholder = versions.some(isGenerationPlaceholder);
 
       const showTopLevelDelete = Boolean(onRequestDelete && deleteKind && topLevelVersion && !dropdown);
 
@@ -113,6 +119,9 @@ export default function RegestList({
                       <ExclamationCircleIcon className="app-status-text-warning h-5 w-5" aria-hidden="true" />
                     </HoverTooltip>
                   ) : null}
+                  {topLevelGenerationPlaceholder ? (
+                    <ExclamationCircleIcon className="app-status-text-warning mr-2 h-5 w-5" aria-hidden="true" />
+                  ) : null}
                 </div>
               </button>
 
@@ -126,6 +135,7 @@ export default function RegestList({
                       kind: deleteKind,
                       regestId: originalID,
                       version: topLevelVersion,
+                      generationPlaceholder: topLevelGenerationPlaceholder,
                     });
                   }}
                   className="app-action-link-muted"
@@ -159,6 +169,7 @@ export default function RegestList({
                   versions.map((version, index) => {
                     const ontologyVersion = version.regesta.ontology?.version || "";
                     const ontologyVersionKey = `${originalID}-ont-${ontologyVersion || index}`;
+                    const generationPlaceholder = isGenerationPlaceholder(version);
 
                     return (
                       <div key={ontologyVersionKey} className="space-y-1">
@@ -167,10 +178,15 @@ export default function RegestList({
                             onClick={() => onSelectRegest(version)}
                             className={versionItemClass(selectedId === version.id || selectedId === originalID)}
                           >
-                            <span className="truncate">
-                              {t("drawer.versionLabel", {
-                                version: ontologyVersion || t("drawer.na"),
-                              })}
+                            <span className="flex min-w-0 items-center gap-1">
+                              <span className="truncate">
+                                {t("drawer.versionLabel", {
+                                  version: ontologyVersion || t("drawer.na"),
+                                })}
+                              </span>
+                              {generationPlaceholder ? (
+                                <ExclamationCircleIcon className="app-status-text-warning h-4 w-4 flex-none" aria-hidden="true" />
+                              ) : null}
                             </span>
                           </button>
                           {onRequestDelete && ontologyVersion ? (
@@ -181,6 +197,7 @@ export default function RegestList({
                                   kind: "ontology",
                                   regestId: originalID,
                                   version: ontologyVersion,
+                                  generationPlaceholder,
                                 });
                               }}
                               className="app-action-link-muted"
@@ -196,6 +213,7 @@ export default function RegestList({
                 ) : (
                   versions.map((version) => {
                     const annotationVersion = version.regesta.annotation_guideline_delta?.version || "";
+                    const generationPlaceholder = isGenerationPlaceholder(version);
                     return (
                       <div
                         key={`${originalID}-${annotationVersion || "N/A"}`}
@@ -205,10 +223,15 @@ export default function RegestList({
                           onClick={() => onSelectRegest(version)}
                           className={versionItemClass(selectedId === version.id)}
                         >
-                          <span className="truncate">
-                            {t("drawer.versionLabel", {
-                              version: annotationVersion || t("drawer.na"),
-                            })}
+                          <span className="flex min-w-0 items-center gap-1">
+                            <span className="truncate">
+                              {t("drawer.versionLabel", {
+                                version: annotationVersion || t("drawer.na"),
+                              })}
+                            </span>
+                            {generationPlaceholder ? (
+                              <ExclamationCircleIcon className="app-status-text-warning h-4 w-4 flex-none" aria-hidden="true" />
+                            ) : null}
                           </span>
                         </button>
                         {onRequestDelete && annotationVersion ? (
@@ -219,6 +242,7 @@ export default function RegestList({
                                 kind: "annotated",
                                 regestId: originalID,
                                 version: annotationVersion,
+                                generationPlaceholder,
                               });
                             }}
                             className="app-action-link-muted"

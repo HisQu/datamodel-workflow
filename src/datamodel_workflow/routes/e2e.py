@@ -30,6 +30,11 @@ from ..github_io import (
     _get_processed_ontology_content,
     build_scoped_tag_name,
 )
+from ..generation_placeholders import (
+    clear_generation_placeholder_fields,
+    generation_placeholder_fields,
+    is_generation_placeholder_entry,
+)
 from ..ontology_contracts import (
     OntologyGeneratedData,
     build_ontology_generation_request_data,
@@ -65,6 +70,7 @@ def _build_annotation_review_payload(annotation_entry: Any) -> dict[str, object]
             "version": annotation_entry.version,
             "header_entities": annotation_entry.header_entities,
             "subentry_entities": annotation_entry.subentry_entities,
+            "generation_placeholder": is_generation_placeholder_entry(annotation_entry),
             "created_at": annotation_entry.created_at.isoformat(),
         },
     }
@@ -448,6 +454,9 @@ def create_e2e_router() -> APIRouter:
                     "version": annotation_entry.version,
                     "header_entities": annotation_entry.header_entities,
                     "subentry_entities": normalized_subentry_entities,
+                    "generation_placeholder": is_generation_placeholder_entry(
+                        annotation_entry
+                    ),
                     "created_at": annotation_entry.created_at.isoformat(),
                 },
             }
@@ -466,6 +475,7 @@ def create_e2e_router() -> APIRouter:
                     version=annotation_version,
                     header_entities=[],
                     subentry_entities=[],
+                    **generation_placeholder_fields(),
                 )
                 created_annotation_id = await branch_storage.add_annotated_regest(
                     branch_context, annotation_placeholder_data
@@ -564,6 +574,7 @@ def create_e2e_router() -> APIRouter:
                     {
                         "header_entities": header_entities,
                         "subentry_entities": normalized_subentry_entities,
+                        **clear_generation_placeholder_fields(),
                     },
                 )
                 if not annotation_saved:
@@ -626,6 +637,7 @@ def create_e2e_router() -> APIRouter:
                 {
                     "header_entities": annotation_entry.header_entities,
                     "subentry_entities": accepted_annotation_entities,
+                    **clear_generation_placeholder_fields(),
                 },
             )
             if not annotation_accepted:
@@ -642,6 +654,7 @@ def create_e2e_router() -> APIRouter:
                     "version": annotation_entry.version,
                     "header_entities": annotation_entry.header_entities,
                     "subentry_entities": accepted_annotation_entities,
+                    "generation_placeholder": False,
                     "created_at": annotation_entry.created_at.isoformat(),
                 },
             }
@@ -688,6 +701,7 @@ def create_e2e_router() -> APIRouter:
                 creator_id=user_id,
                 version=ontology_record_version,
                 annotations=[],
+                **generation_placeholder_fields(),
             )
             ontology_placeholder_id = await branch_storage.add_ontology(
                 branch_context, placeholder_data
@@ -764,6 +778,7 @@ def create_e2e_router() -> APIRouter:
                 "explanation": generated_payload.explanation,
                 "tbox": generated_payload.tbox,
                 "abox": generated_payload.abox,
+                **clear_generation_placeholder_fields(),
             }
             if annotation_entry:
                 ontology_updates["annotations"] = [

@@ -92,9 +92,7 @@ def test_get_github_tags_paginates_before_filtering(monkeypatch):
                     for idx in range(100)
                 ]
             )
-        return _Response(
-            [{"name": "draft_v0.2.0", "commit": {"sha": "sha-draft-2"}}]
-        )
+        return _Response([{"name": "draft_v0.2.0", "commit": {"sha": "sha-draft-2"}}])
 
     monkeypatch.setattr(github_io.session, "get", _fake_get)
 

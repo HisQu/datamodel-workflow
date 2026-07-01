@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from typing import Any, Optional
 
+from .generation_placeholders import is_generation_placeholder_entry
 from .ontology_contracts import OntologyGeneratedData
 
 
@@ -74,6 +75,7 @@ def build_generated_data_from_entry(
             if not isinstance(ontology_entry, dict)
             else ontology_entry.get("abox", ""),
             "prompts": prompts,
+            "generation_placeholder": is_generation_placeholder_entry(ontology_entry),
             "promptTokenReport": prompt_token_report,
         }
     )

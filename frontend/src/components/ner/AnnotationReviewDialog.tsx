@@ -68,6 +68,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
   const [editingValue, setEditingValue] = useState("");
   const [isCurated, setIsCurated] = useState(false);
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+  const [generationPlaceholder, setGenerationPlaceholder] = useState(false);
 
   const subentryEntries = useMemo(() => Object.entries(subentryEntities), [subentryEntities]);
   const showNoEntitiesWarning = headerEntities.length === 0 && subentryEntries.length === 0;
@@ -91,6 +92,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
     try {
       setLoading(true);
       setError(null);
+      setGenerationPlaceholder(false);
       const response = await fetchJSON<{
         success?: boolean;
         data?: {
@@ -101,6 +103,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
             id?: string;
             subentry_index?: number;
           }>;
+          generation_placeholder?: boolean;
         };
         error?: string;
       }>(apiUrl("/api/ner/review"), {
@@ -117,6 +120,8 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
         setError(response.error || t("annotationReview.errors.fetchFailed"));
         return;
       }
+
+      setGenerationPlaceholder(Boolean(response.data.generation_placeholder));
 
       const nextHeaderEntities: Entity[] = (response.data.header_entities || []).map(
         (entity, index) => ({
@@ -481,7 +486,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
                 <AppButton
                   type="button"
                   onClick={handleAccept}
-                  disabled={submitting || loading}
+                  disabled={submitting || loading || generationPlaceholder}
                   variant="primary"
                 >
                   {submitting ? t("annotationReview.processing") : t("annotationReview.actions.accept")}
@@ -501,6 +506,12 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
 
         {!loading && !error ? (
           <>
+            {generationPlaceholder ? (
+              <StatusMessage tone="warning" title={t("generationPlaceholder.title")} className="mb-4">
+                {t("generationPlaceholder.detailHint")}
+              </StatusMessage>
+            ) : null}
+
             {showNoEntitiesWarning ? (
               <StatusMessage tone="warning" title={t("annotationReview.noEntitiesTitle")} className="mb-4">
                 {t("annotationReview.noEntitiesBody")}

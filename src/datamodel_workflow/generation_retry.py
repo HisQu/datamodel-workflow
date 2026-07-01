@@ -153,6 +153,8 @@ async def run_generate_ontology_with_unavailable_retries(
                 await sleep(delay)
                 continue
             logger.error("Ontology generation exception: %s", error_message)
-            return None, error_message or _t("ontology.generation_failed", locale=locale)
+            return None, error_message or _t(
+                "ontology.generation_failed", locale=locale
+            )
 
     return None, failure_message

@@ -551,12 +551,16 @@ def _repair_missing_prefixes(content: str, *, base_graph: Graph | None = None) -
         return content
     prefix_lines = [
         f"@prefix {prefix + ':' if prefix else ':'} <{iri}> ."
-        for prefix, iri in sorted(missing.items(), key=lambda item: (item[0] != "", item[0]))
+        for prefix, iri in sorted(
+            missing.items(), key=lambda item: (item[0] != "", item[0])
+        )
     ]
     return "\n".join(prefix_lines) + "\n\n" + content.strip()
 
 
-def _parse_turtle(content: str, *, label: str, base_graph: Graph | None = None) -> Graph:
+def _parse_turtle(
+    content: str, *, label: str, base_graph: Graph | None = None
+) -> Graph:
     """Parse Turtle content into an RDFLib Graph, with error handling for empty content and invalid syntax."""
     if not content.strip():
         raise MergeReviewError(f"{label} is empty.")

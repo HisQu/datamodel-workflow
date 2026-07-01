@@ -49,6 +49,7 @@ from ..github_io import (
     get_changelog_entry_for_tag,
     get_head_commit_sha,
 )
+from ..generation_placeholders import clear_generation_placeholder_fields
 from ..ontology_contracts import (
     OntologyGenerateStartResponse,
     OntologyGeneratedData,
@@ -801,7 +802,10 @@ def create_ontology_router(
             context_window_tokens = None
             context_window_source = "synthetic"
         else:
-            context_window_tokens, context_window_source = await get_model_context_window(
+            (
+                context_window_tokens,
+                context_window_source,
+            ) = await get_model_context_window(
                 model_name,
                 prefer_live=True,
             )
@@ -875,9 +879,7 @@ def create_ontology_router(
                     stage1_report.get("requested_total_tokens")
                     or stage1_report.get("total_tokens")
                 ),
-                "requested_prompt_tokens": stage1_report.get(
-                    "requested_total_tokens"
-                ),
+                "requested_prompt_tokens": stage1_report.get("requested_total_tokens"),
                 "effective_prompt_tokens": (
                     stage1_report.get("effective_total_tokens")
                     or stage1_report.get("total_tokens")
@@ -1146,6 +1148,7 @@ def create_ontology_router(
                             "explanation": generated_payload.explanation,
                             "tbox": generated_payload.tbox,
                             "abox": generated_payload.abox,
+                            **clear_generation_placeholder_fields(),
                         }
 
                         success = await branch_storage.update_ontology(
@@ -1450,6 +1453,7 @@ def create_ontology_router(
                             "tbox": generated_payload.tbox,
                             "abox": generated_payload.abox,
                             "prompts": generated_payload.prompts.model_dump(),
+                            **clear_generation_placeholder_fields(),
                         }
                         if include_annotations and annotation:
                             updates["annotations"] = [
@@ -1937,7 +1941,7 @@ def create_ontology_router(
                     "The merge package did not return the edited ABox graph."
                 )
 
-            ontology_updates: dict[str, Any] = {}
+            ontology_updates: dict[str, Any] = clear_generation_placeholder_fields()
             annotation = None
             if request.annotation_version:
                 annotation = (
@@ -2088,6 +2092,7 @@ def create_ontology_router(
                 "explanation": request.explanation,
                 "tbox": request.tbox,
                 "abox": request.abox,
+                **clear_generation_placeholder_fields(),
             }
 
             if annotation:

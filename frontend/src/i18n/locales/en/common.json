@@ -80,9 +80,16 @@
     "loadingMore": "Loading...",
     "delete": "Delete",
     "deleteAnnotationTitle": "Delete annotation",
+    "deleteAnnotationMessage": "Are you sure you want to delete the annotation of this regest? This will also delete any associated ontologies. This action cannot be undone.",
     "deleteOntologyTitle": "Delete ontology",
+    "deleteOntologyMessage": "Are you sure you want to delete the ontology of this regest? This action cannot be undone.",
+    "generationPlaceholderDeleteHint": "This entry is marked as a generation placeholder. It may still be generating, or it may be stale after a failed/crashed generation. If it is stale, deleting it will let you retry.",
     "deleteWithAnnotation": "Also delete associated annotation",
     "currentFilter": "Current: "
+  },
+  "generationPlaceholder": {
+    "title": "Generation placeholder",
+    "detailHint": "This entry may still be generating or may be stale after a failed/crashed generation. If it is stale, delete it and retry."
   },
   "batch": {
     "title": "Batch Processing",
@@ -783,7 +790,7 @@
     "e2e.failed_link_ontology_in_annotation": "Failed to link ontology in annotation entry",
     "e2e.workflow_completed_successfully": "E2E workflow completed successfully.",
     "ner.no_regest_ids_provided": "No regest IDs provided for NER annotation",
-    "ner.annotation_already_exists": "Annotation for regest {regest_id} v{version} already exists",
+    "ner.annotation_already_exists": "Annotation for regest {regest_id} v{version} already exists. It may still be generating or may be stale; if stale, delete it and retry.",
     "ner.failed_create_placeholder_annotations": "Failed to create placeholder annotations.",
     "ner.failed_fetch_guidelines": "Failed to fetch guidelines.",
     "ner.generation_started": "NER generation started.",
@@ -816,8 +823,8 @@
     "ontology.annotation_version_required": "annotation_version is required when include_annotations=true",
     "ontology.annotation_not_found": "Annotation for regest {regest_id} v{version} not found",
     "ontology.failed_normalize_annotation_indices": "Failed to normalize annotation indices for regest {regest_id} v{version}",
-    "ontology.already_exists_or_generating": "Ontology for regest {regest_id} v{version} already exists or is being generated",
-    "ontology.already_exists": "Ontology for regest {regest_id} v{version} already exists",
+    "ontology.already_exists_or_generating": "Ontology for regest {regest_id} v{version} already exists or is being generated. It may still be generating or may be stale; if stale, delete it and retry.",
+    "ontology.already_exists": "Ontology for regest {regest_id} v{version} already exists. It may still be generating or may be stale; if stale, delete it and retry.",
     "ontology.failed_create_placeholder": "Failed to create placeholder ontology.",
     "ontology.not_found_for_version": "Ontology not found for regest_id='{regest_id}', version='{version}'",
     "ontology.no_candidate_tbox_content": "No candidate TBox content available for diff.",

@@ -23,6 +23,7 @@ export interface IOntology {
   date?: string;
   version: string;
   annotation_versions?: string[];
+  generation_placeholder?: boolean;
 }
 
 export interface IAnnotationGuidelineDelta {
@@ -44,6 +45,7 @@ export interface IRegest {
   };
   competency_questions?: string[];
   ontology?: IOntology;
+  generation_placeholder?: boolean;
 }
 
 export type RegestType = 'raw' | 'annotated' | 'ontology';
