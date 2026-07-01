@@ -334,7 +334,7 @@ def _build_ontology_import_payload(
     creator_id: str,
 ) -> OntologyCreate:
     """
-    Strip mongoid and created_at, change the version to that of the target 
+    Strip mongoid and created_at, change the version to that of the target
     ontology branch, and set the creator_id to the user performing the import.
     """
     payload = source.model_dump(
@@ -379,8 +379,8 @@ async def import_latest_branch_examples(
     annotator_id: str,
 ) -> BranchImportResult:
     """
-    Import the latest version of the selected annotated regests from source_branch 
-    into target_branch, populating a list of imported, skipped, missing and failed 
+    Import the latest version of the selected annotated regests from source_branch
+    into target_branch, populating a list of imported, skipped, missing and failed
     regest ids in the result.
     """
     source_slug = normalize_branch_slug(source_branch)
@@ -428,7 +428,7 @@ async def import_latest_branch_examples(
                 result.skipped_existing_regest_ids.append(regest_id)
                 continue
 
-            # Get only the latest annotation (as if we fetch all the mapping to the new 
+            # Get only the latest annotation (as if we fetch all the mapping to the new
             # version would not be possible) and also get the linked ontology if it exists
             source_annotation = _latest_annotation_by_semver(source_annotations)
             source_ontology: OntologyInDB | None = None
