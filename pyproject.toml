@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "datamodel-workflow"
-version = "1.0.0"
+version = "1.1.0"
 description = "Regest Management System for Digital Humanities"
 authors = [
     {name = "Patrick Stahl", email = "patrick.stahl@uni-jena.de"},
@@ -28,10 +28,10 @@ dependencies = [
     "python-socketio>=5.0",
     "rdflib>=7.0,<8.0",
     "uv",
-    "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@f455e5c",
-    "ner @ git+https://github.com/HisQu/NER.git@f686808",
+    "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@4c5a2fb",
+    "ner @ git+https://github.com/HisQu/NER.git@997f355",
     "rg_ontology_processor @ git+https://github.com/HisQu/Ontology-Development.git@add1da8",
-    "opa @ git+https://github.com/HisQu/OPA.git@1fa2972",
+    "opa @ git+https://github.com/HisQu/OPA.git@15b99c2",
     "ontology_merging @ git+https://github.com/HisQu/ontology-merging.git@d989388",
 ]
 

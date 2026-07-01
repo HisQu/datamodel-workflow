@@ -745,11 +745,11 @@ requires-dist = [
     { name = "black", marker = "extra == 'dev'" },
     { name = "fastapi", specifier = ">=0.100.0" },
     { name = "flake8", marker = "extra == 'dev'" },
-    { name = "mongodbapi", git = "https://github.com/HisQu/MongoDBAPI.git?rev=c113a78" },
+    { name = "mongodbapi", git = "https://github.com/HisQu/MongoDBAPI.git?rev=4c5a2fb" },
     { name = "mypy", marker = "extra == 'dev'" },
-    { name = "ner", git = "https://github.com/HisQu/NER.git?rev=04766fc" },
+    { name = "ner", git = "https://github.com/HisQu/NER.git?rev=997f355" },
     { name = "ontology-merging", git = "https://github.com/HisQu/ontology-merging.git?rev=d989388" },
-    { name = "opa", git = "https://github.com/HisQu/OPA.git?rev=226f965" },
+    { name = "opa", git = "https://github.com/HisQu/OPA.git?rev=15b99c2" },
     { name = "pydantic", extras = ["email"] },
     { name = "pymongo", specifier = ">=4.6" },
     { name = "pytest", marker = "extra == 'dev'" },
@@ -864,7 +864,7 @@ wheels = [
 [[package]]
 name = "embedding"
 version = "0.1.0"
-source = { git = "https://github.com/HisQu/Embedding.git?rev=dc86fe9#dc86fe9e859fe1b8cec0444ee3975daf4d8260ce" }
+source = { git = "https://github.com/HisQu/Embedding.git?rev=511c667#511c6673232ecf1447a2fd07851e9236ac0501b3" }
 dependencies = [
     { name = "faiss-cpu" },
     { name = "lxml" },
@@ -1335,7 +1335,7 @@ wheels = [
 [[package]]
 name = "gta"
 version = "0.2.3"
-source = { git = "https://github.com/HisQu/GTA.git?rev=main#5f59ff53aba2e8e92f0f96f1040e6017decc4626" }
+source = { git = "https://github.com/HisQu/GTA.git?rev=69700731275d6a3df7ff648b5361fc141060176b#69700731275d6a3df7ff648b5361fc141060176b" }
 dependencies = [
     { name = "backoff" },
     { name = "google-genai" },
@@ -2110,7 +2110,7 @@ wheels = [
 [[package]]
 name = "mongodbapi"
 version = "1.0.0"
-source = { git = "https://github.com/HisQu/MongoDBAPI.git?rev=c113a78#c113a782d6140bdd6520fba935db5945a9b426ee" }
+source = { git = "https://github.com/HisQu/MongoDBAPI.git?rev=4c5a2fb#4c5a2fbc3d84529066e82189a47ded2cdf9da4f4" }
 dependencies = [
     { name = "asyncio" },
     { name = "black" },
@@ -2310,7 +2310,7 @@ wheels = [
 [[package]]
 name = "ner"
 version = "0.1.2"
-source = { git = "https://github.com/HisQu/NER.git?rev=04766fc#04766fc04910591141eea952e9b46df98fb9315e" }
+source = { git = "https://github.com/HisQu/NER.git?rev=997f355#997f355358ea2d4741018621e881139612d9627a" }
 dependencies = [
     { name = "dkpro-cassis" },
     { name = "faiss-cpu" },
@@ -2537,7 +2537,7 @@ dependencies = [
 [[package]]
 name = "opa"
 version = "1.3.3"
-source = { git = "https://github.com/HisQu/OPA.git?rev=226f965#226f965d25ce0208c43cf3663d1e8c022c17be0e" }
+source = { git = "https://github.com/HisQu/OPA.git?rev=15b99c2#15b99c22fdf577424960729a5c32cc461a345a65" }
 dependencies = [
     { name = "annotated-types" },
     { name = "anyio" },
