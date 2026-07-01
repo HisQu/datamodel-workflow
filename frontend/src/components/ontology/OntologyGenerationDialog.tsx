@@ -15,6 +15,7 @@ import {
   OntologyProgressResponse,
   ContextModeCapabilities,
 } from "../../types/ontologyContracts";
+import { ApiError } from "../../utils/apiError";
 import AppButton from "../ui/AppButton";
 import ModalShell from "../ui/ModalShell";
 import OntologyGenerationForm from "./OntologyGenerationForm";
@@ -390,21 +391,23 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 
   const tryRecoverCompletedReview = useCallback(
     async (sessionId: string): Promise<boolean> => {
-      try {
-        const progressResponse = await api.get<OntologyProgressResponse>(
-          `/api/ontology/progress/${sessionId}`
-        );
-        const terminalResult = progressResponse?.result;
-        if (progressResponse?.success && terminalResult?.success && terminalResult?.data) {
-          setResult({
-            success: true,
-            message: t("ontologyGen.success.openReview"),
-          });
-          onGenerationSuccess?.(terminalResult.data, selectedOntologyVersion);
-          return true;
+      if (sessionId) {
+        try {
+          const progressResponse = await api.get<OntologyProgressResponse>(
+            `/api/ontology/progress/${sessionId}`
+          );
+          const terminalResult = progressResponse?.result;
+          if (progressResponse?.success && terminalResult?.success && terminalResult?.data) {
+            setResult({
+              success: true,
+              message: t("ontologyGen.success.openReview"),
+            });
+            onGenerationSuccess?.(terminalResult.data, selectedOntologyVersion);
+            return true;
+          }
+        } catch (progressRecoveryError) {
+          console.warn("Ontology progress recovery probe failed:", progressRecoveryError);
         }
-      } catch (progressRecoveryError) {
-        console.warn("Ontology progress recovery probe failed:", progressRecoveryError);
       }
 
       try {
@@ -537,6 +540,13 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         throw pollError;
       }
 
+      if (!pipelineResult) {
+        const recovered = await tryRecoverCompletedReview(response.session_id);
+        if (recovered) {
+          return;
+        }
+      }
+
       if (pipelineResult?.success && !pipelineResult.data) {
         const recovered = await tryRecoverCompletedReview(response.session_id);
         if (recovered) {
@@ -561,6 +571,13 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         message: pipelineResult?.message || t("ontologyGen.errors.pipelineFailed"),
       });
     } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        const recovered = await tryRecoverCompletedReview("");
+        if (recovered) {
+          return;
+        }
+      }
+
       const isAbortError =
         err instanceof Error &&
         (err.name === "AbortError" || err.message.toLowerCase().includes("aborted"));
