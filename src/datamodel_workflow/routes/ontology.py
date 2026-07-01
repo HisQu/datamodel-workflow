@@ -50,6 +50,7 @@ from ..github_io import (
     get_head_commit_sha,
 )
 from ..generation_placeholders import clear_generation_placeholder_fields
+from ..generation_dependencies import build_ontology_dependency
 from ..ontology_contracts import (
     OntologyGenerateStartResponse,
     OntologyGeneratedData,
@@ -943,6 +944,7 @@ def create_ontology_router(
         placeholder_id = None
         branch_context = await branch_storage.resolve_branch_context(request.branch)
         worker_timeout_seconds = _get_ontology_worker_timeout_seconds()
+        dependency = build_ontology_dependency()
 
         logger.info(
             "Starting ontology generation request regest_id=%s version=%s include_annotations=%s model=%s context_mode=%s timeout_s=%s",
@@ -1023,6 +1025,7 @@ def create_ontology_router(
                     version=version,
                     user_id=user_id,
                     ontology_name=f"Ontology for Regest {regest_id} v{version}",
+                    dependency=dependency or None,
                     http_request=http_request,
                 )
             except Exception:
@@ -1148,6 +1151,7 @@ def create_ontology_router(
                             "explanation": generated_payload.explanation,
                             "tbox": generated_payload.tbox,
                             "abox": generated_payload.abox,
+                            "dependency": dependency,
                             **clear_generation_placeholder_fields(),
                         }
 
@@ -1213,6 +1217,7 @@ def create_ontology_router(
                                 "auto_raised"
                             ],
                             "include_annotations": include_annotations,
+                            "dependency": dependency,
                             "use_only_existing_ontology_terms": bool(
                                 request.use_only_existing_ontology_terms
                             ),
@@ -1363,6 +1368,7 @@ def create_ontology_router(
         include_annotations = bool(request.include_annotations)
         user_id = str(current_user["_id"])
         branch_context = await branch_storage.resolve_branch_context(request.branch)
+        dependency = build_ontology_dependency()
         generated_payload = build_mock_ontology_generated_data(
             regest_id=regest_id,
             version=version,
@@ -1398,6 +1404,7 @@ def create_ontology_router(
                     version=version,
                     user_id=user_id,
                     ontology_name=f"Test Ontology for Regest {regest_id} v{version}",
+                    dependency=dependency or None,
                     http_request=http_request,
                 )
             except Exception:
@@ -1453,6 +1460,7 @@ def create_ontology_router(
                             "tbox": generated_payload.tbox,
                             "abox": generated_payload.abox,
                             "prompts": generated_payload.prompts.model_dump(),
+                            "dependency": dependency,
                             **clear_generation_placeholder_fields(),
                         }
                         if include_annotations and annotation:
