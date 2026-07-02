@@ -419,6 +419,54 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
     }
   };
 
+  const handleInceptionExport = async () => {
+    try {
+      setSubmitting(true);
+      setSubmitResult(null);
+      const response = await fetchJSON<{ success?: boolean; message?: string; error?: string }>(
+        apiUrl("/inception/export"),
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json "},
+          body: JSON.stringify({
+            regestId: regestId,
+            version: guideline_version,
+            historical_source: "RG" //Retrieve it from branch?
+          }),
+        }
+      );
+      if (response.success) {
+        setSubmitResult({
+          success: true,
+          message: response.message || t("annotationReview.requestCuration.success"),
+        });
+        if (onSuccess) {
+          onSuccess();
+        } else {
+          onClose();
+        }
+        return;
+      }
+
+      setSubmitResult({
+        success: false,
+        message: response.error || t("annotationReview.requestCuration.failed"),
+      });
+    } catch (requestError) {
+      setSubmitResult({
+        success: false,
+        message: requestError instanceof Error ? requestError.message : t("annotationReview.errors.unknown"),
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCurationRequest = async () => {
+    handleAccept();
+    handleInceptionExport();
+  };
+
   if (!isOpen) {
     return null;
   }
@@ -455,8 +503,13 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
                 <span className="app-text-muted ml-2 text-sm">{t("annotationReview.curated")}</span>
               </label>
               {!submitResult ? (
-                <AppButton type="button" disabled={submitting || isCurated} variant="secondary">
-                  {t("annotationReview.requestCuration")}
+                <AppButton
+                  type="button"
+                  disabled={submitting || isCurated}
+                  variant="secondary"
+                  onClick={handleCurationRequest}
+                >
+                  {t("annotationReview.action.requestCuration")}
                 </AppButton>
               ) : null}
             </div>

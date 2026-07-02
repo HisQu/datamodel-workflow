@@ -273,19 +273,19 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
               {t("annotationField.generate")}
             </AppButton>
           ) : null}
-          
+    
           {regestId ? (
             <AppButton
               type="button"
-              onClick={onRequestCuration}
-              disabled={curationRequested}
+              /*onClick={onRequestCuration}
+              disabled={curationRequested}*/
               variant="secondary"
               size="sm"
             >
               {t("annotationField.curate")}
             </AppButton>
           ) : null}
-
+    
           <div className="app-dropdown-anchor" ref={guidelineDropdownRef}>
             <AppButton
               type="button"

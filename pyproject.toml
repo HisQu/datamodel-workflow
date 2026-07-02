@@ -33,6 +33,7 @@ dependencies = [
     "rg_ontology_processor @ git+https://github.com/HisQu/Ontology-Development.git@add1da8",
     "opa @ git+https://github.com/HisQu/OPA.git@226f965",
     "ontology_merging @ git+https://github.com/HisQu/ontology-merging.git@d989388",
+    "pycaprio>=0.3.1",
 ]
 
 [project.optional-dependencies]

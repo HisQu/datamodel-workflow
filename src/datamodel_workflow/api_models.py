@@ -310,3 +310,8 @@ class OntologyUpdateDBRequest(BaseModel):
     explanation: str
     tbox: str
     abox: str
+
+class InceptionExportRequest(BaseModel):
+    regest_id: str
+    version: str
+    historical_source: str

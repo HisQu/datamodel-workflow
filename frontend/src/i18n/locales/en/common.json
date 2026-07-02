@@ -407,12 +407,12 @@
     "success": "Success!",
     "error": "Error!",
     "curated": "Curated",
-    "requestCuration": "Request curation",
     "processing": "Processing...",
     "actions": {
       "reject": "Reject",
       "retry": "Retry",
-      "accept": "Accept"
+      "accept": "Accept",
+      "requestCuration": "Request curation"
     },
     "reject": {
       "failed": "Failed to reject annotations."
@@ -424,6 +424,10 @@
     "accept": {
       "success": "Annotations accepted successfully!",
       "failed": "Failed to accept annotations."
+    },
+    "requestCuration": {
+      "success": "Annotations exported to INCEpTION for curation successfully.",
+      "failed": "Failed to export annotations to INCEpTION."
     },
     "confirmRejectTitle": "Reject annotations",
     "confirmRejectMessage": "Are you sure you want to reject these annotations? This cannot be undone.",

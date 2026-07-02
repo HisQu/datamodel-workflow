@@ -404,12 +404,12 @@
     "success": "Erfolg!",
     "error": "Fehler!",
     "curated": "Kuratiert",
-    "requestCuration": "Kuration anfordern",
     "processing": "Verarbeite...",
     "actions": {
       "reject": "Verwerfen",
       "retry": "Wiederholen",
-      "accept": "Akzeptieren"
+      "accept": "Akzeptieren",
+      "requestCuration": "Kuration anfordern"
     },
     "reject": {
       "failed": "Verwerfen der Annotationen fehlgeschlagen."
@@ -421,6 +421,10 @@
     "accept": {
       "success": "Annotationen erfolgreich akzeptiert!",
       "failed": "Akzeptieren der Annotationen fehlgeschlagen."
+    },
+    "requestCuration": {
+      "success": "Annotation zur Kuration nach INCEpTION exportiert.",
+      "failed": "Exportieren der Annotationen nach INCEpTION fehlgeschlagen."
     },
     "confirmRejectTitle": "Annotationen verwerfen",
     "confirmRejectMessage": "Sind Sie sicher, dass diese Annotationen verworfen werden sollen? Dieser Vorgang kann nicht rückgängig gemacht werden.",
