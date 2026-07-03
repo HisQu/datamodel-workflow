@@ -46,3 +46,11 @@ The endpoint returns raw and processed TTL files, per-file blob hashes, per-file
 TTL hashes, and a ready-to-forward `ontology_ref` for the processed ontology.
 The legacy `/api/github_ontology/files/{tag}` route remains for version/tag
 workflows.
+
+## Generation Provenance
+
+Generated ontology payloads include the selected `ontology_ref` and OPA's
+`ontology_context` diagnostics. DMW also persists these fields with generated
+ontology snippets when the backing collection accepts extra update fields, so
+review/debug views can show which ontology ref and haiu workspace produced a
+result.

@@ -155,6 +155,14 @@ def test_normalize_payload_keeps_nested_prompts_for_result_shape():
                     "synced": False,
                     "ontology_ref": {"ref_name": "feature/foo"},
                 },
+                "ontologyRef": {
+                    "repo": "HisQu/Ontology-Development",
+                    "ref_type": "branch",
+                    "ref_name": "feature/foo",
+                    "file_path": "files/processed/rg_ontology.ttl",
+                    "ttl_sha256": ttl_sha256("ttl"),
+                    "ontology_family_id": "HisQu/Ontology-Development",
+                },
             },
         }
     )
@@ -163,6 +171,8 @@ def test_normalize_payload_keeps_nested_prompts_for_result_shape():
     assert generated_data is not None
     assert generated_data.prompts.system == "nested sys"
     assert generated_data.prompts.user == "nested user"
+    assert generated_data.ontology_ref is not None
+    assert generated_data.ontology_ref.ref_name == "feature/foo"
     assert generated_data.ontology_context["workspace"] == "canonical"
     assert generated_data.ontology_context["ontology_ref"]["ref_name"] == "feature/foo"
 
@@ -240,12 +250,24 @@ def test_build_generated_data_from_entry_parses_stringified_prompts():
         tbox = "tbox"
         abox = "abox"
         prompts = '{"system": "sys prompt", "user": "usr prompt"}'
+        ontology_ref = {
+            "repo": "HisQu/Ontology-Development",
+            "ref_type": "tag",
+            "ref_name": "main_v1.0.0",
+            "file_path": "files/processed/rg_ontology.ttl",
+            "ttl_sha256": ttl_sha256("ttl"),
+            "ontology_family_id": "HisQu/Ontology-Development",
+        }
+        ontology_context = {"workspace": "canonical"}
 
     payload = _build_generated_data_from_ontology_entry(_Entry())
 
     assert payload.explanation == "exp"
     assert payload.prompts.system == "sys prompt"
     assert payload.prompts.user == "usr prompt"
+    assert payload.ontology_ref is not None
+    assert payload.ontology_ref.ref_name == "main_v1.0.0"
+    assert payload.ontology_context["workspace"] == "canonical"
 
 
 def test_build_generated_data_from_entry_normalizes_prompt_cr_artifacts():

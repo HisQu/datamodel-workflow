@@ -43,6 +43,7 @@ from ..ontology_contracts import (
     OntologyGeneratedData,
     build_ontology_generation_request_data,
 )
+from ..ontology_refs import build_ontology_ref
 from ..ontology_helpers import (
     _ensure_opa_full_ontology_char_limit,
     _resolve_context_mode_policy,
@@ -681,6 +682,15 @@ def create_e2e_router() -> APIRouter:
             ttl_content = _get_processed_ontology_content(
                 ontology_context_version, branch_slug=branch_context.branch_slug
             )
+            ontology_ref = build_ontology_ref(
+                ref_type="tag",
+                ref_name=build_scoped_tag_name(
+                    branch_context.branch_slug,
+                    ontology_context_version,
+                ),
+                base_ref_name=branch_context.github_branch,
+                ttl_content=ttl_content,
+            )
             (
                 context_window_tokens,
                 context_window_source,
@@ -734,6 +744,7 @@ def create_e2e_router() -> APIRouter:
                 use_only_existing_ontology_terms=request.ontology.use_only_existing_ontology_terms,
                 allow_text_interpretation=request.ontology.allow_text_interpretation,
                 include_annotations=request.ontology.include_annotations,
+                ontology_ref=ontology_ref,
             )
 
             ontology_session_id = str(uuid.uuid4())
@@ -784,11 +795,16 @@ def create_e2e_router() -> APIRouter:
                 )
 
             generated_payload = OntologyGeneratedData.model_validate(generated_data)
+            generated_payload = generated_payload.model_copy(
+                update={"ontology_ref": ontology_ref}
+            )
             ontology_updates = {
                 "explanation": generated_payload.explanation,
                 "tbox": generated_payload.tbox,
                 "abox": generated_payload.abox,
                 "dependency": ontology_dependency,
+                "ontology_ref": ontology_ref.model_dump(),
+                "ontology_context": generated_payload.ontology_context,
                 **clear_generation_placeholder_fields(),
             }
             if annotation_entry:
@@ -837,6 +853,8 @@ def create_e2e_router() -> APIRouter:
                 "timestamp": datetime.now().isoformat(),
                 "annotation_version": annotation_version,
                 "ontology_version": ontology_context_version,
+                "ontology_ref": ontology_ref.model_dump(),
+                "ontology_context": generated_payload.ontology_context,
                 "user_input": request.ontology.user_input,
                 "context_mode_requested": context_mode_policy["requested_context_mode"],
                 "context_mode_effective": context_mode_policy["effective_context_mode"],
