@@ -4,6 +4,8 @@ from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
 
+from .ontology_refs import OntologyRef
+
 
 class OntologyPrompts(BaseModel):
     system: str = ""
@@ -66,6 +68,7 @@ class OntologyOPARequestPayload(BaseModel):
     use_only_existing_ontology_terms: bool = False
     allow_text_interpretation: bool = False
     include_annotations: bool = True
+    ontology_ref: Optional[OntologyRef] = None
 
 
 def _extract_payload_message(payload: dict) -> Optional[str]:
@@ -151,6 +154,7 @@ def build_ontology_generation_request_data(
     use_only_existing_ontology_terms: Optional[bool],
     allow_text_interpretation: Optional[bool],
     include_annotations: Optional[bool],
+    ontology_ref: Optional[OntologyRef] = None,
 ) -> dict[str, Any]:
     payload = OntologyOPARequestPayload(
         userID=user_id,
@@ -164,5 +168,6 @@ def build_ontology_generation_request_data(
         include_annotations=True
         if include_annotations is None
         else bool(include_annotations),
+        ontology_ref=ontology_ref,
     )
     return payload.model_dump()

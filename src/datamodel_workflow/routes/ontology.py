@@ -59,6 +59,7 @@ from ..ontology_contracts import (
     OntologyProgressResponse,
     build_ontology_generation_request_data,
 )
+from ..ontology_refs import build_ontology_ref
 from ..ontology_payloads import build_generated_data_from_entry
 from ..ontology_helpers import (
     CONTEXT_MODE_FULL_ONTOLOGY,
@@ -1004,6 +1005,7 @@ def create_ontology_router(
 
             # Fetch Context Ontology from Git for RAG
             ttl_content = ""
+            ontology_ref = None
             try:
                 logger.info(
                     "Fetching ontology context from %s/%s...",
@@ -1012,6 +1014,15 @@ def create_ontology_router(
                 )
                 ttl_content = _get_processed_ontology_content(
                     ontology_version, branch_slug=branch_context.branch_slug
+                )
+                ontology_ref = build_ontology_ref(
+                    ref_type="tag",
+                    ref_name=build_scoped_tag_name(
+                        branch_context.branch_slug, ontology_version
+                    ),
+                    ttl_content=ttl_content,
+                    base_ref_name=branch_context.github_branch,
+                    file_path=ONTOLOGY_TTL_PROCESSED,
                 )
                 if ttl_content:
                     logger.debug(
@@ -1087,6 +1098,7 @@ def create_ontology_router(
                         use_only_existing_ontology_terms=request.use_only_existing_ontology_terms,
                         allow_text_interpretation=request.allow_text_interpretation,
                         include_annotations=request.include_annotations,
+                        ontology_ref=ontology_ref,
                     )
                     try:
                         worker_result = await asyncio.wait_for(
@@ -1222,6 +1234,9 @@ def create_ontology_router(
                             "timestamp": datetime.now().isoformat(),
                             "annotation_version": annotation_version,
                             "ontology_version": ontology_version,
+                            "ontology_ref": ontology_ref.model_dump()
+                            if ontology_ref
+                            else None,
                             "user_input": request.user_input,
                             "context_mode_requested": context_mode_policy[
                                 "requested_context_mode"
