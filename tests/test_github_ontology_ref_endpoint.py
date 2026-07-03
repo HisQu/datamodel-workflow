@@ -61,6 +61,52 @@ def test_get_ontology_files_by_ref_returns_explicit_ref_payload(monkeypatch):
     }
 
 
+def test_get_ontology_files_legacy_tag_route_uses_ref_payload(monkeypatch):
+    async def _fake_resolve_branch_context(branch):
+        assert branch == "feature_foo"
+        return SimpleNamespace(branch_slug="feature_foo")
+
+    def _fake_get_file_from_ref(repo_name, file_path, *, ref_type, ref_name):
+        assert repo_name == ontology_routes.ONTOLOGY_REPO_NAME
+        assert ref_type == "tag"
+        assert ref_name == "feature_foo_v1.2.3"
+        content = "RAW_TTL" if file_path == ONTOLOGY_TTL_RAW else "PROCESSED_TTL"
+        return content, f"commit-{file_path}", f"blob-{file_path}"
+
+    monkeypatch.setattr(
+        ontology_routes.branch_storage,
+        "resolve_branch_context",
+        _fake_resolve_branch_context,
+    )
+    monkeypatch.setattr(
+        ontology_routes, "_get_file_from_ref", _fake_get_file_from_ref
+    )
+    monkeypatch.setattr(
+        ontology_routes,
+        "get_changelog_entry_for_tag",
+        lambda repo_name, tag: f"changes for {tag}",
+    )
+
+    response = _build_test_client().get(
+        "/api/github_ontology/files/v1.2.3",
+        params={"branch": "feature_foo"},
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["success"] is True
+    assert payload["version"] == "feature_foo_v1.2.3"
+    assert payload["ref_type"] == "tag"
+    assert payload["ref_name"] == "feature_foo_v1.2.3"
+    assert payload["base_ref_name"] == "feature_foo"
+    assert payload["changelog_entry"] == "changes for feature_foo_v1.2.3"
+    assert payload["files"]["ttl_processed"]["blob_sha"] == (
+        f"blob-{ONTOLOGY_TTL_PROCESSED}"
+    )
+    assert payload["ontology_ref"]["ref_name"] == "feature_foo_v1.2.3"
+    assert payload["ontology_ref"]["ttl_sha256"] == ttl_sha256("PROCESSED_TTL")
+
+
 def _branch(**kwargs):
     data = {
         "branch_slug": "main",
