@@ -278,31 +278,39 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
 
       if (format === "md") {
         return [
-          "# Annotation Export",
-          `- Regest ID: ${payload.regest_id}`,
-          `- Guideline version: ${payload.guideline_version}`,
+          `# ${t("annotationReview.export.title")}`,
+          `- ${t("annotationReview.export.regestId")}: ${payload.regest_id}`,
+          `- ${t("annotationReview.export.guidelineVersion")}: ${payload.guideline_version}`,
           "",
-          "## Header Entities",
-          ...(headerLines.length > 0 ? headerLines : ["_No header entities_"]),
+          `## ${t("annotationReview.export.headerEntities")}`,
+          ...(headerLines.length > 0
+            ? headerLines
+            : [`_${t("annotationReview.export.noHeaderEntities")}_`]),
           "",
-          "## Subentry Entities",
-          ...(subentryLines.length > 0 ? subentryLines : ["_No subentry entities_"]),
+          `## ${t("annotationReview.export.subentryEntities")}`,
+          ...(subentryLines.length > 0
+            ? subentryLines
+            : [`_${t("annotationReview.export.noSubentryEntities")}_`]),
         ].join("\n");
       }
 
       return [
-        "Annotation Export",
-        `Regest ID: ${payload.regest_id}`,
-        `Guideline version: ${payload.guideline_version}`,
+        t("annotationReview.export.title"),
+        `${t("annotationReview.export.regestId")}: ${payload.regest_id}`,
+        `${t("annotationReview.export.guidelineVersion")}: ${payload.guideline_version}`,
         "",
-        "Header Entities",
-        ...(headerLines.length > 0 ? headerLines : ["- No header entities"]),
+        t("annotationReview.export.headerEntities"),
+        ...(headerLines.length > 0
+          ? headerLines
+          : [`- ${t("annotationReview.export.noHeaderEntities")}`]),
         "",
-        "Subentry Entities",
-        ...(subentryLines.length > 0 ? subentryLines : ["- No subentry entities"]),
+        t("annotationReview.export.subentryEntities"),
+        ...(subentryLines.length > 0
+          ? subentryLines
+          : [`- ${t("annotationReview.export.noSubentryEntities")}`]),
       ].join("\n");
     },
-    [buildDownloadPayload]
+    [buildDownloadPayload, t]
   );
 
   const handleDownload = useCallback(
