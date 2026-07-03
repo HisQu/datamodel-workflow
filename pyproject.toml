@@ -49,3 +49,6 @@ dev = [
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["*"]
+
+[tool.uv.sources]
+opa = { path = ".local/upstreams/OPA-typed-settings", editable = true }
