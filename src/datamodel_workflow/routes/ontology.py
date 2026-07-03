@@ -59,7 +59,7 @@ from ..ontology_contracts import (
     OntologyProgressResponse,
     build_ontology_generation_request_data,
 )
-from ..ontology_refs import build_ontology_ref, ttl_sha256
+from ..ontology_refs import DEFAULT_ONTOLOGY_FAMILY_ID, build_ontology_ref, ttl_sha256
 from ..ontology_payloads import build_generated_data_from_entry
 from ..ontology_helpers import (
     CONTEXT_MODE_FULL_ONTOLOGY,
@@ -604,7 +604,9 @@ def create_ontology_router(
 
             return {
                 "success": True,
-                "repo": f"HisQu/{ONTOLOGY_REPO_NAME}",
+                "repo": f"HisQu/{ONTOLOGY_REPO_NAME}"
+                if ONTOLOGY_REPO_NAME
+                else DEFAULT_ONTOLOGY_FAMILY_ID,
                 "refs": refs,
             }
         except requests.RequestException as exc:
@@ -1281,6 +1283,10 @@ def create_ontology_router(
                     generated_payload = OntologyGeneratedData.model_validate(
                         generated_data
                     )
+                    if ontology_ref:
+                        generated_payload = generated_payload.model_copy(
+                            update={"ontology_ref": ontology_ref}
+                        )
                     if ttl_content:
                         repaired_tbox = _augment_candidate_tbox_with_base_prefixes(
                             generated_payload.tbox,
@@ -1315,6 +1321,10 @@ def create_ontology_router(
                             "explanation": generated_payload.explanation,
                             "tbox": generated_payload.tbox,
                             "abox": generated_payload.abox,
+                            "ontology_ref": ontology_ref.model_dump()
+                            if ontology_ref
+                            else None,
+                            "ontology_context": generated_payload.ontology_context,
                             **clear_generation_placeholder_fields(),
                         }
 

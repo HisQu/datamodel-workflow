@@ -18,6 +18,7 @@ class OntologyGeneratedData(BaseModel):
     abox: str = ""
     prompts: OntologyPrompts = Field(default_factory=OntologyPrompts)
     generation_placeholder: bool = False
+    ontology_ref: Optional[OntologyRef] = Field(default=None, alias="ontologyRef")
     prompt_token_report: dict[str, Any] = Field(
         default_factory=dict,
         alias="promptTokenReport",
@@ -103,6 +104,7 @@ def _coerce_generated_data(payload: Any) -> Optional[OntologyGeneratedData]:
         tbox=str(payload.get("tbox") or ""),
         abox=str(payload.get("abox") or ""),
         prompts=_coerce_prompts(payload.get("prompts")),
+        ontologyRef=payload.get("ontologyRef") or payload.get("ontology_ref"),
         ontologyContext=payload.get("ontologyContext") or {},
     )
 
