@@ -31,6 +31,10 @@ DMW does not manipulate LightRAG workspaces or embedding caches directly.
 
 ## GitHub Ref Lookup
 
+Use `GET /api/github_ontology/refs` to discover selectable ontology refs. The
+response includes active DMW ontology branches and, by default, their scoped
+GitHub tags. Pass `include_tags=false` for branch-only discovery.
+
 Use `GET /api/github_ontology/files/by-ref` when the caller already knows the
 GitHub ref identity:
 
