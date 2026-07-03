@@ -54,3 +54,6 @@ Generated ontology payloads include the selected `ontology_ref` and OPA's
 ontology snippets when the backing collection accepts extra update fields, so
 review/debug views can show which ontology ref and haiu workspace produced a
 result.
+
+See `docs/operations/haiu-cache-and-workspaces.md` for cache/workspace reset and
+recovery notes.
