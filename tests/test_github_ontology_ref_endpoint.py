@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -57,3 +59,120 @@ def test_get_ontology_files_by_ref_returns_explicit_ref_payload(monkeypatch):
         "ttl_sha256": ttl_sha256("PROCESSED_TTL"),
         "ontology_family_id": "HisQu/Ontology-Development",
     }
+
+
+def _branch(**kwargs):
+    data = {
+        "branch_slug": "main",
+        "branch_name": "Main",
+        "github_branch": "main",
+        "latest_version": "1.0.0",
+    }
+    data.update(kwargs)
+    return SimpleNamespace(model_dump=lambda: data)
+
+
+def test_get_ontology_refs_returns_branch_and_tag_refs(monkeypatch):
+    async def _fake_list_branches():
+        return [
+            _branch(),
+            _branch(
+                branch_slug="feature_foo",
+                branch_name="Feature Foo",
+                github_branch="feature_foo",
+                latest_version="0.2.0",
+            ),
+        ]
+
+    def _fake_get_github_tags(repo_name, branch_slug):
+        assert repo_name == ontology_routes.ONTOLOGY_REPO_NAME
+        return [
+            {
+                "name": "v1.0.0",
+                "scoped_name": f"{branch_slug}_v1.0.0",
+                "commit": f"commit-{branch_slug}",
+            }
+        ]
+
+    monkeypatch.setattr(
+        ontology_routes.branch_storage, "list_branches", _fake_list_branches
+    )
+    monkeypatch.setattr(ontology_routes, "_get_github_tags", _fake_get_github_tags)
+
+    response = _build_test_client().get("/api/github_ontology/refs")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["success"] is True
+    assert payload["repo"] == "HisQu/Ontology-Development"
+    assert payload["refs"] == [
+        {
+            "ref_type": "branch",
+            "ref_name": "main",
+            "branch_slug": "main",
+            "branch_name": "Main",
+            "base_ref_name": None,
+            "latest_version": "1.0.0",
+            "commit_sha": None,
+        },
+        {
+            "ref_type": "tag",
+            "ref_name": "main_v1.0.0",
+            "branch_slug": "main",
+            "branch_name": "Main",
+            "base_ref_name": "main",
+            "version": "v1.0.0",
+            "commit_sha": "commit-main",
+        },
+        {
+            "ref_type": "branch",
+            "ref_name": "feature_foo",
+            "branch_slug": "feature_foo",
+            "branch_name": "Feature Foo",
+            "base_ref_name": None,
+            "latest_version": "0.2.0",
+            "commit_sha": None,
+        },
+        {
+            "ref_type": "tag",
+            "ref_name": "feature_foo_v1.0.0",
+            "branch_slug": "feature_foo",
+            "branch_name": "Feature Foo",
+            "base_ref_name": "feature_foo",
+            "version": "v1.0.0",
+            "commit_sha": "commit-feature_foo",
+        },
+    ]
+
+
+def test_get_ontology_refs_can_skip_tags(monkeypatch):
+    async def _fake_list_branches():
+        return [_branch()]
+
+    def _unexpected_get_github_tags(*_args, **_kwargs):
+        raise AssertionError("tags should not be fetched")
+
+    monkeypatch.setattr(
+        ontology_routes.branch_storage, "list_branches", _fake_list_branches
+    )
+    monkeypatch.setattr(
+        ontology_routes, "_get_github_tags", _unexpected_get_github_tags
+    )
+
+    response = _build_test_client().get(
+        "/api/github_ontology/refs",
+        params={"include_tags": "false"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["refs"] == [
+        {
+            "ref_type": "branch",
+            "ref_name": "main",
+            "branch_slug": "main",
+            "branch_name": "Main",
+            "base_ref_name": None,
+            "latest_version": "1.0.0",
+            "commit_sha": None,
+        }
+    ]

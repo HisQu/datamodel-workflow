@@ -560,6 +560,67 @@ def create_ontology_router(
                 detail=_tr(http_request, "github_ontology.failed_fetch_tags"),
             )
 
+    @router.get("/api/github_ontology/refs")
+    async def get_ontology_refs(
+        http_request: Request,
+        include_tags: bool = True,
+        current_user=Depends(get_authorized_user),
+    ):
+        """List ontology refs available for branch-aware selection."""
+        try:
+            branches = await branch_storage.list_branches()
+            refs: list[dict[str, Any]] = []
+
+            for branch in branches:
+                branch_payload = branch.model_dump()
+                github_branch = branch_payload["github_branch"]
+                refs.append(
+                    {
+                        "ref_type": "branch",
+                        "ref_name": github_branch,
+                        "branch_slug": branch_payload["branch_slug"],
+                        "branch_name": branch_payload["branch_name"],
+                        "base_ref_name": None,
+                        "latest_version": branch_payload.get("latest_version"),
+                        "commit_sha": None,
+                    }
+                )
+
+                if include_tags:
+                    for tag in _get_github_tags(
+                        ONTOLOGY_REPO_NAME,
+                        branch_payload["branch_slug"],
+                    ):
+                        refs.append(
+                            {
+                                "ref_type": "tag",
+                                "ref_name": tag["scoped_name"],
+                                "branch_slug": branch_payload["branch_slug"],
+                                "branch_name": branch_payload["branch_name"],
+                                "base_ref_name": github_branch,
+                                "version": tag["name"],
+                                "commit_sha": tag.get("commit"),
+                            }
+                        )
+
+            return {
+                "success": True,
+                "repo": f"HisQu/{ONTOLOGY_REPO_NAME}",
+                "refs": refs,
+            }
+        except requests.RequestException as exc:
+            logger.error("Error fetching ontology refs from GitHub: %s", exc)
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "github_ontology.failed_fetch_tags"),
+            ) from exc
+        except Exception as exc:
+            logger.error("Error fetching ontology refs: %s", exc, exc_info=True)
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            ) from exc
+
     @router.get("/api/github_ontology/files/by-ref")
     async def get_ontology_files_by_ref(
         http_request: Request,
