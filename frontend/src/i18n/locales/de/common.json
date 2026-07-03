@@ -416,6 +416,15 @@
     "addEntity": "Entität hinzufügen",
     "noHeaderEntities": "Keine Header Entitäten",
     "subentryEntities": "Subentry Entitäten",
+    "export": {
+      "title": "Annotationsexport",
+      "regestId": "Regest ID",
+      "guidelineVersion": "Guideline Version",
+      "headerEntities": "Header Entitäten",
+      "subentryEntities": "Subentry Entitäten",
+      "noHeaderEntities": "Keine Header Entitäten",
+      "noSubentryEntities": "Keine Subentry Entitäten"
+    },
     "subentry": "Subentry {{key}}",
     "add": "Hinzufügen",
     "noEntities": "Keine Entitäten",
