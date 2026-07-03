@@ -4,7 +4,7 @@ import logging
 import os
 import uuid
 from datetime import date, datetime
-from typing import Any, Callable
+from typing import Any, Callable, Literal
 
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -38,6 +38,7 @@ from ..github_io import (
     ONTOLOGY_TTL_RAW,
     VERSION_FILE,
     _get_file_from_branch,
+    _get_file_from_ref,
     _get_file_from_tag,
     _get_file_sha,
     _get_github_tags,
@@ -58,7 +59,7 @@ from ..ontology_contracts import (
     OntologyProgressResponse,
     build_ontology_generation_request_data,
 )
-from ..ontology_refs import build_ontology_ref
+from ..ontology_refs import build_ontology_ref, ttl_sha256
 from ..ontology_payloads import build_generated_data_from_entry
 from ..ontology_helpers import (
     CONTEXT_MODE_FULL_ONTOLOGY,
@@ -556,6 +557,70 @@ def create_ontology_router(
             raise HTTPException(
                 status_code=500,
                 detail=_tr(http_request, "github_ontology.failed_fetch_tags"),
+            )
+
+    @router.get("/api/github_ontology/files/by-ref")
+    async def get_ontology_files_by_ref(
+        http_request: Request,
+        ref_type: Literal["branch", "tag", "commit"],
+        ref_name: str,
+        base_ref_name: str | None = None,
+        current_user=Depends(get_authorized_user),
+    ):
+        """Get raw and processed ontology files from an explicit GitHub ref."""
+        try:
+            files = {}
+            file_paths = [
+                ("ttl_raw", ONTOLOGY_TTL_RAW),
+                ("ttl_processed", ONTOLOGY_TTL_PROCESSED),
+            ]
+
+            for file_key, file_path in file_paths:
+                try:
+                    content, commit_sha, blob_sha = _get_file_from_ref(
+                        ONTOLOGY_REPO_NAME,
+                        file_path,
+                        ref_type=ref_type,
+                        ref_name=ref_name,
+                    )
+                    files[file_key] = {
+                        "content": content,
+                        "path": file_path,
+                        "commit_sha": commit_sha,
+                        "blob_sha": blob_sha,
+                        "ttl_sha256": ttl_sha256(content),
+                    }
+                except requests.RequestException as e:
+                    logger.warning(f"Warning: Could not fetch {file_path}: {e}")
+                    files[file_key] = None
+
+            processed = files.get("ttl_processed") or {}
+            ontology_ref = None
+            if processed.get("content"):
+                ontology_ref = build_ontology_ref(
+                    ref_type=ref_type,
+                    ref_name=ref_name,
+                    base_ref_name=base_ref_name,
+                    commit_sha=processed.get("commit_sha"),
+                    ttl_content=processed["content"],
+                    file_path=processed["path"],
+                    repo_name=ONTOLOGY_REPO_NAME,
+                ).model_dump()
+
+            return {
+                "success": True,
+                "ref_type": ref_type,
+                "ref_name": ref_name,
+                "base_ref_name": base_ref_name,
+                "files": files,
+                "ontology_ref": ontology_ref,
+            }
+
+        except requests.RequestException as e:
+            logger.error(f"Error fetching ontology files from GitHub: {e}")
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "github_ontology.failed_fetch_files"),
             )
 
     @router.get("/api/github_ontology/files/{tag}")

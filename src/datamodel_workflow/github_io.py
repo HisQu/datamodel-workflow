@@ -4,7 +4,7 @@ import base64
 import logging
 import os
 import re
-from typing import Optional
+from typing import Literal, Optional
 
 import requests
 import requests_cache
@@ -168,6 +168,43 @@ def _get_file_from_tag(repo_name: str, file_path: str, tag: str) -> tuple[str, s
     content = base64.b64decode(file_content["content"]).decode("utf-8")
     commit_sha = file_content["sha"]
     return content, commit_sha
+
+
+def _get_file_commit_sha(repo_name: str, file_path: str, ref: str) -> str | None:
+    response = session.get(
+        f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/commits",
+        headers=_get_github_headers(),
+        params={"sha": ref, "path": file_path, "per_page": 1},
+        expire_after=60,
+    )
+    if response.status_code == 404:
+        return None
+    response.raise_for_status()
+    commits = response.json()
+    if not commits:
+        return None
+    return commits[0].get("sha")
+
+
+def _get_file_from_ref(
+    repo_name: str,
+    file_path: str,
+    *,
+    ref_type: Literal["branch", "tag", "commit"],
+    ref_name: str,
+) -> tuple[str, str | None, str]:
+    if ref_type not in {"branch", "tag", "commit"}:
+        raise ValueError(f"Unsupported GitHub ref type: {ref_type}")
+
+    content, blob_sha = (
+        _get_file_from_branch(repo_name, file_path, ref_name)
+        if ref_type == "branch"
+        else _get_file_from_tag(repo_name, file_path, ref_name)
+    )
+    commit_sha = _get_file_commit_sha(repo_name, file_path, ref_name)
+    if commit_sha is None and ref_type == "commit":
+        commit_sha = ref_name
+    return content, commit_sha, blob_sha
 
 
 def _invalidate_cache_urls(
