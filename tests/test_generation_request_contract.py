@@ -150,6 +150,11 @@ def test_normalize_payload_keeps_nested_prompts_for_result_shape():
                     "system": "nested sys",
                     "user": "nested user",
                 },
+                "ontologyContext": {
+                    "workspace": "canonical",
+                    "synced": False,
+                    "ontology_ref": {"ref_name": "feature/foo"},
+                },
             },
         }
     )
@@ -158,6 +163,8 @@ def test_normalize_payload_keeps_nested_prompts_for_result_shape():
     assert generated_data is not None
     assert generated_data.prompts.system == "nested sys"
     assert generated_data.prompts.user == "nested user"
+    assert generated_data.ontology_context["workspace"] == "canonical"
+    assert generated_data.ontology_context["ontology_ref"]["ref_name"] == "feature/foo"
 
 
 def test_normalize_payload_supports_legacy_flat_shape():
@@ -199,6 +206,7 @@ def test_progress_contract_keeps_terminal_payload_shape():
                 "tbox": "tbox",
                 "abox": "abox",
                 "prompts": {"system": "sys", "user": "usr"},
+                "ontologyContext": {"workspace": "canonical"},
             },
             ontology_id="oid-1",
         ),
@@ -207,6 +215,7 @@ def test_progress_contract_keeps_terminal_payload_shape():
     payload = response.model_dump()
     assert payload["result"]["ontology_id"] == "oid-1"
     assert payload["result"]["data"]["prompts"]["system"] == "sys"
+    assert payload["result"]["data"]["ontology_context"]["workspace"] == "canonical"
 
 
 def test_review_contract_defaults_prompts_when_missing():

@@ -22,6 +22,10 @@ class OntologyGeneratedData(BaseModel):
         default_factory=dict,
         alias="promptTokenReport",
     )
+    ontology_context: dict[str, Any] = Field(
+        default_factory=dict,
+        alias="ontologyContext",
+    )
 
 
 class OntologyGenerationTerminalResult(BaseModel):
@@ -99,6 +103,7 @@ def _coerce_generated_data(payload: Any) -> Optional[OntologyGeneratedData]:
         tbox=str(payload.get("tbox") or ""),
         abox=str(payload.get("abox") or ""),
         prompts=_coerce_prompts(payload.get("prompts")),
+        ontologyContext=payload.get("ontologyContext") or {},
     )
 
 

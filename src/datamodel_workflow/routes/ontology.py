@@ -1237,6 +1237,7 @@ def create_ontology_router(
                             "ontology_ref": ontology_ref.model_dump()
                             if ontology_ref
                             else None,
+                            "ontology_context": generated_payload.ontology_context,
                             "user_input": request.user_input,
                             "context_mode_requested": context_mode_policy[
                                 "requested_context_mode"
