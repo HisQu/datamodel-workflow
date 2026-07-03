@@ -1,7 +1,9 @@
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from opa import nlp_ont_pipeline
 
 from src.datamodel_workflow.auth import get_authorized_user
 from src.datamodel_workflow.github_io import ONTOLOGY_TTL_PROCESSED, ONTOLOGY_TTL_RAW
@@ -105,6 +107,71 @@ def test_get_ontology_files_legacy_tag_route_uses_ref_payload(monkeypatch):
     )
     assert payload["ontology_ref"]["ref_name"] == "feature_foo_v1.2.3"
     assert payload["ontology_ref"]["ttl_sha256"] == ttl_sha256("PROCESSED_TTL")
+
+
+def test_prompt_preview_passes_scoped_ontology_ref(monkeypatch):
+    async def _fake_resolve_branch_context(branch):
+        assert branch == "feature_foo"
+        return SimpleNamespace(
+            branch_slug="feature_foo",
+            github_branch="feature/foo",
+        )
+
+    preview_mock = AsyncMock(
+        return_value={
+            "promptTokenReport": {
+                "stage1": {
+                    "requested_total_tokens": 42,
+                    "effective_total_tokens": 42,
+                }
+            },
+            "contextExamplesUsed": 0,
+            "referenceOntologyChars": 8,
+        }
+    )
+
+    monkeypatch.setattr(
+        ontology_routes.branch_storage,
+        "resolve_branch_context",
+        _fake_resolve_branch_context,
+    )
+    monkeypatch.setattr(
+        ontology_routes,
+        "_get_processed_ontology_content",
+        lambda version, *, branch_slug: "RAG_TTL",
+    )
+    monkeypatch.setattr(
+        nlp_ont_pipeline,
+        "preview_ontology_stage1_prompt",
+        preview_mock,
+    )
+
+    response = _build_test_client().post(
+        "/api/ontology/prompt-preview",
+        json={
+            "regest_id": "10300011",
+            "branch": "feature_foo",
+            "ontology_version": "1.2.3",
+            "user_input": "test input",
+            "model_name": "gpt5-mini",
+            "context_mode": "rag",
+        },
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["success"] is True
+    assert payload["estimated_prompt_tokens"] == 42
+    assert preview_mock.await_args.kwargs["ontology_ref"] == {
+        "repo": "HisQu/Ontology-Development",
+        "ref_type": "tag",
+        "ref_name": "feature_foo_v1.2.3",
+        "base_ref_name": "feature/foo",
+        "commit_sha": None,
+        "file_path": ONTOLOGY_TTL_PROCESSED,
+        "ttl_sha256": ttl_sha256("RAG_TTL"),
+        "ontology_family_id": "HisQu/Ontology-Development",
+    }
 
 
 def _branch(**kwargs):
