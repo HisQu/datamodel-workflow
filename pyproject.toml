@@ -52,3 +52,8 @@ include = ["*"]
 
 [tool.uv.sources]
 opa = { path = ".local/upstreams/OPA-typed-settings", editable = true }
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.5.0",
+]
