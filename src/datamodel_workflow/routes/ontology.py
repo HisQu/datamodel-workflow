@@ -396,6 +396,20 @@ def _build_ontology_files_response(
     }
 
 
+def _build_tag_ontology_ref(
+    branch_context: branch_storage.BranchContext,
+    ontology_version: str,
+    ttl_content: str,
+):
+    return build_ontology_ref(
+        ref_type="tag",
+        ref_name=build_scoped_tag_name(branch_context.branch_slug, ontology_version),
+        ttl_content=ttl_content,
+        base_ref_name=branch_context.github_branch,
+        file_path=ONTOLOGY_TTL_PROCESSED,
+    )
+
+
 def create_ontology_router(
     *,
     schedule_progress_update: Callable[..., None],
@@ -1003,6 +1017,11 @@ def create_ontology_router(
                 request.ontology_version,
                 branch_slug=branch_context.branch_slug,
             )
+            ontology_ref = _build_tag_ontology_ref(
+                branch_context,
+                request.ontology_version,
+                ttl_content,
+            )
             from opa.nlp_ont_pipeline import preview_ontology_stage1_prompt
 
             preview = await preview_ontology_stage1_prompt(
@@ -1017,6 +1036,7 @@ def create_ontology_router(
                     request.use_only_existing_ontology_terms
                 ),
                 allow_text_interpretation=bool(request.allow_text_interpretation),
+                ontology_ref=ontology_ref.model_dump(),
             )
             prompt_token_report = preview.get("promptTokenReport", {})
             stage1_report = (
@@ -1138,14 +1158,10 @@ def create_ontology_router(
                 ttl_content = _get_processed_ontology_content(
                     ontology_version, branch_slug=branch_context.branch_slug
                 )
-                ontology_ref = build_ontology_ref(
-                    ref_type="tag",
-                    ref_name=build_scoped_tag_name(
-                        branch_context.branch_slug, ontology_version
-                    ),
-                    ttl_content=ttl_content,
-                    base_ref_name=branch_context.github_branch,
-                    file_path=ONTOLOGY_TTL_PROCESSED,
+                ontology_ref = _build_tag_ontology_ref(
+                    branch_context,
+                    ontology_version,
+                    ttl_content,
                 )
                 if ttl_content:
                     logger.debug(
