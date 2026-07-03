@@ -7,6 +7,7 @@ from src.datamodel_workflow.ontology_contracts import (
     build_ontology_generation_request_data,
     normalize_ontology_generation_payload,
 )
+from src.datamodel_workflow.ontology_refs import build_ontology_ref, ttl_sha256
 from src.datamodel_workflow.settings import DEFAULT_ONTOLOGY_MODEL_NAME
 from src.datamodel_workflow.routes.ontology import (
     _build_generated_data_from_ontology_entry,
@@ -56,6 +57,52 @@ def test_build_generation_request_data_includes_toggle_true():
     assert payload["allow_text_interpretation"] is True
     assert payload["include_annotations"] is True
     assert payload["context_mode"] == "rag"
+
+
+def test_ttl_sha256_is_stable_for_exact_payload():
+    assert ttl_sha256("@prefix : <x> .\n") == ttl_sha256("@prefix : <x> .\n")
+    assert ttl_sha256("@prefix : <x> .\n") != ttl_sha256("@prefix : <y> .\n")
+
+
+def test_build_ontology_ref_normalizes_repo_and_hashes_ttl():
+    ref = build_ontology_ref(
+        ref_type="tag",
+        ref_name="feature_x_v1.2.3",
+        base_ref_name="feature_x",
+        ttl_content="ttl payload",
+        repo_name="Ontology-Development",
+    )
+
+    assert ref.repo == "HisQu/Ontology-Development"
+    assert ref.ref_type == "tag"
+    assert ref.ref_name == "feature_x_v1.2.3"
+    assert ref.base_ref_name == "feature_x"
+    assert ref.ttl_sha256 == ttl_sha256("ttl payload")
+
+
+def test_build_generation_request_data_includes_ontology_ref():
+    ontology_ref = build_ontology_ref(
+        ref_type="branch",
+        ref_name="feature/foo",
+        ttl_content="ttl",
+        base_ref_name="main",
+    )
+    payload = build_ontology_generation_request_data(
+        user_id="u1",
+        regest_id="10100011",
+        user_input="Modelliere das Regest.",
+        min_example_version="0.0.0",
+        ttl_content="ttl",
+        context_mode="rag",
+        use_only_existing_ontology_terms=True,
+        allow_text_interpretation=True,
+        include_annotations=True,
+        ontology_ref=ontology_ref,
+    )
+
+    assert payload["ontology_ref"]["ref_type"] == "branch"
+    assert payload["ontology_ref"]["ref_name"] == "feature/foo"
+    assert payload["ontology_ref"]["ttl_sha256"] == ttl_sha256("ttl")
 
 
 def test_build_generation_request_data_defaults_toggle_to_false_for_none():
