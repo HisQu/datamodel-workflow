@@ -28,3 +28,17 @@ DMW owns branch selection, GitHub content fetching, TTL hashing, and passing
 whether retrieval state must be synced.
 
 DMW does not manipulate LightRAG workspaces or embedding caches directly.
+
+## GitHub Ref Lookup
+
+Use `GET /api/github_ontology/files/by-ref` when the caller already knows the
+GitHub ref identity:
+
+```text
+/api/github_ontology/files/by-ref?ref_type=branch&ref_name=feature/foo&base_ref_name=main
+```
+
+The endpoint returns raw and processed TTL files, per-file blob hashes, per-file
+TTL hashes, and a ready-to-forward `ontology_ref` for the processed ontology.
+The legacy `/api/github_ontology/files/{tag}` route remains for version/tag
+workflows.
