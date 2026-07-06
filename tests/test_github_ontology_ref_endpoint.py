@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -248,6 +249,137 @@ def test_workspace_diagnostics_returns_branch_scoped_haiu_paths(monkeypatch):
     assert payload["diagnostics"]["manifest_matches_request"] is True
     assert captured["ontology_ref"]["ref_name"] == "feature_foo_v1.2.3"
     assert captured["ontology_ttl"] == "RAG_TTL"
+
+
+def test_prompt_preview_keeps_sequential_branch_identities_separate(monkeypatch):
+    async def _fake_resolve_branch_context(branch):
+        return SimpleNamespace(
+            branch_slug=branch,
+            github_branch=branch.replace("_", "/"),
+        )
+
+    calls: list[tuple[str, str]] = []
+
+    async def _fake_preview_ontology_stage1_prompt(**kwargs):
+        ontology_ref = kwargs["ontology_ref"]
+        calls.append((ontology_ref["ref_name"], kwargs["ontology_ttl_string"]))
+        return {
+            "promptTokenReport": {
+                "stage1": {
+                    "requested_total_tokens": len(calls),
+                    "effective_total_tokens": len(calls),
+                }
+            },
+            "stage1PromptAssembly": {"instruction_prompt": ontology_ref["ref_name"]},
+        }
+
+    monkeypatch.setattr(
+        ontology_routes.branch_storage,
+        "resolve_branch_context",
+        _fake_resolve_branch_context,
+    )
+    monkeypatch.setattr(
+        ontology_routes,
+        "_get_processed_ontology_content",
+        lambda version, *, branch_slug: f"TTL::{branch_slug}::{version}",
+    )
+    monkeypatch.setattr(
+        nlp_ont_pipeline,
+        "preview_ontology_stage1_prompt",
+        _fake_preview_ontology_stage1_prompt,
+    )
+    ontology_routes._PROMPT_PREVIEW_CACHE.clear()
+    ontology_routes._PROMPT_PREVIEW_INFLIGHT.clear()
+    client = _build_test_client()
+
+    base_payload = {
+        "regest_id": "10300011",
+        "ontology_version": "1.2.3",
+        "user_input": "test input",
+        "model_name": "gpt5-mini",
+        "context_mode": "rag",
+    }
+    for branch in ("feature_a", "feature_b", "feature_a"):
+        response = client.post(
+            "/api/ontology/prompt-preview",
+            json={**base_payload, "branch": branch},
+        )
+        assert response.status_code == 200
+        assert response.json()["success"] is True
+
+    assert calls == [
+        ("feature_a_v1.2.3", "TTL::feature_a::1.2.3"),
+        ("feature_b_v1.2.3", "TTL::feature_b::1.2.3"),
+        ("feature_a_v1.2.3", "TTL::feature_a::1.2.3"),
+    ]
+
+
+def test_prompt_preview_handles_concurrent_branch_requests(monkeypatch):
+    async def _fake_resolve_branch_context(branch):
+        return SimpleNamespace(
+            branch_slug=branch,
+            github_branch=branch.replace("_", "/"),
+        )
+
+    calls: list[str] = []
+
+    async def _fake_preview_ontology_stage1_prompt(**kwargs):
+        await asyncio.sleep(0.01)
+        ref_name = kwargs["ontology_ref"]["ref_name"]
+        calls.append(ref_name)
+        token_total = 101 if ref_name.startswith("feature_a") else 202
+        return {
+            "promptTokenReport": {
+                "stage1": {
+                    "requested_total_tokens": token_total,
+                    "effective_total_tokens": token_total,
+                }
+            },
+            "stage1PromptAssembly": {"instruction_prompt": ref_name},
+        }
+
+    monkeypatch.setattr(
+        ontology_routes.branch_storage,
+        "resolve_branch_context",
+        _fake_resolve_branch_context,
+    )
+    monkeypatch.setattr(
+        ontology_routes,
+        "_get_processed_ontology_content",
+        lambda version, *, branch_slug: f"TTL::{branch_slug}::{version}",
+    )
+    monkeypatch.setattr(
+        nlp_ont_pipeline,
+        "preview_ontology_stage1_prompt",
+        _fake_preview_ontology_stage1_prompt,
+    )
+    ontology_routes._PROMPT_PREVIEW_CACHE.clear()
+    ontology_routes._PROMPT_PREVIEW_INFLIGHT.clear()
+
+    def _post(branch: str) -> dict:
+        client = _build_test_client()
+        response = client.post(
+            "/api/ontology/prompt-preview",
+            json={
+                "regest_id": "10300011",
+                "branch": branch,
+                "ontology_version": "1.2.3",
+                "user_input": "test input",
+                "model_name": "gpt5-mini",
+                "context_mode": "rag",
+            },
+        )
+        assert response.status_code == 200
+        return response.json()
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        results = list(executor.map(_post, ["feature_a", "feature_b"]))
+
+    assert sorted(result["estimated_prompt_tokens"] for result in results) == [
+        101,
+        202,
+    ]
+    assert sorted(calls) == ["feature_a_v1.2.3", "feature_b_v1.2.3"]
 
 
 def test_await_prompt_preview_assembly_uses_cached_value():
