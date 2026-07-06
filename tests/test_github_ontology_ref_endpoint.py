@@ -127,6 +127,9 @@ def test_prompt_preview_passes_scoped_ontology_ref(monkeypatch):
             },
             "contextExamplesUsed": 0,
             "referenceOntologyChars": 8,
+            "estimateKind": "cached_rag",
+            "ragCacheReady": True,
+            "liveOntologyRetrievalUsed": True,
             "stage1PromptAssembly": {
                 "system_prompt": "SYS",
                 "instruction_prompt": "INSTR",
@@ -167,6 +170,9 @@ def test_prompt_preview_passes_scoped_ontology_ref(monkeypatch):
     payload = response.json()
     assert payload["success"] is True
     assert payload["estimated_prompt_tokens"] == 42
+    assert payload["estimate_kind"] == "cached_rag"
+    assert payload["rag_cache_ready"] is True
+    assert payload["live_ontology_retrieval_used"] is True
     assert preview_mock.await_args.kwargs["ontology_ref"] == {
         "repo": "HisQu/Ontology-Development",
         "ref_type": "tag",

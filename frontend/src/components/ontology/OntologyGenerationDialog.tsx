@@ -275,6 +275,19 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
               ? response.effective_prompt_tokens
               : null,
           prompt_estimate_source: "opa_stage1_prompt",
+          estimate_kind:
+            response.estimate_kind === "base_only" ||
+            response.estimate_kind === "cached_rag" ||
+            response.estimate_kind === "full_ontology" ||
+            response.estimate_kind === "unavailable"
+              ? response.estimate_kind
+              : undefined,
+          rag_cache_ready:
+            typeof response.rag_cache_ready === "boolean" ? response.rag_cache_ready : null,
+          live_ontology_retrieval_used:
+            typeof response.live_ontology_retrieval_used === "boolean"
+              ? response.live_ontology_retrieval_used
+              : null,
           prompt_estimate_error: null,
           prompt_token_report:
             response.prompt_token_report && typeof response.prompt_token_report === "object"

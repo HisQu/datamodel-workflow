@@ -83,6 +83,9 @@ export interface ContextModeCapabilities {
   context_window_source?: string;
   token_count_source?: string;
   prompt_estimate_source?: string;
+  estimate_kind?: "base_only" | "cached_rag" | "full_ontology" | "unavailable";
+  rag_cache_ready?: boolean | null;
+  live_ontology_retrieval_used?: boolean | null;
   prompt_estimate_error?: string | null;
   prompt_token_report?: Record<string, unknown>;
   context_exceeded?: boolean;
