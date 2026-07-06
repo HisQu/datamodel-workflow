@@ -108,6 +108,7 @@ DB_NAME = branch_storage.DB_NAME
 logger = logging.getLogger(__name__)
 _PROMPT_PREVIEW_CACHE_MAX = 8
 _PROMPT_PREVIEW_CACHE: OrderedDict[str, dict[str, Any]] = OrderedDict()
+_PROMPT_PREVIEW_INFLIGHT: dict[str, asyncio.Task] = {}
 
 DEFAULT_ONTOLOGY_WORKER_TIMEOUT_SECONDS = 20 * 60
 
@@ -465,6 +466,27 @@ def _store_prompt_preview_assembly(cache_key: str, assembly: Any) -> None:
 
 def _pop_prompt_preview_assembly(cache_key: str) -> dict[str, Any] | None:
     assembly = _PROMPT_PREVIEW_CACHE.pop(cache_key, None)
+    return assembly if isinstance(assembly, dict) else None
+
+
+async def _await_prompt_preview_assembly(cache_key: str) -> dict[str, Any] | None:
+    assembly = _pop_prompt_preview_assembly(cache_key)
+    if assembly is not None:
+        return assembly
+
+    task = _PROMPT_PREVIEW_INFLIGHT.get(cache_key)
+    if task is None:
+        return None
+
+    try:
+        preview = await task
+    except Exception as exc:
+        logger.warning("Matching prompt preview failed before generation reuse: %s", exc)
+        return None
+
+    assembly = (
+        preview.get("stage1PromptAssembly") if isinstance(preview, dict) else None
+    )
     return assembly if isinstance(assembly, dict) else None
 
 
@@ -1082,20 +1104,6 @@ def create_ontology_router(
             )
             from opa.nlp_ont_pipeline import preview_ontology_stage1_prompt
 
-            preview = await preview_ontology_stage1_prompt(
-                user_input=request.user_input,
-                regest_id=request.regest_id,
-                ontology_ttl_string=ttl_content,
-                min_version_string=request.min_example_version,
-                model_name=request.model_name,
-                context_mode=request.context_mode,
-                include_annotations=request.include_annotations,
-                use_only_existing_ontology_terms=bool(
-                    request.use_only_existing_ontology_terms
-                ),
-                allow_text_interpretation=bool(request.allow_text_interpretation),
-                ontology_ref=ontology_ref.model_dump(),
-            )
             cache_key = _prompt_preview_cache_key(
                 user_id=str(current_user["_id"]),
                 regest_id=request.regest_id,
@@ -1112,6 +1120,33 @@ def create_ontology_router(
                 allow_text_interpretation=bool(request.allow_text_interpretation),
                 ontology_ref=ontology_ref,
             )
+            task = _PROMPT_PREVIEW_INFLIGHT.get(cache_key)
+            owns_task = task is None
+            if task is None:
+                task = asyncio.create_task(
+                    preview_ontology_stage1_prompt(
+                        user_input=request.user_input,
+                        regest_id=request.regest_id,
+                        ontology_ttl_string=ttl_content,
+                        min_version_string=request.min_example_version,
+                        model_name=request.model_name,
+                        context_mode=request.context_mode,
+                        include_annotations=request.include_annotations,
+                        use_only_existing_ontology_terms=bool(
+                            request.use_only_existing_ontology_terms
+                        ),
+                        allow_text_interpretation=bool(request.allow_text_interpretation),
+                        ontology_ref=ontology_ref.model_dump(),
+                    )
+                )
+                _PROMPT_PREVIEW_INFLIGHT[cache_key] = task
+
+            try:
+                preview = await task
+            finally:
+                if owns_task and _PROMPT_PREVIEW_INFLIGHT.get(cache_key) is task:
+                    _PROMPT_PREVIEW_INFLIGHT.pop(cache_key, None)
+
             _store_prompt_preview_assembly(
                 cache_key,
                 preview.get("stage1PromptAssembly"),
@@ -1328,7 +1363,7 @@ def create_ontology_router(
             async def run_ontology_pipeline_background():
                 try:
                     stage1_prompt_assembly = (
-                        _pop_prompt_preview_assembly(prompt_preview_cache_key)
+                        await _await_prompt_preview_assembly(prompt_preview_cache_key)
                         if prompt_preview_cache_key
                         else None
                     )
