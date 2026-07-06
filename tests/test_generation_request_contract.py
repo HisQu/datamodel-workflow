@@ -105,6 +105,29 @@ def test_build_generation_request_data_includes_ontology_ref():
     assert payload["ontology_ref"]["ttl_sha256"] == ttl_sha256("ttl")
 
 
+def test_build_generation_request_data_includes_stage1_prompt_assembly():
+    payload = build_ontology_generation_request_data(
+        user_id="u1",
+        regest_id="10100011",
+        user_input="Modelliere das Regest.",
+        min_example_version="0.0.0",
+        ttl_content="ttl",
+        context_mode="rag",
+        use_only_existing_ontology_terms=True,
+        allow_text_interpretation=True,
+        include_annotations=True,
+        stage1_prompt_assembly={
+            "system_prompt": "SYS",
+            "instruction_prompt": "INSTR",
+        },
+    )
+
+    assert payload["stage1_prompt_assembly"] == {
+        "system_prompt": "SYS",
+        "instruction_prompt": "INSTR",
+    }
+
+
 def test_build_generation_request_data_defaults_toggle_to_false_for_none():
     payload = build_ontology_generation_request_data(
         user_id="u1",

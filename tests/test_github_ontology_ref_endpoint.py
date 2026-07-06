@@ -127,6 +127,10 @@ def test_prompt_preview_passes_scoped_ontology_ref(monkeypatch):
             },
             "contextExamplesUsed": 0,
             "referenceOntologyChars": 8,
+            "stage1PromptAssembly": {
+                "system_prompt": "SYS",
+                "instruction_prompt": "INSTR",
+            },
         }
     )
 
@@ -145,6 +149,7 @@ def test_prompt_preview_passes_scoped_ontology_ref(monkeypatch):
         "preview_ontology_stage1_prompt",
         preview_mock,
     )
+    ontology_routes._PROMPT_PREVIEW_CACHE.clear()
 
     response = _build_test_client().post(
         "/api/ontology/prompt-preview",
@@ -172,6 +177,12 @@ def test_prompt_preview_passes_scoped_ontology_ref(monkeypatch):
         "ttl_sha256": ttl_sha256("RAG_TTL"),
         "ontology_family_id": "HisQu/Ontology-Development",
     }
+    assert list(ontology_routes._PROMPT_PREVIEW_CACHE.values()) == [
+        {
+            "system_prompt": "SYS",
+            "instruction_prompt": "INSTR",
+        }
+    ]
 
 
 def _branch(**kwargs):

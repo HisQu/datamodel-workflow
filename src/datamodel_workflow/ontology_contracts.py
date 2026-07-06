@@ -74,6 +74,7 @@ class OntologyOPARequestPayload(BaseModel):
     allow_text_interpretation: bool = False
     include_annotations: bool = True
     ontology_ref: Optional[OntologyRef] = None
+    stage1_prompt_assembly: Optional[dict[str, Any]] = None
 
 
 def _extract_payload_message(payload: dict) -> Optional[str]:
@@ -162,6 +163,7 @@ def build_ontology_generation_request_data(
     allow_text_interpretation: Optional[bool],
     include_annotations: Optional[bool],
     ontology_ref: Optional[OntologyRef] = None,
+    stage1_prompt_assembly: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
     payload = OntologyOPARequestPayload(
         userID=user_id,
@@ -176,5 +178,6 @@ def build_ontology_generation_request_data(
         if include_annotations is None
         else bool(include_annotations),
         ontology_ref=ontology_ref,
+        stage1_prompt_assembly=stage1_prompt_assembly,
     )
     return payload.model_dump()
