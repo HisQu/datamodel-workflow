@@ -38,6 +38,14 @@ class OntologyRef(BaseModel):
         return normalized or None
 
 
+class OntologyIdentity(BaseModel):
+    branch_slug: str
+    github_branch: str
+    version: str
+    ttl_content: str
+    ref: OntologyRef
+
+
 def ttl_sha256(ttl_content: str) -> str:
     return hashlib.sha256((ttl_content or "").encode("utf-8")).hexdigest()
 
