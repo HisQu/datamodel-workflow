@@ -1,8 +1,10 @@
 import asyncio
+import hashlib
 import json
 import logging
 import os
 import uuid
+from collections import OrderedDict
 from datetime import date, datetime
 from typing import Any, Callable, Literal
 
@@ -105,6 +107,8 @@ from rg_ontology_processor.generate_annotation_guidelines import (
 DB_NAME = branch_storage.DB_NAME
 
 logger = logging.getLogger(__name__)
+_PROMPT_PREVIEW_CACHE_MAX = 8
+_PROMPT_PREVIEW_CACHE: OrderedDict[str, dict[str, Any]] = OrderedDict()
 
 DEFAULT_ONTOLOGY_WORKER_TIMEOUT_SECONDS = 20 * 60
 
@@ -409,6 +413,60 @@ def _build_tag_ontology_ref(
         base_ref_name=branch_context.github_branch,
         file_path=ONTOLOGY_TTL_PROCESSED,
     )
+
+
+def _prompt_preview_cache_key(
+    *,
+    user_id: str,
+    regest_id: str,
+    branch_slug: str,
+    ontology_version: str,
+    user_input: str,
+    min_example_version: str | None,
+    model_name: str,
+    context_mode: str,
+    include_annotations: bool,
+    use_only_existing_ontology_terms: bool,
+    allow_text_interpretation: bool,
+    ontology_ref: Any,
+) -> str:
+    ref_payload = (
+        ontology_ref.model_dump()
+        if hasattr(ontology_ref, "model_dump")
+        else ontology_ref
+    )
+    payload = {
+        "user_id": user_id,
+        "regest_id": regest_id,
+        "branch_slug": branch_slug,
+        "ontology_version": ontology_version,
+        "user_input": user_input,
+        "min_example_version": min_example_version,
+        "model_name": model_name,
+        "context_mode": context_mode,
+        "include_annotations": include_annotations,
+        "use_only_existing_ontology_terms": use_only_existing_ontology_terms,
+        "allow_text_interpretation": allow_text_interpretation,
+        "ontology_ref": ref_payload,
+    }
+    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode(
+        "utf-8"
+    )
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def _store_prompt_preview_assembly(cache_key: str, assembly: Any) -> None:
+    if not isinstance(assembly, dict):
+        return
+    _PROMPT_PREVIEW_CACHE[cache_key] = assembly
+    _PROMPT_PREVIEW_CACHE.move_to_end(cache_key)
+    while len(_PROMPT_PREVIEW_CACHE) > _PROMPT_PREVIEW_CACHE_MAX:
+        _PROMPT_PREVIEW_CACHE.popitem(last=False)
+
+
+def _pop_prompt_preview_assembly(cache_key: str) -> dict[str, Any] | None:
+    assembly = _PROMPT_PREVIEW_CACHE.pop(cache_key, None)
+    return assembly if isinstance(assembly, dict) else None
 
 
 def create_ontology_router(
@@ -1039,6 +1097,26 @@ def create_ontology_router(
                 allow_text_interpretation=bool(request.allow_text_interpretation),
                 ontology_ref=ontology_ref.model_dump(),
             )
+            cache_key = _prompt_preview_cache_key(
+                user_id=str(current_user["_id"]),
+                regest_id=request.regest_id,
+                branch_slug=branch_context.branch_slug,
+                ontology_version=request.ontology_version,
+                user_input=request.user_input,
+                min_example_version=request.min_example_version,
+                model_name=request.model_name,
+                context_mode=request.context_mode,
+                include_annotations=request.include_annotations,
+                use_only_existing_ontology_terms=bool(
+                    request.use_only_existing_ontology_terms
+                ),
+                allow_text_interpretation=bool(request.allow_text_interpretation),
+                ontology_ref=ontology_ref,
+            )
+            _store_prompt_preview_assembly(
+                cache_key,
+                preview.get("stage1PromptAssembly"),
+            )
             prompt_token_report = preview.get("promptTokenReport", {})
             stage1_report = (
                 prompt_token_report.get("stage1", {})
@@ -1197,6 +1275,26 @@ def create_ontology_router(
                 requested_context_mode=request.context_mode,
                 ontology_chars=ontology_chars,
             )
+            prompt_preview_cache_key = (
+                _prompt_preview_cache_key(
+                    user_id=user_id,
+                    regest_id=regest_id,
+                    branch_slug=branch_context.branch_slug,
+                    ontology_version=ontology_version,
+                    user_input=request.user_input,
+                    min_example_version=request.min_example_version,
+                    model_name=request.model_name,
+                    context_mode=request.context_mode,
+                    include_annotations=include_annotations,
+                    use_only_existing_ontology_terms=bool(
+                        request.use_only_existing_ontology_terms
+                    ),
+                    allow_text_interpretation=bool(request.allow_text_interpretation),
+                    ontology_ref=ontology_ref,
+                )
+                if ontology_ref is not None
+                else None
+            )
 
             # Create placeholder entry to lock regest.
             try:
@@ -1229,6 +1327,11 @@ def create_ontology_router(
             # Run pipeline in background
             async def run_ontology_pipeline_background():
                 try:
+                    stage1_prompt_assembly = (
+                        _pop_prompt_preview_assembly(prompt_preview_cache_key)
+                        if prompt_preview_cache_key
+                        else None
+                    )
                     generation_request_data = build_ontology_generation_request_data(
                         user_id=user_id,
                         regest_id=regest_id,
@@ -1240,6 +1343,7 @@ def create_ontology_router(
                         allow_text_interpretation=request.allow_text_interpretation,
                         include_annotations=request.include_annotations,
                         ontology_ref=ontology_ref,
+                        stage1_prompt_assembly=stage1_prompt_assembly,
                     )
                     try:
                         worker_result = await asyncio.wait_for(
