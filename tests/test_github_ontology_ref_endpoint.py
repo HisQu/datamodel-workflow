@@ -13,6 +13,7 @@ from src.datamodel_workflow.github_io import ONTOLOGY_TTL_PROCESSED, ONTOLOGY_TT
 from src.datamodel_workflow.ontology_refs import ttl_sha256
 from src.datamodel_workflow.routes import ontology as ontology_routes
 from src.datamodel_workflow.routes.ontology import create_ontology_router
+from src.datamodel_workflow.services import ontology_identity
 
 
 def _build_test_client() -> TestClient:
@@ -146,7 +147,7 @@ def test_prompt_preview_passes_scoped_ontology_ref(monkeypatch):
         _fake_resolve_branch_context,
     )
     monkeypatch.setattr(
-        ontology_routes,
+        ontology_identity,
         "_get_processed_ontology_content",
         lambda version, *, branch_slug: "RAG_TTL",
     )
@@ -224,7 +225,7 @@ def test_workspace_diagnostics_returns_branch_scoped_haiu_paths(monkeypatch):
         _fake_resolve_branch_context,
     )
     monkeypatch.setattr(
-        ontology_routes,
+        ontology_identity,
         "_get_processed_ontology_content",
         lambda version, *, branch_slug: "RAG_TTL",
     )
@@ -279,7 +280,7 @@ def test_prompt_preview_keeps_sequential_branch_identities_separate(monkeypatch)
         _fake_resolve_branch_context,
     )
     monkeypatch.setattr(
-        ontology_routes,
+        ontology_identity,
         "_get_processed_ontology_content",
         lambda version, *, branch_slug: f"TTL::{branch_slug}::{version}",
     )
@@ -344,7 +345,7 @@ def test_prompt_preview_handles_concurrent_branch_requests(monkeypatch):
         _fake_resolve_branch_context,
     )
     monkeypatch.setattr(
-        ontology_routes,
+        ontology_identity,
         "_get_processed_ontology_content",
         lambda version, *, branch_slug: f"TTL::{branch_slug}::{version}",
     )
