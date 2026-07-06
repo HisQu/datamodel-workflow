@@ -61,7 +61,12 @@ from ..ontology_contracts import (
     OntologyProgressResponse,
     build_ontology_generation_request_data,
 )
-from ..ontology_refs import DEFAULT_ONTOLOGY_FAMILY_ID, build_ontology_ref, ttl_sha256
+from ..ontology_refs import (
+    DEFAULT_ONTOLOGY_FAMILY_ID,
+    OntologyIdentity,
+    build_ontology_ref,
+    ttl_sha256,
+)
 from ..ontology_payloads import build_generated_data_from_entry
 from ..ontology_helpers import (
     CONTEXT_MODE_FULL_ONTOLOGY,
@@ -413,6 +418,27 @@ def _build_tag_ontology_ref(
         ttl_content=ttl_content,
         base_ref_name=branch_context.github_branch,
         file_path=ONTOLOGY_TTL_PROCESSED,
+    )
+
+
+async def _resolve_tag_ontology_identity(
+    *,
+    branch: str | None = None,
+    ontology_version: str,
+    branch_context: branch_storage.BranchContext | None = None,
+) -> OntologyIdentity:
+    if branch_context is None:
+        branch_context = await branch_storage.resolve_branch_context(branch)
+    ttl_content = _get_processed_ontology_content(
+        ontology_version,
+        branch_slug=branch_context.branch_slug,
+    )
+    return OntologyIdentity(
+        branch_slug=branch_context.branch_slug,
+        github_branch=branch_context.github_branch,
+        version=ontology_version,
+        ttl_content=ttl_content,
+        ref=_build_tag_ontology_ref(branch_context, ontology_version, ttl_content),
     )
 
 
@@ -1093,23 +1119,17 @@ def create_ontology_router(
     ):
         """Return OPA's assembled Stage-1 prompt token report without running generation."""
         try:
-            branch_context = await branch_storage.resolve_branch_context(request.branch)
-            ttl_content = _get_processed_ontology_content(
-                request.ontology_version,
-                branch_slug=branch_context.branch_slug,
-            )
-            ontology_ref = _build_tag_ontology_ref(
-                branch_context,
-                request.ontology_version,
-                ttl_content,
+            ontology_identity = await _resolve_tag_ontology_identity(
+                branch=request.branch,
+                ontology_version=request.ontology_version,
             )
             from opa.nlp_ont_pipeline import preview_ontology_stage1_prompt
 
             cache_key = _prompt_preview_cache_key(
                 user_id=str(current_user["_id"]),
                 regest_id=request.regest_id,
-                branch_slug=branch_context.branch_slug,
-                ontology_version=request.ontology_version,
+                branch_slug=ontology_identity.branch_slug,
+                ontology_version=ontology_identity.version,
                 user_input=request.user_input,
                 min_example_version=request.min_example_version,
                 model_name=request.model_name,
@@ -1119,7 +1139,7 @@ def create_ontology_router(
                     request.use_only_existing_ontology_terms
                 ),
                 allow_text_interpretation=bool(request.allow_text_interpretation),
-                ontology_ref=ontology_ref,
+                ontology_ref=ontology_identity.ref,
             )
             task = _PROMPT_PREVIEW_INFLIGHT.get(cache_key)
             owns_task = task is None
@@ -1128,7 +1148,7 @@ def create_ontology_router(
                     preview_ontology_stage1_prompt(
                         user_input=request.user_input,
                         regest_id=request.regest_id,
-                        ontology_ttl_string=ttl_content,
+                        ontology_ttl_string=ontology_identity.ttl_content,
                         min_version_string=request.min_example_version,
                         model_name=request.model_name,
                         context_mode=request.context_mode,
@@ -1137,7 +1157,7 @@ def create_ontology_router(
                             request.use_only_existing_ontology_terms
                         ),
                         allow_text_interpretation=bool(request.allow_text_interpretation),
-                        ontology_ref=ontology_ref.model_dump(),
+                        ontology_ref=ontology_identity.ref.model_dump(),
                     )
                 )
                 _PROMPT_PREVIEW_INFLIGHT[cache_key] = task
@@ -1203,27 +1223,21 @@ def create_ontology_router(
     ):
         """Return haiu workspace/cache diagnostics for one branch-scoped ontology."""
         try:
-            branch_context = await branch_storage.resolve_branch_context(branch)
-            ttl_content = _get_processed_ontology_content(
-                ontology_version,
-                branch_slug=branch_context.branch_slug,
-            )
-            ontology_ref = _build_tag_ontology_ref(
-                branch_context,
-                ontology_version,
-                ttl_content,
+            ontology_identity = await _resolve_tag_ontology_identity(
+                branch=branch,
+                ontology_version=ontology_version,
             )
             from opa.rag.ontology_context import describe_ontology_workspace
 
             diagnostics = describe_ontology_workspace(
-                ontology_ref=ontology_ref.model_dump(),
-                ontology_ttl=ttl_content,
+                ontology_ref=ontology_identity.ref.model_dump(),
+                ontology_ttl=ontology_identity.ttl_content,
             )
             return {
                 "success": True,
-                "branch": branch_context.branch_slug,
-                "ontology_version": ontology_version,
-                "ontology_ref": ontology_ref.model_dump(),
+                "branch": ontology_identity.branch_slug,
+                "ontology_version": ontology_identity.version,
+                "ontology_ref": ontology_identity.ref.model_dump(),
                 "diagnostics": diagnostics.model_dump(),
             }
         except Exception:
@@ -1316,14 +1330,12 @@ def create_ontology_router(
                     ONTOLOGY_REPO_NAME,
                     ONTOLOGY_TTL_PROCESSED,
                 )
-                ttl_content = _get_processed_ontology_content(
-                    ontology_version, branch_slug=branch_context.branch_slug
+                ontology_identity = await _resolve_tag_ontology_identity(
+                    ontology_version=ontology_version,
+                    branch_context=branch_context,
                 )
-                ontology_ref = _build_tag_ontology_ref(
-                    branch_context,
-                    ontology_version,
-                    ttl_content,
-                )
+                ttl_content = ontology_identity.ttl_content
+                ontology_ref = ontology_identity.ref
                 if ttl_content:
                     logger.debug(
                         "DEBUG: Successfully fetched ontology content. Length: %s chars",
