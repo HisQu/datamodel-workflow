@@ -5,6 +5,7 @@ import asyncio
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from opa import nlp_ont_pipeline
+from opa.rag import ontology_context as opa_ontology_context
 
 from src.datamodel_workflow.auth import get_authorized_user
 from src.datamodel_workflow.github_io import ONTOLOGY_TTL_PROCESSED, ONTOLOGY_TTL_RAW
@@ -190,6 +191,63 @@ def test_prompt_preview_passes_scoped_ontology_ref(monkeypatch):
             "instruction_prompt": "INSTR",
         }
     ]
+
+
+def test_workspace_diagnostics_returns_branch_scoped_haiu_paths(monkeypatch):
+    async def _fake_resolve_branch_context(branch):
+        assert branch == "feature_foo"
+        return SimpleNamespace(
+            branch_slug="feature_foo",
+            github_branch="feature/foo",
+        )
+
+    captured: dict[str, object] = {}
+
+    def _fake_describe_ontology_workspace(*, ontology_ref, ontology_ttl):
+        captured["ontology_ref"] = ontology_ref
+        captured["ontology_ttl"] = ontology_ttl
+        return SimpleNamespace(
+            model_dump=lambda: {
+                "resolved_parent_workdir": "workdirs/feature_foo_v1.2.3",
+                "canonical_workspace": "canonical",
+                "embedding_cache_db": "cache/feature_foo_v1.2.3.sqlite",
+                "manifest_exists": True,
+                "manifest_matches_request": True,
+                "sync_skipped": True,
+            }
+        )
+
+    monkeypatch.setattr(
+        ontology_routes.branch_storage,
+        "resolve_branch_context",
+        _fake_resolve_branch_context,
+    )
+    monkeypatch.setattr(
+        ontology_routes,
+        "_get_processed_ontology_content",
+        lambda version, *, branch_slug: "RAG_TTL",
+    )
+    monkeypatch.setattr(
+        opa_ontology_context,
+        "describe_ontology_workspace",
+        _fake_describe_ontology_workspace,
+    )
+
+    response = _build_test_client().get(
+        "/api/ontology/workspace-diagnostics",
+        params={"branch": "feature_foo", "ontology_version": "1.2.3"},
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["success"] is True
+    assert payload["branch"] == "feature_foo"
+    assert payload["ontology_version"] == "1.2.3"
+    assert payload["ontology_ref"]["ref_name"] == "feature_foo_v1.2.3"
+    assert payload["ontology_ref"]["ttl_sha256"] == ttl_sha256("RAG_TTL")
+    assert payload["diagnostics"]["manifest_matches_request"] is True
+    assert captured["ontology_ref"]["ref_name"] == "feature_foo_v1.2.3"
+    assert captured["ontology_ttl"] == "RAG_TTL"
 
 
 def test_await_prompt_preview_assembly_uses_cached_value():
