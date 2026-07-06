@@ -4,16 +4,22 @@ import asyncio
 import hashlib
 import json
 import logging
+import os
+import time
 from collections import OrderedDict
 from typing import Any
 
 from ..api_models import OntologyPromptPreviewRequest
+from ..env_utils import parse_positive_int
 from .ontology_identity import resolve_tag_ontology_identity
 
 logger = logging.getLogger(__name__)
 
 PROMPT_PREVIEW_CACHE_MAX = 8
+PROMPT_PREVIEW_CACHE_TTL_SECONDS = 15 * 60
+PROMPT_PREVIEW_CACHE_MAX_CHARS = 2_000_000
 PROMPT_PREVIEW_CACHE: OrderedDict[str, dict[str, Any]] = OrderedDict()
+PROMPT_PREVIEW_CACHE_TIMESTAMPS: dict[str, float] = {}
 PROMPT_PREVIEW_INFLIGHT: dict[str, asyncio.Task] = {}
 
 
@@ -57,16 +63,57 @@ def prompt_preview_cache_key(
     return hashlib.sha256(encoded).hexdigest()
 
 
+def _cache_ttl_seconds() -> int:
+    return parse_positive_int(
+        os.getenv("ONTOLOGY_PROMPT_PREVIEW_CACHE_TTL_SECONDS"),
+        PROMPT_PREVIEW_CACHE_TTL_SECONDS,
+    )
+
+
+def _cache_max_chars() -> int:
+    return parse_positive_int(
+        os.getenv("ONTOLOGY_PROMPT_PREVIEW_CACHE_MAX_CHARS"),
+        PROMPT_PREVIEW_CACHE_MAX_CHARS,
+    )
+
+
+def _assembly_chars(assembly: dict[str, Any]) -> int:
+    return sum(len(str(value or "")) for value in assembly.values())
+
+
+def prune_prompt_preview_cache(*, now: float | None = None) -> None:
+    current_time = time.monotonic() if now is None else now
+    ttl_seconds = _cache_ttl_seconds()
+    for cache_key, created_at in list(PROMPT_PREVIEW_CACHE_TIMESTAMPS.items()):
+        if current_time - created_at > ttl_seconds:
+            PROMPT_PREVIEW_CACHE.pop(cache_key, None)
+            PROMPT_PREVIEW_CACHE_TIMESTAMPS.pop(cache_key, None)
+
+    while len(PROMPT_PREVIEW_CACHE) > PROMPT_PREVIEW_CACHE_MAX:
+        cache_key, _ = PROMPT_PREVIEW_CACHE.popitem(last=False)
+        PROMPT_PREVIEW_CACHE_TIMESTAMPS.pop(cache_key, None)
+
+    max_chars = _cache_max_chars()
+    total_chars = sum(_assembly_chars(value) for value in PROMPT_PREVIEW_CACHE.values())
+    while PROMPT_PREVIEW_CACHE and total_chars > max_chars:
+        cache_key, assembly = PROMPT_PREVIEW_CACHE.popitem(last=False)
+        PROMPT_PREVIEW_CACHE_TIMESTAMPS.pop(cache_key, None)
+        total_chars -= _assembly_chars(assembly)
+
+
 def store_prompt_preview_assembly(cache_key: str, assembly: Any) -> None:
     if not isinstance(assembly, dict):
         return
+    prune_prompt_preview_cache()
     PROMPT_PREVIEW_CACHE[cache_key] = assembly
+    PROMPT_PREVIEW_CACHE_TIMESTAMPS[cache_key] = time.monotonic()
     PROMPT_PREVIEW_CACHE.move_to_end(cache_key)
-    while len(PROMPT_PREVIEW_CACHE) > PROMPT_PREVIEW_CACHE_MAX:
-        PROMPT_PREVIEW_CACHE.popitem(last=False)
+    prune_prompt_preview_cache()
 
 
 def pop_prompt_preview_assembly(cache_key: str) -> dict[str, Any] | None:
+    prune_prompt_preview_cache()
+    PROMPT_PREVIEW_CACHE_TIMESTAMPS.pop(cache_key, None)
     assembly = PROMPT_PREVIEW_CACHE.pop(cache_key, None)
     return assembly if isinstance(assembly, dict) else None
 
