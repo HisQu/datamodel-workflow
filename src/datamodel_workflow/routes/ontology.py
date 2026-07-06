@@ -1194,6 +1194,49 @@ def create_ontology_router(
                 "prompt_estimate_error": str(exc),
             }
 
+    @router.get("/api/ontology/workspace-diagnostics")
+    async def get_ontology_workspace_diagnostics(
+        http_request: Request,
+        branch: str,
+        ontology_version: str,
+        current_user=Depends(get_authorized_user),
+    ):
+        """Return haiu workspace/cache diagnostics for one branch-scoped ontology."""
+        try:
+            branch_context = await branch_storage.resolve_branch_context(branch)
+            ttl_content = _get_processed_ontology_content(
+                ontology_version,
+                branch_slug=branch_context.branch_slug,
+            )
+            ontology_ref = _build_tag_ontology_ref(
+                branch_context,
+                ontology_version,
+                ttl_content,
+            )
+            from opa.rag.ontology_context import describe_ontology_workspace
+
+            diagnostics = describe_ontology_workspace(
+                ontology_ref=ontology_ref.model_dump(),
+                ontology_ttl=ttl_content,
+            )
+            return {
+                "success": True,
+                "branch": branch_context.branch_slug,
+                "ontology_version": ontology_version,
+                "ontology_ref": ontology_ref.model_dump(),
+                "diagnostics": diagnostics.model_dump(),
+            }
+        except Exception:
+            logger.exception(
+                "Failed to describe ontology workspace for branch=%s version=%s.",
+                branch,
+                ontology_version,
+            )
+            return {
+                "success": False,
+                "message": _tr(http_request, "ontology.failed_load_content"),
+            }
+
     @router.get("/api/models/catalog")
     async def get_model_catalog(
         http_request: Request,
