@@ -36,6 +36,9 @@ dependencies = [
     "ontology_merging @ git+https://github.com/HisQu/ontology-merging.git@d989388",
 ]
 
+[project.scripts]
+dmw = "datamodel_workflow.cli:main"
+
 [project.optional-dependencies]
 dev = [
     "pytest",
