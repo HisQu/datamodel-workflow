@@ -1140,6 +1140,9 @@ def create_ontology_router(
                 ),
                 "context_examples_used": preview.get("contextExamplesUsed", 0),
                 "reference_ontology_chars": preview.get("referenceOntologyChars", 0),
+                "estimate_kind": preview.get("estimateKind"),
+                "rag_cache_ready": preview.get("ragCacheReady"),
+                "live_ontology_retrieval_used": preview.get("liveOntologyRetrievalUsed"),
             }
         except Exception as exc:
             logger.warning(
