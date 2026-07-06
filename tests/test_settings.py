@@ -19,6 +19,13 @@ def test_default_model_name_uses_valid_env(monkeypatch):
     assert reloaded.DEFAULT_MODEL_NAME == "gemini-2.5-pro"
 
 
+def test_default_model_name_accepts_dmw_kisski_override(monkeypatch):
+    monkeypatch.setenv("DEFAULT_MODEL_NAME", "qwen3.6-27b")
+    reloaded = importlib.reload(settings_module)
+
+    assert reloaded.DEFAULT_MODEL_NAME == "qwen3.6-27b"
+
+
 def test_workflow_model_defaults_ignore_generic_default_env(monkeypatch):
     monkeypatch.setenv("DEFAULT_MODEL_NAME", "gemini-2.5-pro")
     monkeypatch.delenv("DEFAULT_ANNOTATION_MODEL_NAME", raising=False)
