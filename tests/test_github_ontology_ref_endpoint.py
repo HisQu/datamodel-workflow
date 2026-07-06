@@ -1,5 +1,6 @@
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
+import asyncio
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -189,6 +190,38 @@ def test_prompt_preview_passes_scoped_ontology_ref(monkeypatch):
             "instruction_prompt": "INSTR",
         }
     ]
+
+
+def test_await_prompt_preview_assembly_uses_cached_value():
+    ontology_routes._PROMPT_PREVIEW_CACHE.clear()
+    ontology_routes._PROMPT_PREVIEW_INFLIGHT.clear()
+    ontology_routes._store_prompt_preview_assembly(
+        "cache-key",
+        {"instruction_prompt": "INSTR"},
+    )
+
+    result = asyncio.run(
+        ontology_routes._await_prompt_preview_assembly("cache-key")
+    )
+
+    assert result == {"instruction_prompt": "INSTR"}
+    assert "cache-key" not in ontology_routes._PROMPT_PREVIEW_CACHE
+
+
+def test_await_prompt_preview_assembly_uses_inflight_value():
+    async def _run():
+        ontology_routes._PROMPT_PREVIEW_CACHE.clear()
+        ontology_routes._PROMPT_PREVIEW_INFLIGHT.clear()
+        task = asyncio.create_task(
+            asyncio.sleep(
+                0,
+                result={"stage1PromptAssembly": {"instruction_prompt": "INSTR"}},
+            )
+        )
+        ontology_routes._PROMPT_PREVIEW_INFLIGHT["cache-key"] = task
+        return await ontology_routes._await_prompt_preview_assembly("cache-key")
+
+    assert asyncio.run(_run()) == {"instruction_prompt": "INSTR"}
 
 
 def _branch(**kwargs):
