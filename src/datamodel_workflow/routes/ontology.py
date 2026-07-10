@@ -59,7 +59,12 @@ from ..ontology_contracts import (
     OntologyProgressResponse,
     build_ontology_generation_request_data,
 )
-from ..ontology_refs import DEFAULT_ONTOLOGY_FAMILY_ID, build_ontology_ref, ttl_sha256
+from ..ontology_refs import (
+    DEFAULT_ONTOLOGY_FAMILY_ID,
+    OntologyVersionIdentity,
+    build_ontology_ref,
+    ttl_sha256,
+)
 from ..ontology_payloads import build_generated_data_from_entry
 from ..ontology_helpers import (
     CONTEXT_MODE_FULL_ONTOLOGY,
@@ -100,16 +105,15 @@ from ..services.ontology_diagnostics import (
     get_ontology_workspace_diagnostics as get_ontology_workspace_diagnostics_service,
 )
 from ..services.ontology_identity import (
-    build_tag_ontology_ref as _build_tag_ontology_ref,
     resolve_tag_ontology_identity as _resolve_tag_ontology_identity,
 )
 from ..services.ontology_preview import (
-    PROMPT_PREVIEW_CACHE as _PROMPT_PREVIEW_CACHE,
-    PROMPT_PREVIEW_INFLIGHT as _PROMPT_PREVIEW_INFLIGHT,
+    PROMPT_PREVIEW_CACHE as _PROMPT_PREVIEW_CACHE,  # noqa: F401
+    PROMPT_PREVIEW_INFLIGHT as _PROMPT_PREVIEW_INFLIGHT,  # noqa: F401
     await_prompt_preview_assembly as _await_prompt_preview_assembly,
     preview_ontology_prompt as preview_ontology_prompt_service,
     prompt_preview_cache_key as _prompt_preview_cache_key,
-    store_prompt_preview_assembly as _store_prompt_preview_assembly,
+    store_prompt_preview_assembly as _store_prompt_preview_assembly,  # noqa: F401
 )
 
 from rg_ontology_processor import process_ttl_content
@@ -444,7 +448,8 @@ def create_ontology_router(
     ):
         try:
             # Validate branch slug and check that it is not main
-            branch_slug = branch_storage.normalize_branch_slug(payload.branch_slug)
+            version_identity = payload.ontology_identity
+            branch_slug = version_identity.branch
             if branch_slug == branch_storage.MAIN_BRANCH:
                 raise HTTPException(
                     status_code=409,
@@ -477,7 +482,7 @@ def create_ontology_router(
             # Then write the ontology, auto-generated guidelines, version file
             # and changelog to update with the proper data
             create_branch_ref(ONTOLOGY_REPO_NAME, branch_slug, "main")
-            version = payload.version
+            version = version_identity.version
             prefix = "[BRANCH] "
 
             _put_github_file(
@@ -485,34 +490,36 @@ def create_ontology_router(
                 ONTOLOGY_TTL_RAW,
                 payload.ttl_content,
                 f"{prefix} add raw TTL {version}",
-                _get_file_sha(ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_RAW, branch_slug),
-                branch_slug,
+                branch=branch_slug,
+                sha=_get_file_sha(ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_RAW, branch_slug),
             )
             _put_github_file(
                 ONTOLOGY_REPO_NAME,
                 ONTOLOGY_TTL_PROCESSED,
                 processed_ttl_content,
                 f"{prefix} update processed TTL to {version}",
-                _get_file_sha(ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_PROCESSED, branch_slug),
-                branch_slug,
+                branch=branch_slug,
+                sha=_get_file_sha(
+                    ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_PROCESSED, branch_slug
+                ),
             )
             _put_github_file(
                 ONTOLOGY_REPO_NAME,
                 ANNOTATION_GUIDELINES_PATH,
                 guidelines_content,
                 f"{prefix} auto-generate guidelines for {version}",
-                _get_file_sha(
+                branch=branch_slug,
+                sha=_get_file_sha(
                     ONTOLOGY_REPO_NAME, ANNOTATION_GUIDELINES_PATH, branch_slug
                 ),
-                branch_slug,
             )
             _put_github_file(
                 ONTOLOGY_REPO_NAME,
                 VERSION_FILE,
                 version + "\n",
                 f"{prefix} set VERSION to {version}",
-                _get_file_sha(ONTOLOGY_REPO_NAME, VERSION_FILE, branch_slug),
-                branch_slug,
+                branch=branch_slug,
+                sha=_get_file_sha(ONTOLOGY_REPO_NAME, VERSION_FILE, branch_slug),
             )
 
             today = date.today().strftime("%Y-%m-%d")
@@ -528,13 +535,13 @@ def create_ontology_router(
                 CHANGELOG_FILE,
                 changelog_content,
                 f"{prefix} initialize changelog for {version}",
-                _get_file_sha(ONTOLOGY_REPO_NAME, CHANGELOG_FILE, branch_slug),
-                branch_slug,
+                branch=branch_slug,
+                sha=_get_file_sha(ONTOLOGY_REPO_NAME, CHANGELOG_FILE, branch_slug),
             )
 
             # build tag name and create tag pointing to the new branch (i.e. dev_test_v0.1.0)
             commit_sha = get_head_commit_sha(ONTOLOGY_REPO_NAME, branch_slug)
-            tag_name = build_scoped_tag_name(branch_slug, version)
+            tag_name = version_identity.tag_name
             create_tag_ref(ONTOLOGY_REPO_NAME, tag_name, commit_sha)
             branch_record = await branch_storage.create_branch_record(
                 branch_slug=branch_slug,
@@ -772,9 +779,12 @@ def create_ontology_router(
             Success response with file paths and commit SHA
         """
         try:
-            branch_context = await branch_storage.resolve_branch_context(payload.branch)
+            version_identity = payload.ontology_identity
+            branch_context = await branch_storage.resolve_branch_context(
+                version_identity.branch
+            )
             prefix = payload.commit_prefix or "[RELEASE]"
-            ver = payload.version
+            ver = version_identity.version
 
             logger.info(f"Processing ontology file for version {ver}...")
 
@@ -808,12 +818,12 @@ def create_ontology_router(
                 ONTOLOGY_TTL_RAW,
                 payload.ttl_content,
                 f"{prefix} add raw TTL {ver}",
-                _get_file_sha(
+                branch=branch_context.github_branch,
+                sha=_get_file_sha(
                     ONTOLOGY_REPO_NAME,
                     ONTOLOGY_TTL_RAW,
                     branch_context.github_branch,
                 ),
-                branch_context.github_branch,
             )
 
             logger.info("Uploading processed file...")
@@ -822,12 +832,12 @@ def create_ontology_router(
                 ONTOLOGY_TTL_PROCESSED,
                 processed_ttl_content,
                 f"{prefix} update processed TTL to {ver}",
-                _get_file_sha(
+                branch=branch_context.github_branch,
+                sha=_get_file_sha(
                     ONTOLOGY_REPO_NAME,
                     ONTOLOGY_TTL_PROCESSED,
                     branch_context.github_branch,
                 ),
-                branch_context.github_branch,
             )
 
             logger.info("Uploading annotation guidelines...")
@@ -836,12 +846,12 @@ def create_ontology_router(
                 ANNOTATION_GUIDELINES_PATH,
                 guidelines_content,
                 f"{prefix} auto-generate guidelines for {ver}",
-                _get_file_sha(
+                branch=branch_context.github_branch,
+                sha=_get_file_sha(
                     ONTOLOGY_REPO_NAME,
                     ANNOTATION_GUIDELINES_PATH,
                     branch_context.github_branch,
                 ),
-                branch_context.github_branch,
             )
 
             logger.info("Updating version file...")
@@ -850,12 +860,12 @@ def create_ontology_router(
                 VERSION_FILE,
                 ver + "\n",
                 f"{prefix} bump VERSION to {ver}",
-                _get_file_sha(
+                branch=branch_context.github_branch,
+                sha=_get_file_sha(
                     ONTOLOGY_REPO_NAME,
                     VERSION_FILE,
                     branch_context.github_branch,
                 ),
-                branch_context.github_branch,
             )
 
             logger.info("Updating changelog...")
@@ -882,16 +892,16 @@ def create_ontology_router(
                 CHANGELOG_FILE,
                 new_changelog_content,
                 f"{prefix} update changelog for {ver}",
-                _get_file_sha(
+                branch=branch_context.github_branch,
+                sha=_get_file_sha(
                     ONTOLOGY_REPO_NAME,
                     CHANGELOG_FILE,
                     branch_context.github_branch,
                 ),
-                branch_context.github_branch,
             )
 
             # Create tag
-            tag_name = build_scoped_tag_name(branch_context.branch_slug, ver)
+            tag_name = version_identity.tag_name
             logger.info("Creating tag %s...", tag_name)
             commit_sha = get_head_commit_sha(
                 ONTOLOGY_REPO_NAME, branch_context.github_branch
@@ -952,9 +962,16 @@ def create_ontology_router(
     ):
         """Return full-context preview data for the selected model/version."""
         try:
-            branch_context = await branch_storage.resolve_branch_context(branch)
+            version_identity = OntologyVersionIdentity(
+                branch=branch,
+                version=ontology_version,
+            )
+            branch_context = await branch_storage.resolve_branch_context(
+                version_identity.branch
+            )
             ttl_content = _get_processed_ontology_content(
-                ontology_version, branch_slug=branch_context.branch_slug
+                version_identity.version,
+                branch_slug=branch_context.branch_slug,
             )
         except Exception as e:
             logger.warning(
@@ -991,7 +1008,8 @@ def create_ontology_router(
         response_payload: dict[str, Any] = {
             "success": True,
             "model_name": model_name,
-            "ontology_version": ontology_version,
+            "ontology_identity": version_identity.model_dump(),
+            "ontology_version": version_identity.version,
             "can_use_full_ontology": policy["can_use_full_ontology"],
             "estimated_ontology_tokens": policy["estimated_ontology_tokens"],
             "threshold_tokens": policy["threshold_tokens"],
@@ -1091,11 +1109,14 @@ def create_ontology_router(
         regest_id = request.regest_id
         version = request.version
         annotation_version = (request.annotation_version or "").strip()
-        ontology_version = request.ontology_version
+        version_identity = request.ontology_identity
+        ontology_version = version_identity.version
         include_annotations = bool(request.include_annotations)
         user_id = str(current_user["_id"])
         placeholder_id = None
-        branch_context = await branch_storage.resolve_branch_context(request.branch)
+        branch_context = await branch_storage.resolve_branch_context(
+            version_identity.branch
+        )
         worker_timeout_seconds = _get_ontology_worker_timeout_seconds()
         dependency = build_ontology_dependency()
 
@@ -1133,7 +1154,7 @@ def create_ontology_router(
             )
             try:
                 ontology_identity = await _resolve_tag_ontology_identity(
-                    ontology_version=ontology_version,
+                    ontology_identity=version_identity,
                     branch_context=branch_context,
                 )
             except Exception as exc:
@@ -1465,6 +1486,7 @@ def create_ontology_router(
                 message=_tr(http_request, "ontology.generation_started"),
                 session_id=session_id,
                 ontology_id=str(placeholder_id),
+                ontology_identity=version_identity,
                 include_annotations=include_annotations,
                 use_only_existing_ontology_terms=bool(
                     request.use_only_existing_ontology_terms
@@ -1758,6 +1780,7 @@ def create_ontology_router(
                 message=_tr(http_request, "ontology.test_generation_started"),
                 session_id=session_id,
                 ontology_id=str(placeholder_id),
+                ontology_identity=request.ontology_identity,
                 include_annotations=include_annotations,
                 use_only_existing_ontology_terms=bool(
                     request.use_only_existing_ontology_terms

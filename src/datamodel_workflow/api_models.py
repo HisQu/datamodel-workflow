@@ -5,7 +5,67 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 from .ontology_contracts import OntologyGeneratedData
+from .ontology_refs import OntologyVersionIdentity
 from .settings import DEFAULT_ONTOLOGY_MODEL_NAME
+
+
+def _coalesce_ontology_identity(
+    value,
+    *,
+    branch_field: str,
+    version_field: str,
+    default_version: str | None = None,
+):
+    if not isinstance(value, dict):
+        return value
+    data = dict(value)
+    nested = data.get("ontology_identity")
+    if nested is None:
+        if version_field not in data and default_version is None:
+            return data
+        identity = OntologyVersionIdentity(
+            branch=data.get(branch_field, "main"),
+            version=data.get(version_field, default_version),
+        )
+    else:
+        identity = OntologyVersionIdentity.model_validate(nested)
+        if branch_field in data:
+            legacy_branch = OntologyVersionIdentity(
+                branch=data[branch_field],
+                version=identity.version,
+            ).branch
+            if legacy_branch != identity.branch:
+                raise ValueError(
+                    f"{branch_field} conflicts with ontology_identity.branch."
+                )
+        if version_field in data:
+            legacy_identity = OntologyVersionIdentity(
+                branch=identity.branch,
+                version=data[version_field],
+            )
+            if legacy_identity.version != identity.version:
+                raise ValueError(
+                    f"{version_field} conflicts with ontology_identity.version."
+                )
+    data["ontology_identity"] = identity
+    data[branch_field] = identity.branch
+    data[version_field] = identity.version
+    return data
+
+
+class OntologyContextIdentityRequest(BaseModel):
+    ontology_identity: OntologyVersionIdentity
+    branch: str = "main"
+    ontology_version: str
+
+    @model_validator(mode="before")
+    @classmethod
+    def _resolve_ontology_identity(cls, value):
+        return _coalesce_ontology_identity(
+            value,
+            branch_field="branch",
+            version_field="ontology_version",
+        )
 
 
 class RegestUpdate(BaseModel):
@@ -73,19 +133,40 @@ class AnnotationRejectRequest(BaseModel):
 
 
 class OntologyUploadRequest(BaseModel):
+    ontology_identity: OntologyVersionIdentity
     ttl_content: str
     version: str
     changelog_entry: str
     branch: str = "main"
     commit_prefix: Optional[str] = None
 
+    @model_validator(mode="before")
+    @classmethod
+    def _resolve_ontology_identity(cls, value):
+        return _coalesce_ontology_identity(
+            value,
+            branch_field="branch",
+            version_field="version",
+        )
+
 
 class OntologyBranchCreateRequest(BaseModel):
+    ontology_identity: OntologyVersionIdentity
     branch_slug: str
     branch_name: Optional[str] = None
     version: str = "0.1.0"
     ttl_content: str
     changelog_entry: str
+
+    @model_validator(mode="before")
+    @classmethod
+    def _resolve_ontology_identity(cls, value):
+        return _coalesce_ontology_identity(
+            value,
+            branch_field="branch_slug",
+            version_field="version",
+            default_version="0.1.0",
+        )
 
     @field_validator("version", mode="before")
     @classmethod
@@ -125,12 +206,10 @@ class OntologyBranchImportRequest(BaseModel):
         return self
 
 
-class OntologyGenerateRequest(BaseModel):
+class OntologyGenerateRequest(OntologyContextIdentityRequest):
     regest_id: str
     version: str
-    branch: str = "main"
     annotation_version: Optional[str] = None
-    ontology_version: str
     user_input: str
     min_example_version: Optional[str] = "1.0.0"
     model_name: str = DEFAULT_ONTOLOGY_MODEL_NAME
@@ -172,10 +251,8 @@ class OntologyGenerateRequest(BaseModel):
         return bool(value)
 
 
-class OntologyPromptPreviewRequest(BaseModel):
+class OntologyPromptPreviewRequest(OntologyContextIdentityRequest):
     regest_id: str
-    branch: str = "main"
-    ontology_version: str
     user_input: str
     min_example_version: Optional[str] = "1.0.0"
     model_name: str = DEFAULT_ONTOLOGY_MODEL_NAME

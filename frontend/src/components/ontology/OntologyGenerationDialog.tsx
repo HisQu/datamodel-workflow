@@ -14,6 +14,7 @@ import {
   OntologyGenerateStartResponse,
   OntologyProgressResponse,
   ContextModeCapabilities,
+  ontologyVersionIdentity,
 } from "../../types/ontologyContracts";
 import { ApiError } from "../../utils/apiError";
 import AppButton from "../ui/AppButton";
@@ -253,8 +254,10 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       setPromptPreview(null);
       const response = await api.post<any>("/api/ontology/prompt-preview", {
         regest_id: normalizedRegestId,
-        branch: activeBranch,
-        ontology_version: selectedOntologyVersion,
+        ontology_identity: ontologyVersionIdentity(
+          activeBranch,
+          selectedOntologyVersion
+        ),
         user_input: userPrompt,
         min_example_version: minExampleVersion,
         model_name: selectedModel,
@@ -489,9 +492,11 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       const requestBody = {
         regest_id: normalizedRegestId,
         version: selectedOntologyVersion,
-        branch: activeBranch,
         annotation_version: includeAnnotations ? currentAnnotationVersion || "" : "",
-        ontology_version: selectedOntologyVersion,
+        ontology_identity: ontologyVersionIdentity(
+          activeBranch,
+          selectedOntologyVersion
+        ),
         user_input: userPrompt,
         min_example_version: minExampleVersion,
         model_name: selectedModel,

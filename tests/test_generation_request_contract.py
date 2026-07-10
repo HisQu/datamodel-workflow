@@ -1,5 +1,9 @@
+import pytest
+
 from src.datamodel_workflow.api_models import OntologyReviewResponse
 from src.datamodel_workflow.api_models import OntologyGenerateRequest
+from src.datamodel_workflow.api_models import OntologyBranchCreateRequest
+from src.datamodel_workflow.api_models import OntologyUploadRequest
 from src.datamodel_workflow.api_models import E2EOntologyConfig
 from src.datamodel_workflow.ontology_contracts import (
     OntologyGenerationTerminalResult,
@@ -29,6 +33,57 @@ def test_ontology_generate_request_defaults_use_only_existing_to_false():
     assert request.allow_text_interpretation is False
     assert request.include_annotations is True
     assert request.model_name == DEFAULT_ONTOLOGY_MODEL_NAME
+    assert request.ontology_identity.branch == "main"
+    assert request.ontology_identity.version == "1.5.8"
+    assert request.ontology_identity.tag_name == "main_v1.5.8"
+
+
+def test_ontology_generate_request_accepts_identity_without_loose_fields():
+    request = OntologyGenerateRequest(
+        regest_id="10100011",
+        version="1.5.8",
+        annotation_version="1.5.8",
+        ontology_identity={"branch": "feature_foo", "version": "1.2.3"},
+        user_input="Modelliere das Regest.",
+    )
+
+    assert request.branch == "feature_foo"
+    assert request.ontology_version == "1.2.3"
+    assert request.ontology_identity.tag_name == "feature_foo_v1.2.3"
+
+
+def test_ontology_generate_request_rejects_conflicting_loose_identity():
+    with pytest.raises(ValueError, match="conflicts"):
+        OntologyGenerateRequest(
+            regest_id="10100011",
+            version="1.5.8",
+            branch="main",
+            ontology_version="1.2.3",
+            ontology_identity={"branch": "feature_foo", "version": "1.2.3"},
+            user_input="Modelliere das Regest.",
+        )
+
+
+def test_ontology_upload_request_uses_identity_as_write_target():
+    request = OntologyUploadRequest(
+        ontology_identity={"branch": "feature_foo", "version": "2.0.0"},
+        ttl_content="ttl",
+        changelog_entry="Release",
+    )
+
+    assert request.branch == "feature_foo"
+    assert request.version == "2.0.0"
+
+
+def test_legacy_branch_create_request_keeps_canonical_default_version():
+    request = OntologyBranchCreateRequest(
+        branch_slug="feature_foo",
+        ttl_content="ttl",
+        changelog_entry="Initial branch",
+    )
+
+    assert request.ontology_identity.branch == "feature_foo"
+    assert request.ontology_identity.version == "0.1.0"
 
 
 def test_e2e_ontology_config_uses_shared_default_ontology_model_name():

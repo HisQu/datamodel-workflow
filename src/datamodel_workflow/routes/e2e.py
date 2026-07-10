@@ -54,6 +54,7 @@ from ..settings import (
     BATCH_WARNING_REGEST_THRESHOLD,
 )
 from ..services.ontology_identity import resolve_tag_ontology_identity
+from ..ontology_refs import OntologyVersionIdentity
 from ..i18n import request_locale as _request_locale
 from ..i18n import tr as _tr
 from ._shared import (
@@ -242,10 +243,16 @@ def create_e2e_router() -> APIRouter:
         regest_id = request.regest_id.strip()
         annotation_version = request.annotation.guideline_version.strip().lstrip("v")
         ontology_record_version = request.ontology.version.strip().lstrip("v")
-        ontology_context_version = request.ontology.ontology_version.strip().lstrip("v")
+        ontology_version_identity = OntologyVersionIdentity(
+            branch=request.branch,
+            version=request.ontology.ontology_version,
+        )
+        ontology_context_version = ontology_version_identity.version
         include_annotations = bool(request.ontology.include_annotations)
         existing_data_policy = request.existing_data_policy
-        branch_context = await branch_storage.resolve_branch_context(request.branch)
+        branch_context = await branch_storage.resolve_branch_context(
+            ontology_version_identity.branch
+        )
         annotation_dependency = build_annotation_dependency()
         ontology_dependency = build_ontology_dependency()
 
@@ -679,7 +686,7 @@ def create_e2e_router() -> APIRouter:
         ontology_placeholder_id = None
         try:
             ontology_identity = await resolve_tag_ontology_identity(
-                ontology_version=ontology_context_version,
+                ontology_identity=ontology_version_identity,
                 branch_context=branch_context,
             )
             ttl_content = ontology_identity.ttl_content
