@@ -886,10 +886,10 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.100.0" },
     { name = "flake8", marker = "extra == 'dev'" },
     { name = "gta", git = "https://github.com/HisQu/GTA.git?rev=69700731275d6a3df7ff648b5361fc141060176b" },
-    { name = "mongodbapi", git = "https://github.com/HisQu/MongoDBAPI.git?rev=4c5a2fb" },
+    { name = "mongodbapi", git = "https://github.com/HisQu/MongoDBAPI.git?rev=3965728478b4164140350b1998fdd6218e0b9f2a" },
     { name = "mypy", marker = "extra == 'dev'" },
-    { name = "ner", git = "https://github.com/HisQu/NER.git?rev=997f355" },
-    { name = "ontology-merging", git = "https://github.com/HisQu/ontology-merging.git?rev=d989388" },
+    { name = "ner", git = "https://github.com/HisQu/NER.git?rev=abaa7010e6e809a7d517c391a98f057f9aa387a6" },
+    { name = "ontology-merging", git = "https://github.com/HisQu/ontology-merging.git?rev=d9893887a11f269b5c4b7e323c2e5fad98ba5661" },
     { name = "opa", editable = ".local/upstreams/OPA-typed-settings" },
     { name = "pydantic", extras = ["email"] },
     { name = "pymongo", specifier = ">=4.6" },
@@ -903,7 +903,7 @@ requires-dist = [
     { name = "requests", specifier = ">=2.0" },
     { name = "requests-cache" },
     { name = "resend" },
-    { name = "rg-ontology-processor", git = "https://github.com/HisQu/Ontology-Development.git?rev=add1da8" },
+    { name = "rg-ontology-processor", git = "https://github.com/HisQu/Ontology-Development.git?rev=add1da8b60442e3abaf284b820f8f6cd6eb36316" },
     { name = "ruff", marker = "extra == 'dev'" },
     { name = "uv" },
     { name = "uvicorn", specifier = ">=0.22.0" },
@@ -1008,7 +1008,7 @@ wheels = [
 [[package]]
 name = "embedding"
 version = "0.1.0"
-source = { git = "https://github.com/HisQu/Embedding.git?rev=511c6673232ecf1447a2fd07851e9236ac0501b3#511c6673232ecf1447a2fd07851e9236ac0501b3" }
+source = { git = "https://github.com/HisQu/Embedding.git?rev=be761f2e21a0600ee30883e43bc1e4fe9cea06e2#be761f2e21a0600ee30883e43bc1e4fe9cea06e2" }
 dependencies = [
     { name = "faiss-cpu" },
     { name = "lxml" },
@@ -2337,7 +2337,7 @@ wheels = [
 [[package]]
 name = "mongodbapi"
 version = "1.0.0"
-source = { git = "https://github.com/HisQu/MongoDBAPI.git?rev=4c5a2fb#4c5a2fbc3d84529066e82189a47ded2cdf9da4f4" }
+source = { git = "https://github.com/HisQu/MongoDBAPI.git?rev=3965728#3965728478b4164140350b1998fdd6218e0b9f2a" }
 dependencies = [
     { name = "asyncio" },
     { name = "black" },
@@ -2557,7 +2557,7 @@ wheels = [
 [[package]]
 name = "ner"
 version = "0.1.2"
-source = { git = "https://github.com/HisQu/NER.git?rev=997f355#997f355358ea2d4741018621e881139612d9627a" }
+source = { git = "https://github.com/HisQu/NER.git?rev=abaa7010e6e809a7d517c391a98f057f9aa387a6#abaa7010e6e809a7d517c391a98f057f9aa387a6" }
 dependencies = [
     { name = "dkpro-cassis" },
     { name = "faiss-cpu" },
@@ -2782,7 +2782,7 @@ wheels = [
 [[package]]
 name = "ontology-merging"
 version = "0.1.0"
-source = { git = "https://github.com/HisQu/ontology-merging.git?rev=d989388#d9893887a11f269b5c4b7e323c2e5fad98ba5661" }
+source = { git = "https://github.com/HisQu/ontology-merging.git?rev=d9893887a11f269b5c4b7e323c2e5fad98ba5661#d9893887a11f269b5c4b7e323c2e5fad98ba5661" }
 dependencies = [
     { name = "pyyaml" },
     { name = "rapidfuzz" },
@@ -2833,19 +2833,19 @@ requires-dist = [
     { name = "backoff" },
     { name = "certifi" },
     { name = "distro" },
-    { name = "embedding", git = "https://github.com/HisQu/Embedding.git?rev=511c6673232ecf1447a2fd07851e9236ac0501b3" },
+    { name = "embedding", git = "https://github.com/HisQu/Embedding.git?rev=be761f2e21a0600ee30883e43bc1e4fe9cea06e2" },
     { name = "faiss-cpu" },
     { name = "google-api-core" },
     { name = "google-auth" },
     { name = "google-generativeai" },
-    { name = "gta", git = "https://github.com/HisQu/GTA.git?rev=main" },
+    { name = "gta", git = "https://github.com/HisQu/GTA.git?rev=69700731275d6a3df7ff648b5361fc141060176b" },
     { name = "h11" },
     { name = "haiu", extras = ["rag"], editable = ".local/upstreams/haiu-typed-settings" },
     { name = "httpcore" },
     { name = "httpx" },
     { name = "idna" },
     { name = "jiter" },
-    { name = "mongodbapi", git = "https://github.com/HisQu/MongoDBAPI.git?rev=4c5a2fb" },
+    { name = "mongodbapi", git = "https://github.com/HisQu/MongoDBAPI.git?rev=3965728478b4164140350b1998fdd6218e0b9f2a" },
     { name = "numpy" },
     { name = "openai" },
     { name = "pandas" },
@@ -3992,7 +3992,7 @@ wheels = [
 [[package]]
 name = "rg-ontology-processor"
 version = "0.1.0"
-source = { git = "https://github.com/HisQu/Ontology-Development.git?rev=add1da8#add1da8b60442e3abaf284b820f8f6cd6eb36316" }
+source = { git = "https://github.com/HisQu/Ontology-Development.git?rev=add1da8b60442e3abaf284b820f8f6cd6eb36316#add1da8b60442e3abaf284b820f8f6cd6eb36316" }
 dependencies = [
     { name = "beautifulsoup4" },
     { name = "openpyxl" },
