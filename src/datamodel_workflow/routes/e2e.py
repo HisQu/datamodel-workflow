@@ -27,7 +27,6 @@ from ..github_io import (
     ANNOTATION_GUIDELINES_PATH,
     ONTOLOGY_REPO_NAME,
     _get_file_from_tag,
-    _get_processed_ontology_content,
     build_scoped_tag_name,
 )
 from ..generation_placeholders import (
@@ -39,7 +38,6 @@ from ..ontology_contracts import (
     OntologyGeneratedData,
     build_ontology_generation_request_data,
 )
-from ..ontology_refs import build_ontology_ref
 from ..ontology_helpers import (
     _ensure_opa_full_ontology_char_limit,
     _resolve_context_mode_policy,
@@ -51,6 +49,7 @@ from ..settings import (
     BATCH_ESTIMATED_MINUTES_PER_REGEST,
     BATCH_WARNING_REGEST_THRESHOLD,
 )
+from ..services.ontology_identity import resolve_tag_ontology_identity
 from ..i18n import request_locale as _request_locale
 from ..i18n import tr as _tr
 from ._shared import (
@@ -670,18 +669,12 @@ def create_e2e_router() -> APIRouter:
         # Ontology stage
         ontology_placeholder_id = None
         try:
-            ttl_content = _get_processed_ontology_content(
-                ontology_context_version, branch_slug=branch_context.branch_slug
+            ontology_identity = await resolve_tag_ontology_identity(
+                ontology_version=ontology_context_version,
+                branch_context=branch_context,
             )
-            ontology_ref = build_ontology_ref(
-                ref_type="tag",
-                ref_name=build_scoped_tag_name(
-                    branch_context.branch_slug,
-                    ontology_context_version,
-                ),
-                base_ref_name=branch_context.github_branch,
-                ttl_content=ttl_content,
-            )
+            ttl_content = ontology_identity.ttl_content
+            ontology_ref = ontology_identity.ref
             (
                 context_window_tokens,
                 context_window_source,

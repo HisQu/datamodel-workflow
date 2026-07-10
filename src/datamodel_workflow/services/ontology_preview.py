@@ -81,6 +81,15 @@ def _assembly_chars(assembly: dict[str, Any]) -> int:
     return sum(len(str(value or "")) for value in assembly.values())
 
 
+def is_reusable_prompt_assembly(assembly: Any) -> bool:
+    if not isinstance(assembly, dict):
+        return False
+    estimate_kind = assembly.get("estimate_kind")
+    if estimate_kind not in {"cached_rag", "full_ontology"}:
+        return False
+    return bool(str(assembly.get("reference_ontology_ttl") or "").strip())
+
+
 def prune_prompt_preview_cache(*, now: float | None = None) -> None:
     current_time = time.monotonic() if now is None else now
     ttl_seconds = _cache_ttl_seconds()
@@ -102,7 +111,7 @@ def prune_prompt_preview_cache(*, now: float | None = None) -> None:
 
 
 def store_prompt_preview_assembly(cache_key: str, assembly: Any) -> None:
-    if not isinstance(assembly, dict):
+    if not is_reusable_prompt_assembly(assembly):
         return
     prune_prompt_preview_cache()
     PROMPT_PREVIEW_CACHE[cache_key] = assembly
@@ -115,7 +124,7 @@ def pop_prompt_preview_assembly(cache_key: str) -> dict[str, Any] | None:
     prune_prompt_preview_cache()
     PROMPT_PREVIEW_CACHE_TIMESTAMPS.pop(cache_key, None)
     assembly = PROMPT_PREVIEW_CACHE.pop(cache_key, None)
-    return assembly if isinstance(assembly, dict) else None
+    return assembly if is_reusable_prompt_assembly(assembly) else None
 
 
 async def await_prompt_preview_assembly(cache_key: str) -> dict[str, Any] | None:
@@ -136,7 +145,7 @@ async def await_prompt_preview_assembly(cache_key: str) -> dict[str, Any] | None
     assembly = (
         preview.get("stage1PromptAssembly") if isinstance(preview, dict) else None
     )
-    return assembly if isinstance(assembly, dict) else None
+    return assembly if is_reusable_prompt_assembly(assembly) else None
 
 
 def prompt_preview_response(

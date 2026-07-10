@@ -35,6 +35,11 @@ async def resolve_tag_ontology_identity(
         ontology_version,
         branch_slug=branch_context.branch_slug,
     )
+    if not ttl_content.strip():
+        raise ValueError(
+            "Resolved ontology content is empty for "
+            f"branch={branch_context.branch_slug!r} version={ontology_version!r}."
+        )
     return OntologyIdentity(
         branch_slug=branch_context.branch_slug,
         github_branch=branch_context.github_branch,

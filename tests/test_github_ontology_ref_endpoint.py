@@ -137,6 +137,8 @@ def test_prompt_preview_passes_scoped_ontology_ref(monkeypatch):
             "stage1PromptAssembly": {
                 "system_prompt": "SYS",
                 "instruction_prompt": "INSTR",
+                "reference_ontology_ttl": "RAG_TTL",
+                "estimate_kind": "cached_rag",
             },
         }
     )
@@ -191,6 +193,8 @@ def test_prompt_preview_passes_scoped_ontology_ref(monkeypatch):
         {
             "system_prompt": "SYS",
             "instruction_prompt": "INSTR",
+            "reference_ontology_ttl": "RAG_TTL",
+            "estimate_kind": "cached_rag",
         }
     ]
 
@@ -252,6 +256,56 @@ def test_workspace_diagnostics_returns_branch_scoped_haiu_paths(monkeypatch):
     assert captured["ontology_ttl"] == "RAG_TTL"
 
 
+def test_generate_fails_when_ontology_identity_cannot_be_resolved(monkeypatch):
+    async def _fake_resolve_branch_context(branch):
+        assert branch == "feature_foo"
+        return SimpleNamespace(
+            branch_slug="feature_foo",
+            github_branch="feature/foo",
+        )
+
+    async def _noop(*args, **kwargs):
+        return None
+
+    async def _fake_ensure_absent(*args, **kwargs):
+        return None
+
+    async def _fail_identity(*args, **kwargs):
+        raise ValueError("no ontology")
+
+    monkeypatch.setattr(
+        ontology_routes.branch_storage,
+        "resolve_branch_context",
+        _fake_resolve_branch_context,
+    )
+    monkeypatch.setattr(
+        ontology_routes,
+        "validate_regest_and_optional_annotation",
+        _noop,
+    )
+    monkeypatch.setattr(ontology_routes, "ensure_ontology_absent", _fake_ensure_absent)
+    monkeypatch.setattr(
+        ontology_routes,
+        "_resolve_tag_ontology_identity",
+        _fail_identity,
+    )
+
+    response = _build_test_client().post(
+        "/api/ontology/generate",
+        json={
+            "regest_id": "10300011",
+            "version": "1.0.0",
+            "branch": "feature_foo",
+            "ontology_version": "1.2.3",
+            "user_input": "Generate",
+            "model_name": "gpt5-mini",
+            "context_mode": "rag",
+        },
+    )
+
+    assert response.status_code == 502
+
+
 def test_prompt_preview_keeps_sequential_branch_identities_separate(monkeypatch):
     async def _fake_resolve_branch_context(branch):
         return SimpleNamespace(
@@ -271,7 +325,11 @@ def test_prompt_preview_keeps_sequential_branch_identities_separate(monkeypatch)
                     "effective_total_tokens": len(calls),
                 }
             },
-            "stage1PromptAssembly": {"instruction_prompt": ontology_ref["ref_name"]},
+            "stage1PromptAssembly": {
+                "instruction_prompt": ontology_ref["ref_name"],
+                "reference_ontology_ttl": kwargs["ontology_ttl_string"],
+                "estimate_kind": "cached_rag",
+            },
         }
 
     monkeypatch.setattr(
@@ -336,7 +394,11 @@ def test_prompt_preview_handles_concurrent_branch_requests(monkeypatch):
                     "effective_total_tokens": token_total,
                 }
             },
-            "stage1PromptAssembly": {"instruction_prompt": ref_name},
+            "stage1PromptAssembly": {
+                "instruction_prompt": ref_name,
+                "reference_ontology_ttl": kwargs["ontology_ttl_string"],
+                "estimate_kind": "cached_rag",
+            },
         }
 
     monkeypatch.setattr(
@@ -388,14 +450,22 @@ def test_await_prompt_preview_assembly_uses_cached_value():
     ontology_routes._PROMPT_PREVIEW_INFLIGHT.clear()
     ontology_routes._store_prompt_preview_assembly(
         "cache-key",
-        {"instruction_prompt": "INSTR"},
+        {
+            "instruction_prompt": "INSTR",
+            "reference_ontology_ttl": "RAG_TTL",
+            "estimate_kind": "cached_rag",
+        },
     )
 
     result = asyncio.run(
         ontology_routes._await_prompt_preview_assembly("cache-key")
     )
 
-    assert result == {"instruction_prompt": "INSTR"}
+    assert result == {
+        "instruction_prompt": "INSTR",
+        "reference_ontology_ttl": "RAG_TTL",
+        "estimate_kind": "cached_rag",
+    }
     assert "cache-key" not in ontology_routes._PROMPT_PREVIEW_CACHE
 
 
@@ -406,13 +476,23 @@ def test_await_prompt_preview_assembly_uses_inflight_value():
         task = asyncio.create_task(
             asyncio.sleep(
                 0,
-                result={"stage1PromptAssembly": {"instruction_prompt": "INSTR"}},
+                result={
+                    "stage1PromptAssembly": {
+                        "instruction_prompt": "INSTR",
+                        "reference_ontology_ttl": "RAG_TTL",
+                        "estimate_kind": "cached_rag",
+                    }
+                },
             )
         )
         ontology_routes._PROMPT_PREVIEW_INFLIGHT["cache-key"] = task
         return await ontology_routes._await_prompt_preview_assembly("cache-key")
 
-    assert asyncio.run(_run()) == {"instruction_prompt": "INSTR"}
+    assert asyncio.run(_run()) == {
+        "instruction_prompt": "INSTR",
+        "reference_ontology_ttl": "RAG_TTL",
+        "estimate_kind": "cached_rag",
+    }
 
 
 def _branch(**kwargs):
