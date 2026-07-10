@@ -55,6 +55,7 @@ include = ["*"]
 
 [tool.uv.sources]
 opa = { path = ".local/upstreams/OPA-typed-settings", editable = true }
+apprc = { path = ".local/upstreams/apprc-haiu-merge", editable = true }
 
 [dependency-groups]
 dev = [

@@ -175,7 +175,7 @@ wheels = [
 [[package]]
 name = "apprc"
 version = "0.18.0"
-source = { git = "https://github.com/HisQu/apprc.git?rev=main#f6e7807835eeda29355dada01e1b0a96fe320778" }
+source = { editable = ".local/upstreams/apprc-haiu-merge" }
 dependencies = [
     { name = "platformdirs" },
     { name = "python-dotenv" },
@@ -183,6 +183,32 @@ dependencies = [
     { name = "textual" },
     { name = "typed-settings", extra = ["dotenv"] },
     { name = "typer" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "platformdirs" },
+    { name = "python-dotenv" },
+    { name = "rich" },
+    { name = "textual" },
+    { name = "typed-settings", extras = ["dotenv"] },
+    { name = "typer" },
+]
+
+[package.metadata.requires-dev]
+demo = [{ name = "apprc-example-apps", editable = ".local/upstreams/apprc-haiu-merge/examples/example_apps" }]
+dev = [
+    { name = "apprc-example-apps", editable = ".local/upstreams/apprc-haiu-merge/examples/example_apps" },
+    { name = "graphigs", editable = ".local/upstreams/graphigs" },
+    { name = "ipywidgets" },
+    { name = "jupyterlab" },
+    { name = "pyinstrument", specifier = ">=5.1" },
+    { name = "pyright", specifier = ">=1.1" },
+    { name = "pytest", specifier = ">=8.2" },
+    { name = "pytest-asyncio" },
+    { name = "pytest-xdist" },
+    { name = "ruff", specifier = ">=0.4" },
+    { name = "twine", specifier = ">=6.0" },
 ]
 
 [[package]]
@@ -1466,7 +1492,7 @@ rag = [
 
 [package.metadata]
 requires-dist = [
-    { name = "apprc", git = "https://github.com/HisQu/apprc.git?rev=main" },
+    { name = "apprc", editable = ".local/upstreams/apprc-haiu-merge" },
     { name = "filelock" },
     { name = "holylog", git = "https://github.com/HisQu/holylog.git?rev=main" },
     { name = "httpx" },
