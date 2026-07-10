@@ -7,6 +7,16 @@ export interface OntologyPrompts {
 
 export type OntologyRefType = "branch" | "tag" | "commit";
 
+export interface OntologyVersionIdentity {
+  branch: string;
+  version: string;
+}
+
+export const ontologyVersionIdentity = (
+  branch: string,
+  version: string
+): OntologyVersionIdentity => ({ branch, version });
+
 export interface OntologyRef {
   repo: string;
   ref_type: OntologyRefType;
@@ -59,6 +69,7 @@ export interface OntologyGenerateStartResponse {
   message: string;
   session_id: string;
   ontology_id: string;
+  ontology_identity: OntologyVersionIdentity;
   include_annotations: boolean;
   use_only_existing_ontology_terms: boolean;
   allow_text_interpretation: boolean;

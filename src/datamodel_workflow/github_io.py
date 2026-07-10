@@ -25,6 +25,9 @@ ANNOTATION_GUIDELINES_PATH = "files/guidelines/rg_annotation_guidelines.md"
 
 COMMITTER = {"name": "Datamodel-Workflow", "email": "kontakt@datamodel.hisqu.de"}
 SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
+SCOPED_VERSION_RE = re.compile(
+    r"^(?P<branch>[a-z0-9][a-z0-9_-]*)_v(?P<version>\d+\.\d+\.\d+)$"
+)
 
 CACHE_PATH = os.getenv("GITHUB_CACHE_PATH", "/tmp/github_cache.sqlite")
 session = requests_cache.CachedSession(
@@ -61,20 +64,43 @@ def _put_github_file(
     file_path: str,
     content: str,
     msg: str,
+    *,
+    branch: str,
     sha: str | None = None,
-    branch: str = "main",
 ):
+    target_branch = str(branch or "").strip()
+    if not target_branch:
+        raise ValueError("GitHub writes require an explicit target branch.")
     requests.put(
         f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}",
         headers=_get_github_headers(),
         json={
             "message": msg,
             "content": base64.b64encode(content.encode()).decode(),
-            "branch": branch,
+            "branch": target_branch,
             **({"sha": sha} if sha else {}),
             "committer": COMMITTER,
         },
     ).raise_for_status()
+
+
+def normalize_ontology_version(branch_slug: str, version: str) -> str:
+    """Return a bare SemVer and reject tags scoped to another branch."""
+    normalized_branch = (branch_slug or "main").strip().lower()
+    raw_version = str(version or "").strip()
+    scoped_match = SCOPED_VERSION_RE.fullmatch(raw_version)
+    if scoped_match:
+        scoped_branch = scoped_match.group("branch")
+        if scoped_branch != normalized_branch:
+            raise ValueError(
+                f"Ontology version {version!r} belongs to branch "
+                f"{scoped_branch!r}, not {normalized_branch!r}."
+            )
+        return scoped_match.group("version")
+    normalized_version = raw_version.removeprefix("v")
+    if not SEMVER_RE.fullmatch(normalized_version):
+        raise ValueError(f"Invalid semantic version: {version}")
+    return normalized_version
 
 
 def build_scoped_tag_name(branch_slug: str, version: str) -> str:
@@ -83,12 +109,7 @@ def build_scoped_tag_name(branch_slug: str, version: str) -> str:
     build a tag name in the format {branch_slug}_v{version}.
     """
     normalized_branch = (branch_slug or "main").strip().lower()
-    normalized_version = version.strip()
-    if normalized_version.startswith(f"{normalized_branch}_v"):
-        return normalized_version
-    normalized_version = normalized_version.removeprefix("v")
-    if not SEMVER_RE.fullmatch(normalized_version):
-        raise ValueError(f"Invalid semantic version: {version}")
+    normalized_version = normalize_ontology_version(normalized_branch, version)
     return f"{normalized_branch}_v{normalized_version}"
 
 

@@ -57,9 +57,7 @@ def prompt_preview_cache_key(
         "allow_text_interpretation": allow_text_interpretation,
         "ontology_ref": ref_payload,
     }
-    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode(
-        "utf-8"
-    )
+    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
 
 
@@ -139,7 +137,9 @@ async def await_prompt_preview_assembly(cache_key: str) -> dict[str, Any] | None
     try:
         preview = await task
     except Exception as exc:
-        logger.warning("Matching prompt preview failed before generation reuse: %s", exc)
+        logger.warning(
+            "Matching prompt preview failed before generation reuse: %s", exc
+        )
         return None
 
     assembly = (
@@ -162,6 +162,7 @@ def prompt_preview_response(
     return {
         "success": True,
         "model_name": request.model_name,
+        "ontology_identity": request.ontology_identity.model_dump(),
         "ontology_version": request.ontology_version,
         "context_mode": request.context_mode,
         "prompt_token_report": prompt_token_report,
@@ -188,8 +189,7 @@ async def preview_ontology_prompt(
     user_id: str,
 ) -> dict[str, Any]:
     ontology_identity = await resolve_tag_ontology_identity(
-        branch=request.branch,
-        ontology_version=request.ontology_version,
+        ontology_identity=request.ontology_identity,
     )
     from opa.nlp_ont_pipeline import preview_ontology_stage1_prompt
 

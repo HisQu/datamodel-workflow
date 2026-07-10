@@ -81,6 +81,28 @@ the request body or query string.
 
 ## GitHub Branches and Tags
 
+### Canonical ontology identity
+
+DMW treats a branch and version as one domain value:
+
+```json
+{
+  "branch": "dev_test",
+  "version": "1.16.2"
+}
+```
+
+Use `OntologyVersionIdentity` in backend code and `ontologyVersionIdentity(...)`
+in frontend request construction. The scoped tag `dev_test_v1.16.2` is derived
+from this value; it is not a separate user-controlled identifier. Legacy API
+clients may still send `branch` and `ontology_version`/`version`, but the request
+adapter immediately creates the canonical identity and rejects any disagreement.
+
+GitHub writes have no default branch. Every write must receive the target branch
+explicitly, and release tags must come from `OntologyVersionIdentity.tag_name`.
+This prevents a missing field or a foreign scoped version from falling through
+to `main`.
+
 The ontology repository is accessed through `src/datamodel_workflow/github_io.py`.
 Relevant constants are:
 

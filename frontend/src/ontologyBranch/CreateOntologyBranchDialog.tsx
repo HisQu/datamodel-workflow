@@ -13,6 +13,7 @@ import OntologyImportDialog from "../components/ontology/OntologyImportDialog";
 import VersionBumpDialog from "../components/VersionBump";
 import { useOntologyBranch } from "./OntologyBranchContext";
 import { calculateNextVersion, formatVersionWithoutPrefix } from "../utils/versionUtils";
+import { ontologyVersionIdentity } from "../types/ontologyContracts";
 
 type Step = "details" | "ontology" | "changelog";
 
@@ -107,9 +108,8 @@ export default function CreateOntologyBranchDialog({
         message?: string;
         detail?: string;
       }>("/api/github_ontology/branches", {
-        branch_slug: branchSlug,
+        ontology_identity: ontologyVersionIdentity(branchSlug, version),
         branch_name: branchName,
-        version,
         ttl_content: ttlContent,
         changelog_entry: changelog,
       });

@@ -4,7 +4,7 @@ from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
 
-from .ontology_refs import OntologyRef
+from .ontology_refs import OntologyRef, OntologyVersionIdentity
 
 
 class OntologyPrompts(BaseModel):
@@ -41,6 +41,7 @@ class OntologyGenerateStartResponse(BaseModel):
     message: str
     session_id: str
     ontology_id: str
+    ontology_identity: OntologyVersionIdentity
     include_annotations: bool
     use_only_existing_ontology_terms: bool
     allow_text_interpretation: bool

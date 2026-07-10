@@ -1,3 +1,5 @@
+import pytest
+
 import src.datamodel_workflow.github_io as github_io
 
 
@@ -115,12 +117,8 @@ def test_get_file_from_ref_returns_content_commit_and_blob(monkeypatch):
         captured["branch"] = branch
         return "ttl", "blob-sha"
 
-    monkeypatch.setattr(
-        github_io, "_get_file_from_branch", _fake_get_file_from_branch
-    )
-    monkeypatch.setattr(
-        github_io, "_get_file_commit_sha", lambda *_args: "commit-sha"
-    )
+    monkeypatch.setattr(github_io, "_get_file_from_branch", _fake_get_file_from_branch)
+    monkeypatch.setattr(github_io, "_get_file_commit_sha", lambda *_args: "commit-sha")
 
     content, commit_sha, blob_sha = github_io._get_file_from_ref(
         github_io.ONTOLOGY_REPO_NAME,
@@ -133,6 +131,16 @@ def test_get_file_from_ref_returns_content_commit_and_blob(monkeypatch):
     assert commit_sha == "commit-sha"
     assert blob_sha == "blob-sha"
     assert captured["branch"] == "feature/foo"
+
+
+def test_build_scoped_tag_name_rejects_version_from_another_branch():
+    with pytest.raises(ValueError, match="belongs to branch"):
+        github_io.build_scoped_tag_name("main", "test_lotta_v0.1.0")
+
+
+def test_put_github_file_requires_explicit_branch():
+    with pytest.raises(TypeError):
+        github_io._put_github_file("repo", "file", "content", "message")
 
 
 def test_get_file_from_ref_uses_commit_ref_as_fallback_commit_sha(monkeypatch):

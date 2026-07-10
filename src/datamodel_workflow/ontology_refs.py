@@ -3,12 +3,40 @@ from __future__ import annotations
 import hashlib
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, field_validator, model_validator
 
-from .github_io import ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_PROCESSED
+from .github_io import (
+    ONTOLOGY_REPO_NAME,
+    ONTOLOGY_TTL_PROCESSED,
+    build_scoped_tag_name,
+    normalize_ontology_version,
+)
 
 
 DEFAULT_ONTOLOGY_FAMILY_ID = "HisQu/Ontology-Development"
+
+
+class OntologyVersionIdentity(BaseModel):
+    """Canonical branch and version pair used throughout DMW requests."""
+
+    branch: str
+    version: str
+
+    @field_validator("branch", mode="before")
+    @classmethod
+    def _normalize_branch(cls, value: str) -> str:
+        from .branch_storage import normalize_branch_slug
+
+        return normalize_branch_slug(value)
+
+    @model_validator(mode="after")
+    def _normalize_version(self):
+        self.version = normalize_ontology_version(self.branch, self.version)
+        return self
+
+    @property
+    def tag_name(self) -> str:
+        return build_scoped_tag_name(self.branch, self.version)
 
 
 class OntologyRef(BaseModel):
@@ -39,11 +67,18 @@ class OntologyRef(BaseModel):
 
 
 class OntologyIdentity(BaseModel):
-    branch_slug: str
+    version_identity: OntologyVersionIdentity
     github_branch: str
-    version: str
     ttl_content: str
     ref: OntologyRef
+
+    @property
+    def branch_slug(self) -> str:
+        return self.version_identity.branch
+
+    @property
+    def version(self) -> str:
+        return self.version_identity.version
 
 
 def ttl_sha256(ttl_content: str) -> str:
