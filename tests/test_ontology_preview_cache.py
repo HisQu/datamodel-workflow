@@ -41,11 +41,45 @@ def test_pop_prompt_preview_assembly_removes_timestamp():
     _clear_cache()
     ontology_preview.store_prompt_preview_assembly(
         "cache-key",
-        {"instruction_prompt": "I"},
+        {
+            "instruction_prompt": "I",
+            "reference_ontology_ttl": "RAG_TTL",
+            "estimate_kind": "cached_rag",
+        },
     )
 
     result = ontology_preview.pop_prompt_preview_assembly("cache-key")
 
-    assert result == {"instruction_prompt": "I"}
+    assert result == {
+        "instruction_prompt": "I",
+        "reference_ontology_ttl": "RAG_TTL",
+        "estimate_kind": "cached_rag",
+    }
     assert "cache-key" not in ontology_preview.PROMPT_PREVIEW_CACHE
     assert "cache-key" not in ontology_preview.PROMPT_PREVIEW_CACHE_TIMESTAMPS
+
+
+def test_base_only_prompt_preview_assembly_is_not_reused_for_generation():
+    _clear_cache()
+
+    ontology_preview.store_prompt_preview_assembly(
+        "cache-key",
+        {
+            "instruction_prompt": "BASE_ONLY",
+            "reference_ontology_ttl": "",
+            "estimate_kind": "base_only",
+        },
+    )
+
+    assert "cache-key" not in ontology_preview.PROMPT_PREVIEW_CACHE
+    assert ontology_preview.pop_prompt_preview_assembly("cache-key") is None
+
+
+def test_cached_rag_prompt_preview_assembly_is_reusable():
+    assert ontology_preview.is_reusable_prompt_assembly(
+        {
+            "instruction_prompt": "RAG",
+            "reference_ontology_ttl": "RAG_TTL",
+            "estimate_kind": "cached_rag",
+        }
+    )

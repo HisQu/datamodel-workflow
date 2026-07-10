@@ -1126,32 +1126,32 @@ def create_ontology_router(
                 conflict_message_key="ontology.already_exists_or_generating",
             )
 
-            # Fetch Context Ontology from Git for RAG
-            ttl_content = ""
-            ontology_ref = None
+            logger.info(
+                "Fetching ontology context from %s/%s...",
+                ONTOLOGY_REPO_NAME,
+                ONTOLOGY_TTL_PROCESSED,
+            )
             try:
-                logger.info(
-                    "Fetching ontology context from %s/%s...",
-                    ONTOLOGY_REPO_NAME,
-                    ONTOLOGY_TTL_PROCESSED,
-                )
                 ontology_identity = await _resolve_tag_ontology_identity(
                     ontology_version=ontology_version,
                     branch_context=branch_context,
                 )
-                ttl_content = ontology_identity.ttl_content
-                ontology_ref = ontology_identity.ref
-                if ttl_content:
-                    logger.debug(
-                        "DEBUG: Successfully fetched ontology content. Length: %s chars",
-                        len(ttl_content),
-                    )
-                else:
-                    logger.debug("DEBUG: Fetched ontology content was empty")
-            except Exception as e:
-                logger.warning(
-                    f"Warning: Could not fetch ontology for RAG context: {e}"
+            except Exception as exc:
+                logger.exception(
+                    "Could not resolve ontology identity for branch=%s version=%s.",
+                    branch_context.branch_slug,
+                    ontology_version,
                 )
+                raise HTTPException(
+                    status_code=502,
+                    detail=_tr(http_request, "ontology.failed_load_content"),
+                ) from exc
+            ttl_content = ontology_identity.ttl_content
+            ontology_ref = ontology_identity.ref
+            logger.debug(
+                "Successfully fetched ontology content. Length: %s chars",
+                len(ttl_content),
+            )
 
             (
                 context_window_tokens,
