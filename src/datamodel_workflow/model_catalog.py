@@ -5,7 +5,6 @@ import os
 from typing import Any, Optional
 
 from gta.capabilities import get_model_capabilities, list_available_models
-from gta.capabilities import ModelCapabilities
 from gta.model_definitions import (
     GOOGLE_API_KEY_ENV,
     KISSKI_API_KEY_ENV,
@@ -21,11 +20,6 @@ from .settings import (
     DEFAULT_MODEL_NAME,
     DEFAULT_ONTOLOGY_MODEL_NAME,
 )
-from .kisski_model_overrides import (
-    list_kisski_model_overrides,
-    resolve_kisski_model_override,
-)
-
 logger = logging.getLogger(__name__)
 
 _USE_CASES = {"general", "ontology", "ner"}
@@ -77,52 +71,7 @@ def _candidate_input_names() -> list[str]:
             continue
         seen.add(key)
         selected.append(model_name)
-    for override in list_kisski_model_overrides():
-        key = ("kisski", override.provider_model_id)
-        if key in seen:
-            continue
-        seen.add(key)
-        selected.append(override.input_name)
     return sorted(selected)
-
-
-def _resolve_model_api(model_name: str) -> tuple[str, str]:
-    override = resolve_kisski_model_override(model_name)
-    if override is not None:
-        return override.provider_model_id, "kisski"
-    return resolve_model_api(model_name)
-
-
-async def _get_model_capabilities(
-    model_name: str,
-    *,
-    prefer_live: bool,
-) -> ModelCapabilities:
-    override = resolve_kisski_model_override(model_name)
-    if override is None:
-        return await get_model_capabilities(model_name, prefer_live=prefer_live)
-    if prefer_live:
-        try:
-            live_caps = await get_model_capabilities(
-                override.provider_model_id,
-                prefer_live=True,
-            )
-            if live_caps.source != "unknown":
-                return live_caps
-        except Exception:
-            logger.debug(
-                "GTA cannot resolve KISSKI override '%s' yet; using DMW static specs.",
-                model_name,
-                exc_info=True,
-            )
-    return ModelCapabilities(
-        model_name=override.provider_model_id,
-        provider="kisski",
-        context_window_tokens=override.context_window_tokens,
-        max_output_tokens=override.max_output_tokens,
-        supports_tools=override.supports_tools,
-        source="dmw_static",
-    )
 
 
 async def _load_available_models() -> tuple[dict[str, set[str]], dict[str, bool]]:
@@ -159,7 +108,7 @@ async def get_model_context_window(
     """Return context window and source for a single GTA model name."""
     _ensure_kisski_env_aliases()
     try:
-        model_caps = await _get_model_capabilities(
+        model_caps = await get_model_capabilities(
             model_name,
             prefer_live=prefer_live,
         )
@@ -189,7 +138,7 @@ async def build_model_catalog(
     models: list[dict[str, Any]] = []
     for input_name in _candidate_input_names():
         try:
-            provider_model_id, provider = _resolve_model_api(input_name)
+            provider_model_id, provider = resolve_model_api(input_name)
         except Exception:
             continue
 
@@ -197,7 +146,7 @@ async def build_model_catalog(
             continue
 
         try:
-            model_caps = await _get_model_capabilities(
+            model_caps = await get_model_capabilities(
                 input_name,
                 prefer_live=prefer_live_capabilities,
             )
@@ -211,11 +160,13 @@ async def build_model_catalog(
         else:
             is_available = None
 
-        override = resolve_kisski_model_override(input_name)
+        if is_available is not True:
+            continue
+
         models.append(
             {
                 "input_name": input_name,
-                "display_name": override.display_name if override else input_name,
+                "display_name": input_name,
                 "provider": provider,
                 "provider_model_id": provider_model_id,
                 "context_window_tokens": getattr(

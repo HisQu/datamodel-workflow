@@ -11,8 +11,8 @@ from src.datamodel_workflow.settings import (
 async def test_model_catalog_uses_workflow_specific_defaults(monkeypatch):
     async def fake_load_available_models():
         return (
-            {"openai": set(), "google": set(), "kisski": set()},
-            {"openai": False, "google": False, "kisski": False},
+            {"openai": set(), "google": set(), "kisski": {"openai-gpt-oss-120b"}},
+            {"openai": False, "google": False, "kisski": True},
         )
 
     monkeypatch.setattr(
@@ -56,10 +56,10 @@ async def test_ontology_model_catalog_includes_test_mode(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_model_catalog_includes_dmw_kisski_overrides(monkeypatch):
+async def test_model_catalog_uses_gta_kisski_models(monkeypatch):
     async def fake_load_available_models():
         return (
-            {"openai": set(), "google": set(), "kisski": {"qwen3.6-27b"}},
+            {"openai": set(), "google": set(), "kisski": {"deepseek-v4-flash"}},
             {"openai": False, "google": False, "kisski": True},
         )
 
@@ -70,12 +70,28 @@ async def test_model_catalog_includes_dmw_kisski_overrides(monkeypatch):
     )
 
     catalog = await model_catalog.build_model_catalog(use_case="ontology")
-    qwen_entry = next(
-        item for item in catalog["models"] if item["input_name"] == "qwen3.6-27b"
+    model_entry = next(
+        item for item in catalog["models"] if item["input_name"] == "deepseek-v4-flash"
     )
 
-    assert qwen_entry["display_name"] == "Qwen 3.6 27B"
-    assert qwen_entry["provider"] == "kisski"
-    assert qwen_entry["provider_model_id"] == "qwen3.6-27b"
-    assert qwen_entry["capability_source"] == "dmw_static"
-    assert qwen_entry["is_available"] is True
+    assert model_entry["display_name"] == "deepseek-v4-flash"
+    assert model_entry["provider"] == "kisski"
+    assert model_entry["provider_model_id"] == "deepseek-v4-flash"
+    assert model_entry["capability_source"] == "static"
+    assert model_entry["is_available"] is True
+
+
+@pytest.mark.asyncio
+async def test_model_catalog_excludes_models_not_reported_by_provider(monkeypatch):
+    async def fake_load_available_models():
+        return (
+            {"openai": set(), "google": set(), "kisski": {"deepseek-v4-flash"}},
+            {"openai": False, "google": False, "kisski": True},
+        )
+
+    monkeypatch.setattr(model_catalog, "_load_available_models", fake_load_available_models)
+
+    catalog = await model_catalog.build_model_catalog(use_case="ner")
+
+    assert {item["input_name"] for item in catalog["models"]} == {"deepseek-v4-flash"}
+    assert catalog["default_model"] == "deepseek-v4-flash"
