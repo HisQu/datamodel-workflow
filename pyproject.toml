@@ -31,8 +31,8 @@ dependencies = [
     "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@3965728478b4164140350b1998fdd6218e0b9f2a",
     "gta @ git+https://github.com/HisQu/GTA.git@9c37a35531df3339e32492ff8b0593613f982376",
     "ner @ git+https://github.com/HisQu/NER.git@f465114b0d61844ee8d68372d2a1f5e12c58c563",
-    "rg_ontology_processor @ git+https://github.com/HisQu/Ontology-Development.git@add1da8b60442e3abaf284b820f8f6cd6eb36316",
-    "opa @ git+https://github.com/HisQu/OPA.git@7f275079f7a975928e66989e0706838bcce50cc0",
+    "rg_ontology_processor @ git+https://github.com/HisQu/Ontology-Development.git@87c48afdbaff2ccdb2b22da36e1807d06dd694b1",
+    "opa @ git+https://github.com/HisQu/OPA.git@fe5a4d467eed6ce19779a8acac957f4621ae617d",
     "ontology_merging @ git+https://github.com/HisQu/ontology-merging.git@d9893887a11f269b5c4b7e323c2e5fad98ba5661",
 ]
 
@@ -52,10 +52,6 @@ dev = [
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["*"]
-
-[tool.uv.sources]
-opa = { path = ".local/upstreams/OPA-typed-settings", editable = true }
-apprc = { path = ".local/upstreams/apprc-haiu-merge", editable = true }
 
 [dependency-groups]
 dev = [

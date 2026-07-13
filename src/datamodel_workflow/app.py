@@ -1,3 +1,4 @@
+# ruff: noqa: E402
 import asyncio
 import concurrent.futures
 from contextlib import asynccontextmanager

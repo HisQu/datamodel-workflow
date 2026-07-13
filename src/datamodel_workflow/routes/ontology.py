@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from MongoDBAPI.annotated import get_collection
 
 from .. import branch_storage
+from ..annotation_guidelines import generate_annotation_guidelines
 from ..api_models import (
     OntologyMergeAboxUpdateRequest,
     OntologyBranchCreateRequest,
@@ -116,9 +117,6 @@ from ..services.ontology_preview import (
 )
 
 from rg_ontology_processor import process_ttl_content
-from rg_ontology_processor.generate_annotation_guidelines import (
-    generate_guidelines_with_annotation_labels,
-)
 
 DB_NAME = branch_storage.DB_NAME
 
@@ -472,7 +470,7 @@ def create_ontology_router(
                 "files/raw/annotation_label_classes.md",
                 "main",
             )
-            guidelines_content = generate_guidelines_with_annotation_labels(
+            guidelines_content = generate_annotation_guidelines(
                 processed_ttl_content,
                 annotation_label_classes_content,
             )
@@ -797,7 +795,7 @@ def create_ontology_router(
                     "files/raw/annotation_label_classes.md",
                     branch_context.github_branch,
                 )
-                guidelines_content = generate_guidelines_with_annotation_labels(
+                guidelines_content = generate_annotation_guidelines(
                     processed_ttl_content,
                     annotation_label_classes_content,
                 )
