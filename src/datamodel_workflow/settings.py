@@ -8,8 +8,6 @@ try:
 except Exception:  # pragma: no cover
     resolve_model_api = None
 
-from .kisski_model_overrides import resolve_kisski_model_override
-
 logger = logging.getLogger(__name__)
 
 DEFAULT_MODEL_FALLBACK = "gpt-oss-120b"
@@ -25,8 +23,6 @@ DEFAULT_BATCH_ESTIMATED_MINUTES_PER_REGEST = 5.0
 def _is_supported_gta_model_name(model_name: str) -> bool:
     if not model_name:
         return False
-    if resolve_kisski_model_override(model_name) is not None:
-        return True
     if resolve_model_api is None:
         return True
     try:
