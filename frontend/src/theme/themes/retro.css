@@ -24,6 +24,7 @@
   --app-success: #4e7a5f;
   --app-success-soft: #dbe8df;
   --app-warning: #8f742f;
+  --app-warning-text: var(--app-text);
   --app-warning-soft: #f1e9cf;
   --app-info: #537285;
   --app-info-soft: #dae5ec;
@@ -162,10 +163,6 @@
   box-shadow:
     inset 1px 1px 0 color-mix(in srgb, #fff 55%, transparent),
     inset -1px -1px 0 color-mix(in srgb, #000 10%, transparent);
-}
-
-[data-theme="retro"] .app-status-warning {
-  color: var(--app-text);
 }
 
 [data-theme="retro"] .app-topbar-action,

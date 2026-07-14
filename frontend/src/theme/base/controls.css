@@ -259,7 +259,7 @@
 .app-status-warning {
   background: var(--app-warning-soft);
   border-color: color-mix(in srgb, var(--app-warning) 45%, var(--app-warning-soft));
-  color: var(--app-warning);
+  color: var(--app-warning-text, var(--app-warning));
 }
 
 .app-status-info {
