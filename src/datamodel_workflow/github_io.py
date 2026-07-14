@@ -228,6 +228,20 @@ def _get_file_from_ref(
     return content, commit_sha, blob_sha
 
 
+def _delete_cached_responses_for_urls(urls: set[str]) -> None:
+    """Delete requests-cache entries by response URL rather than guessed cache key."""
+    if not urls:
+        return
+
+    keys_to_delete = [
+        cache_key
+        for cache_key, cached_response in session.cache.responses.items()
+        if getattr(cached_response, "url", None) in urls
+    ]
+    if keys_to_delete:
+        session.cache.delete(*keys_to_delete)
+
+
 def _invalidate_cache_urls(
     repo_name: str,
     file_paths: list[str],
@@ -235,25 +249,26 @@ def _invalidate_cache_urls(
     branch: str = "main",
 ):
     try:
-        for file_path in file_paths:
-            session.cache.delete(
-                f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={branch}"
-            )
+        urls_to_delete = {
+            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={branch}"
+            for file_path in file_paths
+        }
 
         if tag_name:
             ref_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/refs/tags/{tag_name}"
-            session.cache.delete(ref_url)
+            urls_to_delete.add(ref_url)
 
         tags_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/tags"
-        session.cache.delete(tags_url)
+        urls_to_delete.add(tags_url)
         for page in range(1, 11):
-            session.cache.delete(f"{tags_url}?page={page}&per_page=100")
-            session.cache.delete(f"{tags_url}?per_page=100&page={page}")
+            urls_to_delete.add(f"{tags_url}?page={page}&per_page=100")
+            urls_to_delete.add(f"{tags_url}?per_page=100&page={page}")
 
         head_url = (
             f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/ref/heads/{branch}"
         )
-        session.cache.delete(head_url)
+        urls_to_delete.add(head_url)
+        _delete_cached_responses_for_urls(urls_to_delete)
     except Exception as exc:
         logger.warning("Could not invalidate cache: %s", exc)
 
@@ -297,6 +312,7 @@ def create_tag_ref(repo_name: str, tag_name: str, commit_sha: str) -> None:
         headers=_get_github_headers(),
         json={"ref": f"refs/tags/{tag_name}", "sha": commit_sha},
     ).raise_for_status()
+    _invalidate_cache_urls(repo_name, [], tag_name=tag_name)
 
 
 def delete_tag_ref(repo_name: str, tag_name: str) -> None:

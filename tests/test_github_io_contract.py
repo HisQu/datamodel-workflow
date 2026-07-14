@@ -194,6 +194,86 @@ def test_create_branch_ref_posts_head_ref(monkeypatch):
     assert captured["json"] == {"ref": "refs/heads/analysis", "sha": "sha-source"}
 
 
+def test_invalidate_cache_urls_deletes_cached_responses_by_url(monkeypatch):
+    deleted_keys = []
+
+    class _CachedResponse:
+        def __init__(self, url: str):
+            self.url = url
+
+    class _Responses:
+        def items(self):
+            return [
+                (
+                    "tag-page-key",
+                    _CachedResponse(
+                        "https://api.github.com/repos/HisQu/Ontology-Development/tags?page=1&per_page=100"
+                    ),
+                ),
+                (
+                    "file-key",
+                    _CachedResponse(
+                        "https://api.github.com/repos/HisQu/Ontology-Development/contents/files/guidelines/rg_annotation_guidelines.md?ref=analysis"
+                    ),
+                ),
+                (
+                    "unrelated-key",
+                    _CachedResponse("https://api.github.com/repos/HisQu/Other/tags"),
+                ),
+            ]
+
+    class _Cache:
+        responses = _Responses()
+
+        def delete(self, *keys):
+            deleted_keys.extend(keys)
+
+    monkeypatch.setattr(github_io.session, "cache", _Cache())
+
+    github_io._invalidate_cache_urls(
+        "Ontology-Development",
+        [github_io.ANNOTATION_GUIDELINES_PATH],
+        tag_name="analysis_v0.1.0",
+        branch="analysis",
+    )
+
+    assert deleted_keys == ["tag-page-key", "file-key"]
+
+
+def test_create_tag_ref_invalidates_tag_cache(monkeypatch):
+    captured = {}
+
+    class _Response:
+        def raise_for_status(self):
+            return None
+
+    def _fake_post(url, headers, json):
+        captured["url"] = url
+        captured["json"] = json
+        return _Response()
+
+    def _fake_invalidate(repo_name, file_paths, tag_name=None, branch="main"):
+        captured["invalidate"] = {
+            "repo_name": repo_name,
+            "file_paths": file_paths,
+            "tag_name": tag_name,
+            "branch": branch,
+        }
+
+    monkeypatch.setattr(github_io.requests, "post", _fake_post)
+    monkeypatch.setattr(github_io, "_invalidate_cache_urls", _fake_invalidate)
+
+    github_io.create_tag_ref(github_io.ONTOLOGY_REPO_NAME, "analysis_v0.1.0", "sha")
+
+    assert captured["json"] == {"ref": "refs/tags/analysis_v0.1.0", "sha": "sha"}
+    assert captured["invalidate"] == {
+        "repo_name": github_io.ONTOLOGY_REPO_NAME,
+        "file_paths": [],
+        "tag_name": "analysis_v0.1.0",
+        "branch": "main",
+    }
+
+
 def test_extract_changelog_entry_returns_body_for_version():
     changelog = (
         "## 1.13.3 (2026-04-02)\n"
