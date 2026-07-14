@@ -108,7 +108,7 @@ from rg_ontology_processor import process_ttl_content
 DB_NAME = branch_storage.DB_NAME
 
 logger = logging.getLogger(__name__)
-DEFAULT_ONTOLOGY_WORKER_TIMEOUT_SECONDS = 20 * 60
+DEFAULT_ONTOLOGY_WORKER_TIMEOUT_SECONDS = 40 * 60
 
 
 def _get_ontology_worker_timeout_seconds() -> int:
