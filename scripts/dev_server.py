@@ -1,3 +1,9 @@
+"""Local development process runner used by the just recipes.
+
+Keeps Windows/Linux process, port, and npm/python command differences out of
+the justfile; it does not contain Datamodel Workflow business logic.
+"""
+
 from __future__ import annotations
 
 import argparse
