@@ -5,6 +5,10 @@ import asyncio
 import json
 from typing import Any
 
+from .env import load_runtime_env
+
+load_runtime_env()
+
 from . import api
 from .settings import DEFAULT_ONTOLOGY_MODEL_NAME
 
