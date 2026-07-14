@@ -157,7 +157,7 @@
 }
 
 .app-status-text-warning {
-  color: var(--app-warning);
+  color: var(--app-warning-text, var(--app-warning));
 }
 
 .app-status-text-error {
