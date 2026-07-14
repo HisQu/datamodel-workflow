@@ -102,20 +102,7 @@ from .ontology_support import (
     safe_delete_ontology_entry,
     validate_regest_and_optional_annotation,
 )
-from ..services.ontology_diagnostics import (
-    get_ontology_workspace_diagnostics as get_ontology_workspace_diagnostics_service,
-)
-from ..services.ontology_identity import (
-    resolve_tag_ontology_identity as _resolve_tag_ontology_identity,
-)
-from ..services.ontology_preview import (
-    PROMPT_PREVIEW_CACHE as _PROMPT_PREVIEW_CACHE,  # noqa: F401
-    PROMPT_PREVIEW_INFLIGHT as _PROMPT_PREVIEW_INFLIGHT,  # noqa: F401
-    await_prompt_preview_assembly as _await_prompt_preview_assembly,
-    preview_ontology_prompt as preview_ontology_prompt_service,
-    prompt_preview_cache_key as _prompt_preview_cache_key,
-    store_prompt_preview_assembly as _store_prompt_preview_assembly,  # noqa: F401
-)
+from ..services import ontology_diagnostics, ontology_identity, ontology_preview
 
 from rg_ontology_processor import process_ttl_content
 
@@ -1029,7 +1016,7 @@ def create_ontology_router(
     ):
         """Return OPA's assembled Stage-1 prompt token report without running generation."""
         try:
-            return await preview_ontology_prompt_service(
+            return await ontology_preview.preview_ontology_prompt(
                 request=request,
                 user_id=str(current_user["_id"]),
             )
@@ -1057,7 +1044,7 @@ def create_ontology_router(
     ):
         """Return haiu workspace/cache diagnostics for one branch-scoped ontology."""
         try:
-            return await get_ontology_workspace_diagnostics_service(
+            return await ontology_diagnostics.get_ontology_workspace_diagnostics(
                 branch=branch,
                 ontology_version=ontology_version,
             )
@@ -1151,9 +1138,11 @@ def create_ontology_router(
                 ONTOLOGY_TTL_PROCESSED,
             )
             try:
-                ontology_identity = await _resolve_tag_ontology_identity(
-                    ontology_identity=version_identity,
-                    branch_context=branch_context,
+                resolved_ontology_identity = (
+                    await ontology_identity.resolve_tag_ontology_identity(
+                        ontology_identity=version_identity,
+                        branch_context=branch_context,
+                    )
                 )
             except Exception as exc:
                 logger.exception(
@@ -1165,8 +1154,8 @@ def create_ontology_router(
                     status_code=502,
                     detail=_tr(http_request, "ontology.failed_load_content"),
                 ) from exc
-            ttl_content = ontology_identity.ttl_content
-            ontology_ref = ontology_identity.ref
+            ttl_content = resolved_ontology_identity.ttl_content
+            ontology_ref = resolved_ontology_identity.ref
             logger.debug(
                 "Successfully fetched ontology content. Length: %s chars",
                 len(ttl_content),
@@ -1193,7 +1182,7 @@ def create_ontology_router(
                 ontology_chars=ontology_chars,
             )
             prompt_preview_cache_key = (
-                _prompt_preview_cache_key(
+                ontology_preview.prompt_preview_cache_key(
                     user_id=user_id,
                     regest_id=regest_id,
                     branch_slug=branch_context.branch_slug,
@@ -1245,7 +1234,9 @@ def create_ontology_router(
             async def run_ontology_pipeline_background():
                 try:
                     stage1_prompt_assembly = (
-                        await _await_prompt_preview_assembly(prompt_preview_cache_key)
+                        await ontology_preview.await_prompt_preview_assembly(
+                            prompt_preview_cache_key
+                        )
                         if prompt_preview_cache_key
                         else None
                     )
