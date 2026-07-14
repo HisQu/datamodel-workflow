@@ -60,3 +60,33 @@ def test_issue_report_requires_github_token(monkeypatch):
     )
 
     assert response.status_code == 503
+
+
+def test_issue_report_accepts_long_first_line_as_markdown_body(monkeypatch):
+    captured = {}
+
+    class _Response:
+        status_code = 201
+
+        def json(self):
+            return {
+                "html_url": "https://github.com/HisQu/datamodel-workflow/issues/2",
+                "number": 2,
+            }
+
+    def _fake_post(url, headers, json, timeout):
+        captured["json"] = json
+        return _Response()
+
+    monkeypatch.setattr(issues, "GITHUB_TOKEN", "token")
+    monkeypatch.setattr(issues.requests, "post", _fake_post)
+
+    long_first_line = "A" * 180
+    response = _client().post(
+        "/api/issues/report",
+        json={"title": long_first_line, "body": f"{long_first_line}\n\nMore details."},
+    )
+
+    assert response.status_code == 200
+    assert captured["json"]["title"] == "A" * 120
+    assert long_first_line in captured["json"]["body"]

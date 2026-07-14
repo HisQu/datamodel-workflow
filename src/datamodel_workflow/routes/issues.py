@@ -15,14 +15,14 @@ ISSUE_REPO_NAME = os.getenv("GITHUB_ISSUE_REPO_NAME", "datamodel-workflow")
 
 
 class IssueReportRequest(BaseModel):
-    title: str | None = Field(default=None, max_length=120)
+    title: str | None = None
     body: str = Field(min_length=1, max_length=10_000)
 
 
 def _issue_title(payload: IssueReportRequest, username: str) -> str:
     explicit_title = (payload.title or "").strip()
     if explicit_title:
-        return explicit_title
+        return explicit_title[:120]
 
     first_line = next(
         (line.strip() for line in payload.body.splitlines() if line.strip()),

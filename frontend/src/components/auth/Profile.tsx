@@ -99,7 +99,11 @@ const Profile: React.FC<ProfileProps> = ({ embedded = false, backPath = "/" }) =
     setIssueState("sending");
     setIssueMessage(null);
     try {
-      const firstLine = body.split(/\r?\n/).find((line) => line.trim())?.trim();
+      const firstLine = body
+        .split(/\r?\n/)
+        .find((line) => line.trim())
+        ?.trim()
+        .slice(0, 120);
       const response = await fetchJSON<{
         success?: boolean;
         message?: string;
