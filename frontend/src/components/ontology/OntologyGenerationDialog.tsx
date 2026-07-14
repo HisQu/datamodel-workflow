@@ -639,7 +639,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       bodyClassName="flex-1 space-y-6 overflow-y-auto px-6 py-4"
       footer={
         <div className="flex items-center justify-between gap-3">
-          <div className="min-h-[1.25rem] text-sm text-amber-300">
+          <div className="app-help-text min-h-[1.25rem]">
             {(!result || !result.success) && generateDisabledReason
               ? t("ontologyGen.validation.disabledHint", { reason: generateDisabledReason })
               : null}
