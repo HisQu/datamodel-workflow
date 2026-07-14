@@ -61,7 +61,7 @@ run-frontend:
     {{uv_exec}} run --python 3.12 python scripts/dev_server.py frontend
 
 run-project:
-    {{uv_exec}} run --python 3.12 python scripts/dev_server.py project
+    {{uv_exec}} run --python 3.12 python scripts/dev_server.py project --log-files
 
 run: update test build
-    {{uv_exec}} run --python 3.12 python scripts/dev_server.py project --replace
+    {{uv_exec}} run --python 3.12 python scripts/dev_server.py project --replace --log-files
