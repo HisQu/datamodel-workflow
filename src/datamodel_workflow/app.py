@@ -6,15 +6,16 @@ from typing import Optional
 import os
 import sys
 import logging
-from dotenv import load_dotenv
 
 from .runtime_bootstrap import ensure_stdlib_uuid_preload, install_global_log_redaction
 
 ensure_stdlib_uuid_preload()
 
 from .upstream_compat import install_all_upstream_compat_patches
+from .env import load_runtime_env
 
 install_global_log_redaction()
+load_runtime_env()
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -41,8 +42,6 @@ from .routes.e2e import create_e2e_router
 from .routes.github_annotation import create_github_annotation_router
 from .routes.issues import create_issue_router
 from .routes.regests import create_regests_router
-
-load_dotenv()
 
 DB_NAME = os.getenv("MONGO_DB", "UserData")
 RAW_COLLECTION_NAME = os.getenv("RG_RAW_COLLECTION", "RG_raw")

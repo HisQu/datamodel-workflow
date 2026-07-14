@@ -45,16 +45,23 @@ just sync
 ```
 
 
-### 2) Populate `.env` file
+### 2) Populate local environment files
+Environment configuration is split into two layers:
+
+- `env.shared`: committed, non-secret defaults shared by the team.
+- `.env`: ignored, private local overrides and secrets.
+
 Create `.env` in the repo root by copying `.env.example`:
   ```bash
   cp .env.example .env
   ```
-Open `.env` and fill in the required secrets. At a minimum, you will need:
+Open `.env` and fill in the required private values. At a minimum, you will need:
   - `MONGO_URI`: The connection string for your MongoDB instance.
   - `JWT_SECRET`: A long, random string for signing authentication tokens.
-  - API keys for the services you intend to use (`GOOGLE_API_KEY`, `OPENAI_API_KEY`, etc.).
-  - `FAISS_INDEX_PATH`, `OPA_RAG_ONTO_STORAGE`, `RAGATHA_D_STORAGE`: The paths to your Vectorstores
+  - `GITHUB_TOKEN`: A token that can read the ontology repo and create DMW issues.
+  - API keys for the services you intend to use (`KISSKI_API_KEY`, `HAIU_OPENAI_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_API_KEY`, etc.).
+
+The backend and DMW CLI load `env.shared` first and `.env` second, so private `.env` values override shared defaults. `OPA_RAG_ONTO_STORAGE`, `RAGATHA_D_STORAGE`, and `FAISS_INDEX_PATH` are legacy path knobs and are not needed for the current haiu-managed OPA RAG workflow.
 
 
 ### 3) Run app
@@ -126,7 +133,24 @@ just run          # update + test + build, then start backend and frontend
 | Knob | Effect | Owner file |
 |---|---|---|
 | `GITHUB_TOKEN`, `GITHUB_CACHE_PATH` | Annotation guideline GitHub integration | `src/datamodel_workflow/github_io.py` |
+| `GITHUB_ISSUE_REPO_OWNER`, `GITHUB_ISSUE_REPO_NAME` | Target repo for profile issue reports | `src/datamodel_workflow/routes/issues.py` |
 | Provider API keys resolved by GTA (`OPENAI`/`GOOGLE`) | Model availability/catalog and generation backends | `src/datamodel_workflow/model_catalog.py` + GTA |
+| `HAIU_STORAGE` | Optional root directory for haiu-managed RAG workdirs and caches | haiu + `opa.rag.runtime` |
+
+### OPA/haiu RAG storage
+
+DMW no longer points OPA at a manually managed ontology vectorstore path. Instead:
+
+1. DMW sends a branch/version `ontology_ref`.
+2. OPA derives a branch/ref-specific workdir base like `DMW/ontologies/<repo>/<ref>`.
+3. OPA passes that workdir base into haiu.
+4. haiu owns the final workspace layout, embedding-model suffix, manifests, and embedding cache.
+
+Deprecated local path variables that should not be used for the current flow:
+
+- `OPA_RAG_ONTO_STORAGE`
+- `RAGATHA_D_STORAGE`
+- `FAISS_INDEX_PATH`
 
 ## Core Systems (How They Work)
 
