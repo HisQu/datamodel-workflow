@@ -6,6 +6,7 @@ from src.datamodel_workflow.api_models import OntologyBranchCreateRequest
 from src.datamodel_workflow.api_models import OntologyUploadRequest
 from src.datamodel_workflow.api_models import E2EOntologyConfig
 from src.datamodel_workflow.ontology_contracts import (
+    OntologyGenerateStartResponse,
     OntologyGenerationTerminalResult,
     OntologyProgressResponse,
     build_ontology_generation_request_data,
@@ -50,6 +51,31 @@ def test_ontology_generate_request_accepts_identity_without_loose_fields():
     assert request.branch == "feature_foo"
     assert request.ontology_version == "1.2.3"
     assert request.ontology_identity.tag_name == "feature_foo_v1.2.3"
+
+
+def test_ontology_start_response_exposes_worker_timeout_to_clients():
+    response = OntologyGenerateStartResponse(
+        success=True,
+        message="started",
+        session_id="session-1",
+        ontology_id="ontology-1",
+        worker_timeout_seconds=10800,
+        ontology_identity={"branch": "feature_foo", "version": "1.2.3"},
+        include_annotations=True,
+        use_only_existing_ontology_terms=True,
+        allow_text_interpretation=False,
+        context_mode_requested="rag",
+        context_mode_effective="rag",
+        context_mode_threshold_tokens=250000,
+        context_mode_estimated_ontology_tokens=1000,
+        context_mode_context_window_tokens=262144,
+        context_mode_context_window_source="catalog",
+        context_mode_token_count_source="estimate",
+        context_mode_context_exceeded=False,
+        context_mode_show_overflow_warning=False,
+    )
+
+    assert response.worker_timeout_seconds == 10800
 
 
 def test_ontology_generate_request_rejects_conflicting_loose_identity():

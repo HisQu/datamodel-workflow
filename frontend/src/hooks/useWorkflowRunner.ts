@@ -14,6 +14,7 @@ interface RunWorkflowWithEventsOptions<TProgressResult> {
   processingStepLabel: string;
   onProgress: (step: string, percent0to100: number) => void;
   maxUnchangedRetries?: number;
+  timeoutMs?: number;
 }
 
 interface WorkflowRunner {
@@ -34,6 +35,7 @@ export function useWorkflowRunner(): WorkflowRunner {
       processingStepLabel,
       onProgress,
       maxUnchangedRetries = 120,
+      timeoutMs,
     }: RunWorkflowWithEventsOptions<TProgressResult>): Promise<TProgressResult | null> => {
       onProgress(waitLiveStepLabel || processingStepLabel, 0);
 
@@ -51,6 +53,7 @@ export function useWorkflowRunner(): WorkflowRunner {
             sessionId,
             kind,
             accessToken,
+            timeoutMs,
             signal: liveController.signal,
           });
 

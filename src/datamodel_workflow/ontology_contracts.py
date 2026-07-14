@@ -41,6 +41,7 @@ class OntologyGenerateStartResponse(BaseModel):
     message: str
     session_id: str
     ontology_id: str
+    worker_timeout_seconds: int
     ontology_identity: OntologyVersionIdentity
     include_annotations: bool
     use_only_existing_ontology_terms: bool

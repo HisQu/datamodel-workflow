@@ -69,6 +69,7 @@ export interface OntologyGenerateStartResponse {
   message: string;
   session_id: string;
   ontology_id: string;
+  worker_timeout_seconds: number;
   ontology_identity: OntologyVersionIdentity;
   include_annotations: boolean;
   use_only_existing_ontology_terms: boolean;
