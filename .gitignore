@@ -6,6 +6,7 @@ __pycache__/
 # Virtuelle Umgebungen
 venv/
 env/
+.env.mk
 .venv/
 .env/
 ENV/
