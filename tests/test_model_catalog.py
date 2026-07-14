@@ -11,7 +11,7 @@ from src.datamodel_workflow.settings import (
 async def test_model_catalog_uses_workflow_specific_defaults(monkeypatch):
     async def fake_load_available_models():
         return (
-            {"openai": set(), "google": set(), "kisski": {"openai-gpt-oss-120b"}},
+            {"openai": set(), "google": set(), "kisski": {"qwen3.6-27b"}},
             {"openai": False, "google": False, "kisski": True},
         )
 
