@@ -14,7 +14,7 @@
 .app-chip-warning {
   background: var(--app-warning-soft);
   border-color: color-mix(in srgb, var(--app-warning) 45%, var(--app-warning-soft));
-  color: var(--app-warning);
+  color: var(--app-warning-text, var(--app-warning));
 }
 
 .app-chip-info {
@@ -266,6 +266,16 @@
   background: var(--app-info-soft);
   border-color: color-mix(in srgb, var(--app-info) 45%, var(--app-info-soft));
   color: var(--app-info);
+}
+
+.app-warning-highlight {
+  background: color-mix(in srgb, var(--app-warning-soft) 72%, transparent);
+  border-color: color-mix(in srgb, var(--app-warning) 55%, var(--app-border));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--app-warning) 34%, transparent);
+}
+
+.app-warning-highlight-text {
+  color: var(--app-warning-text, var(--app-warning));
 }
 
 .app-status-title {

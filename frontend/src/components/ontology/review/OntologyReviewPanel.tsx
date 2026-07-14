@@ -410,7 +410,7 @@ export default function OntologyReviewPanel({
         ) : null}
 
         {conflicts.length ? (
-          <section className="app-card space-y-3 border border-amber-500/50 p-4">
+          <section className="app-card app-warning-highlight space-y-3 p-4">
             <div>
               <h2 className="app-title text-base font-semibold">
                 {t("ontologyReview.merge.conflictsTitle")}
