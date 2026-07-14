@@ -164,6 +164,10 @@
     inset -1px -1px 0 color-mix(in srgb, #000 10%, transparent);
 }
 
+[data-theme="retro"] .app-status-warning {
+  color: var(--app-text);
+}
+
 [data-theme="retro"] .app-topbar-action,
 [data-theme="retro"] .app-topbar-select {
   border: 2px solid color-mix(in srgb, var(--app-border-strong) 80%, #423620);
