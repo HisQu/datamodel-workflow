@@ -64,4 +64,4 @@ run-project:
     {{uv_exec}} run --python 3.12 python scripts/dev_server.py project
 
 run: update test build
-    just run-project
+    {{uv_exec}} run --python 3.12 python scripts/dev_server.py project --replace
