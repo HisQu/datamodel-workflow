@@ -315,7 +315,18 @@
     "loading": "Loading profile...",
     "checkingAuth": "Checking authentication...",
     "notLoggedIn": "Not logged in.",
-    "loadFailed": "Could not load profile."
+    "loadFailed": "Could not load profile.",
+    "reportIssue": "Report issue",
+    "issueReportTitle": "Issue report",
+    "issueReportHint": "Create a GitHub issue for a bug or workflow problem.",
+    "issueBodyLabel": "Issue text",
+    "issueBodyPlaceholder": "Describe what happened, what you expected, and any relevant steps...",
+    "issueBodyHelp": "Markdown is supported. Your username is added automatically.",
+    "issueBodyRequired": "Please describe the issue before sending.",
+    "issueReportSubmit": "Send issue",
+    "issueReportSending": "Sending...",
+    "issueReportSent": "Issue was created.",
+    "issueReportFailed": "Could not create issue."
   },
   "landing": {
     "header": {
@@ -813,6 +824,9 @@
     "common.progress_error": "Error",
     "common.processing": "Processing...",
     "common.guidelines_content_empty": "Guidelines content is empty",
+    "issues.github_token_missing": "GitHub issue reporting is not configured.",
+    "issues.create_failed": "Could not create GitHub issue.",
+    "issues.create_success": "GitHub issue was created.",
     "e2e.ner_generation_failed": "NER generation failed",
     "e2e.ner_generation_no_output": "NER generation completed without regest output",
     "e2e.failed_save_generated_annotation": "Failed to save generated annotation",

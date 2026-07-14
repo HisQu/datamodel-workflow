@@ -310,7 +310,18 @@
     "loading": "Lädt Profil...",
     "checkingAuth": "Authentifizierung wird überprüft...",
     "notLoggedIn": "Nicht eingeloggt.",
-    "loadFailed": "Konnte Profil nicht laden."
+    "loadFailed": "Konnte Profil nicht laden.",
+    "reportIssue": "Issue melden",
+    "issueReportTitle": "Issue melden",
+    "issueReportHint": "Erstellt ein GitHub-Issue für einen Bug oder ein Workflow-Problem.",
+    "issueBodyLabel": "Issue-Text",
+    "issueBodyPlaceholder": "Beschreibe, was passiert ist, was du erwartet hast und relevante Schritte...",
+    "issueBodyHelp": "Markdown wird unterstützt. Dein Benutzername wird automatisch ergänzt.",
+    "issueBodyRequired": "Bitte beschreibe das Issue vor dem Absenden.",
+    "issueReportSubmit": "Issue senden",
+    "issueReportSending": "Sende...",
+    "issueReportSent": "Issue wurde erstellt.",
+    "issueReportFailed": "Issue konnte nicht erstellt werden."
   },
   "landing": {
     "header": {
@@ -808,6 +819,9 @@
     "common.progress_error": "Fehler",
     "common.processing": "Verarbeite...",
     "common.guidelines_content_empty": "Richtlinieninhalt ist leer",
+    "issues.github_token_missing": "GitHub-Issue-Reporting ist nicht konfiguriert.",
+    "issues.create_failed": "GitHub-Issue konnte nicht erstellt werden.",
+    "issues.create_success": "GitHub-Issue wurde erstellt.",
     "e2e.ner_generation_failed": "NER-Generierung fehlgeschlagen",
     "e2e.ner_generation_no_output": "NER-Generierung wurde ohne Regest-Ausgabe abgeschlossen",
     "e2e.failed_save_generated_annotation": "Generierte Annotation konnte nicht gespeichert werden",
