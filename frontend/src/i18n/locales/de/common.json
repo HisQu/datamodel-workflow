@@ -416,6 +416,15 @@
     "addEntity": "Entität hinzufügen",
     "noHeaderEntities": "Keine Header Entitäten",
     "subentryEntities": "Subentry Entitäten",
+    "export": {
+      "title": "Annotationsexport",
+      "regestId": "Regest ID",
+      "guidelineVersion": "Guideline Version",
+      "headerEntities": "Header Entitäten",
+      "subentryEntities": "Subentry Entitäten",
+      "noHeaderEntities": "Keine Header Entitäten",
+      "noSubentryEntities": "Keine Subentry Entitäten"
+    },
     "subentry": "Subentry {{key}}",
     "add": "Hinzufügen",
     "noEntities": "Keine Entitäten",
@@ -506,6 +515,12 @@
     "promptContextEstimate": "Angeforderter vollständiger OPA-Prompt geschätzt: ~{{estimated}} Tokens.",
     "effectivePromptContextEstimate": "Effektiver OPA-Prompt nach Fallback/Kompaktierung: ~{{estimated}} Tokens.",
     "promptContextEstimateFailed": "Zusammengesetzte OPA-Prompt-Schätzung fehlgeschlagen: {{reason}}",
+    "promptEstimateKind": {
+      "base_only": "Der RAG-Cache ist kalt; diese Schätzung umfasst nur den Basis-Prompt. Die Generierung synchronisiert/wärmt zuerst den Ontologie-Cache.",
+      "cached_rag": "Die Schätzung enthält gecachten RAG-Ontologie-Kontext.",
+      "full_ontology": "Die Schätzung enthält den vollständigen Ontologie-Kontext.",
+      "unavailable": "Die Quelle der Prompt-Schätzung ist nicht verfügbar."
+    },
     "fallbackThreshold": "Fallback-Grenze",
     "includeAnnotations": "Annotationen einbeziehen",
     "includeAnnotationsHint": "Aktiviert: Annotationen werden in den Prompt aufgenommen. Deaktiviert: Ontologie-Generierung ohne Annotationen.",

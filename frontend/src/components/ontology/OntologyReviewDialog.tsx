@@ -3,7 +3,10 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/AuthContext";
 import { apiUrl } from "../../config/api";
 import { useOntologyBranch } from "../../ontologyBranch/OntologyBranchContext";
-import { OntologyGeneratedData } from "../../types/ontologyContracts";
+import {
+  OntologyGeneratedData,
+  ontologyVersionIdentity,
+} from "../../types/ontologyContracts";
 import {
   OntologyMergeApplyResponse,
   OntologyMergeConflict,
@@ -406,9 +409,8 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ttl_content: pendingPublishResult.merged_ontology_ttl,
-          version: nextVersion,
+          ontology_identity: ontologyVersionIdentity(activeBranch, nextVersion),
           changelog_entry: commitMessage,
-          branch: activeBranch,
           commit_prefix: `[${versionType.toUpperCase()}] `,
         }),
       });

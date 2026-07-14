@@ -4,13 +4,14 @@ import logging
 import os
 import uuid
 from datetime import date, datetime
-from typing import Any, Callable
+from typing import Any, Callable, Literal
 
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
 from MongoDBAPI.annotated import get_collection
 
 from .. import branch_storage
+from ..annotation_guidelines import generate_annotation_guidelines
 from ..api_models import (
     OntologyMergeAboxUpdateRequest,
     OntologyBranchCreateRequest,
@@ -38,7 +39,7 @@ from ..github_io import (
     ONTOLOGY_TTL_RAW,
     VERSION_FILE,
     _get_file_from_branch,
-    _get_file_from_tag,
+    _get_file_from_ref,
     _get_file_sha,
     _get_github_tags,
     _get_processed_ontology_content,
@@ -57,6 +58,12 @@ from ..ontology_contracts import (
     OntologyGenerationTerminalResult,
     OntologyProgressResponse,
     build_ontology_generation_request_data,
+)
+from ..ontology_refs import (
+    DEFAULT_ONTOLOGY_FAMILY_ID,
+    OntologyVersionIdentity,
+    build_ontology_ref,
+    ttl_sha256,
 )
 from ..ontology_payloads import build_generated_data_from_entry
 from ..ontology_helpers import (
@@ -94,16 +101,26 @@ from .ontology_support import (
     safe_delete_ontology_entry,
     validate_regest_and_optional_annotation,
 )
+from ..services.ontology_diagnostics import (
+    get_ontology_workspace_diagnostics as get_ontology_workspace_diagnostics_service,
+)
+from ..services.ontology_identity import (
+    resolve_tag_ontology_identity as _resolve_tag_ontology_identity,
+)
+from ..services.ontology_preview import (
+    PROMPT_PREVIEW_CACHE as _PROMPT_PREVIEW_CACHE,  # noqa: F401
+    PROMPT_PREVIEW_INFLIGHT as _PROMPT_PREVIEW_INFLIGHT,  # noqa: F401
+    await_prompt_preview_assembly as _await_prompt_preview_assembly,
+    preview_ontology_prompt as preview_ontology_prompt_service,
+    prompt_preview_cache_key as _prompt_preview_cache_key,
+    store_prompt_preview_assembly as _store_prompt_preview_assembly,  # noqa: F401
+)
 
 from rg_ontology_processor import process_ttl_content
-from rg_ontology_processor.generate_annotation_guidelines import (
-    generate_guidelines_with_annotation_labels,
-)
 
 DB_NAME = branch_storage.DB_NAME
 
 logger = logging.getLogger(__name__)
-
 DEFAULT_ONTOLOGY_WORKER_TIMEOUT_SECONDS = 20 * 60
 
 
@@ -342,6 +359,59 @@ async def _persist_ontology_merge_graphs(
     return persisted
 
 
+def _build_ontology_files_response(
+    *,
+    ref_type: Literal["branch", "tag", "commit"],
+    ref_name: str,
+    base_ref_name: str | None = None,
+) -> dict[str, Any]:
+    files: dict[str, dict[str, Any] | None] = {}
+
+    for file_key, file_path in (
+        ("ttl_raw", ONTOLOGY_TTL_RAW),
+        ("ttl_processed", ONTOLOGY_TTL_PROCESSED),
+    ):
+        try:
+            content, commit_sha, blob_sha = _get_file_from_ref(
+                ONTOLOGY_REPO_NAME,
+                file_path,
+                ref_type=ref_type,
+                ref_name=ref_name,
+            )
+            files[file_key] = {
+                "content": content,
+                "path": file_path,
+                "commit_sha": commit_sha,
+                "blob_sha": blob_sha,
+                "ttl_sha256": ttl_sha256(content),
+            }
+        except requests.RequestException as exc:
+            logger.warning("Warning: Could not fetch %s: %s", file_path, exc)
+            files[file_key] = None
+
+    processed = files.get("ttl_processed") or {}
+    ontology_ref = None
+    if processed.get("content"):
+        ontology_ref = build_ontology_ref(
+            ref_type=ref_type,
+            ref_name=ref_name,
+            base_ref_name=base_ref_name,
+            commit_sha=processed.get("commit_sha"),
+            ttl_content=processed["content"],
+            file_path=processed["path"],
+            repo_name=ONTOLOGY_REPO_NAME,
+        ).model_dump()
+
+    return {
+        "success": True,
+        "ref_type": ref_type,
+        "ref_name": ref_name,
+        "base_ref_name": base_ref_name,
+        "files": files,
+        "ontology_ref": ontology_ref,
+    }
+
+
 def create_ontology_router(
     *,
     schedule_progress_update: Callable[..., None],
@@ -375,7 +445,8 @@ def create_ontology_router(
     ):
         try:
             # Validate branch slug and check that it is not main
-            branch_slug = branch_storage.normalize_branch_slug(payload.branch_slug)
+            version_identity = payload.ontology_identity
+            branch_slug = version_identity.branch
             if branch_slug == branch_storage.MAIN_BRANCH:
                 raise HTTPException(
                     status_code=409,
@@ -399,7 +470,7 @@ def create_ontology_router(
                 "files/raw/annotation_label_classes.md",
                 "main",
             )
-            guidelines_content = generate_guidelines_with_annotation_labels(
+            guidelines_content = generate_annotation_guidelines(
                 processed_ttl_content,
                 annotation_label_classes_content,
             )
@@ -408,7 +479,7 @@ def create_ontology_router(
             # Then write the ontology, auto-generated guidelines, version file
             # and changelog to update with the proper data
             create_branch_ref(ONTOLOGY_REPO_NAME, branch_slug, "main")
-            version = payload.version
+            version = version_identity.version
             prefix = "[BRANCH] "
 
             _put_github_file(
@@ -416,34 +487,36 @@ def create_ontology_router(
                 ONTOLOGY_TTL_RAW,
                 payload.ttl_content,
                 f"{prefix} add raw TTL {version}",
-                _get_file_sha(ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_RAW, branch_slug),
-                branch_slug,
+                branch=branch_slug,
+                sha=_get_file_sha(ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_RAW, branch_slug),
             )
             _put_github_file(
                 ONTOLOGY_REPO_NAME,
                 ONTOLOGY_TTL_PROCESSED,
                 processed_ttl_content,
                 f"{prefix} update processed TTL to {version}",
-                _get_file_sha(ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_PROCESSED, branch_slug),
-                branch_slug,
+                branch=branch_slug,
+                sha=_get_file_sha(
+                    ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_PROCESSED, branch_slug
+                ),
             )
             _put_github_file(
                 ONTOLOGY_REPO_NAME,
                 ANNOTATION_GUIDELINES_PATH,
                 guidelines_content,
                 f"{prefix} auto-generate guidelines for {version}",
-                _get_file_sha(
+                branch=branch_slug,
+                sha=_get_file_sha(
                     ONTOLOGY_REPO_NAME, ANNOTATION_GUIDELINES_PATH, branch_slug
                 ),
-                branch_slug,
             )
             _put_github_file(
                 ONTOLOGY_REPO_NAME,
                 VERSION_FILE,
                 version + "\n",
                 f"{prefix} set VERSION to {version}",
-                _get_file_sha(ONTOLOGY_REPO_NAME, VERSION_FILE, branch_slug),
-                branch_slug,
+                branch=branch_slug,
+                sha=_get_file_sha(ONTOLOGY_REPO_NAME, VERSION_FILE, branch_slug),
             )
 
             today = date.today().strftime("%Y-%m-%d")
@@ -459,13 +532,13 @@ def create_ontology_router(
                 CHANGELOG_FILE,
                 changelog_content,
                 f"{prefix} initialize changelog for {version}",
-                _get_file_sha(ONTOLOGY_REPO_NAME, CHANGELOG_FILE, branch_slug),
-                branch_slug,
+                branch=branch_slug,
+                sha=_get_file_sha(ONTOLOGY_REPO_NAME, CHANGELOG_FILE, branch_slug),
             )
 
             # build tag name and create tag pointing to the new branch (i.e. dev_test_v0.1.0)
             commit_sha = get_head_commit_sha(ONTOLOGY_REPO_NAME, branch_slug)
-            tag_name = build_scoped_tag_name(branch_slug, version)
+            tag_name = version_identity.tag_name
             create_tag_ref(ONTOLOGY_REPO_NAME, tag_name, commit_sha)
             branch_record = await branch_storage.create_branch_record(
                 branch_slug=branch_slug,
@@ -557,6 +630,92 @@ def create_ontology_router(
                 detail=_tr(http_request, "github_ontology.failed_fetch_tags"),
             )
 
+    @router.get("/api/github_ontology/refs")
+    async def get_ontology_refs(
+        http_request: Request,
+        include_tags: bool = True,
+        current_user=Depends(get_authorized_user),
+    ):
+        """List ontology refs available for branch-aware selection."""
+        try:
+            branches = await branch_storage.list_branches()
+            refs: list[dict[str, Any]] = []
+
+            for branch in branches:
+                branch_payload = branch.model_dump()
+                github_branch = branch_payload["github_branch"]
+                refs.append(
+                    {
+                        "ref_type": "branch",
+                        "ref_name": github_branch,
+                        "branch_slug": branch_payload["branch_slug"],
+                        "branch_name": branch_payload["branch_name"],
+                        "base_ref_name": None,
+                        "latest_version": branch_payload.get("latest_version"),
+                        "commit_sha": None,
+                    }
+                )
+
+                if include_tags:
+                    for tag in _get_github_tags(
+                        ONTOLOGY_REPO_NAME,
+                        branch_payload["branch_slug"],
+                    ):
+                        refs.append(
+                            {
+                                "ref_type": "tag",
+                                "ref_name": tag["scoped_name"],
+                                "branch_slug": branch_payload["branch_slug"],
+                                "branch_name": branch_payload["branch_name"],
+                                "base_ref_name": github_branch,
+                                "version": tag["name"],
+                                "commit_sha": tag.get("commit"),
+                            }
+                        )
+
+            return {
+                "success": True,
+                "repo": f"HisQu/{ONTOLOGY_REPO_NAME}"
+                if ONTOLOGY_REPO_NAME
+                else DEFAULT_ONTOLOGY_FAMILY_ID,
+                "refs": refs,
+            }
+        except requests.RequestException as exc:
+            logger.error("Error fetching ontology refs from GitHub: %s", exc)
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "github_ontology.failed_fetch_tags"),
+            ) from exc
+        except Exception as exc:
+            logger.error("Error fetching ontology refs: %s", exc, exc_info=True)
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            ) from exc
+
+    @router.get("/api/github_ontology/files/by-ref")
+    async def get_ontology_files_by_ref(
+        http_request: Request,
+        ref_type: Literal["branch", "tag", "commit"],
+        ref_name: str,
+        base_ref_name: str | None = None,
+        current_user=Depends(get_authorized_user),
+    ):
+        """Get raw and processed ontology files from an explicit GitHub ref."""
+        try:
+            return _build_ontology_files_response(
+                ref_type=ref_type,
+                ref_name=ref_name,
+                base_ref_name=base_ref_name,
+            )
+
+        except requests.RequestException as e:
+            logger.error(f"Error fetching ontology files from GitHub: {e}")
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "github_ontology.failed_fetch_files"),
+            )
+
     @router.get("/api/github_ontology/files/{tag}")
     async def get_ontology_files(
         tag,
@@ -568,11 +727,6 @@ def create_ontology_router(
         try:
             branch_context = await branch_storage.resolve_branch_context(branch)
             tag = build_scoped_tag_name(branch_context.branch_slug, tag)
-            files = {}
-            file_paths = [
-                ("ttl_raw", ONTOLOGY_TTL_RAW),
-                ("ttl_processed", ONTOLOGY_TTL_PROCESSED),
-            ]
 
             try:
                 changelog_entry = get_changelog_entry_for_tag(ONTOLOGY_REPO_NAME, tag)
@@ -582,24 +736,15 @@ def create_ontology_router(
                 )
                 changelog_entry = ""
 
-            for file_key, file_path in file_paths:
-                try:
-                    content, commit_sha = _get_file_from_tag(
-                        ONTOLOGY_REPO_NAME, file_path, tag
-                    )
-                    files[file_key] = {
-                        "content": content,
-                        "path": file_path,
-                        "commit_sha": commit_sha,
-                    }
-                except requests.RequestException as e:
-                    logger.warning(f"Warning: Could not fetch {file_path}: {e}")
-                    files[file_key] = None
+            payload = _build_ontology_files_response(
+                ref_type="tag",
+                ref_name=tag,
+                base_ref_name=branch_context.branch_slug,
+            )
 
             return {
-                "success": True,
+                **payload,
                 "version": tag,
-                "files": files,
                 "changelog_entry": changelog_entry,
             }
 
@@ -631,9 +776,12 @@ def create_ontology_router(
             Success response with file paths and commit SHA
         """
         try:
-            branch_context = await branch_storage.resolve_branch_context(payload.branch)
+            version_identity = payload.ontology_identity
+            branch_context = await branch_storage.resolve_branch_context(
+                version_identity.branch
+            )
             prefix = payload.commit_prefix or "[RELEASE]"
-            ver = payload.version
+            ver = version_identity.version
 
             logger.info(f"Processing ontology file for version {ver}...")
 
@@ -647,7 +795,7 @@ def create_ontology_router(
                     "files/raw/annotation_label_classes.md",
                     branch_context.github_branch,
                 )
-                guidelines_content = generate_guidelines_with_annotation_labels(
+                guidelines_content = generate_annotation_guidelines(
                     processed_ttl_content,
                     annotation_label_classes_content,
                 )
@@ -667,12 +815,12 @@ def create_ontology_router(
                 ONTOLOGY_TTL_RAW,
                 payload.ttl_content,
                 f"{prefix} add raw TTL {ver}",
-                _get_file_sha(
+                branch=branch_context.github_branch,
+                sha=_get_file_sha(
                     ONTOLOGY_REPO_NAME,
                     ONTOLOGY_TTL_RAW,
                     branch_context.github_branch,
                 ),
-                branch_context.github_branch,
             )
 
             logger.info("Uploading processed file...")
@@ -681,12 +829,12 @@ def create_ontology_router(
                 ONTOLOGY_TTL_PROCESSED,
                 processed_ttl_content,
                 f"{prefix} update processed TTL to {ver}",
-                _get_file_sha(
+                branch=branch_context.github_branch,
+                sha=_get_file_sha(
                     ONTOLOGY_REPO_NAME,
                     ONTOLOGY_TTL_PROCESSED,
                     branch_context.github_branch,
                 ),
-                branch_context.github_branch,
             )
 
             logger.info("Uploading annotation guidelines...")
@@ -695,12 +843,12 @@ def create_ontology_router(
                 ANNOTATION_GUIDELINES_PATH,
                 guidelines_content,
                 f"{prefix} auto-generate guidelines for {ver}",
-                _get_file_sha(
+                branch=branch_context.github_branch,
+                sha=_get_file_sha(
                     ONTOLOGY_REPO_NAME,
                     ANNOTATION_GUIDELINES_PATH,
                     branch_context.github_branch,
                 ),
-                branch_context.github_branch,
             )
 
             logger.info("Updating version file...")
@@ -709,12 +857,12 @@ def create_ontology_router(
                 VERSION_FILE,
                 ver + "\n",
                 f"{prefix} bump VERSION to {ver}",
-                _get_file_sha(
+                branch=branch_context.github_branch,
+                sha=_get_file_sha(
                     ONTOLOGY_REPO_NAME,
                     VERSION_FILE,
                     branch_context.github_branch,
                 ),
-                branch_context.github_branch,
             )
 
             logger.info("Updating changelog...")
@@ -741,16 +889,16 @@ def create_ontology_router(
                 CHANGELOG_FILE,
                 new_changelog_content,
                 f"{prefix} update changelog for {ver}",
-                _get_file_sha(
+                branch=branch_context.github_branch,
+                sha=_get_file_sha(
                     ONTOLOGY_REPO_NAME,
                     CHANGELOG_FILE,
                     branch_context.github_branch,
                 ),
-                branch_context.github_branch,
             )
 
             # Create tag
-            tag_name = build_scoped_tag_name(branch_context.branch_slug, ver)
+            tag_name = version_identity.tag_name
             logger.info("Creating tag %s...", tag_name)
             commit_sha = get_head_commit_sha(
                 ONTOLOGY_REPO_NAME, branch_context.github_branch
@@ -811,9 +959,16 @@ def create_ontology_router(
     ):
         """Return full-context preview data for the selected model/version."""
         try:
-            branch_context = await branch_storage.resolve_branch_context(branch)
+            version_identity = OntologyVersionIdentity(
+                branch=branch,
+                version=ontology_version,
+            )
+            branch_context = await branch_storage.resolve_branch_context(
+                version_identity.branch
+            )
             ttl_content = _get_processed_ontology_content(
-                ontology_version, branch_slug=branch_context.branch_slug
+                version_identity.version,
+                branch_slug=branch_context.branch_slug,
             )
         except Exception as e:
             logger.warning(
@@ -850,7 +1005,8 @@ def create_ontology_router(
         response_payload: dict[str, Any] = {
             "success": True,
             "model_name": model_name,
-            "ontology_version": ontology_version,
+            "ontology_identity": version_identity.model_dump(),
+            "ontology_version": version_identity.version,
             "can_use_full_ontology": policy["can_use_full_ontology"],
             "estimated_ontology_tokens": policy["estimated_ontology_tokens"],
             "threshold_tokens": policy["threshold_tokens"],
@@ -872,50 +1028,10 @@ def create_ontology_router(
     ):
         """Return OPA's assembled Stage-1 prompt token report without running generation."""
         try:
-            branch_context = await branch_storage.resolve_branch_context(request.branch)
-            ttl_content = _get_processed_ontology_content(
-                request.ontology_version,
-                branch_slug=branch_context.branch_slug,
+            return await preview_ontology_prompt_service(
+                request=request,
+                user_id=str(current_user["_id"]),
             )
-            from opa.nlp_ont_pipeline import preview_ontology_stage1_prompt
-
-            preview = await preview_ontology_stage1_prompt(
-                user_input=request.user_input,
-                regest_id=request.regest_id,
-                ontology_ttl_string=ttl_content,
-                min_version_string=request.min_example_version,
-                model_name=request.model_name,
-                context_mode=request.context_mode,
-                include_annotations=request.include_annotations,
-                use_only_existing_ontology_terms=bool(
-                    request.use_only_existing_ontology_terms
-                ),
-                allow_text_interpretation=bool(request.allow_text_interpretation),
-            )
-            prompt_token_report = preview.get("promptTokenReport", {})
-            stage1_report = (
-                prompt_token_report.get("stage1", {})
-                if isinstance(prompt_token_report, dict)
-                else {}
-            )
-            return {
-                "success": True,
-                "model_name": request.model_name,
-                "ontology_version": request.ontology_version,
-                "context_mode": request.context_mode,
-                "prompt_token_report": prompt_token_report,
-                "estimated_prompt_tokens": (
-                    stage1_report.get("requested_total_tokens")
-                    or stage1_report.get("total_tokens")
-                ),
-                "requested_prompt_tokens": stage1_report.get("requested_total_tokens"),
-                "effective_prompt_tokens": (
-                    stage1_report.get("effective_total_tokens")
-                    or stage1_report.get("total_tokens")
-                ),
-                "context_examples_used": preview.get("contextExamplesUsed", 0),
-                "reference_ontology_chars": preview.get("referenceOntologyChars", 0),
-            }
         except Exception as exc:
             logger.warning(
                 "Could not preview OPA prompt (regest_id=%s, version=%s, model=%s): %s",
@@ -929,6 +1045,30 @@ def create_ontology_router(
                 "success": False,
                 "message": _tr(http_request, "ontology.failed_load_content"),
                 "prompt_estimate_error": str(exc),
+            }
+
+    @router.get("/api/ontology/workspace-diagnostics")
+    async def get_ontology_workspace_diagnostics(
+        http_request: Request,
+        branch: str,
+        ontology_version: str,
+        current_user=Depends(get_authorized_user),
+    ):
+        """Return haiu workspace/cache diagnostics for one branch-scoped ontology."""
+        try:
+            return await get_ontology_workspace_diagnostics_service(
+                branch=branch,
+                ontology_version=ontology_version,
+            )
+        except Exception:
+            logger.exception(
+                "Failed to describe ontology workspace for branch=%s version=%s.",
+                branch,
+                ontology_version,
+            )
+            return {
+                "success": False,
+                "message": _tr(http_request, "ontology.failed_load_content"),
             }
 
     @router.get("/api/models/catalog")
@@ -966,11 +1106,14 @@ def create_ontology_router(
         regest_id = request.regest_id
         version = request.version
         annotation_version = (request.annotation_version or "").strip()
-        ontology_version = request.ontology_version
+        version_identity = request.ontology_identity
+        ontology_version = version_identity.version
         include_annotations = bool(request.include_annotations)
         user_id = str(current_user["_id"])
         placeholder_id = None
-        branch_context = await branch_storage.resolve_branch_context(request.branch)
+        branch_context = await branch_storage.resolve_branch_context(
+            version_identity.branch
+        )
         worker_timeout_seconds = _get_ontology_worker_timeout_seconds()
 
         logger.info(
@@ -1000,28 +1143,32 @@ def create_ontology_router(
                 conflict_message_key="ontology.already_exists_or_generating",
             )
 
-            # Fetch Context Ontology from Git for RAG
-            ttl_content = ""
+            logger.info(
+                "Fetching ontology context from %s/%s...",
+                ONTOLOGY_REPO_NAME,
+                ONTOLOGY_TTL_PROCESSED,
+            )
             try:
-                logger.info(
-                    "Fetching ontology context from %s/%s...",
-                    ONTOLOGY_REPO_NAME,
-                    ONTOLOGY_TTL_PROCESSED,
+                ontology_identity = await _resolve_tag_ontology_identity(
+                    ontology_identity=version_identity,
+                    branch_context=branch_context,
                 )
-                ttl_content = _get_processed_ontology_content(
-                    ontology_version, branch_slug=branch_context.branch_slug
+            except Exception as exc:
+                logger.exception(
+                    "Could not resolve ontology identity for branch=%s version=%s.",
+                    branch_context.branch_slug,
+                    ontology_version,
                 )
-                if ttl_content:
-                    logger.debug(
-                        "DEBUG: Successfully fetched ontology content. Length: %s chars",
-                        len(ttl_content),
-                    )
-                else:
-                    logger.debug("DEBUG: Fetched ontology content was empty")
-            except Exception as e:
-                logger.warning(
-                    f"Warning: Could not fetch ontology for RAG context: {e}"
-                )
+                raise HTTPException(
+                    status_code=502,
+                    detail=_tr(http_request, "ontology.failed_load_content"),
+                ) from exc
+            ttl_content = ontology_identity.ttl_content
+            ontology_ref = ontology_identity.ref
+            logger.debug(
+                "Successfully fetched ontology content. Length: %s chars",
+                len(ttl_content),
+            )
 
             (
                 context_window_tokens,
@@ -1042,6 +1189,26 @@ def create_ontology_router(
             opa_limit_adjustment = _ensure_opa_full_ontology_char_limit(
                 requested_context_mode=request.context_mode,
                 ontology_chars=ontology_chars,
+            )
+            prompt_preview_cache_key = (
+                _prompt_preview_cache_key(
+                    user_id=user_id,
+                    regest_id=regest_id,
+                    branch_slug=branch_context.branch_slug,
+                    ontology_version=ontology_version,
+                    user_input=request.user_input,
+                    min_example_version=request.min_example_version,
+                    model_name=request.model_name,
+                    context_mode=request.context_mode,
+                    include_annotations=include_annotations,
+                    use_only_existing_ontology_terms=bool(
+                        request.use_only_existing_ontology_terms
+                    ),
+                    allow_text_interpretation=bool(request.allow_text_interpretation),
+                    ontology_ref=ontology_ref,
+                )
+                if ontology_ref is not None
+                else None
             )
 
             # Create placeholder entry to lock regest.
@@ -1074,6 +1241,11 @@ def create_ontology_router(
             # Run pipeline in background
             async def run_ontology_pipeline_background():
                 try:
+                    stage1_prompt_assembly = (
+                        await _await_prompt_preview_assembly(prompt_preview_cache_key)
+                        if prompt_preview_cache_key
+                        else None
+                    )
                     generation_request_data = build_ontology_generation_request_data(
                         user_id=user_id,
                         regest_id=regest_id,
@@ -1084,6 +1256,8 @@ def create_ontology_router(
                         use_only_existing_ontology_terms=request.use_only_existing_ontology_terms,
                         allow_text_interpretation=request.allow_text_interpretation,
                         include_annotations=request.include_annotations,
+                        ontology_ref=ontology_ref,
+                        stage1_prompt_assembly=stage1_prompt_assembly,
                     )
                     try:
                         worker_result = await asyncio.wait_for(
@@ -1143,6 +1317,10 @@ def create_ontology_router(
                     generated_payload = OntologyGeneratedData.model_validate(
                         generated_data
                     )
+                    if ontology_ref:
+                        generated_payload = generated_payload.model_copy(
+                            update={"ontology_ref": ontology_ref}
+                        )
                     if ttl_content:
                         repaired_tbox = _augment_candidate_tbox_with_base_prefixes(
                             generated_payload.tbox,
@@ -1177,6 +1355,10 @@ def create_ontology_router(
                             "explanation": generated_payload.explanation,
                             "tbox": generated_payload.tbox,
                             "abox": generated_payload.abox,
+                            "ontology_ref": ontology_ref.model_dump()
+                            if ontology_ref
+                            else None,
+                            "ontology_context": generated_payload.ontology_context,
                             **clear_generation_placeholder_fields(),
                         }
 
@@ -1218,6 +1400,10 @@ def create_ontology_router(
                             "timestamp": datetime.now().isoformat(),
                             "annotation_version": annotation_version,
                             "ontology_version": ontology_version,
+                            "ontology_ref": ontology_ref.model_dump()
+                            if ontology_ref
+                            else None,
+                            "ontology_context": generated_payload.ontology_context,
                             "user_input": request.user_input,
                             "context_mode_requested": context_mode_policy[
                                 "requested_context_mode"
@@ -1293,6 +1479,7 @@ def create_ontology_router(
                 message=_tr(http_request, "ontology.generation_started"),
                 session_id=session_id,
                 ontology_id=str(placeholder_id),
+                ontology_identity=version_identity,
                 include_annotations=include_annotations,
                 use_only_existing_ontology_terms=bool(
                     request.use_only_existing_ontology_terms
@@ -1583,6 +1770,7 @@ def create_ontology_router(
                 message=_tr(http_request, "ontology.test_generation_started"),
                 session_id=session_id,
                 ontology_id=str(placeholder_id),
+                ontology_identity=request.ontology_identity,
                 include_annotations=include_annotations,
                 use_only_existing_ontology_terms=bool(
                     request.use_only_existing_ontology_terms

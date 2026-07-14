@@ -4,6 +4,8 @@ from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
 
+from .ontology_refs import OntologyRef, OntologyVersionIdentity
+
 
 class OntologyPrompts(BaseModel):
     system: str = ""
@@ -16,9 +18,14 @@ class OntologyGeneratedData(BaseModel):
     abox: str = ""
     prompts: OntologyPrompts = Field(default_factory=OntologyPrompts)
     generation_placeholder: bool = False
+    ontology_ref: Optional[OntologyRef] = Field(default=None, alias="ontologyRef")
     prompt_token_report: dict[str, Any] = Field(
         default_factory=dict,
         alias="promptTokenReport",
+    )
+    ontology_context: dict[str, Any] = Field(
+        default_factory=dict,
+        alias="ontologyContext",
     )
 
 
@@ -34,6 +41,7 @@ class OntologyGenerateStartResponse(BaseModel):
     message: str
     session_id: str
     ontology_id: str
+    ontology_identity: OntologyVersionIdentity
     include_annotations: bool
     use_only_existing_ontology_terms: bool
     allow_text_interpretation: bool
@@ -66,6 +74,8 @@ class OntologyOPARequestPayload(BaseModel):
     use_only_existing_ontology_terms: bool = False
     allow_text_interpretation: bool = False
     include_annotations: bool = True
+    ontology_ref: Optional[OntologyRef] = None
+    stage1_prompt_assembly: Optional[dict[str, Any]] = None
 
 
 def _extract_payload_message(payload: dict) -> Optional[str]:
@@ -96,6 +106,8 @@ def _coerce_generated_data(payload: Any) -> Optional[OntologyGeneratedData]:
         tbox=str(payload.get("tbox") or ""),
         abox=str(payload.get("abox") or ""),
         prompts=_coerce_prompts(payload.get("prompts")),
+        ontologyRef=payload.get("ontologyRef") or payload.get("ontology_ref"),
+        ontologyContext=payload.get("ontologyContext") or {},
     )
 
 
@@ -151,6 +163,8 @@ def build_ontology_generation_request_data(
     use_only_existing_ontology_terms: Optional[bool],
     allow_text_interpretation: Optional[bool],
     include_annotations: Optional[bool],
+    ontology_ref: Optional[OntologyRef] = None,
+    stage1_prompt_assembly: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
     payload = OntologyOPARequestPayload(
         userID=user_id,
@@ -164,5 +178,7 @@ def build_ontology_generation_request_data(
         include_annotations=True
         if include_annotations is None
         else bool(include_annotations),
+        ontology_ref=ontology_ref,
+        stage1_prompt_assembly=stage1_prompt_assembly,
     )
     return payload.model_dump()

@@ -1,3 +1,4 @@
+# ruff: noqa: E402
 import asyncio
 import concurrent.futures
 from contextlib import asynccontextmanager
@@ -116,6 +117,7 @@ app.add_exception_handler(RequestValidationError, handle_request_validation_erro
 
 # Keep OPA's own runtime guardrail in sync with configured startup value.
 os.environ["OPA_FULL_ONTOLOGY_MAX_CHARS"] = str(OPA_FULL_ONTOLOGY_MAX_CHARS)
+os.environ.setdefault("OPA_REQUIRE_ONTOLOGY_REF", "true")
 
 
 def _attach_progress_future_logging(

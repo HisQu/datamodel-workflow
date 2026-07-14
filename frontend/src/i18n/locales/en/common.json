@@ -421,6 +421,15 @@
     "addEntity": "Add entity",
     "noHeaderEntities": "No header entities",
     "subentryEntities": "Subentry entities",
+    "export": {
+      "title": "Annotation Export",
+      "regestId": "Regest ID",
+      "guidelineVersion": "Guideline version",
+      "headerEntities": "Header Entities",
+      "subentryEntities": "Subentry Entities",
+      "noHeaderEntities": "No header entities",
+      "noSubentryEntities": "No subentry entities"
+    },
     "subentry": "Subentry {{key}}",
     "add": "Add",
     "noEntities": "No entities",
@@ -511,6 +520,12 @@
     "promptContextEstimate": "Requested full OPA prompt estimate: ~{{estimated}} tokens.",
     "effectivePromptContextEstimate": "Effective OPA prompt after fallback/compaction: ~{{estimated}} tokens.",
     "promptContextEstimateFailed": "Assembled OPA prompt estimate failed: {{reason}}",
+    "promptEstimateKind": {
+      "base_only": "RAG cache is cold; this estimate only covers the base prompt. Generation will warm/sync the ontology cache first.",
+      "cached_rag": "Estimate includes cached RAG ontology context.",
+      "full_ontology": "Estimate includes the full ontology context.",
+      "unavailable": "Prompt estimate source is unavailable."
+    },
     "fallbackThreshold": "fallback threshold",
     "includeAnnotations": "Include annotations",
     "includeAnnotationsHint": "Enabled: annotations are included in prompt. Disabled: ontology generation without annotations.",
