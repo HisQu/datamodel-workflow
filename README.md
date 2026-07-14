@@ -60,8 +60,9 @@ Open `.env` and fill in the required private values. At a minimum, you will need
   - `JWT_SECRET`: A long, random string for signing authentication tokens.
   - `GITHUB_TOKEN`: A token that can read the ontology repo and create DMW issues.
   - API keys for the services you intend to use (`KISSKI_API_KEY`, `HAIU_OPENAI_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_API_KEY`, etc.).
+  - `FAISS_INDEX_PATH`: Path to the local FAISS index used by OPA/NER few-shot example retrieval.
 
-The backend and DMW CLI load `env.shared` first and `.env` second, so private `.env` values override shared defaults. `OPA_RAG_ONTO_STORAGE`, `RAGATHA_D_STORAGE`, and `FAISS_INDEX_PATH` are legacy path knobs and are not needed for the current haiu-managed OPA RAG workflow.
+The backend and DMW CLI load `env.shared` first and `.env` second, so private `.env` values override shared defaults. `OPA_RAG_ONTO_STORAGE` and `RAGATHA_D_STORAGE` are legacy path knobs and are not needed for the current haiu-managed OPA RAG workflow. `FAISS_INDEX_PATH` is separate and still used by OPA and NER example retrieval.
 
 
 ### 3) Run app
@@ -150,7 +151,8 @@ Deprecated local path variables that should not be used for the current flow:
 
 - `OPA_RAG_ONTO_STORAGE`
 - `RAGATHA_D_STORAGE`
-- `FAISS_INDEX_PATH`
+
+`FAISS_INDEX_PATH` is not part of OPA/haiu ontology RAG storage. It points OPA and NER generation at the local FAISS index used for few-shot example retrieval through the Embedding module.
 
 ## Core Systems (How They Work)
 
