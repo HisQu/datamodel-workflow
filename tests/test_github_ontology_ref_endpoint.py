@@ -13,7 +13,7 @@ from src.datamodel_workflow.github_io import ONTOLOGY_TTL_PROCESSED, ONTOLOGY_TT
 from src.datamodel_workflow.ontology_refs import ttl_sha256
 from src.datamodel_workflow.routes import ontology as ontology_routes
 from src.datamodel_workflow.routes.ontology import create_ontology_router
-from src.datamodel_workflow.services import ontology_identity
+from src.datamodel_workflow.services import ontology_identity, ontology_preview
 
 
 def _build_test_client() -> TestClient:
@@ -158,7 +158,7 @@ def test_prompt_preview_passes_scoped_ontology_ref(monkeypatch):
         "preview_ontology_stage1_prompt",
         preview_mock,
     )
-    ontology_routes._PROMPT_PREVIEW_CACHE.clear()
+    ontology_preview.PROMPT_PREVIEW_CACHE.clear()
 
     response = _build_test_client().post(
         "/api/ontology/prompt-preview",
@@ -189,7 +189,7 @@ def test_prompt_preview_passes_scoped_ontology_ref(monkeypatch):
         "ttl_sha256": ttl_sha256("RAG_TTL"),
         "ontology_family_id": "HisQu/Ontology-Development",
     }
-    assert list(ontology_routes._PROMPT_PREVIEW_CACHE.values()) == [
+    assert list(ontology_preview.PROMPT_PREVIEW_CACHE.values()) == [
         {
             "system_prompt": "SYS",
             "instruction_prompt": "INSTR",
@@ -285,8 +285,8 @@ def test_generate_fails_when_ontology_identity_cannot_be_resolved(monkeypatch):
     )
     monkeypatch.setattr(ontology_routes, "ensure_ontology_absent", _fake_ensure_absent)
     monkeypatch.setattr(
-        ontology_routes,
-        "_resolve_tag_ontology_identity",
+        ontology_identity,
+        "resolve_tag_ontology_identity",
         _fail_identity,
     )
 
@@ -347,8 +347,8 @@ def test_prompt_preview_keeps_sequential_branch_identities_separate(monkeypatch)
         "preview_ontology_stage1_prompt",
         _fake_preview_ontology_stage1_prompt,
     )
-    ontology_routes._PROMPT_PREVIEW_CACHE.clear()
-    ontology_routes._PROMPT_PREVIEW_INFLIGHT.clear()
+    ontology_preview.PROMPT_PREVIEW_CACHE.clear()
+    ontology_preview.PROMPT_PREVIEW_INFLIGHT.clear()
     client = _build_test_client()
 
     base_payload = {
@@ -416,8 +416,8 @@ def test_prompt_preview_handles_concurrent_branch_requests(monkeypatch):
         "preview_ontology_stage1_prompt",
         _fake_preview_ontology_stage1_prompt,
     )
-    ontology_routes._PROMPT_PREVIEW_CACHE.clear()
-    ontology_routes._PROMPT_PREVIEW_INFLIGHT.clear()
+    ontology_preview.PROMPT_PREVIEW_CACHE.clear()
+    ontology_preview.PROMPT_PREVIEW_INFLIGHT.clear()
 
     def _post(branch: str) -> dict:
         client = _build_test_client()
@@ -446,9 +446,9 @@ def test_prompt_preview_handles_concurrent_branch_requests(monkeypatch):
 
 
 def test_await_prompt_preview_assembly_uses_cached_value():
-    ontology_routes._PROMPT_PREVIEW_CACHE.clear()
-    ontology_routes._PROMPT_PREVIEW_INFLIGHT.clear()
-    ontology_routes._store_prompt_preview_assembly(
+    ontology_preview.PROMPT_PREVIEW_CACHE.clear()
+    ontology_preview.PROMPT_PREVIEW_INFLIGHT.clear()
+    ontology_preview.store_prompt_preview_assembly(
         "cache-key",
         {
             "instruction_prompt": "INSTR",
@@ -458,7 +458,7 @@ def test_await_prompt_preview_assembly_uses_cached_value():
     )
 
     result = asyncio.run(
-        ontology_routes._await_prompt_preview_assembly("cache-key")
+        ontology_preview.await_prompt_preview_assembly("cache-key")
     )
 
     assert result == {
@@ -466,13 +466,13 @@ def test_await_prompt_preview_assembly_uses_cached_value():
         "reference_ontology_ttl": "RAG_TTL",
         "estimate_kind": "cached_rag",
     }
-    assert "cache-key" not in ontology_routes._PROMPT_PREVIEW_CACHE
+    assert "cache-key" not in ontology_preview.PROMPT_PREVIEW_CACHE
 
 
 def test_await_prompt_preview_assembly_uses_inflight_value():
     async def _run():
-        ontology_routes._PROMPT_PREVIEW_CACHE.clear()
-        ontology_routes._PROMPT_PREVIEW_INFLIGHT.clear()
+        ontology_preview.PROMPT_PREVIEW_CACHE.clear()
+        ontology_preview.PROMPT_PREVIEW_INFLIGHT.clear()
         task = asyncio.create_task(
             asyncio.sleep(
                 0,
@@ -485,8 +485,8 @@ def test_await_prompt_preview_assembly_uses_inflight_value():
                 },
             )
         )
-        ontology_routes._PROMPT_PREVIEW_INFLIGHT["cache-key"] = task
-        return await ontology_routes._await_prompt_preview_assembly("cache-key")
+        ontology_preview.PROMPT_PREVIEW_INFLIGHT["cache-key"] = task
+        return await ontology_preview.await_prompt_preview_assembly("cache-key")
 
     assert asyncio.run(_run()) == {
         "instruction_prompt": "INSTR",
