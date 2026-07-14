@@ -534,6 +534,9 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       }
 
       let pipelineResult: OntologyProgressResponse["result"] | null = null;
+      const workflowTimeoutMs =
+        Math.max(1, response.worker_timeout_seconds || 0) * 1000 + 60_000;
+      const maxUnchangedRetries = Math.ceil(workflowTimeoutMs / 1000);
       try {
         pipelineResult = await runWorkflowWithEvents<OntologyProgressResponse["result"]>({
           kind: "ontology",
@@ -547,7 +550,8 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
             setProgress(percent0to100);
             setProgressStep(step);
           },
-          maxUnchangedRetries: 240,
+          maxUnchangedRetries,
+          timeoutMs: workflowTimeoutMs,
         });
       } catch (pollError) {
         const pollMessage =

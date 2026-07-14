@@ -1470,6 +1470,7 @@ def create_ontology_router(
                 message=_tr(http_request, "ontology.generation_started"),
                 session_id=session_id,
                 ontology_id=str(placeholder_id),
+                worker_timeout_seconds=worker_timeout_seconds,
                 ontology_identity=version_identity,
                 include_annotations=include_annotations,
                 use_only_existing_ontology_terms=bool(
@@ -1761,6 +1762,7 @@ def create_ontology_router(
                 message=_tr(http_request, "ontology.test_generation_started"),
                 session_id=session_id,
                 ontology_id=str(placeholder_id),
+                worker_timeout_seconds=worker_timeout_seconds,
                 ontology_identity=request.ontology_identity,
                 include_annotations=include_annotations,
                 use_only_existing_ontology_terms=bool(
