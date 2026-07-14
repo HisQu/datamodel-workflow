@@ -174,7 +174,7 @@ wheels = [
 
 [[package]]
 name = "apprc"
-version = "0.19.2"
+version = "0.19.5"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "platformdirs" },
@@ -183,9 +183,9 @@ dependencies = [
     { name = "typed-settings", extra = ["dotenv"] },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/0c/51/c3481ea5bd8eb104e81b8027459ee45a6c2d5b7bafe6be427cca5486df9f/apprc-0.19.2.tar.gz", hash = "sha256:b19e545b2b8791507aed1f08dc82251a101b0c77e5285d0fc971f15d79ab8a8e", size = 205402, upload-time = "2026-07-13T12:45:50.069Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/69/e8/0001eb943b08885bded56b80395fb608cc7088069d5a835095e27f2016c9/apprc-0.19.5.tar.gz", hash = "sha256:09c2cd9052f4dce1ae9222bb77d9509ca1c033006fad8171411a2d028deff300", size = 224938, upload-time = "2026-07-14T00:32:22.168Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e4/96/840d777de70949bd748c49c1777e435cfa02733ace5399d022cf860fa478/apprc-0.19.2-py3-none-any.whl", hash = "sha256:6f4b3ee3b1d714ade665f816a739b025a695bba004096cfa11dafb1a879c965a", size = 204766, upload-time = "2026-07-13T12:45:48.013Z" },
+    { url = "https://files.pythonhosted.org/packages/e1/ea/90e08da1b2766177b4820954abdcebbe0dac08013e92a3a0f99ecccf451c/apprc-0.19.5-py3-none-any.whl", hash = "sha256:9f2c6e6b7dda399dee5b3a7938b9808d79f2c8c21c610af67c79732b95fdd95d", size = 213306, upload-time = "2026-07-14T00:32:20.7Z" },
 ]
 
 [package.optional-dependencies]
@@ -872,7 +872,7 @@ requires-dist = [
     { name = "mypy", marker = "extra == 'dev'" },
     { name = "ner", git = "https://github.com/HisQu/NER.git?rev=f465114b0d61844ee8d68372d2a1f5e12c58c563" },
     { name = "ontology-merging", git = "https://github.com/HisQu/ontology-merging.git?rev=d9893887a11f269b5c4b7e323c2e5fad98ba5661" },
-    { name = "opa", git = "https://github.com/HisQu/OPA.git?rev=fe5a4d467eed6ce19779a8acac957f4621ae617d" },
+    { name = "opa", git = "https://github.com/HisQu/OPA.git?rev=eae1c8572a3a6560a59991e44a3962e2ef3ed1e4" },
     { name = "pydantic", extras = ["email"] },
     { name = "pymongo", specifier = ">=4.6" },
     { name = "pytest", marker = "extra == 'dev'" },
@@ -1442,8 +1442,8 @@ wheels = [
 
 [[package]]
 name = "haiu"
-version = "1.7.2"
-source = { git = "https://github.com/HisQu/haiu.git?rev=77c880cfd58028f59c1d576015a8567db05e5408#77c880cfd58028f59c1d576015a8567db05e5408" }
+version = "1.7.3"
+source = { git = "https://github.com/HisQu/haiu.git?rev=f87e564e873674ddbf9e43dc846a867af84a2f03#f87e564e873674ddbf9e43dc846a867af84a2f03" }
 dependencies = [
     { name = "apprc", extra = ["tui"] },
     { name = "filelock" },
@@ -2726,7 +2726,7 @@ dependencies = [
 [[package]]
 name = "opa"
 version = "2.1.0"
-source = { git = "https://github.com/HisQu/OPA.git?rev=fe5a4d467eed6ce19779a8acac957f4621ae617d#fe5a4d467eed6ce19779a8acac957f4621ae617d" }
+source = { git = "https://github.com/HisQu/OPA.git?rev=eae1c8572a3a6560a59991e44a3962e2ef3ed1e4#eae1c8572a3a6560a59991e44a3962e2ef3ed1e4" }
 dependencies = [
     { name = "annotated-types" },
     { name = "anyio" },

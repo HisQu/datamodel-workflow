@@ -32,15 +32,13 @@ def test_workflow_model_defaults_ignore_generic_default_env(monkeypatch):
     monkeypatch.delenv("DEFAULT_ONTOLOGY_MODEL_NAME", raising=False)
     reloaded = importlib.reload(settings_module)
 
-    assert reloaded.DEFAULT_ANNOTATION_MODEL_NAME == "gpt-oss-120b"
-    assert reloaded.DEFAULT_ONTOLOGY_MODEL_NAME == "gpt-oss-120b"
+    assert reloaded.DEFAULT_ANNOTATION_MODEL_NAME == "qwen3.6-27b"
+    assert reloaded.DEFAULT_ONTOLOGY_MODEL_NAME == "qwen3.6-27b"
 
 
 def test_workflow_model_defaults_use_specific_env(monkeypatch):
     monkeypatch.setenv("DEFAULT_ANNOTATION_MODEL_NAME", "glm-4.7")
-    monkeypatch.setenv(
-        "DEFAULT_ONTOLOGY_MODEL_NAME", "qwen3.6-27b"
-    )
+    monkeypatch.setenv("DEFAULT_ONTOLOGY_MODEL_NAME", "qwen3.6-27b")
     reloaded = importlib.reload(settings_module)
 
     assert reloaded.DEFAULT_ANNOTATION_MODEL_NAME == "glm-4.7"
