@@ -256,7 +256,7 @@ class OntologyPromptPreviewRequest(OntologyContextIdentityRequest):
     user_input: str
     min_example_version: Optional[str] = "1.0.0"
     model_name: str = DEFAULT_ONTOLOGY_MODEL_NAME
-    context_mode: Literal["rag", "full_ontology"] = "full_ontology"
+    context_mode: Literal["rag", "full_ontology"] = "rag"
     use_only_existing_ontology_terms: Optional[bool] = False
     allow_text_interpretation: Optional[bool] = False
     include_annotations: bool = True
