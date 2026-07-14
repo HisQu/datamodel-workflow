@@ -39,6 +39,7 @@ from .routes.ontology import create_ontology_router
 from .routes.events import create_workflow_events_router
 from .routes.e2e import create_e2e_router
 from .routes.github_annotation import create_github_annotation_router
+from .routes.issues import create_issue_router
 from .routes.regests import create_regests_router
 
 load_dotenv()
@@ -211,6 +212,10 @@ app.include_router(
 app.include_router(
     create_github_annotation_router(),
     tags=["github-annotation"],
+)
+app.include_router(
+    create_issue_router(),
+    tags=["issues"],
 )
 app.include_router(
     create_regests_router(
