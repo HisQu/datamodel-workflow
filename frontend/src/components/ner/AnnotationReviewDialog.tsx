@@ -446,7 +446,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
           <DownloadMenu
             label={t("common.download", { defaultValue: "Download" })}
             iconOnly={true}
-            disabled={loading || !!error}
+            disabled={loading}
             busy={submitting}
             defaultFilename={downloadBaseName}
             onSelectFormat={handleDownload}
@@ -494,7 +494,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
                 <AppButton
                   type="button"
                   onClick={handleAccept}
-                  disabled={submitting || loading || generationPlaceholder}
+                  disabled={submitting || loading}
                   variant="primary"
                 >
                   {submitting ? t("annotationReview.processing") : t("annotationReview.actions.accept")}
@@ -512,7 +512,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
           <StatusMessage tone="error">{error}</StatusMessage>
         ) : null}
 
-        {!loading && !error ? (
+        {!loading ? (
           <>
             {generationPlaceholder ? (
               <StatusMessage tone="warning" title={t("generationPlaceholder.title")} className="mb-4">
