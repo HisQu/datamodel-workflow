@@ -26,7 +26,7 @@ sync:
     npm --version
     {{uv_exec}} lock --python 3.12
     {{uv_exec}} sync --python 3.12 --dev
-    cd frontend; npm install
+    cd frontend; npm ci
 
 update: sync
     {{uv_exec}} lock --upgrade --python 3.12
