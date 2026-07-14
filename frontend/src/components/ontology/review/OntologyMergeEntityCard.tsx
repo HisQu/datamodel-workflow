@@ -229,9 +229,7 @@ export default function OntologyMergeEntityCard({
                     <div
                       key={field.predicate_iri}
                       className={`app-card-muted cursor-pointer p-2 text-xs transition-colors ${
-                        isActive
-                          ? "border-amber-500/70 bg-amber-500/10 ring-1 ring-amber-500/40"
-                          : ""
+                        isActive ? "app-warning-highlight" : ""
                       }`}
                       onClick={() =>
                         setActivePredicateIri((current) =>
@@ -376,12 +374,12 @@ function OntologyEntityTriples({
       {activePredicateIri && !hasActivePredicate ? (
         <div
           data-active-predicate="true"
-          className="grid grid-cols-[minmax(7rem,auto)_1fr] gap-x-3 rounded bg-amber-500/15 px-2 py-1 ring-1 ring-amber-500/40"
+          className="app-warning-highlight grid grid-cols-[minmax(7rem,auto)_1fr] gap-x-3 rounded px-2 py-1"
         >
-          <span className="font-semibold text-amber-800 dark:text-amber-200">
+          <span className="app-warning-highlight-text font-semibold">
             {compactIri(activePredicateIri, namespaceByIri)}
           </span>
-          <span className="italic text-amber-800/80 dark:text-amber-200/80">
+          <span className="app-warning-highlight-text italic opacity-80">
             {missingPredicateText}
           </span>
         </div>
@@ -407,15 +405,13 @@ function PredicateGroup({
     <div
       data-active-predicate={isActive ? "true" : undefined}
       className={`grid grid-cols-[minmax(7rem,auto)_1fr] gap-x-3 rounded px-2 py-1 ${
-        isActive
-          ? "bg-amber-500/15 ring-1 ring-amber-500/40"
-          : ""
+        isActive ? "app-warning-highlight" : ""
       }`}
     >
       <span
         className={
           isActive
-            ? "font-semibold text-amber-800 dark:text-amber-200"
+            ? "app-warning-highlight-text font-semibold"
             : ""
         }
       >
