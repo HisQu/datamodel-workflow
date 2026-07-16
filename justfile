@@ -8,7 +8,8 @@ set windows-shell := [
     "Bypass",
     "-Command",
 ]
-set dotenv-load := true
+# Runtime env files are loaded by src/datamodel_workflow/env.py.
+# Keep just from parsing private .env files with platform/version-specific rules.
 
 uv_exec := if os_family() == "windows" { "uv.exe" } else { "uv" }
 
