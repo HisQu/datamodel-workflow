@@ -1577,6 +1577,7 @@ def create_ontology_router(
         user_id = str(current_user["_id"])
         branch_context = await branch_storage.resolve_branch_context(request.branch)
         dependency = build_ontology_dependency()
+        worker_timeout_seconds = _get_ontology_worker_timeout_seconds()
         generated_payload = build_mock_ontology_generated_data(
             regest_id=regest_id,
             version=version,
