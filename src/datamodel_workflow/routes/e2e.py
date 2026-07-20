@@ -34,6 +34,10 @@ from ..generation_placeholders import (
     generation_placeholder_fields,
     is_generation_placeholder_entry,
 )
+from ..generation_dependencies import (
+    build_annotation_dependency,
+    build_ontology_dependency,
+)
 from ..ontology_contracts import (
     OntologyGeneratedData,
     build_ontology_generation_request_data,
@@ -249,6 +253,8 @@ def create_e2e_router() -> APIRouter:
         branch_context = await branch_storage.resolve_branch_context(
             ontology_version_identity.branch
         )
+        annotation_dependency = build_annotation_dependency()
+        ontology_dependency = build_ontology_dependency()
 
         if not regest_id:
             raise HTTPException(
@@ -482,6 +488,7 @@ def create_e2e_router() -> APIRouter:
                     version=annotation_version,
                     header_entities=[],
                     subentry_entities=[],
+                    dependency=annotation_dependency or None,
                     **generation_placeholder_fields(),
                 )
                 created_annotation_id = await branch_storage.add_annotated_regest(
@@ -581,6 +588,7 @@ def create_e2e_router() -> APIRouter:
                     {
                         "header_entities": header_entities,
                         "subentry_entities": normalized_subentry_entities,
+                        "dependency": annotation_dependency,
                         **clear_generation_placeholder_fields(),
                     },
                 )
@@ -644,6 +652,7 @@ def create_e2e_router() -> APIRouter:
                 {
                     "header_entities": annotation_entry.header_entities,
                     "subentry_entities": accepted_annotation_entities,
+                    "dependency": annotation_dependency,
                     **clear_generation_placeholder_fields(),
                 },
             )
@@ -711,6 +720,7 @@ def create_e2e_router() -> APIRouter:
                 creator_id=user_id,
                 version=ontology_record_version,
                 annotations=[],
+                dependency=ontology_dependency or None,
                 **generation_placeholder_fields(),
             )
             ontology_placeholder_id = await branch_storage.add_ontology(
@@ -794,6 +804,7 @@ def create_e2e_router() -> APIRouter:
                 "abox": generated_payload.abox,
                 "ontology_ref": ontology_ref.model_dump(),
                 "ontology_context": generated_payload.ontology_context,
+                "dependency": ontology_dependency,
                 **clear_generation_placeholder_fields(),
             }
             if annotation_entry:
@@ -870,6 +881,7 @@ def create_e2e_router() -> APIRouter:
                     "auto_raised"
                 ],
                 "include_annotations": include_annotations,
+                "dependency": ontology_dependency,
                 "use_only_existing_ontology_terms": bool(
                     request.ontology.use_only_existing_ontology_terms
                 ),

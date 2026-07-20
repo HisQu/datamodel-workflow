@@ -227,6 +227,7 @@ def test_get_regests_metadata_applies_regest_id_filter_for_ontology(monkeypatch)
                 "regest_id": "10206519",
                 "version": "1.2.3",
                 "linked_annotations": [{"version": "1.2.3"}],
+                "generation_placeholder": False,
             }
         ]
     )

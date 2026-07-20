@@ -34,6 +34,7 @@ from ..generation_placeholders import (
     generation_placeholder_fields,
     is_generation_placeholder_entry,
 )
+from ..generation_dependencies import build_annotation_dependency
 from ..i18n import request_locale as _request_locale
 from ..i18n import tr as _tr
 from ..progress_sessions import get_progress
@@ -194,12 +195,14 @@ def create_ner_router() -> APIRouter:
                 )
 
             placeholder_id = None
+            dependency = build_annotation_dependency()
             try:
                 placeholder_data = AnnotatedRegestCreate(
                     regest_id=regest_id,
                     version=request.guideline_version,
                     header_entities=[],
                     subentry_entities=[],
+                    dependency=dependency or None,
                     **generation_placeholder_fields(),
                 )
                 placeholder_id = await branch_storage.add_annotated_regest(
@@ -332,6 +335,7 @@ def create_ner_router() -> APIRouter:
                             updates = {
                                 "header_entities": header_entities,
                                 "subentry_entities": subentry_entities,
+                                "dependency": dependency,
                                 **clear_generation_placeholder_fields(),
                             }
 
