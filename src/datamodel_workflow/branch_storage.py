@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Optional
 
@@ -59,6 +59,52 @@ class BranchContext:
     github_branch: str
     annotation_collection: str
     ontology_collection: str
+
+
+@dataclass
+class BranchImportResult:
+    source_branch: str
+    target_branch: str
+    target_version: str
+    requested_count: int
+    imported_regest_ids: list[str] = field(default_factory=list)
+    skipped_existing_regest_ids: list[str] = field(default_factory=list)
+    missing_regest_ids: list[str] = field(default_factory=list)
+    failed_regest_ids: list[str] = field(default_factory=list)
+    errors: list[str] = field(default_factory=list)
+
+    @property
+    def imported_count(self) -> int:
+        return len(self.imported_regest_ids)
+
+    @property
+    def skipped_existing_count(self) -> int:
+        return len(self.skipped_existing_regest_ids)
+
+    @property
+    def missing_count(self) -> int:
+        return len(self.missing_regest_ids)
+
+    @property
+    def failed_count(self) -> int:
+        return len(self.failed_regest_ids)
+
+    def model_dump(self) -> dict[str, Any]:
+        return {
+            "source_branch": self.source_branch,
+            "target_branch": self.target_branch,
+            "target_version": self.target_version,
+            "requested_count": self.requested_count,
+            "imported_count": self.imported_count,
+            "skipped_existing_count": self.skipped_existing_count,
+            "missing_count": self.missing_count,
+            "failed_count": self.failed_count,
+            "imported_regest_ids": self.imported_regest_ids,
+            "skipped_existing_regest_ids": self.skipped_existing_regest_ids,
+            "missing_regest_ids": self.missing_regest_ids,
+            "failed_regest_ids": self.failed_regest_ids,
+            "errors": self.errors,
+        }
 
 
 def normalize_branch_slug(branch: str | None) -> str:
@@ -249,6 +295,224 @@ async def update_branch_latest_version(branch: str, version: str) -> None:
             }
         },
     )
+
+
+def _semantic_version_key(version: str) -> tuple[int, ...]:
+    normalized = str(version or "").strip().removeprefix("v")
+    parts = normalized.split(".")
+    try:
+        return tuple(int(part) for part in parts)
+    except ValueError as exc:
+        raise BranchValidationError(
+            f"Version '{version}' is not a valid semantic version."
+        ) from exc
+
+
+def _latest_annotation_by_semver(
+    annotations: list[AnnotatedRegestInDB],
+) -> AnnotatedRegestInDB:
+    """Pick the newes annotation version per semver"""
+    return max(
+        annotations, key=lambda annotation: _semantic_version_key(annotation.version)
+    )
+
+
+async def list_annotated_regest_ids(context: BranchContext) -> list[str]:
+    collection = await get_collection(DB_NAME, context.annotation_collection)
+    if collection is None:
+        raise RuntimeError(
+            f"Annotation collection '{context.annotation_collection}' is unavailable."
+        )
+    ids = await collection.distinct("regest_id")
+    return sorted({str(regest_id) for regest_id in ids if regest_id})
+
+
+def _build_ontology_import_payload(
+    source: OntologyInDB,
+    *,
+    target_version: str,
+    creator_id: str,
+) -> OntologyCreate:
+    """
+    Strip mongoid and created_at, change the version to that of the target
+    ontology branch, and set the creator_id to the user performing the import.
+    """
+    payload = source.model_dump(
+        exclude={"mongo_id", "created_at"},
+        by_alias=False,
+    )
+    payload["version"] = target_version
+    payload["creator_id"] = creator_id
+    payload["annotations"] = []
+    return OntologyCreate.model_validate(payload)
+
+
+def _build_annotation_import_payload(
+    source: AnnotatedRegestInDB,
+    *,
+    target_version: str,
+    annotator_id: str,
+    ontology_id: str | None,
+) -> AnnotatedRegestCreate:
+    """
+    Strip mongoid and created_at, change the version to that of the target
+    ontology branch, and set the annotator_id to the user performing the import.
+    """
+    payload = source.model_dump(
+        exclude={"mongo_id", "created_at"},
+        by_alias=False,
+    )
+    payload["version"] = target_version
+    payload["annotator_id"] = annotator_id
+    payload["ontology"] = (
+        {"ontology_collection_id": ontology_id} if ontology_id else None
+    )
+    return AnnotatedRegestCreate.model_validate(payload)
+
+
+async def import_latest_branch_examples(
+    *,
+    source_branch: str,
+    target_branch: str,
+    regest_ids: list[str] | None,
+    creator_id: str,
+    annotator_id: str,
+) -> BranchImportResult:
+    """
+    Import the latest version of the selected annotated regests from source_branch
+    into target_branch, populating a list of imported, skipped, missing and failed
+    regest ids in the result.
+    """
+    source_slug = normalize_branch_slug(source_branch)
+    target_slug = normalize_branch_slug(target_branch)
+    if source_slug == target_slug:
+        raise BranchValidationError("Source and target branch must be different.")
+
+    # Get correct collectionnames for specified branches and get the latest version
+    source_context = await resolve_branch_context(source_slug)
+    target_branch_doc = await get_branch(target_slug)
+    target_context = await resolve_branch_context(target_slug)
+    target_version = target_branch_doc.latest_version
+
+    requested_ids = (
+        list(dict.fromkeys(regest_ids))
+        if regest_ids is not None
+        else await list_annotated_regest_ids(source_context)
+    )
+
+    # Intialize result summary; gets populated further down
+    result = BranchImportResult(
+        source_branch=source_context.branch_slug,
+        target_branch=target_context.branch_slug,
+        target_version=target_version,
+        requested_count=len(requested_ids),
+    )
+
+    # For each regest import it if it exists in the source branch and doesn't already exist in the target branch
+    for regest_id in requested_ids:
+        try:
+            source_annotations = await get_annotated_regests_by_regest_id(
+                source_context, regest_id
+            )
+            if not source_annotations:
+                result.missing_regest_ids.append(regest_id)
+                continue
+
+            target_annotation = await get_annotated_regest_by_id_and_version(
+                target_context, regest_id, target_version
+            )
+            target_ontology = await get_ontology_by_id_and_version(
+                target_context, regest_id, target_version
+            )
+            if target_annotation or target_ontology:
+                result.skipped_existing_regest_ids.append(regest_id)
+                continue
+
+            # Get only the latest annotation (as if we fetch all the mapping to the new
+            # version would not be possible) and also get the linked ontology if it exists
+            source_annotation = _latest_annotation_by_semver(source_annotations)
+            source_ontology: OntologyInDB | None = None
+            if (
+                source_annotation.ontology
+                and source_annotation.ontology.ontology_collection_id
+            ):
+                source_ontology = await get_ontology_by_mongo_id(
+                    source_context,
+                    source_annotation.ontology.ontology_collection_id,
+                )
+
+            # Clean the entries of their collection specific fields,
+            #  add the new ones and add them to the target branch
+            new_ontology_id: str | None = None
+            if source_ontology:
+                ontology_payload = _build_ontology_import_payload(
+                    source_ontology,
+                    target_version=target_version,
+                    creator_id=creator_id,
+                )
+                new_ontology_id = await add_ontology(target_context, ontology_payload)
+                if not new_ontology_id:
+                    raise RuntimeError("Could not create ontology copy.")
+
+            annotation_payload = _build_annotation_import_payload(
+                source_annotation,
+                target_version=target_version,
+                annotator_id=annotator_id,
+                ontology_id=new_ontology_id,
+            )
+            new_annotation_id = await add_annotated_regest(
+                target_context, annotation_payload
+            )
+
+            # Cleanup on fail, should never happen, but just in case
+            if not new_annotation_id:
+                if new_ontology_id:
+                    await delete_ontology(target_context, new_ontology_id)
+                raise RuntimeError("Could not create annotation copy.")
+
+            # Cleanup on linking, should also never happen
+            if new_ontology_id:
+                link_error: str | None = None
+                try:
+                    linked = await update_ontology(
+                        target_context,
+                        regest_id,
+                        target_version,
+                        {
+                            "annotations": [
+                                {"annotations_collection_id": new_annotation_id}
+                            ]
+                        },
+                    )
+                except Exception as exc:
+                    linked = False
+                    logger.exception(
+                        "Could not link imported ontology %s back to annotation %s.",
+                        new_ontology_id,
+                        new_annotation_id,
+                    )
+                    link_error = str(exc)
+                if not linked:
+                    message = (
+                        f"Imported {regest_id}, but could not link ontology back "
+                        "to annotation."
+                    )
+                    if link_error:
+                        message = f"{message} {link_error}"
+                    result.errors.append(message)
+
+            result.imported_regest_ids.append(regest_id)
+        except Exception as exc:
+            logger.exception(
+                "Failed to import regest %s from branch %s into branch %s.",
+                regest_id,
+                source_slug,
+                target_slug,
+            )
+            result.failed_regest_ids.append(regest_id)
+            result.errors.append(f"{regest_id}: {exc}")
+
+    return result
 
 
 def _scope_from_context(

@@ -96,6 +96,35 @@ class OntologyBranchCreateRequest(BaseModel):
         return normalized
 
 
+class OntologyBranchImportRequest(BaseModel):
+    source_branch: str
+    target_branch: str = "main"
+    import_all: bool = False
+    regest_ids: Optional[list[str]] = None
+
+    @field_validator("regest_ids", mode="before")
+    @classmethod
+    def _normalize_regest_ids(cls, value):
+        if value is None:
+            return None
+        if not isinstance(value, list):
+            raise ValueError("regest_ids must be a list.")
+        normalized: list[str] = []
+        seen = set()
+        for item in value:
+            regest_id = str(item or "").strip()
+            if regest_id and regest_id not in seen:
+                seen.add(regest_id)
+                normalized.append(regest_id)
+        return normalized
+
+    @model_validator(mode="after")
+    def _require_ids_for_subset(self):
+        if not self.import_all and not self.regest_ids:
+            raise ValueError("Provide regest_ids or set import_all to true.")
+        return self
+
+
 class OntologyGenerateRequest(BaseModel):
     regest_id: str
     version: str
