@@ -48,7 +48,7 @@ interface OntologyReviewDialogProps {
 }
 
 type SectionKey = "prompts" | "explanation" | "tbox" | "abox";
-const MOCK_GITHUB_ONTOLOGY_UPLOAD = true;
+const MOCK_GITHUB_ONTOLOGY_UPLOAD = false;
 
 
 const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
