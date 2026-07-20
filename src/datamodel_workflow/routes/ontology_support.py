@@ -130,6 +130,7 @@ async def create_placeholder_ontology(
     version: str,
     user_id: str,
     ontology_name: str,
+    dependency: dict[str, str] | None = None,
     http_request: Request,
 ) -> Any:
     placeholder_data = ontologies.OntologyCreate(
@@ -141,6 +142,7 @@ async def create_placeholder_ontology(
         creator_id=user_id,
         version=version,
         annotations=[],
+        dependency=dependency,
         **generation_placeholder_fields(),
     )
     placeholder_id = await branch_storage.add_ontology(branch_context, placeholder_data)
