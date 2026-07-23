@@ -56,13 +56,35 @@ def test_issue_report_requires_github_token(monkeypatch):
 
     response = _client().post(
         "/api/issues/report",
-        json={"body": "Something broke."},
+        json={"title": "Bug report", "body": "Something broke."},
     )
 
     assert response.status_code == 503
 
 
-def test_issue_report_accepts_long_first_line_as_markdown_body(monkeypatch):
+def test_issue_report_requires_separate_title(monkeypatch):
+    monkeypatch.setattr(issues, "GITHUB_TOKEN", "token")
+
+    response = _client().post(
+        "/api/issues/report",
+        json={"body": "Something broke."},
+    )
+
+    assert response.status_code == 422
+
+
+def test_issue_report_rejects_long_title(monkeypatch):
+    monkeypatch.setattr(issues, "GITHUB_TOKEN", "token")
+
+    response = _client().post(
+        "/api/issues/report",
+        json={"title": "A" * 121, "body": "Something broke."},
+    )
+
+    assert response.status_code == 422
+
+
+def test_issue_report_keeps_body_separate_from_title(monkeypatch):
     captured = {}
 
     class _Response:
@@ -84,9 +106,9 @@ def test_issue_report_accepts_long_first_line_as_markdown_body(monkeypatch):
     long_first_line = "A" * 180
     response = _client().post(
         "/api/issues/report",
-        json={"title": long_first_line, "body": f"{long_first_line}\n\nMore details."},
+        json={"title": "Short title", "body": f"{long_first_line}\n\nMore details."},
     )
 
     assert response.status_code == 200
-    assert captured["json"]["title"] == "A" * 120
+    assert captured["json"]["title"] == "Short title"
     assert long_first_line in captured["json"]["body"]
