@@ -780,6 +780,7 @@
     "ner.failed_delete_annotation": "Failed to delete annotation for regest_id='{regest_id}', version='{version}'",
     "ner.failed_delete_linked_ontology": "Failed to delete linked ontology for regest_id='{regest_id}', version='{version}'",
     "ner.annotations_rejected_deleted": "Annotations rejected and deleted for regest {regest_id} v{version}",
+    "ner.annotations.curation_requested": "Annotations for regest {regest_id} exported to INCEpTION for curation.",
     "regest.not_found": "Regest with id {regest_id} not found",
     "regest.annotation_version_not_found": "Annotation version {version} not found for regest {regest_id}",
     "regest.ontology_version_not_found": "Ontology version {version} not found for regest {regest_id}",

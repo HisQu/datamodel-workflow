@@ -19,6 +19,7 @@ import EntityTable from "../ui/EntityTable";
 import MarkdownRenderer from "../ui/MarkdownRenderer";
 import ModalShell from "../ui/ModalShell";
 import VersionSelector from "../ui/VersionSelector";
+import StatusMessage from "../ui/StatusMessage";
 
 interface AnnotationFieldProps {
   header: IHeader;
@@ -110,6 +111,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   dialogState = "none",
   nerReviewVersionFromUrl = "",
   onDialogStateChange,
+
 }) => {
   const { t } = useTranslation();
   const { fetchJSON } = useAuth();
@@ -128,6 +130,9 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   const [selectedTag, setSelectedTag] = useState("");
   const guidelineDropdownRef = useRef<HTMLDivElement>(null);
   const loadedBranchRef = useRef("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitResult, setSubmitResult] = useState<{ success: boolean; message: string } | null>(null);
+  const [curationRequested, setCurationRequested] = useState(false)
 
   const {
     tags,
@@ -244,6 +249,75 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
     }
   };
 
+  const checkIsCurator = () => {
+    //Get information from DB
+    return true
+  };
+  
+  const userIsCurator = checkIsCurator();
+
+  const checkAnnotations = () => {
+    const entities = header.entities || [];
+    const hasEntities = entities.length > 0;
+    return hasEntities;
+  };
+
+  const hasAnnotations = checkAnnotations();
+
+  const checkCurationRequested = () => {
+    //Check if a curation is already requested and not finished yet either
+    //by checking if the regest is in INCEpTION via API-Call or getting the info from the DB
+    //setCurationRequested(false)    
+  };
+
+  checkCurationRequested();
+
+  // Almost the same function as in AnnotationReviewDialog.tsx!!!
+  const onRequestCuration = async () => {
+    try {
+      setSubmitting(true);
+      setSubmitResult(null);
+      const response = await fetchJSON<{ success?: boolean; message?: string; error?: string }>(
+        apiUrl("/inception/export"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json "},
+          body: JSON.stringify({
+            regest_id: regestId,
+            version: annotation_guideline_delta?.version,
+            historical_source: "RG" //Retrieve it from branch?
+          }),
+        }
+      );
+      if (response.success) {
+        setSubmitResult({
+          success: true,
+          message: response.message || t("annotationReview.requestCuration.success"),
+        });
+        setCurationRequested(true)
+        return;
+      }
+
+      setSubmitResult({
+        success: false,
+        message: response.error || t("annotationReview.requestCuration.failed"),
+      });
+    } catch (requestError) {
+      setSubmitResult({
+        success: false,
+        message: requestError instanceof Error ? requestError.message : t("annotationReview.errors.unknown"),
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const onCuration = async () => {
+    if (!curationRequested) {
+      onRequestCuration();
+    }
+    //open Regest in inception in new Tab
+  };
+
   return (
     <div>
       <div className="flex items-center justify-between px-4 sm:px-0">
@@ -277,12 +351,24 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
           {regestId ? (
             <AppButton
               type="button"
-              /*onClick={onRequestCuration}
-              disabled={curationRequested}*/
-              variant="secondary"
+              onClick={onCuration}
+              disabled={!userIsCurator || !hasAnnotations}
+              variant="primary"
               size="sm"
             >
               {t("annotationField.curate")}
+            </AppButton>
+          ) : null}
+
+          {regestId ? (
+            <AppButton
+              type="button"
+              onClick={onRequestCuration}
+              disabled={!userIsCurator || !hasAnnotations || curationRequested || submitting}
+              variant="secondary"
+              size="sm"
+            >
+              {t("annotationReview.actions.requestCuration")}
             </AppButton>
           ) : null}
     
@@ -332,6 +418,15 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
           </div>
         </ActionBar>
       </div>
+
+      {submitResult ? (
+          <StatusMessage
+            tone={submitResult.success ? "success" : "error"}
+            title={submitResult.success ? t("annotationReview.success") : t("annotationReview.error")}
+          >
+            {submitResult.message}
+          </StatusMessage>
+        ) : null}
 
       <div className="app-divider-top mt-6">
         <dl className="app-divide-y">

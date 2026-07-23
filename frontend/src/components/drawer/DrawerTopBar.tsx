@@ -91,7 +91,7 @@ export default function DrawerTopBar({
         layout="inline"
         variant="topbar"
       />
-      <TopbarControl as="externalLink" to="http://mephisto.inf-ki.uni-jena.de:8080" className="mr-2">
+      <TopbarControl as="externalLink" to="https://inception.hisqu.de/" className="mr-2">
         {t("app.toInception")}
       </TopbarControl>
       <TopbarControl as="internalLink" to="/app/profile" className="mr-2">

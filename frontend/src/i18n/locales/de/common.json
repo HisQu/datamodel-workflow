@@ -777,6 +777,7 @@
     "ner.failed_delete_annotation": "Annotation konnte nicht geloescht werden fuer regest_id='{regest_id}', version='{version}'",
     "ner.failed_delete_linked_ontology": "Verknuepfte Ontologie konnte nicht geloescht werden fuer regest_id='{regest_id}', version='{version}'",
     "ner.annotations_rejected_deleted": "Annotationen verworfen und geloescht fuer Regest {regest_id} v{version}",
+    "ner.annotations.curation_requested": "Annotationen fuer Regest {regest_id} zur Kuration nach INCEpTION exportiert.",
     "regest.not_found": "Regest mit ID {regest_id} wurde nicht gefunden",
     "regest.annotation_version_not_found": "Annotationsversion {version} fuer Regest {regest_id} nicht gefunden",
     "regest.ontology_version_not_found": "Ontologieversion {version} fuer Regest {regest_id} nicht gefunden",

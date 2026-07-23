@@ -429,7 +429,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
           method: "POST",
           headers: { "Content-Type": "application/json "},
           body: JSON.stringify({
-            regestId: regestId,
+            regest_id: regestId,
             version: guideline_version,
             historical_source: "RG" //Retrieve it from branch?
           }),
