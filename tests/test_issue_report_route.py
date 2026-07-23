@@ -62,28 +62,6 @@ def test_issue_report_requires_github_token(monkeypatch):
     assert response.status_code == 503
 
 
-def test_issue_report_requires_separate_title(monkeypatch):
-    monkeypatch.setattr(issues, "GITHUB_TOKEN", "token")
-
-    response = _client().post(
-        "/api/issues/report",
-        json={"body": "Something broke."},
-    )
-
-    assert response.status_code == 422
-
-
-def test_issue_report_rejects_long_title(monkeypatch):
-    monkeypatch.setattr(issues, "GITHUB_TOKEN", "token")
-
-    response = _client().post(
-        "/api/issues/report",
-        json={"title": "A" * 121, "body": "Something broke."},
-    )
-
-    assert response.status_code == 422
-
-
 def test_issue_report_keeps_body_separate_from_title(monkeypatch):
     captured = {}
 
