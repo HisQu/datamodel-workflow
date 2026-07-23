@@ -162,7 +162,7 @@ export interface OntologyMergePatchSummary {
   staged_removals: OntologyMergeConflictTriple[];
 }
 
-export interface OntologyMergeApplyResponse {
+export interface OntologyMergePrepareResponse {
   success: boolean;
   status: "conflicts" | "applied";
   can_apply: boolean;
@@ -171,7 +171,10 @@ export interface OntologyMergeApplyResponse {
   decisions_path?: string;
   merged_ontology_ttl?: string;
   merged_ontology_path?: string;
+  edited_snippet_tbox?: string;
+  edited_snippet_abox?: string;
   ontology_id?: string;
+  version?: string;
   snippet_persisted?: boolean;
   abox_persisted?: boolean;
   additions_applied?: number;
