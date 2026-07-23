@@ -34,6 +34,7 @@ dependencies = [
     "opa @ git+https://github.com/HisQu/OPA.git@226f965",
     "ontology_merging @ git+https://github.com/HisQu/ontology-merging.git@d989388",
     "pycaprio>=0.3.1",
+    "dkpro-cassis>=0.10.1",
 ]
 
 [project.optional-dependencies]

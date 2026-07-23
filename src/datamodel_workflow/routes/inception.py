@@ -1,17 +1,24 @@
+import os
+import logging
+import json
+import io
+from zipfile import ZipFile
+import time
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 import requests
-from .api_models import InceptionExportRequest
 from dotenv import load_dotenv
-import os
 from pycaprio import Pycaprio
-from pycaprio.core.objects.project import Project
-import cassis
+from pycaprio.core.objects import Project, Document
+from cassis import TypeSystem, Cas
 
-import json
-
+from ..api_models import InceptionExportRequest
 from MongoDBAPI.database_connector import get_collection
-from .i18n import resolve_locale, t as _t
+from ..i18n import resolve_locale, t as _t
+from ..i18n import tr as _tr
 from ..auth import get_authorized_user, get_authorized_root_user, get_current_user
+
+logger = logging.getLogger(__name__)
 
 load_dotenv()
 INCEPTION_URL = os.getenv("INCEPTION_URL")
@@ -41,7 +48,7 @@ def get_project(pycaprio_client: Pycaprio,
     
     logger.info(f"Checking if project '{input_project_name}' already exists ...")
     project = check_project(pycaprio_client, input_project_name)
-    if project == None:
+    if project is None:
         logger.info(f"Creating project '{input_project_name}' ...")
         project = create_project_from_template(input_project_name,
                                                input_project_title,
@@ -87,20 +94,20 @@ def create_project_from_template(project_name: str,
                                  research_project: str,
                                  annotators: list[str]) -> Project:
     """
-    Creates a new project with specified name by duplicating the specified template_project that has to be created in INCEpTION.
+    Creates a new project with specified name by duplicating the specified template_project that must already been created in INCEpTION.
     """
     
     project_description = f"This project contains annotations all based on the same annotation guideline in version {guideline_version} and of documents from the source '{source}'."
     logger.info(f"Checking if template project '{template_project_name}' exists ...")
     template_project = check_project(pycaprio_client, template_project_name)
-    if template_project == None:
+    if template_project is None:
         logger.error(f"No project with name '{template_project_name}' found!")
     else:
 
         # Get template project
         endpoint = requests.compat.urljoin(inception_url, f"api/aero/v1/projects/{template_project.project_id}/export.zip")
         my_data = {"format": "jsoncas"}
-        logger.info(f"Exporting the template project ...")
+        logger.info("Exporting the template project ...")
         response = requests.get(endpoint, auth=auth_token, data=my_data)
         logger.info(f"{response}")
 
@@ -141,14 +148,14 @@ def create_project_from_template(project_name: str,
 
         # Uploading new project
         file = {"file": ("new_project.zip", new_zip_stream.getvalue())}
-        endpoint = requests.compat.urljoin(inception_url, f"api/aero/v1/projects/import")
+        endpoint = requests.compat.urljoin(inception_url, "api/aero/v1/projects/import")
         
         logger.info(f"Uploading new project '{project_name}' ...")
         response = requests.post(endpoint, auth=auth_token, files=file)
         logger.info(f"{response.status_code}\t{response.text}")
 
         new_project = check_project(pycaprio_client, project_name)
-        if new_project == None:
+        if new_project is None:
             logger.error(f"Project '{project_name}' not found!")
         else:
 
@@ -185,6 +192,18 @@ def add_curator(project: Project,
     add_users(project, auth_token, inception_url, [curator], roles)
 
 
+def add_manager(project: Project,
+                auth_token: requests.auth.HTTPBasicAuth,
+                inception_url: str,
+                project_remote_user: str):
+    """
+    Adds a user with role MANAGER.
+    """
+
+    roles = ["MANAGER"]
+    add_users(project, auth_token, inception_url, [project_remote_user], roles)
+
+
 def add_users(project: Project,
               auth_token: requests.auth.HTTPBasicAuth,
               inception_url: str,
@@ -204,8 +223,8 @@ def add_users(project: Project,
         logger.info(f"{response.status_code}\t{response.text}")
 
 
-def check_document(project: pycaprio.core.objects.Project,
-                   pycaprio_client: pycaprio.Pycaprio,
+def check_document(project: Project,
+                   pycaprio_client: Pycaprio,
                    doc_name: str) -> int|None:
     """
     Checks if a document with the specified name already exists. If so, it returns the document id otherwise it returns 'None'.
@@ -218,34 +237,34 @@ def check_document(project: pycaprio.core.objects.Project,
             document_exists = True
             return existing_doc
     
-    if document_exists == False:
+    if not document_exists:
         return None
 
 
 def import_document(auth_token: requests.auth.HTTPBasicAuth,
                     input_json_cas_dict: dict[str, dict],
                     reg_id: str,
-                    project: pycaprio.core.objects.Project,
-                    pycaprio_client: pycaprio.Pycaprio,
+                    project: Project,
+                    pycaprio_client: Pycaprio,
                     force_doc_import: bool,
-                    existing_doc: pycaprio.core.objects.Document,
+                    existing_doc: Document,
                     inception_url: str|os.PathLike,
-                    state: str = "NEW") -> pycaprio.core.objects.Document | bool:
+                    state: str = "NEW") -> Document | bool:
     """
     Imports a (annotated) document to the specified project.
     """
 
     new_doc_imported = False
-    if (existing_doc != None and
-        force_doc_import == False):
+    if (existing_doc is not None and
+        not force_doc_import ):
         document = existing_doc
         logger.info(f"File '{existing_doc.document_name}' already exists in project '{project.project_name}! To overwrite the document use the -fd flag. Note that in this case all annotations will be lost!")
     else:
         new_doc_imported = True
 
         # If a document with the same name already exists but the document should be uploaded nonetheless, delete the existing document:
-        if (existing_doc != None and
-            force_doc_import == True):
+        if (existing_doc is not None and
+            force_doc_import):
 
             logger.info(f"Deleting pre-existing file '{existing_doc.document_name}' with all annotations ...")
             pycaprio_client.api.delete_document(project, existing_doc.document_id)
@@ -268,7 +287,7 @@ def import_document(auth_token: requests.auth.HTTPBasicAuth,
         document_id = response.json()["body"]["id"]
         document_name = response.json()["body"]["name"]
         document_state = response.json()["body"]["state"]
-        document = pycaprio.core.objects.Document(project_id=project.project_id,
+        document = Document(project_id=project.project_id,
                                                   document_id=document_id,
                                                   document_name=document_name,
                                                   document_state=document_state)                      
@@ -277,8 +296,8 @@ def import_document(auth_token: requests.auth.HTTPBasicAuth,
 
 def create_annotation_document(auth_token: requests.auth.HTTPBasicAuth,
                                input_json_cas_dict: dict[str, dict],
-                               project: pycaprio.core.objects.Project,
-                               document: pycaprio.core.objects.Document,
+                               project: Project,
+                               document: Document,
                                active_user: str,
                                inception_url: str|os.PathLike):
     """
@@ -300,8 +319,8 @@ def create_annotation_document(auth_token: requests.auth.HTTPBasicAuth,
 
 
 def set_annotation_state(auth_token: requests.auth.HTTPBasicAuth,
-                         project: pycaprio.core.objects.Project,
-                         document: pycaprio.core.objects.Document,
+                         project: Project,
+                         document: Document,
                          active_user: str,
                          inception_url: str|os.PathLike):
     """
@@ -318,7 +337,7 @@ def set_annotation_state(auth_token: requests.auth.HTTPBasicAuth,
     logger.info(f"{response.status_code}\t{response.text}")
 
 
-def get_all_usernames(locale: str) -> list[str]:
+async def get_all_usernames(locale: str) -> list[str]:
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     if users is None:
         raise HTTPException(status_code=503, detail=_t("auth.db_unavailable", locale))
@@ -329,12 +348,135 @@ def reformat_version_str(version: str) -> str:
     return version.replace(".", "_")
 
 
-def get_json_cas(version: str) -> dict:
+def get_json_cas(
+        version: str,
+        input_json: dict
+    ) -> dict:
     version_str = reformat_version_str(version) 
     annotation_layer = f"Annotation_guideline_v{version_str}"
     typesystem = create_typesystem(annotation_layer)
     json_cas = regest_schema_to_jsoncas(input_json, typesystem, annotation_layer)
     return json_cas
+
+
+def create_typesystem(annotation_layer: str) -> TypeSystem:
+    """
+    Creates a UIMA TypeSystem with two types (annotation and context) and associated features.
+    """
+
+    typesystem = TypeSystem()
+
+    # Create an annotation type for entities
+    annotation_type = typesystem.create_type(
+        name=f"webanno.custom.{annotation_layer}",
+        supertypeName="uima.tcas.Annotation",
+        description="Custom annotation for 'Text'"
+    )
+    typesystem.create_feature(annotation_type, "value", "uima.cas.String")
+
+    # Create a separate 'Context' type for reasoning
+    context_type = typesystem.create_type(
+        name="webanno.custom.Context",
+        supertypeName="uima.tcas.Annotation",
+        description="Annotation Context for reasoning"
+    )
+    typesystem.create_feature(context_type, "reasoning", "uima.cas.String")
+
+    return typesystem
+
+
+def regest_schema_to_jsoncas(json_data: dict[int, dict], 
+                             typesystem: TypeSystem, 
+                             annotation_layer: str) -> dict[str, dict]:
+    """
+    Creates a UIMA CAS JSON out of the regest schema and a typesystem.
+    """
+    
+    ContextType = typesystem.get_type("webanno.custom.Context")
+    AnnotationType = typesystem.get_type(f"webanno.custom.{annotation_layer}")
+    all_json_cas = {}
+
+    # Iterate over dictionary items (regesta ID, entry data)
+    for regest_id, entry in json_data.items():
+        logger.debug(f"Converting regest {regest_id} ...")
+        cas = Cas(typesystem)
+
+        # Combine header + subentries into a single document text
+        header_text = entry.get("header", {}).get("text", "")
+        doc_text = f'{header_text} '
+        
+        subentries = entry.get("subentries", {})
+        subentry_offsets = {}
+        # Sort keys to ensure consistent order (e.g., subentry_1, subentry_2, ...)
+        for sub_key in sorted(subentries.keys()):
+            subentry_offsets[sub_key] = len(doc_text)
+            doc_text += f'{subentries[sub_key].get("text", "")} '
+
+        cas.sofa_string = doc_text.strip(" ")
+        cas.sofa_mime = "text/plain"
+
+        # --- Process Header Entities ---
+        header_entities = entry.get("header", {}).get("entities", [])
+        if header_entities:
+            logger.debug("Processing header entities ...")
+            begin_offset = 0
+            for entity in header_entities:
+                value = entity.get("value")
+                label = entity.get("type")
+                if not value or not label: 
+                    continue
+                start = header_text.find(value, begin_offset)
+                if start != -1:
+                    end = start + len(value)
+                    annotation = AnnotationType(begin=start, end=end, value=label)
+                    cas.add(annotation)
+                    begin_offset = start # Update offset to find subsequent identical entities
+                else:
+                    start = header_text.find(value)
+                    logger.warning(f"Header entity '{value}' not found in text (with offset {begin_offset}):\n{header_text[begin_offset:]})")
+
+        # --- Process Subentry Entities ---
+        logger.debug("Processing subentry entities ...")
+        for sub_key in sorted(subentries.keys()):
+            subentry_obj = subentries[sub_key]
+            subentry_text = subentry_obj.get("text", "")
+            subentry_entities = subentry_obj.get("entities", [])
+            base_offset = subentry_offsets[sub_key]
+            
+            if subentry_entities:
+                begin_offset = 0
+                for entity in subentry_entities:
+                    value = entity.get("value")
+                    label = entity.get("type")
+                    if not value or not label: 
+                        continue
+                    
+                    # Search within the specific subentry text
+                    local_start = subentry_text.find(value, begin_offset)
+                    if local_start != -1:
+                        # Convert local start to global document start
+                        global_start = base_offset + local_start
+                        global_end = global_start + len(value)
+                        annotation = AnnotationType(begin=global_start, end=global_end, value=label)
+                        cas.add(annotation)
+                        begin_offset = local_start
+                    else:
+                        logger.warning(f"Subentry entity '{value}' not found in '{sub_key}' (with offset {begin_offset}):\n{subentry_text[begin_offset:]}")
+
+        # --- Add Reasoning Annotation ---
+        if "reasoning" in entry:
+            reasoning_annotation = ContextType(
+                begin=0,
+                end=len(cas.sofa_string),
+                reasoning=entry["reasoning"]
+            )
+            cas.add(reasoning_annotation)
+
+        json_cas = cas.to_json()
+        all_json_cas.update({
+            regest_id: json.loads(json_cas)
+        })
+    return all_json_cas
 
 
 def get_regest() -> dict:
@@ -369,6 +511,7 @@ def create_inception_router() -> APIRouter:
     @router.post("/inception/export")
     async def send_to_inception(
         request: InceptionExportRequest,
+        http_request: Request,
         current_user=Depends(get_current_user)
     ):
         # Setup INCEpTION project
@@ -377,7 +520,9 @@ def create_inception_router() -> APIRouter:
         pycaprio_client = Pycaprio(INCEPTION_URL, authentication=(REMOTE_USER, REMOTE_PWD))
         auth_token = requests.auth.HTTPBasicAuth(REMOTE_USER, REMOTE_PWD)
         template_project = "template-project"
+
         curator = "nicofaltin" # Get 'branch curator' from database
+        
         project = get_project(pycaprio_client, INCEPTION_URL, auth_token, request.historical_source, request.version, template_project, curator, annotators)
 
         # Prepare document
@@ -388,9 +533,9 @@ def create_inception_router() -> APIRouter:
             regest_json = json.load(f)
         ###################
 
-        document = get_json_cas(version=request.version)
+        document = get_json_cas(version=request.version, input_json=regest_json)
         logger.info(f"Checking if document '{request.regest_id}' already exists in project '{project.project_name}' ...")
-        existing_doc = check_document(project, pycaprio_client, reg_id)
+        existing_doc = check_document(project, pycaprio_client, request.regest_id)
         
         new_doc, new_doc_imported = import_document(auth_token, document, request.regest_id, project, pycaprio_client, existing_doc, INCEPTION_URL)
 
@@ -401,6 +546,13 @@ def create_inception_router() -> APIRouter:
             # Set annotation state to "COMPLETE", to trigger a webhook/email notification to the curator:
             time.sleep(2) # Necessary because some webhooks are seeming not to be sent, when the events are triggered too quick in succession
             set_annotation_state(auth_token, project, new_doc, current_user.username, INCEPTION_URL)
-        
+        return {
+            "success": True,
+            "message": _tr(
+                http_request,
+                "ner.annotations.curationRequested",
+                regest_id=request.regest_id
+            )
+        }
 
     return router

@@ -708,6 +708,7 @@ version = "1.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "argon2-cffi" },
+    { name = "dkpro-cassis" },
     { name = "fastapi" },
     { name = "mongodbapi" },
     { name = "ner" },
@@ -744,6 +745,7 @@ dev = [
 requires-dist = [
     { name = "argon2-cffi" },
     { name = "black", marker = "extra == 'dev'" },
+    { name = "dkpro-cassis", specifier = ">=0.10.1" },
     { name = "fastapi", specifier = ">=0.100.0" },
     { name = "flake8", marker = "extra == 'dev'" },
     { name = "mongodbapi", git = "https://github.com/HisQu/MongoDBAPI.git?rev=c113a78" },
