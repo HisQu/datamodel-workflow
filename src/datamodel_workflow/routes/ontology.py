@@ -9,6 +9,7 @@ from typing import Any, Callable, Literal
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
 from MongoDBAPI.annotated import get_collection
+from rdflib import Graph
 
 from .. import branch_storage
 from ..annotation_guidelines import generate_annotation_guidelines
@@ -110,6 +111,18 @@ DB_NAME = branch_storage.DB_NAME
 
 logger = logging.getLogger(__name__)
 DEFAULT_ONTOLOGY_WORKER_TIMEOUT_SECONDS = 40 * 60
+
+
+def _validate_turtle_content(ttl_content: str) -> None:
+    """Validate that the provided Turtle content is syntactically correct."""
+    try:
+        Graph().parse(data=ttl_content, format="turtle")
+    except Exception as exc:
+        error_message = str(exc).strip() or exc.__class__.__name__
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid Turtle/RDF syntax: {error_message}",
+        ) from exc
 
 
 def _get_ontology_worker_timeout_seconds() -> int:
@@ -773,6 +786,9 @@ def create_ontology_router(
 
             logger.info(f"Processing ontology file for version {ver}...")
 
+            logger.info("  Validating TTL content...")
+            _validate_turtle_content(payload.ttl_content)
+
             logger.info("  Processing TTL content...")
             processed_ttl_content = process_ttl_content(payload.ttl_content)
 
@@ -930,6 +946,8 @@ def create_ontology_router(
                 status_code=500,
                 detail=_tr(http_request, "common.internal_server_error"),
             )
+        except HTTPException:
+            raise
         except Exception as e:
             logger.error(f"Error processing ontology files: {e}")
             raise HTTPException(
