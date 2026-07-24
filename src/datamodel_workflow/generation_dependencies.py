@@ -5,6 +5,8 @@ import logging
 from functools import lru_cache
 from importlib import metadata
 
+from MongoDBAPI.provenance import GenerationDependency
+
 logger = logging.getLogger(__name__)
 
 
@@ -96,3 +98,16 @@ def build_ontology_dependency() -> dict[str, str]:
         include_gta=True,
         include_haiu=True,
     )
+
+
+def serialize_generation_dependency(
+    dependency: GenerationDependency | None,
+) -> dict[str, str] | None:
+    """Convert stored generation revisions to a JSON response value.
+
+    :param dependency: Validated MongoDBAPI provenance model.
+    :return: Populated revision fields, or ``None`` when unavailable.
+    """
+    if dependency is None:
+        return None
+    return dependency.model_dump(exclude_none=True)

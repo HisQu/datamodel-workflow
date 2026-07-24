@@ -38,6 +38,7 @@ from ..generation_placeholders import (
 from ..generation_dependencies import (
     build_annotation_dependency,
     build_ontology_dependency,
+    serialize_generation_dependency,
 )
 from ..ontology_contracts import (
     OntologyGeneratedData,
@@ -162,6 +163,9 @@ def _build_annotation_review_payload(annotation_entry: Any) -> dict[str, object]
             "version": annotation_entry.version,
             "header_entities": annotation_entry.header_entities,
             "subentry_entities": annotation_entry.subentry_entities,
+            "generation_dependency": serialize_generation_dependency(
+                annotation_entry.dependency
+            ),
             "generation_placeholder": is_generation_placeholder_entry(annotation_entry),
             "created_at": annotation_entry.created_at.isoformat(),
         },
