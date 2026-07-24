@@ -51,6 +51,26 @@ DEFAULT_NER_LLM_ATTEMPTS = 2
 logger = logging.getLogger(__name__)
 
 
+def _guideline_ref_name(
+    branch_context: branch_storage.BranchContext,
+    guideline_version: str,
+) -> str:
+    """Resolve the versioned guideline tag from the branch's GitHub source.
+
+    Database branches may isolate annotation and ontology collections while
+    reusing versioned assets from another GitHub branch. The registry-owned
+    ``github_branch`` field is the source of truth for those remote assets.
+
+    :param branch_context: Resolved storage and GitHub branch mapping.
+    :param guideline_version: Requested annotation guideline version.
+    :return: Scoped Git tag containing the guideline file.
+    """
+    return build_scoped_tag_name(
+        branch_context.github_branch,
+        guideline_version,
+    )
+
+
 def _get_ner_worker_timeout_seconds() -> int:
     raw_value = os.getenv("NER_WORKER_TIMEOUT_SECONDS", "").strip()
     try:
@@ -235,8 +255,9 @@ def create_ner_router() -> APIRouter:
                 guideline_content, _ = _get_file_from_tag(
                     ONTOLOGY_REPO_NAME,
                     ANNOTATION_GUIDELINES_PATH,
-                    build_scoped_tag_name(
-                        branch_context.branch_slug, request.guideline_version
+                    _guideline_ref_name(
+                        branch_context,
+                        request.guideline_version,
                     ),
                 )
             except Exception:
