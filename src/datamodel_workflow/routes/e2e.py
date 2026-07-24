@@ -67,6 +67,53 @@ from ._shared import (
 logger = logging.getLogger(__name__)
 
 
+def _ontology_pipeline_failure_detail(
+    *,
+    http_request: Request | None,
+    pipeline_error: object,
+    ontology_stage_timing: dict[str, object],
+) -> dict[str, object]:
+    """Preserve a worker failure and classify deterministic context overflow.
+
+    The experiment runner can retry transient provider failures, but a prompt
+    that exceeds a model's context window cannot succeed unchanged. The E2E
+    boundary therefore exposes that distinction instead of reducing every
+    worker failure to the same generic 502 response.
+
+    :param http_request: Request used to localize the public error summary.
+    :param pipeline_error: Failure returned by the ontology worker.
+    :param ontology_stage_timing: Completed ontology-only timing record.
+    :return: JSON-safe failure detail for the E2E response.
+    """
+    pipeline_error_text = str(pipeline_error).strip()
+    normalized_error = pipeline_error_text.casefold()
+    context_error_markers = (
+        "number of tokens to keep",
+        "maximum context length",
+        "context length exceeded",
+        "exceeds the context window",
+        "input is too long for requested model",
+        "too many tokens for the model",
+    )
+    context_window_exceeded = any(
+        marker in normalized_error for marker in context_error_markers
+    )
+    return {
+        "message": _tr(
+            http_request,
+            "e2e.ontology_generation_failed",
+        ),
+        "pipeline_error": pipeline_error_text,
+        "failure_code": (
+            "model_context_window_exceeded"
+            if context_window_exceeded
+            else "ontology_generation_failed"
+        ),
+        "non_retryable": context_window_exceeded,
+        "ontology_stage_timing": ontology_stage_timing,
+    }
+
+
 def _finish_ontology_stage_timing(
     *,
     started_at: datetime,
@@ -430,12 +477,10 @@ def create_e2e_router() -> APIRouter:
                 and existing_annotation
                 and is_generation_placeholder_entry(existing_annotation)
             ):
-                deleted_annotation = (
-                    await branch_storage.delete_annotated_regest(
-                        branch_context,
-                        regest_id,
-                        annotation_version,
-                    )
+                deleted_annotation = await branch_storage.delete_annotated_regest(
+                    branch_context,
+                    regest_id,
+                    annotation_version,
                 )
                 if not deleted_annotation:
                     raise HTTPException(
@@ -447,9 +492,7 @@ def create_e2e_router() -> APIRouter:
                     )
                 existing_annotation = None
 
-            if existing_ontology and is_generation_placeholder_entry(
-                existing_ontology
-            ):
+            if existing_ontology and is_generation_placeholder_entry(existing_ontology):
                 deleted_ontology = await branch_storage.delete_ontology(
                     branch_context,
                     existing_ontology.mongo_id,
@@ -843,13 +886,8 @@ def create_e2e_router() -> APIRouter:
             if include_annotations and annotation_entry:
                 annotation_payload = annotation_entry.model_dump()
                 annotation_override = {
-                    "header_entities": annotation_payload.get(
-                        "header_entities"
-                    )
-                    or [],
-                    "subentry_entities": annotation_payload.get(
-                        "subentry_entities"
-                    )
+                    "header_entities": annotation_payload.get("header_entities") or [],
+                    "subentry_entities": annotation_payload.get("subentry_entities")
                     or [],
                 }
 
@@ -906,13 +944,11 @@ def create_e2e_router() -> APIRouter:
             if pipeline_error:
                 raise HTTPException(
                     status_code=502,
-                    detail={
-                        "message": _tr(
-                            http_request,
-                            "e2e.ontology_generation_failed",
-                        ),
-                        "ontology_stage_timing": ontology_stage_timing,
-                    },
+                    detail=_ontology_pipeline_failure_detail(
+                        http_request=http_request,
+                        pipeline_error=pipeline_error,
+                        ontology_stage_timing=ontology_stage_timing,
+                    ),
                 )
 
             generated_data = ontology_worker_payload.get("generated_data")
@@ -1017,9 +1053,7 @@ def create_e2e_router() -> APIRouter:
                 ],
                 "include_annotations": include_annotations,
                 "dependency": ontology_dependency,
-                "provider_run_metadata": (
-                    generated_payload.provider_run_metadata
-                ),
+                "provider_run_metadata": (generated_payload.provider_run_metadata),
                 "annotation_override_used": (
                     generated_payload.annotation_override_used
                 ),
