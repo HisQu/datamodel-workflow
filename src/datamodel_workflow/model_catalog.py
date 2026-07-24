@@ -13,6 +13,7 @@ from gta.model_definitions import (
     SUPPORTED_GEMINI_MODELS,
     SUPPORTED_KISSKI_MODELS,
     SUPPORTED_OPENAI_MODELS,
+    get_kisski_chat_completion_params,
     resolve_model_api,
 )
 from .settings import (
@@ -38,6 +39,7 @@ def _build_ontology_test_model_entry() -> dict[str, Any]:
         "max_output_tokens": None,
         "supports_tools": False,
         "capability_source": "synthetic",
+        "generation_params": None,
         "is_available": True,
     }
 
@@ -175,6 +177,11 @@ async def build_model_catalog(
                 "max_output_tokens": getattr(model_caps, "max_output_tokens", None),
                 "supports_tools": getattr(model_caps, "supports_tools", None),
                 "capability_source": getattr(model_caps, "source", "unknown"),
+                "generation_params": (
+                    get_kisski_chat_completion_params(input_name)
+                    if provider == "kisski"
+                    else None
+                ),
                 "is_available": is_available,
             }
         )

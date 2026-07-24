@@ -1,11 +1,13 @@
 # ruff: noqa: E402
+import atexit
 import asyncio
 import logging
 import multiprocessing
 import os
 import threading
+from collections.abc import Coroutine
 from concurrent.futures import ProcessPoolExecutor
-from typing import Any, Optional
+from typing import Any, Optional, TypeVar
 
 from .env_utils import parse_positive_int
 from .runtime_bootstrap import ensure_stdlib_uuid_preload, install_global_log_redaction
@@ -18,8 +20,56 @@ from .upstream_compat import install_all_upstream_compat_patches
 logger = logging.getLogger(__name__)
 
 _BACKGROUND_EXECUTOR: Optional[ProcessPoolExecutor] = None
+_WORKER_ASYNCIO_RUNNER: asyncio.Runner | None = None
+_WORKER_ASYNCIO_RUNNER_PID: int | None = None
+_WorkerResult = TypeVar("_WorkerResult")
 
 DEFAULT_BACKGROUND_WORKER_PROCESSES = max(2, min(8, os.cpu_count() or 2))
+
+
+def _run_on_worker_event_loop(
+    coroutine: Coroutine[Any, Any, _WorkerResult],
+) -> _WorkerResult:
+    """Run one worker job on the process's persistent event loop.
+
+    Haiu and LightRAG keep process-global asynchronous storage locks. Reusing
+    one loop per process keeps those locks attached to their owning loop when
+    a process-pool worker handles sequential ontology requests.
+
+    :param coroutine: Worker coroutine to execute.
+    :return: Coroutine result.
+    """
+    return _get_worker_asyncio_runner().run(coroutine)
+
+
+def _get_worker_asyncio_runner() -> asyncio.Runner:
+    """Return the persistent asynchronous runner for the current process.
+
+    :return: Process-local runner that owns one event loop.
+    """
+    global _WORKER_ASYNCIO_RUNNER, _WORKER_ASYNCIO_RUNNER_PID
+    pid = os.getpid()
+    if _WORKER_ASYNCIO_RUNNER is None or _WORKER_ASYNCIO_RUNNER_PID != pid:
+        if _WORKER_ASYNCIO_RUNNER is not None:
+            _WORKER_ASYNCIO_RUNNER.close()
+        _WORKER_ASYNCIO_RUNNER = asyncio.Runner()
+        _WORKER_ASYNCIO_RUNNER_PID = pid
+    return _WORKER_ASYNCIO_RUNNER
+
+
+def _close_worker_asyncio_runner() -> None:
+    """Close asynchronous resources before the worker process exits.
+
+    :return: None.
+    """
+    global _WORKER_ASYNCIO_RUNNER, _WORKER_ASYNCIO_RUNNER_PID
+    if _WORKER_ASYNCIO_RUNNER is not None:
+        _WORKER_ASYNCIO_RUNNER.close()
+    _WORKER_ASYNCIO_RUNNER = None
+    _WORKER_ASYNCIO_RUNNER_PID = None
+
+
+atexit.register(_close_worker_asyncio_runner)
 
 
 def _get_background_worker_processes() -> int:
@@ -130,7 +180,7 @@ def _schedule_progress_update_from_worker(
 
 
 def _run_ner_generation_sync(payload: dict[str, Any]) -> dict[str, Any]:
-    return asyncio.run(_run_ner_generation_async(payload))
+    return _run_on_worker_event_loop(_run_ner_generation_async(payload))
 
 
 async def _run_ner_generation_async(payload: dict[str, Any]) -> dict[str, Any]:
@@ -198,7 +248,7 @@ async def _run_ner_generation_async(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def _run_ontology_generation_sync(payload: dict[str, Any]) -> dict[str, Any]:
-    return asyncio.run(_run_ontology_generation_async(payload))
+    return _run_on_worker_event_loop(_run_ontology_generation_async(payload))
 
 
 async def _run_ontology_generation_async(payload: dict[str, Any]) -> dict[str, Any]:

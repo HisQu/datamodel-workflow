@@ -146,8 +146,15 @@ def create_regests_router(
             wants_ontology_version = bool(
                 (version and regest_type == "ontology") or ontology_version
             )
+            wants_annotation_version = bool(
+                (version and regest_type == "annotated") or annotation_version
+            )
 
-            if not annotations and not wants_ontology_version:  # return raw
+            if (
+                not annotations
+                and not wants_ontology_version
+                and not wants_annotation_version
+            ):  # return raw
                 regesta_data = {
                     "full_text": full_text,
                     "header": {"text": raw_regest.header, "entities": []},

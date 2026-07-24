@@ -72,6 +72,49 @@ def test_get_single_regest_returns_annotated_payload_after_accept_flow(monkeypat
     ]
 
 
+def test_get_single_regest_returns_404_for_missing_explicit_annotation(monkeypatch):
+    raw_regest = SimpleNamespace(
+        header="Header text",
+        subentries=["Subentry one"],
+    )
+
+    async def _fake_get_raw(_regest_id):
+        return raw_regest
+
+    async def _fake_get_annotations(_branch_context, _regest_id):
+        return []
+
+    async def _fake_resolve_branch(_branch):
+        return branch_storage.build_branch_context("main")
+
+    monkeypatch.setattr(
+        regests_module.rg_raw, "get_regest_raw_by_regest_id", _fake_get_raw
+    )
+    monkeypatch.setattr(
+        regests_module.branch_storage,
+        "get_annotated_regests_by_regest_id",
+        _fake_get_annotations,
+    )
+    monkeypatch.setattr(
+        regests_module.branch_storage,
+        "resolve_branch_context",
+        _fake_resolve_branch,
+    )
+
+    client = _build_test_client()
+    response = client.get(
+        "/api/regest/10206519/1.5.8",
+        params={"regest_type": "annotated"},
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == _t(
+        "regest.version_not_found",
+        version="1.5.8",
+        regest_id="10206519",
+    )
+
+
 def test_get_single_regest_ontology_payload_falls_back_when_annotation_not_linked(
     monkeypatch,
 ):
