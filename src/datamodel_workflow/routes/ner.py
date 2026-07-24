@@ -34,7 +34,10 @@ from ..generation_placeholders import (
     generation_placeholder_fields,
     is_generation_placeholder_entry,
 )
-from ..generation_dependencies import build_annotation_dependency
+from ..generation_dependencies import (
+    build_annotation_dependency,
+    serialize_generation_dependency,
+)
 from ..i18n import request_locale as _request_locale
 from ..i18n import tr as _tr
 from ..progress_sessions import get_progress
@@ -611,6 +614,9 @@ def create_ner_router() -> APIRouter:
                     "version": annotation_entry.version,
                     "header_entities": annotation_entry.header_entities,
                     "subentry_entities": normalized_subentry_entities,
+                    "generation_dependency": serialize_generation_dependency(
+                        annotation_entry.dependency
+                    ),
                     "generation_placeholder": is_generation_placeholder_entry(
                         annotation_entry
                     ),

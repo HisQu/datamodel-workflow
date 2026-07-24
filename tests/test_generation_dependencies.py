@@ -1,6 +1,8 @@
 from importlib import metadata
 from types import SimpleNamespace
 
+from MongoDBAPI.provenance import GenerationDependency
+
 from src.datamodel_workflow import generation_dependencies
 
 
@@ -75,3 +77,16 @@ def test_build_generation_dependency_omits_missing_metadata(monkeypatch):
         )
         == {}
     )
+
+
+def test_serialize_generation_dependency_omits_unset_fields():
+    dependency = GenerationDependency(
+        ner_commit="ner-full-commit",
+        gta_commit="gta-full-commit",
+    )
+
+    assert generation_dependencies.serialize_generation_dependency(dependency) == {
+        "ner_commit": "ner-full-commit",
+        "gta_commit": "gta-full-commit",
+    }
+    assert generation_dependencies.serialize_generation_dependency(None) is None
