@@ -42,6 +42,7 @@ class OntologyBranchInDB(BaseModel):
     branch_slug: str
     branch_name: str
     github_branch: str
+    github_tag_scope: Optional[str] = None
     annotation_collection: str
     ontology_collection: str
     latest_version: str = INITIAL_BRANCH_VERSION
@@ -59,6 +60,19 @@ class BranchContext:
     github_branch: str
     annotation_collection: str
     ontology_collection: str
+    github_tag_scope: Optional[str] = None
+
+    @property
+    def ontology_asset_tag_scope(self) -> str:
+        """Return the Git tag namespace that owns versioned ontology assets.
+
+        Existing branch records predate the explicit scope and own tags named
+        after their database branch. Experiment branches can instead isolate
+        database writes while reusing another branch's immutable assets.
+
+        :return: Branch slug used as the prefix of versioned Git tags.
+        """
+        return self.github_tag_scope or self.branch_slug
 
 
 @dataclass
@@ -149,6 +163,7 @@ def build_branch_context(branch: str | None) -> BranchContext:
         github_branch=branch_slug,
         annotation_collection=annotation_collection_name(branch_slug),
         ontology_collection=ontology_collection_name(branch_slug),
+        github_tag_scope=branch_slug,
     )
 
 
@@ -185,6 +200,7 @@ async def ensure_main_branch() -> OntologyBranchInDB:
         "branch_slug": MAIN_BRANCH,
         "branch_name": "Main",
         "github_branch": MAIN_BRANCH,
+        "github_tag_scope": MAIN_BRANCH,
         "annotation_collection": context.annotation_collection,
         "ontology_collection": context.ontology_collection,
         "latest_version": INITIAL_BRANCH_VERSION,
@@ -244,6 +260,7 @@ async def resolve_branch_context(branch: str | None) -> BranchContext:
         github_branch=branch_doc.github_branch,
         annotation_collection=branch_doc.annotation_collection,
         ontology_collection=branch_doc.ontology_collection,
+        github_tag_scope=branch_doc.github_tag_scope,
     )
 
 
@@ -266,6 +283,7 @@ async def create_branch_record(
         "branch_slug": branch_slug,
         "branch_name": (branch_name or branch_slug).strip() or branch_slug,
         "github_branch": branch_slug,
+        "github_tag_scope": branch_slug,
         "annotation_collection": context.annotation_collection,
         "ontology_collection": context.ontology_collection,
         "latest_version": latest_version,

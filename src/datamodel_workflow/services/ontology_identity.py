@@ -20,7 +20,10 @@ def build_tag_ontology_ref(
 ):
     return build_ontology_ref(
         ref_type="tag",
-        ref_name=build_scoped_tag_name(branch_context.branch_slug, ontology_version),
+        ref_name=build_scoped_tag_name(
+            branch_context.ontology_asset_tag_scope,
+            ontology_version,
+        ),
         ttl_content=ttl_content,
         base_ref_name=branch_context.github_branch,
         file_path=ONTOLOGY_TTL_PROCESSED,
@@ -57,7 +60,7 @@ async def resolve_tag_ontology_identity(
         )
     ttl_content = _get_processed_ontology_content(
         ontology_identity.version,
-        branch_slug=branch_context.branch_slug,
+        branch_slug=branch_context.ontology_asset_tag_scope,
     )
     if not ttl_content.strip():
         raise ValueError(
