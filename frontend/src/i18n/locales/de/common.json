@@ -811,6 +811,7 @@
     "e2e.no_existing_annotation_for_reuse": "Keine vorhandene Annotation zur Wiederverwendung gefunden.",
     "e2e.workflow_skipped_reused_existing_ontology": "E2E-Workflow uebersprungen: vorhandene Ontologie fuer diese Version wurde wiederverwendet.",
     "e2e.existing_annotation_reused": "Vorhandene Annotation wurde wiederverwendet.",
+    "e2e.required_annotation_missing": "Die erforderliche eingefrorene Annotation für Regest {{regest_id}} in Version {{version}} fehlt oder ist unvollständig.",
     "e2e.failed_delete_existing_annotation_before_recreation": "Vorhandene Annotation fuer Regest {regest_id} v{version} konnte vor der Neuerstellung nicht geloescht werden",
     "e2e.failed_delete_existing_ontology_before_recreation": "Vorhandene Ontologie fuer Regest {regest_id} v{version} konnte vor der Neuerstellung nicht geloescht werden",
     "e2e.failed_create_placeholder_annotation_entry": "Platzhalter-Annotation konnte nicht erstellt werden",

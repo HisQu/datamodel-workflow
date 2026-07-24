@@ -148,9 +148,10 @@ capabilities, availability, provider identity, and effective
 
 Ontology generation responses also preserve OPA's `prompt_token_report` and
 per-stage `provider_run_metadata`. For KISSKI, this records the completion
-parameters actually used and any context-window adjustment without exposing
-credentials. E2E debug output also reports `examples_used`, the number of
-ontology-modeling examples assembled into OPA Stage 1.
+parameters, successful-call token usage, effective model, and any
+context-window adjustment without exposing credentials. E2E debug output also
+reports `examples_used`, the number of ontology-modeling examples assembled
+into OPA Stage 1.
 
 Generation dependency metadata includes available full commits for NER, OPA,
 GTA, and Haiu. Editable installations without VCS metadata are omitted rather
@@ -159,6 +160,13 @@ than reported as a misleading clean revision.
 The E2E workflow passes its accepted branch-scoped annotation to OPA as
 `annotation_override`; OPA must not rediscover it from the default collection.
 The generated payload reports `annotation_override_used` for auditing.
+Set `require_existing_annotation=true` on `E2ERunRequest` when annotation
+generation must not occur inside the workflow request. The request returns
+HTTP 409 when the exact branch/version annotation is absent or incomplete.
+Successful and failed ontology-stage responses include
+`ontology_stage_timing`; successful timing is also persisted inside
+`ontology_context.dmw_ontology_stage_timing` for recovery through
+`existing_data_policy=reuse`.
 
 ### OPA/haiu RAG storage
 

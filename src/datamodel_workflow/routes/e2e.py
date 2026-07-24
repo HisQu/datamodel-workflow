@@ -4,8 +4,9 @@ import asyncio
 import json
 import logging
 import os
+import time
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -64,6 +65,45 @@ from ._shared import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _finish_ontology_stage_timing(
+    *,
+    started_at: datetime,
+    started_perf: float,
+) -> dict[str, object]:
+    """Describe the ontology-only interval after annotation preparation.
+
+    The interval begins at the ontology-stage boundary, before context
+    resolution, and ends when the ontology worker returns. It includes Haiu
+    retrieval and both provider calls, but excludes annotation generation,
+    review, acceptance, and ontology persistence.
+
+    :param started_at: Aware UTC timestamp captured at the stage boundary.
+    :param started_perf: Monotonic clock value captured at the same boundary.
+    :return: JSON-safe timing record with explicit measurement scope.
+    """
+    finished_at = datetime.now(timezone.utc)
+    return {
+        "schema_version": 1,
+        "scope": "ontology_context_resolution_through_worker",
+        "started_at": started_at.isoformat(),
+        "finished_at": finished_at.isoformat(),
+        "duration_seconds": round(time.perf_counter() - started_perf, 3),
+        "includes": [
+            "ontology_context_resolution",
+            "haiu_retrieval_when_requested",
+            "prompt_construction",
+            "ontology_provider_calls",
+        ],
+        "excludes": [
+            "annotation_generation",
+            "annotation_review",
+            "annotation_acceptance",
+            "ontology_persistence",
+            "runner_retry_delay",
+        ],
+    }
 
 
 def _build_annotation_review_payload(annotation_entry: Any) -> dict[str, object]:
@@ -317,6 +357,19 @@ def create_e2e_router() -> APIRouter:
                     annotation_version,
                 )
             )
+            if request.require_existing_annotation and (
+                not existing_annotation
+                or is_generation_placeholder_entry(existing_annotation)
+            ):
+                raise HTTPException(
+                    status_code=409,
+                    detail=_tr(
+                        http_request,
+                        "e2e.required_annotation_missing",
+                        regest_id=regest_id,
+                        version=annotation_version,
+                    ),
+                )
         else:
             annotation_entry = (
                 await branch_storage.get_annotated_regest_by_id_and_version(
@@ -412,6 +465,9 @@ def create_e2e_router() -> APIRouter:
                 existing_ontology = None
 
         if existing_data_policy == "reuse" and existing_ontology:
+            existing_generated_payload = build_generated_data_from_entry(
+                existing_ontology
+            )
             if include_annotations and existing_annotation:
                 annotation_review_payload = _build_annotation_review_payload(
                     existing_annotation
@@ -447,6 +503,11 @@ def create_e2e_router() -> APIRouter:
                 "annotation_review": annotation_review_payload,
                 "ontology_review": _build_existing_ontology_review_payload(
                     existing_ontology
+                ),
+                "ontology_stage_timing": (
+                    existing_generated_payload.ontology_context.get(
+                        "dmw_ontology_stage_timing"
+                    )
                 ),
                 "debug_output_path": None,
                 "debug_output": None,
@@ -723,7 +784,10 @@ def create_e2e_router() -> APIRouter:
                 ontology_session_id=None,
             )
 
-        # Ontology stage
+        # -- Ontology stage
+        ontology_stage_started_at = datetime.now(timezone.utc)
+        ontology_stage_started_perf = time.perf_counter()
+        ontology_stage_timing: dict[str, object] | None = None
         ontology_placeholder_id = None
         try:
             ontology_identity = await resolve_tag_ontology_identity(
@@ -833,12 +897,22 @@ def create_e2e_router() -> APIRouter:
                     "locale": _request_locale(http_request),
                 }
             )
+            ontology_stage_timing = _finish_ontology_stage_timing(
+                started_at=ontology_stage_started_at,
+                started_perf=ontology_stage_started_perf,
+            )
 
             pipeline_error = ontology_worker_payload.get("pipeline_error")
             if pipeline_error:
                 raise HTTPException(
                     status_code=502,
-                    detail=_tr(http_request, "e2e.ontology_generation_failed"),
+                    detail={
+                        "message": _tr(
+                            http_request,
+                            "e2e.ontology_generation_failed",
+                        ),
+                        "ontology_stage_timing": ontology_stage_timing,
+                    },
                 )
 
             generated_data = ontology_worker_payload.get("generated_data")
@@ -853,6 +927,11 @@ def create_e2e_router() -> APIRouter:
             generated_payload = OntologyGeneratedData.model_validate(generated_data)
             generated_payload = generated_payload.model_copy(
                 update={"ontology_ref": ontology_ref}
+            )
+            ontology_context = dict(generated_payload.ontology_context)
+            ontology_context["dmw_ontology_stage_timing"] = ontology_stage_timing
+            generated_payload = generated_payload.model_copy(
+                update={"ontology_context": ontology_context}
             )
             ontology_updates = {
                 "explanation": generated_payload.explanation,
@@ -951,6 +1030,7 @@ def create_e2e_router() -> APIRouter:
                 "allow_text_interpretation": bool(
                     request.ontology.allow_text_interpretation
                 ),
+                "ontology_stage_timing": ontology_stage_timing,
                 "explanation": generated_payload.explanation,
                 "tbox": generated_payload.tbox,
                 "abox": generated_payload.abox,
@@ -997,10 +1077,16 @@ def create_e2e_router() -> APIRouter:
                     "success": True,
                     "data": generated_payload.model_dump(),
                 },
+                "ontology_stage_timing": ontology_stage_timing,
                 "debug_output_path": debug_output_path,
                 "debug_output": debug_data,
             }
-        except HTTPException:
+        except HTTPException as exc:
+            if ontology_stage_timing is None:
+                ontology_stage_timing = _finish_ontology_stage_timing(
+                    started_at=ontology_stage_started_at,
+                    started_perf=ontology_stage_started_perf,
+                )
             if ontology_placeholder_id:
                 try:
                     await branch_storage.delete_ontology(
@@ -1012,8 +1098,23 @@ def create_e2e_router() -> APIRouter:
                         regest_id,
                         ontology_record_version,
                     )
-            raise
+            detail: dict[str, Any]
+            if isinstance(exc.detail, dict):
+                detail = dict(exc.detail)
+            else:
+                detail = {"message": str(exc.detail)}
+            detail.setdefault("ontology_stage_timing", ontology_stage_timing)
+            raise HTTPException(
+                status_code=exc.status_code,
+                detail=detail,
+                headers=exc.headers,
+            ) from exc
         except Exception:
+            if ontology_stage_timing is None:
+                ontology_stage_timing = _finish_ontology_stage_timing(
+                    started_at=ontology_stage_started_at,
+                    started_perf=ontology_stage_started_perf,
+                )
             if ontology_placeholder_id:
                 try:
                     await branch_storage.delete_ontology(
@@ -1027,7 +1128,13 @@ def create_e2e_router() -> APIRouter:
                     )
             raise HTTPException(
                 status_code=500,
-                detail=_tr(http_request, "common.internal_server_error"),
+                detail={
+                    "message": _tr(
+                        http_request,
+                        "common.internal_server_error",
+                    ),
+                    "ontology_stage_timing": ontology_stage_timing,
+                },
             )
 
     return router

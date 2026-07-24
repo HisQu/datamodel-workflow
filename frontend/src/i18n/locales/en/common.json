@@ -816,6 +816,7 @@
     "e2e.no_existing_annotation_for_reuse": "No existing annotation found for reuse.",
     "e2e.workflow_skipped_reused_existing_ontology": "E2E workflow skipped: existing ontology for this version was reused.",
     "e2e.existing_annotation_reused": "Existing annotation reused.",
+    "e2e.required_annotation_missing": "Required frozen annotation for regest {{regest_id}} version {{version}} is missing or incomplete.",
     "e2e.failed_delete_existing_annotation_before_recreation": "Failed to delete existing annotation for regest {regest_id} v{version} before recreation",
     "e2e.failed_delete_existing_ontology_before_recreation": "Failed to delete existing ontology for regest {regest_id} v{version} before recreation",
     "e2e.failed_create_placeholder_annotation_entry": "Failed to create placeholder annotation entry",

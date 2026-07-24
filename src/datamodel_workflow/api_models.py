@@ -289,6 +289,7 @@ class E2ERunRequest(BaseModel):
     ontology: E2EOntologyConfig
     persist_debug_output: bool = True
     existing_data_policy: Literal["reuse", "recreate"] = "reuse"
+    require_existing_annotation: bool = False
 
 
 class OntologyRegenerateRequest(BaseModel):
