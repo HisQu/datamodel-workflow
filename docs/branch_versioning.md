@@ -29,6 +29,8 @@ Each branch record contains:
 - `branch_slug`: stable URL/API identifier, such as `main` or `dev_test`
 - `branch_name`: human-readable name
 - `github_branch`: GitHub branch name, currently the same as `branch_slug`
+- `github_tag_scope`: prefix of immutable version tags; branch records created
+  before this field existed fall back to `branch_slug`
 - `annotation_collection`: scoped annotation collection name
 - `ontology_collection`: scoped ontology collection name
 - `latest_version`: latest ontology version known for the branch
@@ -203,4 +205,3 @@ If GitHub state looks stale during development, check:
 - Use `build_scoped_tag_name(...)` for GitHub tag fetches and tag creation.
 - Update `latest_version` only after the GitHub write/tag step succeeds.
 - Keep generated ontology records in the branch-scoped ontology collection.
-

@@ -9,6 +9,7 @@ from opa import nlp_ont_pipeline
 from opa.rag import ontology_context as opa_ontology_context
 
 from src.datamodel_workflow.auth import get_authorized_user
+from src.datamodel_workflow.branch_storage import BranchContext
 from src.datamodel_workflow.github_io import ONTOLOGY_TTL_PROCESSED, ONTOLOGY_TTL_RAW
 from src.datamodel_workflow.ontology_refs import ttl_sha256
 from src.datamodel_workflow.routes import ontology as ontology_routes
@@ -31,9 +32,7 @@ def test_get_ontology_files_by_ref_returns_explicit_ref_payload(monkeypatch):
         content = "RAW_TTL" if file_path == ONTOLOGY_TTL_RAW else "PROCESSED_TTL"
         return content, f"commit-{file_path}", f"blob-{file_path}"
 
-    monkeypatch.setattr(
-        ontology_routes, "_get_file_from_ref", _fake_get_file_from_ref
-    )
+    monkeypatch.setattr(ontology_routes, "_get_file_from_ref", _fake_get_file_from_ref)
 
     response = _build_test_client().get(
         "/api/github_ontology/files/by-ref",
@@ -84,9 +83,7 @@ def test_get_ontology_files_legacy_tag_route_uses_ref_payload(monkeypatch):
         "resolve_branch_context",
         _fake_resolve_branch_context,
     )
-    monkeypatch.setattr(
-        ontology_routes, "_get_file_from_ref", _fake_get_file_from_ref
-    )
+    monkeypatch.setattr(ontology_routes, "_get_file_from_ref", _fake_get_file_from_ref)
     monkeypatch.setattr(
         ontology_routes,
         "get_changelog_entry_for_tag",
@@ -116,9 +113,11 @@ def test_get_ontology_files_legacy_tag_route_uses_ref_payload(monkeypatch):
 def test_prompt_preview_passes_scoped_ontology_ref(monkeypatch):
     async def _fake_resolve_branch_context(branch):
         assert branch == "feature_foo"
-        return SimpleNamespace(
+        return BranchContext(
             branch_slug="feature_foo",
             github_branch="feature/foo",
+            annotation_collection="annotations__feature_foo",
+            ontology_collection="ontologies__feature_foo",
         )
 
     preview_mock = AsyncMock(
@@ -202,9 +201,11 @@ def test_prompt_preview_passes_scoped_ontology_ref(monkeypatch):
 def test_workspace_diagnostics_returns_branch_scoped_haiu_paths(monkeypatch):
     async def _fake_resolve_branch_context(branch):
         assert branch == "feature_foo"
-        return SimpleNamespace(
+        return BranchContext(
             branch_slug="feature_foo",
             github_branch="feature/foo",
+            annotation_collection="annotations__feature_foo",
+            ontology_collection="ontologies__feature_foo",
         )
 
     captured: dict[str, object] = {}
@@ -259,9 +260,11 @@ def test_workspace_diagnostics_returns_branch_scoped_haiu_paths(monkeypatch):
 def test_generate_fails_when_ontology_identity_cannot_be_resolved(monkeypatch):
     async def _fake_resolve_branch_context(branch):
         assert branch == "feature_foo"
-        return SimpleNamespace(
+        return BranchContext(
             branch_slug="feature_foo",
             github_branch="feature/foo",
+            annotation_collection="annotations__feature_foo",
+            ontology_collection="ontologies__feature_foo",
         )
 
     async def _noop(*args, **kwargs):
@@ -308,9 +311,11 @@ def test_generate_fails_when_ontology_identity_cannot_be_resolved(monkeypatch):
 
 def test_prompt_preview_keeps_sequential_branch_identities_separate(monkeypatch):
     async def _fake_resolve_branch_context(branch):
-        return SimpleNamespace(
+        return BranchContext(
             branch_slug=branch,
             github_branch=branch.replace("_", "/"),
+            annotation_collection=f"annotations__{branch}",
+            ontology_collection=f"ontologies__{branch}",
         )
 
     calls: list[tuple[str, str]] = []
@@ -375,9 +380,11 @@ def test_prompt_preview_keeps_sequential_branch_identities_separate(monkeypatch)
 
 def test_prompt_preview_handles_concurrent_branch_requests(monkeypatch):
     async def _fake_resolve_branch_context(branch):
-        return SimpleNamespace(
+        return BranchContext(
             branch_slug=branch,
             github_branch=branch.replace("_", "/"),
+            annotation_collection=f"annotations__{branch}",
+            ontology_collection=f"ontologies__{branch}",
         )
 
     calls: list[str] = []
@@ -457,9 +464,7 @@ def test_await_prompt_preview_assembly_uses_cached_value():
         },
     )
 
-    result = asyncio.run(
-        ontology_preview.await_prompt_preview_assembly("cache-key")
-    )
+    result = asyncio.run(ontology_preview.await_prompt_preview_assembly("cache-key"))
 
     assert result == {
         "instruction_prompt": "INSTR",

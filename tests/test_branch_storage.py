@@ -95,6 +95,7 @@ async def test_ensure_main_branch_bootstraps_registry_and_collections(monkeypatc
     branch = await branch_storage.ensure_main_branch()
 
     assert branch.branch_slug == "main"
+    assert branch.github_tag_scope == "main"
     assert branch.annotation_collection == "annotations__main"
     assert branch.ontology_collection == "ontologies__main"
     assert "ontology_branches" in collections

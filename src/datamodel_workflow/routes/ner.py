@@ -55,18 +55,17 @@ def _guideline_ref_name(
     branch_context: branch_storage.BranchContext,
     guideline_version: str,
 ) -> str:
-    """Resolve the versioned guideline tag from the branch's GitHub source.
+    """Resolve the versioned guideline tag from the branch's asset scope.
 
     Database branches may isolate annotation and ontology collections while
-    reusing versioned assets from another GitHub branch. The registry-owned
-    ``github_branch`` field is the source of truth for those remote assets.
+    reusing versioned assets from another Git tag namespace.
 
-    :param branch_context: Resolved storage and GitHub branch mapping.
+    :param branch_context: Resolved storage and remote-asset mapping.
     :param guideline_version: Requested annotation guideline version.
     :return: Scoped Git tag containing the guideline file.
     """
     return build_scoped_tag_name(
-        branch_context.github_branch,
+        branch_context.ontology_asset_tag_scope,
         guideline_version,
     )
 
