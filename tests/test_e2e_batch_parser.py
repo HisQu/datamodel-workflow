@@ -78,11 +78,32 @@ def test_e2e_request_contract_defaults_persist_debug_output_true():
 
     assert request.persist_debug_output is True
     assert request.existing_data_policy == "reuse"
+    assert request.require_existing_annotation is False
     assert request.annotation.top_n == 5
     assert request.annotation.example_limit == 10
     assert request.ontology.context_mode == "rag"
     assert request.ontology.include_annotations is True
     assert request.ontology.allow_text_interpretation is False
+
+
+def test_e2e_request_can_require_a_prepared_annotation() -> None:
+    request = E2ERunRequest.model_validate(
+        {
+            "regest_id": "10100003",
+            "annotation": {
+                "model": "qwen3.6-27b",
+                "guideline_version": "1.5.8",
+            },
+            "ontology": {
+                "version": "experiment-full",
+                "ontology_version": "1.5.8",
+                "user_input": "Modelliere das Regest.",
+            },
+            "require_existing_annotation": True,
+        }
+    )
+
+    assert request.require_existing_annotation is True
 
 
 def test_build_request_payload_sets_include_annotations_true_by_default():
