@@ -370,6 +370,47 @@ def create_e2e_router() -> APIRouter:
             branch_context, regest_id, ontology_record_version
         )
 
+        # -- Remove incomplete records left by an interrupted worker
+        if existing_data_policy == "reuse":
+            if (
+                include_annotations
+                and existing_annotation
+                and is_generation_placeholder_entry(existing_annotation)
+            ):
+                deleted_annotation = (
+                    await branch_storage.delete_annotated_regest(
+                        branch_context,
+                        regest_id,
+                        annotation_version,
+                    )
+                )
+                if not deleted_annotation:
+                    raise HTTPException(
+                        status_code=500,
+                        detail=_tr(
+                            http_request,
+                            "common.internal_server_error",
+                        ),
+                    )
+                existing_annotation = None
+
+            if existing_ontology and is_generation_placeholder_entry(
+                existing_ontology
+            ):
+                deleted_ontology = await branch_storage.delete_ontology(
+                    branch_context,
+                    existing_ontology.mongo_id,
+                )
+                if not deleted_ontology:
+                    raise HTTPException(
+                        status_code=500,
+                        detail=_tr(
+                            http_request,
+                            "common.internal_server_error",
+                        ),
+                    )
+                existing_ontology = None
+
         if existing_data_policy == "reuse" and existing_ontology:
             if include_annotations and existing_annotation:
                 annotation_review_payload = _build_annotation_review_payload(
@@ -734,6 +775,20 @@ def create_e2e_router() -> APIRouter:
                     ),
                 )
 
+            annotation_override = None
+            if include_annotations and annotation_entry:
+                annotation_payload = annotation_entry.model_dump()
+                annotation_override = {
+                    "header_entities": annotation_payload.get(
+                        "header_entities"
+                    )
+                    or [],
+                    "subentry_entities": annotation_payload.get(
+                        "subentry_entities"
+                    )
+                    or [],
+                }
+
             generation_request_data = build_ontology_generation_request_data(
                 user_id=user_id,
                 regest_id=regest_id,
@@ -745,6 +800,7 @@ def create_e2e_router() -> APIRouter:
                 allow_text_interpretation=request.ontology.allow_text_interpretation,
                 include_annotations=request.ontology.include_annotations,
                 ontology_ref=ontology_ref,
+                annotation_override=annotation_override,
             )
 
             ontology_session_id = str(uuid.uuid4())
@@ -882,6 +938,13 @@ def create_e2e_router() -> APIRouter:
                 ],
                 "include_annotations": include_annotations,
                 "dependency": ontology_dependency,
+                "provider_run_metadata": (
+                    generated_payload.provider_run_metadata
+                ),
+                "annotation_override_used": (
+                    generated_payload.annotation_override_used
+                ),
+                "examples_used": generated_payload.examples_used,
                 "use_only_existing_ontology_terms": bool(
                     request.ontology.use_only_existing_ontology_terms
                 ),

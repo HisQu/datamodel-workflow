@@ -123,6 +123,8 @@ just run          # update + test + build, then start backend and frontend
 | `DEFAULT_MODEL_NAME` | `gpt-oss-120b` | Generic fallback model selection | `src/datamodel_workflow/settings.py` |
 | `DEFAULT_ANNOTATION_MODEL_NAME` | `gpt-oss-120b` | Default NER/annotation model selection | `src/datamodel_workflow/settings.py` |
 | `DEFAULT_ONTOLOGY_MODEL_NAME` | `gpt-oss-120b` | Default ontology generation model selection | `src/datamodel_workflow/settings.py` |
+| `KISSKI_MAX_TOKENS` | GTA model default | Maximum requested KISSKI completion tokens | GTA `src/gta/model_definitions.py` |
+| `KISSKI_TIMEOUT_SECONDS` | `360` | KISSKI request timeout per provider attempt | GTA KISSKI clients |
 | `BATCH_WARNING_REGEST_THRESHOLD` | `15` | Batch warning threshold | `src/datamodel_workflow/settings.py` |
 | `BATCH_ESTIMATED_MINUTES_PER_REGEST` | `5.0` | Batch runtime estimate | `src/datamodel_workflow/settings.py` |
 | `WORKFLOW_PROGRESS_COLLECTION` | `workflow_progress` | Progress storage collection | `src/datamodel_workflow/progress_sessions.py` |
@@ -136,7 +138,27 @@ just run          # update + test + build, then start backend and frontend
 | `GITHUB_TOKEN`, `GITHUB_CACHE_PATH` | Annotation guideline GitHub integration | `src/datamodel_workflow/github_io.py` |
 | `GITHUB_ISSUE_REPO_OWNER`, `GITHUB_ISSUE_REPO_NAME` | Target repo for profile issue reports | `src/datamodel_workflow/routes/issues.py` |
 | Provider API keys resolved by GTA (`OPENAI`/`GOOGLE`) | Model availability/catalog and generation backends | `src/datamodel_workflow/model_catalog.py` + GTA |
+| `HAIU_OPENAI_API_KEY`, `HAIU_OPENAI_BASE_URL` | Haiu ontology retrieval authentication and OpenAI-compatible endpoint | Haiu `ClientRC` |
 | `HAIU_STORAGE` | Optional root directory for haiu-managed RAG workdirs and caches | haiu + `opa.rag.runtime` |
+
+The authenticated `GET /api/models/catalog` endpoint returns each model's
+capabilities, availability, provider identity, and effective
+`generation_params`. Clients can therefore record runtime overrides such as
+`KISSKI_MAX_TOKENS` with the generated result.
+
+Ontology generation responses also preserve OPA's `prompt_token_report` and
+per-stage `provider_run_metadata`. For KISSKI, this records the completion
+parameters actually used and any context-window adjustment without exposing
+credentials. E2E debug output also reports `examples_used`, the number of
+ontology-modeling examples assembled into OPA Stage 1.
+
+Generation dependency metadata includes available full commits for NER, OPA,
+GTA, and Haiu. Editable installations without VCS metadata are omitted rather
+than reported as a misleading clean revision.
+
+The E2E workflow passes its accepted branch-scoped annotation to OPA as
+`annotation_override`; OPA must not rediscover it from the default collection.
+The generated payload reports `annotation_override_used` for auditing.
 
 ### OPA/haiu RAG storage
 

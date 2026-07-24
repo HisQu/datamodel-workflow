@@ -68,6 +68,7 @@ async def test_model_catalog_uses_gta_kisski_models(monkeypatch):
         "_load_available_models",
         fake_load_available_models,
     )
+    monkeypatch.setenv("KISSKI_MAX_TOKENS", "20000")
 
     catalog = await model_catalog.build_model_catalog(use_case="ontology")
     model_entry = next(
@@ -78,6 +79,7 @@ async def test_model_catalog_uses_gta_kisski_models(monkeypatch):
     assert model_entry["provider"] == "kisski"
     assert model_entry["provider_model_id"] == "deepseek-v4-flash"
     assert model_entry["capability_source"] == "static"
+    assert model_entry["generation_params"]["max_tokens"] == 20_000
     assert model_entry["is_available"] is True
 
 

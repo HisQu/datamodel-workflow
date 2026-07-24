@@ -49,26 +49,50 @@ def _get_installed_vcs_commit(distribution_name: str) -> str | None:
 
 
 def build_generation_dependency(
-    *, include_ner: bool = False, include_opa: bool = False
+    *,
+    include_ner: bool = False,
+    include_opa: bool = False,
+    include_gta: bool = False,
+    include_haiu: bool = False,
 ) -> dict[str, str]:
+    """Report install-time commits for generation dependencies.
+
+    Editable installations without VCS metadata are omitted. This keeps the
+    runtime contract portable while allowing pinned installations to identify
+    their exact source revisions.
+
+    :param include_ner: Include the annotation package revision.
+    :param include_opa: Include the ontology pipeline revision.
+    :param include_gta: Include the provider adapter revision.
+    :param include_haiu: Include the ontology retrieval revision.
+    :return: Available dependency names mapped to full commit hashes.
+    """
     dependency: dict[str, str] = {}
 
-    if include_ner:
-        ner_commit = _get_installed_vcs_commit("ner")
-        if ner_commit:
-            dependency["ner_commit"] = ner_commit
-
-    if include_opa:
-        opa_commit = _get_installed_vcs_commit("opa")
-        if opa_commit:
-            dependency["opa_commit"] = opa_commit
+    requested_distributions = (
+        ("ner", include_ner),
+        ("opa", include_opa),
+        ("gta", include_gta),
+        ("haiu", include_haiu),
+    )
+    for distribution_name, included in requested_distributions:
+        if not included:
+            continue
+        commit = _get_installed_vcs_commit(distribution_name)
+        if commit:
+            dependency[f"{distribution_name}_commit"] = commit
 
     return dependency
 
 
 def build_annotation_dependency() -> dict[str, str]:
-    return build_generation_dependency(include_ner=True)
+    return build_generation_dependency(include_ner=True, include_gta=True)
 
 
 def build_ontology_dependency() -> dict[str, str]:
-    return build_generation_dependency(include_ner=True, include_opa=True)
+    return build_generation_dependency(
+        include_ner=True,
+        include_opa=True,
+        include_gta=True,
+        include_haiu=True,
+    )

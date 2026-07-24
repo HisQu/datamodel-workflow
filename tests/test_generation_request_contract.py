@@ -7,6 +7,7 @@ from src.datamodel_workflow.api_models import OntologyUploadRequest
 from src.datamodel_workflow.api_models import E2EOntologyConfig
 from src.datamodel_workflow.ontology_contracts import (
     OntologyGenerateStartResponse,
+    OntologyGeneratedData,
     OntologyGenerationTerminalResult,
     OntologyProgressResponse,
     build_ontology_generation_request_data,
@@ -132,12 +133,19 @@ def test_build_generation_request_data_includes_toggle_true():
         use_only_existing_ontology_terms=True,
         allow_text_interpretation=True,
         include_annotations=True,
+        annotation_override={
+            "header_entities": [{"type": "PER", "value": "Otto"}],
+            "subentry_entities": [],
+        },
     )
 
     assert payload["use_only_existing_ontology_terms"] is True
     assert payload["allow_text_interpretation"] is True
     assert payload["include_annotations"] is True
     assert payload["context_mode"] == "rag"
+    assert payload["annotation_override"]["header_entities"] == [
+        {"type": "PER", "value": "Otto"}
+    ]
 
 
 def test_ttl_sha256_is_stable_for_exact_payload():
@@ -259,6 +267,18 @@ def test_normalize_payload_keeps_nested_prompts_for_result_shape():
                     "synced": False,
                     "ontology_ref": {"ref_name": "feature/foo"},
                 },
+                "promptTokenReport": {"stage1": {"total_tokens": 242_274}},
+                "providerRunMetadata": {
+                    "stage1": {
+                        "completion_params": {"max_tokens": 18_975},
+                        "context_window_adjustment": {
+                            "requested_max_tokens": 20_000,
+                            "effective_max_tokens": 18_975,
+                        },
+                    }
+                },
+                "annotationOverrideUsed": True,
+                "examples_used": 0,
                 "ontologyRef": {
                     "repo": "HisQu/Ontology-Development",
                     "ref_type": "branch",
@@ -279,6 +299,15 @@ def test_normalize_payload_keeps_nested_prompts_for_result_shape():
     assert generated_data.ontology_ref.ref_name == "feature/foo"
     assert generated_data.ontology_context["workspace"] == "canonical"
     assert generated_data.ontology_context["ontology_ref"]["ref_name"] == "feature/foo"
+    assert generated_data.prompt_token_report["stage1"]["total_tokens"] == 242_274
+    assert generated_data.annotation_override_used is True
+    assert generated_data.examples_used == 0
+    assert (
+        generated_data.provider_run_metadata["stage1"]["context_window_adjustment"][
+            "effective_max_tokens"
+        ]
+        == 18_975
+    )
 
 
 def test_normalize_payload_supports_legacy_flat_shape():
@@ -298,6 +327,26 @@ def test_normalize_payload_supports_legacy_flat_shape():
     assert generated_data is not None
     assert generated_data.explanation == "exp"
     assert generated_data.prompts.system == "legacy sys"
+
+
+def test_generated_data_preserves_alias_fields_across_worker_round_trip():
+    generated_data = OntologyGeneratedData(
+        explanation="exp",
+        promptTokenReport={"stage1": {"total_tokens": 242_274}},
+        providerRunMetadata={"stage1": {"completion_params": {"max_tokens": 18_975}}},
+        annotationOverrideUsed=True,
+        examples_used=0,
+    )
+
+    restored = OntologyGeneratedData.model_validate(generated_data.model_dump())
+
+    assert restored.prompt_token_report["stage1"]["total_tokens"] == 242_274
+    assert (
+        restored.provider_run_metadata["stage1"]["completion_params"]["max_tokens"]
+        == 18_975
+    )
+    assert restored.annotation_override_used is True
+    assert restored.examples_used == 0
 
 
 def test_normalize_payload_returns_error_for_unexpected_shape():
