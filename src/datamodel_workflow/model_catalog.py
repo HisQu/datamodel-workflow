@@ -29,6 +29,33 @@ _LEGACY_KISSKI_BASE_URL_ENV = "OPENAI_BASE_URL_KISSKI"
 ONTOLOGY_TEST_MODEL_NAME = "test"
 
 
+def _build_local_model_entry(model_name: str) -> dict[str, Any]:
+    """Describe the model configured on a local OpenAI-compatible endpoint.
+
+    :param model_name: Provider model identifier exposed by the local server.
+    :return: Static capability metadata for catalog validation and provenance.
+    """
+    return {
+        "input_name": model_name,
+        "display_name": model_name,
+        "provider": "kisski",
+        "provider_model_id": model_name,
+        "context_window_tokens": 262144,
+        "max_output_tokens": 65536,
+        "supports_tools": True,
+        "capability_source": "static",
+        "generation_params": {
+            "temperature": 0.6,
+            "top_p": 0.95,
+            "frequency_penalty": 0.0,
+            "presence_penalty": 0.0,
+            "max_tokens": 20000,
+            "extra_body": {"min_p": 0.0, "top_k": 20},
+        },
+        "is_available": True,
+    }
+
+
 def _build_ontology_test_model_entry() -> dict[str, Any]:
     return {
         "input_name": ONTOLOGY_TEST_MODEL_NAME,
@@ -55,6 +82,23 @@ def _ensure_kisski_env_aliases() -> None:
             os.environ[KISSKI_BASE_URL_ENV] = legacy_base_url
 
 
+def _local_model_configured() -> bool:
+    """Return whether DMW is intentionally routed to a local chat server."""
+    model_name = os.getenv("HAIU_MODEL_LLM", "").strip()
+    base_url = os.getenv(KISSKI_BASE_URL_ENV, "").lower()
+    return bool(
+        (
+            model_name.startswith("qwen/")
+            or model_name in {"qwen3.6-27b", "qwen3.6-35b-a3b"}
+        )
+        and (
+            "127.0.0.1" in base_url
+            or "localhost" in base_url
+            or "172.20." in base_url
+        )
+    )
+
+
 def _candidate_input_names() -> list[str]:
     # Build canonical input names from public GTA symbols only.
     seen: set[tuple[str, str]] = set()
@@ -78,6 +122,12 @@ def _candidate_input_names() -> list[str]:
 
 async def _load_available_models() -> tuple[dict[str, set[str]], dict[str, bool]]:
     _ensure_kisski_env_aliases()
+    if _local_model_configured():
+        # A local OpenAI-compatible server is the complete chat provider for
+        # this process. Querying unrelated GTA providers here can block on
+        # unavailable cloud APIs before the static local catalog entry is
+        # returned.
+        return {}, {"openai": False, "google": False, "kisski": False}
     provider_has_key = {
         "openai": bool(os.getenv(OPENAI_API_KEY_ENV)),
         "google": bool(os.getenv(GOOGLE_API_KEY_ENV)),
@@ -188,6 +238,20 @@ async def build_model_catalog(
 
     if normalized_use_case == "ontology":
         models.append(_build_ontology_test_model_entry())
+
+    # Local OpenAI-compatible backends (for example LM Studio) are not listed
+    # in GTA's static Kisski model definitions. Include the configured model so
+    # DMW preflight validation matches the provider split used at runtime.
+    local_model = os.getenv("HAIU_MODEL_LLM", "").strip()
+    local_base_url = os.getenv(KISSKI_BASE_URL_ENV, "").lower()
+    if local_model and (
+        "127.0.0.1" in local_base_url
+        or "localhost" in local_base_url
+        or "172.20." in local_base_url
+        or local_model.startswith("qwen/")
+    ):
+        if not any(item["input_name"] == local_model for item in models):
+            models.append(_build_local_model_entry(local_model))
 
     models.sort(key=lambda item: (item["provider"], item["display_name"]))
 
