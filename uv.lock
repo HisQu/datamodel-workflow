@@ -895,7 +895,7 @@ requires-dist = [
     { name = "mypy", marker = "extra == 'dev'" },
     { name = "ner", git = "https://github.com/HisQu/NER.git?rev=fix%2Fordering_validation" },
     { name = "ontology-merging", git = "https://github.com/HisQu/ontology-merging.git?rev=d9893887a11f269b5c4b7e323c2e5fad98ba5661" },
-    { name = "opa", git = "https://github.com/HisQu/OPA.git?rev=4dfae99c3ca8eec10a3c61eecd2ba5699e9f7049" },
+    { name = "opa", git = "https://github.com/HisQu/OPA.git?rev=68b3129633e1ab94eb4eab0a59d992077d181687" },
     { name = "pydantic", extras = ["email"] },
     { name = "pymongo", specifier = ">=4.6" },
     { name = "pytest", marker = "extra == 'dev'" },
@@ -1465,8 +1465,8 @@ wheels = [
 
 [[package]]
 name = "haiu"
-version = "1.7.6"
-source = { git = "https://github.com/HisQu/haiu.git?rev=v1.7.6#3c4c47143e1f8e5ea081d4de0ea79be5779b331d" }
+version = "1.7.7"
+source = { git = "https://github.com/HisQu/haiu.git?rev=v1.7.7#1d646401ee8d75da283c79c3d86b68a26521a945" }
 dependencies = [
     { name = "apprc", extra = ["tui"] },
     { name = "filelock" },
@@ -2741,7 +2741,7 @@ dependencies = [
 [[package]]
 name = "opa"
 version = "2.1.0"
-source = { git = "https://github.com/HisQu/OPA.git?rev=4dfae99c3ca8eec10a3c61eecd2ba5699e9f7049#4dfae99c3ca8eec10a3c61eecd2ba5699e9f7049" }
+source = { git = "https://github.com/HisQu/OPA.git?rev=68b3129633e1ab94eb4eab0a59d992077d181687#68b3129633e1ab94eb4eab0a59d992077d181687" }
 dependencies = [
     { name = "annotated-types" },
     { name = "anyio" },

@@ -33,7 +33,7 @@ dependencies = [
     # "ner @ git+https://github.com/HisQu/NER.git@f465114b0d61844ee8d68372d2a1f5e12c58c563",
     "ner @ git+https://github.com/HisQu/NER.git@fix/ordering_validation",
     "rg_ontology_processor @ git+https://github.com/HisQu/Ontology-Development.git@87c48afdbaff2ccdb2b22da36e1807d06dd694b1",
-    "opa @ git+https://github.com/HisQu/OPA.git@4dfae99c3ca8eec10a3c61eecd2ba5699e9f7049",
+    "opa @ git+https://github.com/HisQu/OPA.git@68b3129633e1ab94eb4eab0a59d992077d181687",
     "ontology_merging @ git+https://github.com/HisQu/ontology-merging.git@d9893887a11f269b5c4b7e323c2e5fad98ba5661",
 ]
 
