@@ -243,6 +243,7 @@ async def build_model_catalog(
     # in GTA's static Kisski model definitions. Include the configured model so
     # DMW preflight validation matches the provider split used at runtime.
     local_model = os.getenv("HAIU_MODEL_LLM", "").strip()
+    local_provider_model = os.getenv("LMSTUDIO_MODEL_ID", "").strip()
     local_base_url = os.getenv(KISSKI_BASE_URL_ENV, "").lower()
     if local_model and (
         "127.0.0.1" in local_base_url
@@ -252,6 +253,10 @@ async def build_model_catalog(
     ):
         if not any(item["input_name"] == local_model for item in models):
             models.append(_build_local_model_entry(local_model))
+        if local_provider_model and not any(
+            item["input_name"] == local_provider_model for item in models
+        ):
+            models.append(_build_local_model_entry(local_provider_model))
 
     models.sort(key=lambda item: (item["provider"], item["display_name"]))
 
