@@ -252,12 +252,19 @@ def test_build_generation_request_data_respects_include_annotations_false():
 
 
 def test_normalize_payload_keeps_nested_prompts_for_result_shape():
-    generated_data, error = normalize_ontology_generation_payload(
+    outcome = normalize_ontology_generation_payload(
         {
             "result": {
                 "explanation": "exp",
                 "tbox": "tbox",
                 "abox": "abox",
+                "rawTtlOutput": "# --- TBOX ---\n:t a owl:Class .",
+                "timingScopes": {
+                    "stage1_pipeline": {
+                        "duration_seconds": 3.5,
+                        "timing_source": "opa_server_wall_clock",
+                    }
+                },
                 "prompts": {
                     "system": "nested sys",
                     "user": "nested user",
@@ -291,10 +298,13 @@ def test_normalize_payload_keeps_nested_prompts_for_result_shape():
         }
     )
 
-    assert error is None
-    assert generated_data is not None
+    assert outcome.error is None
+    assert outcome.data is not None
+    generated_data = outcome.data
     assert generated_data.prompts.system == "nested sys"
     assert generated_data.prompts.user == "nested user"
+    assert generated_data.raw_ttl_output == "# --- TBOX ---\n:t a owl:Class ."
+    assert generated_data.timing_scopes["stage1_pipeline"]["duration_seconds"] == 3.5
     assert generated_data.ontology_ref is not None
     assert generated_data.ontology_ref.ref_name == "feature/foo"
     assert generated_data.ontology_context["workspace"] == "canonical"
@@ -311,7 +321,7 @@ def test_normalize_payload_keeps_nested_prompts_for_result_shape():
 
 
 def test_normalize_payload_supports_legacy_flat_shape():
-    generated_data, error = normalize_ontology_generation_payload(
+    outcome = normalize_ontology_generation_payload(
         {
             "explanation": "exp",
             "tbox": "tbox",
@@ -323,8 +333,9 @@ def test_normalize_payload_supports_legacy_flat_shape():
         }
     )
 
-    assert error is None
-    assert generated_data is not None
+    assert outcome.error is None
+    assert outcome.data is not None
+    generated_data = outcome.data
     assert generated_data.explanation == "exp"
     assert generated_data.prompts.system == "legacy sys"
 
@@ -332,6 +343,8 @@ def test_normalize_payload_supports_legacy_flat_shape():
 def test_generated_data_preserves_alias_fields_across_worker_round_trip():
     generated_data = OntologyGeneratedData(
         explanation="exp",
+        rawTtlOutput="# --- TBOX ---\n:t a owl:Class .",
+        timingScopes={"stage2_pipeline": {"duration_seconds": 2.25}},
         promptTokenReport={"stage1": {"total_tokens": 242_274}},
         providerRunMetadata={"stage1": {"completion_params": {"max_tokens": 18_975}}},
         annotationOverrideUsed=True,
@@ -346,14 +359,33 @@ def test_generated_data_preserves_alias_fields_across_worker_round_trip():
         == 18_975
     )
     assert restored.annotation_override_used is True
+    assert restored.raw_ttl_output == "# --- TBOX ---\n:t a owl:Class ."
+    assert restored.timing_scopes["stage2_pipeline"]["duration_seconds"] == 2.25
     assert restored.examples_used == 0
 
 
 def test_normalize_payload_returns_error_for_unexpected_shape():
-    generated_data, error = normalize_ontology_generation_payload({"foo": "bar"})
-    assert generated_data is None
-    assert error is not None
-    assert "unexpected response format" in error.lower()
+    outcome = normalize_ontology_generation_payload({"foo": "bar"})
+    assert outcome.data is None
+    assert outcome.error is not None
+    assert "unexpected response format" in outcome.error.lower()
+
+
+def test_normalize_payload_retains_invalid_stage2_output_in_diagnostics():
+    outcome = normalize_ontology_generation_payload(
+        {
+            "error": "The AI produced invalid Turtle format.",
+            "rawTtlOutput": "```ttl\ninvalid\n```",
+            "rawTtlOutputObserved": True,
+            "timingScopes": {"opa_total": {"duration_seconds": 1.2}},
+            "stagePrompts": {"stage2": {"system": "sys", "user": "usr"}},
+        }
+    )
+
+    assert outcome.data is None
+    assert outcome.error == "The AI produced invalid Turtle format."
+    assert outcome.diagnostics["rawTtlOutput"] == "```ttl\ninvalid\n```"
+    assert outcome.diagnostics["stagePrompts"]["stage2"]["user"] == "usr"
 
 
 def test_progress_contract_keeps_terminal_payload_shape():

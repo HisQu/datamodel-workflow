@@ -8,7 +8,11 @@ from typing import Any, Awaitable, Callable, Dict, Optional
 from opa.generation_methods import generate_ontology_snippet
 
 from .i18n import t as _t
-from .ontology_contracts import normalize_ontology_generation_payload
+from .ontology_contracts import (
+    OntologyGenerationAttempt,
+    OntologyGenerationOutcome,
+    normalize_ontology_generation_payload,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -87,7 +91,11 @@ async def run_generate_ontology_with_unavailable_retries(
     ),
     retry_progress_message_factory: Optional[Callable[[int, int], str]] = None,
     final_failure_message: Optional[str] = None,
-) -> tuple[Optional[dict], Optional[str]]:
+) -> OntologyGenerationOutcome:
+    """Run OPA with transient retries while retaining every observed artifact.
+
+    :return: Typed terminal outcome with successful data or failure diagnostics.
+    """
     attempts = max(1, max_attempts)
     progress_message_factory = retry_progress_message_factory or (
         lambda next_attempt, total_attempts: _t(
@@ -102,6 +110,7 @@ async def run_generate_ontology_with_unavailable_retries(
         locale=locale,
     )
 
+    attempt_records: list[OntologyGenerationAttempt] = []
     for attempt in range(1, attempts + 1):
         try:
             raw_result = await generator(
@@ -109,11 +118,18 @@ async def run_generate_ontology_with_unavailable_retries(
                 model_name=model_name,
                 progress_callback=progress_callback,
             )
-            generated_data, pipeline_error = normalize_ontology_generation_payload(
-                raw_result
+            outcome = normalize_ontology_generation_payload(raw_result)
+            pipeline_error = outcome.error
+            attempt_records.append(
+                OntologyGenerationAttempt(
+                    attempt=attempt,
+                    success=outcome.data is not None and not pipeline_error,
+                    error=pipeline_error,
+                    diagnostics=outcome.diagnostics,
+                )
             )
             if not pipeline_error:
-                return generated_data.model_dump() if generated_data else None, None
+                return outcome.model_copy(update={"attempts": attempt_records})
 
             if transient_error_detector(pipeline_error) and attempt < attempts:
                 delay = base_delay_seconds * attempt
@@ -133,9 +149,17 @@ async def run_generate_ontology_with_unavailable_retries(
                 continue
 
             logger.error("Ontology generation pipeline error: %s", pipeline_error)
-            return None, pipeline_error
+            return outcome.model_copy(update={"attempts": attempt_records})
         except Exception as exc:
             error_message = str(exc)
+            attempt_records.append(
+                OntologyGenerationAttempt(
+                    attempt=attempt,
+                    success=False,
+                    error=error_message
+                    or _t("ontology.generation_failed", locale=locale),
+                )
+            )
             if transient_error_detector(error_message) and attempt < attempts:
                 delay = base_delay_seconds * attempt
                 logger.warning(
@@ -153,8 +177,9 @@ async def run_generate_ontology_with_unavailable_retries(
                 await sleep(delay)
                 continue
             logger.error("Ontology generation exception: %s", error_message)
-            return None, error_message or _t(
-                "ontology.generation_failed", locale=locale
+            return OntologyGenerationOutcome(
+                error=error_message or _t("ontology.generation_failed", locale=locale),
+                attempts=attempt_records,
             )
 
-    return None, failure_message
+    return OntologyGenerationOutcome(error=failure_message, attempts=attempt_records)

@@ -41,6 +41,7 @@ from ..generation_dependencies import (
     serialize_generation_dependency,
 )
 from ..ontology_contracts import (
+    OntologyGenerationOutcome,
     OntologyGeneratedData,
     build_ontology_generation_request_data,
 )
@@ -73,6 +74,8 @@ def _ontology_pipeline_failure_detail(
     http_request: Request | None,
     pipeline_error: object,
     ontology_stage_timing: dict[str, object],
+    generation_diagnostics: dict[str, object] | None = None,
+    generation_attempts: list[dict[str, object]] | None = None,
 ) -> dict[str, object]:
     """Preserve a worker failure and classify deterministic context overflow.
 
@@ -84,6 +87,8 @@ def _ontology_pipeline_failure_detail(
     :param http_request: Request used to localize the public error summary.
     :param pipeline_error: Failure returned by the ontology worker.
     :param ontology_stage_timing: Completed ontology-only timing record.
+    :param generation_diagnostics: Raw OPA diagnostics retained on failure.
+    :param generation_attempts: Ordered OPA attempts retained by DMW retry logic.
     :return: JSON-safe failure detail for the E2E response.
     """
     pipeline_error_text = str(pipeline_error).strip()
@@ -112,6 +117,8 @@ def _ontology_pipeline_failure_detail(
         ),
         "non_retryable": context_window_exceeded,
         "ontology_stage_timing": ontology_stage_timing,
+        "generation_diagnostics": generation_diagnostics or {},
+        "generation_attempts": generation_attempts or [],
     }
 
 
@@ -535,9 +542,9 @@ def create_e2e_router() -> APIRouter:
                     http_request, "e2e.workflow_skipped_reused_existing_ontology"
                 ),
                 "regest_id": regest_id,
-                "annotation_version": annotation_version
-                if include_annotations
-                else None,
+                "annotation_version": (
+                    annotation_version if include_annotations else None
+                ),
                 "include_annotations": include_annotations,
                 "ontology_record_version": ontology_record_version,
                 "ontology_context_version": ontology_context_version,
@@ -944,7 +951,10 @@ def create_e2e_router() -> APIRouter:
                 started_perf=ontology_stage_started_perf,
             )
 
-            pipeline_error = ontology_worker_payload.get("pipeline_error")
+            generation_outcome = OntologyGenerationOutcome.model_validate(
+                ontology_worker_payload.get("generation_outcome") or {}
+            )
+            pipeline_error = generation_outcome.error
             if pipeline_error:
                 raise HTTPException(
                     status_code=502,
@@ -952,11 +962,16 @@ def create_e2e_router() -> APIRouter:
                         http_request=http_request,
                         pipeline_error=pipeline_error,
                         ontology_stage_timing=ontology_stage_timing,
+                        generation_diagnostics=generation_outcome.diagnostics,
+                        generation_attempts=[
+                            attempt.model_dump()
+                            for attempt in generation_outcome.attempts
+                        ],
                     ),
                 )
 
-            generated_data = ontology_worker_payload.get("generated_data")
-            if generated_data is None:
+            generated_payload = generation_outcome.data
+            if generated_payload is None:
                 raise HTTPException(
                     status_code=502,
                     detail=_tr(
@@ -964,7 +979,6 @@ def create_e2e_router() -> APIRouter:
                     ),
                 )
 
-            generated_payload = OntologyGeneratedData.model_validate(generated_data)
             generated_payload = generated_payload.model_copy(
                 update={"ontology_ref": ontology_ref}
             )
@@ -1072,6 +1086,15 @@ def create_e2e_router() -> APIRouter:
                 "explanation": generated_payload.explanation,
                 "tbox": generated_payload.tbox,
                 "abox": generated_payload.abox,
+                "raw_ttl_output": generated_payload.raw_ttl_output,
+                "timing_scopes": generated_payload.timing_scopes,
+                "stage_prompts": {
+                    stage: prompt.model_dump()
+                    for stage, prompt in generated_payload.stage_prompts.items()
+                },
+                "generation_attempts": [
+                    attempt.model_dump() for attempt in generation_outcome.attempts
+                ],
                 "prompts": generated_payload.prompts.model_dump(),
             }
 
@@ -1098,9 +1121,9 @@ def create_e2e_router() -> APIRouter:
                 "success": True,
                 "message": _tr(http_request, "e2e.workflow_completed_successfully"),
                 "regest_id": regest_id,
-                "annotation_version": annotation_version
-                if include_annotations
-                else None,
+                "annotation_version": (
+                    annotation_version if include_annotations else None
+                ),
                 "include_annotations": include_annotations,
                 "ontology_record_version": ontology_record_version,
                 "ontology_context_version": ontology_context_version,
