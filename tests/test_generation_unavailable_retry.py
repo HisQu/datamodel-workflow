@@ -47,10 +47,7 @@ async def test_retry_wrapper_recovers_after_transient_payload_error(monkeypatch)
     def _progress_callback(step: str, percent: float):
         progress_updates.append((step, percent))
 
-    (
-        generated_data,
-        pipeline_error,
-    ) = await retry_module.run_generate_ontology_with_unavailable_retries(
+    outcome = await retry_module.run_generate_ontology_with_unavailable_retries(
         request_data={"regID": "10900765"},
         model_name="gemini-2.5-pro",
         locale="en",
@@ -60,9 +57,11 @@ async def test_retry_wrapper_recovers_after_transient_payload_error(monkeypatch)
         generator=_fake_generator,
     )
 
-    assert pipeline_error is None
-    assert generated_data is not None
-    assert generated_data["tbox"] == "t"
+    assert outcome.error is None
+    assert outcome.data is not None
+    assert outcome.data.tbox == "t"
+    assert len(outcome.attempts) == 2
+    assert outcome.attempts[0].error == "503 UNAVAILABLE: backend overloaded"
     assert attempts["count"] == 2
     assert any("retrying" in step.lower() for step, _ in progress_updates)
 
@@ -88,10 +87,7 @@ async def test_retry_wrapper_retries_exception_and_recovers(monkeypatch):
 
     monkeypatch.setattr(retry_module.asyncio, "sleep", _no_sleep)
 
-    (
-        generated_data,
-        pipeline_error,
-    ) = await retry_module.run_generate_ontology_with_unavailable_retries(
+    outcome = await retry_module.run_generate_ontology_with_unavailable_retries(
         request_data={"regID": "10204170"},
         model_name="gemini-2.5-pro",
         max_attempts=3,
@@ -99,8 +95,9 @@ async def test_retry_wrapper_retries_exception_and_recovers(monkeypatch):
         generator=_fake_generator,
     )
 
-    assert pipeline_error is None
-    assert generated_data is not None
+    assert outcome.error is None
+    assert outcome.data is not None
+    assert len(outcome.attempts) == 2
     assert attempts["count"] == 2
 
 
@@ -120,10 +117,7 @@ async def test_retry_wrapper_does_not_retry_non_transient_payload_error(monkeypa
 
     monkeypatch.setattr(retry_module.asyncio, "sleep", _no_sleep)
 
-    (
-        generated_data,
-        pipeline_error,
-    ) = await retry_module.run_generate_ontology_with_unavailable_retries(
+    outcome = await retry_module.run_generate_ontology_with_unavailable_retries(
         request_data={"regID": "10100003"},
         model_name="gemini-2.5-pro",
         locale="en",
@@ -132,8 +126,9 @@ async def test_retry_wrapper_does_not_retry_non_transient_payload_error(monkeypa
         generator=_fake_generator,
     )
 
-    assert generated_data is None
-    assert pipeline_error == "Validation failed: malformed response"
+    assert outcome.data is None
+    assert outcome.error == "Validation failed: malformed response"
+    assert len(outcome.attempts) == 1
     assert attempts["count"] == 1
 
 
@@ -161,10 +156,7 @@ async def test_retry_wrapper_retries_on_opa_stage2_response_failure(monkeypatch)
 
     monkeypatch.setattr(retry_module.asyncio, "sleep", _no_sleep)
 
-    (
-        generated_data,
-        pipeline_error,
-    ) = await retry_module.run_generate_ontology_with_unavailable_retries(
+    outcome = await retry_module.run_generate_ontology_with_unavailable_retries(
         request_data={"regID": "10204170"},
         model_name="gemini-2.5-pro",
         max_attempts=3,
@@ -172,7 +164,8 @@ async def test_retry_wrapper_retries_on_opa_stage2_response_failure(monkeypatch)
         generator=_fake_generator,
     )
 
-    assert pipeline_error is None
-    assert generated_data is not None
-    assert generated_data["tbox"] == "t"
+    assert outcome.error is None
+    assert outcome.data is not None
+    assert outcome.data.tbox == "t"
+    assert len(outcome.attempts) == 2
     assert attempts["count"] == 2

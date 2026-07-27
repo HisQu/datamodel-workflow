@@ -271,10 +271,7 @@ async def _run_ontology_generation_async(payload: dict[str, Any]) -> dict[str, A
             pending_tasks=pending_progress_tasks,
         )
 
-    (
-        generated_data,
-        pipeline_error,
-    ) = await run_generate_ontology_with_unavailable_retries(
+    generation_outcome = await run_generate_ontology_with_unavailable_retries(
         request_data=payload["request_data"],
         model_name=payload["model_name"],
         locale=locale,
@@ -294,8 +291,7 @@ async def _run_ontology_generation_async(payload: dict[str, Any]) -> dict[str, A
         await asyncio.gather(*list(pending_progress_tasks), return_exceptions=True)
 
     return {
-        "generated_data": generated_data,
-        "pipeline_error": pipeline_error,
+        "generation_outcome": generation_outcome.model_dump(),
     }
 
 

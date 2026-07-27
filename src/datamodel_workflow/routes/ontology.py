@@ -55,6 +55,7 @@ from ..generation_placeholders import clear_generation_placeholder_fields
 from ..generation_dependencies import build_ontology_dependency
 from ..ontology_contracts import (
     OntologyGenerateStartResponse,
+    OntologyGenerationOutcome,
     OntologyGeneratedData,
     OntologyGenerationTerminalResult,
     OntologyProgressResponse,
@@ -579,7 +580,8 @@ def create_ontology_router(
         current_user=Depends(get_authorized_user),
     ):
         """
-        Import entries from one branch to another. This can be done by either specifying a list of regest_ids to import or by copying all entries. The import starts from the latest annotations and copies their linked ontologies (if present) as well."""
+        Import entries from one branch to another. This can be done by either specifying a list of regest_ids to import or by copying all entries. The import starts from the latest annotations and copies their linked ontologies (if present) as well.
+        """
         try:
             result = await branch_storage.import_latest_branch_examples(
                 source_branch=payload.source_branch,
@@ -663,9 +665,11 @@ def create_ontology_router(
 
             return {
                 "success": True,
-                "repo": f"HisQu/{ONTOLOGY_REPO_NAME}"
-                if ONTOLOGY_REPO_NAME
-                else DEFAULT_ONTOLOGY_FAMILY_ID,
+                "repo": (
+                    f"HisQu/{ONTOLOGY_REPO_NAME}"
+                    if ONTOLOGY_REPO_NAME
+                    else DEFAULT_ONTOLOGY_FAMILY_ID
+                ),
                 "refs": refs,
             }
         except requests.RequestException as exc:
@@ -1281,8 +1285,10 @@ def create_ontology_router(
                             ),
                         )
                         return
-                    generated_data = worker_result.get("generated_data")
-                    pipeline_error = worker_result.get("pipeline_error")
+                    generation_outcome = OntologyGenerationOutcome.model_validate(
+                        worker_result.get("generation_outcome") or {}
+                    )
+                    pipeline_error = generation_outcome.error
                     if pipeline_error:
                         await _finalize_error_and_cleanup(
                             placeholder_id=placeholder_id,
@@ -1294,7 +1300,8 @@ def create_ontology_router(
                             message=pipeline_error,
                         )
                         return
-                    if generated_data is None:
+                    generated_payload = generation_outcome.data
+                    if generated_payload is None:
                         await _finalize_error_and_cleanup(
                             placeholder_id=placeholder_id,
                             branch_context=branch_context,
@@ -1308,9 +1315,6 @@ def create_ontology_router(
                             ),
                         )
                         return
-                    generated_payload = OntologyGeneratedData.model_validate(
-                        generated_data
-                    )
                     if ontology_ref:
                         generated_payload = generated_payload.model_copy(
                             update={"ontology_ref": ontology_ref}
@@ -1349,9 +1353,9 @@ def create_ontology_router(
                             "explanation": generated_payload.explanation,
                             "tbox": generated_payload.tbox,
                             "abox": generated_payload.abox,
-                            "ontology_ref": ontology_ref.model_dump()
-                            if ontology_ref
-                            else None,
+                            "ontology_ref": (
+                                ontology_ref.model_dump() if ontology_ref else None
+                            ),
                             "ontology_context": generated_payload.ontology_context,
                             "dependency": dependency,
                             **clear_generation_placeholder_fields(),
@@ -1395,9 +1399,9 @@ def create_ontology_router(
                             "timestamp": datetime.now().isoformat(),
                             "annotation_version": annotation_version,
                             "ontology_version": ontology_version,
-                            "ontology_ref": ontology_ref.model_dump()
-                            if ontology_ref
-                            else None,
+                            "ontology_ref": (
+                                ontology_ref.model_dump() if ontology_ref else None
+                            ),
                             "ontology_context": generated_payload.ontology_context,
                             "user_input": request.user_input,
                             "context_mode_requested": context_mode_policy[
@@ -1430,6 +1434,8 @@ def create_ontology_router(
                             "explanation": generated_payload.explanation,
                             "tbox": generated_payload.tbox,
                             "abox": generated_payload.abox,
+                            "raw_ttl_output": generated_payload.raw_ttl_output,
+                            "timing_scopes": generated_payload.timing_scopes,
                             "prompts": generated_payload.prompts.model_dump(),
                         }
                         with open(
