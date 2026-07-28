@@ -7,6 +7,7 @@ import os
 import threading
 from collections.abc import Coroutine
 from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures.process import BrokenProcessPool
 from typing import Any, Optional, TypeVar
 
 from .env_utils import parse_positive_int
@@ -20,11 +21,13 @@ from .upstream_compat import install_all_upstream_compat_patches
 logger = logging.getLogger(__name__)
 
 _BACKGROUND_EXECUTOR: Optional[ProcessPoolExecutor] = None
+_NER_EXECUTOR: Optional[ProcessPoolExecutor] = None
 _WORKER_ASYNCIO_RUNNER: asyncio.Runner | None = None
 _WORKER_ASYNCIO_RUNNER_PID: int | None = None
 _WorkerResult = TypeVar("_WorkerResult")
 
 DEFAULT_BACKGROUND_WORKER_PROCESSES = max(2, min(8, os.cpu_count() or 2))
+DEFAULT_NER_WORKER_PROCESSES = 1
 
 
 def _run_on_worker_event_loop(
@@ -96,14 +99,50 @@ def _get_executor() -> ProcessPoolExecutor:
     return _BACKGROUND_EXECUTOR
 
 
-def shutdown_background_workers() -> None:
-    global _BACKGROUND_EXECUTOR
-    if _BACKGROUND_EXECUTOR is None:
-        return
+def _get_ner_executor() -> ProcessPoolExecutor:
+    """Return the isolated process executor used for NER generation.
 
-    _BACKGROUND_EXECUTOR.shutdown(wait=False, cancel_futures=True)
-    _BACKGROUND_EXECUTOR = None
-    logger.info("Background worker pool shut down.")
+    NER loads native FAISS state and owns asynchronous MongoDB/provider clients.
+    A fresh process for each annotation prevents state left by one completed or
+    aborted annotation from poisoning the next request.
+
+    :return: Executor dedicated to one NER annotation at a time.
+    """
+    global _NER_EXECUTOR
+    if _NER_EXECUTOR is None:
+        mp_context = multiprocessing.get_context("spawn")
+        _NER_EXECUTOR = ProcessPoolExecutor(
+            max_workers=DEFAULT_NER_WORKER_PROCESSES,
+            mp_context=mp_context,
+            max_tasks_per_child=1,
+        )
+        logger.info(
+            "Initialized isolated NER worker executor with %s process.",
+            DEFAULT_NER_WORKER_PROCESSES,
+        )
+    return _NER_EXECUTOR
+
+
+def _replace_broken_ner_executor() -> None:
+    """Discard a crashed NER executor so the next request gets a clean worker.
+
+    :return: None.
+    """
+    global _NER_EXECUTOR
+    if _NER_EXECUTOR is not None:
+        _NER_EXECUTOR.shutdown(wait=False, cancel_futures=True)
+    _NER_EXECUTOR = None
+
+
+def shutdown_background_workers() -> None:
+    global _BACKGROUND_EXECUTOR, _NER_EXECUTOR
+    if _BACKGROUND_EXECUTOR is not None:
+        _BACKGROUND_EXECUTOR.shutdown(wait=False, cancel_futures=True)
+        _BACKGROUND_EXECUTOR = None
+    if _NER_EXECUTOR is not None:
+        _NER_EXECUTOR.shutdown(wait=False, cancel_futures=True)
+        _NER_EXECUTOR = None
+    logger.info("Background worker pools shut down.")
 
 
 def _schedule_progress_update_from_worker(
@@ -296,10 +335,39 @@ async def _run_ontology_generation_async(payload: dict[str, Any]) -> dict[str, A
 
 
 async def submit_ner_generation(payload: dict[str, Any]) -> dict[str, Any]:
+    """Run one NER job in an isolated worker and recover from worker death.
+
+    :param payload: Serializable NER pipeline input.
+    :return: NER pipeline result payload.
+    """
+    executor = _get_ner_executor()
+    try:
+        return await _run_worker_job(executor, _run_ner_generation_sync, payload)
+    except BrokenProcessPool:
+        logger.exception(
+            "NER worker process terminated; recreating the isolated NER executor "
+            "and retrying this annotation once."
+        )
+        _replace_broken_ner_executor()
+        return await _run_worker_job(
+            _get_ner_executor(), _run_ner_generation_sync, payload
+        )
+
+
+async def _run_worker_job(
+    executor: ProcessPoolExecutor,
+    worker: Any,
+    payload: dict[str, Any],
+) -> dict[str, Any]:
+    """Await one serializable background-worker call.
+
+    :param executor: Process pool that owns the worker process.
+    :param worker: Pickleable synchronous worker function.
+    :param payload: Serializable worker input.
+    :return: Worker result payload.
+    """
     loop = asyncio.get_running_loop()
-    return await loop.run_in_executor(
-        _get_executor(), _run_ner_generation_sync, payload
-    )
+    return await loop.run_in_executor(executor, worker, payload)
 
 
 async def submit_ontology_generation(payload: dict[str, Any]) -> dict[str, Any]:

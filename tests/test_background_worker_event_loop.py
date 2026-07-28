@@ -1,5 +1,6 @@
 import asyncio
 from collections.abc import Coroutine, Iterator
+from concurrent.futures.process import BrokenProcessPool
 from typing import Any
 
 import pytest
@@ -10,8 +11,10 @@ from src.datamodel_workflow import background_workers
 @pytest.fixture(autouse=True)
 def close_worker_runner() -> Iterator[None]:
     background_workers._close_worker_asyncio_runner()
+    background_workers.shutdown_background_workers()
     yield
     background_workers._close_worker_asyncio_runner()
+    background_workers.shutdown_background_workers()
 
 
 def test_worker_jobs_reuse_one_event_loop() -> None:
@@ -59,3 +62,44 @@ def test_sync_worker_entrypoints_use_persistent_runner(
 
     assert result is expected
     assert len(observed) == 1
+
+
+@pytest.mark.asyncio
+async def test_ner_submission_recreates_a_crashed_executor_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    first_executor = object()
+    replacement_executor = object()
+    executors = iter((first_executor, replacement_executor))
+    observed_executors: list[object] = []
+    replacements = 0
+
+    def fake_get_executor() -> object:
+        return next(executors)
+
+    def fake_replace_executor() -> None:
+        nonlocal replacements
+        replacements += 1
+
+    async def fake_run_worker_job(
+        executor: object,
+        worker: object,
+        payload: dict[str, Any],
+    ) -> dict[str, Any]:
+        del worker, payload
+        observed_executors.append(executor)
+        if len(observed_executors) == 1:
+            raise BrokenProcessPool("worker exited")
+        return {"success": True}
+
+    monkeypatch.setattr(background_workers, "_get_ner_executor", fake_get_executor)
+    monkeypatch.setattr(
+        background_workers, "_replace_broken_ner_executor", fake_replace_executor
+    )
+    monkeypatch.setattr(background_workers, "_run_worker_job", fake_run_worker_job)
+
+    result = await background_workers.submit_ner_generation({"job": "ner"})
+
+    assert result == {"success": True}
+    assert observed_executors == [first_executor, replacement_executor]
+    assert replacements == 1
