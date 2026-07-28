@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, field_validator
 
 from .github_io import ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_PROCESSED
 
