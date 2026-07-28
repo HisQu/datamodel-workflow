@@ -42,7 +42,6 @@ from ..generation_dependencies import (
 )
 from ..ontology_contracts import (
     OntologyGenerationOutcome,
-    OntologyGeneratedData,
     build_ontology_generation_request_data,
 )
 from ..ontology_helpers import (
@@ -912,6 +911,14 @@ def create_e2e_router() -> APIRouter:
                 use_only_existing_ontology_terms=request.ontology.use_only_existing_ontology_terms,
                 allow_text_interpretation=request.ontology.allow_text_interpretation,
                 include_annotations=request.ontology.include_annotations,
+                ontology_example_limit=request.ontology.ontology_example_limit,
+                max_output_tokens=request.ontology.max_output_tokens,
+                output_safety_margin_tokens=(
+                    request.ontology.output_safety_margin_tokens
+                ),
+                require_exact_prompt_tokens=(
+                    request.ontology.require_exact_prompt_tokens
+                ),
                 ontology_ref=ontology_ref,
                 annotation_override=annotation_override,
             )
@@ -1076,6 +1083,9 @@ def create_e2e_router() -> APIRouter:
                     generated_payload.annotation_override_used
                 ),
                 "examples_used": generated_payload.examples_used,
+                "context_example_provenance": (
+                    generated_payload.context_example_provenance
+                ),
                 "use_only_existing_ontology_terms": bool(
                     request.ontology.use_only_existing_ontology_terms
                 ),

@@ -35,6 +35,14 @@ async def test_retry_wrapper_recovers_after_transient_payload_error(monkeypatch)
                 "explanation": "ok",
                 "tbox": "t",
                 "abox": "a",
+                "providerRunMetadata": {
+                    "stage1": {
+                        "generation_budget": {
+                            "requested_max_output_tokens": 20_000,
+                            "effective_max_output_tokens": 13_566,
+                        }
+                    }
+                },
             }
         }
 
@@ -62,6 +70,12 @@ async def test_retry_wrapper_recovers_after_transient_payload_error(monkeypatch)
     assert outcome.data.tbox == "t"
     assert len(outcome.attempts) == 2
     assert outcome.attempts[0].error == "503 UNAVAILABLE: backend overloaded"
+    assert (
+        outcome.attempts[1].diagnostics["providerRunMetadata"]["stage1"][
+            "generation_budget"
+        ]["effective_max_output_tokens"]
+        == 13_566
+    )
     assert attempts["count"] == 2
     assert any("retrying" in step.lower() for step, _ in progress_updates)
 

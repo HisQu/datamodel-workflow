@@ -66,7 +66,8 @@ def build_generated_data_from_entry(
         getattr(ontology_entry, "ontology_context", None)
         or getattr(ontology_entry, "ontologyContext", None)
         if not isinstance(ontology_entry, dict)
-        else ontology_entry.get("ontology_context") or ontology_entry.get("ontologyContext")
+        else ontology_entry.get("ontology_context")
+        or ontology_entry.get("ontologyContext")
     )
     if not isinstance(ontology_context, dict):
         ontology_context = {}

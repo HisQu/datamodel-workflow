@@ -124,6 +124,7 @@ just run          # update + test + build, then start backend and frontend
 | `DEFAULT_ANNOTATION_MODEL_NAME` | `gpt-oss-120b` | Default NER/annotation model selection | `src/datamodel_workflow/settings.py` |
 | `DEFAULT_ONTOLOGY_MODEL_NAME` | `gpt-oss-120b` | Default ontology generation model selection | `src/datamodel_workflow/settings.py` |
 | `KISSKI_MAX_TOKENS` | GTA model default | Maximum requested KISSKI completion tokens | GTA `src/gta/model_definitions.py` |
+| `OPA_FULL_ONTOLOGY_MAX_CHARS` | deprecated | Recorded for compatibility but no longer changes request behavior | `src/datamodel_workflow/ontology_helpers.py` |
 | `KISSKI_TIMEOUT_SECONDS` | `360` | KISSKI request timeout per provider attempt | GTA KISSKI clients |
 | `BATCH_WARNING_REGEST_THRESHOLD` | `15` | Batch warning threshold | `src/datamodel_workflow/settings.py` |
 | `BATCH_ESTIMATED_MINUTES_PER_REGEST` | `5.0` | Batch runtime estimate | `src/datamodel_workflow/settings.py` |
@@ -148,10 +149,28 @@ capabilities, availability, provider identity, and effective
 
 Ontology generation responses also preserve OPA's `prompt_token_report` and
 per-stage `provider_run_metadata`. For KISSKI, this records the completion
-parameters, successful-call token usage, effective model, and any
-context-window adjustment without exposing credentials. E2E debug output also
-reports `examples_used`, the number of ontology-modeling examples assembled
-into OPA Stage 1.
+parameters, requested and effective output caps, measured and
+provider-reported prompt tokens, context window, safety margin, stop cause,
+constraint/truncation flags, successful-call token usage, effective model, and
+any context-window adjustment without exposing credentials. E2E debug output
+also reports `examples_used` and `context_example_provenance` for the
+ontology-modeling examples assembled into OPA Stage 1.
+
+`OntologyGenerateRequest`, `OntologyPromptPreviewRequest`, and
+`E2EOntologyConfig` expose the same request controls:
+
+- `ontology_example_limit` selects the number of top-ranked OPA examples.
+  Omission keeps OPA's default of three; the comparison experiment uses one.
+- `max_output_tokens` sets the configured ceiling for each ontology provider
+  request.
+- `output_safety_margin_tokens` reserves context outside the measured prompt
+  and output; the default is `4096`.
+- `require_exact_prompt_tokens` rejects approximate prompt measurement. Enable
+  it for publication runs.
+
+OPA resolves each Stage-1 and Stage-2 cap from the final chat messages. DMW
+does not summarize the annotation guideline, discard Stage-1 history, or
+mutate `OPA_FULL_ONTOLOGY_MAX_CHARS` to make a request fit.
 
 Generation dependency metadata includes available full commits for NER, OPA,
 GTA, and Haiu. Editable installations without VCS metadata are omitted rather

@@ -4,7 +4,11 @@ import logging
 import os
 from typing import Any, Optional
 
-from gta.capabilities import get_model_capabilities, list_available_models
+from gta.capabilities import (
+    ProviderType,
+    get_model_capabilities,
+    list_available_models,
+)
 from gta.model_definitions import (
     GOOGLE_API_KEY_ENV,
     KISSKI_API_KEY_ENV,
@@ -21,6 +25,7 @@ from .settings import (
     DEFAULT_MODEL_NAME,
     DEFAULT_ONTOLOGY_MODEL_NAME,
 )
+
 logger = logging.getLogger(__name__)
 
 _USE_CASES = {"general", "ontology", "ner"}
@@ -44,14 +49,7 @@ def _build_local_model_entry(model_name: str) -> dict[str, Any]:
         "max_output_tokens": 65536,
         "supports_tools": True,
         "capability_source": "static",
-        "generation_params": {
-            "temperature": 0.6,
-            "top_p": 0.95,
-            "frequency_penalty": 0.0,
-            "presence_penalty": 0.0,
-            "max_tokens": 20000,
-            "extra_body": {"min_p": 0.0, "top_k": 20},
-        },
+        "generation_params": get_kisski_chat_completion_params(model_name),
         "is_available": True,
     }
 
@@ -92,9 +90,7 @@ def _local_model_configured() -> bool:
             or model_name in {"qwen3.6-27b", "qwen3.6-35b-a3b"}
         )
         and (
-            "127.0.0.1" in base_url
-            or "localhost" in base_url
-            or "172.20." in base_url
+            "127.0.0.1" in base_url or "localhost" in base_url or "172.20." in base_url
         )
     )
 
@@ -120,7 +116,10 @@ def _candidate_input_names() -> list[str]:
     return sorted(selected)
 
 
-async def _load_available_models() -> tuple[dict[str, set[str]], dict[str, bool]]:
+async def _load_available_models() -> tuple[
+    dict[ProviderType, set[str]],
+    dict[ProviderType, bool],
+]:
     _ensure_kisski_env_aliases()
     if _local_model_configured():
         # A local OpenAI-compatible server is the complete chat provider for
@@ -128,13 +127,15 @@ async def _load_available_models() -> tuple[dict[str, set[str]], dict[str, bool]
         # unavailable cloud APIs before the static local catalog entry is
         # returned.
         return {}, {"openai": False, "google": False, "kisski": False}
-    provider_has_key = {
+    provider_has_key: dict[ProviderType, bool] = {
         "openai": bool(os.getenv(OPENAI_API_KEY_ENV)),
         "google": bool(os.getenv(GOOGLE_API_KEY_ENV)),
         "kisski": bool(os.getenv(KISSKI_API_KEY_ENV)),
     }
     providers = tuple(provider_has_key)
-    available_sets: dict[str, set[str]] = {provider: set() for provider in providers}
+    available_sets: dict[ProviderType, set[str]] = {
+        provider: set() for provider in providers
+    }
     for provider in providers:
         if not provider_has_key.get(provider, False):
             continue

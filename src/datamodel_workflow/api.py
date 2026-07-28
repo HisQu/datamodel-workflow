@@ -19,6 +19,10 @@ async def preview_ontology(
     use_only_existing_ontology_terms: bool = False,
     allow_text_interpretation: bool = False,
     include_annotations: bool = True,
+    ontology_example_limit: Optional[int] = None,
+    max_output_tokens: Optional[int] = None,
+    output_safety_margin_tokens: int = 4_096,
+    require_exact_prompt_tokens: bool = False,
 ) -> dict[str, Any]:
     """Assemble and estimate an ontology Stage-1 prompt without running generation."""
     from .services.ontology_preview import preview_ontology_prompt
@@ -34,6 +38,10 @@ async def preview_ontology(
         use_only_existing_ontology_terms=use_only_existing_ontology_terms,
         allow_text_interpretation=allow_text_interpretation,
         include_annotations=include_annotations,
+        ontology_example_limit=ontology_example_limit,
+        max_output_tokens=max_output_tokens,
+        output_safety_margin_tokens=output_safety_margin_tokens,
+        require_exact_prompt_tokens=require_exact_prompt_tokens,
     )
     return await preview_ontology_prompt(request=request, user_id=user_id)
 

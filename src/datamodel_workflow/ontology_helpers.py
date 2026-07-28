@@ -13,7 +13,6 @@ CONTEXT_MODE_RAG = "rag"
 CONTEXT_MODE_FULL_ONTOLOGY = "full_ontology"
 DEFAULT_FULL_ONTOLOGY_THRESHOLD_TOKENS = 250_000
 DEFAULT_OPA_FULL_ONTOLOGY_MAX_CHARS = 2_000_000
-OPA_FULL_ONTOLOGY_CHAR_HEADROOM = 50_000
 
 MODEL_CONTEXT_WINDOWS = {
     "gpt-4o": 128_000,
@@ -220,19 +219,13 @@ def _ensure_opa_full_ontology_char_limit(
     limit_before = _current_opa_full_ontology_max_chars()
     limit_after = limit_before
     auto_raised = False
-
-    if (
-        requested_context_mode == CONTEXT_MODE_FULL_ONTOLOGY
-        and ontology_chars > limit_before
-    ):
-        limit_after = ontology_chars + OPA_FULL_ONTOLOGY_CHAR_HEADROOM
-        os.environ["OPA_FULL_ONTOLOGY_MAX_CHARS"] = str(limit_after)
-        auto_raised = True
-
     warning = (
-        "Full ontology context was explicitly selected. OPA_FULL_ONTOLOGY_MAX_CHARS "
-        f"was auto-raised from {limit_before} to {limit_after} chars for this run."
-        if auto_raised
+        (
+            "OPA_FULL_ONTOLOGY_MAX_CHARS is deprecated and no longer changes "
+            "generation behavior. Use max_output_tokens and "
+            "output_safety_margin_tokens for predictive token budgeting."
+        )
+        if requested_context_mode == CONTEXT_MODE_FULL_ONTOLOGY
         else None
     )
 
@@ -240,6 +233,7 @@ def _ensure_opa_full_ontology_char_limit(
         "limit_before": limit_before,
         "limit_after": limit_after,
         "auto_raised": auto_raised,
+        "ontology_chars": ontology_chars,
         "warning": warning,
     }
 

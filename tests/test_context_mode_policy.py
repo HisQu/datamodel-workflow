@@ -82,14 +82,15 @@ def test_ensure_opa_limit_not_changed_for_rag(monkeypatch):
     assert os.getenv("OPA_FULL_ONTOLOGY_MAX_CHARS") == "500000"
 
 
-def test_ensure_opa_limit_auto_raised_for_full_ontology(monkeypatch):
+def test_ensure_opa_character_limit_is_diagnostic_only(monkeypatch):
     monkeypatch.setenv("OPA_FULL_ONTOLOGY_MAX_CHARS", "500000")
     adjustment = helper_module._ensure_opa_full_ontology_char_limit(
         requested_context_mode="full_ontology",
         ontology_chars=659_453,
     )
 
-    assert adjustment["auto_raised"] is True
+    assert adjustment["auto_raised"] is False
     assert adjustment["limit_before"] == 500000
-    assert adjustment["limit_after"] > 659_453
-    assert os.getenv("OPA_FULL_ONTOLOGY_MAX_CHARS") == str(adjustment["limit_after"])
+    assert adjustment["limit_after"] == 500000
+    assert os.getenv("OPA_FULL_ONTOLOGY_MAX_CHARS") == "500000"
+    assert "deprecated" in adjustment["warning"]

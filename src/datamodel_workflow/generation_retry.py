@@ -120,12 +120,27 @@ async def run_generate_ontology_with_unavailable_retries(
             )
             outcome = normalize_ontology_generation_payload(raw_result)
             pipeline_error = outcome.error
+            attempt_diagnostics = dict(outcome.diagnostics)
+            if outcome.data is not None:
+                attempt_diagnostics.update(
+                    {
+                        "stagePrompts": {
+                            stage: prompts.model_dump()
+                            for stage, prompts in outcome.data.stage_prompts.items()
+                        },
+                        "promptTokenReport": outcome.data.prompt_token_report,
+                        "providerRunMetadata": outcome.data.provider_run_metadata,
+                        "contextExampleProvenance": (
+                            outcome.data.context_example_provenance
+                        ),
+                    }
+                )
             attempt_records.append(
                 OntologyGenerationAttempt(
                     attempt=attempt,
                     success=outcome.data is not None and not pipeline_error,
                     error=pipeline_error,
-                    diagnostics=outcome.diagnostics,
+                    diagnostics=attempt_diagnostics,
                 )
             )
             if not pipeline_error:

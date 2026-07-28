@@ -217,6 +217,10 @@ class OntologyGenerateRequest(OntologyContextIdentityRequest):
     use_only_existing_ontology_terms: Optional[bool] = False
     allow_text_interpretation: Optional[bool] = False
     include_annotations: bool = True
+    ontology_example_limit: Optional[int] = Field(default=None, ge=0)
+    max_output_tokens: Optional[int] = Field(default=None, ge=1)
+    output_safety_margin_tokens: int = Field(default=4_096, ge=0)
+    require_exact_prompt_tokens: bool = False
 
     @field_validator("annotation_version", mode="before")
     @classmethod
@@ -260,6 +264,10 @@ class OntologyPromptPreviewRequest(OntologyContextIdentityRequest):
     use_only_existing_ontology_terms: Optional[bool] = False
     allow_text_interpretation: Optional[bool] = False
     include_annotations: bool = True
+    ontology_example_limit: Optional[int] = Field(default=None, ge=0)
+    max_output_tokens: Optional[int] = Field(default=None, ge=1)
+    output_safety_margin_tokens: int = Field(default=4_096, ge=0)
+    require_exact_prompt_tokens: bool = False
 
 
 class E2EAnnotationConfig(BaseModel):
@@ -280,6 +288,10 @@ class E2EOntologyConfig(BaseModel):
     use_only_existing_ontology_terms: Optional[bool] = False
     allow_text_interpretation: Optional[bool] = False
     include_annotations: bool = True
+    ontology_example_limit: Optional[int] = Field(default=None, ge=0)
+    max_output_tokens: Optional[int] = Field(default=None, ge=1)
+    output_safety_margin_tokens: int = Field(default=4_096, ge=0)
+    require_exact_prompt_tokens: bool = False
 
 
 class E2ERunRequest(BaseModel):

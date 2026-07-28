@@ -34,6 +34,9 @@ def test_ontology_generate_request_defaults_use_only_existing_to_false():
     assert request.use_only_existing_ontology_terms is False
     assert request.allow_text_interpretation is False
     assert request.include_annotations is True
+    assert request.ontology_example_limit is None
+    assert request.max_output_tokens is None
+    assert request.output_safety_margin_tokens == 4_096
     assert request.model_name == DEFAULT_ONTOLOGY_MODEL_NAME
     assert request.ontology_identity.branch == "main"
     assert request.ontology_identity.version == "1.5.8"
@@ -137,6 +140,10 @@ def test_build_generation_request_data_includes_toggle_true():
             "header_entities": [{"type": "PER", "value": "Otto"}],
             "subentry_entities": [],
         },
+        ontology_example_limit=1,
+        max_output_tokens=20_000,
+        output_safety_margin_tokens=4_096,
+        require_exact_prompt_tokens=True,
     )
 
     assert payload["use_only_existing_ontology_terms"] is True
@@ -146,6 +153,10 @@ def test_build_generation_request_data_includes_toggle_true():
     assert payload["annotation_override"]["header_entities"] == [
         {"type": "PER", "value": "Otto"}
     ]
+    assert payload["ontology_example_limit"] == 1
+    assert payload["max_output_tokens"] == 20_000
+    assert payload["output_safety_margin_tokens"] == 4_096
+    assert payload["require_exact_prompt_tokens"] is True
 
 
 def test_ttl_sha256_is_stable_for_exact_payload():
@@ -249,6 +260,18 @@ def test_build_generation_request_data_respects_include_annotations_false():
     )
 
     assert payload["include_annotations"] is False
+
+
+def test_normalize_failure_prefers_specific_error_over_generic_message():
+    outcome = normalize_ontology_generation_payload(
+        {
+            "status": "error",
+            "message": "Ontology generation failed.",
+            "error": "Stage 1 reached the provider output length limit.",
+        }
+    )
+
+    assert outcome.error == "Stage 1 reached the provider output length limit."
 
 
 def test_normalize_payload_keeps_nested_prompts_for_result_shape():

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "datamodel-workflow"
-version = "1.1.0"
+version = "1.1.1"
 description = "Regest Management System for Digital Humanities"
 authors = [
     {name = "Patrick Stahl", email = "patrick.stahl@uni-jena.de"},
@@ -29,11 +29,11 @@ dependencies = [
     "rdflib>=7.0,<8.0",
     "uv",
     "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@3965728478b4164140350b1998fdd6218e0b9f2a",
-    "gta @ git+https://github.com/HisQu/GTA.git@9c37a35531df3339e32492ff8b0593613f982376",
+    "gta @ git+https://github.com/HisQu/GTA.git@v0.2.4",
     # "ner @ git+https://github.com/HisQu/NER.git@f465114b0d61844ee8d68372d2a1f5e12c58c563",
     "ner @ git+https://github.com/HisQu/NER.git@fix/ordering_validation",
     "rg_ontology_processor @ git+https://github.com/HisQu/Ontology-Development.git@87c48afdbaff2ccdb2b22da36e1807d06dd694b1",
-    "opa @ git+https://github.com/HisQu/OPA.git@68b3129633e1ab94eb4eab0a59d992077d181687",
+    "opa @ git+https://github.com/HisQu/OPA.git@v2.1.1",
     "ontology_merging @ git+https://github.com/HisQu/ontology-merging.git@d9893887a11f269b5c4b7e323c2e5fad98ba5661",
 ]
 
