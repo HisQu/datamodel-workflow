@@ -5,9 +5,19 @@ All notable changes to `datamodel-workflow` will be documented in this file.
 ## Contents
 
 1. [[Unreleased]](#unreleased)
-2. [[1.1.2] - 2026-07-28](#112---2026-07-28)
+2. [[1.1.3] - 2026-07-28](#113---2026-07-28)
+3. [[1.1.2] - 2026-07-28](#112---2026-07-28)
 
 ## [Unreleased]
+
+## [1.1.3] - 2026-07-28
+
+### 🔨 Fixed
+
+- Updated the frozen OPA dependency from v2.1.1 to v2.1.2. Empty Stage-2
+  responses caused by a provider output-length stop now retain their finish
+  reason and generation budget, and DMW treats the failure as terminal instead
+  of repeating both ontology-generation stages.
 
 ## [1.1.2] - 2026-07-28
 

@@ -826,7 +826,7 @@ wheels = [
 
 [[package]]
 name = "datamodel-workflow"
-version = "1.1.2"
+version = "1.1.3"
 source = { editable = "." }
 dependencies = [
     { name = "argon2-cffi" },
@@ -879,7 +879,7 @@ requires-dist = [
     { name = "mypy", marker = "extra == 'dev'" },
     { name = "ner", git = "https://github.com/HisQu/NER.git?rev=fix%2Fordering_validation" },
     { name = "ontology-merging", git = "https://github.com/HisQu/ontology-merging.git?rev=d9893887a11f269b5c4b7e323c2e5fad98ba5661" },
-    { name = "opa", git = "https://github.com/HisQu/OPA.git?rev=v2.1.1" },
+    { name = "opa", git = "https://github.com/HisQu/OPA.git?rev=v2.1.2" },
     { name = "pydantic", extras = ["email"] },
     { name = "pymongo", specifier = ">=4.6" },
     { name = "pyright", marker = "extra == 'dev'" },
@@ -2742,8 +2742,8 @@ dependencies = [
 
 [[package]]
 name = "opa"
-version = "2.1.1"
-source = { git = "https://github.com/HisQu/OPA.git?rev=v2.1.1#2fda3c8f11f57c4ef0d7824f16654ca593d17276" }
+version = "2.1.2"
+source = { git = "https://github.com/HisQu/OPA.git?rev=v2.1.2#09756446367ca323c5a55ec921d1325e57eb271e" }
 dependencies = [
     { name = "annotated-types" },
     { name = "anyio" },
