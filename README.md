@@ -103,7 +103,7 @@ just run          # update + test + build, then start backend and frontend
 | `ONTOLOGIES_COLLECTION` | `ontologies` | Ontology collection name | `src/datamodel_workflow/app.py` |
 | `ALLOWED_ORIGINS` | `*` | CORS origin allow-list | `src/datamodel_workflow/app.py` |
 | `UVICORN_WORKERS` | `1` | API worker count | `src/datamodel_workflow/app.py` |
-| `BACKGROUND_WORKER_PROCESSES` | adaptive (`2..8`) | Process pool for long jobs | `src/datamodel_workflow/background_workers.py` |
+| `BACKGROUND_WORKER_PROCESSES` | adaptive (`2..8`) | Process pool for ontology-generation jobs | `src/datamodel_workflow/background_workers.py` |
 | `ONTOLOGY_WORKER_TIMEOUT_SECONDS` | `1200` | Ontology worker timeout | `src/datamodel_workflow/routes/ontology.py` |
 
 ### Auth + session knobs
@@ -167,6 +167,12 @@ Successful and failed ontology-stage responses include
 `ontology_stage_timing`; successful timing is also persisted inside
 `ontology_context.dmw_ontology_stage_timing` for recovery through
 `existing_data_policy=reuse`.
+
+NER generation uses a dedicated single-process executor with one task per
+worker process. This isolates native FAISS and asynchronous client state
+between annotations. If a NER worker terminates unexpectedly, DMW recreates
+that executor and retries the affected annotation once; it does not require a
+backend restart.
 
 ### OPA/haiu RAG storage
 
