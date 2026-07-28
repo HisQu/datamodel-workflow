@@ -9,8 +9,8 @@ from .env import load_runtime_env
 
 load_runtime_env()
 
-from . import api
-from .settings import DEFAULT_ONTOLOGY_MODEL_NAME
+from . import api  # noqa: E402
+from .settings import DEFAULT_ONTOLOGY_MODEL_NAME  # noqa: E402
 
 
 def _print_json(payload: Any) -> None:
