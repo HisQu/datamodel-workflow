@@ -24,7 +24,9 @@ def test_generate_annotation_guidelines_marks_class_list_labels():
 
 def test_generate_annotation_guidelines_rejects_empty_class_list():
     with pytest.raises(ValueError, match="class list is empty"):
-        generate_annotation_guidelines("@prefix : <http://example/> .", "\n# only comment\n")
+        generate_annotation_guidelines(
+            "@prefix : <http://example/> .", "\n# only comment\n"
+        )
 
 
 def test_generate_annotation_guidelines_rejects_missing_label_classes():
