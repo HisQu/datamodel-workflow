@@ -46,6 +46,7 @@ dev = [
     "black",
     "flake8",
     "mypy",
+    "pyright",
     "ruff",
 ]
 
@@ -57,4 +58,9 @@ include = ["*"]
 override-dependencies = [
     "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@v1.0.1",
     "gta @ git+https://github.com/HisQu/GTA.git@v0.2.4",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.5.0",
 ]
