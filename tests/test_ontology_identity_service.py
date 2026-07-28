@@ -1,17 +1,18 @@
 from __future__ import annotations
 
-from types import SimpleNamespace
-
 import pytest
 
+from src.datamodel_workflow.branch_storage import BranchContext
 from src.datamodel_workflow.services import ontology_identity
 
 
 @pytest.mark.asyncio
 async def test_resolve_tag_ontology_identity_rejects_empty_ttl(monkeypatch):
-    branch_context = SimpleNamespace(
+    branch_context = BranchContext(
         branch_slug="feature_foo",
         github_branch="feature/foo",
+        annotation_collection="annotations_feature_foo",
+        ontology_collection="ontologies_feature_foo",
     )
     monkeypatch.setattr(
         ontology_identity,
@@ -28,9 +29,11 @@ async def test_resolve_tag_ontology_identity_rejects_empty_ttl(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_resolve_tag_ontology_identity_builds_scoped_ref(monkeypatch):
-    branch_context = SimpleNamespace(
+    branch_context = BranchContext(
         branch_slug="feature_foo",
         github_branch="feature/foo",
+        annotation_collection="annotations_feature_foo",
+        ontology_collection="ontologies_feature_foo",
     )
     monkeypatch.setattr(
         ontology_identity,
