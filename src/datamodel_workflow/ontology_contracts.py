@@ -43,6 +43,10 @@ class OntologyGeneratedData(BaseModel):
         alias="annotationOverrideUsed",
     )
     examples_used: int = 0
+    context_example_provenance: list[dict[str, str]] = Field(
+        default_factory=list,
+        alias="contextExampleProvenance",
+    )
     ontology_context: dict[str, Any] = Field(
         default_factory=dict,
         alias="ontologyContext",
@@ -116,10 +120,14 @@ class OntologyOPARequestPayload(BaseModel):
     ontology_ref: Optional[OntologyRef] = None
     stage1_prompt_assembly: Optional[dict[str, Any]] = None
     annotation_override: Optional[dict[str, Any]] = None
+    ontology_example_limit: Optional[int] = Field(default=None, ge=0)
+    max_output_tokens: Optional[int] = Field(default=None, ge=1)
+    output_safety_margin_tokens: int = Field(default=4_096, ge=0)
+    require_exact_prompt_tokens: bool = False
 
 
 def _extract_payload_message(payload: dict) -> Optional[str]:
-    for key in ("message", "error", "detail", "reason"):
+    for key in ("error", "detail", "reason", "message"):
         value = payload.get(key)
         if isinstance(value, str) and value.strip():
             return value
@@ -169,6 +177,7 @@ def _coerce_generated_data(payload: Any) -> Optional[OntologyGeneratedData]:
         providerRunMetadata=payload.get("providerRunMetadata") or {},
         annotationOverrideUsed=bool(payload.get("annotationOverrideUsed")),
         examples_used=int(payload.get("examples_used") or 0),
+        contextExampleProvenance=payload.get("contextExampleProvenance") or [],
         ontologyContext=payload.get("ontologyContext") or {},
     )
 
@@ -188,6 +197,7 @@ def _failure_diagnostics(raw_result: dict[str, Any]) -> dict[str, Any]:
         "ontologyContext",
         "promptTokenReport",
         "providerRunMetadata",
+        "contextExampleProvenance",
         "errorCode",
         "providerStage",
         "provider",
@@ -259,10 +269,14 @@ def build_ontology_generation_request_data(
     user_input: str,
     min_example_version: Optional[str],
     ttl_content: str,
-    context_mode: str,
+    context_mode: Literal["rag", "full_ontology"],
     use_only_existing_ontology_terms: Optional[bool],
     allow_text_interpretation: Optional[bool],
     include_annotations: Optional[bool],
+    ontology_example_limit: Optional[int] = None,
+    max_output_tokens: Optional[int] = None,
+    output_safety_margin_tokens: int = 4_096,
+    require_exact_prompt_tokens: bool = False,
     ontology_ref: Optional[OntologyRef] = None,
     stage1_prompt_assembly: Optional[dict[str, Any]] = None,
     annotation_override: Optional[dict[str, Any]] = None,
@@ -282,5 +296,9 @@ def build_ontology_generation_request_data(
         ontology_ref=ontology_ref,
         stage1_prompt_assembly=stage1_prompt_assembly,
         annotation_override=annotation_override,
+        ontology_example_limit=ontology_example_limit,
+        max_output_tokens=max_output_tokens,
+        output_safety_margin_tokens=output_safety_margin_tokens,
+        require_exact_prompt_tokens=require_exact_prompt_tokens,
     )
     return payload.model_dump()

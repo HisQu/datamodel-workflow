@@ -1200,6 +1200,7 @@ def create_ontology_router(
                         request.use_only_existing_ontology_terms
                     ),
                     allow_text_interpretation=bool(request.allow_text_interpretation),
+                    ontology_example_limit=request.ontology_example_limit,
                     ontology_ref=ontology_ref,
                 )
                 if ontology_ref is not None
@@ -1254,6 +1255,14 @@ def create_ontology_router(
                         use_only_existing_ontology_terms=request.use_only_existing_ontology_terms,
                         allow_text_interpretation=request.allow_text_interpretation,
                         include_annotations=request.include_annotations,
+                        ontology_example_limit=request.ontology_example_limit,
+                        max_output_tokens=request.max_output_tokens,
+                        output_safety_margin_tokens=(
+                            request.output_safety_margin_tokens
+                        ),
+                        require_exact_prompt_tokens=(
+                            request.require_exact_prompt_tokens
+                        ),
                         ontology_ref=ontology_ref,
                         stage1_prompt_assembly=stage1_prompt_assembly,
                     )

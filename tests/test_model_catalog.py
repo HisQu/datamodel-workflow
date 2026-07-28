@@ -91,9 +91,25 @@ async def test_model_catalog_excludes_models_not_reported_by_provider(monkeypatc
             {"openai": False, "google": False, "kisski": True},
         )
 
-    monkeypatch.setattr(model_catalog, "_load_available_models", fake_load_available_models)
+    monkeypatch.setattr(
+        model_catalog, "_load_available_models", fake_load_available_models
+    )
 
     catalog = await model_catalog.build_model_catalog(use_case="ner")
 
     assert {item["input_name"] for item in catalog["models"]} == {"deepseek-v4-flash"}
     assert catalog["default_model"] == "deepseek-v4-flash"
+
+
+def test_local_model_entry_uses_gta_generation_parameters(monkeypatch):
+    monkeypatch.setenv("KISSKI_MAX_TOKENS", "12345")
+    monkeypatch.setenv("KISSKI_TEMPERATURE", "0.25")
+
+    entry = model_catalog._build_local_model_entry("qwen/qwen3.6-27b")
+
+    assert entry["generation_params"]["max_tokens"] == 12_345
+    assert entry["generation_params"]["temperature"] == 0.25
+    assert entry["generation_params"]["extra_body"] == {
+        "min_p": 0.0,
+        "top_k": 20,
+    }

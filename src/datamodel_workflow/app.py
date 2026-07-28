@@ -29,7 +29,6 @@ from .progress_sessions import ensure_progress_indexes, update_progress
 from .workflow_events import ensure_workflow_event_indexes
 from .github_io import GITHUB_TOKEN
 from .i18n import tr as _tr
-from .ontology_helpers import OPA_FULL_ONTOLOGY_MAX_CHARS
 from .request_logging import (
     sanitize_request_body_for_logging,
     should_omit_request_body_logging,
@@ -115,8 +114,6 @@ async def handle_request_validation_error(
 
 app.add_exception_handler(RequestValidationError, handle_request_validation_error)
 
-# Keep OPA's own runtime guardrail in sync with configured startup value.
-os.environ["OPA_FULL_ONTOLOGY_MAX_CHARS"] = str(OPA_FULL_ONTOLOGY_MAX_CHARS)
 os.environ.setdefault("OPA_REQUIRE_ONTOLOGY_REF", "true")
 
 

@@ -36,6 +36,7 @@ def prompt_preview_cache_key(
     include_annotations: bool,
     use_only_existing_ontology_terms: bool,
     allow_text_interpretation: bool,
+    ontology_example_limit: int | None,
     ontology_ref: Any,
 ) -> str:
     ref_payload = (
@@ -55,6 +56,7 @@ def prompt_preview_cache_key(
         "include_annotations": include_annotations,
         "use_only_existing_ontology_terms": use_only_existing_ontology_terms,
         "allow_text_interpretation": allow_text_interpretation,
+        "ontology_example_limit": ontology_example_limit,
         "ontology_ref": ref_payload,
     }
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -176,6 +178,10 @@ def prompt_preview_response(
             or stage1_report.get("total_tokens")
         ),
         "context_examples_used": preview.get("contextExamplesUsed", 0),
+        "context_example_provenance": preview.get(
+            "contextExampleProvenance",
+            [],
+        ),
         "reference_ontology_chars": preview.get("referenceOntologyChars", 0),
         "estimate_kind": preview.get("estimateKind"),
         "rag_cache_ready": preview.get("ragCacheReady"),
@@ -205,6 +211,7 @@ async def preview_ontology_prompt(
         include_annotations=request.include_annotations,
         use_only_existing_ontology_terms=bool(request.use_only_existing_ontology_terms),
         allow_text_interpretation=bool(request.allow_text_interpretation),
+        ontology_example_limit=request.ontology_example_limit,
         ontology_ref=ontology_identity.ref,
     )
     task = PROMPT_PREVIEW_INFLIGHT.get(cache_key)
@@ -224,6 +231,7 @@ async def preview_ontology_prompt(
                 ),
                 allow_text_interpretation=bool(request.allow_text_interpretation),
                 ontology_ref=ontology_identity.ref.model_dump(),
+                ontology_example_limit=request.ontology_example_limit,
             )
         )
         PROMPT_PREVIEW_INFLIGHT[cache_key] = task
