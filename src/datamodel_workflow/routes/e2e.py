@@ -42,7 +42,6 @@ from ..generation_dependencies import (
 )
 from ..ontology_contracts import (
     OntologyGenerationOutcome,
-    OntologyGeneratedData,
     build_ontology_generation_request_data,
 )
 from ..ontology_helpers import (
