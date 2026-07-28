@@ -28,24 +28,34 @@ def generate_annotation_guidelines(
     ttl_content: str,
     annotation_label_classes_content: str | None = None,
 ) -> str:
-    """Generate annotation guidelines across ontology-processor API versions."""
+    """Generate guidelines while enforcing the configured annotation labels.
 
-    if _generate_with_annotation_labels is not None and annotation_label_classes_content:
-        guidelines = _generate_with_annotation_labels(
+    The ontology processor has supported two APIs. This adapter validates the
+    class list before selecting either API so both variants fail consistently
+    when the configured labels are empty or absent from the ontology.
+
+    :param ttl_content: Ontology serialized as Turtle.
+    :param annotation_label_classes_content: Newline-separated local class names.
+    :return: Markdown guidelines containing at least one label heading.
+    """
+
+    if annotation_label_classes_content is not None:
+        marked_ttl_content = _mark_annotation_labels_in_memory(
             ttl_content,
             annotation_label_classes_content,
         )
-        return _require_guidelines_with_labels(guidelines)
+        if _generate_with_annotation_labels is not None:
+            guidelines = _generate_with_annotation_labels(
+                ttl_content,
+                annotation_label_classes_content,
+            )
+            return _require_guidelines_with_labels(guidelines)
 
-    if annotation_label_classes_content:
         logger.info(
             "Ontology processor has no direct annotation-label guideline API; "
-            "marking annotation labels in-memory before guideline generation."
+            "using the in-memory annotation labels for guideline generation."
         )
-        ttl_content = _mark_annotation_labels_in_memory(
-            ttl_content,
-            annotation_label_classes_content,
-        )
+        ttl_content = marked_ttl_content
 
     guidelines = generate_guidelines_from_string(ttl_content)
     return _require_guidelines_with_labels(guidelines)
