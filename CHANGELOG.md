@@ -10,6 +10,13 @@ All notable changes to `datamodel-workflow` will be documented in this file.
 
 ## [Unreleased]
 
+### 🔨 Fixed
+
+- Classified the OPA predictive-budget error "Prompt and safety margin exhaust
+  the model context window" as the terminal
+  `model_context_window_exceeded` response. DMW now exposes it as
+  non-retryable instead of repeating an unchanged ontology request.
+
 ## [1.1.3] - 2026-07-28
 
 ### 🔨 Fixed

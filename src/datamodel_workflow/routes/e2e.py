@@ -98,6 +98,7 @@ def _ontology_pipeline_failure_detail(
         "context length exceeded",
         "exceeds the context window",
         "input is too long for requested model",
+        "prompt and safety margin exhaust the model context window",
         "too many tokens for the model",
     )
     context_window_exceeded = any(

@@ -46,6 +46,24 @@ def test_pipeline_failure_marks_model_context_overflow_non_retryable() -> None:
     assert "number of tokens to keep" in str(detail["pipeline_error"])
 
 
+def test_pipeline_failure_marks_safety_margin_context_overflow_non_retryable() -> None:
+    """Treat the predictive-budget guard as a terminal capacity result."""
+    pipeline_error = (
+        "Internal server error during ontology design: Prompt and safety "
+        "margin exhaust the model context window."
+    )
+
+    detail = _ontology_pipeline_failure_detail(
+        http_request=None,
+        pipeline_error=pipeline_error,
+        ontology_stage_timing={"duration_seconds": 3.0},
+    )
+
+    assert detail["failure_code"] == "model_context_window_exceeded"
+    assert detail["non_retryable"] is True
+    assert detail["pipeline_error"] == pipeline_error
+
+
 def test_pipeline_failure_leaves_transient_failure_retryable() -> None:
     detail = _ontology_pipeline_failure_detail(
         http_request=None,
