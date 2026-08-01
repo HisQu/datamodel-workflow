@@ -409,14 +409,16 @@ async def _upload_ontology_files_to_github(
     branch_context: branch_storage.BranchContext | None = None,
 ) -> tuple[dict[str, Any], branch_storage.BranchContext]:
     version_identity = payload.ontology_identity
-    resolved_branch_context = (
-        branch_context
-        or await branch_storage.resolve_branch_context(version_identity.branch)
-    )
     prefix = payload.commit_prefix or "[RELEASE]"
     ver = version_identity.version
 
     logger.info(f"Processing ontology file for version {ver}...")
+
+    _validate_turtle_content(payload.ttl_content)
+    resolved_branch_context = (
+        branch_context
+        or await branch_storage.resolve_branch_context(version_identity.branch)
+    )
 
     logger.info("  Processing TTL content...")
     processed_ttl_content = process_ttl_content(payload.ttl_content)
@@ -622,6 +624,7 @@ def create_ontology_router(
             except branch_storage.BranchNotFoundError:
                 pass
 
+            _validate_turtle_content(payload.ttl_content)
             processed_ttl_content = process_ttl_content(payload.ttl_content)
             # Right now this is hardcoded on main and used for the auto-generation of annotation guidelines, but we might want to make this branch-specific in the future? TODO: evalutate if this is the case and refactor if necessary
             annotation_label_classes_content, _ = _get_file_from_branch(

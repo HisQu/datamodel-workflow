@@ -3,11 +3,15 @@ from unittest.mock import AsyncMock
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 
+import pytest
+from fastapi import HTTPException
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from starlette.requests import Request
 from opa import nlp_ont_pipeline
 from opa.rag import ontology_context as opa_ontology_context
 
+from src.datamodel_workflow.api_models import OntologyUploadRequest
 from src.datamodel_workflow.auth import get_authorized_user, get_current_user
 from src.datamodel_workflow.github_io import ONTOLOGY_TTL_PROCESSED, ONTOLOGY_TTL_RAW
 from src.datamodel_workflow.ontology_refs import ttl_sha256
