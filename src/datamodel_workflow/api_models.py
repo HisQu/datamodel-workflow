@@ -367,8 +367,40 @@ class OntologyMergeDecisionDebugRequest(OntologyMergeReviewRequest):
     decisions: list[OntologyMergeDecision] = Field(default_factory=list)
 
 
-class OntologyMergeApplyRequest(OntologyMergeDecisionDebugRequest):
+# only for naming clarity
+class OntologyMergePrepareRequest(OntologyMergeDecisionDebugRequest):
+    pass
+
+
+class OntologyMergePublishRequest(BaseModel):
+    regest_id: str
+    version: str
+    branch: str = "main"
+    ontology_identity: OntologyVersionIdentity
+    ttl_content: str
+    changelog_entry: str
+    commit_prefix: Optional[str] = None
     annotation_version: Optional[str] = None
+    tbox: str
+    abox: str
+
+    @model_validator(mode="before") # normalize payload before normal validation happens
+    @classmethod
+    def _resolve_ontology_identity(cls, value):
+        if not isinstance(value, dict):
+            return value
+        data = dict(value)
+        identity = OntologyVersionIdentity.model_validate(data.get("ontology_identity"))
+        if "branch" in data:
+            legacy_branch = OntologyVersionIdentity(
+                branch=data["branch"],
+                version=identity.version,
+            ).branch
+            if legacy_branch != identity.branch:
+                raise ValueError("branch conflicts with ontology_identity.branch.")
+        data["branch"] = identity.branch
+        data["ontology_identity"] = identity
+        return data
 
     @field_validator("annotation_version", mode="before")
     @classmethod

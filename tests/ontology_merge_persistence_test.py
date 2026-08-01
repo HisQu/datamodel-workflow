@@ -45,25 +45,45 @@ async def test_persist_ontology_tbox_updates_and_verifies_tbox(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_persist_ontology_tbox_rejects_unverified_write(monkeypatch):
+async def test_persist_ontology_updates_can_verify_changed_version(monkeypatch):
+    persisted = SimpleNamespace(
+        mongo_id="ontology-id",
+        version="1.15.1",
+        tbox="edited tbox",
+        abox="edited abox",
+    )
+    update_ontology = AsyncMock(return_value=True)
+    get_ontology = AsyncMock(return_value=persisted)
     monkeypatch.setattr(
-        ontology_routes.branch_storage,
-        "update_ontology",
-        AsyncMock(return_value=True),
+        ontology_routes.branch_storage, "update_ontology", update_ontology
     )
     monkeypatch.setattr(
         ontology_routes.branch_storage,
         "get_ontology_by_id_and_version",
-        AsyncMock(return_value=SimpleNamespace(tbox="old turtle")),
+        get_ontology,
     )
     branch_context = ontology_routes.branch_storage.build_branch_context("main")
 
-    result = await ontology_routes._persist_ontology_tbox(
+    result = await ontology_routes._persist_ontology_updates(
         branch_context=branch_context,
         regest_id="10100004",
-        version="1.15.0",
-        tbox="edited turtle",
-        updates={},
+        lookup_version="1.15.0",
+        updates={
+            "version": "1.15.1",
+            "tbox": "edited tbox",
+            "abox": "edited abox",
+        },
     )
 
-    assert result is None
+    assert result is persisted
+    update_ontology.assert_awaited_once_with(
+        branch_context,
+        "10100004",
+        "1.15.0",
+        {
+            "version": "1.15.1",
+            "tbox": "edited tbox",
+            "abox": "edited abox",
+        },
+    )
+    get_ontology.assert_awaited_once_with(branch_context, "10100004", "1.15.1")

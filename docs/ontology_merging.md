@@ -203,7 +203,7 @@ contains the source entity, a suggested operation, and ranked target candidates.
 ## Decisions and Patch Plans
 
 The UI sends one primary decision per review row to
-`POST /api/ontology/merge-apply`:
+`POST /api/ontology/merge-prepare`:
 
 - `add`: add the generated TBox entity to the target ontology.
 - `merge`: map the generated entity to an existing target IRI.
@@ -222,7 +222,9 @@ The package returns a workflow result containing:
 
 If conflicts are blocking, the backend returns `status: "conflicts"` and does
 not persist changes. If the patch can be applied, `apply_patch(...)` produces the
-merged target ontology graph.
+merged target ontology graph and edited snippet graphs. Final persistence happens
+later in `POST /api/ontology/merge-publish`, after the user chooses the bumped
+ontology version and the Git upload succeeds.
 
 ## Generated ABox Adaptation
 

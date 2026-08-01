@@ -80,7 +80,12 @@ const VersionBumpDialog: React.FC<VersionBumpDialogProps> = ({
   ];
 
   return (
-    <ModalShell title={t("versionBump.title")} onClose={onClose} size="md" bodyClassName="px-6 py-4">
+    <ModalShell
+      title={t("versionBump.title")}
+      onClose={onClose}
+      size="md"
+      bodyClassName="max-h-[calc(92vh-72px)] overflow-y-auto px-6 py-4"
+    >
       <form onSubmit={handleSubmit}>
         <div className="space-y-4">
             <div>
