@@ -4,7 +4,7 @@ import os
 
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from ..auth import get_authorized_user
 from ..github_io import GITHUB_API_URL, GITHUB_TOKEN
@@ -15,22 +15,16 @@ ISSUE_REPO_NAME = os.getenv("GITHUB_ISSUE_REPO_NAME", "datamodel-workflow")
 
 
 class IssueReportRequest(BaseModel):
-    title: str | None = None
+    title: str = Field(min_length=1, max_length=120)
     body: str = Field(min_length=1, max_length=10_000)
 
-
-def _issue_title(payload: IssueReportRequest, username: str) -> str:
-    explicit_title = (payload.title or "").strip()
-    if explicit_title:
-        return explicit_title[:120]
-
-    first_line = next(
-        (line.strip() for line in payload.body.splitlines() if line.strip()),
-        "",
-    )
-    if first_line:
-        return first_line[:120]
-    return f"DMW issue report by {username}"
+    @field_validator("title", "body")
+    @classmethod
+    def strip_non_empty_text(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("must not be empty")
+        return stripped
 
 
 def create_issue_router() -> APIRouter:
@@ -49,7 +43,7 @@ def create_issue_router() -> APIRouter:
             )
 
         username = str(current_user.get("username") or "unknown-user").strip()
-        issue_body = f"Reported by: {username}\n\n{payload.body.strip()}"
+        issue_body = f"Reported by: {username}\n\n{payload.body}"
         response = requests.post(
             f"{GITHUB_API_URL}/repos/{ISSUE_REPO_OWNER}/{ISSUE_REPO_NAME}/issues",
             headers={
@@ -57,7 +51,7 @@ def create_issue_router() -> APIRouter:
                 "Accept": "application/vnd.github+json",
             },
             json={
-                "title": _issue_title(payload, username),
+                "title": payload.title,
                 "body": issue_body,
             },
             timeout=20,
