@@ -30,7 +30,7 @@ from ..api_models import (
     OntologyReviewResponse,
     OntologyUploadRequest,
 )
-from ..auth import get_authorized_user, get_authorized_root_user
+from ..auth import get_authorized_user, get_authorized_root_user, get_current_user
 from ..background_workers import submit_ontology_generation
 from ..env_utils import parse_positive_int
 from ..github_io import (
@@ -581,7 +581,7 @@ def create_ontology_router(
     # ---------------------------------------------------------------
     @router.get("/api/github_ontology/branches")
     async def get_ontology_branches(
-        http_request: Request, current_user=Depends(get_authorized_user)
+        http_request: Request, current_user=Depends(get_current_user)
     ):
         try:
             branches = await branch_storage.list_branches()
@@ -776,7 +776,7 @@ def create_ontology_router(
     async def get_ontology_tags(
         http_request: Request,
         branch: str = branch_storage.MAIN_BRANCH,
-        current_user=Depends(get_authorized_user),
+        current_user=Depends(get_current_user),
     ):
         """Get all available tags from the Ontology-Development repository."""
         try:
@@ -794,7 +794,7 @@ def create_ontology_router(
     async def get_ontology_refs(
         http_request: Request,
         include_tags: bool = True,
-        current_user=Depends(get_authorized_user),
+        current_user=Depends(get_current_user),
     ):
         """List ontology refs available for branch-aware selection."""
         try:
@@ -861,7 +861,7 @@ def create_ontology_router(
         ref_type: Literal["branch", "tag", "commit"],
         ref_name: str,
         base_ref_name: str | None = None,
-        current_user=Depends(get_authorized_user),
+        current_user=Depends(get_current_user),
     ):
         """Get raw and processed ontology files from an explicit GitHub ref."""
         try:
@@ -883,7 +883,7 @@ def create_ontology_router(
         tag,
         http_request: Request,
         branch: str = branch_storage.MAIN_BRANCH,
-        current_user=Depends(get_authorized_user),
+        current_user=Depends(get_current_user),
     ):
         """Get ttl file (raw and processed) from a tag/version."""
         try:
@@ -966,7 +966,7 @@ def create_ontology_router(
         ontology_version: str,
         http_request: Request,
         branch: str = branch_storage.MAIN_BRANCH,
-        current_user=Depends(get_authorized_user),
+        current_user=Depends(get_current_user),
     ):
         """Return full-context preview data for the selected model/version."""
         try:
@@ -1063,7 +1063,7 @@ def create_ontology_router(
         http_request: Request,
         branch: str,
         ontology_version: str,
-        current_user=Depends(get_authorized_user),
+        current_user=Depends(get_current_user),
     ):
         """Return haiu workspace/cache diagnostics for one branch-scoped ontology."""
         try:
@@ -1086,7 +1086,7 @@ def create_ontology_router(
     async def get_model_catalog(
         http_request: Request,
         use_case: str = "general",
-        current_user=Depends(get_authorized_user),
+        current_user=Depends(get_current_user),
     ):
         """Return GTA-backed model catalog + capabilities for frontend model selection."""
         try:

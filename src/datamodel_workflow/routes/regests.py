@@ -16,7 +16,7 @@ from .. import branch_storage
 from ..annotation_entities import (
     normalize_subentry_entities as _normalize_subentry_entities,
 )
-from ..auth import get_authorized_user
+from ..auth import get_authorized_user, get_current_user
 from ..generation_placeholders import (
     generation_placeholder_projection,
     is_generation_placeholder_entry,
@@ -111,7 +111,7 @@ def create_regests_router(
         annotation_version: Optional[str] = None,
         regest_type: Optional[str] = None,
         branch: str = branch_storage.MAIN_BRANCH,
-        current_user=Depends(get_authorized_user),
+        current_user=Depends(get_current_user),
     ):
         """
         Get a single regest with optional version specification.
@@ -354,7 +354,7 @@ def create_regests_router(
     async def get_random_regest(
         http_request: Request,
         seed: Optional[int] = None,
-        current_user=Depends(get_authorized_user),
+        current_user=Depends(get_current_user),
     ):
         """Pick a random regest id from the full RG_raw collection and return raw payload."""
         try:
@@ -442,7 +442,7 @@ def create_regests_router(
         regest_id: Optional[str] = None,
         sort_by: Optional[str] = None,  # 'created_at'
         branch: str = branch_storage.MAIN_BRANCH,
-        current_user=Depends(get_authorized_user),
+        current_user=Depends(get_current_user),
     ):
         """Get paginated metadata for regests."""
         try:
@@ -658,7 +658,7 @@ def create_regests_router(
     async def get_regest_neighbors(
         regest_id: str,
         http_request: Request,
-        current_user=Depends(get_authorized_user),
+        current_user=Depends(get_current_user),
     ):
         """Return previous/next regest ids based on the global RG_raw id ordering."""
         try:

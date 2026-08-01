@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from opa import nlp_ont_pipeline
 from opa.rag import ontology_context as opa_ontology_context
 
-from src.datamodel_workflow.auth import get_authorized_user
+from src.datamodel_workflow.auth import get_authorized_user, get_current_user
 from src.datamodel_workflow.github_io import ONTOLOGY_TTL_PROCESSED, ONTOLOGY_TTL_RAW
 from src.datamodel_workflow.ontology_refs import ttl_sha256
 from src.datamodel_workflow.routes import ontology as ontology_routes
@@ -20,6 +20,10 @@ def _build_test_client() -> TestClient:
     app = FastAPI()
     app.include_router(create_ontology_router(schedule_progress_update=lambda *_: None))
     app.dependency_overrides[get_authorized_user] = lambda: {"_id": "user-1"}
+    app.dependency_overrides[get_current_user] = lambda: {
+        "_id": "user-1",
+        "permission_level": 0,
+    }
     return TestClient(app)
 
 

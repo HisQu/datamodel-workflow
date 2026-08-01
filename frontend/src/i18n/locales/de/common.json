@@ -254,6 +254,7 @@
     "username": "Benutzername",
     "email": "E-Mail",
     "password": "Passwort",
+    "passwordRequirement": "Mindestens {{count}} Zeichen verwenden.",
     "forgotPassword": "Passwort vergessen?",
     "submit": "Einloggen",
     "registerSubmit": "Registrieren",
@@ -282,6 +283,7 @@
     "loginNow": "Jetzt einloggen",
     "newPassword": "Neues Passwort",
     "confirmPassword": "Passwort bestätigen",
+    "passwordRequirement": "Mindestens {{count}} Zeichen verwenden.",
     "submit": "Passwort setzen",
     "backToLogin": "Zurück zum Login"
   },
