@@ -1,4 +1,5 @@
 import pytest
+from fastapi import HTTPException
 
 from src.datamodel_workflow.api_models import OntologyReviewResponse
 from src.datamodel_workflow.api_models import OntologyGenerateRequest
@@ -99,6 +100,7 @@ def test_ontology_upload_request_uses_identity_as_write_target():
 
     assert request.branch == "feature_foo"
     assert request.version == "2.0.0"
+
 
 
 def test_legacy_branch_create_request_keeps_canonical_default_version():

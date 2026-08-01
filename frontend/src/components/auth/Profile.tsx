@@ -31,6 +31,7 @@ const Profile: React.FC<ProfileProps> = ({ embedded = false, backPath = "/" }) =
   const [resendState, setResendState] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [resendMsg, setResendMsg] = useState<string | null>(null);
   const [issueFormOpen, setIssueFormOpen] = useState(false);
+  const [issueTitle, setIssueTitle] = useState("");
   const [issueBody, setIssueBody] = useState("");
   const [issueState, setIssueState] = useState<IssueReportState>("idle");
   const [issueMessage, setIssueMessage] = useState<string | null>(null);
@@ -89,7 +90,14 @@ const Profile: React.FC<ProfileProps> = ({ embedded = false, backPath = "/" }) =
   };
 
   const handleIssueSubmit = async () => {
+    const title = issueTitle.trim();
     const body = issueBody.trim();
+    if (!title) {
+      setIssueState("error");
+      setIssueMessage(t("profile.issueTitleRequired"));
+      return;
+    }
+
     if (!body) {
       setIssueState("error");
       setIssueMessage(t("profile.issueBodyRequired"));
@@ -99,11 +107,6 @@ const Profile: React.FC<ProfileProps> = ({ embedded = false, backPath = "/" }) =
     setIssueState("sending");
     setIssueMessage(null);
     try {
-      const firstLine = body
-        .split(/\r?\n/)
-        .find((line) => line.trim())
-        ?.trim()
-        .slice(0, 120);
       const response = await fetchJSON<{
         success?: boolean;
         message?: string;
@@ -112,12 +115,13 @@ const Profile: React.FC<ProfileProps> = ({ embedded = false, backPath = "/" }) =
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          title: firstLine,
+          title,
           body,
         }),
       });
 
       setIssueState("sent");
+      setIssueTitle("");
       setIssueBody("");
       setIssueMessage(response.message || t("profile.issueReportSent"));
     } catch (error) {
@@ -248,6 +252,21 @@ const Profile: React.FC<ProfileProps> = ({ embedded = false, backPath = "/" }) =
           {issueFormOpen ? (
             <div className="mt-4 space-y-3">
               <div>
+                <label htmlFor="profile-issue-title" className={FORM_LABEL_WITH_SPACING_CLASS}>
+                  {t("profile.issueTitleLabel")}
+                </label>
+                <input
+                  id="profile-issue-title"
+                  type="text"
+                  value={issueTitle}
+                  onChange={(event) => setIssueTitle(event.target.value)}
+                  maxLength={120}
+                  className={FORM_CONTROL_CLASS}
+                  placeholder={t("profile.issueTitlePlaceholder")}
+                  disabled={issueState === "sending"}
+                />
+              </div>
+              <div>
                 <label htmlFor="profile-issue-report" className={FORM_LABEL_WITH_SPACING_CLASS}>
                   {t("profile.issueBodyLabel")}
                 </label>
@@ -266,6 +285,7 @@ const Profile: React.FC<ProfileProps> = ({ embedded = false, backPath = "/" }) =
                 <AppButton
                   onClick={() => {
                     setIssueFormOpen(false);
+                    setIssueTitle("");
                     setIssueBody("");
                     setIssueMessage(null);
                     setIssueState("idle");
@@ -280,7 +300,7 @@ const Profile: React.FC<ProfileProps> = ({ embedded = false, backPath = "/" }) =
                   onClick={handleIssueSubmit}
                   variant="primary"
                   size="sm"
-                  disabled={issueState === "sending" || !issueBody.trim()}
+                  disabled={issueState === "sending" || !issueTitle.trim() || !issueBody.trim()}
                 >
                   {issueState === "sending"
                     ? t("profile.issueReportSending")
