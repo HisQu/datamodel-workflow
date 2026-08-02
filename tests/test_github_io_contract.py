@@ -3,6 +3,16 @@ import pytest
 import src.datamodel_workflow.github_io as github_io
 
 
+@pytest.fixture(autouse=True)
+def _cached_installation_token(monkeypatch):
+    monkeypatch.setattr(github_io, "_GITHUB_INSTALLATION_TOKEN", "installation-token")
+    monkeypatch.setattr(
+        github_io,
+        "_GITHUB_INSTALLATION_TOKEN_EXPIRES_AT",
+        github_io.time.time() + 3600,
+    )
+
+
 def test_build_scoped_tag_name_formats_branch_version():
     assert github_io.build_scoped_tag_name("main", "1.5.8") == "main_v1.5.8"
     assert github_io.build_scoped_tag_name("draft-a", "v1.5.8") == "draft-a_v1.5.8"
@@ -313,3 +323,42 @@ def test_get_changelog_entry_for_tag_fetches_changelog_and_extracts(monkeypatch)
     assert captured["tag"] == "main_v1.5.8"
     assert "Hello" in entry
     assert "Old" not in entry
+
+
+def test_get_github_headers_uses_cached_installation_token():
+    assert github_io._get_github_headers() == {
+        "Authorization": "Bearer installation-token",
+        "Accept": "application/vnd.github+json",
+    }
+
+
+def test_get_github_installation_token_fetches_and_caches(monkeypatch):
+    captured = {}
+
+    class _Response:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "token": "fresh-token",
+                "expires_at": "2026-08-02T12:00:00Z",
+            }
+
+    def _fake_post(url, headers, timeout):
+        captured["url"] = url
+        captured["headers"] = headers
+        captured["timeout"] = timeout
+        return _Response()
+
+    monkeypatch.setattr(github_io, "_GITHUB_INSTALLATION_TOKEN", None)
+    monkeypatch.setattr(github_io, "GITHUB_APP_INSTALLATION_ID", "12345")
+    monkeypatch.setattr(github_io, "_create_github_app_jwt", lambda: "app-jwt")
+    monkeypatch.setattr(github_io.requests, "post", _fake_post)
+
+    token = github_io._get_github_installation_token()
+
+    assert token == "fresh-token"
+    assert captured["url"].endswith("/app/installations/12345/access_tokens")
+    assert captured["headers"]["Authorization"] == "Bearer app-jwt"
+    assert github_io._GITHUB_INSTALLATION_TOKEN == "fresh-token"

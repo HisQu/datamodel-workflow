@@ -58,7 +58,9 @@ Create `.env` in the repo root by copying `.env.example`:
 Open `.env` and fill in the required private values. At a minimum, you will need:
   - `MONGO_URI`: The connection string for your MongoDB instance.
   - `JWT_SECRET`: A long, random string for signing authentication tokens.
-  - `GITHUB_TOKEN`: A token that can read the ontology repo and create DMW issues.
+  - GitHub App credentials for ontology repo access and DMW issue creation:
+    `GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID`, and either
+    `GITHUB_APP_PRIVATE_KEY` or `GITHUB_APP_PRIVATE_KEY_PATH`.
   - API keys for the services you intend to use (`KISSKI_API_KEY`, `HAIU_OPENAI_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_API_KEY`, etc.).
   - `FAISS_INDEX_PATH`: Path to the local FAISS index used by OPA/NER few-shot example retrieval.
 
@@ -133,7 +135,7 @@ just run          # update + test + build, then start backend and frontend
 ### Integration knobs
 | Knob | Effect | Owner file |
 |---|---|---|
-| `GITHUB_TOKEN`, `GITHUB_CACHE_PATH` | Annotation guideline GitHub integration | `src/datamodel_workflow/github_io.py` |
+| `GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_PRIVATE_KEY_PATH`, `GITHUB_CACHE_PATH` | GitHub App integration for ontology reads/writes and tags | `src/datamodel_workflow/github_io.py` |
 | `GITHUB_ISSUE_REPO_OWNER`, `GITHUB_ISSUE_REPO_NAME` | Target repo for profile issue reports | `src/datamodel_workflow/routes/issues.py` |
 | Provider API keys resolved by GTA (`OPENAI`/`GOOGLE`) | Model availability/catalog and generation backends | `src/datamodel_workflow/model_catalog.py` + GTA |
 | `HAIU_STORAGE` | Optional root directory for haiu-managed RAG workdirs and caches | haiu + `opa.rag.runtime` |

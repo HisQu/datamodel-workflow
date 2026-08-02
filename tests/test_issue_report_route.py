@@ -35,10 +35,16 @@ def test_issue_report_creates_github_issue_with_username(monkeypatch):
         captured["timeout"] = timeout
         return _Response()
 
-    monkeypatch.setattr(issues, "GITHUB_TOKEN", "token")
+    client = _client()
+    monkeypatch.setattr(issues, "is_github_auth_configured", lambda: True)
+    monkeypatch.setattr(
+        issues,
+        "_get_github_headers",
+        lambda: {"Authorization": "Bearer installation-token"},
+    )
     monkeypatch.setattr(issues.requests, "post", _fake_post)
 
-    response = _client().post(
+    response = client.post(
         "/api/issues/report",
         json={"title": "Bug report", "body": "Something broke."},
     )
@@ -51,8 +57,8 @@ def test_issue_report_creates_github_issue_with_username(monkeypatch):
     assert "internal-id" not in captured["json"]["body"]
 
 
-def test_issue_report_requires_github_token(monkeypatch):
-    monkeypatch.setattr(issues, "GITHUB_TOKEN", None)
+def test_issue_report_requires_github_app_auth(monkeypatch):
+    monkeypatch.setattr(issues, "is_github_auth_configured", lambda: False)
 
     response = _client().post(
         "/api/issues/report",
@@ -78,11 +84,17 @@ def test_issue_report_keeps_body_separate_from_title(monkeypatch):
         captured["json"] = json
         return _Response()
 
-    monkeypatch.setattr(issues, "GITHUB_TOKEN", "token")
+    client = _client()
+    monkeypatch.setattr(issues, "is_github_auth_configured", lambda: True)
+    monkeypatch.setattr(
+        issues,
+        "_get_github_headers",
+        lambda: {"Authorization": "Bearer installation-token"},
+    )
     monkeypatch.setattr(issues.requests, "post", _fake_post)
 
     long_first_line = "A" * 180
-    response = _client().post(
+    response = client.post(
         "/api/issues/report",
         json={"title": "Short title", "body": f"{long_first_line}\n\nMore details."},
     )

@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
 
 from ..auth import get_authorized_user
-from ..github_io import GITHUB_API_URL, GITHUB_TOKEN
+from ..github_io import GITHUB_API_URL, _get_github_headers, is_github_auth_configured
 from ..i18n import tr as _tr
 
 ISSUE_REPO_OWNER = os.getenv("GITHUB_ISSUE_REPO_OWNER", "HisQu")
@@ -36,7 +36,7 @@ def create_issue_router() -> APIRouter:
         request: Request,
         current_user=Depends(get_authorized_user),
     ):
-        if not GITHUB_TOKEN:
+        if not is_github_auth_configured():
             raise HTTPException(
                 status_code=503,
                 detail=_tr(request, "issues.github_token_missing"),
@@ -46,10 +46,7 @@ def create_issue_router() -> APIRouter:
         issue_body = f"Reported by: {username}\n\n{payload.body}"
         response = requests.post(
             f"{GITHUB_API_URL}/repos/{ISSUE_REPO_OWNER}/{ISSUE_REPO_NAME}/issues",
-            headers={
-                "Authorization": f"token {GITHUB_TOKEN}",
-                "Accept": "application/vnd.github+json",
-            },
+            headers=_get_github_headers(),
             json={
                 "title": payload.title,
                 "body": issue_body,
