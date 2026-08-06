@@ -76,3 +76,6 @@ ontology_publish_debug/
 debug_output/
 current_ontology/
 .local/
+
+# GitHub App Private Key
+*.pem

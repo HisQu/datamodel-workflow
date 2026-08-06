@@ -4,13 +4,15 @@ import src.datamodel_workflow.github_io as github_io
 
 
 @pytest.fixture(autouse=True)
-def _cached_installation_token(monkeypatch):
-    monkeypatch.setattr(github_io, "_GITHUB_INSTALLATION_TOKEN", "installation-token")
-    monkeypatch.setattr(
-        github_io,
-        "_GITHUB_INSTALLATION_TOKEN_EXPIRES_AT",
-        github_io.time.time() + 3600,
-    )
+def _fake_github_auth(monkeypatch):
+    class _Auth:
+        def headers(self):
+            return {
+                "Authorization": "Bearer installation-token",
+                "Accept": "application/vnd.github+json",
+            }
+
+    monkeypatch.setattr(github_io, "_github_auth", _Auth())
 
 
 def test_build_scoped_tag_name_formats_branch_version():
@@ -332,7 +334,7 @@ def test_get_github_headers_uses_cached_installation_token():
     }
 
 
-def test_get_github_installation_token_fetches_and_caches(monkeypatch):
+def test_github_app_auth_fetches_and_caches_installation_token(monkeypatch):
     captured = {}
 
     class _Response:
@@ -351,14 +353,18 @@ def test_get_github_installation_token_fetches_and_caches(monkeypatch):
         captured["timeout"] = timeout
         return _Response()
 
-    monkeypatch.setattr(github_io, "_GITHUB_INSTALLATION_TOKEN", None)
-    monkeypatch.setattr(github_io, "GITHUB_APP_INSTALLATION_ID", "12345")
-    monkeypatch.setattr(github_io, "_create_github_app_jwt", lambda: "app-jwt")
     monkeypatch.setattr(github_io.requests, "post", _fake_post)
+    auth = github_io.GitHubAppAuth(
+        app_id="app-id",
+        installation_id="12345",
+        private_key="private-key",
+        private_key_path=None,
+    )
+    monkeypatch.setattr(auth, "_create_app_jwt", lambda: "app-jwt")
 
-    token = github_io._get_github_installation_token()
+    token = auth.installation_token()
 
     assert token == "fresh-token"
     assert captured["url"].endswith("/app/installations/12345/access_tokens")
     assert captured["headers"]["Authorization"] == "Bearer app-jwt"
-    assert github_io._GITHUB_INSTALLATION_TOKEN == "fresh-token"
+    assert auth._installation_token == "fresh-token"
