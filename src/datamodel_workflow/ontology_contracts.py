@@ -189,6 +189,7 @@ def _failure_diagnostics(raw_result: dict[str, Any]) -> dict[str, Any]:
     :return: JSON-safe observability fields without generated ontology data.
     """
     fields = (
+        "designerResponse",
         "rawTtlOutput",
         "rawTtlOutputObserved",
         "timingScopes",

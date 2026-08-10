@@ -398,6 +398,7 @@ def test_normalize_payload_retains_invalid_stage2_output_in_diagnostics():
     outcome = normalize_ontology_generation_payload(
         {
             "error": "The AI produced invalid Turtle format.",
+            "designerResponse": "# Ontology design\n\nRetain this exact plan.",
             "rawTtlOutput": "```ttl\ninvalid\n```",
             "rawTtlOutputObserved": True,
             "timingScopes": {"opa_total": {"duration_seconds": 1.2}},
@@ -407,6 +408,9 @@ def test_normalize_payload_retains_invalid_stage2_output_in_diagnostics():
 
     assert outcome.data is None
     assert outcome.error == "The AI produced invalid Turtle format."
+    assert outcome.diagnostics["designerResponse"] == (
+        "# Ontology design\n\nRetain this exact plan."
+    )
     assert outcome.diagnostics["rawTtlOutput"] == "```ttl\ninvalid\n```"
     assert outcome.diagnostics["stagePrompts"]["stage2"]["user"] == "usr"
 
