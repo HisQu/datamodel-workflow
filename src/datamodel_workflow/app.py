@@ -27,7 +27,7 @@ from . import branch_storage
 
 from .progress_sessions import ensure_progress_indexes, update_progress
 from .workflow_events import ensure_workflow_event_indexes
-from .github_io import GITHUB_TOKEN
+from .github_io import is_github_auth_configured
 from .i18n import tr as _tr
 from .ontology_helpers import OPA_FULL_ONTOLOGY_MAX_CHARS
 from .request_logging import (
@@ -230,9 +230,9 @@ app.include_router(
 # NER and ontology endpoints moved to dedicated router modules.
 
 if __name__ == "__main__":
-    if not GITHUB_TOKEN:
+    if not is_github_auth_configured():
         print(
-            "Warning: GITHUB_TOKEN is not set. GitHub API calls will not work.",
+            "Warning: GitHub App auth is not configured. GitHub API calls will not work.",
             file=sys.stderr,
         )
 
