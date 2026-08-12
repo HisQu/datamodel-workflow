@@ -4,15 +4,19 @@ import base64
 import logging
 import os
 import re
-from typing import Optional
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from threading import Lock
+from typing import Literal, Optional
 
+from jose import jwt
 import requests
 import requests_cache
 
 logger = logging.getLogger(__name__)
 
 GITHUB_API_URL = "https://api.github.com"
-GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
 
 REPO_OWNER = "HisQu"
 VERSION_FILE = "VERSION"
@@ -25,6 +29,9 @@ ANNOTATION_GUIDELINES_PATH = "files/guidelines/rg_annotation_guidelines.md"
 
 COMMITTER = {"name": "Datamodel-Workflow", "email": "kontakt@datamodel.hisqu.de"}
 SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
+SCOPED_VERSION_RE = re.compile(
+    r"^(?P<branch>[a-z0-9][a-z0-9_-]*)_v(?P<version>\d+\.\d+\.\d+)$"
+)
 
 CACHE_PATH = os.getenv("GITHUB_CACHE_PATH", "/tmp/github_cache.sqlite")
 session = requests_cache.CachedSession(
@@ -36,11 +43,121 @@ session = requests_cache.CachedSession(
 )
 
 
+class GitHubAppAuth:
+    def __init__(
+        self,
+        *,
+        app_id: str | None,
+        installation_id: str | None,
+        private_key: str | None,
+        private_key_path: str | None,
+        api_url: str = GITHUB_API_URL,
+    ) -> None:
+        self.app_id = app_id
+        self.installation_id = installation_id
+        self.private_key = private_key
+        self.private_key_path = private_key_path
+        self.api_url = api_url
+        self._installation_token: str | None = None
+        self._installation_token_expires_at = 0.0
+        self._lock = Lock()
+
+    @classmethod
+    def from_env(cls) -> GitHubAppAuth:
+        return cls(
+            app_id=os.getenv("GITHUB_APP_ID"),
+            installation_id=os.getenv("GITHUB_APP_INSTALLATION_ID"),
+            private_key=os.getenv("GITHUB_APP_PRIVATE_KEY"),
+            private_key_path=os.getenv("GITHUB_APP_PRIVATE_KEY_PATH"),
+        )
+
+    def is_configured(self) -> bool:
+        return bool(
+            self.app_id
+            and self.installation_id
+            and (self.private_key or self.private_key_path)
+        )
+
+    def headers(self) -> dict:
+        return {
+            "Authorization": f"Bearer {self.installation_token()}",
+            "Accept": "application/vnd.github+json",
+        }
+
+    def installation_token(self) -> str:
+        """
+        Return a valid installation token for the GitHub App, fetching a new one if necessary.
+        """
+        now = time.time()
+        cached_token = self._get_cached_installation_token(now)
+        if cached_token:
+            return cached_token
+
+        # no valid token available, fetch a new one with a lock to avoid race
+        with self._lock:
+            now = time.time()
+            cached_token = self._get_cached_installation_token(now)
+            if cached_token:
+                return cached_token
+
+            if not self.installation_id:
+                raise RuntimeError("GITHUB_APP_INSTALLATION_ID is not configured.")
+
+            response = requests.post(
+                f"{self.api_url}/app/installations/{self.installation_id}/access_tokens",
+                headers={
+                    "Authorization": f"Bearer {self._create_app_jwt()}",
+                    "Accept": "application/vnd.github+json",
+                },
+                timeout=20,
+            )
+            response.raise_for_status()
+            payload = response.json()
+            self._installation_token = payload["token"]
+            self._installation_token_expires_at = (
+                datetime.strptime(payload["expires_at"], "%Y-%m-%dT%H:%M:%SZ")
+                .replace(tzinfo=timezone.utc)
+                .timestamp()
+                if payload.get("expires_at")
+                else now + 3600
+            )
+            return self._installation_token
+
+    def _get_cached_installation_token(self, now: float) -> str | None:
+        # return the cached token if it is still valid and none else
+        if self._installation_token and self._installation_token_expires_at - now > 60:
+            return self._installation_token
+        return None
+
+    def _private_key_value(self) -> str:
+        if self.private_key:
+            return self.private_key.replace("\\n", "\n")
+        if self.private_key_path:
+            return Path(self.private_key_path).read_text(encoding="utf-8")
+        raise RuntimeError("GitHub App private key is not configured.")
+
+    def _create_app_jwt(self) -> str:
+        if not self.app_id:
+            raise RuntimeError("GITHUB_APP_ID is not configured.")
+
+        now = int(time.time())
+        payload = {
+            "iat": now - 60,
+            "exp": now + 540,
+            "iss": self.app_id,
+        }
+        return jwt.encode(payload, self._private_key_value(), algorithm="RS256")
+
+
+_github_auth = GitHubAppAuth.from_env()
+
+
+def is_github_auth_configured() -> bool:
+    return _github_auth.is_configured()
+
+
 def _get_github_headers() -> dict:
-    return {
-        "Authorization": f"token {GITHUB_TOKEN}",
-        "Accept": "application/vnd.github+json",
-    }
+    return _github_auth.headers()
 
 
 def _get_file_sha(repo_name: str, file_path: str, branch: str = "main") -> str | None:
@@ -61,20 +178,43 @@ def _put_github_file(
     file_path: str,
     content: str,
     msg: str,
+    *,
+    branch: str,
     sha: str | None = None,
-    branch: str = "main",
 ):
+    target_branch = str(branch or "").strip()
+    if not target_branch:
+        raise ValueError("GitHub writes require an explicit target branch.")
     requests.put(
         f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}",
         headers=_get_github_headers(),
         json={
             "message": msg,
             "content": base64.b64encode(content.encode()).decode(),
-            "branch": branch,
+            "branch": target_branch,
             **({"sha": sha} if sha else {}),
             "committer": COMMITTER,
         },
     ).raise_for_status()
+
+
+def normalize_ontology_version(branch_slug: str, version: str) -> str:
+    """Return a bare SemVer and reject tags scoped to another branch."""
+    normalized_branch = (branch_slug or "main").strip().lower()
+    raw_version = str(version or "").strip()
+    scoped_match = SCOPED_VERSION_RE.fullmatch(raw_version)
+    if scoped_match:
+        scoped_branch = scoped_match.group("branch")
+        if scoped_branch != normalized_branch:
+            raise ValueError(
+                f"Ontology version {version!r} belongs to branch "
+                f"{scoped_branch!r}, not {normalized_branch!r}."
+            )
+        return scoped_match.group("version")
+    normalized_version = raw_version.removeprefix("v")
+    if not SEMVER_RE.fullmatch(normalized_version):
+        raise ValueError(f"Invalid semantic version: {version}")
+    return normalized_version
 
 
 def build_scoped_tag_name(branch_slug: str, version: str) -> str:
@@ -83,12 +223,7 @@ def build_scoped_tag_name(branch_slug: str, version: str) -> str:
     build a tag name in the format {branch_slug}_v{version}.
     """
     normalized_branch = (branch_slug or "main").strip().lower()
-    normalized_version = version.strip()
-    if normalized_version.startswith(f"{normalized_branch}_v"):
-        return normalized_version
-    normalized_version = normalized_version.removeprefix("v")
-    if not SEMVER_RE.fullmatch(normalized_version):
-        raise ValueError(f"Invalid semantic version: {version}")
+    normalized_version = normalize_ontology_version(normalized_branch, version)
     return f"{normalized_branch}_v{normalized_version}"
 
 
@@ -170,6 +305,57 @@ def _get_file_from_tag(repo_name: str, file_path: str, tag: str) -> tuple[str, s
     return content, commit_sha
 
 
+def _get_file_commit_sha(repo_name: str, file_path: str, ref: str) -> str | None:
+    response = session.get(
+        f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/commits",
+        headers=_get_github_headers(),
+        params={"sha": ref, "path": file_path, "per_page": 1},
+        expire_after=60,
+    )
+    if response.status_code == 404:
+        return None
+    response.raise_for_status()
+    commits = response.json()
+    if not commits:
+        return None
+    return commits[0].get("sha")
+
+
+def _get_file_from_ref(
+    repo_name: str,
+    file_path: str,
+    *,
+    ref_type: Literal["branch", "tag", "commit"],
+    ref_name: str,
+) -> tuple[str, str | None, str]:
+    if ref_type not in {"branch", "tag", "commit"}:
+        raise ValueError(f"Unsupported GitHub ref type: {ref_type}")
+
+    content, blob_sha = (
+        _get_file_from_branch(repo_name, file_path, ref_name)
+        if ref_type == "branch"
+        else _get_file_from_tag(repo_name, file_path, ref_name)
+    )
+    commit_sha = _get_file_commit_sha(repo_name, file_path, ref_name)
+    if commit_sha is None and ref_type == "commit":
+        commit_sha = ref_name
+    return content, commit_sha, blob_sha
+
+
+def _delete_cached_responses_for_urls(urls: set[str]) -> None:
+    """Delete requests-cache entries by response URL rather than guessed cache key."""
+    if not urls:
+        return
+
+    keys_to_delete = [
+        cache_key
+        for cache_key, cached_response in session.cache.responses.items()
+        if getattr(cached_response, "url", None) in urls
+    ]
+    if keys_to_delete:
+        session.cache.delete(*keys_to_delete)
+
+
 def _invalidate_cache_urls(
     repo_name: str,
     file_paths: list[str],
@@ -177,25 +363,26 @@ def _invalidate_cache_urls(
     branch: str = "main",
 ):
     try:
-        for file_path in file_paths:
-            session.cache.delete(
-                f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={branch}"
-            )
+        urls_to_delete = {
+            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={branch}"
+            for file_path in file_paths
+        }
 
         if tag_name:
             ref_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/refs/tags/{tag_name}"
-            session.cache.delete(ref_url)
+            urls_to_delete.add(ref_url)
 
         tags_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/tags"
-        session.cache.delete(tags_url)
+        urls_to_delete.add(tags_url)
         for page in range(1, 11):
-            session.cache.delete(f"{tags_url}?page={page}&per_page=100")
-            session.cache.delete(f"{tags_url}?per_page=100&page={page}")
+            urls_to_delete.add(f"{tags_url}?page={page}&per_page=100")
+            urls_to_delete.add(f"{tags_url}?per_page=100&page={page}")
 
         head_url = (
             f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/ref/heads/{branch}"
         )
-        session.cache.delete(head_url)
+        urls_to_delete.add(head_url)
+        _delete_cached_responses_for_urls(urls_to_delete)
     except Exception as exc:
         logger.warning("Could not invalidate cache: %s", exc)
 
@@ -239,6 +426,7 @@ def create_tag_ref(repo_name: str, tag_name: str, commit_sha: str) -> None:
         headers=_get_github_headers(),
         json={"ref": f"refs/tags/{tag_name}", "sha": commit_sha},
     ).raise_for_status()
+    _invalidate_cache_urls(repo_name, [], tag_name=tag_name)
 
 
 def delete_tag_ref(repo_name: str, tag_name: str) -> None:

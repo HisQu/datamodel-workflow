@@ -6,6 +6,7 @@ __pycache__/
 # Virtuelle Umgebungen
 venv/
 env/
+.env.mk
 .venv/
 .env/
 ENV/
@@ -58,7 +59,7 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# dotenv
+# dotenv: commit env.shared and .env.example; keep private overrides local.
 .env
 
 # Vectorstores
@@ -75,3 +76,6 @@ ontology_publish_debug/
 debug_output/
 current_ontology/
 .local/
+
+# GitHub App Private Key
+*.pem

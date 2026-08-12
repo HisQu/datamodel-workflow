@@ -20,7 +20,6 @@ from .settings import (
     DEFAULT_MODEL_NAME,
     DEFAULT_ONTOLOGY_MODEL_NAME,
 )
-
 logger = logging.getLogger(__name__)
 
 _USE_CASES = {"general", "ontology", "ner"}
@@ -109,7 +108,10 @@ async def get_model_context_window(
     """Return context window and source for a single GTA model name."""
     _ensure_kisski_env_aliases()
     try:
-        model_caps = await get_model_capabilities(model_name, prefer_live=prefer_live)
+        model_caps = await get_model_capabilities(
+            model_name,
+            prefer_live=prefer_live,
+        )
     except Exception:
         logger.exception(
             "Failed to resolve GTA model capabilities for '%s'.", model_name
@@ -157,6 +159,9 @@ async def build_model_catalog(
             is_available = provider_model_id in available_sets.get(provider, set())
         else:
             is_available = None
+
+        if is_available is not True:
+            continue
 
         models.append(
             {

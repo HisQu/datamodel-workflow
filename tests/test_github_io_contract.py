@@ -1,4 +1,18 @@
+import pytest
+
 import src.datamodel_workflow.github_io as github_io
+
+
+@pytest.fixture(autouse=True)
+def _fake_github_auth(monkeypatch):
+    class _Auth:
+        def headers(self):
+            return {
+                "Authorization": "Bearer installation-token",
+                "Accept": "application/vnd.github+json",
+            }
+
+    monkeypatch.setattr(github_io, "_github_auth", _Auth())
 
 
 def test_build_scoped_tag_name_formats_branch_version():
@@ -108,6 +122,59 @@ def test_get_github_tags_paginates_before_filtering(monkeypatch):
     ]
 
 
+def test_get_file_from_ref_returns_content_commit_and_blob(monkeypatch):
+    captured = {}
+
+    def _fake_get_file_from_branch(repo_name: str, file_path: str, branch: str):
+        captured["branch"] = branch
+        return "ttl", "blob-sha"
+
+    monkeypatch.setattr(github_io, "_get_file_from_branch", _fake_get_file_from_branch)
+    monkeypatch.setattr(github_io, "_get_file_commit_sha", lambda *_args: "commit-sha")
+
+    content, commit_sha, blob_sha = github_io._get_file_from_ref(
+        github_io.ONTOLOGY_REPO_NAME,
+        github_io.ONTOLOGY_TTL_PROCESSED,
+        ref_type="branch",
+        ref_name="feature/foo",
+    )
+
+    assert content == "ttl"
+    assert commit_sha == "commit-sha"
+    assert blob_sha == "blob-sha"
+    assert captured["branch"] == "feature/foo"
+
+
+def test_build_scoped_tag_name_rejects_version_from_another_branch():
+    with pytest.raises(ValueError, match="belongs to branch"):
+        github_io.build_scoped_tag_name("main", "test_lotta_v0.1.0")
+
+
+def test_put_github_file_requires_explicit_branch():
+    with pytest.raises(TypeError):
+        github_io._put_github_file("repo", "file", "content", "message")
+
+
+def test_get_file_from_ref_uses_commit_ref_as_fallback_commit_sha(monkeypatch):
+    monkeypatch.setattr(
+        github_io,
+        "_get_file_from_tag",
+        lambda *_args: ("ttl", "blob-sha"),
+    )
+    monkeypatch.setattr(github_io, "_get_file_commit_sha", lambda *_args: None)
+
+    content, commit_sha, blob_sha = github_io._get_file_from_ref(
+        github_io.ONTOLOGY_REPO_NAME,
+        github_io.ONTOLOGY_TTL_PROCESSED,
+        ref_type="commit",
+        ref_name="abc123",
+    )
+
+    assert content == "ttl"
+    assert commit_sha == "abc123"
+    assert blob_sha == "blob-sha"
+
+
 def test_create_branch_ref_posts_head_ref(monkeypatch):
     captured = {}
 
@@ -137,6 +204,86 @@ def test_create_branch_ref_posts_head_ref(monkeypatch):
     assert commit_sha == "sha-source"
     assert captured["source_branch"] == "main"
     assert captured["json"] == {"ref": "refs/heads/analysis", "sha": "sha-source"}
+
+
+def test_invalidate_cache_urls_deletes_cached_responses_by_url(monkeypatch):
+    deleted_keys = []
+
+    class _CachedResponse:
+        def __init__(self, url: str):
+            self.url = url
+
+    class _Responses:
+        def items(self):
+            return [
+                (
+                    "tag-page-key",
+                    _CachedResponse(
+                        "https://api.github.com/repos/HisQu/Ontology-Development/tags?page=1&per_page=100"
+                    ),
+                ),
+                (
+                    "file-key",
+                    _CachedResponse(
+                        "https://api.github.com/repos/HisQu/Ontology-Development/contents/files/guidelines/rg_annotation_guidelines.md?ref=analysis"
+                    ),
+                ),
+                (
+                    "unrelated-key",
+                    _CachedResponse("https://api.github.com/repos/HisQu/Other/tags"),
+                ),
+            ]
+
+    class _Cache:
+        responses = _Responses()
+
+        def delete(self, *keys):
+            deleted_keys.extend(keys)
+
+    monkeypatch.setattr(github_io.session, "cache", _Cache())
+
+    github_io._invalidate_cache_urls(
+        "Ontology-Development",
+        [github_io.ANNOTATION_GUIDELINES_PATH],
+        tag_name="analysis_v0.1.0",
+        branch="analysis",
+    )
+
+    assert deleted_keys == ["tag-page-key", "file-key"]
+
+
+def test_create_tag_ref_invalidates_tag_cache(monkeypatch):
+    captured = {}
+
+    class _Response:
+        def raise_for_status(self):
+            return None
+
+    def _fake_post(url, headers, json):
+        captured["url"] = url
+        captured["json"] = json
+        return _Response()
+
+    def _fake_invalidate(repo_name, file_paths, tag_name=None, branch="main"):
+        captured["invalidate"] = {
+            "repo_name": repo_name,
+            "file_paths": file_paths,
+            "tag_name": tag_name,
+            "branch": branch,
+        }
+
+    monkeypatch.setattr(github_io.requests, "post", _fake_post)
+    monkeypatch.setattr(github_io, "_invalidate_cache_urls", _fake_invalidate)
+
+    github_io.create_tag_ref(github_io.ONTOLOGY_REPO_NAME, "analysis_v0.1.0", "sha")
+
+    assert captured["json"] == {"ref": "refs/tags/analysis_v0.1.0", "sha": "sha"}
+    assert captured["invalidate"] == {
+        "repo_name": github_io.ONTOLOGY_REPO_NAME,
+        "file_paths": [],
+        "tag_name": "analysis_v0.1.0",
+        "branch": "main",
+    }
 
 
 def test_extract_changelog_entry_returns_body_for_version():
@@ -178,3 +325,46 @@ def test_get_changelog_entry_for_tag_fetches_changelog_and_extracts(monkeypatch)
     assert captured["tag"] == "main_v1.5.8"
     assert "Hello" in entry
     assert "Old" not in entry
+
+
+def test_get_github_headers_uses_cached_installation_token():
+    assert github_io._get_github_headers() == {
+        "Authorization": "Bearer installation-token",
+        "Accept": "application/vnd.github+json",
+    }
+
+
+def test_github_app_auth_fetches_and_caches_installation_token(monkeypatch):
+    captured = {}
+
+    class _Response:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "token": "fresh-token",
+                "expires_at": "2026-08-02T12:00:00Z",
+            }
+
+    def _fake_post(url, headers, timeout):
+        captured["url"] = url
+        captured["headers"] = headers
+        captured["timeout"] = timeout
+        return _Response()
+
+    monkeypatch.setattr(github_io.requests, "post", _fake_post)
+    auth = github_io.GitHubAppAuth(
+        app_id="app-id",
+        installation_id="12345",
+        private_key="private-key",
+        private_key_path=None,
+    )
+    monkeypatch.setattr(auth, "_create_app_jwt", lambda: "app-jwt")
+
+    token = auth.installation_token()
+
+    assert token == "fresh-token"
+    assert captured["url"].endswith("/app/installations/12345/access_tokens")
+    assert captured["headers"]["Authorization"] == "Bearer app-jwt"
+    assert auth._installation_token == "fresh-token"

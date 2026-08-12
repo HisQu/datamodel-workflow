@@ -27,7 +27,6 @@ from ..github_io import (
     ANNOTATION_GUIDELINES_PATH,
     ONTOLOGY_REPO_NAME,
     _get_file_from_tag,
-    _get_processed_ontology_content,
     build_scoped_tag_name,
 )
 from ..generation_placeholders import (
@@ -54,6 +53,8 @@ from ..settings import (
     BATCH_ESTIMATED_MINUTES_PER_REGEST,
     BATCH_WARNING_REGEST_THRESHOLD,
 )
+from ..services.ontology_identity import resolve_tag_ontology_identity
+from ..ontology_refs import OntologyVersionIdentity
 from ..i18n import request_locale as _request_locale
 from ..i18n import tr as _tr
 from ._shared import (
@@ -242,10 +243,16 @@ def create_e2e_router() -> APIRouter:
         regest_id = request.regest_id.strip()
         annotation_version = request.annotation.guideline_version.strip().lstrip("v")
         ontology_record_version = request.ontology.version.strip().lstrip("v")
-        ontology_context_version = request.ontology.ontology_version.strip().lstrip("v")
+        ontology_version_identity = OntologyVersionIdentity(
+            branch=request.branch,
+            version=request.ontology.ontology_version,
+        )
+        ontology_context_version = ontology_version_identity.version
         include_annotations = bool(request.ontology.include_annotations)
         existing_data_policy = request.existing_data_policy
-        branch_context = await branch_storage.resolve_branch_context(request.branch)
+        branch_context = await branch_storage.resolve_branch_context(
+            ontology_version_identity.branch
+        )
         annotation_dependency = build_annotation_dependency()
         ontology_dependency = build_ontology_dependency()
 
@@ -678,9 +685,12 @@ def create_e2e_router() -> APIRouter:
         # Ontology stage
         ontology_placeholder_id = None
         try:
-            ttl_content = _get_processed_ontology_content(
-                ontology_context_version, branch_slug=branch_context.branch_slug
+            ontology_identity = await resolve_tag_ontology_identity(
+                ontology_identity=ontology_version_identity,
+                branch_context=branch_context,
             )
+            ttl_content = ontology_identity.ttl_content
+            ontology_ref = ontology_identity.ref
             (
                 context_window_tokens,
                 context_window_source,
@@ -734,6 +744,7 @@ def create_e2e_router() -> APIRouter:
                 use_only_existing_ontology_terms=request.ontology.use_only_existing_ontology_terms,
                 allow_text_interpretation=request.ontology.allow_text_interpretation,
                 include_annotations=request.ontology.include_annotations,
+                ontology_ref=ontology_ref,
             )
 
             ontology_session_id = str(uuid.uuid4())
@@ -784,10 +795,15 @@ def create_e2e_router() -> APIRouter:
                 )
 
             generated_payload = OntologyGeneratedData.model_validate(generated_data)
+            generated_payload = generated_payload.model_copy(
+                update={"ontology_ref": ontology_ref}
+            )
             ontology_updates = {
                 "explanation": generated_payload.explanation,
                 "tbox": generated_payload.tbox,
                 "abox": generated_payload.abox,
+                "ontology_ref": ontology_ref.model_dump(),
+                "ontology_context": generated_payload.ontology_context,
                 "dependency": ontology_dependency,
                 **clear_generation_placeholder_fields(),
             }
@@ -837,6 +853,8 @@ def create_e2e_router() -> APIRouter:
                 "timestamp": datetime.now().isoformat(),
                 "annotation_version": annotation_version,
                 "ontology_version": ontology_context_version,
+                "ontology_ref": ontology_ref.model_dump(),
+                "ontology_context": generated_payload.ontology_context,
                 "user_input": request.ontology.user_input,
                 "context_mode_requested": context_mode_policy["requested_context_mode"],
                 "context_mode_effective": context_mode_policy["effective_context_mode"],

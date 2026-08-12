@@ -62,6 +62,20 @@ def build_generated_data_from_entry(
     )
     if not isinstance(prompt_token_report, dict):
         prompt_token_report = {}
+    ontology_context = (
+        getattr(ontology_entry, "ontology_context", None)
+        or getattr(ontology_entry, "ontologyContext", None)
+        if not isinstance(ontology_entry, dict)
+        else ontology_entry.get("ontology_context") or ontology_entry.get("ontologyContext")
+    )
+    if not isinstance(ontology_context, dict):
+        ontology_context = {}
+    ontology_ref = (
+        getattr(ontology_entry, "ontology_ref", None)
+        or getattr(ontology_entry, "ontologyRef", None)
+        if not isinstance(ontology_entry, dict)
+        else ontology_entry.get("ontology_ref") or ontology_entry.get("ontologyRef")
+    )
 
     return OntologyGeneratedData.model_validate(
         {
@@ -76,6 +90,8 @@ def build_generated_data_from_entry(
             else ontology_entry.get("abox", ""),
             "prompts": prompts,
             "generation_placeholder": is_generation_placeholder_entry(ontology_entry),
+            "ontologyRef": ontology_ref,
             "promptTokenReport": prompt_token_report,
+            "ontologyContext": ontology_context,
         }
     )

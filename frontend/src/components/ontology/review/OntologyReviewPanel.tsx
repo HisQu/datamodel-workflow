@@ -54,7 +54,7 @@ interface OntologyReviewPanelProps {
   onCloseWithCleanup: () => void;
   onOpenRejectConfirm: () => void;
   onRetry: () => void;
-  onApplyMerge: () => void;
+  onPrepareMerge: () => void;
 }
 
 const MARKDOWN_PANEL_CLASS = "app-markdown-panel prose prose-sm max-w-none break-words";
@@ -94,7 +94,7 @@ export default function OntologyReviewPanel({
   onCloseWithCleanup,
   onOpenRejectConfirm,
   onRetry,
-  onApplyMerge,
+  onPrepareMerge,
 }: OntologyReviewPanelProps) {
   const decisionCardRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const lastJumpedSourceIri = useRef<string | null>(null);
@@ -410,7 +410,7 @@ export default function OntologyReviewPanel({
         ) : null}
 
         {conflicts.length ? (
-          <section className="app-card space-y-3 border border-amber-500/50 p-4">
+          <section className="app-card app-warning-highlight space-y-3 p-4">
             <div>
               <h2 className="app-title text-base font-semibold">
                 {t("ontologyReview.merge.conflictsTitle")}
@@ -502,7 +502,7 @@ export default function OntologyReviewPanel({
             </AppButton>
             <AppButton
               type="button"
-              onClick={onApplyMerge}
+              onClick={onPrepareMerge}
               disabled={
                 submitting ||
                 loading ||

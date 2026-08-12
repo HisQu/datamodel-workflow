@@ -517,14 +517,6 @@ async def login(payload: LoginIn, response: Response, request: Request):
 
     user_id = str(user["_id"])
 
-    if int(user.get("permission_level") or 0) < 1:
-        resp = JSONResponse(
-            status_code=403,
-            content={"detail": _t("auth.account_not_authorized", locale)},
-        )
-        clear_refresh_cookies(resp)  # clears any stale cookies too
-        return resp
-
     access = make_access_token(user_id)
     refresh_plain, refresh_hash = make_refresh_token()
     await store_refresh_token(user_id, refresh_hash)
@@ -562,7 +554,7 @@ async def refresh(
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     db_user = await users.find_one({"_id": ObjectId(user_id)})
 
-    if (not db_user) or int(db_user.get("permission_level") or 0) < 1:
+    if (not db_user):
         resp = JSONResponse(
             status_code=403,
             content={"detail": _t("auth.account_not_authorized", locale)},

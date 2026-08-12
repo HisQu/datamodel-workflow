@@ -3,7 +3,7 @@ from types import SimpleNamespace
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from src.datamodel_workflow.auth import get_authorized_user
+from src.datamodel_workflow.auth import get_authorized_user, get_current_user
 from src.datamodel_workflow.i18n import t as _t
 from src.datamodel_workflow.routes.regests import create_regests_router
 from src.datamodel_workflow.routes import regests as regests_module
@@ -21,6 +21,10 @@ def _build_test_client() -> TestClient:
         )
     )
     app.dependency_overrides[get_authorized_user] = lambda: {"_id": "user-1"}
+    app.dependency_overrides[get_current_user] = lambda: {
+        "_id": "user-1",
+        "permission_level": 0,
+    }
     return TestClient(app)
 
 

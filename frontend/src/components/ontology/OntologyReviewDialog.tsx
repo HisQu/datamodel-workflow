@@ -3,11 +3,14 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/AuthContext";
 import { apiUrl } from "../../config/api";
 import { useOntologyBranch } from "../../ontologyBranch/OntologyBranchContext";
-import { OntologyGeneratedData } from "../../types/ontologyContracts";
 import {
-  OntologyMergeApplyResponse,
+  OntologyGeneratedData,
+  ontologyVersionIdentity,
+} from "../../types/ontologyContracts";
+import {
   OntologyMergeConflict,
   OntologyMergeDecisionState,
+  OntologyMergePrepareResponse,
   OntologyMergeReviewData,
 } from "../../types/ontologyMergeReview";
 import {
@@ -41,11 +44,11 @@ interface OntologyReviewDialogProps {
   annotationVersion?: string;
   generatedData?: OntologyGeneratedData | null;
   onRetry?: () => void;
-  onApplied?: (result: OntologyMergeApplyResponse) => void | Promise<void>;
+  onApplied?: (result: OntologyMergePrepareResponse) => void | Promise<void>;
 }
 
 type SectionKey = "prompts" | "explanation" | "tbox" | "abox";
-const MOCK_GITHUB_ONTOLOGY_UPLOAD = true;
+const MOCK_GITHUB_ONTOLOGY_UPLOAD = false;
 
 
 const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
@@ -95,8 +98,8 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
   const [versionBumpDialogOpen, setVersionBumpDialogOpen] = useState(false);
   const [pendingPublishResult, setPendingPublishResult] =
-    useState<OntologyMergeApplyResponse | null>(null);
-  const mergeAppliedRef = useRef(false);
+    useState<OntologyMergePrepareResponse | null>(null);
+  const mergePublishedRef = useRef(false);
 
   const downloadBaseName = useMemo(
     () => `ontology_${regestId || "unknown"}_${version || "latest"}`,
@@ -160,7 +163,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      mergeAppliedRef.current = false;
+      mergePublishedRef.current = false;
       void loadMergeReview();
     }
   }, [isOpen, loadMergeReview]);
@@ -226,6 +229,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
         setDecisions(buildInitialDecisionMap(refreshedReview.rows));
         setConflicts([]);
         setSubmitResult(null);
+        setPendingPublishResult(null);
         setReviewLoadError(null);
         setTboxDraft("");
         setEditingTbox(false);
@@ -300,6 +304,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
         previous ? { ...previous, abox: aboxDraft } : previous
       );
       setSubmitResult(null);
+      setPendingPublishResult(null);
       setAboxDraft("");
       setEditingAbox(false);
     } catch (error) {
@@ -313,7 +318,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
     }
   };
 
-  const handleApplyMerge = async () => {
+  const handlePrepareMerge = async () => {
     if (pendingPublishResult) {
       setVersionBumpDialogOpen(true);
       return;
@@ -331,8 +336,8 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
     try {
       setSubmitting(true);
       setSubmitResult(null);
-      const response = await fetchJSON<OntologyMergeApplyResponse>(
-        apiUrl("/api/ontology/merge-apply"),
+      const response = await fetchJSON<OntologyMergePrepareResponse>(
+        apiUrl("/api/ontology/merge-prepare"),
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -341,7 +346,6 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
             version,
             branch: activeBranch,
             target_ontology_version: effectiveTargetVersion,
-            annotation_version: annotationVersion || null,
             decisions: buildDecisionPayloads(reviewData.rows, decisions),
           }),
         }
@@ -361,7 +365,6 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
         throw new Error(t("ontologyReview.merge.applyFailed"));
       }
       setConflicts([]);
-      mergeAppliedRef.current = true;
       setPendingPublishResult(response);
       setVersionBumpDialogOpen(true);
     } catch (error) {
@@ -384,10 +387,21 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
     if (!pendingPublishResult?.merged_ontology_ttl?.trim()) {
       throw new Error(t("ontologyReview.merge.publishMissingMergedOntology"));
     }
+    if (
+      !pendingPublishResult.edited_snippet_tbox?.trim() ||
+      !pendingPublishResult.edited_snippet_abox?.trim()
+    ) {
+      throw new Error(t("ontologyReview.merge.publishFailed"));
+    }
 
     const nextVersion = formatVersionWithoutPrefix(
       calculateNextVersion(effectiveTargetVersion || "0.0.0", versionType)
     );
+    let publishResultPatch: Partial<OntologyMergePrepareResponse> = {
+      version: nextVersion,
+      snippet_persisted: true,
+      abox_persisted: true,
+    };
 
     if (MOCK_GITHUB_ONTOLOGY_UPLOAD) {
       console.info("Mocked ontology GitHub upload", {
@@ -399,17 +413,24 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
     } else {
       const response = await fetchJSON<{
         success?: boolean;
+        ontology_id?: string;
+        version?: string;
         error?: string;
         message?: string;
-      }>(apiUrl("/api/github_ontology/upload"), {
+      }>(apiUrl("/api/ontology/merge-publish"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ttl_content: pendingPublishResult.merged_ontology_ttl,
-          version: nextVersion,
-          changelog_entry: commitMessage,
+          regest_id: regestId,
+          version,
           branch: activeBranch,
+          ttl_content: pendingPublishResult.merged_ontology_ttl,
+          ontology_identity: ontologyVersionIdentity(activeBranch, nextVersion),
+          changelog_entry: commitMessage,
           commit_prefix: `[${versionType.toUpperCase()}] `,
+          annotation_version: annotationVersion || null,
+          tbox: pendingPublishResult.edited_snippet_tbox,
+          abox: pendingPublishResult.edited_snippet_abox,
         }),
       });
 
@@ -420,12 +441,29 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
             t("ontologyReview.merge.publishFailed")
         );
       }
+      publishResultPatch = {
+        ...publishResultPatch,
+        ontology_id: response.ontology_id,
+        version: response.version || nextVersion,
+      };
+      setPendingPublishResult((previous) =>
+        previous
+          ? {
+              ...previous,
+              ...publishResultPatch,
+            }
+          : previous
+      );
     }
 
+    mergePublishedRef.current = true;
     setVersionBumpDialogOpen(false);
     onClose();
     try {
-      await onApplied?.(pendingPublishResult);
+      await onApplied?.({
+        ...pendingPublishResult,
+        ...publishResultPatch,
+      });
     } catch (refreshError) {
       console.warn("Ontology data refresh after merge publish failed:", refreshError);
     }
@@ -486,7 +524,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   };
 
   const handleCloseWithCleanup = async () => {
-    if (mergeAppliedRef.current) {
+    if (mergePublishedRef.current) {
       onClose();
       return;
     }
@@ -610,6 +648,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
           onDecisionChange={(sourceIri, decision) => {
             setDecisions((previous) => ({ ...previous, [sourceIri]: decision }));
             setSubmitResult(null);
+            setPendingPublishResult(null);
           }}
           onStartTboxEdit={handleStartTboxEdit}
           onTboxDraftChange={(value) => {
@@ -628,7 +667,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
           onCloseWithCleanup={() => void handleCloseWithCleanup()}
           onOpenRejectConfirm={() => setConfirmDialogOpen(true)}
           onRetry={() => void handleRetry()}
-          onApplyMerge={() => void handleApplyMerge()}
+          onPrepareMerge={() => void handlePrepareMerge()}
         />
       </ModalShell>
 

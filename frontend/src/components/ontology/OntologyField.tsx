@@ -6,7 +6,10 @@ import VersionBumpDialog from "../VersionBump";
 import { useAuth } from "../../auth/AuthContext";
 import OntologyGenerationDialog from "./OntologyGenerationDialog";
 import OntologyReviewDialog from "./OntologyReviewDialog";
-import { OntologyGeneratedData } from "../../types/ontologyContracts";
+import {
+  OntologyGeneratedData,
+  ontologyVersionIdentity,
+} from "../../types/ontologyContracts";
 import { useTranslation } from "react-i18next";
 import { apiUrl } from "../../config/api";
 import { createApiClient } from "../../api/client";
@@ -215,9 +218,8 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ttl_content: ttlContent,
-          version: nextVersion,
+          ontology_identity: ontologyVersionIdentity(activeBranch, nextVersion),
           changelog_entry: commitMessage,
-          branch: activeBranch,
           commit_prefix: `[${versionType.toUpperCase()}] `,
         }),
       }

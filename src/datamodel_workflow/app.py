@@ -1,3 +1,4 @@
+# ruff: noqa: E402
 import asyncio
 import concurrent.futures
 from contextlib import asynccontextmanager
@@ -5,15 +6,16 @@ from typing import Optional
 import os
 import sys
 import logging
-from dotenv import load_dotenv
 
 from .runtime_bootstrap import ensure_stdlib_uuid_preload, install_global_log_redaction
 
 ensure_stdlib_uuid_preload()
 
 from .upstream_compat import install_all_upstream_compat_patches
+from .env import load_runtime_env
 
 install_global_log_redaction()
+load_runtime_env()
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -25,7 +27,7 @@ from . import branch_storage
 
 from .progress_sessions import ensure_progress_indexes, update_progress
 from .workflow_events import ensure_workflow_event_indexes
-from .github_io import GITHUB_TOKEN
+from .github_io import is_github_auth_configured
 from .i18n import tr as _tr
 from .ontology_helpers import OPA_FULL_ONTOLOGY_MAX_CHARS
 from .request_logging import (
@@ -38,9 +40,8 @@ from .routes.ontology import create_ontology_router
 from .routes.events import create_workflow_events_router
 from .routes.e2e import create_e2e_router
 from .routes.github_annotation import create_github_annotation_router
+from .routes.issues import create_issue_router
 from .routes.regests import create_regests_router
-
-load_dotenv()
 
 DB_NAME = os.getenv("MONGO_DB", "UserData")
 RAW_COLLECTION_NAME = os.getenv("RG_RAW_COLLECTION", "RG_raw")
@@ -116,6 +117,7 @@ app.add_exception_handler(RequestValidationError, handle_request_validation_erro
 
 # Keep OPA's own runtime guardrail in sync with configured startup value.
 os.environ["OPA_FULL_ONTOLOGY_MAX_CHARS"] = str(OPA_FULL_ONTOLOGY_MAX_CHARS)
+os.environ.setdefault("OPA_REQUIRE_ONTOLOGY_REF", "true")
 
 
 def _attach_progress_future_logging(
@@ -211,6 +213,10 @@ app.include_router(
     tags=["github-annotation"],
 )
 app.include_router(
+    create_issue_router(),
+    tags=["issues"],
+)
+app.include_router(
     create_regests_router(
         db_name=DB_NAME,
         raw_collection_name=RAW_COLLECTION_NAME,
@@ -224,9 +230,9 @@ app.include_router(
 # NER and ontology endpoints moved to dedicated router modules.
 
 if __name__ == "__main__":
-    if not GITHUB_TOKEN:
+    if not is_github_auth_configured():
         print(
-            "Warning: GITHUB_TOKEN is not set. GitHub API calls will not work.",
+            "Warning: GitHub App auth is not configured. GitHub API calls will not work.",
             file=sys.stderr,
         )
 

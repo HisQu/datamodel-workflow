@@ -23,6 +23,9 @@ interface ContextCapabilities {
   threshold_tokens: number;
   context_window_tokens: number | null;
   prompt_token_report?: Record<string, unknown>;
+  estimate_kind?: "base_only" | "cached_rag" | "full_ontology" | "unavailable";
+  rag_cache_ready?: boolean | null;
+  live_ontology_retrieval_used?: boolean | null;
   prompt_estimate_error?: string | null;
   context_exceeded?: boolean;
   show_overflow_warning?: boolean;
@@ -168,11 +171,18 @@ export default function OntologyGenerationForm({
               })}
             </p>
             {typeof contextCapabilities.estimated_prompt_tokens === "number" ? (
-              <p>
-                {t("ontologyGen.promptContextEstimate", {
-                  estimated: contextCapabilities.estimated_prompt_tokens.toLocaleString(),
-                })}
-              </p>
+              <>
+                <p>
+                  {t("ontologyGen.promptContextEstimate", {
+                    estimated: contextCapabilities.estimated_prompt_tokens.toLocaleString(),
+                  })}
+                </p>
+                {contextCapabilities.estimate_kind ? (
+                  <p>
+                    {t(`ontologyGen.promptEstimateKind.${contextCapabilities.estimate_kind}`)}
+                  </p>
+                ) : null}
+              </>
             ) : promptPreviewLoading ? (
               <p>{t("ontologyGen.promptContextEstimateLoading")}</p>
             ) : contextCapabilities.prompt_estimate_error ? (

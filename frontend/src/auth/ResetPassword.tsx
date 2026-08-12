@@ -6,6 +6,9 @@ import AppButton from "../components/ui/AppButton";
 import StatusMessage from "../components/ui/StatusMessage";
 import { FORM_CONTROL_CLASS } from "../components/ui/formStyles";
 
+const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_MAX_LENGTH = 200;
+
 const ResetPassword: React.FC = () => {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
@@ -88,18 +91,25 @@ const ResetPassword: React.FC = () => {
             <input
               type="password"
               placeholder={t("reset.newPassword")}
-              className={`mb-3 ${FORM_CONTROL_CLASS}`}
+              className={`mb-1 ${FORM_CONTROL_CLASS}`}
               value={pwd}
               onChange={(e) => setPwd(e.target.value)}
+              minLength={PASSWORD_MIN_LENGTH}
+              maxLength={PASSWORD_MAX_LENGTH}
               required
               disabled={state === "submitting"}
             />
+            <p className="app-text-muted mb-3 text-xs">
+              {t("reset.passwordRequirement", { count: PASSWORD_MIN_LENGTH })}
+            </p>
             <input
               type="password"
               placeholder={t("reset.confirmPassword")}
               className={`mb-3 ${FORM_CONTROL_CLASS}`}
               value={pwd2}
               onChange={(e) => setPwd2(e.target.value)}
+              minLength={PASSWORD_MIN_LENGTH}
+              maxLength={PASSWORD_MAX_LENGTH}
               required
               disabled={state === "submitting"}
             />

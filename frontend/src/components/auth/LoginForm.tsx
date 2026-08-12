@@ -10,6 +10,9 @@ import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../ui/formStyles";
 import { ApiError } from "../../utils/apiError";
 import { ModalShell } from "../ui";
 
+const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_MAX_LENGTH = 200;
+
 const LoginForm: React.FC = () => {
   const { t } = useTranslation();
   const { login, logout, register, isAuthenticated } = useAuth();
@@ -141,12 +144,19 @@ const LoginForm: React.FC = () => {
         <label className={FORM_LABEL_CLASS}>{t("login.password")}</label>
         <input
           type="password"
-          className={`mb-3 ${FORM_CONTROL_CLASS}`}
+          className={`${mode === "register" ? "mb-1" : "mb-3"} ${FORM_CONTROL_CLASS}`}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete={mode === "login" ? "current-password" : "new-password"}
+          minLength={mode === "register" ? PASSWORD_MIN_LENGTH : undefined}
+          maxLength={mode === "register" ? PASSWORD_MAX_LENGTH : undefined}
           required
         />
+        {mode === "register" ? (
+          <p className="app-text-muted mb-3 text-xs">
+            {t("login.passwordRequirement", { count: PASSWORD_MIN_LENGTH })}
+          </p>
+        ) : null}
         <div className="mb-3 text-right">
           <Link to="/forgot" className="app-link text-sm underline">
             {t("login.forgotPassword")}

@@ -1,3 +1,4 @@
+# ruff: noqa: E402
 import asyncio
 import logging
 import multiprocessing
@@ -7,8 +8,9 @@ from concurrent.futures import ProcessPoolExecutor
 from typing import Any, Optional
 
 from .env_utils import parse_positive_int
-from .runtime_bootstrap import ensure_stdlib_uuid_preload
+from .runtime_bootstrap import ensure_stdlib_uuid_preload, install_global_log_redaction
 
+install_global_log_redaction()
 ensure_stdlib_uuid_preload()
 
 from .upstream_compat import install_all_upstream_compat_patches

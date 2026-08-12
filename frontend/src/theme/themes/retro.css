@@ -24,6 +24,7 @@
   --app-success: #4e7a5f;
   --app-success-soft: #dbe8df;
   --app-warning: #8f742f;
+  --app-warning-text: var(--app-text);
   --app-warning-soft: #f1e9cf;
   --app-info: #537285;
   --app-info-soft: #dae5ec;
