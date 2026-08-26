@@ -29,6 +29,7 @@ from ..github_io import (
     _get_file_from_tag,
     build_scoped_tag_name,
 )
+from ..model_catalog import ANNOTATION_TEST_MODEL_NAME
 from ..generation_placeholders import (
     clear_generation_placeholder_fields,
     generation_placeholder_fields,
@@ -229,47 +230,50 @@ def create_ner_router() -> APIRouter:
                     ),
                 )
 
-            # Fetch guideline content
+            # Fetch guideline content unless the synthetic model is selected.
             guideline_content = ""
-            try:
-                guideline_content, _ = _get_file_from_tag(
-                    ONTOLOGY_REPO_NAME,
-                    ANNOTATION_GUIDELINES_PATH,
-                    build_scoped_tag_name(
-                        branch_context.branch_slug, request.guideline_version
-                    ),
-                )
-            except Exception:
+            if request.model == ANNOTATION_TEST_MODEL_NAME:
+                guideline_content = "Synthetic annotation test model selected."
+            else:
                 try:
-                    await branch_storage.delete_annotated_regest(
-                        branch_context, regest_id, request.guideline_version
+                    guideline_content, _ = _get_file_from_tag(
+                        ONTOLOGY_REPO_NAME,
+                        ANNOTATION_GUIDELINES_PATH,
+                        build_scoped_tag_name(
+                            branch_context.branch_slug, request.guideline_version
+                        ),
                     )
                 except Exception:
-                    logger.warning(
-                        "Failed to rollback annotation placeholder for regest '%s' v%s after guideline fetch error.",
-                        regest_id,
-                        request.guideline_version,
+                    try:
+                        await branch_storage.delete_annotated_regest(
+                            branch_context, regest_id, request.guideline_version
+                        )
+                    except Exception:
+                        logger.warning(
+                            "Failed to rollback annotation placeholder for regest '%s' v%s after guideline fetch error.",
+                            regest_id,
+                            request.guideline_version,
+                        )
+                    raise HTTPException(
+                        status_code=400,
+                        detail=_tr(http_request, "ner.failed_fetch_guidelines"),
                     )
-                raise HTTPException(
-                    status_code=400,
-                    detail=_tr(http_request, "ner.failed_fetch_guidelines"),
-                )
 
-            if not guideline_content.strip():
-                try:
-                    await branch_storage.delete_annotated_regest(
-                        branch_context, regest_id, request.guideline_version
+                if not guideline_content.strip():
+                    try:
+                        await branch_storage.delete_annotated_regest(
+                            branch_context, regest_id, request.guideline_version
+                        )
+                    except Exception:
+                        logger.warning(
+                            "Failed to rollback annotation placeholder for regest '%s' v%s after empty guideline content.",
+                            regest_id,
+                            request.guideline_version,
+                        )
+                    raise HTTPException(
+                        status_code=400,
+                        detail=_tr(http_request, "common.guidelines_content_empty"),
                     )
-                except Exception:
-                    logger.warning(
-                        "Failed to rollback annotation placeholder for regest '%s' v%s after empty guideline content.",
-                        regest_id,
-                        request.guideline_version,
-                    )
-                raise HTTPException(
-                    status_code=400,
-                    detail=_tr(http_request, "common.guidelines_content_empty"),
-                )
 
             session_id = str(uuid.uuid4())
             await create_progress_session_with_start_event(
