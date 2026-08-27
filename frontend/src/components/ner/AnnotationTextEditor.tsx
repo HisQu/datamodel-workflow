@@ -55,6 +55,7 @@ const ANNOTATION_RENDER_CHUNK_PATTERN = /\S+[^\S\r\n]*|[^\S\r\n]+|[\r\n]+/g;
 const DEFAULT_BAR_COLOR_CLASS = "bg-neutral-500";
 let annotationMeasureCanvas: HTMLCanvasElement | null = null;
 
+// convenience function for splitting text segments into smaller chunks for rendering, so that long segments don't cause issues with label placement
 function splitAnnotationTextSegments<T extends AnnotationEntityLike>(
   segments: Array<AnnotationTextSegment<T>>
 ): Array<AnnotationTextSegment<T>> {
@@ -81,6 +82,9 @@ function splitAnnotationTextSegments<T extends AnnotationEntityLike>(
   });
 }
 
+/**
+ * Calculates the width of the given text using a canvas context with the specified font. This way the actual length of the text is measured in pixels instead of just by the number of characters. If no font is provided, the function returns the length of the text as a fallback.
+ */
 function getTextWidth(text: string, font: string): number {
   if (!font) {
     return text.length;
@@ -96,6 +100,12 @@ function getTextWidth(text: string, font: string): number {
   return context.measureText(text).width;
 }
 
+/**
+ * 
+ * @param text the input text(span) for which the visual center offset should be calculated
+ * @param font the font used to render the text
+ * @returns the approximately calculated offset (in characters) of the visual center of the text, which can be used to position labels or other elements relative to the text span
+ */
 function getVisualCenterOffset(text: string, font: string): number {
   const targetWidth = getTextWidth(text, font) / 2;
   let bestOffset = 0;
@@ -113,6 +123,9 @@ function getVisualCenterOffset(text: string, font: string): number {
   return bestOffset;
 }
 
+/**
+ * returns the percentage position of the anchor point within the given annotation text segment, based on the provided anchor offset and font. This way the label gets positioned at the visual center of the span instead of just the character center which is usually off due to punctaion or whitespace
+ */
 function getAnnotationLabelAnchorPercent<T extends AnnotationEntityLike>(
   annotation: SpannedAnnotationEntity<T>,
   segment: AnnotationTextSegment<T>,
@@ -421,6 +434,9 @@ export default function AnnotationTextEditor({
                       aria-label={annotation.type}
                       disabled={!editable}
                       onClick={(event) => selectAnnotation(event, annotation)}
+                      /**
+                       * Vertically stack the annotation bars based on their assigned lane, with a fixed offset for the first lane and a gap between subsequent lanes. The top position is calculated in rem units to ensure consistent spacing
+                       */
                       style={{
                         top: `${ANNOTATION_LANE_OFFSET_REM + lane * ANNOTATION_LANE_GAP_REM}rem`,
                       }}

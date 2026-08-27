@@ -164,6 +164,7 @@ export function assignAnnotationSpanLanes<T extends AnnotationEntityLike>(
   annotations: readonly SpannedAnnotationEntity<T>[]
 ): Array<AnnotationSpanLane<T>> {
   const sortedAnnotations = [...annotations].sort((left, right) => {
+    // sort by length first, then by start index, then by end index, then by type
     const lengthDifference = annotationSpanLength(right) - annotationSpanLength(left);
     if (lengthDifference !== 0) {
       return lengthDifference;
@@ -182,6 +183,7 @@ export function assignAnnotationSpanLanes<T extends AnnotationEntityLike>(
   const placedAnnotations: Array<AnnotationSpanLane<T>> = [];
   const laneByAnnotation = new Map<SpannedAnnotationEntity<T>, number>();
 
+  // Iterate through the sorted annotations and assign lanes based on overlapping annotations. The first annotation is assigned to lane 0, and subsequent annotations are assigned to the next available lane that does not overlap with any previously placed annotations.
   sortedAnnotations.forEach((annotation) => {
     const overlappingAnnotations = placedAnnotations.filter((placed) =>
       annotationSpansOverlap(annotation, placed.annotation)
@@ -194,7 +196,7 @@ export function assignAnnotationSpanLanes<T extends AnnotationEntityLike>(
 
     const placed = { annotation, lane };
     placedAnnotations.push(placed);
-    laneByAnnotation.set(annotation, lane);
+    laneByAnnotation.set(annotation, lane); // allows to later ask which lane this specific annotation belongs to
   });
 
   return annotations.map((annotation) => ({
