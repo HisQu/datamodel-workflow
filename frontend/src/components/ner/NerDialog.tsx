@@ -20,7 +20,11 @@ interface NERGenerationDialogProps {
   currentGuidelineVersion?: string;
   headerText?: string;
   subentryTexts?: Record<string, string>;
-  onDataUpdate?: () => Promise<void>;
+  onDataUpdate?: (context?: {
+    source: "annotation-accept";
+    regestId: string;
+    version: string;
+  }) => Promise<void>;
   workflowState?: Extract<WorkflowDialogState, "ner-generate" | "ner-review">;
   reviewVersionFromUrl?: string;
   onWorkflowStateChange?: (
@@ -143,15 +147,14 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     }
 
     if (workflowState === "ner-review") {
-      const versionForReview = reviewVersionFromUrl || generatedVersion;
-      if (versionForReview) {
-        setGeneratedVersion(versionForReview);
+      if (reviewVersionFromUrl) {
+        setGeneratedVersion(reviewVersionFromUrl);
       }
       setReviewDialogOpen(true);
     } else if (workflowState === "ner-generate") {
       setReviewDialogOpen(false);
     }
-  }, [isOpen, workflowState, reviewVersionFromUrl, generatedVersion]);
+  }, [isOpen, workflowState, reviewVersionFromUrl]);
 
   useEffect(() => {
     setReviewDialogOpen(false);
@@ -334,13 +337,18 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   };
 
   const handleReviewDialogSuccess = () => {
+    const acceptedVersion = generatedVersion || reviewVersionFromUrl;
     setReviewDialogOpen(false);
     setGeneratedVersion("");
     setResult(null);
     onWorkflowStateChange?.("none");
     onClose();
-    if (onDataUpdate) {
-      void onDataUpdate();
+    if (onDataUpdate && acceptedVersion) {
+      void onDataUpdate({
+        source: "annotation-accept",
+        regestId: normalizedRegestId || regestId,
+        version: acceptedVersion,
+      });
     }
   };
 

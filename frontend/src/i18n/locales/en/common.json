@@ -863,7 +863,6 @@
     "ner.session_not_found_or_completed": "Session not found or completed",
     "ner.annotation_not_found_for_review": "Annotation not found for regest_id='{regest_id}', version='{version}'",
     "ner.failed_update_annotation": "Failed to update annotation for regest_id='{regest_id}', version='{version}'",
-    "ner.annotations_accepted_saved": "Annotations accepted and saved for regest {regest_id} v{version}",
     "ner.failed_delete_annotation": "Failed to delete annotation for regest_id='{regest_id}', version='{version}'",
     "ner.failed_delete_linked_ontology": "Failed to delete linked ontology for regest_id='{regest_id}', version='{version}'",
     "ner.annotations_rejected_deleted": "Annotations rejected and deleted for regest {regest_id} v{version}",

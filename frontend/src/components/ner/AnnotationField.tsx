@@ -29,7 +29,11 @@ interface AnnotationFieldProps {
   annotation_guideline_delta?: IAnnotationGuidelineDelta;
   generationPlaceholder?: boolean;
   regestId?: string;
-  onDataUpdate?: () => Promise<void>;
+  onDataUpdate?: (context?: {
+    source: "annotation-accept";
+    regestId: string;
+    version: string;
+  }) => Promise<void>;
   dialogState?: WorkflowDialogState;
   nerReviewVersionFromUrl?: string;
   onDialogStateChange?: (
@@ -175,6 +179,10 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
     : nerDialogOpenFallback;
 
   const subentriesList = useMemo(() => Object.entries(subentries), [subentries]);
+  const subentryTextsByKey = useMemo(
+    () => Object.fromEntries(subentriesList.map(([key, subentry]) => [key, subentry.text])),
+    [subentriesList]
+  );
   const versionSelectorOptions = useMemo(
     () =>
       tags.map((tag) => ({
@@ -455,7 +463,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
         regestId={regestId || ""}
         currentGuidelineVersion={annotation_guideline_delta?.version}
         headerText={header.text}
-        subentryTexts={Object.fromEntries(subentriesList.map(([key, sub]) => [key, sub.text]))}
+        subentryTexts={subentryTextsByKey}
         onDataUpdate={onDataUpdate}
         workflowState={dialogState === "ner-review" ? "ner-review" : "ner-generate"}
         reviewVersionFromUrl={nerReviewVersionFromUrl}

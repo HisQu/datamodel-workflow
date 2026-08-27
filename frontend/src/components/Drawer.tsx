@@ -48,6 +48,8 @@ type DeleteKind = "annotated" | "ontology" | "both";
 
 type DataUpdateContext = {
   source: "delete";
+  regestId?: string;
+  version?: string;
   deletedKind: DeleteKind;
 };
 
@@ -482,6 +484,8 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       setDeleteError(null);
       await onDataUpdate?.({
         source: "delete",
+        regestId: pendingDelete.regestId,
+        version: pendingDelete.version,
         deletedKind: pendingDelete.kind,
       });
     } catch (err) {

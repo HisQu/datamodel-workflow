@@ -651,15 +651,7 @@ def create_ner_router() -> APIRouter:
                     ),
                 )
 
-            return {
-                "success": True,
-                "message": _tr(
-                    http_request,
-                    "ner.annotations_accepted_saved",
-                    regest_id=request.regest_id,
-                    version=request.version,
-                ),
-            }
+            return {"success": True}
 
         except HTTPException:
             raise

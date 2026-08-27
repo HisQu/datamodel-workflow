@@ -367,10 +367,6 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
       );
 
       if (response.success) {
-        setSubmitResult({
-          success: true,
-          message: response.message || t("annotationReview.accept.success"),
-        });
         if (onSuccess) {
           onSuccess();
         } else {

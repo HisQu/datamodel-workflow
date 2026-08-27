@@ -62,10 +62,18 @@ type SortBy = 'id' | 'created_at' | 'version';
 const isRegestType = (value: string | null): value is RegestType =>
   value === "raw" || value === "annotated" || value === "ontology";
 
-type DataUpdateContext = {
-  source: "delete";
-  deletedKind: "annotated" | "ontology" | "both";
-};
+type DataUpdateContext =
+  | {
+      source: "delete";
+      regestId?: string;
+      version?: string;
+      deletedKind: "annotated" | "ontology" | "both";
+    }
+  | {
+      source: "annotation-accept";
+      regestId: string;
+      version: string;
+    };
 
 const isSortBy = (value: string | null): value is SortBy =>
   value === "id" || value === "created_at" || value === "version";
@@ -688,14 +696,56 @@ const AppInner: React.FC = () => {
 
   const handleDataUpdate = useCallback(
     async (context?: DataUpdateContext) => {
+      const invalidateRegestCaches = (regestId?: string) => {
+        if (!regestId) {
+          return;
+        }
+        regestDetailsCacheRef.current.delete(`${activeBranch}::${regestId}`);
+        regestDetailsInFlightRef.current.delete(`${activeBranch}::${regestId}`);
+      };
+
+      const invalidateMetadataCaches = (...types: RegestType[]) => {
+        types.forEach((type) => {
+          regestMetadataCacheRef.current.delete(buildMetadataCacheKey(type, activeSortBy));
+        });
+      };
+
+      if (context?.source === "annotation-accept") {
+        const nextType: RegestType = "annotated";
+        invalidateRegestCaches(context.regestId);
+        invalidateMetadataCaches("raw", "annotated");
+
+        setActiveType(nextType);
+        updateUrlParams({
+          type: nextType,
+          rid: context.regestId,
+          version: null,
+          ann_version: null,
+          dialog: null,
+          ner_version: null,
+          ontology_version: null,
+        });
+
+        await loadVersionedRegestById(
+          context.regestId,
+          nextType,
+          context.version,
+          selectedRegesta || undefined
+        );
+
+        if (activeType === nextType) {
+          await loadRegestsMetadata(1, false);
+        }
+        return;
+      }
+
       if (context?.source === "delete") {
         const nextType: RegestType =
           context.deletedKind === "ontology" ? "annotated" : "raw";
+        const targetRegestId = context.regestId || selectedRegesta?.id.split("_")[0];
 
-        const currentCacheKey = buildMetadataCacheKey(activeType, activeSortBy);
-        const nextCacheKey = buildMetadataCacheKey(nextType, activeSortBy);
-        regestMetadataCacheRef.current.delete(currentCacheKey);
-        regestMetadataCacheRef.current.delete(nextCacheKey);
+        invalidateRegestCaches(targetRegestId);
+        invalidateMetadataCaches(activeType, nextType, "annotated", "ontology");
 
         // Clear stale list while fallback filter fetches fresh metadata.
         setRegests([]);
@@ -707,18 +757,23 @@ const AppInner: React.FC = () => {
         // Move filter type first; URL sync effect will update ?type=...
         setActiveType(nextType);
 
-        // Prevent stale selection from being re-added into drawer list.
-        setSelectedRegesta((previous) =>
-          previous?.type === nextType ? previous : null
-        );
         restoredSelectionKeyRef.current = "";
         updateUrlParams({
           type: nextType,
-          rid: null,
+          rid: targetRegestId || null,
           sel_type: null,
           version: null,
           ann_version: null,
+          dialog: null,
+          ner_version: null,
+          ontology_version: null,
         });
+
+        if (targetRegestId) {
+          await loadLatestRegestById(targetRegestId, undefined, { forceRefresh: true });
+        } else {
+          setSelectedRegesta(null);
+        }
         return;
       }
 
@@ -728,9 +783,14 @@ const AppInner: React.FC = () => {
     [
       activeSortBy,
       activeType,
+      activeBranch,
       buildMetadataCacheKey,
+      loadRegestsMetadata,
       refreshCurrentRegest,
       refreshDrawerList,
+      loadLatestRegestById,
+      loadVersionedRegestById,
+      selectedRegesta,
       updateUrlParams,
     ]
   );

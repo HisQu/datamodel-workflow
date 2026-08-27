@@ -858,7 +858,6 @@
     "ner.session_not_found_or_completed": "Sitzung nicht gefunden oder bereits abgeschlossen",
     "ner.annotation_not_found_for_review": "Annotation nicht gefunden fuer regest_id='{regest_id}', version='{version}'",
     "ner.failed_update_annotation": "Annotation konnte nicht aktualisiert werden fuer regest_id='{regest_id}', version='{version}'",
-    "ner.annotations_accepted_saved": "Annotationen akzeptiert und gespeichert fuer Regest {regest_id} v{version}",
     "ner.failed_delete_annotation": "Annotation konnte nicht geloescht werden fuer regest_id='{regest_id}', version='{version}'",
     "ner.failed_delete_linked_ontology": "Verknuepfte Ontologie konnte nicht geloescht werden fuer regest_id='{regest_id}', version='{version}'",
     "ner.annotations_rejected_deleted": "Annotationen verworfen und geloescht fuer Regest {regest_id} v{version}",
