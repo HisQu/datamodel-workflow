@@ -402,6 +402,35 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
     return response;
   };
 
+  const handleClose = async () => {
+    if (!generationPlaceholder) {
+      onClose();
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      setSubmitResult(null);
+      const response = await rejectReview();
+      if (response.success) {
+        onClose();
+        return;
+      }
+
+      setSubmitResult({
+        success: false,
+        message: response.error || t("annotationReview.reject.failed"),
+      });
+    } catch (requestError) {
+      setSubmitResult({
+        success: false,
+        message: requestError instanceof Error ? requestError.message : t("annotationReview.errors.unknown"),
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleConfirmReject = async () => {
     try {
       setSubmitting(true);
@@ -459,8 +488,10 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
     <>
       <ModalShell
         title={t("annotationReview.title")}
-        onClose={onClose}
-        closeDisabled={submitting}
+        onClose={() => {
+          void handleClose();
+        }}
+        closeDisabled={submitting || loading}
         headerActions={
           <DownloadMenu
             label={t("common.download", { defaultValue: "Download" })}

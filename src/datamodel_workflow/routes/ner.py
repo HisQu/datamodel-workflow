@@ -340,7 +340,6 @@ def create_ner_router() -> APIRouter:
                                 "header_entities": header_entities,
                                 "subentry_entities": subentry_entities,
                                 "dependency": dependency,
-                                **clear_generation_placeholder_fields(),
                             }
 
                             success = await branch_storage.update_annotated_regest(
