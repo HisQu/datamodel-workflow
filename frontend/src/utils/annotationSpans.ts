@@ -22,6 +22,12 @@ export interface AnnotationTextSegment<T extends AnnotationEntityLike> {
   annotations: Array<SpannedAnnotationEntity<T>>;
 }
 
+/**
+ * 
+ * @param text the text to validate the annotation span against 
+ * @param entity the referred annotation entity to validate
+ * @returns true if the annotation entity has valid start and end indices and the text slice matches the entity value, false otherwise
+ */
 export function hasValidAnnotationSpan<T extends AnnotationEntityLike>(
   text: string,
   entity: T
@@ -43,6 +49,13 @@ export function hasValidAnnotationSpan<T extends AnnotationEntityLike>(
   );
 }
 
+
+/**
+ * 
+ * @param text the text that is being parsed for annotation spans
+ * @param entities the (entity, value) pairs that should be mapped to annotation spans in the text
+ * @returns the inferred annotation spans and the omitted entities that could not be mapped to valid spans in the text
+ */
 export function inferAnnotationSpans<T extends AnnotationEntityLike>(
   text: string,
   entities: readonly T[]
@@ -51,6 +64,7 @@ export function inferAnnotationSpans<T extends AnnotationEntityLike>(
   const omitted: T[] = [];
   let cursor = 0;
 
+  // Iterate through the entities and attempt to infer their annotation spans in the text. This is done from left to right. For example if we have the text "foo bar foo foo" and the entities [{ value: "foo" }, { value: "bar" }, {value: "foo"}], the inferred spans will be [{ value: "foo", start: 0, end: 3 }, { value: "bar", start: 4, end: 7 }, { value: "foo", start: 8, end: 11 }]. The third instance of "foo" is omitted because it cannot be mapped to a valid span since there are no more values of "foo" left.  
   entities.forEach((entity) => {
     if (hasValidAnnotationSpan(text, entity)) {
       spanned.push(entity);
@@ -81,6 +95,12 @@ export function inferAnnotationSpans<T extends AnnotationEntityLike>(
   return { spanned, omitted };
 }
 
+/**
+ * 
+ * @param text the text that should be split into segments based on the provided annotation spans
+ * @param annotations the annotation spans that should be used to split the text into segments
+ * @returns the resulting overlap-aware segments of the text with corresponding start and end indices, text slice
+ */
 export function buildAnnotationTextSegments<T extends AnnotationEntityLike>(
   text: string,
   annotations: readonly SpannedAnnotationEntity<T>[]

@@ -1,3 +1,7 @@
+/**
+ * Note: This is only a temporary solution until we use the provided annotationlabels from github! Right now this only exists as a convenience for the frontend and for testing the annotation span inference.
+ */
+
 export interface AnnotationLabelOption {
   name: string;
   colorClass: string;
