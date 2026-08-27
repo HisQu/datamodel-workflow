@@ -3,18 +3,16 @@ import { useAuth } from "../../auth/AuthContext";
 import ConfirmDialog from "../ConfirmDialog";
 import { useTranslation } from "react-i18next";
 import { apiUrl } from "../../config/api";
-import { EntityRow } from "../ui/EntityTable";
-import AnnotationEntityEditorSection from "./AnnotationEntityEditorSection";
+import AnnotationTextEditor, { EditableAnnotationEntity } from "./AnnotationTextEditor";
 import AppButton from "../ui/AppButton";
 import LoadingIndicator from "../ui/LoadingIndicator";
 import ModalShell from "../ui/ModalShell";
 import StatusMessage from "../ui/StatusMessage";
 import DownloadMenu from "../ui/DownloadMenu";
 import { DownloadFormat, downloadFile, formatDownloadFilename, formatBodyForDownload } from "../../utils/download";
+import { inferAnnotationSpans, SpannedAnnotationEntity } from "../../utils/annotationSpans";
 
-interface Entity extends EntityRow {
-  id: string;
-}
+interface Entity extends EditableAnnotationEntity {}
 
 interface SubentryEntity extends Entity {
   subentry_index?: number;
@@ -39,8 +37,36 @@ interface AnnotationDownloadPayload {
   guideline_version: string;
   header_text?: string;
   subentry_texts?: Record<string, string>;
-  header_entities: Array<{ type: string; value: string }>;
-  subentry_entities: Array<{ subentry_index: number; type: string; value: string }>;
+  header_entities: Array<{ type: string; value: string; start?: number; end?: number }>;
+  subentry_entities: Array<{
+    subentry_index: number;
+    type: string;
+    value: string;
+    start?: number;
+    end?: number;
+  }>;
+}
+
+function serializeEntityForApi(entity: Entity): { type: string; value: string; start?: number; end?: number } {
+  const serialized: { type: string; value: string; start?: number; end?: number } = {
+    type: entity.type,
+    value: entity.value,
+  };
+  if (typeof entity.start === "number" && typeof entity.end === "number") {
+    serialized.start = entity.start;
+    serialized.end = entity.end;
+  }
+  return serialized;
+}
+
+function formatEntitySpan(
+  entity: { start?: number; end?: number },
+  spanLabel: string
+): string {
+  if (typeof entity.start !== "number" || typeof entity.end !== "number") {
+    return "";
+  }
+  return ` [${spanLabel}: ${entity.start}-${entity.end}]`;
 }
 
 const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
@@ -57,27 +83,33 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
   const { fetchJSON } = useAuth();
   const { t } = useTranslation();
 
-  const [headerEntities, setHeaderEntities] = useState<Entity[]>([]);
-  const [subentryEntities, setSubentryEntities] = useState<Record<string, SubentryEntity[]>>({});
+  const [headerEntities, setHeaderEntities] = useState<Array<SpannedAnnotationEntity<Entity>>>([]);
+  const [subentryEntities, setSubentryEntities] = useState<
+    Record<string, Array<SpannedAnnotationEntity<SubentryEntity>>>
+  >({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitResult, setSubmitResult] = useState<{ success: boolean; message: string } | null>(null);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editingType, setEditingType] = useState("");
-  const [editingValue, setEditingValue] = useState("");
+  const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
   const [isCurated, setIsCurated] = useState(false);
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
   const [generationPlaceholder, setGenerationPlaceholder] = useState(false);
+  const [omittedEntityCount, setOmittedEntityCount] = useState(0);
 
   const subentryEntries = useMemo(() => Object.entries(subentryEntities), [subentryEntities]);
-  const showNoEntitiesWarning = headerEntities.length === 0 && subentryEntries.length === 0;
+  const subentryTextKeys = Object.keys(subentryTexts || {});
+  const subentryEntityKeys = subentryEntries.map(([key]) => key);
+  const subentryKeys = Array.from(new Set([...subentryTextKeys, ...subentryEntityKeys])).sort(
+    (left, right) => Number.parseInt(left, 10) - Number.parseInt(right, 10)
+  );
+  const subentryEntityCount = subentryEntries.reduce((sum, [, entities]) => sum + entities.length, 0);
+  const showNoEntitiesWarning = headerEntities.length === 0 && subentryEntityCount === 0;
   const flattenedSubentryEntities = useMemo(
     () =>
       subentryEntries.flatMap(([key, entities]) =>
-        entities.map(({ type, value }) => ({
-          type,
-          value,
+        entities.map((entity) => ({
+          ...serializeEntityForApi(entity),
           subentry_index: Math.max(Number.parseInt(key, 10) - 1, 0),
         }))
       ),
@@ -93,15 +125,19 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
       setLoading(true);
       setError(null);
       setGenerationPlaceholder(false);
+      setSelectedAnnotationId(null);
+      setOmittedEntityCount(0);
       const response = await fetchJSON<{
         success?: boolean;
         data?: {
-          header_entities?: Array<{ type: string; value: string; id?: string }>;
+          header_entities?: Array<{ type: string; value: string; id?: string; start?: number; end?: number }>;
           subentry_entities?: Array<{
             type: string;
             value: string;
             id?: string;
             subentry_index?: number;
+            start?: number;
+            end?: number;
           }>;
           generation_placeholder?: boolean;
         };
@@ -123,16 +159,21 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
 
       setGenerationPlaceholder(Boolean(response.data.generation_placeholder));
 
-      const nextHeaderEntities: Entity[] = (response.data.header_entities || []).map(
+      const headerCandidates: Entity[] = (response.data.header_entities || []).map(
         (entity, index) => ({
           type: entity.type,
           value: entity.value,
+          start: entity.start,
+          end: entity.end,
           id: entity.id || `header-${index}`,
         })
       );
-      setHeaderEntities(nextHeaderEntities);
+      // this works even if the returned annotations have no start and end indices. if we want to expand the prompt to also provide those, we can remove the manual inference
+      const inferredHeader = inferAnnotationSpans(headerText || "", headerCandidates);
+      setHeaderEntities(inferredHeader.spanned);
 
       const nextSubentries: Record<string, SubentryEntity[]> = {};
+      let nextOmittedCount = inferredHeader.omitted.length;
       (response.data.subentry_entities || []).forEach((entity, index) => {
         const oneBasedSubentryIndex = (entity.subentry_index || 0) + 1;
         const subentryKey = String(oneBasedSubentryIndex);
@@ -142,11 +183,20 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
         nextSubentries[subentryKey].push({
           type: entity.type,
           value: entity.value,
+          start: entity.start,
+          end: entity.end,
           subentry_index: entity.subentry_index,
           id: entity.id || `subentry-${subentryKey}-${index}`,
         });
       });
-      setSubentryEntities(nextSubentries);
+      const inferredSubentries: Record<string, Array<SpannedAnnotationEntity<SubentryEntity>>> = {};
+      Object.entries(nextSubentries).forEach(([subentryKey, entities]) => {
+        const inferred = inferAnnotationSpans(subentryTexts?.[subentryKey] || "", entities);
+        inferredSubentries[subentryKey] = inferred.spanned;
+        nextOmittedCount += inferred.omitted.length;
+      });
+      setSubentryEntities(inferredSubentries);
+      setOmittedEntityCount(nextOmittedCount);
     } catch (requestError) {
       setError(
         requestError instanceof Error ? requestError.message : t("annotationReview.errors.unknown")
@@ -154,7 +204,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [branch, fetchJSON, guideline_version, regestId, t]);
+  }, [branch, fetchJSON, guideline_version, headerText, regestId, subentryTexts, t]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -163,94 +213,61 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
     void fetchAnnotations();
   }, [fetchAnnotations, isOpen]);
 
-  const startEdit = (entity: EntityRow) => {
-    setEditingId(entity.id || null);
-    setEditingType(entity.type);
-    setEditingValue(entity.value);
-  };
-
-  const cancelEdit = () => {
-    setEditingId(null);
-    setEditingType("");
-    setEditingValue("");
-  };
-
-  const saveEdit = (section: "header" | "subentry", subentryKey?: string) => {
-    if (!editingType.trim() || !editingValue.trim()) {
-      window.alert(t("annotationReview.errors.typeValueRequired"));
-      return;
-    }
-
-    if (section === "header") {
-      setHeaderEntities((previous) =>
-        previous.map((entity) =>
-          entity.id === editingId ? { ...entity, type: editingType, value: editingValue } : entity
-        )
-      );
-    } else if (subentryKey) {
-      setSubentryEntities((previous) => ({
-        ...previous,
-        [subentryKey]: (previous[subentryKey] || []).map((entity) =>
-          entity.id === editingId ? { ...entity, type: editingType, value: editingValue } : entity
-        ),
-      }));
-    }
-
-    cancelEdit();
-  };
-
-  const deleteEntity = (section: "header" | "subentry", subentryKey?: string, entityId?: string) => {
-    if (!entityId) {
-      return;
-    }
-    if (section === "header") {
-      setHeaderEntities((previous) => previous.filter((entity) => entity.id !== entityId));
-      return;
-    }
-    if (!subentryKey) {
-      return;
-    }
-    setSubentryEntities((previous) => ({
-      ...previous,
-      [subentryKey]: (previous[subentryKey] || []).filter((entity) => entity.id !== entityId),
-    }));
-  };
-
-  const addEntity = (section: "header" | "subentry", subentryKey?: string) => {
-    const newEntity: Entity = {
-      type: t("annotationReview.defaultEntityType"),
-      value: t("annotationReview.defaultEntityValue"),
+  const addHeaderAnnotation = (annotation: Omit<SpannedAnnotationEntity<Entity>, "id">) => {
+    const newEntity: SpannedAnnotationEntity<Entity> = {
+      ...annotation,
       id: createTempEntityId(),
     };
+    setHeaderEntities((previous) => [...previous, newEntity]);
+    setSelectedAnnotationId(newEntity.id);
+  };
 
-    if (section === "header") {
-      setHeaderEntities((previous) => [...previous, newEntity]);
-      startEdit(newEntity);
-      return;
-    }
-
-    if (!subentryKey) {
-      return;
-    }
-
-    const subentryEntity: SubentryEntity = {
-      ...newEntity,
+  const addSubentryAnnotation = (
+    subentryKey: string,
+    annotation: Omit<SpannedAnnotationEntity<Entity>, "id">
+  ) => {
+    const newEntity: SpannedAnnotationEntity<SubentryEntity> = {
+      ...annotation,
+      id: createTempEntityId(),
       subentry_index: Math.max(Number.parseInt(subentryKey, 10) - 1, 0),
     };
     setSubentryEntities((previous) => ({
       ...previous,
-      [subentryKey]: [...(previous[subentryKey] || []), subentryEntity],
+      [subentryKey]: [...(previous[subentryKey] || []), newEntity],
     }));
-    startEdit(subentryEntity);
+    setSelectedAnnotationId(newEntity.id);
+  };
+
+  const updateAnnotationType = (entityId: string, type: string) => {
+    setHeaderEntities((previous) =>
+      previous.map((entity) => (entity.id === entityId ? { ...entity, type } : entity))
+    );
+    setSubentryEntities((previous) =>
+      Object.fromEntries(
+        Object.entries(previous).map(([subentryKey, entities]) => [
+          subentryKey,
+          entities.map((entity) => (entity.id === entityId ? { ...entity, type } : entity)),
+        ])
+      )
+    );
+  };
+
+  const deleteAnnotation = (entityId: string) => {
+    setHeaderEntities((previous) => previous.filter((entity) => entity.id !== entityId));
+    setSubentryEntities((previous) =>
+      Object.fromEntries(
+        Object.entries(previous).map(([subentryKey, entities]) => [
+          subentryKey,
+          entities.filter((entity) => entity.id !== entityId),
+        ])
+      )
+    );
+    setSelectedAnnotationId((previous) => (previous === entityId ? null : previous));
   };
 
   const buildDownloadPayload = useCallback((): AnnotationDownloadPayload => {
-    const headerForExport = headerEntities.map(({ type, value }) => ({ type, value }));
-    const subentryForExport = flattenedSubentryEntities.map(({ subentry_index, type, value }) => ({
-      subentry_index,
-      type,
-      value,
-    }));
+    const headerForExport = headerEntities.map(serializeEntityForApi);
+    const subentryForExport = flattenedSubentryEntities;
 
     return {
       regest_id: regestId,
@@ -270,10 +287,16 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
       }
 
       const headerLines = payload.header_entities.map((entity, index) =>
-        `${index + 1}. ${entity.type}: ${entity.value}`
+        `${index + 1}. ${entity.type}: ${entity.value}${formatEntitySpan(
+          entity,
+          t("annotationReview.export.span")
+        )}`
       );
       const subentryLines = payload.subentry_entities.map((entity, index) =>
-        `${index + 1}. ${entity.type}: ${entity.value}`
+        `${index + 1}. ${entity.type}: ${entity.value}${formatEntitySpan(
+          entity,
+          t("annotationReview.export.span")
+        )}`
       );
 
       if (format === "md") {
@@ -337,12 +360,8 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
             regest_id: regestId,
             version: guideline_version,
             branch,
-            header_entities: headerEntities.map(({ type, value }) => ({ type, value })),
-            subentry_entities: flattenedSubentryEntities.map(({ type, value, subentry_index }) => ({
-              type,
-              value,
-              subentry_index,
-            })),
+            header_entities: headerEntities.map(serializeEntityForApi),
+            subentry_entities: flattenedSubentryEntities,
           }),
         }
       );
@@ -526,28 +545,59 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
               </StatusMessage>
             ) : null}
 
-            <AnnotationEntityEditorSection
-              headerEntities={headerEntities}
-              subentryEntries={subentryEntries}
-              headerText={headerText}
-              subentryTexts={subentryTexts}
-              editingId={editingId}
-              editingType={editingType}
-              editingValue={editingValue}
-              onEditingTypeChange={setEditingType}
-              onEditingValueChange={setEditingValue}
-              onAddHeaderEntity={() => addEntity("header")}
-              onAddSubentryEntity={(subentryKey) => addEntity("subentry", subentryKey)}
-              onSaveHeaderEdit={() => saveEdit("header")}
-              onSaveSubentryEdit={(subentryKey) => saveEdit("subentry", subentryKey)}
-              onCancelEdit={cancelEdit}
-              onEditEntity={startEdit}
-              onDeleteHeaderEntity={(entityId) => deleteEntity("header", undefined, entityId)}
-              onDeleteSubentryEntity={(subentryKey, entityId) =>
-                deleteEntity("subentry", subentryKey, entityId)
-              }
-              t={t}
+            {omittedEntityCount > 0 ? (
+              <StatusMessage tone="warning" className="mb-4">
+                {t("annotationReview.omittedEntities", { count: omittedEntityCount })}
+              </StatusMessage>
+            ) : null}
+
+            <p className="app-text-muted text-sm">
+              {t("annotationReview.selectionHintRest")}
+            </p>
+
+            <AnnotationTextEditor
+              title={t("annotationReview.headerEntities")}
+              text={headerText || ""}
+              entities={headerEntities}
+              editable={true}
+              selectedId={selectedAnnotationId}
+              emptyText={t("annotationReview.emptyText")}
+              selectLabel={t("annotationReview.selectLabel")}
+              addLabel={t("annotationReview.addEntity")}
+              deleteLabel={t("annotationReview.delete")}
+              onAddAnnotation={addHeaderAnnotation}
+              onUpdateAnnotationType={updateAnnotationType}
+              onDeleteAnnotation={deleteAnnotation}
+              onSelectAnnotation={setSelectedAnnotationId}
             />
+
+            {subentryKeys.length > 0 ? (
+              <section>
+                <h3 className="app-title mb-3 text-base font-semibold">
+                  {t("annotationReview.subentryEntities")}
+                </h3>
+                <div className="space-y-4">
+                  {subentryKeys.map((subentryKey) => (
+                    <AnnotationTextEditor
+                      key={subentryKey}
+                      title={t("annotationReview.subentry", { key: subentryKey })}
+                      text={subentryTexts?.[subentryKey] || ""}
+                      entities={subentryEntities[subentryKey] || []}
+                      editable={true}
+                      selectedId={selectedAnnotationId}
+                      emptyText={t("annotationReview.emptyText")}
+                      selectLabel={t("annotationReview.selectLabel")}
+                      addLabel={t("annotationReview.addEntity")}
+                      deleteLabel={t("annotationReview.delete")}
+                      onAddAnnotation={(annotation) => addSubentryAnnotation(subentryKey, annotation)}
+                      onUpdateAnnotationType={updateAnnotationType}
+                      onDeleteAnnotation={deleteAnnotation}
+                      onSelectAnnotation={setSelectedAnnotationId}
+                    />
+                  ))}
+                </div>
+              </section>
+            ) : null}
           </>
         ) : null}
 

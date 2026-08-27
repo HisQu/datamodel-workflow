@@ -302,9 +302,9 @@ def create_regests_router(
                 idx = entity.get("subentry_index", 0)
                 if idx not in entities_by_subentry:
                     entities_by_subentry[idx] = []
-                entities_by_subentry[idx].append(
-                    {"type": entity["type"], "value": entity["value"]}
-                )
+                entity_payload = dict(entity)
+                entity_payload.pop("subentry_index", None)
+                entities_by_subentry[idx].append(entity_payload)
 
             for i, subentry_text in enumerate(raw_regest.subentries):
                 regesta_data["subentries"][i + 1] = {

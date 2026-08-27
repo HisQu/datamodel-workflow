@@ -26,6 +26,19 @@ describe("annotation span utilities", () => {
     expect(result.omitted).toEqual([missing]);
   });
 
+  it("can infer nested spans from ordered value pairs", () => {
+    const result = inferAnnotationSpans("ecclesia B. Marie Virginis", [
+      { type: "Institution", value: "ecclesia B. Marie Virginis" },
+      { type: "Patrozinium", value: "B. Marie Virginis" },
+    ]);
+
+    expect(result.omitted).toEqual([]);
+    expect(result.spanned.map(({ start, end }) => [start, end])).toEqual([
+      [0, 26],
+      [9, 26],
+    ]);
+  });
+
   it("preserves existing valid spans", () => {
     const entity = { type: "Person", value: "Abardus", start: 0, end: 7 };
 

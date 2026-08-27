@@ -1,6 +1,8 @@
 export interface IEntity {
   type: string;
   value: string;
+  start?: number;
+  end?: number;
 }
 
 export interface IHeader {

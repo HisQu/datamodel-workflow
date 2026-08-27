@@ -407,6 +407,7 @@
     "header": "Header",
     "less": "Weniger",
     "more": "Mehr",
+    "deprecatedFormat": "Diese Annotationen verwenden das veraltete Wertpaar-Format und enthalten noch keine Textspannen.",
     "entity": "Entität",
     "instance": "Instanz",
     "subentry": "Untereintrag {{key}}",
@@ -430,6 +431,10 @@
     "noEntitiesBody": "Bei der Validierung des AI-Outputs sind Fehler aufgetreten. Sie können Entitäten manuell hinzufügen oder den Vorgang wiederholen.",
     "headerEntities": "Header Entitäten",
     "addEntity": "Entität hinzufügen",
+    "emptyText": "Kein Text verfügbar.",
+    "selectionHintRest": "Markieren Sie Text, um eine Annotation hinzuzufügen, oder wählen Sie ein vorhandenes Label aus, um es zu bearbeiten.",
+    "selectLabel": "Annotationslabel",
+    "omittedEntities": "{{count}} generierte Annotation(en) konnten nicht exakt im Text gefunden werden und wurden ausgelassen.",
     "noHeaderEntities": "Keine Header Entitäten",
     "subentryEntities": "Subentry Entitäten",
     "export": {
@@ -438,6 +443,7 @@
       "guidelineVersion": "Guideline Version",
       "headerEntities": "Header Entitäten",
       "subentryEntities": "Subentry Entitäten",
+      "span": "Spanne",
       "noHeaderEntities": "Keine Header Entitäten",
       "noSubentryEntities": "Keine Subentry Entitäten"
     },

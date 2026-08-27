@@ -20,6 +20,8 @@ import MarkdownRenderer from "../ui/MarkdownRenderer";
 import ModalShell from "../ui/ModalShell";
 import StatusMessage from "../ui/StatusMessage";
 import VersionSelector from "../ui/VersionSelector";
+import AnnotationTextEditor, { EditableAnnotationEntity } from "./AnnotationTextEditor";
+import { hasValidAnnotationSpan, SpannedAnnotationEntity } from "../../utils/annotationSpans";
 
 interface AnnotationFieldProps {
   header: IHeader;
@@ -49,6 +51,7 @@ interface AnnotationSegmentProps {
   lessLabel: string;
   typeHeader: string;
   valueHeader: string;
+  deprecatedFormatLabel: string;
 }
 
 function AnnotationSegment({
@@ -60,9 +63,20 @@ function AnnotationSegment({
   lessLabel,
   typeHeader,
   valueHeader,
+  deprecatedFormatLabel,
 }: AnnotationSegmentProps) {
   const entities = data.entities || [];
   const hasEntities = entities.length > 0;
+  const spannedEntities: Array<SpannedAnnotationEntity<EditableAnnotationEntity>> = entities
+    .map((entity, index) => ({
+      ...entity,
+      id: `${title}-${index}`,
+    }))
+    .filter((entity): entity is SpannedAnnotationEntity<EditableAnnotationEntity> =>
+      hasValidAnnotationSpan(data.text, entity)
+    );
+  // if all entities have valid spans, render the inline annotation, otherwise use the old format where we just display the table and a warning that the format is deprecated
+  const canRenderInlineAnnotations = hasEntities && spannedEntities.length === entities.length;
 
   return (
     <DefinitionListItem
@@ -71,6 +85,17 @@ function AnnotationSegment({
       termClassName="app-title"
       valueClassName="app-detail-value-muted"
     >
+      {canRenderInlineAnnotations ? (
+        <AnnotationTextEditor
+          text={data.text}
+          entities={spannedEntities}
+          emptyText=""
+          selectLabel=""
+          addLabel=""
+          deleteLabel=""
+        />
+      ) : (
+        <>
         <div className="flex flex-wrap items-center justify-between gap-1">
           <span>{data.text}</span>
           {hasEntities ? (
@@ -91,6 +116,9 @@ function AnnotationSegment({
         </div>
       {hasEntities && expanded ? (
         <div className="mt-4">
+          <StatusMessage tone="warning" className="mb-3">
+            {deprecatedFormatLabel}
+          </StatusMessage>
           <EntityTable
             entities={entities}
             typeHeader={typeHeader}
@@ -99,6 +127,8 @@ function AnnotationSegment({
           />
         </div>
       ) : null}
+        </>
+      )}
     </DefinitionListItem>
   );
 }
@@ -340,6 +370,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
             lessLabel={t("annotationField.less")}
             typeHeader={t("annotationField.entity")}
             valueHeader={t("annotationField.instance")}
+            deprecatedFormatLabel={t("annotationField.deprecatedFormat")}
           />
 
           {subentriesList.map(([key, subentry]) => (
@@ -353,6 +384,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
               lessLabel={t("annotationField.less")}
               typeHeader={t("annotationField.entity")}
               valueHeader={t("annotationField.instance")}
+              deprecatedFormatLabel={t("annotationField.deprecatedFormat")}
             />
           ))}
         </dl>

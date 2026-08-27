@@ -68,7 +68,7 @@ export function inferAnnotationSpans<T extends AnnotationEntityLike>(
   entities.forEach((entity) => {
     if (hasValidAnnotationSpan(text, entity)) {
       spanned.push(entity);
-      cursor = Math.max(cursor, entity.end);
+      cursor = Math.max(cursor, entity.start + 1); // advance to start+1 instead of end to allow for overlapping spans
       return;
     }
 
@@ -89,7 +89,7 @@ export function inferAnnotationSpans<T extends AnnotationEntityLike>(
       start,
       end,
     });
-    cursor = end;
+    cursor = start + 1;
   });
 
   return { spanned, omitted };
