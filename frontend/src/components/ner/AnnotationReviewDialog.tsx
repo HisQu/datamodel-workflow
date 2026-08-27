@@ -501,26 +501,9 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
         size="4xl"
         bodyClassName="max-h-[calc(90vh-138px)] space-y-6 overflow-y-auto px-6 py-4"
         footer={
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <label className="flex items-center">
-                <input
-                  type="checkbox"
-                  id="curated-checkbox"
-                  checked={isCurated}
-                  onChange={(event) => setIsCurated(event.target.checked)}
-                  className="app-checkbox"
-                />
-                <span className="app-text-muted ml-2 text-sm">{t("annotationReview.curated")}</span>
-              </label>
-              {!submitResult ? (
-                <AppButton type="button" disabled={submitting || isCurated} variant="secondary">
-                  {t("annotationReview.requestCuration")}
-                </AppButton>
-              ) : null}
-            </div>
+          <div className="flex flex-wrap items-center justify-center gap-3">
             {!submitResult ? (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-5">
                 <AppButton
                   type="button"
                   onClick={() => setConfirmDialogOpen(true)}
@@ -560,11 +543,6 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
 
         {!loading ? (
           <>
-            {generationPlaceholder ? (
-              <StatusMessage tone="warning" title={t("generationPlaceholder.title")} className="mb-4">
-                {t("generationPlaceholder.detailHint")}
-              </StatusMessage>
-            ) : null}
 
             {showNoEntitiesWarning ? (
               <StatusMessage tone="warning" title={t("annotationReview.noEntitiesTitle")} className="mb-4">
