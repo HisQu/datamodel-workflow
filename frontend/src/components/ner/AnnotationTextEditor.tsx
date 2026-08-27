@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import {
   ANNOTATION_LABELS,
@@ -6,7 +6,9 @@ import {
 } from "../../constants/annotationLabels";
 import {
   AnnotationEntityLike,
+  AnnotationTextSegment,
   SpannedAnnotationEntity,
+  assignAnnotationSpanLanes,
   buildAnnotationTextSegments,
 } from "../../utils/annotationSpans";
 import AppButton from "../ui/AppButton";
@@ -44,6 +46,99 @@ interface PendingSelection {
   end: number;
   value: string;
   type: string;
+}
+
+const ANNOTATION_LANE_GAP_REM = 1;
+const ANNOTATION_LANE_OFFSET_REM = 2.05;
+const ANNOTATION_LANE_PADDING_REM = 0.75;
+const ANNOTATION_RENDER_CHUNK_PATTERN = /\S+[^\S\r\n]*|[^\S\r\n]+|[\r\n]+/g;
+const DEFAULT_BAR_COLOR_CLASS = "bg-neutral-500";
+let annotationMeasureCanvas: HTMLCanvasElement | null = null;
+
+function splitAnnotationTextSegments<T extends AnnotationEntityLike>(
+  segments: Array<AnnotationTextSegment<T>>
+): Array<AnnotationTextSegment<T>> {
+  return segments.flatMap((segment) => {
+    const chunks: Array<AnnotationTextSegment<T>> = [];
+    ANNOTATION_RENDER_CHUNK_PATTERN.lastIndex = 0;
+    let match = ANNOTATION_RENDER_CHUNK_PATTERN.exec(segment.text);
+
+    while (match) {
+      const chunkText = match[0];
+      const start = segment.start + match.index;
+
+      chunks.push({
+        ...segment,
+        start,
+        end: start + chunkText.length,
+        text: chunkText,
+      });
+
+      match = ANNOTATION_RENDER_CHUNK_PATTERN.exec(segment.text);
+    }
+
+    return chunks.length > 0 ? chunks : segment;
+  });
+}
+
+function getTextWidth(text: string, font: string): number {
+  if (!font) {
+    return text.length;
+  }
+
+  annotationMeasureCanvas = annotationMeasureCanvas || document.createElement("canvas");
+  const context = annotationMeasureCanvas.getContext("2d");
+  if (!context) {
+    return text.length;
+  }
+
+  context.font = font;
+  return context.measureText(text).width;
+}
+
+function getVisualCenterOffset(text: string, font: string): number {
+  const targetWidth = getTextWidth(text, font) / 2;
+  let bestOffset = 0;
+  let bestDistance = Number.POSITIVE_INFINITY;
+
+  for (let offset = 0; offset <= text.length; offset += 1) {
+    const width = getTextWidth(text.slice(0, offset), font);
+    const distance = Math.abs(width - targetWidth);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      bestOffset = offset;
+    }
+  }
+
+  return bestOffset;
+}
+
+function getAnnotationLabelAnchorPercent<T extends AnnotationEntityLike>(
+  annotation: SpannedAnnotationEntity<T>,
+  segment: AnnotationTextSegment<T>,
+  anchorOffset: number,
+  font: string
+): number | null {
+  const absoluteAnchor = annotation.start + anchorOffset;
+  if (
+    segment.start === segment.end ||
+    absoluteAnchor < segment.start ||
+    absoluteAnchor > segment.end ||
+    (absoluteAnchor === segment.start && absoluteAnchor !== annotation.start)
+  ) {
+    return null;
+  }
+
+  const localAnchor = Math.min(
+    Math.max(absoluteAnchor - segment.start, 0),
+    segment.text.length
+  );
+  const segmentWidth = getTextWidth(segment.text, font);
+  if (segmentWidth <= 0) {
+    return ((absoluteAnchor - segment.start) / (segment.end - segment.start)) * 100;
+  }
+
+  return (getTextWidth(segment.text.slice(0, localAnchor), font) / segmentWidth) * 100;
 }
 
 function getTextOffsetWithinContainer(
@@ -91,8 +186,65 @@ export default function AnnotationTextEditor({
 }: AnnotationTextEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [pendingSelection, setPendingSelection] = useState<PendingSelection | null>(null);
+  const [annotationFont, setAnnotationFont] = useState("");
   const segments = useMemo(() => buildAnnotationTextSegments(text, entities), [entities, text]);
+  const renderSegments = useMemo(() => splitAnnotationTextSegments(segments), [segments]);
+  const annotationLanes = useMemo(() => assignAnnotationSpanLanes(entities), [entities]);
+  const laneByAnnotation = useMemo(
+    () =>
+      new Map(annotationLanes.map(({ annotation, lane }) => [annotation, lane] as const)),
+    [annotationLanes]
+  );
+  const labelAnchorByAnnotation = useMemo(
+    () =>
+      new Map(
+        entities.map(
+          (annotation) =>
+            [
+              annotation,
+              getVisualCenterOffset(text.slice(annotation.start, annotation.end), annotationFont),
+            ] as const
+        )
+      ),
+    [annotationFont, entities, text]
+  );
+  const maxLane = annotationLanes.reduce((maximum, { lane }) => Math.max(maximum, lane), 0);
   const selectedEntity = entities.find((entity) => entity.id === selectedId) || null;
+
+  useLayoutEffect(() => {
+    if (!containerRef.current) {
+      return;
+    }
+
+    const style = window.getComputedStyle(containerRef.current);
+    const nextFont = `${style.fontStyle} ${style.fontVariant} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    setAnnotationFont(nextFont);
+  }, []);
+
+  const selectAnnotation = (
+    event: React.MouseEvent,
+    annotation: SpannedAnnotationEntity<EditableAnnotationEntity>
+  ) => {
+    event.stopPropagation();
+    if (editable) {
+      onSelectAnnotation?.(annotation.id);
+    }
+  };
+
+  const selectMostSpecificAnnotation = (
+    event: React.MouseEvent,
+    annotations: Array<SpannedAnnotationEntity<EditableAnnotationEntity>>
+  ) => {
+    if (!editable || annotations.length === 0) {
+      return;
+    }
+
+    event.stopPropagation();
+    const annotation = [...annotations].sort(
+      (left, right) => (laneByAnnotation.get(right) || 0) - (laneByAnnotation.get(left) || 0)
+    )[0];
+    onSelectAnnotation?.(annotation.id);
+  };
 
   const handleMouseUp = () => {
     if (!editable || !containerRef.current) {
@@ -153,28 +305,34 @@ export default function AnnotationTextEditor({
     window.getSelection()?.removeAllRanges();
   };
 
-  const renderAnnotationLabels = (
-    annotations: Array<SpannedAnnotationEntity<EditableAnnotationEntity>>
-  ) =>
-    annotations.map((annotation) => {
-      const labelOption = getAnnotationLabelOption(annotation.type);
-      return (
-        <button
-          key={`${annotation.id}-label`}
-          type="button"
-          onClick={() => onSelectAnnotation?.(annotation.id)}
-          disabled={!editable}
-          className={classNames(
-            "inline-flex max-w-full items-center justify-center rounded-sm border px-1.5 py-0.5 text-[10px] font-semibold leading-none ring-1",
-            labelOption?.colorClass || "bg-neutral-100 text-neutral-900 ring-neutral-300",
-            selectedId === annotation.id && "outline outline-2 outline-offset-1 outline-blue-500",
-            !editable && "cursor-default"
-          )}
-        >
-          {annotation.type}
-        </button>
-      );
-    });
+  const renderAnnotationLabel = (
+    annotation: SpannedAnnotationEntity<EditableAnnotationEntity>,
+    lane: number,
+    anchorPercent: number
+  ) => {
+    const labelOption = getAnnotationLabelOption(annotation.type);
+    return (
+      <button
+        key={`${annotation.id}-label`}
+        type="button"
+        data-annotation-control="true"
+        onClick={(event) => selectAnnotation(event, annotation)}
+        disabled={!editable}
+        style={{
+          left: `${anchorPercent}%`,
+          top: `${ANNOTATION_LANE_OFFSET_REM + lane * ANNOTATION_LANE_GAP_REM - 0.55}rem`,
+        }}
+        className={classNames(
+          "absolute z-10 inline-flex max-w-40 -translate-x-1/2 items-center justify-center rounded-sm border px-1 py-0.5 text-[9px] font-semibold leading-none shadow-sm ring-1",
+          labelOption?.colorClass || "bg-neutral-100 text-neutral-900 ring-neutral-300",
+          selectedId === annotation.id && "outline outline-2 outline-offset-1 outline-blue-500",
+          !editable && "cursor-default"
+        )}
+      >
+        {annotation.type}
+      </button>
+    );
+  };
 
   return (
     <section>
@@ -184,27 +342,40 @@ export default function AnnotationTextEditor({
 
       <div
         ref={containerRef}
+        onClick={() => onSelectAnnotation?.(null)}
         onMouseUp={handleMouseUp}
-        className="app-card-muted app-text min-h-20 whitespace-pre-wrap break-words p-4 text-sm leading-10"
+        className="app-card-muted app-text min-h-20 whitespace-pre-wrap break-words p-4 text-sm leading-8"
       >
         {segments.length > 0 ? (
-          segments.map((segment) => {
+          renderSegments.map((segment) => {
             const segmentIsAnnotated = segment.annotations.length > 0;
-            const firstAnnotation = segment.annotations[0];
-            const labelOption = firstAnnotation
-              ? getAnnotationLabelOption(firstAnnotation.type)
+            const segmentCanShowBars = segmentIsAnnotated && !/[\r\n]/.test(segment.text);
+            const labelAnchors = segment.annotations
+              .map((annotation) => ({
+                annotation,
+                anchorPercent: getAnnotationLabelAnchorPercent(
+                  annotation,
+                  segment,
+                  labelAnchorByAnnotation.get(annotation) || 0,
+                  annotationFont
+                ),
+              }))
+              .filter(
+                (
+                  anchor
+                ): anchor is {
+                  annotation: SpannedAnnotationEntity<EditableAnnotationEntity>;
+                  anchorPercent: number;
+                } => anchor.anchorPercent !== null
+              );
+            const selectedAnnotation = segment.annotations.find(
+              (annotation) => annotation.id === selectedId
+            );
+            const selectedLabelOption = selectedAnnotation
+              ? getAnnotationLabelOption(selectedAnnotation.type)
               : undefined;
-            const labelsStartingHere = segment.annotations.filter(
-              (annotation) => annotation.start === segment.start
-            );
-            const startsRange = segment.annotations.some(
-              (annotation) => annotation.start === segment.start
-            );
-            const endsRange = segment.annotations.some(
-              (annotation) => annotation.end === segment.end
-            );
 
-            if (!segmentIsAnnotated) {
+            if (!segmentCanShowBars) {
               return (
                 <span key={`${segment.start}-${segment.end}`} data-annotation-source="true">
                   {segment.text}
@@ -213,41 +384,66 @@ export default function AnnotationTextEditor({
             }
 
             return (
-              <ruby
+              <span
                 key={`${segment.start}-${segment.end}`}
-                className="mx-0.5 inline-ruby align-baseline"
-                style={{ rubyPosition: "over" } as React.CSSProperties}
+                className="relative inline-block align-baseline"
+                style={{
+                  paddingBottom: `${ANNOTATION_LANE_PADDING_REM + maxLane * ANNOTATION_LANE_GAP_REM}rem`,
+                }}
               >
                 <span
                   data-annotation-source="true"
-                  onClick={() => {
-                    if (editable && firstAnnotation) {
-                      onSelectAnnotation?.(firstAnnotation.id);
-                    }
-                  }}
+                  onClick={(event) => selectMostSpecificAnnotation(event, segment.annotations)}
                   className={classNames(
-                    "border-b-2 border-current px-0.5 py-0.5",
-                    "cursor-pointer ring-1 ring-inset",
-                    startsRange && "border-l-2 rounded-l-sm",
-                    endsRange && "border-r-2 rounded-r-sm",
-                    labelOption?.colorClass ||
-                      "bg-neutral-100 text-neutral-900 ring-neutral-300",
-                    segment.annotations.some((annotation) => annotation.id === selectedId) &&
-                      "outline outline-2 outline-offset-1 outline-blue-500"
+                    "relative z-0 px-0.5 py-0.5",
+                    editable && "cursor-pointer",
+                    selectedAnnotation &&
+                      "rounded-sm ring-1 ring-inset outline outline-2 outline-offset-1 outline-blue-500",
+                    selectedAnnotation &&
+                      (selectedLabelOption?.colorClass ||
+                        "bg-neutral-100 text-neutral-900 ring-neutral-300")
                   )}
                 >
                   {segment.text}
                 </span>
-                <rt className="select-none pb-1 text-center leading-tight">
-                  {labelsStartingHere.length > 0 ? (
-                    <span className="inline-flex max-w-40 flex-col items-center gap-0.5">
-                      {renderAnnotationLabels(labelsStartingHere)}
-                    </span>
-                  ) : (
-                    <span className="text-[0px]">&nbsp;</span>
-                  )}
-                </rt>
-              </ruby>
+                {segment.annotations.map((annotation) => {
+                  const lane = laneByAnnotation.get(annotation) || 0;
+                  const labelOption = getAnnotationLabelOption(annotation.type);
+                  const startsRange = annotation.start === segment.start;
+                  const endsRange = annotation.end === segment.end;
+                  const selected = annotation.id === selectedId;
+
+                  return (
+                    <button
+                      key={`${annotation.id}-bar`}
+                      type="button"
+                      data-annotation-control="true"
+                      aria-label={annotation.type}
+                      disabled={!editable}
+                      onClick={(event) => selectAnnotation(event, annotation)}
+                      style={{
+                        top: `${ANNOTATION_LANE_OFFSET_REM + lane * ANNOTATION_LANE_GAP_REM}rem`,
+                      }}
+                      className={classNames(
+                        "absolute -left-px z-0 w-[calc(100%+2px)] -translate-y-1/2 appearance-none border-0 p-0",
+                        selected ? "h-1.5 rounded-sm" : "h-1 rounded-[2px]",
+                        startsRange && "rounded-l-sm",
+                        endsRange && "rounded-r-sm",
+                        labelOption?.barColorClass || DEFAULT_BAR_COLOR_CLASS,
+                        selected && "shadow-sm ring-1 ring-blue-500",
+                        editable ? "cursor-pointer" : "cursor-default"
+                      )}
+                    />
+                  );
+                })}
+                {labelAnchors.map(({ annotation, anchorPercent }) =>
+                  renderAnnotationLabel(
+                    annotation,
+                    laneByAnnotation.get(annotation) || 0,
+                    anchorPercent
+                  )
+                )}
+              </span>
             );
           })
         ) : (

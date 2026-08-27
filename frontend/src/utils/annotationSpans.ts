@@ -22,6 +22,11 @@ export interface AnnotationTextSegment<T extends AnnotationEntityLike> {
   annotations: Array<SpannedAnnotationEntity<T>>;
 }
 
+export interface AnnotationSpanLane<T extends AnnotationEntityLike> {
+  annotation: SpannedAnnotationEntity<T>;
+  lane: number;
+}
+
 /**
  * 
  * @param text the text to validate the annotation span against 
@@ -136,4 +141,64 @@ export function buildAnnotationTextSegments<T extends AnnotationEntityLike>(
   }
 
   return segments;
+}
+
+function annotationSpansOverlap<T extends AnnotationEntityLike>(
+  left: SpannedAnnotationEntity<T>,
+  right: SpannedAnnotationEntity<T>
+): boolean {
+  return left.start < right.end && left.end > right.start;
+}
+
+function annotationSpanLength<T extends AnnotationEntityLike>(
+  annotation: SpannedAnnotationEntity<T>
+): number {
+  return annotation.end - annotation.start;
+}
+
+/**
+ * Assign visual lanes so that longer overlapping annotations are closer to the text
+ * and shorter annotations stack farther away.
+ */
+export function assignAnnotationSpanLanes<T extends AnnotationEntityLike>(
+  annotations: readonly SpannedAnnotationEntity<T>[]
+): Array<AnnotationSpanLane<T>> {
+  const sortedAnnotations = [...annotations].sort((left, right) => {
+    const lengthDifference = annotationSpanLength(right) - annotationSpanLength(left);
+    if (lengthDifference !== 0) {
+      return lengthDifference;
+    }
+
+    if (left.start !== right.start) {
+      return left.start - right.start;
+    }
+
+    if (left.end !== right.end) {
+      return right.end - left.end;
+    }
+
+    return left.type.localeCompare(right.type);
+  });
+  const placedAnnotations: Array<AnnotationSpanLane<T>> = [];
+  const laneByAnnotation = new Map<SpannedAnnotationEntity<T>, number>();
+
+  sortedAnnotations.forEach((annotation) => {
+    const overlappingAnnotations = placedAnnotations.filter((placed) =>
+      annotationSpansOverlap(annotation, placed.annotation)
+    );
+    const minimumLane =
+      overlappingAnnotations.length > 0
+        ? Math.max(...overlappingAnnotations.map((placed) => placed.lane)) + 1
+        : 0;
+    const lane = minimumLane;
+
+    const placed = { annotation, lane };
+    placedAnnotations.push(placed);
+    laneByAnnotation.set(annotation, lane);
+  });
+
+  return annotations.map((annotation) => ({
+    annotation,
+    lane: laneByAnnotation.get(annotation) || 0,
+  }));
 }

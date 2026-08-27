@@ -1,4 +1,5 @@
 import {
+  assignAnnotationSpanLanes,
   buildAnnotationTextSegments,
   hasValidAnnotationSpan,
   inferAnnotationSpans,
@@ -62,6 +63,25 @@ describe("annotation span utilities", () => {
       { text: "bc", labels: ["Outer", "Inner"] },
       { text: "d", labels: ["Outer"] },
       { text: "ef", labels: [] },
+    ]);
+  });
+
+  it("assigns shorter overlapping spans to higher visual lanes", () => {
+    const annotations = [
+      { type: "Outer", value: "abcdef", start: 0, end: 6 },
+      { type: "Inner", value: "bcd", start: 1, end: 4 },
+      { type: "Sibling", value: "gh", start: 6, end: 8 },
+    ];
+
+    expect(
+      assignAnnotationSpanLanes(annotations).map(({ annotation, lane }) => ({
+        type: annotation.type,
+        lane,
+      }))
+    ).toEqual([
+      { type: "Outer", lane: 0 },
+      { type: "Inner", lane: 1 },
+      { type: "Sibling", lane: 0 },
     ]);
   });
 });
