@@ -2,8 +2,10 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "../../auth/AuthContext";
 import ConfirmDialog from "../ConfirmDialog";
 import { useTranslation } from "react-i18next";
+import { createApiClient } from "../../api/client";
 import { apiUrl } from "../../config/api";
 import AnnotationTextEditor, { EditableAnnotationEntity } from "./AnnotationTextEditor";
+import { useAnnotationLabels } from "../../hooks/useAnnotationLabels";
 import AppButton from "../ui/AppButton";
 import LoadingIndicator from "../ui/LoadingIndicator";
 import ModalShell from "../ui/ModalShell";
@@ -82,6 +84,8 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
 }) => {
   const { fetchJSON } = useAuth();
   const { t } = useTranslation();
+  const api = useMemo(() => createApiClient(fetchJSON), [fetchJSON]);
+  const { labelOptions, error: labelOptionsError } = useAnnotationLabels({ api });
 
   const [headerEntities, setHeaderEntities] = useState<Array<SpannedAnnotationEntity<Entity>>>([]);
   const [subentryEntities, setSubentryEntities] = useState<
@@ -543,6 +547,11 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
 
         {!loading ? (
           <>
+            {labelOptionsError ? (
+              <StatusMessage tone="warning" className="mb-4">
+                {labelOptionsError}
+              </StatusMessage>
+            ) : null}
 
             {showNoEntitiesWarning ? (
               <StatusMessage tone="warning" title={t("annotationReview.noEntitiesTitle")} className="mb-4">
@@ -564,6 +573,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
               title={t("annotationReview.headerEntities")}
               text={headerText || ""}
               entities={headerEntities}
+              labelOptions={labelOptions}
               editable={true}
               selectedId={selectedAnnotationId}
               emptyText={t("annotationReview.emptyText")}
@@ -588,6 +598,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
                       title={t("annotationReview.subentry", { key: subentryKey })}
                       text={subentryTexts?.[subentryKey] || ""}
                       entities={subentryEntities[subentryKey] || []}
+                      labelOptions={labelOptions}
                       editable={true}
                       selectedId={selectedAnnotationId}
                       emptyText={t("annotationReview.emptyText")}

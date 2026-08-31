@@ -1,7 +1,7 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import {
-  ANNOTATION_LABELS,
+  AnnotationLabelOption,
   getAnnotationLabelOption,
 } from "../../constants/annotationLabels";
 import {
@@ -24,6 +24,7 @@ interface AnnotationTextEditorProps {
   title?: string;
   text: string;
   entities: Array<SpannedAnnotationEntity<EditableAnnotationEntity>>;
+  labelOptions?: AnnotationLabelOption[];
   editable?: boolean;
   selectedId?: string | null;
   emptyText?: string;
@@ -52,8 +53,11 @@ const ANNOTATION_LANE_GAP_REM = 1;
 const ANNOTATION_LANE_OFFSET_REM = 2.05;
 const ANNOTATION_LANE_PADDING_REM = 0.75;
 const ANNOTATION_RENDER_CHUNK_PATTERN = /\S+[^\S\r\n]*|[^\S\r\n]+|[\r\n]+/g;
-const DEFAULT_BAR_COLOR_CLASS = "bg-neutral-500";
 let annotationMeasureCanvas: HTMLCanvasElement | null = null;
+
+type AnnotationColorStyle = React.CSSProperties & {
+  "--tw-ring-color"?: string;
+};
 
 // convenience function for splitting text segments into smaller chunks for rendering, so that long segments don't cause issues with label placement
 function splitAnnotationTextSegments<T extends AnnotationEntityLike>(
@@ -182,10 +186,22 @@ function getTextOffsetWithinContainer(
   return null;
 }
 
+function getAnnotationLabelColorStyle(
+  labelOption: AnnotationLabelOption
+): AnnotationColorStyle {
+  return {
+    backgroundColor: labelOption.backgroundColor,
+    borderColor: labelOption.borderColor,
+    color: labelOption.textColor,
+    "--tw-ring-color": labelOption.ringColor,
+  };
+}
+
 export default function AnnotationTextEditor({
   title,
   text,
   entities,
+  labelOptions = [],
   editable = false,
   selectedId = null,
   emptyText,
@@ -223,6 +239,30 @@ export default function AnnotationTextEditor({
   );
   const maxLane = annotationLanes.reduce((maximum, { lane }) => Math.max(maximum, lane), 0);
   const selectedEntity = entities.find((entity) => entity.id === selectedId) || null;
+  const selectableLabelOptions = useMemo(() => {
+    const names = new Set<string>();
+    const options: AnnotationLabelOption[] = [];
+
+    // add all labels from github-fetched label list
+    labelOptions.forEach((labelOption) => {
+      if (names.has(labelOption.name)) {
+        return;
+      }
+      names.add(labelOption.name);
+      options.push(labelOption);
+    });
+
+    // also add the label of the currently selected entity and pending selection, if they are not already in the list, so that they can be displayed in the dropdown even if they are deprecated
+    [selectedEntity?.type, pendingSelection?.type].forEach((labelName) => {
+      if (!labelName || names.has(labelName)) {
+        return;
+      }
+      names.add(labelName);
+      options.unshift(getAnnotationLabelOption(labelName));
+    });
+
+    return options;
+  }, [labelOptions, pendingSelection?.type, selectedEntity?.type]);
 
   useLayoutEffect(() => {
     if (!containerRef.current) {
@@ -233,6 +273,17 @@ export default function AnnotationTextEditor({
     const nextFont = `${style.fontStyle} ${style.fontVariant} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     setAnnotationFont(nextFont);
   }, []);
+
+  useEffect(() => {
+    const defaultLabelName = labelOptions[0]?.name;
+    if (!defaultLabelName || pendingSelection?.type) {
+      return;
+    }
+
+    setPendingSelection((previous) =>
+      previous && !previous.type ? { ...previous, type: defaultLabelName } : previous
+    );
+  }, [labelOptions, pendingSelection?.type]);
 
   const selectAnnotation = (
     event: React.MouseEvent,
@@ -303,7 +354,7 @@ export default function AnnotationTextEditor({
       start: normalizedStart,
       end: normalizedEnd,
       value,
-      type: ANNOTATION_LABELS[0]?.name || "",
+      type: labelOptions[0]?.name || "",
     });
     onSelectAnnotation?.(null);
   };
@@ -329,15 +380,16 @@ export default function AnnotationTextEditor({
         key={`${annotation.id}-label`}
         type="button"
         data-annotation-control="true"
+        title={annotation.type}
         onClick={(event) => selectAnnotation(event, annotation)}
         disabled={!editable}
         style={{
           left: `${anchorPercent}%`,
           top: `${ANNOTATION_LANE_OFFSET_REM + lane * ANNOTATION_LANE_GAP_REM - 0.55}rem`,
+          ...getAnnotationLabelColorStyle(labelOption),
         }}
         className={classNames(
-          "absolute z-10 inline-flex max-w-40 -translate-x-1/2 items-center justify-center rounded-sm border px-1 py-0.5 text-[9px] font-semibold leading-none shadow-sm ring-1",
-          labelOption?.colorClass || "bg-neutral-100 text-neutral-900 ring-neutral-300",
+          "absolute z-10 inline-flex max-w-40 -translate-x-1/2 items-center justify-center truncate rounded-sm border px-1 py-0.5 text-[9px] font-semibold leading-none shadow-sm ring-1",
           selectedId === annotation.id && "outline outline-2 outline-offset-1 outline-blue-500",
           !editable && "cursor-default"
         )}
@@ -412,10 +464,12 @@ export default function AnnotationTextEditor({
                     editable && "cursor-pointer",
                     selectedAnnotation &&
                       "rounded-sm ring-1 ring-inset outline outline-2 outline-offset-1 outline-blue-500",
-                    selectedAnnotation &&
-                      (selectedLabelOption?.colorClass ||
-                        "bg-neutral-100 text-neutral-900 ring-neutral-300")
                   )}
+                  style={
+                    selectedLabelOption
+                      ? getAnnotationLabelColorStyle(selectedLabelOption)
+                      : undefined
+                  }
                 >
                   {segment.text}
                 </span>
@@ -439,13 +493,13 @@ export default function AnnotationTextEditor({
                        */
                       style={{
                         top: `${ANNOTATION_LANE_OFFSET_REM + lane * ANNOTATION_LANE_GAP_REM}rem`,
+                        backgroundColor: labelOption.barColor,
                       }}
                       className={classNames(
                         "absolute -left-px z-0 w-[calc(100%+2px)] -translate-y-1/2 appearance-none border-0 p-0",
                         selected ? "h-1.5 rounded-sm" : "h-1 rounded-[2px]",
                         startsRange && "rounded-l-sm",
                         endsRange && "rounded-r-sm",
-                        labelOption?.barColorClass || DEFAULT_BAR_COLOR_CLASS,
                         selected && "shadow-sm ring-1 ring-blue-500",
                         editable ? "cursor-pointer" : "cursor-default"
                       )}
@@ -486,7 +540,7 @@ export default function AnnotationTextEditor({
                 className={classNames(FORM_SELECT_CLASS, "h-8 py-1 pr-8 text-xs")}
                 style={{ width: "12rem" }}
               >
-                {ANNOTATION_LABELS.map((label) => (
+                {selectableLabelOptions.map((label) => (
                   <option key={label.name} value={label.name}>
                     {label.name}
                   </option>
@@ -513,6 +567,7 @@ export default function AnnotationTextEditor({
               <select
                 aria-label={selectLabel}
                 value={pendingSelection.type}
+                disabled={selectableLabelOptions.length === 0}
                 onChange={(event) =>
                   setPendingSelection((previous) =>
                     previous ? { ...previous, type: event.target.value } : previous
@@ -521,7 +576,7 @@ export default function AnnotationTextEditor({
                 className={classNames(FORM_SELECT_CLASS, "h-8 py-1 pr-8 text-xs")}
                 style={{ width: "12rem" }}
               >
-                {ANNOTATION_LABELS.map((label) => (
+                {selectableLabelOptions.map((label) => (
                   <option key={label.name} value={label.name}>
                     {label.name}
                   </option>
@@ -530,6 +585,7 @@ export default function AnnotationTextEditor({
               <AppButton
                 type="button"
                 onClick={handleAddAnnotation}
+                disabled={!pendingSelection.type}
                 variant="primary"
                 size="xs"
               >

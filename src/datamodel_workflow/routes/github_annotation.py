@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from ..auth import get_current_user
 from .. import branch_storage
+from ..annotation_labels import get_relevant_annotation_labels_from_github
 from ..github_io import (
     ANNOTATION_GUIDELINES_PATH,
     ONTOLOGY_REPO_NAME,
@@ -22,6 +23,28 @@ logger = logging.getLogger(__name__)
 
 def create_github_annotation_router() -> APIRouter:
     router = APIRouter()
+
+    @router.get("/api/github_annotation/labels")
+    async def get_annotation_labels(
+        request: Request,
+        current_user=Depends(get_current_user),
+    ):
+        """Get annotation labels used by the annotation editor."""
+        try:
+            label_payload = get_relevant_annotation_labels_from_github()
+            return {
+                "success": True,
+                **label_payload,
+            }
+        except ValueError as exc:
+            logger.error("Invalid annotation label list: %s", exc)
+            raise HTTPException(status_code=500, detail=str(exc))
+        except requests.RequestException as exc:
+            logger.error("Error fetching annotation labels from GitHub: %s", exc)
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(request, "github_annotation.failed_fetch_file"),
+            )
 
     @router.get("/api/github_annotation/tags")
     async def get_github_tags(

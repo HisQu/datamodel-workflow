@@ -1,87 +1,43 @@
-/**
- * Note: This is only a temporary solution until we use the provided annotationlabels from github! Right now this only exists as a convenience for the frontend and for testing the annotation span inference.
- */
-
 export interface AnnotationLabelOption {
   name: string;
-  colorClass: string;
-  barColorClass: string;
+  backgroundColor: string;
+  textColor: string;
+  borderColor: string;
+  ringColor: string;
+  barColor: string;
 }
 
-export const ANNOTATION_LABELS: AnnotationLabelOption[] = [
-  {
-    name: "Person",
-    colorClass: "bg-sky-100 text-sky-900 ring-sky-300",
-    barColorClass: "bg-sky-500",
-  },
-  {
-    name: "Ort",
-    colorClass: "bg-emerald-100 text-emerald-900 ring-emerald-300",
-    barColorClass: "bg-emerald-500",
-  },
-  {
-    name: "Datum",
-    colorClass: "bg-amber-100 text-amber-900 ring-amber-300",
-    barColorClass: "bg-amber-500",
-  },
-  {
-    name: "Institution",
-    colorClass: "bg-violet-100 text-violet-900 ring-violet-300",
-    barColorClass: "bg-violet-500",
-  },
-  {
-    name: "Amt",
-    colorClass: "bg-rose-100 text-rose-900 ring-rose-300",
-    barColorClass: "bg-rose-500",
-  },
-  {
-    name: "KirchlichesAmt",
-    colorClass: "bg-pink-100 text-pink-900 ring-pink-300",
-    barColorClass: "bg-pink-500",
-  },
-  {
-    name: "GeistlicherStand",
-    colorClass: "bg-indigo-100 text-indigo-900 ring-indigo-300",
-    barColorClass: "bg-indigo-500",
-  },
-  {
-    name: "Diözese",
-    colorClass: "bg-cyan-100 text-cyan-900 ring-cyan-300",
-    barColorClass: "bg-cyan-500",
-  },
-  {
-    name: "Patrozinium",
-    colorClass: "bg-fuchsia-100 text-fuchsia-900 ring-fuchsia-300",
-    barColorClass: "bg-fuchsia-500",
-  },
-  {
-    name: "Pfründe",
-    colorClass: "bg-teal-100 text-teal-900 ring-teal-300",
-    barColorClass: "bg-teal-500",
-  },
-  {
-    name: "Rechtsvorgang",
-    colorClass: "bg-red-100 text-red-900 ring-red-300",
-    barColorClass: "bg-red-500",
-  },
-  {
-    name: "Quelle",
-    colorClass: "bg-zinc-100 text-zinc-900 ring-zinc-300",
-    barColorClass: "bg-zinc-500",
-  },
-  {
-    name: "Ereignis",
-    colorClass: "bg-lime-100 text-lime-900 ring-lime-300",
-    barColorClass: "bg-lime-500",
-  },
-];
-
-export const ANNOTATION_LABEL_NAMES = ANNOTATION_LABELS.map((label) => label.name);
-
-export function getAnnotationLabelOption(labelName: string): AnnotationLabelOption | undefined {
-  return ANNOTATION_LABELS.find((label) => label.name === labelName);
+function hashLabelName(labelName: string): number {
+  let hash = 2166136261;
+  for (let index = 0; index < labelName.length; index += 1) {
+    hash ^= labelName.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
 }
 
-export function isKnownAnnotationLabel(labelName: string): boolean {
-  return ANNOTATION_LABEL_NAMES.includes(labelName);
+/**
+ * generate a color scheme for an annotation label based on its name by hashing it to a hue value and using that to generate HSL colors. Note that since this is agnostic to the current label-list, deprecated labels will still be assigned a color scheme, but they will not be displayed in the label selection dropdown.
+ * @param labelName the name of the annotation label
+ * @returns the color scheme for the annotation label
+ */
+export function getAnnotationLabelOption(labelName: string): AnnotationLabelOption {
+  const normalizedName = labelName || "Annotation";
+  const hash = hashLabelName(normalizedName);
+  const hue = hash % 360;
+
+  return {
+    name: normalizedName,
+    backgroundColor: `hsl(${hue} 82% 94%)`,
+    textColor: `hsl(${hue} 72% 24%)`,
+    borderColor: `hsl(${hue} 70% 78%)`,
+    ringColor: `hsl(${hue} 72% 70%)`,
+    barColor: `hsl(${hue} 72% 46%)`,
+  };
+}
+
+export function createAnnotationLabelOptions(
+  labelNames: readonly string[]
+): AnnotationLabelOption[] {
+  return labelNames.map(getAnnotationLabelOption);
 }
