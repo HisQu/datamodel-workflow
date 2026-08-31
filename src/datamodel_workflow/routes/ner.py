@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from gta.model_definitions import get_kisski_timeout_seconds
 
 from MongoDBAPI.ontologies import get_collection
+from MongoDBAPI import RG_raw as rg_raw
 from MongoDBAPI.annotated import AnnotatedRegestCreate
 from ner.scripts.ner_pipeline import PipelineResult
 
@@ -15,6 +16,7 @@ from ..annotation_entities import (
     normalize_subentry_entities as _normalize_subentry_entities,
     transform_pipeline_result_to_entities as _transform_pipeline_result_to_entities,
 )
+from ..annotation_spans import infer_regest_annotation_spans
 from ..api_models import (
     AnnotationAcceptRequest,
     AnnotationRejectRequest,
@@ -580,10 +582,30 @@ def create_ner_router() -> APIRouter:
                     ),
                 )
 
+            raw_regest = await rg_raw.get_regest_raw_by_regest_id(request.regest_id)
+            if not raw_regest:
+                raise HTTPException(
+                    status_code=404,
+                    detail=_tr(
+                        http_request,
+                        "regest.not_found",
+                        regest_id=request.regest_id,
+                    ),
+                )
+
             # Normalize to 0-based indices for editor logic.
             normalized_subentry_entities = _normalize_subentry_entities(
                 annotation_entry.subentry_entities,
                 target_base=0,
+                total_subentries=len(raw_regest.subentries),
+            )
+            header_entities, subentry_entities, omitted_entities = (
+                infer_regest_annotation_spans(
+                    header_text=raw_regest.header,
+                    subentry_texts=raw_regest.subentries,
+                    header_entities=annotation_entry.header_entities,
+                    subentry_entities=normalized_subentry_entities,
+                )
             )
 
             # Format the response for the review dialog
@@ -592,13 +614,14 @@ def create_ner_router() -> APIRouter:
                 "data": {
                     "regest_id": annotation_entry.regest_id,
                     "version": annotation_entry.version,
-                    "header_entities": annotation_entry.header_entities,
-                    "subentry_entities": normalized_subentry_entities,
+                    "header_entities": header_entities,
+                    "subentry_entities": subentry_entities,
+                    "omitted_entity_count": len(omitted_entities),
                     "generation_placeholder": is_generation_placeholder_entry(
                         annotation_entry
                     ),
                     "has_entities": bool(
-                        annotation_entry.header_entities or normalized_subentry_entities
+                        header_entities or subentry_entities
                     ),
                     "created_at": annotation_entry.created_at.isoformat(),
                 },

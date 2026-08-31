@@ -12,7 +12,7 @@ import ModalShell from "../ui/ModalShell";
 import StatusMessage from "../ui/StatusMessage";
 import DownloadMenu from "../ui/DownloadMenu";
 import { DownloadFormat, downloadFile, formatDownloadFilename, formatBodyForDownload } from "../../utils/download";
-import { inferAnnotationSpans, SpannedAnnotationEntity } from "../../utils/annotationSpans";
+import { SpannedAnnotationEntity } from "../../utils/annotationSpans";
 
 interface Entity extends EditableAnnotationEntity {}
 
@@ -143,6 +143,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
             start?: number;
             end?: number;
           }>;
+          omitted_entity_count?: number;
           generation_placeholder?: boolean;
         };
         error?: string;
@@ -172,12 +173,14 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
           id: entity.id || `header-${index}`,
         })
       );
-      // this works even if the returned annotations have no start and end indices. if we want to expand the prompt to also provide those, we can remove the manual inference
-      const inferredHeader = inferAnnotationSpans(headerText || "", headerCandidates);
-      setHeaderEntities(inferredHeader.spanned);
+      setHeaderEntities(
+        headerCandidates.filter(
+          (entity): entity is SpannedAnnotationEntity<Entity> =>
+            typeof entity.start === "number" && typeof entity.end === "number"
+        )
+      );
 
       const nextSubentries: Record<string, SubentryEntity[]> = {};
-      let nextOmittedCount = inferredHeader.omitted.length;
       (response.data.subentry_entities || []).forEach((entity, index) => {
         const oneBasedSubentryIndex = (entity.subentry_index || 0) + 1;
         const subentryKey = String(oneBasedSubentryIndex);
@@ -193,14 +196,15 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
           id: entity.id || `subentry-${subentryKey}-${index}`,
         });
       });
-      const inferredSubentries: Record<string, Array<SpannedAnnotationEntity<SubentryEntity>>> = {};
+      const spannedSubentries: Record<string, Array<SpannedAnnotationEntity<SubentryEntity>>> = {};
       Object.entries(nextSubentries).forEach(([subentryKey, entities]) => {
-        const inferred = inferAnnotationSpans(subentryTexts?.[subentryKey] || "", entities);
-        inferredSubentries[subentryKey] = inferred.spanned;
-        nextOmittedCount += inferred.omitted.length;
+        spannedSubentries[subentryKey] = entities.filter(
+          (entity): entity is SpannedAnnotationEntity<SubentryEntity> =>
+            typeof entity.start === "number" && typeof entity.end === "number"
+        );
       });
-      setSubentryEntities(inferredSubentries);
-      setOmittedEntityCount(nextOmittedCount);
+      setSubentryEntities(spannedSubentries);
+      setOmittedEntityCount(response.data.omitted_entity_count || 0);
     } catch (requestError) {
       setError(
         requestError instanceof Error ? requestError.message : t("annotationReview.errors.unknown")
@@ -208,7 +212,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [branch, fetchJSON, guideline_version, headerText, regestId, subentryTexts, t]);
+  }, [branch, fetchJSON, guideline_version, regestId, t]);
 
   useEffect(() => {
     if (!isOpen) {
