@@ -53,11 +53,104 @@ const ANNOTATION_LANE_GAP_REM = 1;
 const ANNOTATION_LANE_OFFSET_REM = 2.05;
 const ANNOTATION_LANE_PADDING_REM = 0.75;
 const ANNOTATION_RENDER_CHUNK_PATTERN = /\S+[^\S\r\n]*|[^\S\r\n]+|[\r\n]+/g;
+const LABEL_BAR_VISIBLE_GUTTER = "0.2rem";
+const LABEL_BAR_VISIBLE_GUTTER_PX = 3;
 let annotationMeasureCanvas: HTMLCanvasElement | null = null;
 
 type AnnotationColorStyle = React.CSSProperties & {
   "--tw-ring-color"?: string;
 };
+
+function getAnnotationLabelAbbreviation(label: string, value: string, length?: number): string {
+  const abbreviationLength =
+    length ?? Math.max(1, Math.min(4, value.trim().length));
+  const labelParts = label
+    .replace(/[()]/g, " ")
+    .split(/[\s_-]+/)
+    .filter(Boolean);
+
+  if (labelParts.length > 1) {
+    const initials = labelParts
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase();
+
+    return initials.slice(0, Math.min(abbreviationLength, initials.length));
+  }
+
+  return label.slice(0, abbreviationLength);
+}
+
+function getLongestMeasuredLabelCandidate(
+  label: string,
+  value: string,
+  sourceFont: string,
+  labelFont: string
+): string | null {
+  const spanText = value.trim();
+  if (!spanText || !sourceFont || !labelFont) {
+    return null;
+  }
+
+  const availableWidth = Math.max(
+    getTextWidth(spanText, sourceFont) - LABEL_BAR_VISIBLE_GUTTER_PX,
+    0
+  );
+  if (getTextWidth(label, labelFont) <= availableWidth) {
+    return label;
+  }
+
+  const fallbackLength = Math.max(1, Math.min(4, spanText.length));
+  for (let length = fallbackLength; length > 0; length -= 1) {
+    const candidate = getAnnotationLabelAbbreviation(label, value, length);
+    if (candidate && getTextWidth(candidate, labelFont) <= availableWidth) {
+      return candidate;
+    }
+  }
+
+  return getAnnotationLabelAbbreviation(label, value, 1);
+}
+
+/**
+ * shortens the label name to fit the visible annotation span. Browser font metrics are preferred; character count is only the pre-measurement fallback.
+ */
+export function getAnnotationLabelDisplayName(
+  type: string,
+  value: string,
+  sourceFont = "",
+  labelFont = ""
+): string {
+  const label = type.trim() || "Annotation";
+  const measuredCandidate = getLongestMeasuredLabelCandidate(
+    label,
+    value,
+    sourceFont,
+    labelFont
+  );
+  if (measuredCandidate) {
+    return measuredCandidate;
+  }
+
+  const spanTextLength = value.trim().length;
+  if (spanTextLength === 0 || label.length <= spanTextLength) {
+    return label;
+  }
+
+  return getAnnotationLabelAbbreviation(label, value);
+}
+
+export function getAnnotationLabelMaxWidth(value: string, font: string): string {
+  const spanText = value.trim();
+  if (!spanText) {
+    return "0px";
+  }
+
+  if (!font) {
+    return `max(0px, calc(${spanText.length}ch - ${LABEL_BAR_VISIBLE_GUTTER}))`;
+  }
+
+  return `max(0px, calc(${getTextWidth(spanText, font).toFixed(2)}px - ${LABEL_BAR_VISIBLE_GUTTER}))`;
+}
 
 // convenience function for splitting text segments into smaller chunks for rendering, so that long segments don't cause issues with label placement
 function splitAnnotationTextSegments<T extends AnnotationEntityLike>(
@@ -108,7 +201,7 @@ function getTextWidth(text: string, font: string): number {
  * 
  * @param text the input text(span) for which the visual center offset should be calculated
  * @param font the font used to render the text
- * @returns the approximately calculated offset (in characters) of the visual center of the text, which can be used to position labels or other elements relative to the text span
+ * @returns the approximately calculated offset (in characters) of the visual center of the text, which can be used to position labels or other elements relative to the text span. Note: This is an approximation and may not be pixel-perfect, especially for complex scripts or fonts.
  */
 function getVisualCenterOffset(text: string, font: string): number {
   const targetWidth = getTextWidth(text, font) / 2;
@@ -216,6 +309,7 @@ export default function AnnotationTextEditor({
   const containerRef = useRef<HTMLDivElement>(null);
   const [pendingSelection, setPendingSelection] = useState<PendingSelection | null>(null);
   const [annotationFont, setAnnotationFont] = useState("");
+  const [annotationLabelFont, setAnnotationLabelFont] = useState("");
   const segments = useMemo(() => buildAnnotationTextSegments(text, entities), [entities, text]);
   const renderSegments = useMemo(() => splitAnnotationTextSegments(segments), [segments]);
   const annotationLanes = useMemo(() => assignAnnotationSpanLanes(entities), [entities]);
@@ -271,7 +365,9 @@ export default function AnnotationTextEditor({
 
     const style = window.getComputedStyle(containerRef.current);
     const nextFont = `${style.fontStyle} ${style.fontVariant} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const nextLabelFont = `${style.fontStyle} ${style.fontVariant} 600 9px ${style.fontFamily}`;
     setAnnotationFont(nextFont);
+    setAnnotationLabelFont(nextLabelFont);
   }, []);
 
   useEffect(() => {
@@ -375,6 +471,12 @@ export default function AnnotationTextEditor({
     anchorPercent: number
   ) => {
     const labelOption = getAnnotationLabelOption(annotation.type);
+    const displayName = getAnnotationLabelDisplayName(
+      annotation.type,
+      annotation.value,
+      annotationFont,
+      annotationLabelFont
+    );
     return (
       <button
         key={`${annotation.id}-label`}
@@ -386,15 +488,16 @@ export default function AnnotationTextEditor({
         style={{
           left: `${anchorPercent}%`,
           top: `${ANNOTATION_LANE_OFFSET_REM + lane * ANNOTATION_LANE_GAP_REM - 0.55}rem`,
+          maxWidth: getAnnotationLabelMaxWidth(annotation.value, annotationFont),
           ...getAnnotationLabelColorStyle(labelOption),
         }}
         className={classNames(
-          "absolute z-10 inline-flex max-w-40 -translate-x-1/2 items-center justify-center truncate rounded-sm border px-1 py-0.5 text-[9px] font-semibold leading-none shadow-sm ring-1",
+          "absolute z-10 box-border inline-flex min-w-0 -translate-x-1/2 items-center justify-center truncate rounded-sm border px-0.5 py-0.5 text-[9px] font-semibold leading-none shadow-sm ring-1",
           selectedId === annotation.id && "outline outline-2 outline-offset-1 outline-blue-500",
           !editable && "cursor-default"
         )}
       >
-        {annotation.type}
+        {displayName}
       </button>
     );
   };
