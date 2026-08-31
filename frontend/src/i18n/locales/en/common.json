@@ -504,6 +504,16 @@
     "minVersionExample": "e.g., 0.10.0",
     "topNExamples": "Top N examples",
     "exampleLimit": "Example limit",
+    "creationMode": "Creation method",
+    "modeGenerate": "Generate new",
+    "modeCopy": "Start from existing",
+    "sourceVersion": "Source annotation version",
+    "chooseSourceVersion": "Choose a source version...",
+    "loadingCopySources": "Loading existing annotations...",
+    "noCopySources": "No existing annotation versions are available for this regest.",
+    "sourceVersionOption": "{{version}} ({{count}} entities)",
+    "useAsDraft": "Use as draft",
+    "copying": "Creating draft...",
     "generate": "Generate annotations",
     "generating": "Generating...",
     "result": {
@@ -517,12 +527,16 @@
       "waitLive": "Waiting for live completion..."
     },
     "success": {
-      "generationDone": "Annotation generation completed successfully!"
+      "generationDone": "Annotation generation completed successfully!",
+      "copyDraftReady": "Annotation draft created. Opening review."
     },
     "errors": {
       "noModels": "No matching models available.",
       "modelsLoadFailed": "Could not load models.",
       "modelRequired": "Please select a model first.",
+      "sourceVersionRequired": "Please select a source annotation version first.",
+      "copySourcesLoadFailed": "Could not load existing annotation versions.",
+      "copyDraftFailed": "Could not create annotation draft.",
       "pipelineFailed": "Pipeline completed with errors.",
       "startFailed": "Failed to start annotation generation.",
       "generationFailed": "An error occurred while generating annotations."
@@ -852,6 +866,11 @@
     "ner.no_regest_ids_provided": "No regest IDs provided for NER annotation",
     "ner.annotation_already_exists": "Annotation for regest {regest_id} v{version} already exists. It may still be generating or may be stale; if stale, delete it and retry.",
     "ner.failed_create_placeholder_annotations": "Failed to create placeholder annotations.",
+    "ner.copy_source_target_same": "Source and target annotation versions must be different.",
+    "ner.copy_source_not_found": "Source annotation not found for regest {regest_id} v{version}.",
+    "ner.copy_source_is_placeholder": "Source annotation for regest {regest_id} v{version} is still a placeholder and cannot be copied.",
+    "ner.copy_draft_created": "Created annotation draft for regest {regest_id} from v{source_version} into v{target_version}.",
+    "ner.failed_create_annotation_copy": "Failed to create annotation copy.",
     "ner.failed_fetch_guidelines": "Failed to fetch guidelines.",
     "ner.generation_started": "NER generation started.",
     "ner.no_generated_data_for_regest": "No generated data for regest",

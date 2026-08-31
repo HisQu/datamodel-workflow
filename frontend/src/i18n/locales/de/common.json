@@ -499,6 +499,16 @@
     "minVersionExample": "z.B. 0.10.0",
     "topNExamples": "Top N Beispiele",
     "exampleLimit": "Beispiel-Limit",
+    "creationMode": "Erstellungsmethode",
+    "modeGenerate": "Neu erzeugen",
+    "modeCopy": "Aus bestehender starten",
+    "sourceVersion": "Quellversion der Annotation",
+    "chooseSourceVersion": "Quellversion waehlen...",
+    "loadingCopySources": "Bestehende Annotationen werden geladen...",
+    "noCopySources": "Fuer dieses Regest sind keine bestehenden Annotationsversionen verfuegbar.",
+    "sourceVersionOption": "{{version}} ({{count}} Entitaeten)",
+    "useAsDraft": "Als Entwurf nutzen",
+    "copying": "Entwurf wird erstellt...",
     "generate": "Erzeuge Annotationen",
     "generating": "Erzeuge...",
     "result": {
@@ -512,12 +522,16 @@
       "waitLive": "Warte auf Live-Abschluss..."
     },
     "success": {
-      "generationDone": "Annotationserstellung erfolgreich abgeschlossen!"
+      "generationDone": "Annotationserstellung erfolgreich abgeschlossen!",
+      "copyDraftReady": "Annotationsentwurf erstellt. Oeffne Ueberpruefung."
     },
     "errors": {
       "noModels": "Keine passenden Modelle verfügbar.",
       "modelsLoadFailed": "Modelle konnten nicht geladen werden.",
       "modelRequired": "Bitte wählen Sie zuerst ein Modell aus.",
+      "sourceVersionRequired": "Bitte waehlen Sie zuerst eine Quellversion der Annotation.",
+      "copySourcesLoadFailed": "Bestehende Annotationsversionen konnten nicht geladen werden.",
+      "copyDraftFailed": "Annotationsentwurf konnte nicht erstellt werden.",
       "pipelineFailed": "Pipeline wurde mit Fehlern abgeschlossen.",
       "startFailed": "Start der Annotationserstellung fehlgeschlagen.",
       "generationFailed": "Fehler bei der Annotationserstellung."
@@ -847,6 +861,11 @@
     "ner.no_regest_ids_provided": "Keine Regest-IDs fuer NER-Annotation angegeben",
     "ner.annotation_already_exists": "Annotation fuer Regest {regest_id} v{version} existiert bereits. Sie wird moeglicherweise noch erzeugt oder ist veraltet; falls sie veraltet ist, loeschen Sie sie und starten Sie erneut.",
     "ner.failed_create_placeholder_annotations": "Platzhalter-Annotationen konnten nicht erstellt werden.",
+    "ner.copy_source_target_same": "Quell- und Zielversion der Annotation muessen unterschiedlich sein.",
+    "ner.copy_source_not_found": "Quellannotation fuer Regest {regest_id} v{version} wurde nicht gefunden.",
+    "ner.copy_source_is_placeholder": "Quellannotation fuer Regest {regest_id} v{version} ist noch ein Platzhalter und kann nicht kopiert werden.",
+    "ner.copy_draft_created": "Annotationsentwurf fuer Regest {regest_id} aus v{source_version} nach v{target_version} erstellt.",
+    "ner.failed_create_annotation_copy": "Annotationskopie konnte nicht erstellt werden.",
     "ner.failed_fetch_guidelines": "Richtlinien konnten nicht geladen werden.",
     "ner.generation_started": "NER-Generierung gestartet.",
     "ner.no_generated_data_for_regest": "Keine generierten Daten fuer Regest vorhanden",

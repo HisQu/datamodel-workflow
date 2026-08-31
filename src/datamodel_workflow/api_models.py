@@ -118,6 +118,19 @@ class AnnotationReviewRequest(BaseModel):
     branch: str = "main"
 
 
+class AnnotationCopyDraftRequest(BaseModel):
+    regest_id: str
+    source_version: str
+    target_version: str
+    branch: str = "main"
+
+    @field_validator("source_version", "target_version", mode="before")
+    @classmethod
+    def _normalize_version(cls, value):
+        normalized = str(value or "").strip()
+        return normalized.removeprefix("v")
+
+
 class AnnotationAcceptRequest(BaseModel):
     regest_id: str
     version: str

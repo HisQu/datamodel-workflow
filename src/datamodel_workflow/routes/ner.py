@@ -2,6 +2,7 @@ import asyncio
 import logging
 import os
 import uuid
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from gta.model_definitions import get_kisski_timeout_seconds
@@ -19,6 +20,7 @@ from ..annotation_entities import (
 from ..annotation_spans import infer_regest_annotation_spans
 from ..api_models import (
     AnnotationAcceptRequest,
+    AnnotationCopyDraftRequest,
     AnnotationRejectRequest,
     AnnotationReviewRequest,
     NERRequest,
@@ -52,6 +54,66 @@ DEFAULT_NER_WORKER_TIMEOUT_MARGIN_SECONDS = 30
 DEFAULT_NER_LLM_ATTEMPTS = 2
 
 logger = logging.getLogger(__name__)
+
+
+def _annotation_entity_to_dict(entity: Any) -> dict[str, Any]:
+    if hasattr(entity, "model_dump"):
+        return entity.model_dump(exclude_none=True)
+    if hasattr(entity, "dict"):
+        return entity.dict(exclude_none=True)
+    if isinstance(entity, dict):
+        return {key: value for key, value in entity.items() if value is not None}
+    return {
+        key: value
+        for key, value in dict(getattr(entity, "__dict__", {})).items()
+        if value is not None
+    }
+
+
+def _annotation_entities_to_dicts(entities: Any) -> list[dict[str, Any]]:
+    if not isinstance(entities, list):
+        return []
+    return [_annotation_entity_to_dict(entity) for entity in entities]
+
+
+def _annotation_version_sort_key(version: str) -> tuple[int, ...]:
+    normalized = str(version or "").strip().removeprefix("v")
+    try:
+        return tuple(int(part) for part in normalized.split(".") if part != "")
+    except ValueError:
+        return tuple()
+
+
+def _normalize_annotation_version_for_lookup(version: str | None) -> str:
+    return str(version or "").strip().removeprefix("v")
+
+
+def _build_copied_annotation_review_data(
+    *,
+    source_annotation: Any,
+    target_version: str,
+) -> dict[str, Any]:
+    header_entities = _annotation_entities_to_dicts(
+        getattr(source_annotation, "header_entities", [])
+    )
+    subentry_entities = _annotation_entities_to_dicts(
+        getattr(source_annotation, "subentry_entities", [])
+    )
+    return {
+        "regest_id": source_annotation.regest_id,
+        "version": target_version,
+        "source_version": source_annotation.version,
+        "header_entities": header_entities,
+        "subentry_entities": subentry_entities,
+        "omitted_entity_count": 0,
+        "generation_placeholder": True,
+        "has_entities": bool(header_entities or subentry_entities),
+        "created_at": (
+            source_annotation.created_at.isoformat()
+            if hasattr(source_annotation, "created_at")
+            else None
+        ),
+    }
 
 
 def _get_ner_worker_timeout_seconds() -> int:
@@ -515,6 +577,174 @@ def create_ner_router() -> APIRouter:
             raise
         except Exception as e:
             logger.error(f"Error starting NER pipeline: {e}")
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
+
+    @router.get("/api/ner/copy-sources/{regest_id}")
+    async def list_ner_copy_sources(
+        regest_id: str,
+        http_request: Request,
+        branch: str = "main",
+        target_version: str | None = None,
+        current_user=Depends(get_authorized_user),
+    ):
+        """List accepted annotation versions that can seed a new review draft."""
+        try:
+            normalized_target_version = _normalize_annotation_version_for_lookup(
+                target_version
+            )
+            branch_context = await branch_storage.resolve_branch_context(branch)
+            annotations = await branch_storage.get_annotated_regests_by_regest_id(
+                branch_context, regest_id
+            )
+            versions = []
+            for annotation in annotations:
+                if is_generation_placeholder_entry(annotation):
+                    continue
+                if (
+                    normalized_target_version
+                    and annotation.version == normalized_target_version
+                ):
+                    continue
+                versions.append(
+                    {
+                        "version": annotation.version,
+                        "created_at": (
+                            annotation.created_at.isoformat()
+                            if hasattr(annotation, "created_at")
+                            else None
+                        ),
+                        "header_entity_count": len(
+                            getattr(annotation, "header_entities", []) or []
+                        ),
+                        "subentry_entity_count": len(
+                            getattr(annotation, "subentry_entities", []) or []
+                        ),
+                    }
+                )
+
+            versions.sort(
+                key=lambda item: _annotation_version_sort_key(item["version"]),
+                reverse=True,
+            )
+            return {
+                "success": True,
+                "data": {
+                    "regest_id": regest_id,
+                    "versions": versions,
+                },
+            }
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.error(f"Error listing NER copy sources: {e}")
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
+
+    @router.post("/api/ner/copy-draft")
+    async def create_ner_copy_draft(
+        request: AnnotationCopyDraftRequest,
+        http_request: Request,
+        current_user=Depends(get_authorized_user),
+    ):
+        """Create a target annotation draft seeded from an existing annotation version."""
+        try:
+            if request.source_version == request.target_version:
+                raise HTTPException(
+                    status_code=400,
+                    detail=_tr(http_request, "ner.copy_source_target_same"),
+                )
+
+            branch_context = await branch_storage.resolve_branch_context(request.branch)
+            source_annotation = (
+                await branch_storage.get_annotated_regest_by_id_and_version(
+                    branch_context, request.regest_id, request.source_version
+                )
+            )
+            if not source_annotation:
+                raise HTTPException(
+                    status_code=404,
+                    detail=_tr(
+                        http_request,
+                        "ner.copy_source_not_found",
+                        regest_id=request.regest_id,
+                        version=request.source_version,
+                    ),
+                )
+            if is_generation_placeholder_entry(source_annotation):
+                raise HTTPException(
+                    status_code=400,
+                    detail=_tr(
+                        http_request,
+                        "ner.copy_source_is_placeholder",
+                        regest_id=request.regest_id,
+                        version=request.source_version,
+                    ),
+                )
+
+            existing = await branch_storage.get_annotated_regest_by_id_and_version(
+                branch_context, request.regest_id, request.target_version
+            )
+            if existing:
+                raise HTTPException(
+                    status_code=409,
+                    detail=_tr(
+                        http_request,
+                        "ner.annotation_already_exists",
+                        regest_id=request.regest_id,
+                        version=request.target_version,
+                    ),
+                )
+
+            header_entities = _annotation_entities_to_dicts(
+                getattr(source_annotation, "header_entities", [])
+            )
+            subentry_entities = _annotation_entities_to_dicts(
+                getattr(source_annotation, "subentry_entities", [])
+            )
+            copy_data = AnnotatedRegestCreate(
+                regest_id=request.regest_id,
+                version=request.target_version,
+                header_entities=header_entities,
+                subentry_entities=subentry_entities,
+                dependency=getattr(source_annotation, "dependency", None),
+                **generation_placeholder_fields(),
+            )
+            try:
+                copied_annotation_id = await branch_storage.add_annotated_regest(
+                    branch_context, copy_data
+                )
+            except ValueError as exc:
+                raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+            if not copied_annotation_id:
+                raise HTTPException(
+                    status_code=500,
+                    detail=_tr(http_request, "ner.failed_create_annotation_copy"),
+                )
+
+            return {
+                "success": True,
+                "message": _tr(
+                    http_request,
+                    "ner.copy_draft_created",
+                    regest_id=request.regest_id,
+                    source_version=request.source_version,
+                    target_version=request.target_version,
+                ),
+                "data": _build_copied_annotation_review_data(
+                    source_annotation=source_annotation,
+                    target_version=request.target_version,
+                ),
+            }
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.error(f"Error creating NER copy draft: {e}")
             raise HTTPException(
                 status_code=500,
                 detail=_tr(http_request, "common.internal_server_error"),
