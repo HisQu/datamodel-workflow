@@ -79,3 +79,6 @@ current_ontology/
 
 # GitHub App Private Key
 *.pem
+
+# Personal Codex Instructions
+.codex
