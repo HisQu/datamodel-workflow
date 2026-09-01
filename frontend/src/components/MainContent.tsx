@@ -19,7 +19,6 @@ interface MainContentProps {
     nextState: WorkflowDialogState,
     payload?: { nerVersion?: string; ontologyVersion?: string }
   ) => void;
-  onOpenOntologyViewer?: (version?: string) => void;
   useShortRegestIds?: boolean;
 }
 
@@ -30,7 +29,6 @@ const MainContent: React.FC<MainContentProps> = ({
   nerReviewVersionFromUrl,
   ontologyReviewVersionFromUrl,
   onDialogStateChange,
-  onOpenOntologyViewer,
   useShortRegestIds = false,
 }) => {
   const { t } = useTranslation();
@@ -107,7 +105,6 @@ const MainContent: React.FC<MainContentProps> = ({
           dialogState={dialogState}
           ontologyReviewVersionFromUrl={ontologyReviewVersionFromUrl}
           onDialogStateChange={onDialogStateChange}
-          onOpenOntologyViewer={onOpenOntologyViewer}
         />
       </div>
 

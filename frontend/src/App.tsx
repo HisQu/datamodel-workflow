@@ -67,11 +67,12 @@ type DataUpdateContext = {
   source: "delete";
   deletedKind: "annotated" | "ontology" | "both";
 };
+type AppView = "regest" | "ontology";
 
 const isSortBy = (value: string | null): value is SortBy =>
   value === "id" || value === "created_at" || value === "version";
 
-const parseAppView = (value: string | null): "regest" | "ontology" =>
+const parseAppView = (value: string | null): AppView =>
   value === "ontology" ? "ontology" : "regest";
 
 const parseDialogState = (value: string | null): WorkflowDialogState => {
@@ -554,6 +555,7 @@ const AppInner: React.FC = () => {
   const handleSelectRegesta = async (regestaEntry: IRegestaEntry, fromSearch: boolean = false) => {
     // Selecting a different regest should not keep an active workflow dialog from the previous one.
     updateUrlParams({
+      view: null,
       dialog: null,
       ner_version: null,
       ontology_version: null,
@@ -802,14 +804,21 @@ const AppInner: React.FC = () => {
     [updateUrlParams]
   );
 
-  const handleOpenOntologyViewer = useCallback(
-    (version?: string) => {
+  const handleAppViewChange = useCallback(
+    (nextView: AppView) => {
+      if (nextView === "regest") {
+        updateUrlParams({
+          view: null,
+          dialog: null,
+        });
+        return;
+      }
+
       updateUrlParams({
         view: "ontology",
-        ontology_viewer_version: version || searchParams.get("ontology_viewer_version") || null,
+        ontology_viewer_version: searchParams.get("ontology_viewer_version") || null,
         ontology_display: searchParams.get("ontology_display") || "structured",
         ontology_entity_type: searchParams.get("ontology_entity_type") || "classes",
-        ontology_entity_iri: null,
         dialog: null,
         ner_version: null,
       });
@@ -820,10 +829,7 @@ const AppInner: React.FC = () => {
   const handleCloseOntologyViewer = useCallback(() => {
     updateUrlParams({
       view: null,
-      ontology_viewer_version: null,
-      ontology_display: null,
-      ontology_entity_type: null,
-      ontology_entity_iri: null,
+      dialog: null,
     });
   }, [updateUrlParams]);
 
@@ -869,6 +875,8 @@ const AppInner: React.FC = () => {
       onApplyFilters={applyFilter}
       onLogout={logout}
       onDataUpdate={handleDataUpdate}
+      appView={appView}
+      onAppViewChange={handleAppViewChange}
     >
       {showingProfileInApp ? (
         <Profile embedded={true} backPath="/app" />
@@ -889,7 +897,6 @@ const AppInner: React.FC = () => {
           nerReviewVersionFromUrl={dialogNerReviewVersionFromUrl}
           ontologyReviewVersionFromUrl={dialogOntologyReviewVersionFromUrl}
           onDialogStateChange={handleDialogStateChange}
-          onOpenOntologyViewer={handleOpenOntologyViewer}
         />
       )}
     </NavigationDrawer>

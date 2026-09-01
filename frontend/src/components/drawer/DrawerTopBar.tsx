@@ -16,6 +16,8 @@ interface DrawerTopBarProps {
   onSelectPreviousRegest: () => void;
   onSelectNextRegest: () => void;
   onOpenDrawer: () => void;
+  appView: "regest" | "ontology";
+  onAppViewChange?: (nextView: "regest" | "ontology") => void;
   t: (key: string, options?: Record<string, unknown>) => string;
 }
 
@@ -29,8 +31,32 @@ export default function DrawerTopBar({
   onSelectPreviousRegest,
   onSelectNextRegest,
   onOpenDrawer,
+  appView,
+  onAppViewChange,
   t,
 }: DrawerTopBarProps) {
+  const renderViewButton = (view: "regest" | "ontology", label: string) => {
+    const active = appView === view;
+    return (
+      <button
+        type="button"
+        className={classNames(
+          "rounded px-2.5 py-1 text-sm font-medium transition sm:px-3",
+          active ? "" : "app-action-link"
+        )}
+        style={
+          active
+            ? { background: "var(--app-accent-soft)", color: "var(--app-text)" }
+            : undefined
+        }
+        onClick={() => onAppViewChange?.(view)}
+        aria-pressed={active}
+      >
+        {label}
+      </button>
+    );
+  };
+
   return (
     <header
       className={`
@@ -54,30 +80,45 @@ export default function DrawerTopBar({
       </button>
       <h1 className="ml-4 text-xl font-semibold">{t("app.title")}</h1>
       <div className="ml-auto mr-4 flex items-center gap-2">
+        <div
+          className="flex items-center gap-1 rounded p-1"
+          style={{
+            border: "var(--app-border-width) solid var(--app-border)",
+            background: "var(--app-surface-muted)",
+          }}
+        >
+          {renderViewButton("regest", t("app.regestView"))}
+          {renderViewButton("ontology", t("app.ontologyView"))}
+        </div>
+
         <BranchSelector
           label={t("app.branch")}
           createLabel={t("ontologyBranch.createAction")}
           importLabel={t("ontologyBranch.importAction")}
         />
         
-        <TopbarControl
-          type="button"
-          onClick={onSelectPreviousRegest}
-          disabled={!hasPreviousRegest}
-          aria-label={t("app.previous")}
-        >
-          <ArrowLeftIcon className="h-4 w-4" />
-          <span>{t("app.previous")}</span>
-        </TopbarControl>
-        <TopbarControl
-          type="button"
-          onClick={onSelectNextRegest}
-          disabled={!hasNextRegest}
-          aria-label={t("app.next")}
-        >
-          <span>{t("app.next")}</span>
-          <ArrowRightIcon className="h-4 w-4" />
-        </TopbarControl>
+        {appView === "regest" ? (
+          <>
+            <TopbarControl
+              type="button"
+              onClick={onSelectPreviousRegest}
+              disabled={!hasPreviousRegest}
+              aria-label={t("app.previous")}
+            >
+              <ArrowLeftIcon className="h-4 w-4" />
+              <span>{t("app.previous")}</span>
+            </TopbarControl>
+            <TopbarControl
+              type="button"
+              onClick={onSelectNextRegest}
+              disabled={!hasNextRegest}
+              aria-label={t("app.next")}
+            >
+              <span>{t("app.next")}</span>
+              <ArrowRightIcon className="h-4 w-4" />
+            </TopbarControl>
+          </>
+        ) : null}
       </div>
       <LanguageThemeControls
         className="mr-2"

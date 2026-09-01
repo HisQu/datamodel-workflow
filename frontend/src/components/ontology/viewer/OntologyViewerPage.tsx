@@ -30,6 +30,7 @@ interface OntologyViewerPageProps {
 const DEFAULT_DISPLAY_MODE: OntologyDisplayMode = "structured";
 const DEFAULT_ENTITY_TYPE: OntologyEntityType = "classes";
 const FETCH_VIEWER_FALLBACK_ERROR = "Failed to load ontology viewer data.";
+const VIEWER_RESPONSE_CACHE = new Map<string, OntologyViewerResponse>();
 
 export default function OntologyViewerPage({
   versionFromUrl,
@@ -90,6 +91,15 @@ export default function OntologyViewerPage({
     }
 
     const requestSeq = ++requestSeqRef.current;
+    const cacheKey = `${activeBranch}:${selectedVersion}`;
+    const cachedResponse = VIEWER_RESPONSE_CACHE.get(cacheKey);
+    if (cachedResponse?.model) {
+      setViewerResponse(cachedResponse);
+      setViewerError(null);
+      setViewerLoading(false);
+      return;
+    }
+
     const loadViewer = async () => {
       try {
         setViewerLoading(true);
@@ -106,6 +116,7 @@ export default function OntologyViewerPage({
         if (!response.success || !response.model) {
           throw new Error(response.error || response.message || FETCH_VIEWER_FALLBACK_ERROR);
         }
+        VIEWER_RESPONSE_CACHE.set(cacheKey, response);
         setViewerResponse(response);
       } catch (err) {
         if (requestSeq !== requestSeqRef.current) {

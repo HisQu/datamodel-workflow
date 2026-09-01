@@ -233,23 +233,39 @@ Use local storage for comfort state that does not need to be shareable:
 
 Local storage keys should include branch and ontology version.
 
+## Workspace Mounting Note
+
+The current implementation treats the regest view and ontology viewer as
+separate workspace modes selected by `view=...`. Switching modes may unmount the
+inactive React view, but shareable ontology viewer state remains in the URL,
+expanded hierarchy state remains in local storage, and parsed viewer data is
+cached by branch/version on the frontend and by TTL hash on the backend.
+
+Keeping both workspaces mounted and hiding the inactive one would preserve more
+ephemeral UI state, such as scroll position or unsaved editor state. That may be
+useful later, especially when raw ontology editing or review integration becomes
+more central. For now, the simpler mount/unmount structure is acceptable because
+the important ontology state is preserved independently from regest selection.
+
 ## Replacing The Version Dialog
 
-The current version dropdown in `OntologyField` opens
-`OntologyVersionsDialog.tsx`. The new flow should instead switch the main app
-area into ontology viewer mode.
+The ontology viewer should be opened from the main top bar as a sibling
+workspace to the regest view. The old version dialog is removed, and the
+ontology field no longer needs a full-view action.
 
 Initial flow:
 
-1. User opens ontology versioning dropdown.
-2. User chooses the existing full-view action.
-3. App sets URL params for ontology viewer mode.
-4. Main content renders the ontology viewer instead of the selected regest
+1. User chooses the ontology state in the top-bar view switcher.
+2. App sets `view=ontology` while preserving existing ontology viewer params.
+3. Main content renders the ontology viewer instead of the selected regest
    content.
-5. Viewer loads selectable ontology tags and defaults to the selected/current
-   ontology version when available.
-6. Changing the version updates `ontology_viewer_version` and reloads the
+4. Viewer loads selectable ontology tags and defaults to the latest ontology
+   version when no viewer version was selected before.
+5. Changing the version updates `ontology_viewer_version` and reloads the
    viewer model.
+6. Switching back to the regest view only changes `view`; ontology version,
+   display mode, selected entity, and expanded hierarchy state remain available
+   for the next ontology-view activation.
 
 This keeps the viewer available on demand without a modal that has to be opened
 and closed.
@@ -282,9 +298,9 @@ Start with a narrow vertical slice:
 5. Render entity-type tabs and a flat details panel first.
 6. Add expandable hierarchy behavior.
 7. Add structured/raw toggle with read-only raw TTL.
-8. Replace the `OntologyVersionsDialog` open path with the persistent viewer
-   mode.
-9. Remove `OntologyVersionsDialog.tsx` only after the new flow is verified.
+8. Add the top-bar regest/ontology switcher and make it preserve viewer state
+   independently from regest selection.
+9. Remove `OntologyVersionsDialog.tsx` after the new flow is verified.
 
 This sequence gives useful checkpoints and avoids coupling the review refactor
 to the initial viewer work.

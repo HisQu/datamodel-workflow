@@ -35,7 +35,6 @@ interface OntologyFieldProps {
     nextState: WorkflowDialogState,
     payload?: { nerVersion?: string; ontologyVersion?: string }
   ) => void;
-  onOpenOntologyViewer?: (version?: string) => void;
 }
 
 const OntologyField: React.FC<OntologyFieldProps> = ({
@@ -47,7 +46,6 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   dialogState = "none",
   ontologyReviewVersionFromUrl = "",
   onDialogStateChange,
-  onOpenOntologyViewer,
 }) => {
   const { t, i18n } = useTranslation();
   const { fetchJSON } = useAuth();
@@ -61,7 +59,6 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   const [versionBumpDialogOpen, setVersionBumpDialogOpen] = useState(false);
   const [ttlContent, setTtlContent] = useState("");
   const [ttlFile, setTtlFile] = useState<File | null>(null);
-  const [selectedOntologyTag, setSelectedOntologyTag] = useState("");
 
   const [generationDialogOpen, setGenerationDialogOpen] = useState(false);
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
@@ -81,20 +78,8 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
       return;
     }
     loadedBranchRef.current = activeBranch;
-    setSelectedOntologyTag("");
     void reloadOntologyVersions();
   }, [activeBranch, reloadOntologyVersions]);
-
-  useEffect(() => {
-    const ontologyVersionTag = ontology?.version ? `v${ontology.version}` : "";
-    setSelectedOntologyTag((previous) => {
-      if (previous && ontologyTags.some((tag) => tag.name === previous)) {
-        return previous;
-      }
-      const matching = ontologyTags.find((tag) => tag.name === ontologyVersionTag);
-      return matching?.name || ontologyTags[0]?.name || "";
-    });
-  }, [ontology?.version, ontologyTags]);
 
   useEffect(() => {
     setGenerationDialogOpen(false);
@@ -278,21 +263,6 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
                     fullWidth={true}
                   >
                     {t("ontologyField.import")}
-                  </AppButton>
-                  <AppButton
-                    type="button"
-                    onClick={() => {
-                      setOntologyDropdownOpen(false);
-                      const currentOntologyTag = ontology?.version ? `v${ontology.version}` : "";
-                      onOpenOntologyViewer?.(
-                        selectedOntologyTag || currentOntologyTag || ontologyTags[0]?.name || ""
-                      );
-                    }}
-                    variant="primary"
-                    size="sm"
-                    fullWidth={true}
-                  >
-                    {t("ontologyField.fullView")}
                   </AppButton>
                 </div>
               </div>
