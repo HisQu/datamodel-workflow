@@ -104,7 +104,12 @@ from .ontology_support import (
     safe_delete_ontology_entry,
     validate_regest_and_optional_annotation,
 )
-from ..services import ontology_diagnostics, ontology_identity, ontology_preview
+from ..services import (
+    ontology_diagnostics,
+    ontology_identity,
+    ontology_preview,
+    ontology_viewer,
+)
 
 from rg_ontology_processor import process_ttl_content
 
@@ -398,6 +403,41 @@ def _build_ontology_files_response(
         "base_ref_name": base_ref_name,
         "files": files,
         "ontology_ref": ontology_ref,
+    }
+
+
+async def _build_ontology_viewer_response(
+    *,
+    tag: str,
+    branch: str,
+) -> dict[str, Any]:
+    branch_context = await branch_storage.resolve_branch_context(branch)
+    scoped_tag = build_scoped_tag_name(branch_context.branch_slug, tag)
+
+    payload = _build_ontology_files_response(
+        ref_type="tag",
+        ref_name=scoped_tag,
+        base_ref_name=branch_context.branch_slug,
+    )
+    processed_file = (payload.get("files") or {}).get("ttl_processed") or {}
+    processed_ttl_content = str(processed_file.get("content") or "")
+    if not processed_ttl_content.strip():
+        raise HTTPException(
+            status_code=404,
+            detail="Processed ontology TTL is not available for this version.",
+        )
+
+    model = ontology_viewer.build_ontology_viewer_model(
+        ttl_content=processed_ttl_content,
+        branch=branch_context.branch_slug,
+        version=scoped_tag,
+    )
+    return {
+        "success": True,
+        "version": scoped_tag,
+        "model": model,
+        "raw_ttl": processed_ttl_content,
+        "ontology_ref": payload.get("ontology_ref"),
     }
 
 
@@ -880,6 +920,32 @@ def create_ontology_router(
                 status_code=500,
                 detail=_tr(http_request, "github_ontology.failed_fetch_files"),
             )
+
+    @router.get("/api/github_ontology/viewer/{tag}")
+    async def get_ontology_viewer_model(
+        tag,
+        http_request: Request,
+        branch: str = branch_storage.MAIN_BRANCH,
+        current_user=Depends(get_current_user),
+    ):
+        """Get a presentation-oriented ontology viewer model for a tag/version."""
+        try:
+            return await _build_ontology_viewer_response(tag=tag, branch=branch)
+
+        except HTTPException:
+            raise
+        except requests.RequestException as e:
+            logger.error(f"Error fetching ontology viewer data from GitHub: {e}")
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "github_ontology.failed_fetch_files"),
+            )
+        except Exception as exc:
+            logger.error("Error building ontology viewer data: %s", exc, exc_info=True)
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            ) from exc
 
     @router.get("/api/github_ontology/files/{tag}")
     async def get_ontology_files(
