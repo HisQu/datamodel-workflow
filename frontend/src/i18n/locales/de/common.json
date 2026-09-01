@@ -760,6 +760,42 @@
       "unknown": "Ein Fehler ist aufgetreten."
     }
   },
+  "ontologyViewer": {
+    "title": "Ontologie-Viewer",
+    "source": "Branch {{branch}} • {{version}}",
+    "version": "Ontologie-Version",
+    "structured": "Strukturiert",
+    "raw": "Raw TTL",
+    "backToRegest": "Zurück zum Regest",
+    "loading": "Ontologie-Viewer wird geladen...",
+    "loadError": "Ontologie-Viewer konnte nicht geladen werden",
+    "warnings": "Viewer-Warnungen",
+    "noVersionTitle": "Keine Ontologie-Version verfügbar",
+    "noVersionBody": "Für diesen Branch konnte keine Ontologie-Version ausgewählt werden.",
+    "noEntities": "Keine Entitäten gefunden.",
+    "noEntitySelected": "Keine Entität ausgewählt.",
+    "selectedHint": "Ausgewählt: {{name}}",
+    "labels": "Labels",
+    "comments": "Kommentare",
+    "parents": "Eltern",
+    "children": "Kinder",
+    "domain": "Domain",
+    "range": "Range",
+    "noLabels": "Keine Labels vorhanden.",
+    "noComments": "Keine Kommentare vorhanden.",
+    "noParents": "Keine Eltern vorhanden.",
+    "noChildren": "Keine Kinder vorhanden.",
+    "noDomain": "Keine Domain vorhanden.",
+    "noRange": "Keine Range vorhanden.",
+    "expandEntity": "{{name}} aufklappen",
+    "collapseEntity": "{{name}} zuklappen",
+    "entityTypes": {
+      "classes": "Klassen",
+      "objectProperties": "Object Properties",
+      "dataProperties": "Data Properties",
+      "annotationProperties": "Annotation Properties"
+    }
+  },
   "versionBump": {
     "title": "Neue Version erstellen",
     "currentVersion": "Aktuelle Version:",

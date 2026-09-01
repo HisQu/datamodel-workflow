@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { IOntology } from "../../types/regestTypes";
 import { WorkflowDialogState } from "../../types/workflowTypes";
 import { calculateNextVersion, formatVersionWithoutPrefix } from "../../utils/versionUtils";
@@ -15,14 +15,12 @@ import { apiUrl } from "../../config/api";
 import { createApiClient } from "../../api/client";
 import { normalizeTagVersion, useGithubTags } from "../../hooks/useGithubTags";
 import { useOntologyBranch } from "../../ontologyBranch/OntologyBranchContext";
-import { withBranchQuery } from "../../ontologyBranch/branchUrls";
 import ActionBar from "../ui/ActionBar";
 import AppButton from "../ui/AppButton";
 import DropdownChevron from "../ui/DropdownChevron";
 import DropdownPopover from "../ui/DropdownPopover";
 import OntologyContentView from "./OntologyContentView";
 import OntologyImportDialog from "./OntologyImportDialog";
-import OntologyVersionsDialog from "./OntologyVersionsDialog";
 import StatusMessage from "../ui/StatusMessage";
 
 interface OntologyFieldProps {
@@ -37,18 +35,8 @@ interface OntologyFieldProps {
     nextState: WorkflowDialogState,
     payload?: { nerVersion?: string; ontologyVersion?: string }
   ) => void;
+  onOpenOntologyViewer?: (version?: string) => void;
 }
-
-interface OntologyFilesResponse {
-  success?: boolean;
-  files?: {
-    ttl_raw?: { content?: string };
-    ttl_processed?: { content?: string };
-  };
-  changelog_entry?: string;
-  error?: string;
-}
-const FETCH_ONTOLOGY_FILES_FALLBACK_ERROR = "Failed to fetch ontology files.";
 
 const OntologyField: React.FC<OntologyFieldProps> = ({
   ontology,
@@ -59,6 +47,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   dialogState = "none",
   ontologyReviewVersionFromUrl = "",
   onDialogStateChange,
+  onOpenOntologyViewer,
 }) => {
   const { t, i18n } = useTranslation();
   const { fetchJSON } = useAuth();
@@ -69,12 +58,9 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   const ontologyDropdownRef = useRef<HTMLDivElement>(null);
 
   const [ontologyImportOpen, setOntologyImportOpen] = useState(false);
-  const [ontologyVersionsOpen, setOntologyVersionsOpen] = useState(false);
   const [versionBumpDialogOpen, setVersionBumpDialogOpen] = useState(false);
   const [ttlContent, setTtlContent] = useState("");
   const [ttlFile, setTtlFile] = useState<File | null>(null);
-  const [ontologyFileContent, setOntologyFileContent] = useState<{ ttl_processed?: string } | null>(null);
-  const [ontologyChangelogEntry, setOntologyChangelogEntry] = useState<string>("");
   const [selectedOntologyTag, setSelectedOntologyTag] = useState("");
 
   const [generationDialogOpen, setGenerationDialogOpen] = useState(false);
@@ -85,20 +71,10 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
 
   const {
     tags: ontologyTags,
-    loading: ontologyVersionsLoading,
-    error: ontologyVersionsError,
     reload: reloadOntologyVersions,
   } = useGithubTags({ api, kind: "ontology", branch: activeBranch });
 
   const latestOntologyVersion = normalizeTagVersion(ontologyTags[0]?.name || "");
-  const versionOptions = useMemo(
-    () =>
-      ontologyTags.map((tag) => ({
-        value: tag.name,
-        label: tag.name,
-      })),
-    [ontologyTags]
-  );
 
   useEffect(() => {
     if (loadedBranchRef.current === activeBranch) {
@@ -106,8 +82,6 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
     }
     loadedBranchRef.current = activeBranch;
     setSelectedOntologyTag("");
-    setOntologyFileContent(null);
-    setOntologyChangelogEntry("");
     void reloadOntologyVersions();
   }, [activeBranch, reloadOntologyVersions]);
 
@@ -162,34 +136,6 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
     document.addEventListener("mousedown", closeDropdown);
     return () => document.removeEventListener("mousedown", closeDropdown);
   }, []);
-
-  const fetchOntologyFiles = useCallback(
-    async (tag: string) => {
-      try {
-        const response = await fetchJSON<OntologyFilesResponse>(
-          apiUrl(withBranchQuery(`/api/github_ontology/files/${tag}`, activeBranch))
-        );
-        if (!response.success || !response.files) {
-          throw new Error(response.error || FETCH_ONTOLOGY_FILES_FALLBACK_ERROR);
-        }
-        setOntologyFileContent({
-          ttl_processed: response.files.ttl_processed?.content,
-        });
-        setOntologyChangelogEntry(response.changelog_entry || "");
-      } catch {
-        setOntologyFileContent(null);
-        setOntologyChangelogEntry("");
-      }
-    },
-    [activeBranch, fetchJSON]
-  );
-
-  useEffect(() => {
-    if (!ontologyVersionsOpen || !selectedOntologyTag) {
-      return;
-    }
-    void fetchOntologyFiles(selectedOntologyTag);
-  }, [fetchOntologyFiles, ontologyVersionsOpen, selectedOntologyTag]);
 
   const clearImportedFile = () => {
     setTtlFile(null);
@@ -336,11 +282,11 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
                   <AppButton
                     type="button"
                     onClick={() => {
-                      setOntologyVersionsOpen(true);
                       setOntologyDropdownOpen(false);
-                      if (ontologyTags.length === 0 && !ontologyVersionsLoading) {
-                        void reloadOntologyVersions();
-                      }
+                      const currentOntologyTag = ontology?.version ? `v${ontology.version}` : "";
+                      onOpenOntologyViewer?.(
+                        selectedOntologyTag || currentOntologyTag || ontologyTags[0]?.name || ""
+                      );
                     }}
                     variant="primary"
                     size="sm"
@@ -402,19 +348,6 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
         onClose={() => setVersionBumpDialogOpen(false)}
         onSubmit={handleOntologyVersionSubmit}
         currentVersion={latestOntologyVersion || "0.0.0"}
-      />
-
-      <OntologyVersionsDialog
-        isOpen={ontologyVersionsOpen}
-        onClose={() => setOntologyVersionsOpen(false)}
-        selectedTag={selectedOntologyTag}
-        options={versionOptions}
-        onSelectTag={setSelectedOntologyTag}
-        loading={ontologyVersionsLoading}
-        error={ontologyVersionsError}
-        ttlProcessedContent={ontologyFileContent?.ttl_processed}
-        changelogEntry={ontologyChangelogEntry}
-        t={t}
       />
 
       <OntologyGenerationDialog

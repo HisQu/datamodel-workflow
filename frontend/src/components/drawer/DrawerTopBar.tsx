@@ -59,13 +59,7 @@ export default function DrawerTopBar({
           createLabel={t("ontologyBranch.createAction")}
           importLabel={t("ontologyBranch.importAction")}
         />
-        <div className="text-sm">
-          {t("app.pageInfo", {
-            currentPage,
-            totalPages,
-            count,
-          })}
-        </div>
+        
         <TopbarControl
           type="button"
           onClick={onSelectPreviousRegest}

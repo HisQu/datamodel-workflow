@@ -765,6 +765,42 @@
       "unknown": "An error occurred."
     }
   },
+  "ontologyViewer": {
+    "title": "Ontology viewer",
+    "source": "Branch {{branch}} • {{version}}",
+    "version": "Ontology version",
+    "structured": "Structured",
+    "raw": "Raw TTL",
+    "backToRegest": "Back to regest",
+    "loading": "Loading ontology viewer...",
+    "loadError": "Ontology viewer could not be loaded",
+    "warnings": "Viewer warnings",
+    "noVersionTitle": "No ontology version available",
+    "noVersionBody": "No ontology version could be selected for this branch.",
+    "noEntities": "No entities found.",
+    "noEntitySelected": "No entity selected.",
+    "selectedHint": "Selected: {{name}}",
+    "labels": "Labels",
+    "comments": "Comments",
+    "parents": "Parents",
+    "children": "Children",
+    "domain": "Domain",
+    "range": "Range",
+    "noLabels": "No labels available.",
+    "noComments": "No comments available.",
+    "noParents": "No parents available.",
+    "noChildren": "No children available.",
+    "noDomain": "No domain available.",
+    "noRange": "No range available.",
+    "expandEntity": "Expand {{name}}",
+    "collapseEntity": "Collapse {{name}}",
+    "entityTypes": {
+      "classes": "Classes",
+      "objectProperties": "Object Properties",
+      "dataProperties": "Data Properties",
+      "annotationProperties": "Annotation Properties"
+    }
+  },
   "versionBump": {
     "title": "Create new version",
     "currentVersion": "Current version:",

@@ -219,7 +219,7 @@ Use URL parameters for meaningful navigation state:
 
 ```text
 view=ontology
-ontology_version=v1.2.0
+ontology_viewer_version=v1.2.0
 ontology_display=structured|raw
 ontology_entity_type=classes|objectProperties|dataProperties|annotationProperties
 ontology_entity_iri=...
@@ -248,7 +248,8 @@ Initial flow:
    content.
 5. Viewer loads selectable ontology tags and defaults to the selected/current
    ontology version when available.
-6. Changing the version updates `ontology_version` and reloads the viewer model.
+6. Changing the version updates `ontology_viewer_version` and reloads the
+   viewer model.
 
 This keeps the viewer available on demand without a modal that has to be opened
 and closed.

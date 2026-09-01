@@ -19,6 +19,7 @@ import {
   useOntologyBranch,
 } from "./ontologyBranch/OntologyBranchContext";
 import { withBranchQuery } from "./ontologyBranch/branchUrls";
+import OntologyViewerPage from "./components/ontology/viewer/OntologyViewerPage";
 
 const mockConflicts: Record<string, string[]> = {
   // "110110110": ["regest2", "regest3"],
@@ -69,6 +70,9 @@ type DataUpdateContext = {
 
 const isSortBy = (value: string | null): value is SortBy =>
   value === "id" || value === "created_at" || value === "version";
+
+const parseAppView = (value: string | null): "regest" | "ontology" =>
+  value === "ontology" ? "ontology" : "regest";
 
 const parseDialogState = (value: string | null): WorkflowDialogState => {
   if (
@@ -148,6 +152,11 @@ const AppInner: React.FC = () => {
   const dialogStateFromUrl = parseDialogState(searchParams.get("dialog"));
   const dialogNerReviewVersionFromUrl = searchParams.get("ner_version") || "";
   const dialogOntologyReviewVersionFromUrl = searchParams.get("ontology_version") || "";
+  const appView = parseAppView(searchParams.get("view"));
+  const ontologyViewerVersionFromUrl = searchParams.get("ontology_viewer_version") || "";
+  const ontologyViewerDisplayFromUrl = searchParams.get("ontology_display");
+  const ontologyViewerEntityTypeFromUrl = searchParams.get("ontology_entity_type");
+  const ontologyViewerEntityIriFromUrl = searchParams.get("ontology_entity_iri");
   const hasRidInUrl = Boolean(searchParams.get("rid"));
   const showingProfileInApp = location.pathname === "/app/profile";
 
@@ -300,6 +309,11 @@ const AppInner: React.FC = () => {
       dialog: null,
       ner_version: null,
       ontology_version: null,
+      ontology_viewer_version: null,
+      view: null,
+      ontology_display: null,
+      ontology_entity_type: null,
+      ontology_entity_iri: null,
     });
   }, [activeBranch, updateUrlParams]);
 
@@ -788,6 +802,31 @@ const AppInner: React.FC = () => {
     [updateUrlParams]
   );
 
+  const handleOpenOntologyViewer = useCallback(
+    (version?: string) => {
+      updateUrlParams({
+        view: "ontology",
+        ontology_viewer_version: version || searchParams.get("ontology_viewer_version") || null,
+        ontology_display: searchParams.get("ontology_display") || "structured",
+        ontology_entity_type: searchParams.get("ontology_entity_type") || "classes",
+        ontology_entity_iri: null,
+        dialog: null,
+        ner_version: null,
+      });
+    },
+    [searchParams, updateUrlParams]
+  );
+
+  const handleCloseOntologyViewer = useCallback(() => {
+    updateUrlParams({
+      view: null,
+      ontology_viewer_version: null,
+      ontology_display: null,
+      ontology_entity_type: null,
+      ontology_entity_iri: null,
+    });
+  }, [updateUrlParams]);
+
   if (!isAuthenticated) {
     return <LoginForm />;
   }
@@ -833,6 +872,15 @@ const AppInner: React.FC = () => {
     >
       {showingProfileInApp ? (
         <Profile embedded={true} backPath="/app" />
+      ) : appView === "ontology" ? (
+        <OntologyViewerPage
+          versionFromUrl={ontologyViewerVersionFromUrl}
+          displayModeFromUrl={ontologyViewerDisplayFromUrl}
+          entityTypeFromUrl={ontologyViewerEntityTypeFromUrl}
+          selectedEntityIriFromUrl={ontologyViewerEntityIriFromUrl}
+          onViewerParamsChange={updateUrlParams}
+          onClose={handleCloseOntologyViewer}
+        />
       ) : (
         <MainContent 
           regestaEntry={selectedRegesta}
@@ -841,6 +889,7 @@ const AppInner: React.FC = () => {
           nerReviewVersionFromUrl={dialogNerReviewVersionFromUrl}
           ontologyReviewVersionFromUrl={dialogOntologyReviewVersionFromUrl}
           onDialogStateChange={handleDialogStateChange}
+          onOpenOntologyViewer={handleOpenOntologyViewer}
         />
       )}
     </NavigationDrawer>
