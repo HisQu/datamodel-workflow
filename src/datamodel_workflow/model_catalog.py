@@ -80,6 +80,7 @@ async def _load_available_models() -> tuple[dict[str, set[str]], dict[str, bool]
         "openai": bool(os.getenv(OPENAI_API_KEY_ENV)),
         "google": bool(os.getenv(GOOGLE_API_KEY_ENV)),
         "kisski": bool(os.getenv(KISSKI_API_KEY_ENV)),
+        "codex": True,
     }
     providers = tuple(provider_has_key)
     available_sets: dict[str, set[str]] = {provider: set() for provider in providers}
