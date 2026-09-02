@@ -164,8 +164,11 @@ export default function OntologyViewerPage({
   );
 
   const updateSelectedEntity = useCallback(
-    (iri: string) => {
-      onViewerParamsChange({ ontology_entity_iri: iri });
+    (iri: string, nextEntityType?: OntologyEntityType) => {
+      onViewerParamsChange({
+        ...(nextEntityType ? { ontology_entity_type: nextEntityType } : {}),
+        ontology_entity_iri: iri,
+      });
     },
     [onViewerParamsChange]
   );

@@ -67,6 +67,35 @@ export default function OntologyHierarchyTree({
     });
   }, [entityType]);
 
+  useEffect(() => {
+    if (!selectedIri) {
+      return;
+    }
+
+    setExpanded((previous) => {
+      const next = new Set(previous);
+      const visitParents = (iri: string, visited: Set<string>) => {
+        const entity = entitiesByIri.get(iri);
+        if (!entity) {
+          return;
+        }
+
+        entity.parents.forEach((parentIri) => {
+          if (visited.has(parentIri)) {
+            return;
+          }
+          visited.add(parentIri);
+          next.add(parentIri);
+          visitParents(parentIri, visited);
+        });
+      };
+
+      next.add(ONTOLOGY_ROOT_IRIS[entityType]);
+      visitParents(selectedIri, new Set([selectedIri]));
+      return next;
+    });
+  }, [entitiesByIri, entityType, selectedIri]);
+
   const toggle = (iri: string) => {
     setExpanded((previous) => {
       const next = new Set(previous);

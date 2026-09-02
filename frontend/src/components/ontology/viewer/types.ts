@@ -15,7 +15,7 @@ export interface OntologyEntity {
   iri: string;
   type: OntologyEntityType;
   label: LocalizedValue[];
-  comment: LocalizedValue[];
+  definition: LocalizedValue[];
   parents: string[];
   children: string[];
   domain: string[];

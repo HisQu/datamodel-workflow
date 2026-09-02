@@ -9,6 +9,7 @@ import {
   ONTOLOGY_ENTITY_TYPES,
   ONTOLOGY_ROOT_IRIS,
   OntologyDisplayMode,
+  OntologyEntity,
   OntologyEntityType,
   OntologyViewerModel,
   entityDisplayName,
@@ -26,7 +27,7 @@ interface OntologyViewerProps {
   onRawChange?: (value: string) => void;
   onDisplayModeChange: (mode: OntologyDisplayMode) => void;
   onEntityTypeChange: (entityType: OntologyEntityType) => void;
-  onSelectEntity: (iri: string) => void;
+  onSelectEntity: (iri: string, entityType?: OntologyEntityType) => void;
   t: (key: string, options?: Record<string, unknown>) => string;
 }
 
@@ -56,15 +57,41 @@ export default function OntologyViewer({
     () => model.entitiesByType[entityType] || [],
     [entityType, model.entitiesByType]
   );
-  const entitiesByIri = useMemo(
+  const activeEntitiesByIri = useMemo(
     () => new Map(entities.map((entity) => [entity.iri, entity])),
     [entities]
   );
+  const { entitiesByIri, entityTypeByIri } = useMemo(() => {
+    const nextEntitiesByIri = new Map<string, OntologyEntity>();
+    const nextEntityTypeByIri = new Map<string, OntologyEntityType>();
+
+    ONTOLOGY_ENTITY_TYPES.forEach((nextEntityType) => {
+      model.entitiesByType[nextEntityType].forEach((entity) => {
+        if (!nextEntitiesByIri.has(entity.iri)) {
+          nextEntitiesByIri.set(entity.iri, entity);
+          nextEntityTypeByIri.set(entity.iri, nextEntityType);
+        }
+      });
+    });
+
+    return {
+      entitiesByIri: nextEntitiesByIri,
+      entityTypeByIri: nextEntityTypeByIri,
+    };
+  }, [model.entitiesByType]);
   const selectedEntity =
-    (selectedEntityIri ? entitiesByIri.get(selectedEntityIri) : null) ||
-    entitiesByIri.get(ONTOLOGY_ROOT_IRIS[entityType]) ||
+    (selectedEntityIri ? activeEntitiesByIri.get(selectedEntityIri) : null) ||
+    activeEntitiesByIri.get(ONTOLOGY_ROOT_IRIS[entityType]) ||
     entities[0] ||
     null;
+
+  const handleSelectRelatedEntity = (iri: string) => {
+    const relatedEntityType = entityTypeByIri.get(iri);
+    if (!relatedEntityType) {
+      return;
+    }
+    onSelectEntity(iri, relatedEntityType);
+  };
 
   return (
     <div className="space-y-4">
@@ -152,6 +179,8 @@ export default function OntologyViewer({
               <OntologyEntityDetails
                 entity={selectedEntity}
                 entitiesByIri={entitiesByIri}
+                entityTypeByIri={entityTypeByIri}
+                onSelectRelatedEntity={handleSelectRelatedEntity}
                 t={t}
               />
               {selectedEntity ? (

@@ -13,6 +13,7 @@ PREFIXES = """
 @prefix : <http://example.org/> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 """
 
@@ -32,7 +33,7 @@ def test_build_viewer_model_normalizes_class_hierarchy_to_owl_thing():
             rdfs:subClassOf :Person ;
             rdfs:label "Student"@en ;
             rdfs:label "Studentin"@de ;
-            rdfs:comment "A person enrolled at an institution."@en .
+            skos:definition "A person enrolled at an institution."@en .
         :Employee a owl:Class ;
             rdfs:subClassOf :Person .
         :Organization a owl:Class .
@@ -63,7 +64,7 @@ def test_build_viewer_model_normalizes_class_hierarchy_to_owl_thing():
         {"value": "Student", "language": "en"},
         {"value": "Studentin", "language": "de"},
     ]
-    assert classes[student]["comment"] == [
+    assert classes[student]["definition"] == [
         {"value": "A person enrolled at an institution.", "language": "en"}
     ]
 

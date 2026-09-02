@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from rdflib import Graph, Literal as RdfLiteral, URIRef
-from rdflib.namespace import OWL, RDF, RDFS, XSD
+from rdflib.namespace import OWL, RDF, RDFS, SKOS, XSD
 
 from ..ontology_refs import ttl_sha256
 
@@ -30,13 +30,13 @@ VIEWER_CACHE: OrderedDict[str, dict[str, Any]] = OrderedDict()
 VIEWER_CACHE_TIMESTAMPS: dict[str, float] = {}
 
 
-# Store only relevant information to display in the ontology viewer. Those include parents and children for the graph structure, type for the grouping based on that, domain and range for properties we want to show and labels and comments for display.
+# Store only relevant information to display in the ontology viewer. Those include parents and children for the graph structure, type for the grouping based on that, domain and range for properties we want to show and labels and definitions for display.
 @dataclass
 class EntityDraft:
     iri: str
     type: OntologyEntityType
     label: list[dict[str, str]] = field(default_factory=list)
-    comment: list[dict[str, str]] = field(default_factory=list)
+    definition: list[dict[str, str]] = field(default_factory=list)
     parents: set[str] = field(default_factory=set)
     children: set[str] = field(default_factory=set)
     domain: set[str] = field(default_factory=set)
@@ -239,7 +239,7 @@ def _extract_annotations(
     entities: dict[OntologyEntityType, dict[str, EntityDraft]],
 ) -> None:
     """
-    Extract rdfs:label and rdfs:comment annotations for all entities and add them to the corresponding entity drafts.
+    Extract rdfs:label and skos:definition annotations for all entities and add them to the corresponding entity drafts.
     """
     for entity_type, bucket in entities.items():
         for draft in bucket.values():
@@ -247,10 +247,10 @@ def _extract_annotations(
                 localized = _localized_literal(label)
                 if localized is not None and localized not in draft.label:
                     draft.label.append(localized)
-            for comment in graph.objects(URIRef(draft.iri), RDFS.comment):
-                localized = _localized_literal(comment)
-                if localized is not None and localized not in draft.comment:
-                    draft.comment.append(localized)
+            for definition in graph.objects(URIRef(draft.iri), SKOS.definition):
+                localized = _localized_literal(definition)
+                if localized is not None and localized not in draft.definition:
+                    draft.definition.append(localized)
 
 
 def _normalize_roots(
@@ -278,7 +278,7 @@ def _sorted_entities(bucket: dict[str, EntityDraft]) -> list[dict[str, Any]]:
             "iri": draft.iri,
             "type": draft.type,
             "label": draft.label,
-            "comment": draft.comment,
+            "definition": draft.definition,
             "parents": sorted(draft.parents),
             "children": sorted(draft.children),
             "domain": sorted(draft.domain),
@@ -296,7 +296,7 @@ def build_ontology_viewer_model(
 ) -> dict[str, Any]:
     """
     Parse TTL content, collect ontology entities and their relations (subclass,
-    subproperty, domain, range) as well as labels/comments. Then return a structured
+    subproperty, domain, range) as well as labels/definitions. Then return a structured
     model with owl:Thing, owl:topObjectProperty, owl:topDataProperty and a synthetic top-level annotation property as roots and the extracted entities as children
     spanning the ontology
     """
@@ -442,7 +442,7 @@ def build_ontology_viewer_model(
 #         iri: "http://example.org/ontology#Person",
 #         type: "classes",
 #         label: [{"value": "Person", "language": "en"}],
-#         comment: [{"value": "A human being", "language": "en"}],
+#         definition: [{"value": "A human being", "language": "en"}],
 #         parents: ["http://example.org/ontology#Mammal"],
 #         children: ["http://example.org/ontology#Student"],
 #         domain: [],
