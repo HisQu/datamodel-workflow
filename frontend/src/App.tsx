@@ -826,13 +826,6 @@ const AppInner: React.FC = () => {
     [searchParams, updateUrlParams]
   );
 
-  const handleCloseOntologyViewer = useCallback(() => {
-    updateUrlParams({
-      view: null,
-      dialog: null,
-    });
-  }, [updateUrlParams]);
-
   if (!isAuthenticated) {
     return <LoginForm />;
   }
@@ -887,7 +880,6 @@ const AppInner: React.FC = () => {
           entityTypeFromUrl={ontologyViewerEntityTypeFromUrl}
           selectedEntityIriFromUrl={ontologyViewerEntityIriFromUrl}
           onViewerParamsChange={updateUrlParams}
-          onClose={handleCloseOntologyViewer}
         />
       ) : (
         <MainContent 

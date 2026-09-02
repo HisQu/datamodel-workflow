@@ -726,10 +726,6 @@
   "ontologyField": {
     "title": "Ontologie",
     "generate": "Erzeugen",
-    "versioning": "Versionierung",
-    "version": "Version: {{version}}",
-    "noVersionHint": "Noch keine Version vorhanden.",
-    "import": "Import",
     "tboxSchema": "TBOX (Schema)",
     "showLess": "Weniger anzeigen",
     "showMore": "Mehr anzeigen",
@@ -737,7 +733,16 @@
     "showReasoning": "Reasoning anzeigen",
     "aboxInstances": "ABOX (Instances)",
     "modelingDecisions": "Modeling Decisions & Reasoning:",
-    "createdAt": "Erstellt am: {{date}}",
+    "createdAt": "Erstellt am: {{date}}"
+  },
+  "ontologyViewer": {
+    "title": "Ontologie-Viewer",
+    "source": "Branch {{branch}} • {{version}}",
+    "version": "Ontologie-Version",
+    "chooseVersion": "Wähle eine Version...",
+    "loadingVersions": "Lade Versionen...",
+    "errorLoading": "Fehler beim Laden: {{error}}",
+    "import": "Import",
     "importTitle": "Ontologie Import",
     "ttlFile": "TTL Datei",
     "ttlDropzone": "Klicken oder TTL-Datei hier ablegen",
@@ -746,28 +751,8 @@
     "preview": "Vorschau",
     "importHint": "Hinweis: Die Datei wird verarbeitet und im GitHub Repository gespeichert.",
     "pushGithub": "Zu GitHub Pushen",
-    "ontologyVersions": "Ontologien Versionen",
-    "selectVersion": "Version auswählen",
-    "chooseVersion": "Wähle eine Version...",
-    "loadingVersions": "Lade Versionen...",
-    "errorLoading": "Fehler beim Laden: {{error}}",
-    "ttlProcessed": "TTL Processed",
-    "errors": {
-      "fetchVersions": "Ontologie-Versionen konnten nicht geladen werden.",
-      "fetchFiles": "Ontologie-Dateien konnten nicht geladen werden.",
-      "noFileSelected": "Bitte zuerst eine TTL-Datei auswählen.",
-      "ttlEmpty": "Die ausgewählte TTL-Datei scheint leer zu sein.",
-      "uploadFailed": "Ontologie-Upload fehlgeschlagen.",
-      "unknown": "Ein Fehler ist aufgetreten."
-    }
-  },
-  "ontologyViewer": {
-    "title": "Ontologie-Viewer",
-    "source": "Branch {{branch}} • {{version}}",
-    "version": "Ontologie-Version",
     "structured": "Strukturiert",
     "raw": "Raw TTL",
-    "backToRegest": "Zurück zum Regest",
     "loading": "Ontologie-Viewer wird geladen...",
     "loadError": "Ontologie-Viewer konnte nicht geladen werden",
     "warnings": "Viewer-Warnungen",
@@ -795,6 +780,12 @@
       "objectProperties": "Object Properties",
       "dataProperties": "Data Properties",
       "annotationProperties": "Annotation Properties"
+    },
+    "errors": {
+      "noFileSelected": "Bitte zuerst eine TTL-Datei auswählen.",
+      "ttlEmpty": "Die ausgewählte TTL-Datei scheint leer zu sein.",
+      "uploadFailed": "Ontologie-Upload fehlgeschlagen.",
+      "unknown": "Ein Fehler ist aufgetreten."
     }
   },
   "versionBump": {

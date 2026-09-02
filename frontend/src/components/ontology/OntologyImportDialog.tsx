@@ -41,7 +41,7 @@ export default function OntologyImportDialog({
 
   return (
     <ModalShell
-      title={title || t("ontologyField.importTitle")}
+      title={title || t("ontologyViewer.importTitle")}
       onClose={onClose}
       size="2xl"
       bodyClassName="flex-1 space-y-6 overflow-y-auto px-6 py-4"
@@ -57,14 +57,14 @@ export default function OntologyImportDialog({
               onClick={onPushToGithub}
               disabled={!canPushToGithub}
             >
-              {actionLabel || t("ontologyField.pushGithub")}
+              {actionLabel || t("ontologyViewer.pushGithub")}
             </AppButton>
           ) : null}
         </div>
       }
     >
       <div>
-        <label className="app-label app-label-spaced">{t("ontologyField.ttlFile")}</label>
+        <label className="app-label app-label-spaced">{t("ontologyViewer.ttlFile")}</label>
         {!ttlFile ? (
           <div
             className="app-dropzone cursor-pointer p-8 text-center"
@@ -79,8 +79,8 @@ export default function OntologyImportDialog({
               onChange={onFileInputChange}
               className="hidden"
             />
-            <p className="app-text-muted text-sm">{t("ontologyField.ttlDropzone")}</p>
-            <p className="app-help-text mt-1">{t("ontologyField.ttlFormat")}</p>
+            <p className="app-text-muted text-sm">{t("ontologyViewer.ttlDropzone")}</p>
+            <p className="app-help-text mt-1">{t("ontologyViewer.ttlFormat")}</p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -89,14 +89,14 @@ export default function OntologyImportDialog({
               <IconButton
                 type="button"
                 onClick={onRemoveFile}
-                title={t("ontologyField.removeFile")}
+                title={t("ontologyViewer.removeFile")}
                 className="app-action-link-danger p-1 hover:bg-transparent"
               >
                 <TrashIcon className="h-4 w-4" />
               </IconButton>
             </div>
             <div>
-              <p className="app-text-muted mb-1 text-xs font-medium">{t("ontologyField.preview")}:</p>
+              <p className="app-text-muted mb-1 text-xs font-medium">{t("ontologyViewer.preview")}:</p>
               <div className="app-code-panel max-h-40 overflow-y-auto whitespace-pre-wrap p-3 font-mono text-xs">
                 {ttlContent}
               </div>
@@ -106,7 +106,7 @@ export default function OntologyImportDialog({
       </div>
 
       <div className="pt-2">
-        <p className="app-help-text mt-0">{t("ontologyField.importHint")}</p>
+        <p className="app-help-text mt-0">{t("ontologyViewer.importHint")}</p>
       </div>
     </ModalShell>
   );

@@ -731,10 +731,6 @@
   "ontologyField": {
     "title": "Ontology",
     "generate": "Generate",
-    "versioning": "Versioning",
-    "version": "Version: {{version}}",
-    "noVersionHint": "No version available yet.",
-    "import": "Import",
     "tboxSchema": "TBOX (Schema)",
     "showLess": "Show less",
     "showMore": "Show more",
@@ -742,7 +738,16 @@
     "showReasoning": "Show reasoning",
     "aboxInstances": "ABOX (Instances)",
     "modelingDecisions": "Modeling Decisions & Reasoning:",
-    "createdAt": "Created at: {{date}}",
+    "createdAt": "Created at: {{date}}"
+  },
+  "ontologyViewer": {
+    "title": "Ontology viewer",
+    "source": "Branch {{branch}} • {{version}}",
+    "version": "Ontology version",
+    "chooseVersion": "Choose a version...",
+    "loadingVersions": "Loading versions...",
+    "errorLoading": "Error loading: {{error}}",
+    "import": "Import",
     "importTitle": "Ontology Import",
     "ttlFile": "TTL file",
     "ttlDropzone": "Click or drop TTL file here",
@@ -751,28 +756,8 @@
     "preview": "Preview",
     "importHint": "Note: File will be processed and stored in GitHub repository.",
     "pushGithub": "Push to GitHub",
-    "ontologyVersions": "Ontology versions",
-    "selectVersion": "Select version",
-    "chooseVersion": "Choose a version...",
-    "loadingVersions": "Loading versions...",
-    "errorLoading": "Error loading: {{error}}",
-    "ttlProcessed": "TTL Processed",
-    "errors": {
-      "fetchVersions": "Failed to fetch ontology versions.",
-      "fetchFiles": "Failed to fetch ontology files.",
-      "noFileSelected": "Please select a TTL file first.",
-      "ttlEmpty": "The selected TTL file appears to be empty.",
-      "uploadFailed": "Ontology upload failed.",
-      "unknown": "An error occurred."
-    }
-  },
-  "ontologyViewer": {
-    "title": "Ontology viewer",
-    "source": "Branch {{branch}} • {{version}}",
-    "version": "Ontology version",
     "structured": "Structured",
     "raw": "Raw TTL",
-    "backToRegest": "Back to regest",
     "loading": "Loading ontology viewer...",
     "loadError": "Ontology viewer could not be loaded",
     "warnings": "Viewer warnings",
@@ -800,6 +785,12 @@
       "objectProperties": "Object Properties",
       "dataProperties": "Data Properties",
       "annotationProperties": "Annotation Properties"
+    },
+    "errors": {
+      "noFileSelected": "Please select a TTL file first.",
+      "ttlEmpty": "The selected TTL file appears to be empty.",
+      "uploadFailed": "Ontology upload failed.",
+      "unknown": "An error occurred."
     }
   },
   "versionBump": {

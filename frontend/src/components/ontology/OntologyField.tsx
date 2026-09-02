@@ -1,26 +1,13 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { IOntology } from "../../types/regestTypes";
 import { WorkflowDialogState } from "../../types/workflowTypes";
-import { calculateNextVersion, formatVersionWithoutPrefix } from "../../utils/versionUtils";
-import VersionBumpDialog from "../VersionBump";
-import { useAuth } from "../../auth/AuthContext";
 import OntologyGenerationDialog from "./OntologyGenerationDialog";
 import OntologyReviewDialog from "./OntologyReviewDialog";
-import {
-  OntologyGeneratedData,
-  ontologyVersionIdentity,
-} from "../../types/ontologyContracts";
+import { OntologyGeneratedData } from "../../types/ontologyContracts";
 import { useTranslation } from "react-i18next";
-import { apiUrl } from "../../config/api";
-import { createApiClient } from "../../api/client";
-import { normalizeTagVersion, useGithubTags } from "../../hooks/useGithubTags";
-import { useOntologyBranch } from "../../ontologyBranch/OntologyBranchContext";
 import ActionBar from "../ui/ActionBar";
 import AppButton from "../ui/AppButton";
-import DropdownChevron from "../ui/DropdownChevron";
-import DropdownPopover from "../ui/DropdownPopover";
 import OntologyContentView from "./OntologyContentView";
-import OntologyImportDialog from "./OntologyImportDialog";
 import StatusMessage from "../ui/StatusMessage";
 
 interface OntologyFieldProps {
@@ -48,38 +35,11 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   onDialogStateChange,
 }) => {
   const { t, i18n } = useTranslation();
-  const { fetchJSON } = useAuth();
-  const { activeBranch } = useOntologyBranch();
-  const api = createApiClient(fetchJSON);
-
-  const [ontologyDropdownOpen, setOntologyDropdownOpen] = useState(false);
-  const ontologyDropdownRef = useRef<HTMLDivElement>(null);
-
-  const [ontologyImportOpen, setOntologyImportOpen] = useState(false);
-  const [versionBumpDialogOpen, setVersionBumpDialogOpen] = useState(false);
-  const [ttlContent, setTtlContent] = useState("");
-  const [ttlFile, setTtlFile] = useState<File | null>(null);
 
   const [generationDialogOpen, setGenerationDialogOpen] = useState(false);
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
   const [generatedOntologyData, setGeneratedOntologyData] = useState<OntologyGeneratedData | null>(null);
   const [generatedVersion, setGeneratedVersion] = useState("");
-  const loadedBranchRef = useRef("");
-
-  const {
-    tags: ontologyTags,
-    reload: reloadOntologyVersions,
-  } = useGithubTags({ api, kind: "ontology", branch: activeBranch });
-
-  const latestOntologyVersion = normalizeTagVersion(ontologyTags[0]?.name || "");
-
-  useEffect(() => {
-    if (loadedBranchRef.current === activeBranch) {
-      return;
-    }
-    loadedBranchRef.current = activeBranch;
-    void reloadOntologyVersions();
-  }, [activeBranch, reloadOntologyVersions]);
 
   useEffect(() => {
     setGenerationDialogOpen(false);
@@ -108,75 +68,6 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
     setGenerationDialogOpen(false);
     setReviewDialogOpen(false);
   }, [dialogState, generatedVersion, ontologyReviewVersionFromUrl]);
-
-  useEffect(() => {
-    const closeDropdown = (event: MouseEvent) => {
-      if (
-        ontologyDropdownRef.current &&
-        !ontologyDropdownRef.current.contains(event.target as Node)
-      ) {
-        setOntologyDropdownOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", closeDropdown);
-    return () => document.removeEventListener("mousedown", closeDropdown);
-  }, []);
-
-  const clearImportedFile = () => {
-    setTtlFile(null);
-    setTtlContent("");
-  };
-
-  const handleOntologyVersionSubmit = async (
-    versionType: "major" | "minor" | "patch",
-    commitMessage: string
-  ): Promise<boolean> => {
-    if (!ttlFile) {
-      throw new Error(t("ontologyField.errors.noFileSelected"));
-    }
-
-    if (!ttlContent.trim()) {
-      throw new Error(t("ontologyField.errors.ttlEmpty"));
-    }
-
-    const baseVersion = latestOntologyVersion || "0.0.0";
-    const nextVersion = formatVersionWithoutPrefix(calculateNextVersion(baseVersion, versionType));
-
-    const response = await fetchJSON<{ success?: boolean; error?: string; message?: string }>(
-      apiUrl("/api/github_ontology/upload"),
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ttl_content: ttlContent,
-          ontology_identity: ontologyVersionIdentity(activeBranch, nextVersion),
-          changelog_entry: commitMessage,
-          commit_prefix: `[${versionType.toUpperCase()}] `,
-        }),
-      }
-    );
-
-    if (!response.success) {
-      throw new Error(
-        response.error || response.message || t("ontologyField.errors.uploadFailed")
-      );
-    }
-
-    clearImportedFile();
-    setVersionBumpDialogOpen(false);
-    setOntologyImportOpen(false);
-    void reloadOntologyVersions();
-    return true;
-  };
-
-  const handleFileRead = (file: File) => {
-    setTtlFile(file);
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      setTtlContent((event.target?.result as string) || "");
-    };
-    reader.readAsText(file);
-  };
 
   const handleGenerationSuccess = (data: OntologyGeneratedData, version: string) => {
     setGeneratedOntologyData(data);
@@ -230,44 +121,6 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
               {t("ontologyField.generate")}
             </AppButton>
           ) : null}
-
-          <div className="app-dropdown-anchor" ref={ontologyDropdownRef}>
-            <AppButton
-              type="button"
-              onClick={() => setOntologyDropdownOpen((previous) => !previous)}
-              variant="secondary"
-              size="sm"
-            >
-              {t("ontologyField.versioning")}
-              <DropdownChevron open={ontologyDropdownOpen} />
-            </AppButton>
-
-            <DropdownPopover open={ontologyDropdownOpen} align="right" width="md">
-              <div className="app-dropdown-panel-content">
-                {ontology?.version ? (
-                  <p className="app-dropdown-panel-text">
-                    {t("ontologyField.version", { version: ontology.version })}
-                  </p>
-                ) : (
-                  <p className="app-help-text">{t("ontologyField.noVersionHint")}</p>
-                )}
-                <div className="app-dropdown-panel-actions">
-                  <AppButton
-                    type="button"
-                    onClick={() => {
-                      setOntologyImportOpen(true);
-                      setOntologyDropdownOpen(false);
-                    }}
-                    variant="primary"
-                    size="sm"
-                    fullWidth={true}
-                  >
-                    {t("ontologyField.import")}
-                  </AppButton>
-                </div>
-              </div>
-            </DropdownPopover>
-          </div>
         </ActionBar>
       </div>
 
@@ -280,45 +133,6 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
       {ontology && ontology.tbox && ontology.tbox.length > 1 ? (
         <OntologyContentView ontology={ontology} t={t} />
       ) : null}
-
-      <OntologyImportDialog
-        isOpen={ontologyImportOpen}
-        ttlFile={ttlFile}
-        ttlContent={ttlContent}
-        canPushToGithub={Boolean(ttlFile && ttlContent.trim())}
-        onClose={() => {
-          setOntologyImportOpen(false);
-          clearImportedFile();
-        }}
-        onFileInputChange={(event) => {
-          const file = event.target.files?.[0];
-          if (file) {
-            handleFileRead(file);
-          }
-        }}
-        onDragOver={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
-        }}
-        onDrop={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          const file = event.dataTransfer.files?.[0];
-          if (file && file.name.endsWith(".ttl")) {
-            handleFileRead(file);
-          }
-        }}
-        onRemoveFile={clearImportedFile}
-        onPushToGithub={() => setVersionBumpDialogOpen(true)}
-        t={t}
-      />
-
-      <VersionBumpDialog
-        isOpen={versionBumpDialogOpen}
-        onClose={() => setVersionBumpDialogOpen(false)}
-        onSubmit={handleOntologyVersionSubmit}
-        currentVersion={latestOntologyVersion || "0.0.0"}
-      />
 
       <OntologyGenerationDialog
         isOpen={generationDialogOpen}
