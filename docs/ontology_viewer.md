@@ -128,7 +128,11 @@ The current classifier:
 2. Collects declared classes, object properties, data properties, and annotation
    properties.
 3. Infers missing property buckets from decisive relation usage, especially
-   datatype ranges.
+   datatype ranges. The priority for this is: If explicit declarations exist, 
+   use those; else check the ranges (i.e. Literals and xsd types become data-
+   properties); else fall back to Objectproperties. If the property has sub/
+   superproperties, also check their type and infer from that if present (even
+   though checking the child is questionable).   
 4. Extracts `rdfs:label`.
 5. Extracts `skos:definition` for the detail text shown in the viewer.
 6. Extracts explicit `rdfs:subClassOf`.
