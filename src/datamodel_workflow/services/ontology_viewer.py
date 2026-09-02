@@ -30,6 +30,7 @@ VIEWER_CACHE: OrderedDict[str, dict[str, Any]] = OrderedDict()
 VIEWER_CACHE_TIMESTAMPS: dict[str, float] = {}
 
 
+# Store only relevant information to display in the ontology viewer. Those include parents and children for the graph structure, type for the grouping based on that, domain and range for properties we want to show and labels and comments for display.
 @dataclass
 class EntityDraft:
     iri: str
@@ -96,7 +97,7 @@ def _ensure_entity(
     iri: str,
 ) -> EntityDraft:
     """
-    Ensure that an entity draft exists for the given IRI and type, creating it if necessary.
+    Ensure that an entity draft exists for the given IRI and type, creating it and adding it to the `entities` dictionary if it does not already exist. Return the entity draft.
     """
     bucket = entities[entity_type]
     draft = bucket.get(iri)
@@ -145,22 +146,75 @@ def _range_suggests_data_property(range_iri: str | None) -> bool:
     )
 
 
+def _property_type_hint_from_usage(
+    graph: Graph,
+    property_ref: URIRef,
+) -> OntologyEntityType | None:
+    """Infer a property type from usage only when the usage is decisive."""
+    for range_ref in graph.objects(property_ref, RDFS.range):
+        if _range_suggests_data_property(_iri(range_ref)):
+            return "dataProperties"
+
+    return None
+
+
 def _infer_property_type_from_usage(
     graph: Graph,
     property_ref: URIRef,
 ) -> OntologyEntityType:
     """
-    Infer the property type based on its usage in the graph, by checking for explicit RDF type declarations first, then inspecting the range of the property. If none of these yield a clear type, default to "objectProperties".
+    Resolve property type from explicit declarations, then usage hints.
+
+    If neither path is decisive, default to object properties so the property
+    remains visible in the viewer.
     """
     declared = _declared_type_for_property(graph, property_ref)
     if declared is not None:
         return declared
 
-    for range_ref in graph.objects(property_ref, RDFS.range):
-        if _range_suggests_data_property(_iri(range_ref)):
-            return "dataProperties"
+    hint = _property_type_hint_from_usage(graph, property_ref)
+    if hint is not None:
+        return hint
 
     return "objectProperties"
+
+
+def _existing_property_type(
+    entities: dict[OntologyEntityType, dict[str, EntityDraft]],
+    iri: str,
+) -> OntologyEntityType | None:
+    """
+    Check if the property already exists in one of the entity buckets and return its type if so.
+    """
+    for entity_type in (
+        "objectProperties",
+        "dataProperties",
+        "annotationProperties",
+    ):
+        if iri in entities[entity_type]:
+            return entity_type
+    return None
+
+
+def _resolve_subproperty_type(
+    graph: Graph,
+    child: URIRef,
+    parent: URIRef,
+) -> OntologyEntityType:
+    """
+    Resolve the bucket for a sub-property edge.
+
+    Declarations win. If declarations are missing, a decisive range hint on
+    either side can classify the edge; for example, a parent with
+    `rdfs:range xsd:string` makes an undeclared child a data property too.
+    """
+    return (
+        _declared_type_for_property(graph, child)
+        or _declared_type_for_property(graph, parent)
+        or _property_type_hint_from_usage(graph, child)
+        or _property_type_hint_from_usage(graph, parent)
+        or "objectProperties"
+    )
 
 
 def _add_relation(
@@ -169,6 +223,9 @@ def _add_relation(
     child_iri: str,
     parent_iri: str,
 ) -> None:
+    """
+    Add a parent-child relation between two entities, ensuring that both entities exist in the `entities` dictionary. If the child and parent IRIs are the same, do nothing.
+    """
     child = _ensure_entity(entities, entity_type, child_iri)
     parent = _ensure_entity(entities, entity_type, parent_iri)
     if child_iri == parent_iri:
@@ -238,7 +295,10 @@ def build_ontology_viewer_model(
     version: str,
 ) -> dict[str, Any]:
     """
-    Parse TTL content, collect ontology entities and their relations (subclass, subproperty, domain, range) as well as labels/comments and return a structured model with owl:Thing, owl:topObjectProperty, owl:topDataProperty and a synthetic top-level annotation property as roots
+    Parse TTL content, collect ontology entities and their relations (subclass,
+    subproperty, domain, range) as well as labels/comments. Then return a structured
+    model with owl:Thing, owl:topObjectProperty, owl:topDataProperty and a synthetic top-level annotation property as roots and the extracted entities as children
+    spanning the ontology
     """
     ttl_hash = ttl_sha256(ttl_content) # cache by content hash to avoid re-parsing
     cache_key = ttl_hash
@@ -316,20 +376,20 @@ def build_ontology_viewer_model(
                     f"Ignored non-IRI super-property relation target for {child_iri}."
                 )
             continue
-        entity_type = (
-            _declared_type_for_property(graph, child)
-            or _declared_type_for_property(graph, parent)
-            or _infer_property_type_from_usage(graph, child)
-        )
+        entity_type = _resolve_subproperty_type(graph, child, parent)
         _add_relation(entities, entity_type, child_iri, parent_iri)
 
-    # do the same for domain and range relations, but first try to infer the property type from explicit RDF type declarations, or from usage in the graph
+    # Domain/range metadata may appear after a sub-property edge already
+    # classified an undeclared property. Reuse that existing bucket first to
+    # avoid duplicating the same property under the object-property fallback.
     for property_ref, domain_ref in graph.subject_objects(RDFS.domain):
         property_iri = _iri(property_ref)
         domain_iri = _iri(domain_ref)
         if not property_iri or not domain_iri:
             continue
-        entity_type = _infer_property_type_from_usage(graph, property_ref)
+        entity_type = _existing_property_type(
+            entities, property_iri
+        ) or _infer_property_type_from_usage(graph, property_ref)
         _ensure_entity(entities, "classes", domain_iri)
         _ensure_entity(entities, entity_type, property_iri).domain.add(domain_iri)
 
@@ -338,7 +398,9 @@ def build_ontology_viewer_model(
         range_iri = _iri(range_ref)
         if not property_iri or not range_iri:
             continue
-        entity_type = _infer_property_type_from_usage(graph, property_ref)
+        entity_type = _existing_property_type(
+            entities, property_iri
+        ) or _infer_property_type_from_usage(graph, property_ref)
         if not _range_suggests_data_property(range_iri):
             _ensure_entity(entities, "classes", range_iri)
         _ensure_entity(entities, entity_type, property_iri).range.add(range_iri)

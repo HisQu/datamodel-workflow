@@ -154,6 +154,33 @@ def test_build_viewer_model_infers_undeclared_entities_from_usage():
     assert "http://example.org/implicitObjectProperty" in object_properties
 
 
+def test_build_viewer_model_uses_parent_usage_hint_for_subproperty_type():
+    ttl = (
+        PREFIXES
+        + """
+        :birthName rdfs:subPropertyOf :name ;
+            rdfs:domain :Person .
+        :name rdfs:range xsd:string .
+        """
+    )
+
+    model = ontology_viewer.build_ontology_viewer_model(
+        ttl_content=ttl,
+        branch="main",
+        version="v1.0.0",
+    )
+
+    data_properties = _entities_by_iri(model, "dataProperties")
+    object_properties = _entities_by_iri(model, "objectProperties")
+    birth_name = "http://example.org/birthName"
+    name = "http://example.org/name"
+
+    assert birth_name in data_properties
+    assert name in data_properties
+    assert data_properties[birth_name]["parents"] == [name]
+    assert birth_name not in object_properties
+
+
 def test_ontology_router_registers_viewer_endpoint():
     router = create_ontology_router(schedule_progress_update=lambda *_: None)
 
