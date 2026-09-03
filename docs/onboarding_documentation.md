@@ -50,6 +50,8 @@ Examples of accepted Regest IDs are:
 
 The short formats are converted into the corresponding long Regest ID before the API request is made.
 
+There is currently no explicit handling for invalid syntax in short-form Regest IDs, but adding such validation would be useful.
+
 ---
 
 ## 3. Initial Regest API Request
@@ -107,8 +109,9 @@ raw
 annotated
 ontology
 ```
+If regest_type is not specified, the system first checks whether an annotation exists. If no version is provided, the latest annotation version is selected. Afterwards, the system checks whether an ontology is linked to that annotation.
 
-The search filter on the frontend determines which `regest_type` is requested.
+This means that a newer annotation without a linked ontology can be selected even though an older annotation with a linked ontology exists. This behavior should be reconsidered. I believe it would be preferable to select the latest annotation that has a linked ontology when no version is explicitly provided.
 
 ---
 
@@ -154,9 +157,7 @@ The request has a structure similar to:
 /api/regests/metadata?regest_type=raw&sort_by=version&page=1&page_size=200&regest_id=10400003&branch=main
 ```
 
-This request is used to determine which metadata/version entries are available for the selected Regest.
-
-The frontend can then determine whether there is more than one available response/version.
+The metadata request returns all available versions of the selected Regest. The regest_type is determined based on the API response: if an annotation or ontology is found, the system searches for the available versions of the corresponding type.
 
 ---
 
