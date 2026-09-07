@@ -101,6 +101,10 @@ const AppInner: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedRegesta, setSelectedRegesta] = useState<IRegestaEntry | null>(null);
+  const [drawerDataUpdateSignal, setDrawerDataUpdateSignal] = useState<{
+    sequence: number;
+    context?: DataUpdateContext;
+  } | null>(null);
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -696,6 +700,11 @@ const AppInner: React.FC = () => {
 
   const handleDataUpdate = useCallback(
     async (context?: DataUpdateContext) => {
+      setDrawerDataUpdateSignal((previous) => ({
+        sequence: (previous?.sequence || 0) + 1,
+        context,
+      }));
+
       const invalidateRegestCaches = (regestId?: string) => {
         if (!regestId) {
           return;
@@ -880,6 +889,7 @@ const AppInner: React.FC = () => {
       navigationBusy={navigationBusy}
       onSelectPreviousRegest={handleSelectPreviousRegest}
       onSelectNextRegest={handleSelectNextRegest}
+      dataUpdateSignal={drawerDataUpdateSignal}
       onLoadMore={loadMoreRegests}
       hasMore={hasNext}
       loadingMore={loadingMore}

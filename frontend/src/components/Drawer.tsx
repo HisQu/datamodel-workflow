@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import { IRegestaEntry, RegestType } from "../types/regestTypes";
 import Filter, { FilterSettings } from "./Filter";
 import BatchE2EDialog from "./BatchE2EDialog";
@@ -27,6 +27,10 @@ interface NavigationDrawerProps {
   navigationBusy?: boolean;
   onSelectPreviousRegest?: () => void | Promise<void>;
   onSelectNextRegest?: () => void | Promise<void>;
+  dataUpdateSignal?: {
+    sequence: number;
+    context?: DataUpdateContext;
+  } | null;
   onLoadMore?: () => void;
   hasMore?: boolean;
   loadingMore?: boolean;
@@ -46,12 +50,18 @@ function classNames(...classes: string[]) {
 
 type DeleteKind = "annotated" | "ontology" | "both";
 
-type DataUpdateContext = {
-  source: "delete";
-  regestId?: string;
-  version?: string;
-  deletedKind: DeleteKind;
-};
+type DataUpdateContext =
+  | {
+      source: "delete";
+      regestId?: string;
+      version?: string;
+      deletedKind: DeleteKind;
+    }
+  | {
+      source: "annotation-accept";
+      regestId: string;
+      version: string;
+    };
 
 type PendingDelete = {
   kind: DeleteKind,
@@ -120,6 +130,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   navigationBusy = false,
   onSelectPreviousRegest,
   onSelectNextRegest,
+  dataUpdateSignal = null,
   onLoadMore,
   hasMore = false,
   loadingMore = false,
@@ -153,10 +164,12 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   const [searchError, setSearchError] = useState<string | null>(null);
   const [searchResultEntries, setSearchResultEntries] = useState<IRegestaEntry[] | null>(null);
   const [searchResultType, setSearchResultType] = useState<RegestType | null>(null);
+  const [activeSearchRegestId, setActiveSearchRegestId] = useState<string | null>(null);
   const [searchRestoreFilter, setSearchRestoreFilter] = useState<{
     type: RegestType;
     sortBy: "id" | "created_at" | "version";
   } | null>(null);
+  const lastHandledDataUpdateSequenceRef = useRef(0);
   const [randomLoading, setRandomLoading] = useState(false);
   const [randomError, setRandomError] = useState<string | null>(null);
   const [batchDialogOpen, setBatchDialogOpen] = useState(false);
@@ -180,6 +193,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     setSelectedId(null);
     setSearchResultEntries(null);
     setSearchResultType(null);
+    setActiveSearchRegestId(null);
     setSearchQuery("");
     setSearchError(null);
     setSearchRestoreFilter(null);
@@ -311,20 +325,19 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     }
   };
 
-  const handleSearch = async (event: React.FormEvent) => {
-    event.preventDefault();
-    const trimmedQuery = searchQuery.trim();
-    if (!trimmedQuery) {
-      return;
-    }
+  const refreshSearchResults = useCallback(async (
+    normalizedRegestId: string,
+    options: { selectResult?: boolean; showLoading?: boolean; rememberRestoreFilter?: boolean } = {}
+  ) => {
+    const {
+      selectResult = false,
+      showLoading = false,
+      rememberRestoreFilter = false,
+    } = options;
 
-    const normalizedRegestId = normalizeRegestIdInput(trimmedQuery);
-    if (!normalizedRegestId) {
-      setSearchError(t("drawer.invalidRegestId"));
-      return;
+    if (showLoading) {
+      setSearchLoading(true);
     }
-
-    setSearchLoading(true);
     setSearchError(null);
     try {
       const data = await fetchJSON<any>(
@@ -389,7 +402,10 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
 
       setSearchResultEntries(nextSearchResultEntries);
       setSearchResultType(resolvedType);
-      setSearchRestoreFilter((previous) => previous ?? { type: activeType, sortBy: activeSortBy });
+      setActiveSearchRegestId(normalizedRegestId);
+      if (rememberRestoreFilter) {
+        setSearchRestoreFilter((previous) => previous ?? { type: activeType, sortBy: activeSortBy });
+      }
       setExpandedRegests((previous) => {
         const next = new Set(previous);
         if (nextSearchResultEntries.length > 1) {
@@ -397,19 +413,62 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
         }
         return next;
       });
-      setSelectedId(searchResult.id);
-      onSelectRegesta(searchResult, true);
+      if (selectResult) {
+        setSelectedId(searchResult.id);
+        onSelectRegesta(searchResult, true);
+      }
       setSearchQuery("");
     } catch {
       setSearchError(t("drawer.searchFailed"));
     } finally {
-      setSearchLoading(false);
+      if (showLoading) {
+        setSearchLoading(false);
+      }
     }
+  }, [activeBranch, activeSortBy, activeType, fetchJSON, loadingLabel, onSelectRegesta, t]);
+
+  React.useEffect(() => {
+    if (
+      !dataUpdateSignal ||
+      !activeSearchRegestId ||
+      lastHandledDataUpdateSequenceRef.current === dataUpdateSignal.sequence
+    ) {
+      return;
+    }
+
+    const updatedRegestId = dataUpdateSignal.context?.regestId;
+    lastHandledDataUpdateSequenceRef.current = dataUpdateSignal.sequence;
+    if (updatedRegestId && updatedRegestId !== activeSearchRegestId) {
+      return;
+    }
+
+    void refreshSearchResults(activeSearchRegestId);
+  }, [activeSearchRegestId, dataUpdateSignal, refreshSearchResults]);
+
+  const handleSearch = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const trimmedQuery = searchQuery.trim();
+    if (!trimmedQuery) {
+      return;
+    }
+
+    const normalizedRegestId = normalizeRegestIdInput(trimmedQuery);
+    if (!normalizedRegestId) {
+      setSearchError(t("drawer.invalidRegestId"));
+      return;
+    }
+
+    await refreshSearchResults(normalizedRegestId, {
+      selectResult: true,
+      showLoading: true,
+      rememberRestoreFilter: true,
+    });
   };
 
   const handleClearSearch = () => {
     setSearchResultEntries(null);
     setSearchResultType(null);
+    setActiveSearchRegestId(null);
     setSearchQuery("");
     setSearchError(null);
 
