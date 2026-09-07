@@ -46,6 +46,7 @@ interface NerGenerationFormProps {
   tags: TagOption[];
   guidelineSelectDisabled: boolean;
   tagsLoading: boolean;
+  guidelineVersionsError: string | null;
   minVersion: string;
   onMinVersionChange: (value: string) => void;
   topN: number;
@@ -81,6 +82,7 @@ export default function NerGenerationForm({
   tags,
   guidelineSelectDisabled,
   tagsLoading,
+  guidelineVersionsError,
   minVersion,
   onMinVersionChange,
   topN,
@@ -151,6 +153,12 @@ export default function NerGenerationForm({
           </select>
         </div>
         {tagsLoading ? <p className={FORM_HELP_TEXT_CLASS}>{t("ner.loadingVersions")}</p> : null}
+        {!tagsLoading && guidelineVersionsError ? (
+          <p className={FORM_ERROR_TEXT_CLASS}>{guidelineVersionsError}</p>
+        ) : null}
+        {!tagsLoading && !guidelineVersionsError && tags.length === 0 ? (
+          <p className={FORM_HELP_TEXT_CLASS}>{t("ner.noAvailableGuidelineVersions")}</p>
+        ) : null}
       </div>
 
       {creationMode === "generate" ? (

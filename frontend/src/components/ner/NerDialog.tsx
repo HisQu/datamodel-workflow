@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useMemo, useState, useEffect, useRef } from "react";
 import { useAuth } from "../../auth/AuthContext";
 import AnnotationReviewDialog from "./AnnotationReviewDialog";
 import { WorkflowDialogState } from "../../types/workflowTypes";
@@ -20,6 +20,11 @@ interface CopySourceOption {
   created_at?: string | null;
   header_entity_count: number;
   subentry_entity_count: number;
+}
+
+interface ExistingAnnotationVersion {
+  version: string;
+  generation_placeholder?: boolean;
 }
 
 interface NERGenerationDialogProps {
@@ -97,6 +102,9 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   const [selectedCopySourceVersion, setSelectedCopySourceVersion] = useState("");
   const [copySourcesLoading, setCopySourcesLoading] = useState(false);
   const [copySourcesError, setCopySourcesError] = useState<string | null>(null);
+  const [existingAnnotationVersions, setExistingAnnotationVersions] = useState<ExistingAnnotationVersion[]>([]);
+  const [existingAnnotationVersionsLoading, setExistingAnnotationVersionsLoading] = useState(false);
+  const [existingAnnotationVersionsError, setExistingAnnotationVersionsError] = useState<string | null>(null);
 
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
   const [generatedVersion, setGeneratedVersion] = useState<string>("");
@@ -106,29 +114,59 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   const [progressStep, setProgressStep] = useState("");
   const wasOpenRef = useRef(false);
   const copySourcesRequestRef = useRef(0);
+  const existingAnnotationVersionsRequestRef = useRef(0);
 
   // guard against direct queries like 1/12 from the searchinput
   const normalizedRegestId = normalizeRegestIdInput(regestId);
   const effectiveRegestId = normalizedRegestId || regestId;
+  // map v1.12 to 1.12 for comparison with existing annotation versions TODO: refactor to have a consistent version format across the app so we don't have to normalize here
+  const existingAnnotationVersionSet = useMemo(
+    () =>
+      new Set(
+        existingAnnotationVersions.map((annotation) =>
+          normalizeTagVersion(annotation.version)
+        )
+      ),
+    [existingAnnotationVersions]
+  );
+
+  // = GitHub annotation guideline tags minus mongodb annotation versions for the current regest 
+    const availableTags = useMemo(
+    () =>
+      tags.filter(
+        (tag) => !existingAnnotationVersionSet.has(normalizeTagVersion(tag.name))
+      ),
+    [existingAnnotationVersionSet, tags]
+  );
 
   useEffect(() => {
-    if (tags.length > 0) {
-      if (selectedGuidelineVersion && tags.some((tag) => tag.name === selectedGuidelineVersion)) {
+    if (availableTags.length > 0) {
+      if (selectedGuidelineVersion && availableTags.some((tag) => tag.name === selectedGuidelineVersion)) {
         return;
       }
       if (currentGuidelineVersion) {
-        const matchingTag = tags.find((tag) => tag.name === `v${currentGuidelineVersion}`);
-        setSelectedGuidelineVersion(matchingTag ? matchingTag.name : tags[0].name);
+        const matchingTag = availableTags.find((tag) => tag.name === `v${currentGuidelineVersion}`);
+        setSelectedGuidelineVersion(matchingTag ? matchingTag.name : availableTags[0].name);
       } else {
-        setSelectedGuidelineVersion(tags[0].name);
+        setSelectedGuidelineVersion(availableTags[0].name);
       }
+    } else if (!tagsLoading && !existingAnnotationVersionsLoading) {
+      setSelectedGuidelineVersion("");
     }
-  }, [tags, currentGuidelineVersion, selectedGuidelineVersion]);
+  }, [
+    availableTags,
+    currentGuidelineVersion,
+    existingAnnotationVersionsLoading,
+    selectedGuidelineVersion,
+    tagsLoading,
+  ]);
 
   useEffect(() => {
     setSelectedGuidelineVersion("");
     setIsMinVersionDirty(false);
     setMinVersion("");
+    setExistingAnnotationVersions([]);
+    setExistingAnnotationVersionsError(null);
   }, [activeBranch]);
 
   useEffect(() => {
@@ -147,11 +185,71 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   }, [isOpen, reloadModels, reloadTags]);
 
   useEffect(() => {
+    if (!isOpen || !effectiveRegestId) {
+      existingAnnotationVersionsRequestRef.current += 1;
+      setExistingAnnotationVersions([]);
+      setExistingAnnotationVersionsError(null);
+      setExistingAnnotationVersionsLoading(false);
+      return;
+    }
+
+    const requestId = existingAnnotationVersionsRequestRef.current + 1;
+    existingAnnotationVersionsRequestRef.current = requestId;
+
+    const loadExistingAnnotationVersions = async () => {
+      try {
+        setExistingAnnotationVersionsLoading(true);
+        setExistingAnnotationVersionsError(null);
+        const response = await api.get<{
+          success?: boolean;
+          data?: { versions?: ExistingAnnotationVersion[] };
+          error?: string;
+          message?: string;
+        }>(
+          `/api/ner/versions/${encodeURIComponent(effectiveRegestId)}?branch=${encodeURIComponent(
+            activeBranch
+          )}`
+        );
+
+        if (existingAnnotationVersionsRequestRef.current !== requestId) {
+          return;
+        }
+
+        if (!response.success) {
+          setExistingAnnotationVersions([]);
+          setExistingAnnotationVersionsError(
+            response.error || response.message || t("ner.errors.annotationVersionsLoadFailed")
+          );
+          return;
+        }
+
+        setExistingAnnotationVersions(response.data?.versions || []);
+      } catch (err) {
+        if (existingAnnotationVersionsRequestRef.current !== requestId) {
+          return;
+        }
+        setExistingAnnotationVersions([]);
+        setExistingAnnotationVersionsError(
+          err instanceof Error ? err.message : t("ner.errors.annotationVersionsLoadFailed")
+        );
+      } finally {
+        if (existingAnnotationVersionsRequestRef.current === requestId) {
+          setExistingAnnotationVersionsLoading(false);
+        }
+      }
+    };
+
+    void loadExistingAnnotationVersions();
+  }, [activeBranch, api, effectiveRegestId, isOpen, t]);
+
+  useEffect(() => {
     if (selectedGuidelineVersion && !isMinVersionDirty) {
       const versionNumber = selectedGuidelineVersion.startsWith('v')
         ? selectedGuidelineVersion.substring(1)
         : selectedGuidelineVersion;
       setMinVersion(versionNumber);
+    } else if (!selectedGuidelineVersion && !isMinVersionDirty) {
+      setMinVersion("");
     }
   }, [selectedGuidelineVersion, isMinVersionDirty]);
 
@@ -169,6 +267,9 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       setSelectedCopySourceVersion("");
       setCopySourcesError(null);
       setCopySourcesLoading(false);
+      setExistingAnnotationVersions([]);
+      setExistingAnnotationVersionsError(null);
+      setExistingAnnotationVersionsLoading(false);
       return;
     }
 
@@ -195,6 +296,9 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     setSelectedCopySourceVersion("");
     setCopySourcesError(null);
     setCopySourcesLoading(false);
+    setExistingAnnotationVersions([]);
+    setExistingAnnotationVersionsError(null);
+    setExistingAnnotationVersionsLoading(false);
   }, [regestId]);
 
   const shouldShowReviewDialog =
@@ -543,10 +647,14 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       ? isBusy ||
         !selectedModel ||
         !selectedGuidelineVersion ||
-        tagsLoading
+        tagsLoading ||
+        existingAnnotationVersionsLoading ||
+        !!existingAnnotationVersionsError
       : isBusy ||
         !selectedGuidelineVersion ||
         tagsLoading ||
+        existingAnnotationVersionsLoading ||
+        !!existingAnnotationVersionsError ||
         copySourcesLoading ||
         !selectedCopySourceVersion;
   const primaryActionLabel =
@@ -608,9 +716,17 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
           modelsError={modelsError}
           selectedGuidelineVersion={selectedGuidelineVersion}
           onGuidelineVersionChange={setSelectedGuidelineVersion}
-          tags={tags}
-          guidelineSelectDisabled={tagsLoading || tags.length === 0 || isGenerating || !!result?.success}
-          tagsLoading={tagsLoading}
+          tags={availableTags}
+          guidelineSelectDisabled={
+            tagsLoading ||
+            existingAnnotationVersionsLoading ||
+            availableTags.length === 0 ||
+            isGenerating ||
+            !!result?.success ||
+            !!existingAnnotationVersionsError
+          }
+          tagsLoading={tagsLoading || existingAnnotationVersionsLoading}
+          guidelineVersionsError={existingAnnotationVersionsError}
           minVersion={minVersion}
           onMinVersionChange={(value) => {
             setMinVersion(value);

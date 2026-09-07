@@ -645,6 +645,50 @@ def create_ner_router() -> APIRouter:
                 detail=_tr(http_request, "common.internal_server_error"),
             )
 
+    @router.get("/api/ner/versions/{regest_id}")
+    async def list_ner_versions(
+        regest_id: str,
+        http_request: Request,
+        branch: str = "main",
+        current_user=Depends(get_authorized_user),
+    ):
+        """List annotation versions that already exist for a regest. Placeholder
+        entries are also included since .../generate excludes them as well and will
+        throw an error if a generation with a placeholder is attempted."""
+        try:
+            branch_context = await branch_storage.resolve_branch_context(branch)
+            annotations = await branch_storage.get_annotated_regests_by_regest_id(
+                branch_context, regest_id
+            )
+            versions = [
+                {
+                    "version": annotation.version,
+                    "generation_placeholder": is_generation_placeholder_entry(
+                        annotation
+                    ),
+                }
+                for annotation in annotations
+            ]
+            versions.sort(
+                key=lambda item: _annotation_version_sort_key(item["version"]),
+                reverse=True,
+            )
+            return {
+                "success": True,
+                "data": {
+                    "regest_id": regest_id,
+                    "versions": versions,
+                },
+            }
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.error(f"Error listing NER versions: {e}")
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
+
     @router.post("/api/ner/copy-draft")
     async def create_ner_copy_draft(
         request: AnnotationCopyDraftRequest,

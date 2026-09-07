@@ -82,6 +82,41 @@ def test_list_copy_sources_excludes_target_version_and_placeholders(monkeypatch)
     ]
 
 
+def test_list_ner_versions_includes_existing_placeholders(monkeypatch):
+    async def _fake_resolve_branch(_branch):
+        return branch_storage.build_branch_context("main")
+
+    async def _fake_get_annotations(_branch_context, _regest_id):
+        return [
+            _annotation("1.5.9"),
+            _annotation("1.6.0", placeholder=True),
+        ]
+
+    monkeypatch.setattr(
+        ner_module.branch_storage,
+        "resolve_branch_context",
+        _fake_resolve_branch,
+    )
+    monkeypatch.setattr(
+        ner_module.branch_storage,
+        "get_annotated_regests_by_regest_id",
+        _fake_get_annotations,
+    )
+
+    response = _build_test_client().get(
+        "/api/ner/versions/10206519",
+        params={"branch": "main"},
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["success"] is True
+    assert payload["data"]["versions"] == [
+        {"version": "1.6.0", "generation_placeholder": True},
+        {"version": "1.5.9", "generation_placeholder": False},
+    ]
+
+
 def test_create_copy_draft_writes_copied_entities_for_target_version(
     monkeypatch,
 ):
