@@ -28,7 +28,7 @@ interface NavigationDrawerProps {
   onSelectPreviousRegest?: () => void | Promise<void>;
   onSelectNextRegest?: () => void | Promise<void>;
   dataUpdateSignal?: {
-    sequence: number;
+    sequence: number; // An increasing number indicating the order of updates so that we still track updates even if the context is the same as before
     context?: DataUpdateContext;
   } | null;
   onLoadMore?: () => void;
@@ -417,7 +417,6 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
         setSelectedId(searchResult.id);
         onSelectRegesta(searchResult, true);
       }
-      setSearchQuery("");
     } catch {
       setSearchError(t("drawer.searchFailed"));
     } finally {
@@ -427,6 +426,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     }
   }, [activeBranch, activeSortBy, activeType, fetchJSON, loadingLabel, onSelectRegesta, t]);
 
+  // guard against multiple updates with the same context, but different sequence numbers
   React.useEffect(() => {
     if (
       !dataUpdateSignal ||
@@ -449,6 +449,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     event.preventDefault();
     const trimmedQuery = searchQuery.trim();
     if (!trimmedQuery) {
+      handleClearSearch();
       return;
     }
 
