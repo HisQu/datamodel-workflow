@@ -34,8 +34,6 @@ interface NavigationDrawerProps {
   onLoadMore?: () => void;
   hasMore?: boolean;
   loadingMore?: boolean;
-  currentPage?: number;
-  totalPages?: number;
   activeType: RegestType;
   activeSortBy: "id" | "created_at" | "version";
   onApplyFilters: (filters: { type: RegestType; sortBy: "id" | "created_at" | "version" }) => void;
@@ -136,8 +134,6 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   onLoadMore,
   hasMore = false,
   loadingMore = false,
-  currentPage = 1,
-  totalPages = 1,
   activeType,
   activeSortBy,
   onApplyFilters,
@@ -586,13 +582,6 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     <div className="app-shell flex h-screen overflow-hidden">
       <DrawerTopBar
         open={open}
-        currentPage={currentPage}
-        totalPages={totalPages}
-        count={regestaList.length}
-        hasPreviousRegest={hasPreviousRegest}
-        hasNextRegest={hasNextRegest}
-        onSelectPreviousRegest={handleSelectPrevious}
-        onSelectNextRegest={handleSelectNext}
         onOpenDrawer={() => setOpen(true)}
         appView={appView}
         onAppViewChange={onAppViewChange}
@@ -610,10 +599,15 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           randomEnabled={Boolean(onSelectRandomRegest)}
           randomLoading={randomLoading}
           randomError={randomError}
+          hasPreviousRegest={hasPreviousRegest}
+          hasNextRegest={hasNextRegest}
+          navigationBusy={navigationBusy}
           searchQuery={searchQuery}
           searchLoading={searchLoading}
           searchError={searchError}
           onRandom={handleRandomSelection}
+          onSelectPreviousRegest={handleSelectPrevious}
+          onSelectNextRegest={handleSelectNext}
           useShortRegestIds={useShortRegestIds}
           onToggleShortRegestIds={setUseShortRegestIds}
           onCloseDrawer={() => setOpen(false)}

@@ -56,7 +56,6 @@ interface CachedRegestMetadata {
   entries: IRegestaEntry[];
   page: number;
   hasNext: boolean;
-  totalPages: number;
 }
 
 type SortBy = 'id' | 'created_at' | 'version';
@@ -114,7 +113,6 @@ const AppInner: React.FC = () => {
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(0);
   const [hasNext, setHasNext] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   
@@ -194,7 +192,6 @@ const AppInner: React.FC = () => {
           setRegests(cachedMetadata.entries);
           setCurrentPage(cachedMetadata.page);
           setHasNext(cachedMetadata.hasNext);
-          setTotalPages(cachedMetadata.totalPages);
           setError(null);
         }
         if (shouldShowBlockingLoader) {
@@ -265,18 +262,15 @@ const AppInner: React.FC = () => {
         (entry, index, arr) => arr.findIndex((candidate) => candidate.id === entry.id) === index
       );
 
-      const nextTotalPages = Math.ceil(data.total / data.page_size);
       setRegests(dedupedEntries);
       setCurrentPage(data.page);
       setHasNext(data.has_next);
-      setTotalPages(nextTotalPages);
       setError(null);
 
       regestMetadataCacheRef.current.set(cacheKey, {
         entries: dedupedEntries,
         page: data.page,
         hasNext: data.has_next,
-        totalPages: nextTotalPages,
       });
 
     } catch (err) {
@@ -313,7 +307,6 @@ const AppInner: React.FC = () => {
     setSelectedRegesta(null);
     setRegests([]);
     setCurrentPage(1);
-    setTotalPages(0);
     setHasNext(false);
     updateUrlParams({
       rid: null,
@@ -777,7 +770,6 @@ const AppInner: React.FC = () => {
         setRegests([]);
         setCurrentPage(1);
         setHasNext(false);
-        setTotalPages(0);
         setLoading(true);
 
         // Move filter type first; URL sync effect will update ?type=...
@@ -932,8 +924,6 @@ const AppInner: React.FC = () => {
       onLoadMore={loadMoreRegests}
       hasMore={hasNext}
       loadingMore={loadingMore}
-      currentPage={currentPage}
-      totalPages={totalPages}
       activeType={activeType}
       activeSortBy={activeSortBy}
       onApplyFilters={applyFilter}
