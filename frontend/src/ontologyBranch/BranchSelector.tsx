@@ -60,7 +60,7 @@ export default function BranchSelector({
           title={error || activeLabel}
           aria-label={label}
         >
-          <span className="app-text-muted">{label}</span>
+          
           <span className="truncate">{activeLabel}</span>
           <DropdownChevron open={open} />
         </button>

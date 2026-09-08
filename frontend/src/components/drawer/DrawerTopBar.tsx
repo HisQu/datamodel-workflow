@@ -26,14 +26,9 @@ export default function DrawerTopBar({
       <button
         type="button"
         className={classNames(
-          "rounded px-2.5 py-1 text-sm font-medium transition sm:px-3",
-          active ? "" : "app-action-link"
+          "app-topbar-nav-button app-topbar-view-button",
+          active && "app-topbar-nav-button-active"
         )}
-        style={
-          active
-            ? { background: "var(--app-accent-soft)", color: "var(--app-text)" }
-            : undefined
-        }
         onClick={() => onAppViewChange?.(view)}
         aria-pressed={active}
       >
@@ -65,13 +60,7 @@ export default function DrawerTopBar({
       </button>
       <h1 className="ml-4 text-xl font-semibold">{t("app.title")}</h1>
       <div className="ml-auto mr-4 flex items-center gap-2">
-        <div
-          className="flex items-center gap-1 rounded p-1"
-          style={{
-            border: "var(--app-border-width) solid var(--app-border)",
-            background: "var(--app-surface-muted)",
-          }}
-        >
+        <div className="app-topbar-view-switch">
           {renderViewButton("regest", t("app.regestView"))}
           {renderViewButton("ontology", t("app.ontologyView"))}
           {renderViewButton("split", t("app.splitView"))}
