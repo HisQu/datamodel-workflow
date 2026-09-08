@@ -96,7 +96,6 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [submitResult, setSubmitResult] = useState<{ success: boolean; message: string } | null>(null);
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
-  const [isCurated, setIsCurated] = useState(false);
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
   const [generationPlaceholder, setGenerationPlaceholder] = useState(false);
   const [omittedEntityCount, setOmittedEntityCount] = useState(0);
