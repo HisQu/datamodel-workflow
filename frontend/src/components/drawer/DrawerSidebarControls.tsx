@@ -66,15 +66,26 @@ export default function DrawerSidebarControls({
     <>
       <div className="flex h-16 items-center justify-between border-b px-3 app-surface">
         <div className="flex min-w-0 items-center gap-1">
-          <IconButton
-            onClick={onSelectPreviousRegest}
-            disabled={!hasPreviousRegest || navigationBusy}
-            label={t("app.previous")}
-            title={t("app.previous")}
-            className="h-8 w-8 shrink-0"
-          >
-            <ArrowLeftIcon className="h-4 w-4" />
-          </IconButton>
+          <div className="flex items-center gap-1">
+            <IconButton
+              onClick={onSelectPreviousRegest}
+              disabled={!hasPreviousRegest || navigationBusy}
+              label={t("app.previous")}
+              title={t("app.previous")}
+              className="h-8 w-8 shrink-0"
+            >
+              <ArrowLeftIcon className="h-4 w-4" />
+            </IconButton>
+            <IconButton
+              onClick={onSelectNextRegest}
+              disabled={!hasNextRegest || navigationBusy}
+              label={t("app.next")}
+              title={t("app.next")}
+              className="h-8 w-8 shrink-0"
+            >
+              <ArrowRightIcon className="h-4 w-4" />
+            </IconButton>
+          </div>
           <AppButton
             onClick={onRandom}
             disabled={!randomEnabled || randomLoading}
@@ -85,15 +96,6 @@ export default function DrawerSidebarControls({
           >
             {randomLoading ? t("common.loading") : t("drawer.random")}
           </AppButton>
-          <IconButton
-            onClick={onSelectNextRegest}
-            disabled={!hasNextRegest || navigationBusy}
-            label={t("app.next")}
-            title={t("app.next")}
-            className="h-8 w-8 shrink-0"
-          >
-            <ArrowRightIcon className="h-4 w-4" />
-          </IconButton>
         </div>
         <IconButton onClick={onCloseDrawer} label={t("common.close")} className="h-8 w-8 shrink-0">
           <ChevronLeftIcon className="h-6 w-6" />

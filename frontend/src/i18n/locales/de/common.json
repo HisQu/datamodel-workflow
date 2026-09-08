@@ -798,6 +798,7 @@
     "expandEntity": "{{name}} aufklappen",
     "collapseEntity": "{{name}} zuklappen",
     "openEntity": "{{name}} öffnen",
+    "resizePanels": "Hierarchie und Entitätsdetails vergrößern oder verkleinern",
     "entityTypes": {
       "classes": "Klassen",
       "objectProperties": "Object Properties",

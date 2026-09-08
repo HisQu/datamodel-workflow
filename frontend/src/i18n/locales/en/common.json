@@ -803,6 +803,7 @@
     "expandEntity": "Expand {{name}}",
     "collapseEntity": "Collapse {{name}}",
     "openEntity": "Open {{name}}",
+    "resizePanels": "Resize hierarchy and entity details",
     "entityTypes": {
       "classes": "Classes",
       "objectProperties": "Object Properties",
