@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useMemo, useState, useEffect, useRef } from "react";
 import { useAuth } from "../../auth/AuthContext";
 import AnnotationReviewDialog from "./AnnotationReviewDialog";
 import { WorkflowDialogState } from "../../types/workflowTypes";
@@ -13,6 +13,20 @@ import ModalShell from "../ui/ModalShell";
 import NerGenerationForm from "./NerGenerationForm";
 import { normalizeRegestIdInput } from "../../utils/regestIdFormatter";
 
+type NerCreationMode = "generate" | "copy";
+
+interface CopySourceOption {
+  version: string;
+  created_at?: string | null;
+  header_entity_count: number;
+  subentry_entity_count: number;
+}
+
+interface ExistingAnnotationVersion {
+  version: string;
+  generation_placeholder?: boolean;
+}
+
 interface NERGenerationDialogProps {
   isOpen: boolean;
   onClose: () => void;
@@ -20,7 +34,11 @@ interface NERGenerationDialogProps {
   currentGuidelineVersion?: string;
   headerText?: string;
   subentryTexts?: Record<string, string>;
-  onDataUpdate?: () => Promise<void>;
+  onDataUpdate?: (context?: {
+    source: "annotation-accept";
+    regestId: string;
+    version: string;
+  }) => Promise<void>;
   workflowState?: Extract<WorkflowDialogState, "ner-generate" | "ner-review">;
   reviewVersionFromUrl?: string;
   onWorkflowStateChange?: (
@@ -77,7 +95,16 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   const [topN, setTopN] = useState(5);
   const [exampleLimit, setExampleLimit] = useState(10);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isCopying, setIsCopying] = useState(false);
   const [result, setResult] = useState<{ success: boolean; message: string } | null>(null);
+  const [creationMode, setCreationMode] = useState<NerCreationMode>("generate");
+  const [copySources, setCopySources] = useState<CopySourceOption[]>([]);
+  const [selectedCopySourceVersion, setSelectedCopySourceVersion] = useState("");
+  const [copySourcesLoading, setCopySourcesLoading] = useState(false);
+  const [copySourcesError, setCopySourcesError] = useState<string | null>(null);
+  const [existingAnnotationVersions, setExistingAnnotationVersions] = useState<ExistingAnnotationVersion[]>([]);
+  const [existingAnnotationVersionsLoading, setExistingAnnotationVersionsLoading] = useState(false);
+  const [existingAnnotationVersionsError, setExistingAnnotationVersionsError] = useState<string | null>(null);
 
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
   const [generatedVersion, setGeneratedVersion] = useState<string>("");
@@ -86,25 +113,60 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   const [progress, setProgress] = useState(0);
   const [progressStep, setProgressStep] = useState("");
   const wasOpenRef = useRef(false);
+  const copySourcesRequestRef = useRef(0);
+  const existingAnnotationVersionsRequestRef = useRef(0);
+
+  // guard against direct queries like 1/12 from the searchinput
+  const normalizedRegestId = normalizeRegestIdInput(regestId);
+  const effectiveRegestId = normalizedRegestId || regestId;
+  // map v1.12 to 1.12 for comparison with existing annotation versions TODO: refactor to have a consistent version format across the app so we don't have to normalize here
+  const existingAnnotationVersionSet = useMemo(
+    () =>
+      new Set(
+        existingAnnotationVersions.map((annotation) =>
+          normalizeTagVersion(annotation.version)
+        )
+      ),
+    [existingAnnotationVersions]
+  );
+
+  // = GitHub annotation guideline tags minus mongodb annotation versions for the current regest 
+    const availableTags = useMemo(
+    () =>
+      tags.filter(
+        (tag) => !existingAnnotationVersionSet.has(normalizeTagVersion(tag.name))
+      ),
+    [existingAnnotationVersionSet, tags]
+  );
 
   useEffect(() => {
-    if (tags.length > 0) {
-      if (selectedGuidelineVersion && tags.some((tag) => tag.name === selectedGuidelineVersion)) {
+    if (availableTags.length > 0) {
+      if (selectedGuidelineVersion && availableTags.some((tag) => tag.name === selectedGuidelineVersion)) {
         return;
       }
       if (currentGuidelineVersion) {
-        const matchingTag = tags.find((tag) => tag.name === `v${currentGuidelineVersion}`);
-        setSelectedGuidelineVersion(matchingTag ? matchingTag.name : tags[0].name);
+        const matchingTag = availableTags.find((tag) => tag.name === `v${currentGuidelineVersion}`);
+        setSelectedGuidelineVersion(matchingTag ? matchingTag.name : availableTags[0].name);
       } else {
-        setSelectedGuidelineVersion(tags[0].name);
+        setSelectedGuidelineVersion(availableTags[0].name);
       }
+    } else if (!tagsLoading && !existingAnnotationVersionsLoading) {
+      setSelectedGuidelineVersion("");
     }
-  }, [tags, currentGuidelineVersion, selectedGuidelineVersion]);
+  }, [
+    availableTags,
+    currentGuidelineVersion,
+    existingAnnotationVersionsLoading,
+    selectedGuidelineVersion,
+    tagsLoading,
+  ]);
 
   useEffect(() => {
     setSelectedGuidelineVersion("");
     setIsMinVersionDirty(false);
     setMinVersion("");
+    setExistingAnnotationVersions([]);
+    setExistingAnnotationVersionsError(null);
   }, [activeBranch]);
 
   useEffect(() => {
@@ -123,11 +185,71 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   }, [isOpen, reloadModels, reloadTags]);
 
   useEffect(() => {
+    if (!isOpen || !effectiveRegestId) {
+      existingAnnotationVersionsRequestRef.current += 1;
+      setExistingAnnotationVersions([]);
+      setExistingAnnotationVersionsError(null);
+      setExistingAnnotationVersionsLoading(false);
+      return;
+    }
+
+    const requestId = existingAnnotationVersionsRequestRef.current + 1;
+    existingAnnotationVersionsRequestRef.current = requestId;
+
+    const loadExistingAnnotationVersions = async () => {
+      try {
+        setExistingAnnotationVersionsLoading(true);
+        setExistingAnnotationVersionsError(null);
+        const response = await api.get<{
+          success?: boolean;
+          data?: { versions?: ExistingAnnotationVersion[] };
+          error?: string;
+          message?: string;
+        }>(
+          `/api/ner/versions/${encodeURIComponent(effectiveRegestId)}?branch=${encodeURIComponent(
+            activeBranch
+          )}`
+        );
+
+        if (existingAnnotationVersionsRequestRef.current !== requestId) {
+          return;
+        }
+
+        if (!response.success) {
+          setExistingAnnotationVersions([]);
+          setExistingAnnotationVersionsError(
+            response.error || response.message || t("ner.errors.annotationVersionsLoadFailed")
+          );
+          return;
+        }
+
+        setExistingAnnotationVersions(response.data?.versions || []);
+      } catch (err) {
+        if (existingAnnotationVersionsRequestRef.current !== requestId) {
+          return;
+        }
+        setExistingAnnotationVersions([]);
+        setExistingAnnotationVersionsError(
+          err instanceof Error ? err.message : t("ner.errors.annotationVersionsLoadFailed")
+        );
+      } finally {
+        if (existingAnnotationVersionsRequestRef.current === requestId) {
+          setExistingAnnotationVersionsLoading(false);
+        }
+      }
+    };
+
+    void loadExistingAnnotationVersions();
+  }, [activeBranch, api, effectiveRegestId, isOpen, t]);
+
+  useEffect(() => {
     if (selectedGuidelineVersion && !isMinVersionDirty) {
       const versionNumber = selectedGuidelineVersion.startsWith('v')
         ? selectedGuidelineVersion.substring(1)
         : selectedGuidelineVersion;
       setMinVersion(versionNumber);
+    } else if (!selectedGuidelineVersion && !isMinVersionDirty) {
+      setMinVersion("");
     }
   }, [selectedGuidelineVersion, isMinVersionDirty]);
 
@@ -139,19 +261,27 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       setProgress(0);
       setProgressStep("");
       setIsGenerating(false);
+      setIsCopying(false);
+      setCreationMode("generate");
+      setCopySources([]);
+      setSelectedCopySourceVersion("");
+      setCopySourcesError(null);
+      setCopySourcesLoading(false);
+      setExistingAnnotationVersions([]);
+      setExistingAnnotationVersionsError(null);
+      setExistingAnnotationVersionsLoading(false);
       return;
     }
 
     if (workflowState === "ner-review") {
-      const versionForReview = reviewVersionFromUrl || generatedVersion;
-      if (versionForReview) {
-        setGeneratedVersion(versionForReview);
+      if (reviewVersionFromUrl) {
+        setGeneratedVersion(reviewVersionFromUrl);
       }
       setReviewDialogOpen(true);
     } else if (workflowState === "ner-generate") {
       setReviewDialogOpen(false);
     }
-  }, [isOpen, workflowState, reviewVersionFromUrl, generatedVersion]);
+  }, [isOpen, workflowState, reviewVersionFromUrl]);
 
   useEffect(() => {
     setReviewDialogOpen(false);
@@ -160,14 +290,100 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     setProgress(0);
     setProgressStep("");
     setIsGenerating(false);
+    setIsCopying(false);
+    setCreationMode("generate");
+    setCopySources([]);
+    setSelectedCopySourceVersion("");
+    setCopySourcesError(null);
+    setCopySourcesLoading(false);
+    setExistingAnnotationVersions([]);
+    setExistingAnnotationVersionsError(null);
+    setExistingAnnotationVersionsLoading(false);
   }, [regestId]);
-
-  // guard against direct queries like 1/12 from the searchinput
-  const normalizedRegestId = normalizeRegestIdInput(regestId);
 
   const shouldShowReviewDialog =
     reviewDialogOpen &&
     (!isWorkflowStateControlled || workflowState === "ner-review");
+
+  useEffect(() => {
+    if (
+      !isOpen ||
+      creationMode !== "copy" ||
+      !selectedGuidelineVersion ||
+      !effectiveRegestId
+    ) {
+      setCopySources([]);
+      setSelectedCopySourceVersion("");
+      setCopySourcesError(null);
+      setCopySourcesLoading(false);
+      return;
+    }
+
+    const requestId = copySourcesRequestRef.current + 1;
+    copySourcesRequestRef.current = requestId;
+
+    const loadCopySources = async () => {
+      try {
+        setCopySourcesLoading(true);
+        setCopySourcesError(null);
+        const targetVersion = normalizeTagVersion(selectedGuidelineVersion);
+        const response = await api.get<{
+          success?: boolean;
+          data?: { versions?: CopySourceOption[] };
+          error?: string;
+          message?: string;
+        }>(
+          `/api/ner/copy-sources/${encodeURIComponent(effectiveRegestId)}?branch=${encodeURIComponent(
+            activeBranch
+          )}&target_version=${encodeURIComponent(targetVersion)}`
+        );
+
+        if (copySourcesRequestRef.current !== requestId) {
+          return;
+        }
+
+        if (!response.success) {
+          setCopySources([]);
+          setSelectedCopySourceVersion("");
+          setCopySourcesError(
+            response.error || response.message || t("ner.errors.copySourcesLoadFailed")
+          );
+          return;
+        }
+
+        const nextSources = response.data?.versions || [];
+        setCopySources(nextSources);
+        setSelectedCopySourceVersion((previous) =>
+          nextSources.some((source) => source.version === previous)
+            ? previous
+            : nextSources[0]?.version || ""
+        );
+      } catch (err) {
+        if (copySourcesRequestRef.current !== requestId) {
+          return;
+        }
+        setCopySources([]);
+        setSelectedCopySourceVersion("");
+        setCopySourcesError(
+          err instanceof Error ? err.message : t("ner.errors.copySourcesLoadFailed")
+        );
+      } finally {
+        if (copySourcesRequestRef.current === requestId) {
+          setCopySourcesLoading(false);
+        }
+      }
+    };
+
+    void loadCopySources();
+  }, [
+    activeBranch,
+    api,
+    creationMode,
+    effectiveRegestId,
+    isOpen,
+    selectedGuidelineVersion,
+    t,
+  ]);
 
   const handleGenerate = async () => {
     if (!selectedModel) {
@@ -189,7 +405,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       const requestBody = {
         model: selectedModel,
         guideline_version: versionNumber,
-        regest_ids: [normalizedRegestId],
+        regest_ids: [effectiveRegestId],
         branch: activeBranch,
         min_version: minVersion || undefined,
         top_n: topN,
@@ -215,7 +431,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
             }>(
               "/api/ner/review",
               {
-                regest_id: normalizedRegestId,
+                regest_id: effectiveRegestId,
                 version: versionNumber,
                 branch: activeBranch,
               }
@@ -318,6 +534,59 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     }
   };
 
+  const handleCopyDraft = async () => {
+    if (!selectedCopySourceVersion) {
+      setResult({
+        success: false,
+        message: t("ner.errors.sourceVersionRequired"),
+      });
+      return;
+    }
+
+    try {
+      setIsCopying(true);
+      setResult(null);
+
+      const versionNumber = normalizeTagVersion(selectedGuidelineVersion);
+      const response = await api.post<{
+        success?: boolean;
+        message?: string;
+        data?: { version?: string };
+        error?: string;
+      }>("/api/ner/copy-draft", {
+        regest_id: effectiveRegestId,
+        source_version: selectedCopySourceVersion,
+        target_version: versionNumber,
+        branch: activeBranch,
+      });
+
+      if (response.success) {
+        const reviewVersion = response.data?.version || versionNumber;
+        setResult({
+          success: true,
+          message: response.message || t("ner.success.copyDraftReady"),
+        });
+        setGeneratedVersion(reviewVersion);
+        setReviewDialogOpen(true);
+        onWorkflowStateChange?.("ner-review", { reviewVersion });
+        return;
+      }
+
+      setResult({
+        success: false,
+        message:
+          response.error || response.message || t("ner.errors.copyDraftFailed"),
+      });
+    } catch (err) {
+      setResult({
+        success: false,
+        message: err instanceof Error ? err.message : t("ner.errors.copyDraftFailed"),
+      });
+    } finally {
+      setIsCopying(false);
+    }
+  };
+
   const handleReviewDialogClose = () => {
     setReviewDialogOpen(false);
     setGeneratedVersion("");
@@ -334,13 +603,18 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   };
 
   const handleReviewDialogSuccess = () => {
+    const acceptedVersion = generatedVersion || reviewVersionFromUrl;
     setReviewDialogOpen(false);
     setGeneratedVersion("");
     setResult(null);
     onWorkflowStateChange?.("none");
     onClose();
-    if (onDataUpdate) {
-      void onDataUpdate();
+    if (onDataUpdate && acceptedVersion) {
+      void onDataUpdate({
+        source: "annotation-accept",
+        regestId: effectiveRegestId,
+        version: acceptedVersion,
+      });
     }
   };
 
@@ -349,6 +623,12 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     setReviewDialogOpen(false);
     setGeneratedVersion("");
     setIsMinVersionDirty(false);
+    setIsCopying(false);
+    setCreationMode("generate");
+    setCopySources([]);
+    setSelectedCopySourceVersion("");
+    setCopySourcesError(null);
+    setCopySourcesLoading(false);
     if (selectedGuidelineVersion) {
       const versionNumber = normalizeTagVersion(selectedGuidelineVersion);
       setMinVersion(versionNumber);
@@ -361,43 +641,68 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
 
   if (!isOpen) return null;
 
+  const isBusy = isGenerating || isCopying;
+  const primaryActionDisabled =
+    creationMode === "generate"
+      ? isBusy ||
+        !selectedModel ||
+        !selectedGuidelineVersion ||
+        tagsLoading ||
+        existingAnnotationVersionsLoading ||
+        !!existingAnnotationVersionsError
+      : isBusy ||
+        !selectedGuidelineVersion ||
+        tagsLoading ||
+        existingAnnotationVersionsLoading ||
+        !!existingAnnotationVersionsError ||
+        copySourcesLoading ||
+        !selectedCopySourceVersion;
+  const primaryActionLabel =
+    creationMode === "generate"
+      ? (isGenerating ? t("ner.generating") : t("ner.generate"))
+      : (isCopying ? t("ner.copying") : t("ner.useAsDraft"));
+  const handlePrimaryAction =
+    creationMode === "generate" ? handleGenerate : handleCopyDraft;
+
   return (
     <>
       <ModalShell
         title={t("ner.title")}
         onClose={handleClose}
-        closeDisabled={isGenerating}
+        closeDisabled={isBusy}
         size="2xl"
         bodyClassName="max-h-[calc(90vh-138px)] space-y-6 overflow-y-auto px-6 py-4"
         footer={
           <div className="flex justify-end gap-3">
             <AppButton
               onClick={handleClose}
-              disabled={isGenerating}
+              disabled={isBusy}
               variant="secondary"
             >
               {result ? t("common.close") : t("common.cancel")}
             </AppButton>
             {!result ? (
               <AppButton
-                onClick={handleGenerate}
-                disabled={
-                  isGenerating ||
-                  !selectedModel ||
-                  !selectedGuidelineVersion ||
-                  tagsLoading
-                }
+                onClick={handlePrimaryAction}
+                disabled={primaryActionDisabled}
                 variant="primary"
               >
-                {isGenerating ? t("ner.generating") : t("ner.generate")}
+                {primaryActionLabel}
               </AppButton>
             ) : null}
           </div>
         }
       >
+        {/* lazy fix: if normalizedregestid === null then we use the shortform instead
+            which will return an error upon the /review endpoint usage */}
         <NerGenerationForm
           t={t}
-          regestId={normalizedRegestId || regestId} // lazy fix: if normalizedregestid === null then we use the shortform instead which will return an error upon the /review endpoint usage
+          regestId={effectiveRegestId}
+          creationMode={creationMode}
+          onCreationModeChange={(mode) => {
+            setCreationMode(mode);
+            setResult(null);
+          }}
           selectedModel={selectedModel}
           modelOptions={modelOptions}
           onModelChange={setSelectedModel}
@@ -411,9 +716,17 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
           modelsError={modelsError}
           selectedGuidelineVersion={selectedGuidelineVersion}
           onGuidelineVersionChange={setSelectedGuidelineVersion}
-          tags={tags}
-          guidelineSelectDisabled={tagsLoading || tags.length === 0 || isGenerating || !!result?.success}
-          tagsLoading={tagsLoading}
+          tags={availableTags}
+          guidelineSelectDisabled={
+            tagsLoading ||
+            existingAnnotationVersionsLoading ||
+            availableTags.length === 0 ||
+            isGenerating ||
+            !!result?.success ||
+            !!existingAnnotationVersionsError
+          }
+          tagsLoading={tagsLoading || existingAnnotationVersionsLoading}
+          guidelineVersionsError={existingAnnotationVersionsError}
           minVersion={minVersion}
           onMinVersionChange={(value) => {
             setMinVersion(value);
@@ -423,8 +736,14 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
           onTopNChange={setTopN}
           exampleLimit={exampleLimit}
           onExampleLimitChange={setExampleLimit}
-          inputsDisabled={isGenerating || !!result?.success}
+          copySources={copySources}
+          selectedCopySourceVersion={selectedCopySourceVersion}
+          onCopySourceVersionChange={setSelectedCopySourceVersion}
+          copySourcesLoading={copySourcesLoading}
+          copySourcesError={copySourcesError}
+          inputsDisabled={isBusy || !!result?.success}
           isGenerating={isGenerating}
+          isCopying={isCopying}
           result={result}
           progress={progress}
           progressStep={progressStep}

@@ -762,7 +762,7 @@ name = "cuda-bindings"
 version = "13.3.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cuda-pathfinder", marker = "python_full_version < '3.15'" },
+    { name = "cuda-pathfinder" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ce/67/5e7dba1ba576dd73da5dee894ca076ca5e959450dfff66d6d510a255d1f7/cuda_bindings-13.3.1-cp312-cp312-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:c7855c4868aabc0cfae28abbe83d56734bdfbd08f08fc234ac1912a12858bf49", size = 6025351, upload-time = "2026-05-29T23:11:49.685Z" },
@@ -793,43 +793,43 @@ wheels = [
 
 [package.optional-dependencies]
 cublas = [
-    { name = "nvidia-cublas", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
-    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
+    { name = "nvidia-cublas", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
+    { name = "nvidia-cuda-nvrtc", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
 ]
 cudart = [
-    { name = "nvidia-cuda-runtime", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
+    { name = "nvidia-cuda-runtime", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
 ]
 cufft = [
-    { name = "nvidia-cufft", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
+    { name = "nvidia-cufft", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
+    { name = "nvidia-nvjitlink", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
 ]
 cufile = [
-    { name = "nvidia-cufile", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
+    { name = "nvidia-cufile", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
 ]
 cupti = [
-    { name = "nvidia-cuda-cupti", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
+    { name = "nvidia-cuda-cupti", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
 ]
 curand = [
-    { name = "nvidia-curand", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
+    { name = "nvidia-curand", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
 ]
 cusolver = [
-    { name = "nvidia-cublas", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
-    { name = "nvidia-cusolver", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
-    { name = "nvidia-cusparse", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
+    { name = "nvidia-cublas", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
+    { name = "nvidia-cusolver", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
+    { name = "nvidia-cusparse", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
+    { name = "nvidia-nvjitlink", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
 ]
 cusparse = [
-    { name = "nvidia-cusparse", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
+    { name = "nvidia-cusparse", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
+    { name = "nvidia-nvjitlink", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
 ]
 nvjitlink = [
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
+    { name = "nvidia-nvjitlink", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
 ]
 nvrtc = [
-    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
+    { name = "nvidia-cuda-nvrtc", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
 ]
 nvtx = [
-    { name = "nvidia-nvtx", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
+    { name = "nvidia-nvtx", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
 ]
 
 [[package]]
@@ -891,11 +891,11 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.100.0" },
     { name = "flake8", marker = "extra == 'dev'" },
     { name = "gta", git = "https://github.com/HisQu/GTA.git?rev=9c37a35531df3339e32492ff8b0593613f982376" },
-    { name = "mongodbapi", git = "https://github.com/HisQu/MongoDBAPI.git?rev=3965728478b4164140350b1998fdd6218e0b9f2a" },
+    { name = "mongodbapi", git = "https://github.com/HisQu/MongoDBAPI.git?rev=9e5321a" },
     { name = "mypy", marker = "extra == 'dev'" },
-    { name = "ner", git = "https://github.com/HisQu/NER.git?rev=f465114b0d61844ee8d68372d2a1f5e12c58c563" },
+    { name = "ner", git = "https://github.com/HisQu/NER.git?rev=56bebf2" },
     { name = "ontology-merging", git = "https://github.com/HisQu/ontology-merging.git?rev=d9893887a11f269b5c4b7e323c2e5fad98ba5661" },
-    { name = "opa", git = "https://github.com/HisQu/OPA.git?rev=6455aeda2cf1b3680ee261d261153c70e9481827" },
+    { name = "opa", git = "https://github.com/HisQu/OPA.git?rev=aa10d91" },
     { name = "pydantic", extras = ["email"] },
     { name = "pymongo", specifier = ">=4.6" },
     { name = "pytest", marker = "extra == 'dev'" },
@@ -1013,7 +1013,7 @@ wheels = [
 [[package]]
 name = "embedding"
 version = "0.1.0"
-source = { git = "https://github.com/HisQu/Embedding.git?rev=bd7b237879b55507b2f5c68a9672ad46997461c8#bd7b237879b55507b2f5c68a9672ad46997461c8" }
+source = { git = "https://github.com/HisQu/Embedding.git?rev=2630c27#2630c275bd80fac2c62d8b7488597a02efcd7ebb" }
 dependencies = [
     { name = "faiss-cpu" },
     { name = "lxml" },
@@ -2293,7 +2293,7 @@ wheels = [
 [[package]]
 name = "mongodbapi"
 version = "1.0.0"
-source = { git = "https://github.com/HisQu/MongoDBAPI.git?rev=3965728478b4164140350b1998fdd6218e0b9f2a#3965728478b4164140350b1998fdd6218e0b9f2a" }
+source = { git = "https://github.com/HisQu/MongoDBAPI.git?rev=9e5321a#9e5321a97360da0d0dc0888c88df1aadcbc8f863" }
 dependencies = [
     { name = "asyncio" },
     { name = "black" },
@@ -2514,7 +2514,7 @@ wheels = [
 [[package]]
 name = "ner"
 version = "0.1.2"
-source = { git = "https://github.com/HisQu/NER.git?rev=f465114b0d61844ee8d68372d2a1f5e12c58c563#f465114b0d61844ee8d68372d2a1f5e12c58c563" }
+source = { git = "https://github.com/HisQu/NER.git?rev=56bebf2#56bebf272214c172821a5bcf5ba5cfa996e923dd" }
 dependencies = [
     { name = "dkpro-cassis" },
     { name = "faiss-cpu" },
@@ -2749,7 +2749,7 @@ dependencies = [
 [[package]]
 name = "opa"
 version = "2.1.0"
-source = { git = "https://github.com/HisQu/OPA.git?rev=6455aeda2cf1b3680ee261d261153c70e9481827#6455aeda2cf1b3680ee261d261153c70e9481827" }
+source = { git = "https://github.com/HisQu/OPA.git?rev=aa10d91#aa10d91768fa6f837604c22d8c0e195e3532ba59" }
 dependencies = [
     { name = "annotated-types" },
     { name = "anyio" },

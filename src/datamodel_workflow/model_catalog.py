@@ -26,6 +26,7 @@ _USE_CASES = {"general", "ontology", "ner"}
 _LEGACY_KISSKI_API_KEY_ENV = "OPENAI_API_KEY_KISSKI"
 _LEGACY_KISSKI_BASE_URL_ENV = "OPENAI_BASE_URL_KISSKI"
 ONTOLOGY_TEST_MODEL_NAME = "test"
+ANNOTATION_TEST_MODEL_NAME = "test"
 
 
 def _build_ontology_test_model_entry() -> dict[str, Any]:
@@ -34,6 +35,20 @@ def _build_ontology_test_model_entry() -> dict[str, Any]:
         "display_name": "Test mode (dummy ontology)",
         "provider": "test",
         "provider_model_id": ONTOLOGY_TEST_MODEL_NAME,
+        "context_window_tokens": None,
+        "max_output_tokens": None,
+        "supports_tools": False,
+        "capability_source": "synthetic",
+        "is_available": True,
+    }
+
+
+def _build_annotation_test_model_entry() -> dict[str, Any]:
+    return {
+        "input_name": ANNOTATION_TEST_MODEL_NAME,
+        "display_name": "Test mode (dummy annotations)",
+        "provider": "test",
+        "provider_model_id": ANNOTATION_TEST_MODEL_NAME,
         "context_window_tokens": None,
         "max_output_tokens": None,
         "supports_tools": False,
@@ -179,7 +194,9 @@ async def build_model_catalog(
             }
         )
 
-    if normalized_use_case == "ontology":
+    if normalized_use_case == "ner":
+        models.append(_build_annotation_test_model_entry())
+    elif normalized_use_case == "ontology":
         models.append(_build_ontology_test_model_entry())
 
     models.sort(key=lambda item: (item["provider"], item["display_name"]))
