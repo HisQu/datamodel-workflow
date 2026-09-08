@@ -36,6 +36,45 @@
   background: color-mix(in srgb, var(--app-text-inverse) 14%, transparent);
 }
 
+.app-topbar-nav-button-active {
+  background: color-mix(in srgb, var(--app-text-inverse) 28%, transparent);
+  box-shadow: inset 0 0 0 var(--app-border-width) color-mix(in srgb, var(--app-text-inverse) 26%, transparent);
+}
+
+.app-topbar-nav-button-active:hover {
+  background: color-mix(in srgb, var(--app-text-inverse) 34%, transparent);
+}
+
+.app-topbar-view-switch {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--app-topbar-control-height);
+  overflow: hidden;
+  border-radius: var(--app-radius-md);
+  background: color-mix(in srgb, var(--app-text-inverse) 14%, transparent);
+  padding: 2px;
+}
+
+.app-topbar-view-button {
+  min-height: calc(var(--app-topbar-control-height) - 4px);
+  border-radius: calc(var(--app-radius-md) - 2px);
+  background: transparent;
+  color: var(--app-text-inverse);
+  transition: background var(--app-transition);
+}
+
+.app-topbar-view-button:hover {
+  background: color-mix(in srgb, var(--app-text-inverse) 16%, transparent);
+}
+
+.app-topbar-view-button.app-topbar-nav-button-active {
+  background: color-mix(in srgb, var(--app-text-inverse) 28%, transparent);
+}
+
+.app-topbar-view-button.app-topbar-nav-button-active:hover {
+  background: color-mix(in srgb, var(--app-text-inverse) 34%, transparent);
+}
+
 .app-topbar-select {
   min-height: var(--app-topbar-control-height);
   border: var(--app-border-width) solid color-mix(in srgb, var(--app-text-inverse) 35%, transparent);
@@ -116,4 +155,3 @@
   justify-content: center;
   margin-inline: auto;
 }
-

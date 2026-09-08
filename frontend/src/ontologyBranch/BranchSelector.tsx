@@ -60,38 +60,42 @@ export default function BranchSelector({
           title={error || activeLabel}
           aria-label={label}
         >
-          <span className="app-text-muted">{label}</span>
+          
           <span className="truncate">{activeLabel}</span>
           <DropdownChevron open={open} />
         </button>
 
         <DropdownPopover open={open} align="right" width="md">
-          <div className="py-1">
-            {branches.map((branch) => (
-              <button
-                key={branch.branch_slug}
-                type="button"
-                className={classNames(
-                  "flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm transition",
-                  branch.branch_slug === activeBranch
-                    ? "app-surface-muted app-text-accent"
-                    : "app-text hover:opacity-80"
-                )}
-                onClick={() => {
-                  setActiveBranch(branch.branch_slug);
-                  setOpen(false);
-                }}
-              >
-                <span className="min-w-0">
-                  <span className="block truncate">{branch.branch_name || branch.branch_slug}</span>
-                  <span className="app-text-muted block truncate text-xs">
-                    {branch.branch_slug}
+          <div className="flex max-h-[min(28rem,calc(100vh-5rem))] flex-col py-1">
+            <div className="min-h-0 overflow-y-auto overscroll-contain">
+              {branches.map((branch) => (
+                <button
+                  key={branch.branch_slug}
+                  type="button"
+                  className={classNames(
+                    "flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm transition",
+                    branch.branch_slug === activeBranch
+                      ? "app-surface-muted app-text-accent"
+                      : "app-text hover:opacity-80"
+                  )}
+                  onClick={() => {
+                    setActiveBranch(branch.branch_slug);
+                    setOpen(false);
+                  }}
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate">
+                      {branch.branch_name || branch.branch_slug}
+                    </span>
+                    <span className="app-text-muted block truncate text-xs">
+                      {branch.branch_slug}
+                    </span>
                   </span>
-                </span>
-              </button>
-            ))}
+                </button>
+              ))}
 
-            {error ? <p className="app-error-text px-3 py-2 text-xs">{error}</p> : null}
+              {error ? <p className="app-error-text px-3 py-2 text-xs">{error}</p> : null}
+            </div>
 
             <div className="app-divider-top mt-1 pt-1">
               <button

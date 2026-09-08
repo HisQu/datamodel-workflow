@@ -1,6 +1,7 @@
 import React from "react";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import { FunnelIcon, MagnifyingGlassIcon } from "@heroicons/react/20/solid";
+import { ArrowLeftIcon, ArrowRightIcon } from "@heroicons/react/24/outline";
 import AppButton from "../ui/AppButton";
 import IconButton from "../ui/IconButton";
 import LoadingIndicator from "../ui/LoadingIndicator";
@@ -17,12 +18,17 @@ interface DrawerSidebarControlsProps {
   randomEnabled: boolean;
   randomLoading: boolean;
   randomError: string | null;
+  hasPreviousRegest: boolean;
+  hasNextRegest: boolean;
+  navigationBusy: boolean;
   searchQuery: string;
   searchLoading: boolean;
   searchError: string | null;
   onRandom: () => void;
+  onSelectPreviousRegest: () => void;
+  onSelectNextRegest: () => void;
   useShortRegestIds: boolean;
-  onToggleShortRegestIds: (vaule: boolean) => void;
+  onToggleShortRegestIds: (value: boolean) => void;
   onCloseDrawer: () => void;
   onOpenBatchDialog: () => void;
   onOpenExportDialog: () => void;
@@ -37,10 +43,15 @@ export default function DrawerSidebarControls({
   randomEnabled,
   randomLoading,
   randomError,
+  hasPreviousRegest,
+  hasNextRegest,
+  navigationBusy,
   searchQuery,
   searchLoading,
   searchError,
   onRandom,
+  onSelectPreviousRegest,
+  onSelectNextRegest,
   useShortRegestIds,
   onToggleShortRegestIds,
   onCloseDrawer,
@@ -54,17 +65,39 @@ export default function DrawerSidebarControls({
   return (
     <>
       <div className="flex h-16 items-center justify-between border-b px-3 app-surface">
-        <AppButton
-          onClick={onRandom}
-          disabled={!randomEnabled || randomLoading}
-          variant="secondary"
-          size="xs"
-          className="font-semibold"
-          title={t("drawer.randomTitle")}
-        >
-          {randomLoading ? t("common.loading") : t("drawer.random")}
-        </AppButton>
-        <IconButton onClick={onCloseDrawer}>
+        <div className="flex min-w-0 items-center gap-1">
+          <div className="flex items-center gap-1">
+            <IconButton
+              onClick={onSelectPreviousRegest}
+              disabled={!hasPreviousRegest || navigationBusy}
+              label={t("app.previous")}
+              title={t("app.previous")}
+              className="h-8 w-8 shrink-0"
+            >
+              <ArrowLeftIcon className="h-4 w-4" />
+            </IconButton>
+            <IconButton
+              onClick={onSelectNextRegest}
+              disabled={!hasNextRegest || navigationBusy}
+              label={t("app.next")}
+              title={t("app.next")}
+              className="h-8 w-8 shrink-0"
+            >
+              <ArrowRightIcon className="h-4 w-4" />
+            </IconButton>
+          </div>
+          <AppButton
+            onClick={onRandom}
+            disabled={!randomEnabled || randomLoading}
+            variant="secondary"
+            size="xs"
+            className="min-w-0 max-w-[62px] truncate font-semibold"
+            title={t("drawer.randomTitle")}
+          >
+            {randomLoading ? t("common.loading") : t("drawer.random")}
+          </AppButton>
+        </div>
+        <IconButton onClick={onCloseDrawer} label={t("common.close")} className="h-8 w-8 shrink-0">
           <ChevronLeftIcon className="h-6 w-6" />
         </IconButton>
       </div>

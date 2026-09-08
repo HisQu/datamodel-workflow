@@ -19,6 +19,8 @@ import {
   useOntologyBranch,
 } from "./ontologyBranch/OntologyBranchContext";
 import { withBranchQuery } from "./ontologyBranch/branchUrls";
+import OntologyViewerPage from "./components/ontology/viewer/OntologyViewerPage";
+import ResizableSplitPane from "./components/ui/ResizableSplitPane";
 
 const mockConflicts: Record<string, string[]> = {
   // "110110110": ["regest2", "regest3"],
@@ -55,7 +57,6 @@ interface CachedRegestMetadata {
   entries: IRegestaEntry[];
   page: number;
   hasNext: boolean;
-  totalPages: number;
 }
 
 type SortBy = 'id' | 'created_at' | 'version';
@@ -75,8 +76,13 @@ type DataUpdateContext =
       version: string;
     };
 
+type AppView = "regest" | "ontology" | "split";
+
 const isSortBy = (value: string | null): value is SortBy =>
   value === "id" || value === "created_at" || value === "version";
+
+const parseAppView = (value: string | null): AppView =>
+  value === "ontology" || value === "split" ? value : "regest";
 
 const parseDialogState = (value: string | null): WorkflowDialogState => {
   if (
@@ -89,6 +95,76 @@ const parseDialogState = (value: string | null): WorkflowDialogState => {
   }
   return "none";
 };
+
+interface AppSplitViewProps {
+  regestaEntry: IRegestaEntry | null;
+  onDataUpdate: (context?: DataUpdateContext) => Promise<void>;
+  dialogState: WorkflowDialogState;
+  nerReviewVersionFromUrl: string;
+  ontologyReviewVersionFromUrl: string;
+  onDialogStateChange: (
+    nextState: WorkflowDialogState,
+    payload?: { nerVersion?: string; ontologyVersion?: string }
+  ) => void;
+  versionFromUrl: string;
+  displayModeFromUrl: string | null;
+  entityTypeFromUrl: string | null;
+  selectedEntityIriFromUrl: string | null;
+  onViewerParamsChange: (updates: Record<string, string | null | undefined>) => void;
+  splitStorageKey: string;
+  useShortRegestIds?: boolean;
+}
+
+function AppSplitView({
+  regestaEntry,
+  onDataUpdate,
+  dialogState,
+  nerReviewVersionFromUrl,
+  ontologyReviewVersionFromUrl,
+  onDialogStateChange,
+  versionFromUrl,
+  displayModeFromUrl,
+  entityTypeFromUrl,
+  selectedEntityIriFromUrl,
+  onViewerParamsChange,
+  splitStorageKey,
+  useShortRegestIds = false,
+}: AppSplitViewProps) {
+  const { t } = useTranslation();
+
+  return (
+    <ResizableSplitPane
+      storageKey={splitStorageKey}
+      ariaLabel={t("app.resizeRegestOntology")}
+      defaultLeftWidth={50}
+      minLeftWidth={24}
+      maxLeftWidth={76}
+      minLeftPaneSize="320px"
+      className="py-4"
+      rightPaneClassName="border-t border-[var(--app-border)] pt-4 lg:border-t-0 lg:pl-4 lg:pt-0"
+      left={
+        <MainContent
+          regestaEntry={regestaEntry}
+          onDataUpdate={onDataUpdate}
+          dialogState={dialogState}
+          nerReviewVersionFromUrl={nerReviewVersionFromUrl}
+          ontologyReviewVersionFromUrl={ontologyReviewVersionFromUrl}
+          onDialogStateChange={onDialogStateChange}
+          useShortRegestIds={useShortRegestIds}
+        />
+      }
+      right={
+        <OntologyViewerPage
+          versionFromUrl={versionFromUrl}
+          displayModeFromUrl={displayModeFromUrl}
+          entityTypeFromUrl={entityTypeFromUrl}
+          selectedEntityIriFromUrl={selectedEntityIriFromUrl}
+          onViewerParamsChange={onViewerParamsChange}
+        />
+      }
+    />
+  );
+}
 
 const AppInner: React.FC = () => {
   const {isAuthenticated, fetchJSON, logout} = useAuth();
@@ -108,7 +184,6 @@ const AppInner: React.FC = () => {
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(0);
   const [hasNext, setHasNext] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   
@@ -160,6 +235,11 @@ const AppInner: React.FC = () => {
   const dialogStateFromUrl = parseDialogState(searchParams.get("dialog"));
   const dialogNerReviewVersionFromUrl = searchParams.get("ner_version") || "";
   const dialogOntologyReviewVersionFromUrl = searchParams.get("ontology_version") || "";
+  const appView = parseAppView(searchParams.get("view"));
+  const ontologyViewerVersionFromUrl = searchParams.get("ontology_viewer_version") || "";
+  const ontologyViewerDisplayFromUrl = searchParams.get("ontology_display");
+  const ontologyViewerEntityTypeFromUrl = searchParams.get("ontology_entity_type");
+  const ontologyViewerEntityIriFromUrl = searchParams.get("ontology_entity_iri");
   const hasRidInUrl = Boolean(searchParams.get("rid"));
   const showingProfileInApp = location.pathname === "/app/profile";
 
@@ -183,7 +263,6 @@ const AppInner: React.FC = () => {
           setRegests(cachedMetadata.entries);
           setCurrentPage(cachedMetadata.page);
           setHasNext(cachedMetadata.hasNext);
-          setTotalPages(cachedMetadata.totalPages);
           setError(null);
         }
         if (shouldShowBlockingLoader) {
@@ -254,18 +333,15 @@ const AppInner: React.FC = () => {
         (entry, index, arr) => arr.findIndex((candidate) => candidate.id === entry.id) === index
       );
 
-      const nextTotalPages = Math.ceil(data.total / data.page_size);
       setRegests(dedupedEntries);
       setCurrentPage(data.page);
       setHasNext(data.has_next);
-      setTotalPages(nextTotalPages);
       setError(null);
 
       regestMetadataCacheRef.current.set(cacheKey, {
         entries: dedupedEntries,
         page: data.page,
         hasNext: data.has_next,
-        totalPages: nextTotalPages,
       });
 
     } catch (err) {
@@ -302,7 +378,6 @@ const AppInner: React.FC = () => {
     setSelectedRegesta(null);
     setRegests([]);
     setCurrentPage(1);
-    setTotalPages(0);
     setHasNext(false);
     updateUrlParams({
       rid: null,
@@ -312,6 +387,11 @@ const AppInner: React.FC = () => {
       dialog: null,
       ner_version: null,
       ontology_version: null,
+      ontology_viewer_version: null,
+      view: null,
+      ontology_display: null,
+      ontology_entity_type: null,
+      ontology_entity_iri: null,
     });
   }, [activeBranch, updateUrlParams]);
 
@@ -550,12 +630,20 @@ const AppInner: React.FC = () => {
   );
 
   const handleSelectRegesta = async (regestaEntry: IRegestaEntry, fromSearch: boolean = false) => {
-    // Selecting a different regest should not keep an active workflow dialog from the previous one.
-    updateUrlParams({
+    const originalId = regestaEntry.id.split('_')[0];
+    const selectionUrlUpdates: Record<string, string | null> = {
       dialog: null,
       ner_version: null,
       ontology_version: null,
-    });
+      rid: originalId,
+    };
+
+    if (appView === "ontology") {
+      selectionUrlUpdates.view = null;
+    }
+
+    // Selecting a different regest should not keep an active workflow dialog from the previous one.
+    updateUrlParams(selectionUrlUpdates);
 
     if (fromSearch) {
       setActiveType((previous) => (previous === regestaEntry.type ? previous : regestaEntry.type));
@@ -563,7 +651,6 @@ const AppInner: React.FC = () => {
       return;
     }
 
-    const originalId = regestaEntry.id.split('_')[0];
     const selectedVersion =
       regestaEntry.type === "ontology"
         ? regestaEntry.regesta.ontology?.version
@@ -760,7 +847,6 @@ const AppInner: React.FC = () => {
         setRegests([]);
         setCurrentPage(1);
         setHasNext(false);
-        setTotalPages(0);
         setLoading(true);
 
         // Move filter type first; URL sync effect will update ?type=...
@@ -857,6 +943,28 @@ const AppInner: React.FC = () => {
     [updateUrlParams]
   );
 
+  const handleAppViewChange = useCallback(
+    (nextView: AppView) => {
+      if (nextView === "regest") {
+        updateUrlParams({
+          view: null,
+          dialog: null,
+        });
+        return;
+      }
+
+      updateUrlParams({
+        view: nextView,
+        ontology_viewer_version: searchParams.get("ontology_viewer_version") || null,
+        ontology_display: searchParams.get("ontology_display") || "structured",
+        ontology_entity_type: searchParams.get("ontology_entity_type") || "classes",
+        dialog: null,
+        ner_version: null,
+      });
+    },
+    [searchParams, updateUrlParams]
+  );
+
   if (!isAuthenticated) {
     return <LoginForm />;
   }
@@ -893,16 +1001,39 @@ const AppInner: React.FC = () => {
       onLoadMore={loadMoreRegests}
       hasMore={hasNext}
       loadingMore={loadingMore}
-      currentPage={currentPage}
-      totalPages={totalPages}
       activeType={activeType}
       activeSortBy={activeSortBy}
       onApplyFilters={applyFilter}
       onLogout={logout}
       onDataUpdate={handleDataUpdate}
+      appView={appView}
+      onAppViewChange={handleAppViewChange}
     >
       {showingProfileInApp ? (
         <Profile embedded={true} backPath="/app" />
+      ) : appView === "split" ? (
+        <AppSplitView
+          regestaEntry={selectedRegesta}
+          onDataUpdate={handleDataUpdate}
+          dialogState={dialogStateFromUrl}
+          nerReviewVersionFromUrl={dialogNerReviewVersionFromUrl}
+          ontologyReviewVersionFromUrl={dialogOntologyReviewVersionFromUrl}
+          onDialogStateChange={handleDialogStateChange}
+          versionFromUrl={ontologyViewerVersionFromUrl}
+          displayModeFromUrl={ontologyViewerDisplayFromUrl}
+          entityTypeFromUrl={ontologyViewerEntityTypeFromUrl}
+          selectedEntityIriFromUrl={ontologyViewerEntityIriFromUrl}
+          onViewerParamsChange={updateUrlParams}
+          splitStorageKey={`appSplit:${activeBranch}`}
+        />
+      ) : appView === "ontology" ? (
+        <OntologyViewerPage
+          versionFromUrl={ontologyViewerVersionFromUrl}
+          displayModeFromUrl={ontologyViewerDisplayFromUrl}
+          entityTypeFromUrl={ontologyViewerEntityTypeFromUrl}
+          selectedEntityIriFromUrl={ontologyViewerEntityIriFromUrl}
+          onViewerParamsChange={updateUrlParams}
+        />
       ) : (
         <MainContent 
           regestaEntry={selectedRegesta}

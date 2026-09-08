@@ -1,6 +1,8 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import { IOntology } from "../../types/regestTypes";
 import CollapsibleMarkdown from "../CollapsibleMarkdown";
+import ResizableSplitPane from "../ui/ResizableSplitPane";
+import TtlMonacoEditor from "./TtlMonacoEditor";
 
 interface OntologyContentViewProps {
   ontology: IOntology;
@@ -11,32 +13,7 @@ export default function OntologyContentView({ ontology, t }: OntologyContentView
   const [expandedSection, setExpandedSection] = useState(false);
   const [showExplanation, setShowExplanation] = useState(false);
   const [expandedExplanation, setExpandedExplanation] = useState(false);
-  const [tboxWidth, setTboxWidth] = useState(50);
-  const [isDragging, setIsDragging] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!isDragging) {
-      return;
-    }
-    const handleMouseMove = (event: MouseEvent) => {
-      const container = containerRef.current;
-      if (!container) {
-        return;
-      }
-      const rect = container.getBoundingClientRect();
-      const nextWidth = ((event.clientX - rect.left) / rect.width) * 100;
-      setTboxWidth(Math.min(80, Math.max(20, nextWidth)));
-    };
-    const handleMouseUp = () => setIsDragging(false);
-
-    document.addEventListener("mousemove", handleMouseMove);
-    document.addEventListener("mouseup", handleMouseUp);
-    return () => {
-      document.removeEventListener("mousemove", handleMouseMove);
-      document.removeEventListener("mouseup", handleMouseUp);
-    };
-  }, [isDragging]);
+  const editorHeight = expandedSection ? "65vh" : 300;
 
   return (
     <div className="app-divider-top mt-6">
@@ -79,46 +56,38 @@ export default function OntologyContentView({ ontology, t }: OntologyContentView
         </div>
       ) : null}
 
-      <div className="flex h-full gap-2 p-4" ref={containerRef}>
-        <div className="app-text flex flex-col text-sm" style={{ width: `${tboxWidth}%` }}>
-          <div className="app-title mb-2 font-medium">{t("ontologyField.tboxSchema")}</div>
-          <div
-            className={`app-code-panel overflow-y-auto whitespace-pre-wrap p-3 font-mono text-xs ${
-              expandedSection ? "" : "h-[300px]"
-            }`}
-          >
-            {ontology.tbox}
-          </div>
-          <div>
-            <button
-              type="button"
-              onClick={() => setExpandedSection((previous) => !previous)}
-              className="app-action-link mt-2 text-sm"
-            >
-              {expandedSection ? t("ontologyField.showLess") : t("ontologyField.showMore")}
-            </button>
-          </div>
-        </div>
-
-        <div
-          onMouseDown={(event) => {
-            event.preventDefault();
-            setIsDragging(true);
-          }}
-          className="app-resize-handle w-1 flex-shrink-0 cursor-col-resize select-none"
-        />
-
-        <div className="app-text flex flex-col text-sm" style={{ width: `${100 - tboxWidth}%` }}>
-          <div className="app-title mb-2 font-medium">{t("ontologyField.aboxInstances")}</div>
-          <div
-            className={`app-code-panel overflow-y-auto whitespace-pre-wrap p-3 font-mono text-xs ${
-              expandedSection ? "" : "h-[300px]"
-            }`}
-          >
-            {ontology.abox}
-          </div>
-        </div>
-      </div>
+      <ResizableSplitPane
+        storageKey="ontologyField:tboxAboxSplitWidth"
+        ariaLabel={t("ontologyField.resizeTboxAbox")}
+        defaultLeftWidth={50}
+        minLeftWidth={20}
+        maxLeftWidth={80}
+        minLeftPaneSize="260px"
+        className="p-4"
+        leftPaneClassName="app-text flex flex-col text-sm"
+        rightPaneClassName="app-text flex flex-col text-sm"
+        left={
+          <>
+            <div className="app-title mb-2 font-medium">{t("ontologyField.tboxSchema")}</div>
+            <TtlMonacoEditor rawTtl={ontology.tbox} rawEditable={false} height={editorHeight} />
+            <div>
+              <button
+                type="button"
+                onClick={() => setExpandedSection((previous) => !previous)}
+                className="app-action-link mt-2 text-sm"
+              >
+                {expandedSection ? t("ontologyField.showLess") : t("ontologyField.showMore")}
+              </button>
+            </div>
+          </>
+        }
+        right={
+          <>
+            <div className="app-title mb-2 font-medium">{t("ontologyField.aboxInstances")}</div>
+            <TtlMonacoEditor rawTtl={ontology.abox} rawEditable={false} height={editorHeight} />
+          </>
+        }
+      />
     </div>
   );
 }

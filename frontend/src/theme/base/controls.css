@@ -161,6 +161,10 @@
   width: 24rem;
 }
 
+.app-dropdown-popover-full {
+  width: 100%;
+}
+
 .app-dropdown-panel {
   border: var(--app-border-width) solid var(--app-border);
   border-radius: var(--app-radius-lg);
@@ -552,4 +556,3 @@
 .app-icon-subtle {
   color: var(--app-text-faint);
 }
-

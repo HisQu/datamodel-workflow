@@ -4,6 +4,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -77,6 +78,7 @@ export function OntologyBranchProvider({
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const autoRefreshAuthStateRef = useRef<boolean | null>(null);
 
   const persistActiveBranch = useCallback(
     (branch: string) => {
@@ -140,8 +142,12 @@ export function OntologyBranchProvider({
   }, [activeBranch, fetchJSON, isAuthenticated, persistActiveBranch]);
 
   useEffect(() => {
+    if (autoRefreshAuthStateRef.current === isAuthenticated) {
+      return;
+    }
+    autoRefreshAuthStateRef.current = isAuthenticated;
     void refreshBranches();
-  }, [refreshBranches]);
+  }, [isAuthenticated, refreshBranches]);
 
   useEffect(() => {
     const branchFromUrl = searchParams.get("branch");

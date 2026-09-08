@@ -1,6 +1,5 @@
 import React from "react";
 import MenuIcon from "@mui/icons-material/Menu";
-import { ArrowLeftIcon, ArrowRightIcon } from "@heroicons/react/24/outline";
 import LanguageThemeControls from "../ui/LanguageThemeControls";
 import TopbarControl from "../ui/TopbarControl";
 import { classNames } from "../ui/classNames";
@@ -8,29 +7,36 @@ import BranchSelector from "../../ontologyBranch/BranchSelector";
 
 interface DrawerTopBarProps {
   open: boolean;
-  currentPage: number;
-  totalPages: number;
-  count: number;
-  hasPreviousRegest: boolean;
-  hasNextRegest: boolean;
-  onSelectPreviousRegest: () => void;
-  onSelectNextRegest: () => void;
   onOpenDrawer: () => void;
+  appView: "regest" | "ontology" | "split";
+  onAppViewChange?: (nextView: "regest" | "ontology" | "split") => void;
   t: (key: string, options?: Record<string, unknown>) => string;
 }
 
 export default function DrawerTopBar({
   open,
-  currentPage,
-  totalPages,
-  count,
-  hasPreviousRegest,
-  hasNextRegest,
-  onSelectPreviousRegest,
-  onSelectNextRegest,
   onOpenDrawer,
+  appView,
+  onAppViewChange,
   t,
 }: DrawerTopBarProps) {
+  const renderViewButton = (view: "regest" | "ontology" | "split", label: string) => {
+    const active = appView === view;
+    return (
+      <button
+        type="button"
+        className={classNames(
+          "app-topbar-nav-button app-topbar-view-button",
+          active && "app-topbar-nav-button-active"
+        )}
+        onClick={() => onAppViewChange?.(view)}
+        aria-pressed={active}
+      >
+        {label}
+      </button>
+    );
+  };
+
   return (
     <header
       className={`
@@ -54,36 +60,17 @@ export default function DrawerTopBar({
       </button>
       <h1 className="ml-4 text-xl font-semibold">{t("app.title")}</h1>
       <div className="ml-auto mr-4 flex items-center gap-2">
+        <div className="app-topbar-view-switch">
+          {renderViewButton("regest", t("app.regestView"))}
+          {renderViewButton("ontology", t("app.ontologyView"))}
+          {renderViewButton("split", t("app.splitView"))}
+        </div>
+
         <BranchSelector
           label={t("app.branch")}
           createLabel={t("ontologyBranch.createAction")}
           importLabel={t("ontologyBranch.importAction")}
         />
-        <div className="text-sm">
-          {t("app.pageInfo", {
-            currentPage,
-            totalPages,
-            count,
-          })}
-        </div>
-        <TopbarControl
-          type="button"
-          onClick={onSelectPreviousRegest}
-          disabled={!hasPreviousRegest}
-          aria-label={t("app.previous")}
-        >
-          <ArrowLeftIcon className="h-4 w-4" />
-          <span>{t("app.previous")}</span>
-        </TopbarControl>
-        <TopbarControl
-          type="button"
-          onClick={onSelectNextRegest}
-          disabled={!hasNextRegest}
-          aria-label={t("app.next")}
-        >
-          <span>{t("app.next")}</span>
-          <ArrowRightIcon className="h-4 w-4" />
-        </TopbarControl>
       </div>
       <LanguageThemeControls
         className="mr-2"
