@@ -130,7 +130,3 @@ def parse_regest_search_query(raw_query: str) -> dict:
         return
 
     return or_dict
-
-
-if __name__ == '__main__':
-    print(parse_regest_search_query(''))
