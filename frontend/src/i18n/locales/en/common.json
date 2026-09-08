@@ -762,6 +762,7 @@
     "showReasoning": "Show reasoning",
     "aboxInstances": "ABOX (Instances)",
     "modelingDecisions": "Modeling Decisions & Reasoning:",
+    "resizeTboxAbox": "Resize TBox and ABox",
     "createdAt": "Created at: {{date}}"
   },
   "ontologyViewer": {
