@@ -3,6 +3,7 @@ import { TrashIcon } from "@heroicons/react/24/outline";
 import ModalShell from "../ui/ModalShell";
 import AppButton from "../ui/AppButton";
 import IconButton from "../ui/IconButton";
+import TtlMonacoEditor from "./TtlMonacoEditor";
 
 interface OntologyImportDialogProps {
   isOpen: boolean;
@@ -97,9 +98,7 @@ export default function OntologyImportDialog({
             </div>
             <div>
               <p className="app-text-muted mb-1 text-xs font-medium">{t("ontologyViewer.preview")}:</p>
-              <div className="app-code-panel max-h-40 overflow-y-auto whitespace-pre-wrap p-3 font-mono text-xs">
-                {ttlContent}
-              </div>
+              <TtlMonacoEditor rawTtl={ttlContent} rawEditable={false} height={160} />
             </div>
           </div>
         )}
