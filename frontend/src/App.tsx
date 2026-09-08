@@ -630,12 +630,20 @@ const AppInner: React.FC = () => {
   );
 
   const handleSelectRegesta = async (regestaEntry: IRegestaEntry, fromSearch: boolean = false) => {
-    // Selecting a different regest should not keep an active workflow dialog from the previous one.
-    updateUrlParams({
+    const originalId = regestaEntry.id.split('_')[0];
+    const selectionUrlUpdates: Record<string, string | null> = {
       dialog: null,
       ner_version: null,
       ontology_version: null,
-    });
+      rid: originalId,
+    };
+
+    if (appView === "ontology") {
+      selectionUrlUpdates.view = null;
+    }
+
+    // Selecting a different regest should not keep an active workflow dialog from the previous one.
+    updateUrlParams(selectionUrlUpdates);
 
     if (fromSearch) {
       setActiveType((previous) => (previous === regestaEntry.type ? previous : regestaEntry.type));
@@ -643,7 +651,6 @@ const AppInner: React.FC = () => {
       return;
     }
 
-    const originalId = regestaEntry.id.split('_')[0];
     const selectedVersion =
       regestaEntry.type === "ontology"
         ? regestaEntry.regesta.ontology?.version

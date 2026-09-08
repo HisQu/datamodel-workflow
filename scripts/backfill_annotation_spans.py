@@ -513,3 +513,5 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+# for usage instructions see docs/annotation-spans.md
