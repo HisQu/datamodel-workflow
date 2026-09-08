@@ -39,8 +39,8 @@ interface NavigationDrawerProps {
   onApplyFilters: (filters: { type: RegestType; sortBy: "id" | "created_at" | "version" }) => void;
   onLogout?: () => void;
   onDataUpdate?: (context?: DataUpdateContext) => Promise<void>;
-  appView?: "regest" | "ontology";
-  onAppViewChange?: (nextView: "regest" | "ontology") => void;
+  appView?: "regest" | "ontology" | "split";
+  onAppViewChange?: (nextView: "regest" | "ontology" | "split") => void;
   children: React.ReactNode;
 }
 
@@ -255,7 +255,6 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   };
 
   const handleRegestaClick = (regestaEntry: IRegestaEntry) => {
-    onAppViewChange?.("regest");
     setSelectedId(regestaEntry.id);
     onSelectRegesta(regestaEntry);
   };
@@ -303,11 +302,9 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
         },
       };
       setSelectedId(annotationSelectionId);
-      onAppViewChange?.("regest");
       onSelectRegesta(fullRegestaEntry, true);
     } catch {
       setSelectedId(annotationSelectionId);
-      onAppViewChange?.("regest");
       onSelectRegesta(tempEntry, true);
     }
   };
@@ -321,7 +318,6 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     setRandomError(null);
     try {
       await onSelectRandomRegest();
-      onAppViewChange?.("regest");
     } catch {
       setRandomError(t("drawer.randomFailed"));
     } finally {

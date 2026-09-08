@@ -8,8 +8,8 @@ import BranchSelector from "../../ontologyBranch/BranchSelector";
 interface DrawerTopBarProps {
   open: boolean;
   onOpenDrawer: () => void;
-  appView: "regest" | "ontology";
-  onAppViewChange?: (nextView: "regest" | "ontology") => void;
+  appView: "regest" | "ontology" | "split";
+  onAppViewChange?: (nextView: "regest" | "ontology" | "split") => void;
   t: (key: string, options?: Record<string, unknown>) => string;
 }
 
@@ -20,7 +20,7 @@ export default function DrawerTopBar({
   onAppViewChange,
   t,
 }: DrawerTopBarProps) {
-  const renderViewButton = (view: "regest" | "ontology", label: string) => {
+  const renderViewButton = (view: "regest" | "ontology" | "split", label: string) => {
     const active = appView === view;
     return (
       <button
@@ -74,6 +74,7 @@ export default function DrawerTopBar({
         >
           {renderViewButton("regest", t("app.regestView"))}
           {renderViewButton("ontology", t("app.ontologyView"))}
+          {renderViewButton("split", t("app.splitView"))}
         </div>
 
         <BranchSelector

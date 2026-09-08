@@ -27,6 +27,8 @@
     "themeNeon": "Neon",
     "regestView": "Regest",
     "ontologyView": "Ontology",
+    "splitView": "Split",
+    "resizeRegestOntology": "Resize regest and ontology",
     "pageInfo": "Page {{currentPage}} of {{totalPages}} • {{count}} entries loaded",
     "previous": "Previous",
     "next": "Next",

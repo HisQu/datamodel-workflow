@@ -20,6 +20,7 @@ import {
 } from "./ontologyBranch/OntologyBranchContext";
 import { withBranchQuery } from "./ontologyBranch/branchUrls";
 import OntologyViewerPage from "./components/ontology/viewer/OntologyViewerPage";
+import ResizableSplitPane from "./components/ui/ResizableSplitPane";
 
 const mockConflicts: Record<string, string[]> = {
   // "110110110": ["regest2", "regest3"],
@@ -75,13 +76,13 @@ type DataUpdateContext =
       version: string;
     };
 
-type AppView = "regest" | "ontology";
+type AppView = "regest" | "ontology" | "split";
 
 const isSortBy = (value: string | null): value is SortBy =>
   value === "id" || value === "created_at" || value === "version";
 
 const parseAppView = (value: string | null): AppView =>
-  value === "ontology" ? "ontology" : "regest";
+  value === "ontology" || value === "split" ? value : "regest";
 
 const parseDialogState = (value: string | null): WorkflowDialogState => {
   if (
@@ -94,6 +95,76 @@ const parseDialogState = (value: string | null): WorkflowDialogState => {
   }
   return "none";
 };
+
+interface AppSplitViewProps {
+  regestaEntry: IRegestaEntry | null;
+  onDataUpdate: (context?: DataUpdateContext) => Promise<void>;
+  dialogState: WorkflowDialogState;
+  nerReviewVersionFromUrl: string;
+  ontologyReviewVersionFromUrl: string;
+  onDialogStateChange: (
+    nextState: WorkflowDialogState,
+    payload?: { nerVersion?: string; ontologyVersion?: string }
+  ) => void;
+  versionFromUrl: string;
+  displayModeFromUrl: string | null;
+  entityTypeFromUrl: string | null;
+  selectedEntityIriFromUrl: string | null;
+  onViewerParamsChange: (updates: Record<string, string | null | undefined>) => void;
+  splitStorageKey: string;
+  useShortRegestIds?: boolean;
+}
+
+function AppSplitView({
+  regestaEntry,
+  onDataUpdate,
+  dialogState,
+  nerReviewVersionFromUrl,
+  ontologyReviewVersionFromUrl,
+  onDialogStateChange,
+  versionFromUrl,
+  displayModeFromUrl,
+  entityTypeFromUrl,
+  selectedEntityIriFromUrl,
+  onViewerParamsChange,
+  splitStorageKey,
+  useShortRegestIds = false,
+}: AppSplitViewProps) {
+  const { t } = useTranslation();
+
+  return (
+    <ResizableSplitPane
+      storageKey={splitStorageKey}
+      ariaLabel={t("app.resizeRegestOntology")}
+      defaultLeftWidth={50}
+      minLeftWidth={24}
+      maxLeftWidth={76}
+      minLeftPaneSize="320px"
+      className="py-4"
+      rightPaneClassName="border-t border-[var(--app-border)] pt-4 lg:border-t-0 lg:pl-4 lg:pt-0"
+      left={
+        <MainContent
+          regestaEntry={regestaEntry}
+          onDataUpdate={onDataUpdate}
+          dialogState={dialogState}
+          nerReviewVersionFromUrl={nerReviewVersionFromUrl}
+          ontologyReviewVersionFromUrl={ontologyReviewVersionFromUrl}
+          onDialogStateChange={onDialogStateChange}
+          useShortRegestIds={useShortRegestIds}
+        />
+      }
+      right={
+        <OntologyViewerPage
+          versionFromUrl={versionFromUrl}
+          displayModeFromUrl={displayModeFromUrl}
+          entityTypeFromUrl={entityTypeFromUrl}
+          selectedEntityIriFromUrl={selectedEntityIriFromUrl}
+          onViewerParamsChange={onViewerParamsChange}
+        />
+      }
+    />
+  );
+}
 
 const AppInner: React.FC = () => {
   const {isAuthenticated, fetchJSON, logout} = useAuth();
@@ -561,7 +632,6 @@ const AppInner: React.FC = () => {
   const handleSelectRegesta = async (regestaEntry: IRegestaEntry, fromSearch: boolean = false) => {
     // Selecting a different regest should not keep an active workflow dialog from the previous one.
     updateUrlParams({
-      view: null,
       dialog: null,
       ner_version: null,
       ontology_version: null,
@@ -877,7 +947,7 @@ const AppInner: React.FC = () => {
       }
 
       updateUrlParams({
-        view: "ontology",
+        view: nextView,
         ontology_viewer_version: searchParams.get("ontology_viewer_version") || null,
         ontology_display: searchParams.get("ontology_display") || "structured",
         ontology_entity_type: searchParams.get("ontology_entity_type") || "classes",
@@ -934,6 +1004,21 @@ const AppInner: React.FC = () => {
     >
       {showingProfileInApp ? (
         <Profile embedded={true} backPath="/app" />
+      ) : appView === "split" ? (
+        <AppSplitView
+          regestaEntry={selectedRegesta}
+          onDataUpdate={handleDataUpdate}
+          dialogState={dialogStateFromUrl}
+          nerReviewVersionFromUrl={dialogNerReviewVersionFromUrl}
+          ontologyReviewVersionFromUrl={dialogOntologyReviewVersionFromUrl}
+          onDialogStateChange={handleDialogStateChange}
+          versionFromUrl={ontologyViewerVersionFromUrl}
+          displayModeFromUrl={ontologyViewerDisplayFromUrl}
+          entityTypeFromUrl={ontologyViewerEntityTypeFromUrl}
+          selectedEntityIriFromUrl={ontologyViewerEntityIriFromUrl}
+          onViewerParamsChange={updateUrlParams}
+          splitStorageKey={`appSplit:${activeBranch}`}
+        />
       ) : appView === "ontology" ? (
         <OntologyViewerPage
           versionFromUrl={ontologyViewerVersionFromUrl}

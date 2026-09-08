@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useMemo } from "react";
 import AppButton from "../../ui/AppButton";
 import StatusMessage from "../../ui/StatusMessage";
 import { classNames } from "../../ui/classNames";
+import ResizableSplitPane from "../../ui/ResizableSplitPane";
 import OntologyEntityDetails from "./OntologyEntityDetails";
 import OntologyHierarchyTree from "./OntologyHierarchyTree";
 import OntologyRawPanel from "./OntologyRawPanel";
@@ -38,24 +39,6 @@ const ENTITY_TYPE_LABEL_KEYS: Record<OntologyEntityType, string> = {
   annotationProperties: "ontologyViewer.entityTypes.annotationProperties",
 };
 
-const DEFAULT_HIERARCHY_PANE_WIDTH = 36;
-const MIN_HIERARCHY_PANE_WIDTH = 14;
-const MAX_HIERARCHY_PANE_WIDTH = 80;
-
-function clampPaneWidth(value: number) {
-  return Math.min(MAX_HIERARCHY_PANE_WIDTH, Math.max(MIN_HIERARCHY_PANE_WIDTH, value));
-}
-
-function readStoredPaneWidth(storageKey: string) {
-  try {
-    const value = window.localStorage.getItem(storageKey);
-    const parsed = value ? Number(value) : NaN;
-    return Number.isFinite(parsed) ? clampPaneWidth(parsed) : DEFAULT_HIERARCHY_PANE_WIDTH;
-  } catch {
-    return DEFAULT_HIERARCHY_PANE_WIDTH;
-  }
-}
-
 export default function OntologyViewer({
   model,
   rawTtl,
@@ -71,13 +54,6 @@ export default function OntologyViewer({
   onSelectEntity,
   t,
 }: OntologyViewerProps) {
-  const splitStorageKey = `${storageScope}:structuredSplitWidth`;
-  const splitContainerRef = useRef<HTMLDivElement>(null);
-  const [hierarchyPaneWidth, setHierarchyPaneWidth] = useState(() =>
-    readStoredPaneWidth(splitStorageKey)
-  );
-  const [isResizing, setIsResizing] = useState(false);
-
   const entities = useMemo(
     () => model.entitiesByType[entityType] || [],
     [entityType, model.entitiesByType]
@@ -116,66 +92,6 @@ export default function OntologyViewer({
       return;
     }
     onSelectEntity(iri, relatedEntityType);
-  };
-
-  useEffect(() => {
-    setHierarchyPaneWidth(readStoredPaneWidth(splitStorageKey));
-  }, [splitStorageKey]);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(splitStorageKey, String(hierarchyPaneWidth));
-    } catch {
-      // Local storage is a convenience only.
-    }
-  }, [hierarchyPaneWidth, splitStorageKey]);
-
-  useEffect(() => {
-    if (!isResizing) {
-      return;
-    }
-
-    const previousCursor = document.body.style.cursor;
-    const previousUserSelect = document.body.style.userSelect;
-    document.body.style.cursor = "col-resize";
-    document.body.style.userSelect = "none";
-
-    const handlePointerMove = (event: PointerEvent) => {
-      const container = splitContainerRef.current;
-      if (!container) {
-        return;
-      }
-
-      const rect = container.getBoundingClientRect();
-      const nextWidth = ((event.clientX - rect.left) / rect.width) * 100;
-      setHierarchyPaneWidth(clampPaneWidth(nextWidth));
-    };
-    const handlePointerUp = () => setIsResizing(false);
-
-    window.addEventListener("pointermove", handlePointerMove);
-    window.addEventListener("pointerup", handlePointerUp);
-    return () => {
-      window.removeEventListener("pointermove", handlePointerMove);
-      window.removeEventListener("pointerup", handlePointerUp);
-      document.body.style.cursor = previousCursor;
-      document.body.style.userSelect = previousUserSelect;
-    };
-  }, [isResizing]);
-
-  const handleResizeKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      setHierarchyPaneWidth((previous) => clampPaneWidth(previous - 4));
-    } else if (event.key === "ArrowRight") {
-      event.preventDefault();
-      setHierarchyPaneWidth((previous) => clampPaneWidth(previous + 4));
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      setHierarchyPaneWidth(MIN_HIERARCHY_PANE_WIDTH);
-    } else if (event.key === "End") {
-      event.preventDefault();
-      setHierarchyPaneWidth(MAX_HIERARCHY_PANE_WIDTH);
-    }
   };
 
   return (
@@ -243,19 +159,19 @@ export default function OntologyViewer({
             ))}
           </div>
 
-          <div
-            ref={splitContainerRef}
-            className={classNames(
-              "grid gap-4 lg:grid-cols-[minmax(220px,var(--ontology-hierarchy-width))_12px_minmax(0,1fr)] lg:gap-0",
-              isResizing && "select-none"
+          <ResizableSplitPane
+            storageKey={`${storageScope}:structuredSplitWidth`}
+            ariaLabel={t("ontologyViewer.resizePanels")}
+            defaultLeftWidth={36}
+            minLeftWidth={14}
+            maxLeftWidth={80}
+            minLeftPaneSize="220px"
+            leftPaneClassName="app-code-panel max-h-[680px] overflow-auto p-3"
+            rightPaneClassName={classNames(
+              "border-t border-[var(--app-border)] pt-4 lg:border-t-0 lg:pl-4 lg:pt-0",
+              !selectedEntity && "lg:pl-4"
             )}
-            style={
-              {
-                "--ontology-hierarchy-width": `${hierarchyPaneWidth}%`,
-              } as React.CSSProperties
-            }
-          >
-            <div className="app-code-panel max-h-[680px] min-w-0 overflow-auto p-3">
+            left={
               <OntologyHierarchyTree
                 entities={entities}
                 entityType={entityType}
@@ -264,49 +180,26 @@ export default function OntologyViewer({
                 onSelect={onSelectEntity}
                 t={t}
               />
-            </div>
-            <div
-              role="separator"
-              aria-orientation="vertical"
-              aria-valuemin={MIN_HIERARCHY_PANE_WIDTH}
-              aria-valuemax={MAX_HIERARCHY_PANE_WIDTH}
-              aria-valuenow={Math.round(hierarchyPaneWidth)}
-              aria-label={t("ontologyViewer.resizePanels")}
-              tabIndex={0}
-              title={t("ontologyViewer.resizePanels")}
-              onPointerDown={(event) => {
-                event.preventDefault();
-                setIsResizing(true);
-              }}
-              onKeyDown={handleResizeKeyDown}
-              className={classNames(
-                "app-resize-handle hidden w-1 cursor-col-resize select-none rounded-full focus:outline-none focus:ring-2 lg:block lg:justify-self-center",
-                isResizing && "bg-[var(--app-accent)]"
-              )}
-            />
-            <div
-              className={classNames(
-                "min-w-0 border-t pt-4 lg:border-t-0 lg:pl-4 lg:pt-0",
-                !selectedEntity && "lg:pl-4"
-              )}
-              style={{ borderColor: "var(--app-border)" }}
-            >
-              <OntologyEntityDetails
-                entity={selectedEntity}
-                entitiesByIri={entitiesByIri}
-                entityTypeByIri={entityTypeByIri}
-                onSelectRelatedEntity={handleSelectRelatedEntity}
-                t={t}
-              />
-              {selectedEntity ? (
-                <p className="app-text-muted mt-6 text-xs">
-                  {t("ontologyViewer.selectedHint", {
-                    name: entityDisplayName(selectedEntity),
-                  })}
-                </p>
-              ) : null}
-            </div>
-          </div>
+            }
+            right={
+              <>
+                <OntologyEntityDetails
+                  entity={selectedEntity}
+                  entitiesByIri={entitiesByIri}
+                  entityTypeByIri={entityTypeByIri}
+                  onSelectRelatedEntity={handleSelectRelatedEntity}
+                  t={t}
+                />
+                {selectedEntity ? (
+                  <p className="app-text-muted mt-6 text-xs">
+                    {t("ontologyViewer.selectedHint", {
+                      name: entityDisplayName(selectedEntity),
+                    })}
+                  </p>
+                ) : null}
+              </>
+            }
+          />
         </div>
       )}
     </div>

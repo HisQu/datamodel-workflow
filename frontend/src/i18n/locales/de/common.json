@@ -23,6 +23,8 @@
     "themeNeon": "Neon",
     "regestView": "Regest",
     "ontologyView": "Ontologie",
+    "splitView": "Split",
+    "resizeRegestOntology": "Regest und Ontologie vergrößern oder verkleinern",
     "pageInfo": "Seite {{currentPage}} von {{totalPages}} • {{count}} Einträge geladen",
     "previous": "Zurück",
     "next": "Weiter",
