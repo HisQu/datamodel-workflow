@@ -47,7 +47,7 @@ from ..ontology_helpers import (
     _resolve_context_mode_policy,
 )
 from ..ontology_payloads import build_generated_data_from_entry
-from ..model_catalog import get_model_context_window
+from ..model_catalog import ANNOTATION_TEST_MODEL_NAME, get_model_context_window
 from ..progress_sessions import create_progress_session, get_progress, update_progress
 from ..settings import (
     BATCH_ESTIMATED_MINUTES_PER_REGEST,
@@ -504,18 +504,21 @@ def create_e2e_router() -> APIRouter:
                     )
                 annotation_placeholder_created = True
 
-                guideline_content, _ = _get_file_from_tag(
-                    ONTOLOGY_REPO_NAME,
-                    ANNOTATION_GUIDELINES_PATH,
-                    build_scoped_tag_name(
-                        branch_context.branch_slug, annotation_version
-                    ),
-                )
-                if not guideline_content.strip():
-                    raise HTTPException(
-                        status_code=400,
-                        detail=_tr(http_request, "common.guidelines_content_empty"),
+                if request.annotation.model == ANNOTATION_TEST_MODEL_NAME:
+                    guideline_content = "Synthetic annotation test model selected."
+                else:
+                    guideline_content, _ = _get_file_from_tag(
+                        ONTOLOGY_REPO_NAME,
+                        ANNOTATION_GUIDELINES_PATH,
+                        build_scoped_tag_name(
+                            branch_context.branch_slug, annotation_version
+                        ),
                     )
+                    if not guideline_content.strip():
+                        raise HTTPException(
+                            status_code=400,
+                            detail=_tr(http_request, "common.guidelines_content_empty"),
+                        )
 
                 annotation_session_id = str(uuid.uuid4())
                 try:

@@ -135,8 +135,9 @@ def _run_ner_generation_sync(payload: dict[str, Any]) -> dict[str, Any]:
 
 async def _run_ner_generation_async(payload: dict[str, Any]) -> dict[str, Any]:
     ensure_stdlib_uuid_preload()
-    from ner.scripts.ner_pipeline import run_ner_pipeline
     from .i18n import t as _t
+    from .mock_annotation_generation import build_mock_annotation_processed_data
+    from .model_catalog import ANNOTATION_TEST_MODEL_NAME
 
     session_id = payload["session_id"]
     owner_user_id = payload["owner_user_id"]
@@ -151,6 +152,22 @@ async def _run_ner_generation_async(payload: dict[str, Any]) -> dict[str, Any]:
             percent=percent,
             pending_tasks=pending_progress_tasks,
         )
+
+    if payload["model"] == ANNOTATION_TEST_MODEL_NAME:
+        _progress_callback(_t("ner.progress.starting", locale=locale), 0.2)
+        _progress_callback(_t("ner.generation_completed", locale=locale), 1.0)
+        if pending_progress_tasks:
+            await asyncio.gather(*list(pending_progress_tasks), return_exceptions=True)
+        return {
+            "success": True,
+            "message": _t("ner.generation_completed", locale=locale),
+            "processed_data": build_mock_annotation_processed_data(
+                [str(regest_id) for regest_id in payload["regest_ids"]]
+            ),
+            "errors": [],
+        }
+
+    from ner.scripts.ner_pipeline import run_ner_pipeline
 
     result = await run_ner_pipeline(
         model=payload["model"],

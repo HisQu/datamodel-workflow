@@ -56,6 +56,33 @@ async def test_ontology_model_catalog_includes_test_mode(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_annotation_model_catalog_includes_test_mode(monkeypatch):
+    async def fake_load_available_models():
+        return (
+            {"openai": set(), "google": set(), "kisski": set()},
+            {"openai": False, "google": False, "kisski": False},
+        )
+
+    monkeypatch.setattr(
+        model_catalog,
+        "_load_available_models",
+        fake_load_available_models,
+    )
+
+    annotation_catalog = await model_catalog.build_model_catalog(use_case="ner")
+    test_entry = next(
+        item
+        for item in annotation_catalog["models"]
+        if item["input_name"] == model_catalog.ANNOTATION_TEST_MODEL_NAME
+    )
+
+    assert test_entry["display_name"] == "Test mode (dummy annotations)"
+    assert test_entry["provider"] == "test"
+    assert test_entry["capability_source"] == "synthetic"
+    assert test_entry["is_available"] is True
+
+
+@pytest.mark.asyncio
 async def test_model_catalog_uses_gta_kisski_models(monkeypatch):
     async def fake_load_available_models():
         return (
@@ -93,5 +120,8 @@ async def test_model_catalog_excludes_models_not_reported_by_provider(monkeypatc
 
     catalog = await model_catalog.build_model_catalog(use_case="ner")
 
-    assert {item["input_name"] for item in catalog["models"]} == {"deepseek-v4-flash"}
+    assert {item["input_name"] for item in catalog["models"]} == {
+        "deepseek-v4-flash",
+        model_catalog.ANNOTATION_TEST_MODEL_NAME,
+    }
     assert catalog["default_model"] == "deepseek-v4-flash"

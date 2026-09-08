@@ -11,7 +11,11 @@ import { formatRegestId } from "../utils/regestIdFormatter";
 
 interface MainContentProps {
   regestaEntry: IRegestaEntry | null;
-  onDataUpdate?: () => Promise<void>;
+  onDataUpdate?: (context?: {
+    source: "annotation-accept";
+    regestId: string;
+    version: string;
+  }) => Promise<void>;
   dialogState?: WorkflowDialogState;
   nerReviewVersionFromUrl?: string;
   ontologyReviewVersionFromUrl?: string;

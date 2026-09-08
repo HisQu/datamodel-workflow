@@ -20,6 +20,8 @@ import MarkdownRenderer from "../ui/MarkdownRenderer";
 import ModalShell from "../ui/ModalShell";
 import StatusMessage from "../ui/StatusMessage";
 import VersionSelector from "../ui/VersionSelector";
+import AnnotationTextEditor, { EditableAnnotationEntity } from "./AnnotationTextEditor";
+import { hasValidAnnotationSpan, SpannedAnnotationEntity } from "../../utils/annotationSpans";
 
 interface AnnotationFieldProps {
   header: IHeader;
@@ -27,7 +29,11 @@ interface AnnotationFieldProps {
   annotation_guideline_delta?: IAnnotationGuidelineDelta;
   generationPlaceholder?: boolean;
   regestId?: string;
-  onDataUpdate?: () => Promise<void>;
+  onDataUpdate?: (context?: {
+    source: "annotation-accept";
+    regestId: string;
+    version: string;
+  }) => Promise<void>;
   dialogState?: WorkflowDialogState;
   nerReviewVersionFromUrl?: string;
   onDialogStateChange?: (
@@ -49,6 +55,7 @@ interface AnnotationSegmentProps {
   lessLabel: string;
   typeHeader: string;
   valueHeader: string;
+  deprecatedFormatLabel: string;
 }
 
 function AnnotationSegment({
@@ -60,9 +67,20 @@ function AnnotationSegment({
   lessLabel,
   typeHeader,
   valueHeader,
+  deprecatedFormatLabel,
 }: AnnotationSegmentProps) {
   const entities = data.entities || [];
   const hasEntities = entities.length > 0;
+  const spannedEntities: Array<SpannedAnnotationEntity<EditableAnnotationEntity>> = entities
+    .map((entity, index) => ({
+      ...entity,
+      id: `${title}-${index}`,
+    }))
+    .filter((entity): entity is SpannedAnnotationEntity<EditableAnnotationEntity> =>
+      hasValidAnnotationSpan(data.text, entity)
+    );
+  // if all entities have valid spans, render the inline annotation, otherwise use the old format where we just display the table and a warning that the format is deprecated
+  const canRenderInlineAnnotations = hasEntities && spannedEntities.length === entities.length;
 
   return (
     <DefinitionListItem
@@ -71,6 +89,17 @@ function AnnotationSegment({
       termClassName="app-title"
       valueClassName="app-detail-value-muted"
     >
+      {canRenderInlineAnnotations ? (
+        <AnnotationTextEditor
+          text={data.text}
+          entities={spannedEntities}
+          emptyText=""
+          selectLabel=""
+          addLabel=""
+          deleteLabel=""
+        />
+      ) : (
+        <>
         <div className="flex flex-wrap items-center justify-between gap-1">
           <span>{data.text}</span>
           {hasEntities ? (
@@ -91,6 +120,9 @@ function AnnotationSegment({
         </div>
       {hasEntities && expanded ? (
         <div className="mt-4">
+          <StatusMessage tone="warning" className="mb-3">
+            {deprecatedFormatLabel}
+          </StatusMessage>
           <EntityTable
             entities={entities}
             typeHeader={typeHeader}
@@ -99,6 +131,8 @@ function AnnotationSegment({
           />
         </div>
       ) : null}
+        </>
+      )}
     </DefinitionListItem>
   );
 }
@@ -145,6 +179,10 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
     : nerDialogOpenFallback;
 
   const subentriesList = useMemo(() => Object.entries(subentries), [subentries]);
+  const subentryTextsByKey = useMemo(
+    () => Object.fromEntries(subentriesList.map(([key, subentry]) => [key, subentry.text])),
+    [subentriesList]
+  );
   const versionSelectorOptions = useMemo(
     () =>
       tags.map((tag) => ({
@@ -340,6 +378,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
             lessLabel={t("annotationField.less")}
             typeHeader={t("annotationField.entity")}
             valueHeader={t("annotationField.instance")}
+            deprecatedFormatLabel={t("annotationField.deprecatedFormat")}
           />
 
           {subentriesList.map(([key, subentry]) => (
@@ -353,6 +392,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
               lessLabel={t("annotationField.less")}
               typeHeader={t("annotationField.entity")}
               valueHeader={t("annotationField.instance")}
+              deprecatedFormatLabel={t("annotationField.deprecatedFormat")}
             />
           ))}
         </dl>
@@ -423,7 +463,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
         regestId={regestId || ""}
         currentGuidelineVersion={annotation_guideline_delta?.version}
         headerText={header.text}
-        subentryTexts={Object.fromEntries(subentriesList.map(([key, sub]) => [key, sub.text]))}
+        subentryTexts={subentryTextsByKey}
         onDataUpdate={onDataUpdate}
         workflowState={dialogState === "ner-review" ? "ner-review" : "ner-generate"}
         reviewVersionFromUrl={nerReviewVersionFromUrl}
