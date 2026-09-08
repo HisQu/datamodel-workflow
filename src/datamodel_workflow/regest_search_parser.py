@@ -24,7 +24,7 @@ def parse_regest_search_query(raw_query: str) -> dict:
                 continue
 
             #checken ob Fuzzy
-            if stripped_query[new_pos+1] == "~":
+            if new_pos<len(stripped_query)-1 and stripped_query[new_pos+1] == "~":
                 i = new_pos + 1
                 start = i
                 while i < len(stripped_query) and stripped_query[i].isdigit():
