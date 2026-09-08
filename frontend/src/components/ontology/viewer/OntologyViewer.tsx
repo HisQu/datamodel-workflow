@@ -168,7 +168,7 @@ export default function OntologyViewer({
             minLeftPaneSize="220px"
             leftPaneClassName="app-code-panel max-h-[680px] overflow-auto p-3"
             rightPaneClassName={classNames(
-              "border-t border-[var(--app-border)] pt-4 lg:border-t-0 lg:pl-4 lg:pt-0",
+              "max-h-[680px] overflow-auto border-t border-[var(--app-border)] pt-4 lg:border-t-0 lg:pl-4 lg:pr-2 lg:pt-0",
               !selectedEntity && "lg:pl-4"
             )}
             left={

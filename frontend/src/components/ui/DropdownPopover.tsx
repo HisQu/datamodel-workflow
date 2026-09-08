@@ -2,7 +2,7 @@ import React from "react";
 import { classNames } from "./classNames";
 
 type DropdownAlign = "left" | "right";
-type DropdownWidth = "sm" | "md" | "lg";
+type DropdownWidth = "sm" | "md" | "lg" | "full";
 
 interface DropdownPopoverProps {
   open: boolean;
@@ -16,6 +16,7 @@ const WIDTH_CLASS: Record<DropdownWidth, string> = {
   sm: "app-dropdown-popover-sm",
   md: "app-dropdown-popover-md",
   lg: "app-dropdown-popover-lg",
+  full: "app-dropdown-popover-full",
 };
 
 export default function DropdownPopover({

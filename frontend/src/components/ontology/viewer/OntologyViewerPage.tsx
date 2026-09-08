@@ -7,12 +7,12 @@ import { useOntologyBranch } from "../../../ontologyBranch/OntologyBranchContext
 import { withBranchQuery } from "../../../ontologyBranch/branchUrls";
 import { normalizeTagVersion, useGithubTags } from "../../../hooks/useGithubTags";
 import { ontologyVersionIdentity } from "../../../types/ontologyContracts";
+import { ArrowDownTrayIcon } from "@heroicons/react/20/solid";
 import {
   calculateNextVersion,
   formatVersionWithPrefix,
   formatVersionWithoutPrefix,
 } from "../../../utils/versionUtils";
-import AppButton from "../../ui/AppButton";
 import StatusMessage from "../../ui/StatusMessage";
 import VersionSelector from "../../ui/VersionSelector";
 import LoadingIndicator from "../../ui/LoadingIndicator";
@@ -238,7 +238,7 @@ export default function OntologyViewerPage({
 
   return (
     <div className="flex-1 space-y-5 p-4">
-      <div className="flex flex-wrap items-end justify-between gap-3 px-4 sm:px-0">
+      <div className="px-4 sm:px-0">
         <div className="min-w-[240px] flex-1">
           <VersionSelector
             id="ontology-viewer-version"
@@ -252,19 +252,18 @@ export default function OntologyViewerPage({
               })
             }
             placeholder={t("ontologyViewer.chooseVersion")}
-            disabled={tagsLoading || versionOptions.length === 0}
+            disabled={tagsLoading}
             loadingText={tagsLoading ? t("ontologyViewer.loadingVersions") : undefined}
             errorText={tagsError ? t("ontologyViewer.errorLoading", { error: tagsError }) : null}
+            actions={[
+              {
+                label: t("ontologyViewer.import"),
+                icon: <ArrowDownTrayIcon className="h-4 w-4" />,
+                onSelect: () => setOntologyImportOpen(true),
+              },
+            ]}
           />
         </div>
-        <AppButton
-          type="button"
-          variant="primary"
-          size="sm"
-          onClick={() => setOntologyImportOpen(true)}
-        >
-          {t("ontologyViewer.import")}
-        </AppButton>
       </div>
 
       {viewerLoading ? (
