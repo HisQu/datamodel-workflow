@@ -19,6 +19,7 @@ services:
     volumes:
       - /home/general/ner_assi/Faiss_Vectorstore:/home/general/ner_assi/Faiss_Vectorstore:ro
       - /home/general/opa_files/current_ontology:/home/general/opa_files/current_ontology
+      - /home/general/github/dmw_key.pem:/home/general/github/dmw_key.pem:ro
     ports:
       - "127.0.0.1:8000:8000"
 
