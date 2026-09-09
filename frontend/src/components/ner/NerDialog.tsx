@@ -602,19 +602,29 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     onWorkflowStateChange?.("ner-generate");
   };
 
-  const handleReviewDialogSuccess = () => {
+  const handleReviewDialogSuccess = async (action: "accept" | "reject") => {
     const acceptedVersion = generatedVersion || reviewVersionFromUrl;
     setReviewDialogOpen(false);
     setGeneratedVersion("");
     setResult(null);
     onWorkflowStateChange?.("none");
     onClose();
-    if (onDataUpdate && acceptedVersion) {
-      void onDataUpdate({
+
+    if (!onDataUpdate) {
+      return;
+    }
+
+    if (action === "accept" && acceptedVersion) {
+      await onDataUpdate({
         source: "annotation-accept",
         regestId: effectiveRegestId,
         version: acceptedVersion,
       });
+      return;
+    }
+
+    if (action === "reject") {
+      await onDataUpdate();
     }
   };
 

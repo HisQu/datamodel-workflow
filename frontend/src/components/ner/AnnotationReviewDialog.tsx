@@ -20,6 +20,8 @@ interface SubentryEntity extends Entity {
   subentry_index?: number;
 }
 
+type ReviewCompletionAction = "accept" | "reject";
+
 interface AnnotationReviewDialogProps {
   isOpen: boolean;
   onClose: () => void;
@@ -27,7 +29,7 @@ interface AnnotationReviewDialogProps {
   guideline_version: string;
   branch: string;
   onRetry?: () => void;
-  onSuccess?: () => void;
+  onSuccess?: (action: ReviewCompletionAction) => void | Promise<void>;
   headerText?: string;
   subentryTexts?: Record<string, string>;
 }
@@ -375,7 +377,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
 
       if (response.success) {
         if (onSuccess) {
-          onSuccess();
+          await onSuccess("accept");
         } else {
           onClose();
         }
@@ -442,7 +444,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
       const response = await rejectReview();
       if (response.success) {
         if (onSuccess) {
-          onSuccess();
+          await onSuccess("reject");
         } else {
           onClose();
         }
