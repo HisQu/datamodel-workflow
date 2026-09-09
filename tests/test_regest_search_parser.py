@@ -54,8 +54,15 @@ from src.datamodel_workflow.regest_search_parser import parse_regest_search_quer
             {"type": "phrase", "value": "Henricus de Bocholdia"},
         ),
         (
-            '"Henricus de Bocholdia"~1',
-            {"type": "fuzzy", "value": "Henricus de Bocholdia", "distance": 1},
+            '"Henricus de Bocholdia"~3',
+            {
+                'type': 'and', 
+                'children': [
+                    {'type': 'fuzzy', 'value': 'Henricus', 'distance': 2}, 
+                    {'type': 'fuzzy', 'value': 'de', 'distance': 2}, 
+                    {'type': 'fuzzy', 'value': 'Bocholdia', 'distance': 2}
+                ]
+            }
         ),
         (
             'Friderich~2',

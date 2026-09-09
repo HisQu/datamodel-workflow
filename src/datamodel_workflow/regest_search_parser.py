@@ -34,13 +34,14 @@ def parse_regest_search_query(raw_query: str) -> dict:
                 else:
                     distance = max_fuzzy_distance
 
+                spilt_string = stripped_query[cur_pos+1:new_pos].split(" ")
+                for word in spilt_string:
+                    fuzzy_dict = dict()
+                    fuzzy_dict["type"] = "fuzzy"
+                    fuzzy_dict["value"] = word
+                    fuzzy_dict["distance"] = distance if distance < max_fuzzy_distance else max_fuzzy_distance
 
-                fuzzy_dict = dict()
-                fuzzy_dict["type"] = "fuzzy"
-                fuzzy_dict["value"] = stripped_query[cur_pos+1:new_pos]
-                fuzzy_dict["distance"] = distance if distance < max_fuzzy_distance else max_fuzzy_distance
-
-                or_dict["children"][-1]["children"].append(fuzzy_dict)
+                    or_dict["children"][-1]["children"].append(fuzzy_dict)
 
                 cur_pos = new_pos + 2 + (i - start)
             else:
