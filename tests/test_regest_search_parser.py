@@ -84,7 +84,7 @@ from src.datamodel_workflow.regest_search_parser import parse_regest_search_quer
             {
                 "type": "and",
                 "children": [
-                    {"type": "fuzzy", "value": "Friderich", "distance": 3},
+                    {"type": "fuzzy", "value": "Friderich", "distance": 2},
                     {"type": "phrase", "value": "Henrich"},
                 ],
             },
