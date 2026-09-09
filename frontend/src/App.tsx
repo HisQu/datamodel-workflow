@@ -631,6 +631,7 @@ const AppInner: React.FC = () => {
 
   const handleSelectRegesta = async (regestaEntry: IRegestaEntry, fromSearch: boolean = false) => {
     const originalId = regestaEntry.id.split('_')[0];
+    restoredSelectionKeyRef.current = `${activeBranch}::${originalId}`;
     const selectionUrlUpdates: Record<string, string | null> = {
       dialog: null,
       ner_version: null,
