@@ -252,3 +252,213 @@ The review integration may need a compact or embedded visual mode for
 `OntologyViewer`, because the current component was designed for a full
 workspace. That should be a presentation prop rather than a second viewer
 implementation.
+
+
+
+# Ontology Relation Tree
+
+The ontology relation tree provides a tree-based inspection surface for relations between ontology entities.
+
+Unlike the existing hierarchy view, it does not represent `rdfs:subClassOf` or `rdfs:subPropertyOf`. Instead, it projects explicit property `domain` and `range` information into an expandable tree.
+
+The relation tree is deliberately a tree projection of the ontology graph rather than a general graph visualization.
+
+## Relation Model
+
+For the first implementation, relations are derived exclusively from explicit property declarations already present in the ontology viewer model.
+
+For example:
+
+```ttl
+:worksFor
+    a owl:ObjectProperty ;
+    rdfs:domain :Person ;
+    rdfs:range :Organization .
+```
+
+is represented as:
+
+```text
+Person
+└─ worksFor --> Organization
+```
+
+Only outgoing relations are considered.
+
+## Supported Properties
+
+Both object properties and data properties are included. Datatype IRIs are terminal nodes unless they are otherwise represented as navigable entities in the viewer model. Annotation properties are not part of the relation tree.
+
+## Explicit Information Only
+
+The relation tree does not perform reasoning.
+
+Only domain and range information explicitly available in the processed ontology is used. Inherited or inferred relations may become available later if ontology reasoning is performed before the viewer model is built but reasoning should not be part of this module since we want to split concerns properly. 
+
+
+## Multiple Relations
+
+Multiple outgoing relations from the same entity are represented as independent tree entries. Different properties may point to the same target:
+
+```text
+Person
+├─ bornIn -> Place
+├─ livesIn -> Place
+└─ worksIn -> Place
+```
+
+The property is therefore always part of the displayed relation and must not be collapsed into an entity-only tree edge.
+
+The same property may also produce multiple relations:
+
+```text
+Person
+├─ relatedTo -> Person
+├─ relatedTo -> Organization
+└─ relatedTo -> Document
+```
+
+Each visible `domain -> property -> range` relation is treated as its own tree entry.
+
+## Multiple Domains And Ranges
+
+A property may contain multiple explicit domain and range statements.
+
+For example:
+
+```ttl
+:p
+    rdfs:domain :A ;
+    rdfs:domain :B ;
+    rdfs:range :C ;
+    rdfs:range :D .
+```
+
+RDFS semantics treat multiple domain declarations and multiple range declarations conjunctively rather than as alternatives.For the purpose of the relation tree, the viewer nevertheless projects the available domain and range values into navigable relation paths.
+
+When inspecting `A`, only the relations originating from `A` are relevant:
+
+```text
+A
+├─ p → C
+└─ p → D
+```
+Same for `B` and so on. The full domain and range declarations remain available on the property entity itself. The relation tree therefore does not remove ontology information; it only projects the part relevant to the current traversal.
+
+## Incomplete Relations
+
+A property without an explicit domain cannot originate from a tree entity. A property without an explicit range has no navigable target. Such incomplete properties remain part of the ontology viewer model but do not create relation-tree edges in this implementation.
+
+## Traversal
+
+The relation structure is expanded lazily. Expanding a node only computes or displays its direct outgoing relations. Descendants are expanded individually by the user. The calculation can be done offline rather than on the fly but the full tree should never be shown to the user unless explicitly expanded manually by them.  
+
+Conceptually, the traversal can start either from one selected entity or from a set of top-level entities. A selected traversal has one root:
+
+```text
+Person
+├─ bornIn -> Place
+├─ knows -> Person
+└─ worksFor -> Organization
+```
+
+A complete overview can instead expose all entities as independent starting points:
+
+```text
+> Address
+> Document
+> Organization
+> Person
+> Place
+> University
+```
+
+This is conceptually a forest rather than a single ontology hierarchy. Top-level entities do not claim any parent-child semantics. They are only available traversal entry points.
+
+
+## Repeated Entities
+
+The same entity may occur multiple times in different branches.
+For example:
+
+```text
+A --p-> B
+A --q-> C
+B --r-> D
+C --s-> D
+```
+
+is represented as:
+
+```text
+A
+├─ p --> B
+│  └─ r --> D
+└─ q --> C
+   └─ s --> D
+```
+
+
+## Cycles
+
+Cycles are valid ontology relations and are represented directly in the tree.
+
+For example:
+
+```text
+A --p--> B
+B --q--> C
+C --r--> A
+```
+
+becomes:
+
+```text
+A
+└─ p --> B
+   └─ q --> C
+      └─ r --> A ↩
+```
+
+The final `A` is a cycle reference and is not expanded further. Cycle detection is based on the current ancestor path, not on whether an entity has appeared elsewhere in the tree.
+
+Conceptually:
+
+```text
+cycle =
+target entity already exists in current ancestor path
+```
+
+not:
+
+```text
+cycle =
+target entity has been visited anywhere before
+```
+
+This distinction allows repeated entities in independent branches while still preventing infinite recursive expansion.
+Self-relations are handled by the same mechanism.
+
+## Sorting
+
+Traversal entry points may be ordered by their number of explicit outgoing relations.The relation count refers to visible relation entries rather than distinct properties.
+
+
+## Scope Of The Initial Implementation
+
+The first relation-tree implementation assumes:
+
+* explicit domain and range declarations only
+* outgoing relations only
+* object properties and data properties
+* named ontology entities and datatypes as relation targets
+* lazy user-controlled expansion
+* repeated entities across independent branches
+* ancestor-path-based cycle detection
+* no ontology reasoning
+* no recursive full-tree expansion
+* no interpretation of complex OWL class expressions
+
+Complex domains or ranges based on blank nodes, unions, intersections, restrictions, or other OWL expressions are outside the initial scope.
+
+The relation tree is therefore a navigable presentation of the explicit property relation structure contained in the ontology viewer model, not a complete visualization of all logical consequences of the ontology.
