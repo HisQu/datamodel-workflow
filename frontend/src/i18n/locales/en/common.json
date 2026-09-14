@@ -331,7 +331,24 @@
     "issueReportSubmit": "Send issue",
     "issueReportSending": "Sending...",
     "issueReportSent": "Issue was created.",
-    "issueReportFailed": "Could not create issue."
+    "issueReportFailed": "Could not create issue.",
+    "apiKeys": {
+      "title": "API Keys",
+      "hint": "API keys are stored in Session Storage for this browser session. Server configuration from the .env is shown separately as available.",
+      "provider": "Provider",
+      "apiKey": "API key",
+      "apiKeyPlaceholder": "Enter API key",
+      "save": "Save API key",
+      "testStatus": "Test status",
+      "testStatusNotChecked": "not tested",
+      "futureStatusHint": "Later, this can show a real provider status, for example exhausted credits.",
+      "noneStored": "No API key stored for this session yet.",
+      "allProvidersStored": "All providers have an API key stored for this session.",
+      "enterKeyFirst": "Please enter an API key first.",
+      "sessionSaved": "API key marked for this session.",
+      "sessionRemoved": "API key removed for this session.",
+      "removeProvider": "Remove API key for {{provider}}"
+    }
   },
   "landing": {
     "header": {

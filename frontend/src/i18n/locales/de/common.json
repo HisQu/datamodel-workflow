@@ -326,7 +326,23 @@
     "issueReportSubmit": "Issue senden",
     "issueReportSending": "Sende...",
     "issueReportSent": "Issue wurde erstellt.",
-    "issueReportFailed": "Issue konnte nicht erstellt werden."
+    "issueReportFailed": "Issue konnte nicht erstellt werden.",
+    "apiKeys": {
+      "title": "API Keys",
+      "hint": "API Keys werden nur für diese Browser-Sitzung gespeichert.",
+      "provider": "Provider",
+      "apiKey": "API Key",
+      "apiKeyPlaceholder": "API Key eingeben",
+      "save": "API Key speichern",
+      "testStatus": "Test Status",
+      "testStatusNotChecked": "nicht getestet",
+      "noneStored": "Noch kein API Key fuer diese Sitzung hinterlegt.",
+      "allProvidersStored": "Für alle Provider ist in dieser Sitzung ein API Key hinterlegt.",
+      "enterKeyFirst": "Bitte zuerst einen API Key eingeben.",
+      "sessionSaved": "API Key für diese Sitzung vorgemerkt.",
+      "sessionRemoved": "API Key für diese Sitzung entfernt.",
+      "removeProvider": "API Key für {{provider}} entfernen"
+    }
   },
   "landing": {
     "header": {
