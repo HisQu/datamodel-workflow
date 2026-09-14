@@ -42,6 +42,7 @@ from .routes.e2e import create_e2e_router
 from .routes.github_annotation import create_github_annotation_router
 from .routes.issues import create_issue_router
 from .routes.regests import create_regests_router
+from .routes.api_keys import create_api_keys_router
 
 DB_NAME = os.getenv("MONGO_DB", "UserData")
 RAW_COLLECTION_NAME = os.getenv("RG_RAW_COLLECTION", "RG_raw")
@@ -215,6 +216,10 @@ app.include_router(
 app.include_router(
     create_issue_router(),
     tags=["issues"],
+)
+app.include_router(
+    create_api_keys_router(),
+    tags=["api-keys"],
 )
 app.include_router(
     create_regests_router(

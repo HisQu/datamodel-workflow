@@ -1,15 +1,16 @@
 import React, { useEffect, useState } from "react";
 import MenuIcon from "@mui/icons-material/Menu";
+import { ExclamationCircleIcon } from "@heroicons/react/20/solid";
 import { ArrowLeftIcon, ArrowRightIcon } from "@heroicons/react/24/outline";
 import { useLocation } from "react-router-dom";
 import LanguageThemeControls from "../ui/LanguageThemeControls";
 import TopbarControl from "../ui/TopbarControl";
 import { classNames } from "../ui/classNames";
 import BranchSelector from "../../ontologyBranch/BranchSelector";
-import apiKeyWarningIcon from "../../assets/api-key-warning.svg";
-
-const API_KEY_SESSION_STORAGE_PREFIX = "datamodel-workflow:api-key:";
-const API_PROVIDERS = ["openai", "google", "kisski"];
+import {
+  API_KEY_SESSION_STORAGE_EVENT,
+  hasValidSessionApiKeyState,
+} from "../../utils/sessionApiKeys";
 
 interface DrawerTopBarProps {
   open: boolean;
@@ -41,24 +42,18 @@ export default function DrawerTopBar({
 
   useEffect(() => {
     const updateSessionApiKeyState = () => {
-      setHasSessionApiKey(
-        API_PROVIDERS.some((provider) =>
-          Boolean(
-            window.sessionStorage
-              .getItem(`${API_KEY_SESSION_STORAGE_PREFIX}${provider}`)
-              ?.trim()
-          )
-        )
-      );
+      setHasSessionApiKey(hasValidSessionApiKeyState());
     };
 
     updateSessionApiKeyState();
     window.addEventListener("focus", updateSessionApiKeyState);
     window.addEventListener("storage", updateSessionApiKeyState);
+    window.addEventListener(API_KEY_SESSION_STORAGE_EVENT, updateSessionApiKeyState);
 
     return () => {
       window.removeEventListener("focus", updateSessionApiKeyState);
       window.removeEventListener("storage", updateSessionApiKeyState);
+      window.removeEventListener(API_KEY_SESSION_STORAGE_EVENT, updateSessionApiKeyState);
     };
   }, [location.pathname]);
 
@@ -125,14 +120,14 @@ export default function DrawerTopBar({
         layout="inline"
         variant="topbar"
       />
-      <TopbarControl as="link" to="/app/profile" className="mr-2">
-        <span className="flex flex-col items-center leading-none">
+      <TopbarControl as="link" to="/app/profile" className="relative mr-2">
+        <span className="leading-none">
           <span>{t("app.profile")}</span>
           {!hasSessionApiKey ? (
-            <img
-              src={apiKeyWarningIcon}
-              alt="API-Key hinterlegen"
-              className="mt-0.5 h-3.5 w-8 object-contain"
+            <ExclamationCircleIcon
+              className="absolute -bottom-2 -right-2 h-6 w-6"
+              style={{ color: "var(--app-danger)" }}
+              aria-label="API-Key hinterlegen"
               title="API-Key hinterlegen"
             />
           ) : null}

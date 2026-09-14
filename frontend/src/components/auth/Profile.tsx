@@ -1,9 +1,24 @@
 import React, { useEffect, useState } from "react";
+import {
+  CheckCircleIcon,
+  ExclamationCircleIcon,
+} from "@heroicons/react/20/solid";
 import { CheckIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/AuthContext";
 import { apiUrl } from "../../config/api";
+import {
+  API_PROVIDERS,
+  ApiKeyValidationStatus,
+  ApiProvider,
+  emptyApiKeyStatuses,
+  emptySessionProviderKeys,
+  getApiKeyStatusStorageKey,
+  getApiKeyStorageKey,
+  notifySessionApiKeysChanged,
+  readApiKeyStatus,
+} from "../../utils/sessionApiKeys";
 import AppButton from "../ui/AppButton";
 import DefinitionListItem from "../ui/DefinitionListItem";
 import StatusMessage from "../ui/StatusMessage";
@@ -19,25 +34,10 @@ type Me = {
   email: string;
   email_verified: boolean;
 };
-type ApiProvider = "openai" | "google" | "kisski";
 
 const PROFILE_NOT_LOGGED_IN_ERROR = "__profile_not_logged_in__";
 const PROFILE_LOAD_FAILED_ERROR = "__profile_load_failed__";
-const API_KEY_SESSION_STORAGE_PREFIX = "datamodel-workflow:api-key:";
 type IssueReportState = "idle" | "sending" | "sent" | "error";
-
-// Providerliste fuer das Profil-Dropdown: interner Wert plus sichtbarer Name.
-const API_PROVIDERS: { value: ApiProvider; label: string }[] = [
-  { value: "openai", label: "OpenAI" },
-  { value: "google", label: "Google" },
-  { value: "kisski", label: "KISSKI" },
-];
-
-const emptySessionProviderKeys = (): Record<ApiProvider, string> => ({
-  openai: "",
-  google: "",
-  kisski: "",
-});
 
 interface ProfileProps {
   embedded?: boolean;
@@ -68,7 +68,16 @@ const Profile: React.FC<ProfileProps> = ({
   const [sessionProviderKeys, setSessionProviderKeys] = useState<
     Record<ApiProvider, string>
   >(() => emptySessionProviderKeys());
+  const [apiKeyStatuses, setApiKeyStatuses] = useState<
+    Record<ApiProvider, ApiKeyValidationStatus>
+  >(() => emptyApiKeyStatuses());
+  const [apiKeyValidationState, setApiKeyValidationState] = useState<
+    "idle" | "validating"
+  >("idle");
   const [apiKeyMessage, setApiKeyMessage] = useState<string | null>(null);
+  const [apiKeyMessageTone, setApiKeyMessageTone] = useState<
+    "success" | "error"
+  >("success");
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -99,13 +108,14 @@ const Profile: React.FC<ProfileProps> = ({
 
   useEffect(() => {
     const storedKeys = emptySessionProviderKeys();
+    const storedStatuses = emptyApiKeyStatuses();
     API_PROVIDERS.forEach((provider) => {
       storedKeys[provider.value] =
-        window.sessionStorage.getItem(
-          `${API_KEY_SESSION_STORAGE_PREFIX}${provider.value}`,
-        ) || "";
+        window.sessionStorage.getItem(getApiKeyStorageKey(provider.value)) || "";
+      storedStatuses[provider.value] = readApiKeyStatus(provider.value);
     });
     setSessionProviderKeys(storedKeys);
+    setApiKeyStatuses(storedStatuses);
   }, []);
 
   const handleResend = async () => {
@@ -193,7 +203,7 @@ const Profile: React.FC<ProfileProps> = ({
 
   // Speichert den Key bewusst nur im Browser-Session-Storage, nicht auf dem Server.
   // Dadurch bleibt er nach einem Reload im selben Tab verfuegbar und verschwindet mit der Session.
-  const handleApiKeySave = () => {
+  const handleApiKeySave = async () => {
     if (!providerForNewKey) {
       return;
     }
@@ -201,40 +211,102 @@ const Profile: React.FC<ProfileProps> = ({
     const trimmedApiKey = apiKeyInput.trim();
     if (!trimmedApiKey) {
       setApiKeyMessage(t("profile.apiKeys.enterKeyFirst"));
+      setApiKeyMessageTone("error");
       return;
     }
 
+    setApiKeyValidationState("validating");
+    setApiKeyMessage(null);
+
+    try {
+      const response = await fetchJSON<{
+        success?: boolean;
+        provider?: ApiProvider;
+        valid?: boolean;
+        available_model_count?: number;
+        error?: string | null;
+        message?: string | null;
+      }>(apiUrl("/api/api-keys/validate"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: providerForNewKey,
+          api_key: trimmedApiKey,
+        }),
+      });
+      if (!response.valid) {
+        setApiKeyMessage(
+          response.message ||
+            t("profile.apiKeys.validationInvalid", {
+              reason: t("profile.apiKeys.validationUnknownReason"),
+            }),
+        );
+        setApiKeyMessageTone("error");
+        return;
+      }
+    } catch (error) {
+      setApiKeyMessage(
+        t("profile.apiKeys.validationInvalid", {
+          reason:
+            error instanceof Error
+              ? error.message
+              : t("profile.apiKeys.validationUnknownReason"),
+        }),
+      );
+      setApiKeyMessageTone("error");
+      return;
+    } finally {
+      setApiKeyValidationState("idle");
+    }
+
     window.sessionStorage.setItem(
-      `${API_KEY_SESSION_STORAGE_PREFIX}${providerForNewKey}`,
+      getApiKeyStorageKey(providerForNewKey),
       trimmedApiKey,
     );
+    window.sessionStorage.setItem(
+      getApiKeyStatusStorageKey(providerForNewKey),
+      "valid",
+    );
+    notifySessionApiKeysChanged();
+
     setSessionProviderKeys((previous) => ({
       ...previous,
       [providerForNewKey]: trimmedApiKey,
     }));
+    setApiKeyStatuses((previous) => ({
+      ...previous,
+      [providerForNewKey]: "valid",
+    }));
     setApiKeyInput("");
+
     const nextProvider = availableProviders.find(
       (provider) => provider.value !== providerForNewKey,
     );
     if (nextProvider) {
       setSelectedProvider(nextProvider.value);
     }
-    setApiKeyMessage(t("profile.apiKeys.sessionSaved"));
+    setApiKeyMessage(t("profile.apiKeys.validationValid"));
+    setApiKeyMessageTone("success");
   };
 
   // Entfernt den Sitzungsstatus fuer einen Provider. Falls der Provider spaeter
   // erneut genutzt werden soll, erscheint er dadurch wieder im Eingabeformular.
   const handleApiKeyRemove = (provider: ApiProvider) => {
-    window.sessionStorage.removeItem(
-      `${API_KEY_SESSION_STORAGE_PREFIX}${provider}`,
-    );
+    window.sessionStorage.removeItem(getApiKeyStorageKey(provider));
+    window.sessionStorage.removeItem(getApiKeyStatusStorageKey(provider));
+    notifySessionApiKeysChanged();
     setSessionProviderKeys((previous) => ({
       ...previous,
       [provider]: "",
     }));
+    setApiKeyStatuses((previous) => ({
+      ...previous,
+      [provider]: "not_checked",
+    }));
     setSelectedProvider(provider);
     setApiKeyInput("");
     setApiKeyMessage(t("profile.apiKeys.sessionRemoved"));
+    setApiKeyMessageTone("success");
   };
 
   const shellClass = embedded
@@ -478,12 +550,35 @@ const Profile: React.FC<ProfileProps> = ({
                     key={provider.value}
                     className="app-card-muted flex items-center justify-between gap-3 p-3"
                   >
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold">{provider.label}</p>
-                      <p className="app-text-muted text-xs">
-                        {t("profile.apiKeys.testStatus")}:{" "}
-                        {t("profile.apiKeys.testStatusNotChecked")}
+                    <div className="flex min-w-0 items-center gap-2">
+                      <p className="truncate text-sm font-semibold">
+                        {provider.label}
                       </p>
+                      <span className="app-text-muted inline-flex shrink-0 items-center">
+                        {apiKeyStatuses[provider.value] === "valid" ? (
+                          <CheckCircleIcon
+                            className="h-4 w-4"
+                            style={{ color: "var(--app-success)" }}
+                            aria-label={t("profile.apiKeys.testStatusValid")}
+                            title={t("profile.apiKeys.testStatusValid")}
+                          />
+                        ) : (
+                          <ExclamationCircleIcon
+                            className="h-4 w-4"
+                            style={{ color: "var(--app-danger)" }}
+                            aria-label={
+                              apiKeyStatuses[provider.value] === "invalid"
+                                ? t("profile.apiKeys.testStatusInvalid")
+                                : t("profile.apiKeys.testStatusNotChecked")
+                            }
+                            title={
+                              apiKeyStatuses[provider.value] === "invalid"
+                                ? t("profile.apiKeys.testStatusInvalid")
+                                : t("profile.apiKeys.testStatusNotChecked")
+                            }
+                          />
+                        )}
+                      </span>
                     </div>
                     <AppButton
                       onClick={() => handleApiKeyRemove(provider.value)}
@@ -500,7 +595,6 @@ const Profile: React.FC<ProfileProps> = ({
                     </AppButton>
                   </div>
                 ))}
-             Später kann hier ein echter Status abgefragt werden, zum Beispiel fuer aufgebrauchte Credits.
               </div>
             ) : (
               <p className="app-text-muted text-sm">
@@ -559,11 +653,18 @@ const Profile: React.FC<ProfileProps> = ({
                     onClick={handleApiKeySave}
                     variant="primary"
                     size="sm"
-                    disabled={!apiKeyInput.trim()}
+                    disabled={
+                      !apiKeyInput.trim() ||
+                      apiKeyValidationState === "validating"
+                    }
                     aria-label={t("profile.apiKeys.save")}
                     title={t("profile.apiKeys.save")}
                   >
-                    <CheckIcon className="h-4 w-4" aria-hidden="true" />
+                    {apiKeyValidationState === "validating" ? (
+                      t("profile.apiKeys.validating")
+                    ) : (
+                      <CheckIcon className="h-4 w-4" aria-hidden="true" />
+                    )}
                   </AppButton>
                 </div>
               </div>
@@ -574,7 +675,7 @@ const Profile: React.FC<ProfileProps> = ({
             )}
 
             {apiKeyMessage ? (
-              <StatusMessage tone="success" className="mt-3">
+              <StatusMessage tone={apiKeyMessageTone} className="mt-3">
                 {apiKeyMessage}
               </StatusMessage>
             ) : null}
