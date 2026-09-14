@@ -53,3 +53,10 @@ Feedback nach [d3d2fd7](https://github.com/HisQu/datamodel-workflow/commit/d3d2f
 - Ich habe für die letzten drei Punkte jeweils noch Tests eingebaut, die gerade fehlschlagen und mit den vorgeschlagenen Fixes wahrscheinlich durchlaufen sollten; wenn sie das tun ist die Aufgabe von meiner Seite aus erledigt
 
 Die Umsetzung insgesamt gefällt mir sehr gut!
+
+Feedback nach [84ae880](84ae8805cb64417f5aa55e00edafff48d7d38c32): 
+- Die Kürzungen an der ursprünglichen Response finde ich sinnvoll; Querytyp wir effektiv nie benötigt, da die backend Util diesen ja ohnehin selbst erkennen soll 
+- Regesttyp würde ich zunächst drinlassen und einfach nicht verwenden. Grund dafür ist, dass in einem Folgeticket die Suche nach Annotationslabels möglich sein soll und es dafür ggf. nützlich sein könnte. Ist dies dann nicht der Fall kann er immernoch entfernt werden
+- Snippet kann auch weg; das war ursprünglich für ein Folgeticket dafür gedacht, die matched Terme zu highlighten waren. Das ist wahrscheinlich am Ende dann aber overengeneering und kann zur Not nachträglich immernoch nachgezogen werden
+- Score bleibt zum sortieren und ist meiner Meinung nach besser als andere Sortierungen, da höherer Score z.B. geringere Fuzzydistanz bedeutet und somit ähnlichere Ergebnisse zur Query angezeigt werden
+- Die restlichen Unterpunkte passen auch; wir haben sogar schon ein `hasNext` für genau den Fall den du beschrieben hast. Für Pagesize reicht der aktuelle default (50) und keine Ergebnisse sollten dem Nutzer wie beschrieben angegeben werden 
