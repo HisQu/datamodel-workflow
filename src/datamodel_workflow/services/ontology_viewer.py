@@ -288,34 +288,22 @@ def _sorted_entities(bucket: dict[str, EntityDraft]) -> list[dict[str, Any]]:
     ]
 
 
-def build_ontology_viewer_model(
+def build_ontology_viewer_model_from_graph(
     *,
-    ttl_content: str,
+    graph: Graph,
     branch: str,
     version: str,
+    ttl_content: str = "",
+    ttl_hash: str | None = None,
 ) -> dict[str, Any]:
     """
-    Parse TTL content, collect ontology entities and their relations (subclass,
-    subproperty, domain, range) as well as labels/definitions. Then return a structured
-    model with owl:Thing, owl:topObjectProperty, owl:topDataProperty and a synthetic top-level annotation property as roots and the extracted entities as children
-    spanning the ontology
-    """
-    ttl_hash = ttl_sha256(ttl_content) # cache by content hash to avoid re-parsing
-    cache_key = ttl_hash
-    _prune_viewer_cache()
-    cached = VIEWER_CACHE.get(cache_key)
-    if cached is not None:
-        VIEWER_CACHE.move_to_end(cache_key)
-        return {
-            **cached,
-            "source": {
-                **cached["source"],
-                "branch": branch,
-                "version": version,
-            },
-        }
+    Build a viewer presentation model from an already parsed RDFLib graph.
 
-    graph = Graph().parse(data=ttl_content, format="turtle")
+    This is useful for workflows that need shared parsing behavior before
+    building the viewer model, such as merge review snippets that may require
+    prefix repair using target ontology context.
+    """
+    resolved_ttl_hash = ttl_hash or ttl_sha256(ttl_content)
     warnings: list[str] = []
     # set up entity buckets that get populated with the entities of interest, 
     # keyed by IRI
@@ -412,7 +400,7 @@ def build_ontology_viewer_model(
         "source": {
             "branch": branch,
             "version": version,
-            "ttlSha256": ttl_hash,
+            "ttlSha256": resolved_ttl_hash,
             "classification": CLASSIFICATION_EXPLICIT_NORMALIZED,
             "warnings": warnings,
         },
@@ -421,6 +409,44 @@ def build_ontology_viewer_model(
             for entity_type, bucket in entities.items()
         },
     }
+    return model
+
+
+def build_ontology_viewer_model(
+    *,
+    ttl_content: str,
+    branch: str,
+    version: str,
+) -> dict[str, Any]:
+    """
+    Parse TTL content, collect ontology entities and their relations (subclass,
+    subproperty, domain, range) as well as labels/definitions. Then return a structured
+    model with owl:Thing, owl:topObjectProperty, owl:topDataProperty and a synthetic top-level annotation property as roots and the extracted entities as children
+    spanning the ontology
+    """
+    ttl_hash = ttl_sha256(ttl_content) # cache by content hash to avoid re-parsing
+    cache_key = ttl_hash
+    _prune_viewer_cache()
+    cached = VIEWER_CACHE.get(cache_key)
+    if cached is not None:
+        VIEWER_CACHE.move_to_end(cache_key)
+        return {
+            **cached,
+            "source": {
+                **cached["source"],
+                "branch": branch,
+                "version": version,
+            },
+        }
+
+    graph = Graph().parse(data=ttl_content, format="turtle")
+    model = build_ontology_viewer_model_from_graph(
+        graph=graph,
+        ttl_content=ttl_content,
+        ttl_hash=ttl_hash,
+        branch=branch,
+        version=version,
+    )
     VIEWER_CACHE[cache_key] = {
         **model,
         "source": {
