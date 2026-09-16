@@ -12,6 +12,7 @@ interface OntologyHierarchyTreeProps {
   entities: OntologyEntity[];
   entityType: OntologyEntityType;
   selectedIri: string | null;
+  highlightedIris?: ReadonlySet<string>;
   storageKey: string;
   onSelect: (iri: string) => void;
   t: (key: string, options?: Record<string, unknown>) => string;
@@ -21,6 +22,7 @@ export default function OntologyHierarchyTree({
   entities,
   entityType,
   selectedIri,
+  highlightedIris,
   storageKey,
   onSelect,
   t,
@@ -129,6 +131,7 @@ export default function OntologyHierarchyTree({
     const hasChildren = childEntities.length > 0;
     const isExpanded = expanded.has(entity.iri);
     const isSelected = selectedIri === entity.iri;
+    const isHighlighted = Boolean(highlightedIris?.has(entity.iri));
 
     return (
       <li key={entity.iri}>
@@ -158,9 +161,8 @@ export default function OntologyHierarchyTree({
             ref={isSelected ? selectedNodeRef : undefined}
             className={classNames(
               "min-w-0 flex-1 rounded px-2 py-1 text-left text-sm",
-              isSelected
-                ? "font-medium"
-                : "app-action-link"
+              isSelected ? "font-medium" : "app-action-link",
+              isHighlighted && !isSelected && "app-warning-highlight"
             )}
             style={isSelected ? { background: "var(--app-accent-soft)", color: "var(--app-text)" } : undefined}
             title={entity.iri}
