@@ -1,4 +1,5 @@
 import React from "react";
+import { useLocation } from "react-router-dom";
 import MenuIcon from "@mui/icons-material/Menu";
 import LanguageThemeControls from "../ui/LanguageThemeControls";
 import TopbarControl from "../ui/TopbarControl";
@@ -20,6 +21,13 @@ export default function DrawerTopBar({
   onAppViewChange,
   t,
 }: DrawerTopBarProps) {
+  const location = useLocation();
+  const isProfileOpen = location.pathname === "/app/profile";
+  const profileTarget = {
+    pathname: isProfileOpen ? "/app" : "/app/profile",
+    search: location.search,
+  };
+
   const renderViewButton = (view: "regest" | "ontology" | "split", label: string) => {
     const active = appView === view;
     return (
@@ -81,7 +89,7 @@ export default function DrawerTopBar({
         layout="inline"
         variant="topbar"
       />
-      <TopbarControl as="link" to="/app/profile" className="mr-2">
+      <TopbarControl as="link" to={profileTarget} className="mr-2">
         {t("app.profile")}
       </TopbarControl>
     </header>
