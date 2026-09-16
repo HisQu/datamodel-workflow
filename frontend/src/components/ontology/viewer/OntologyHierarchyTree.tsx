@@ -1,5 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDownIcon, ChevronRightIcon } from "@heroicons/react/20/solid";
+import {
+  ChevronDownIcon,
+  ChevronRightIcon,
+  ExclamationTriangleIcon,
+} from "@heroicons/react/20/solid";
 import {
   OntologyEntity,
   OntologyEntityType,
@@ -13,6 +17,7 @@ interface OntologyHierarchyTreeProps {
   entityType: OntologyEntityType;
   selectedIri: string | null;
   highlightedIris?: ReadonlySet<string>;
+  highlightedTitle?: string;
   storageKey: string;
   onSelect: (iri: string) => void;
   t: (key: string, options?: Record<string, unknown>) => string;
@@ -23,6 +28,7 @@ export default function OntologyHierarchyTree({
   entityType,
   selectedIri,
   highlightedIris,
+  highlightedTitle,
   storageKey,
   onSelect,
   t,
@@ -161,14 +167,22 @@ export default function OntologyHierarchyTree({
             ref={isSelected ? selectedNodeRef : undefined}
             className={classNames(
               "min-w-0 flex-1 rounded px-2 py-1 text-left text-sm",
-              isSelected ? "font-medium" : "app-action-link",
-              isHighlighted && !isSelected && "app-warning-highlight"
+              isSelected ? "font-medium" : "app-action-link"
             )}
             style={isSelected ? { background: "var(--app-accent-soft)", color: "var(--app-text)" } : undefined}
             title={entity.iri}
             onClick={() => onSelect(entity.iri)}
           >
-            <span className="block truncate">{entityDisplayName(entity)}</span>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate">{entityDisplayName(entity)}</span>
+              {isHighlighted ? (
+                <ExclamationTriangleIcon
+                  className="app-warning-highlight-text h-4 w-4 flex-shrink-0"
+                  aria-label={highlightedTitle}
+                  title={highlightedTitle}
+                />
+              ) : null}
+            </span>
           </button>
         </div>
         {hasChildren && isExpanded ? (

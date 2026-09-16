@@ -146,6 +146,7 @@ export default function OntologyReviewSnippetViewer({
           })}
           compact={true}
           highlightedEntityIris={unresolvedIris}
+          highlightedEntityTitle={t("ontologyReview.merge.openDecisionWarning")}
           headerActions={editControls}
           displayMode={displayMode}
           entityType={entityType}

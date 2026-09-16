@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { ExclamationTriangleIcon } from "@heroicons/react/20/solid";
 import AppButton from "../../ui/AppButton";
 import StatusMessage from "../../ui/StatusMessage";
 import { classNames } from "../../ui/classNames";
@@ -34,6 +35,7 @@ interface OntologyViewerProps {
   sourceLabel?: string;
   compact?: boolean;
   highlightedEntityIris?: readonly string[] | ReadonlySet<string>;
+  highlightedEntityTitle?: string;
   headerActions?: React.ReactNode;
   displayMode: OntologyDisplayMode;
   entityType: OntologyViewerPane;
@@ -64,6 +66,7 @@ export default function OntologyViewer({
   sourceLabel,
   compact = false,
   highlightedEntityIris,
+  highlightedEntityTitle,
   headerActions,
   displayMode,
   entityType,
@@ -149,6 +152,11 @@ export default function OntologyViewer({
       version: model.source.version,
     });
   const resolvedRawPanelHeight = rawPanelHeight ?? (compact ? 420 : 560);
+  const hasHighlightedEntities = (nextEntityType: OntologyViewerPane): boolean =>
+    nextEntityType !== "relations" &&
+    model.entitiesByType[nextEntityType].some((entity) =>
+      highlightedIris.has(entity.iri)
+    );
 
   return (
     <div className="space-y-4">
@@ -219,7 +227,14 @@ export default function OntologyViewer({
                 size="sm"
                 onClick={() => onEntityTypeChange(nextEntityType)}
               >
-                {t(ENTITY_TYPE_LABEL_KEYS[nextEntityType])}
+                <span>{t(ENTITY_TYPE_LABEL_KEYS[nextEntityType])}</span>
+                {hasHighlightedEntities(nextEntityType) ? (
+                  <ExclamationTriangleIcon
+                    className="app-warning-highlight-text h-4 w-4 flex-shrink-0"
+                    aria-label={highlightedEntityTitle}
+                    title={highlightedEntityTitle}
+                  />
+                ) : null}
               </AppButton>
             ))}
           </div>
@@ -247,7 +262,6 @@ export default function OntologyViewer({
                   entitiesByIri={entitiesByIri}
                   relationsBySource={relationsBySource}
                   selectedIri={selectedEntity?.iri || null}
-                  highlightedIris={highlightedIris}
                   storageKey={`${storageScope}:relations:expanded`}
                   onSelect={onSelectEntity}
                   t={t}
@@ -258,6 +272,7 @@ export default function OntologyViewer({
                   entityType={entityType}
                   selectedIri={selectedEntity?.iri || null}
                   highlightedIris={highlightedIris}
+                  highlightedTitle={highlightedEntityTitle}
                   storageKey={`${storageScope}:${entityType}:expanded`}
                   onSelect={onSelectEntity}
                   t={t}
