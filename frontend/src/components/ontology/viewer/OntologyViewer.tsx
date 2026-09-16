@@ -5,16 +5,22 @@ import { classNames } from "../../ui/classNames";
 import ResizableSplitPane from "../../ui/ResizableSplitPane";
 import OntologyEntityDetails from "./OntologyEntityDetails";
 import OntologyHierarchyTree from "./OntologyHierarchyTree";
+import OntologyRelationTree from "./OntologyRelationTree";
 import OntologyRawPanel from "./OntologyRawPanel";
 import {
-  ONTOLOGY_ENTITY_TYPES,
+  ONTOLOGY_VIEWER_PANES,
   ONTOLOGY_ROOT_IRIS,
   OntologyDisplayMode,
-  OntologyEntity,
   OntologyEntityType,
+  OntologyViewerPane,
   OntologyViewerModel,
   entityDisplayName,
 } from "./types";
+import {
+  buildOntologyEntityIndexes,
+  buildOntologyRelations,
+  groupRelationsBySource,
+} from "./relationTree";
 
 interface OntologyViewerProps {
   model: OntologyViewerModel;
@@ -22,21 +28,22 @@ interface OntologyViewerProps {
   rawEditable?: boolean;
   rawValue?: string;
   displayMode: OntologyDisplayMode;
-  entityType: OntologyEntityType;
+  entityType: OntologyViewerPane;
   selectedEntityIri: string | null;
   storageScope: string;
   onRawChange?: (value: string) => void;
   onDisplayModeChange: (mode: OntologyDisplayMode) => void;
-  onEntityTypeChange: (entityType: OntologyEntityType) => void;
+  onEntityTypeChange: (entityType: OntologyViewerPane) => void;
   onSelectEntity: (iri: string, entityType?: OntologyEntityType) => void;
   t: (key: string, options?: Record<string, unknown>) => string;
 }
 
-const ENTITY_TYPE_LABEL_KEYS: Record<OntologyEntityType, string> = {
+const ENTITY_TYPE_LABEL_KEYS: Record<OntologyViewerPane, string> = {
   classes: "ontologyViewer.entityTypes.classes",
   objectProperties: "ontologyViewer.entityTypes.objectProperties",
   dataProperties: "ontologyViewer.entityTypes.dataProperties",
   annotationProperties: "ontologyViewer.entityTypes.annotationProperties",
+  relations: "ontologyViewer.entityTypes.relations",
 };
 
 export default function OntologyViewer({
@@ -55,40 +62,59 @@ export default function OntologyViewer({
   t,
 }: OntologyViewerProps) {
   const entities = useMemo(
-    () => model.entitiesByType[entityType] || [],
+    () => (entityType === "relations" ? [] : model.entitiesByType[entityType] || []),
     [entityType, model.entitiesByType]
   );
   const activeEntitiesByIri = useMemo(
     () => new Map(entities.map((entity) => [entity.iri, entity])),
     [entities]
   );
-  const { entitiesByIri, entityTypeByIri } = useMemo(() => {
-    const nextEntitiesByIri = new Map<string, OntologyEntity>();
-    const nextEntityTypeByIri = new Map<string, OntologyEntityType>();
-
-    ONTOLOGY_ENTITY_TYPES.forEach((nextEntityType) => {
-      model.entitiesByType[nextEntityType].forEach((entity) => {
-        if (!nextEntitiesByIri.has(entity.iri)) {
-          nextEntitiesByIri.set(entity.iri, entity);
-          nextEntityTypeByIri.set(entity.iri, nextEntityType);
+  const { entitiesByIri, entityTypeByIri } = useMemo(
+    () => buildOntologyEntityIndexes(model),
+    [model]
+  );
+  const relations = useMemo(
+    () => buildOntologyRelations(model, entitiesByIri, entityTypeByIri),
+    [entitiesByIri, entityTypeByIri, model]
+  );
+  const relationsBySource = useMemo(
+    () => groupRelationsBySource(relations),
+    [relations]
+  );
+  const relationRootEntities = useMemo(() => {
+    const rootIris = new Set(Object.values(ONTOLOGY_ROOT_IRIS));
+    return model.entitiesByType.classes
+      .filter((entity) => !rootIris.has(entity.iri))
+      .sort((left, right) => {
+        const leftCount = relationsBySource.get(left.iri)?.length || 0;
+        const rightCount = relationsBySource.get(right.iri)?.length || 0;
+        if (leftCount !== rightCount) {
+          return rightCount - leftCount;
         }
+        return entityDisplayName(left).localeCompare(entityDisplayName(right));
       });
-    });
-
-    return {
-      entitiesByIri: nextEntitiesByIri,
-      entityTypeByIri: nextEntityTypeByIri,
-    };
-  }, [model.entitiesByType]);
+  }, [model.entitiesByType.classes, relationsBySource]);
   const selectedEntity =
-    (selectedEntityIri ? activeEntitiesByIri.get(selectedEntityIri) : null) ||
-    activeEntitiesByIri.get(ONTOLOGY_ROOT_IRIS[entityType]) ||
-    entities[0] ||
-    null;
+    entityType === "relations"
+      ? (selectedEntityIri ? entitiesByIri.get(selectedEntityIri) : null) ||
+        relationRootEntities[0] ||
+        null
+      : (selectedEntityIri ? activeEntitiesByIri.get(selectedEntityIri) : null) ||
+        activeEntitiesByIri.get(ONTOLOGY_ROOT_IRIS[entityType]) ||
+        entities[0] ||
+        null;
+  const selectedOutgoingRelations =
+    entityType === "relations" && selectedEntity
+      ? relationsBySource.get(selectedEntity.iri) || []
+      : undefined;
 
   const handleSelectRelatedEntity = (iri: string) => {
     const relatedEntityType = entityTypeByIri.get(iri);
     if (!relatedEntityType) {
+      return;
+    }
+    if (entityType === "relations") {
+      onSelectEntity(iri);
       return;
     }
     onSelectEntity(iri, relatedEntityType);
@@ -146,7 +172,7 @@ export default function OntologyViewer({
       ) : (
         <div className="space-y-4">
           <div className="flex flex-wrap gap-2">
-            {ONTOLOGY_ENTITY_TYPES.map((nextEntityType) => (
+            {ONTOLOGY_VIEWER_PANES.map((nextEntityType) => (
               <AppButton
                 key={nextEntityType}
                 type="button"
@@ -172,14 +198,26 @@ export default function OntologyViewer({
               !selectedEntity && "lg:pl-4"
             )}
             left={
-              <OntologyHierarchyTree
-                entities={entities}
-                entityType={entityType}
-                selectedIri={selectedEntity?.iri || null}
-                storageKey={`${storageScope}:${entityType}:expanded`}
-                onSelect={onSelectEntity}
-                t={t}
-              />
+              entityType === "relations" ? (
+                <OntologyRelationTree
+                  rootEntities={relationRootEntities}
+                  entitiesByIri={entitiesByIri}
+                  relationsBySource={relationsBySource}
+                  selectedIri={selectedEntity?.iri || null}
+                  storageKey={`${storageScope}:relations:expanded`}
+                  onSelect={onSelectEntity}
+                  t={t}
+                />
+              ) : (
+                <OntologyHierarchyTree
+                  entities={entities}
+                  entityType={entityType}
+                  selectedIri={selectedEntity?.iri || null}
+                  storageKey={`${storageScope}:${entityType}:expanded`}
+                  onSelect={onSelectEntity}
+                  t={t}
+                />
+              )
             }
             right={
               <>
@@ -187,6 +225,7 @@ export default function OntologyViewer({
                   entity={selectedEntity}
                   entitiesByIri={entitiesByIri}
                   entityTypeByIri={entityTypeByIri}
+                  outgoingRelations={selectedOutgoingRelations}
                   onSelectRelatedEntity={handleSelectRelatedEntity}
                   t={t}
                 />
