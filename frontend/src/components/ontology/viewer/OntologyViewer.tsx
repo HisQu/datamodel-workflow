@@ -34,6 +34,7 @@ interface OntologyViewerProps {
   sourceLabel?: string;
   compact?: boolean;
   highlightedEntityIris?: readonly string[] | ReadonlySet<string>;
+  headerActions?: React.ReactNode;
   displayMode: OntologyDisplayMode;
   entityType: OntologyViewerPane;
   selectedEntityIri: string | null;
@@ -63,6 +64,7 @@ export default function OntologyViewer({
   sourceLabel,
   compact = false,
   highlightedEntityIris,
+  headerActions,
   displayMode,
   entityType,
   selectedEntityIri,
@@ -164,10 +166,12 @@ export default function OntologyViewer({
             {resolvedSourceLabel}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <AppButton
             type="button"
-            variant={displayMode === "structured" ? "primary" : "secondary"}
+            variant={displayMode === "structured" ? "primary" : "secondary"} 
+            // primary and secondary variants are defined in AppButton.tsx; they are used to 
+            // style the button based on whether it is active or not
             size="sm"
             onClick={() => onDisplayModeChange("structured")}
           >
@@ -181,6 +185,7 @@ export default function OntologyViewer({
           >
             {t("ontologyViewer.raw")}
           </AppButton>
+          {headerActions}
         </div>
       </div>
 
