@@ -2,6 +2,7 @@ import {
   buildOntologyEntityIndexes,
   buildOntologyRelations,
   groupRelationsBySource,
+  groupRelationsByTarget,
   relationTargetsForSource,
 } from "./relationTree";
 import { OntologyViewerModel } from "./types";
@@ -97,4 +98,9 @@ test("buildOntologyRelations projects explicit object and data property domains 
     "http://example.org/A",
     "http://example.org/C",
   ]);
+
+  const relationsByTarget = groupRelationsByTarget(relations);
+  expect(
+    (relationsByTarget.get("http://example.org/C") || []).map((relation) => relation.sourceIri)
+  ).toEqual(["http://example.org/A", "http://example.org/B"]);
 });

@@ -112,6 +112,18 @@ export function groupRelationsBySource(
   return relationsBySource;
 }
 
+export function groupRelationsByTarget(
+  relations: OntologyRelation[]
+): Map<string, OntologyRelation[]> {
+  const relationsByTarget = new Map<string, OntologyRelation[]>();
+  relations.forEach((relation) => {
+    const targetRelations = relationsByTarget.get(relation.targetIri) || [];
+    targetRelations.push(relation);
+    relationsByTarget.set(relation.targetIri, targetRelations);
+  });
+  return relationsByTarget;
+}
+
 export function relationTargetsForSource(relations: OntologyRelation[]): string[] {
   const seen = new Set<string>();
   const targets: string[] = [];

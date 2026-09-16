@@ -5,6 +5,7 @@ import { classNames } from "../../ui/classNames";
 import ResizableSplitPane from "../../ui/ResizableSplitPane";
 import OntologyEntityDetails from "./OntologyEntityDetails";
 import OntologyHierarchyTree from "./OntologyHierarchyTree";
+import OntologyRelationDetails from "./OntologyRelationDetails";
 import OntologyRelationTree from "./OntologyRelationTree";
 import OntologyRawPanel from "./OntologyRawPanel";
 import {
@@ -20,6 +21,7 @@ import {
   buildOntologyEntityIndexes,
   buildOntologyRelations,
   groupRelationsBySource,
+  groupRelationsByTarget,
 } from "./relationTree";
 
 interface OntologyViewerProps {
@@ -81,6 +83,10 @@ export default function OntologyViewer({
     () => groupRelationsBySource(relations),
     [relations]
   );
+  const relationsByTarget = useMemo(
+    () => groupRelationsByTarget(relations),
+    [relations]
+  );
   const relationRootEntities = useMemo(() => {
     const rootIris = new Set(Object.values(ONTOLOGY_ROOT_IRIS));
     return model.entitiesByType.classes
@@ -106,6 +112,10 @@ export default function OntologyViewer({
   const selectedOutgoingRelations =
     entityType === "relations" && selectedEntity
       ? relationsBySource.get(selectedEntity.iri) || []
+      : undefined;
+  const selectedIncomingRelations =
+    entityType === "relations" && selectedEntity
+      ? relationsByTarget.get(selectedEntity.iri) || []
       : undefined;
 
   const handleSelectRelatedEntity = (iri: string) => {
@@ -221,14 +231,25 @@ export default function OntologyViewer({
             }
             right={
               <>
-                <OntologyEntityDetails
-                  entity={selectedEntity}
-                  entitiesByIri={entitiesByIri}
-                  entityTypeByIri={entityTypeByIri}
-                  outgoingRelations={selectedOutgoingRelations}
-                  onSelectRelatedEntity={handleSelectRelatedEntity}
-                  t={t}
-                />
+                {entityType === "relations" ? (
+                  <OntologyRelationDetails
+                    entity={selectedEntity}
+                    incomingRelations={selectedIncomingRelations || []}
+                    outgoingRelations={selectedOutgoingRelations || []}
+                    entitiesByIri={entitiesByIri}
+                    entityTypeByIri={entityTypeByIri}
+                    onSelectRelatedEntity={handleSelectRelatedEntity}
+                    t={t}
+                  />
+                ) : (
+                  <OntologyEntityDetails
+                    entity={selectedEntity}
+                    entitiesByIri={entitiesByIri}
+                    entityTypeByIri={entityTypeByIri}
+                    onSelectRelatedEntity={handleSelectRelatedEntity}
+                    t={t}
+                  />
+                )}
                 {selectedEntity ? (
                   <p className="app-text-muted mt-6 text-xs">
                     {t("ontologyViewer.selectedHint", {
