@@ -123,10 +123,6 @@ export default function OntologyViewer({
     if (!relatedEntityType) {
       return;
     }
-    if (entityType === "relations") {
-      onSelectEntity(iri);
-      return;
-    }
     onSelectEntity(iri, relatedEntityType);
   };
 
@@ -250,13 +246,6 @@ export default function OntologyViewer({
                     t={t}
                   />
                 )}
-                {selectedEntity ? (
-                  <p className="app-text-muted mt-6 text-xs">
-                    {t("ontologyViewer.selectedHint", {
-                      name: entityDisplayName(selectedEntity),
-                    })}
-                  </p>
-                ) : null}
               </>
             }
           />
