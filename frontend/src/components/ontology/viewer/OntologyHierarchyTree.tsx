@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDownIcon, ChevronRightIcon } from "@heroicons/react/20/solid";
 import {
   OntologyEntity,
@@ -25,6 +25,7 @@ export default function OntologyHierarchyTree({
   onSelect,
   t,
 }: OntologyHierarchyTreeProps) {
+  const selectedNodeRef = useRef<HTMLButtonElement | null>(null);
   const entitiesByIri = useMemo(
     () => new Map(entities.map((entity) => [entity.iri, entity])),
     [entities]
@@ -96,6 +97,18 @@ export default function OntologyHierarchyTree({
     });
   }, [entitiesByIri, entityType, selectedIri]);
 
+  useEffect(() => {
+    if (!selectedIri || !selectedNodeRef.current) {
+      return;
+    }
+
+    selectedNodeRef.current.scrollIntoView({
+      block: "center",
+      inline: "nearest",
+      behavior: "smooth",
+    });
+  }, [expanded, entityType, selectedIri]);
+
   const toggle = (iri: string) => {
     setExpanded((previous) => {
       const next = new Set(previous);
@@ -142,6 +155,7 @@ export default function OntologyHierarchyTree({
           )}
           <button
             type="button"
+            ref={isSelected ? selectedNodeRef : undefined}
             className={classNames(
               "min-w-0 flex-1 rounded px-2 py-1 text-left text-sm",
               isSelected
