@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
-  ExclamationTriangleIcon,
+  ExclamationCircleIcon,
 } from "@heroicons/react/20/solid";
 import {
   OntologyEntity,
@@ -34,6 +34,7 @@ export default function OntologyHierarchyTree({
   t,
 }: OntologyHierarchyTreeProps) {
   const selectedNodeRef = useRef<HTMLButtonElement | null>(null);
+  const revealedHighlightedPathsRef = useRef<string | null>(null);
   const entitiesByIri = useMemo(
     () => new Map(entities.map((entity) => [entity.iri, entity])),
     [entities]
@@ -104,6 +105,52 @@ export default function OntologyHierarchyTree({
       return next;
     });
   }, [entitiesByIri, entityType, selectedIri]);
+
+  const highlightedPathSignature = useMemo(() => {
+    if (!highlightedIris?.size) {
+      return "";
+    }
+    return Array.from(highlightedIris)
+      .filter((iri) => entitiesByIri.has(iri))
+      .sort()
+      .join("|");
+  }, [entitiesByIri, highlightedIris]);
+
+  useEffect(() => {
+    if (!highlightedPathSignature) {
+      revealedHighlightedPathsRef.current = null;
+      return;
+    }
+    if (revealedHighlightedPathsRef.current === highlightedPathSignature) {
+      return;
+    }
+
+    setExpanded((previous) => {
+      const next = new Set(previous);
+      const visitParents = (iri: string, visited: Set<string>) => {
+        const entity = entitiesByIri.get(iri);
+        if (!entity) {
+          return;
+        }
+
+        entity.parents.forEach((parentIri) => {
+          if (visited.has(parentIri)) {
+            return;
+          }
+          visited.add(parentIri);
+          next.add(parentIri);
+          visitParents(parentIri, visited);
+        });
+      };
+
+      next.add(ONTOLOGY_ROOT_IRIS[entityType]);
+      highlightedPathSignature.split("|").forEach((iri) => {
+        visitParents(iri, new Set([iri]));
+      });
+      return next;
+    });
+    revealedHighlightedPathsRef.current = highlightedPathSignature;
+  }, [entitiesByIri, entityType, highlightedPathSignature]);
 
   useEffect(() => {
     if (!selectedIri || !selectedNodeRef.current) {
@@ -176,7 +223,7 @@ export default function OntologyHierarchyTree({
             <span className="flex min-w-0 items-center gap-1.5">
               <span className="truncate">{entityDisplayName(entity)}</span>
               {isHighlighted ? (
-                <ExclamationTriangleIcon
+                <ExclamationCircleIcon
                   className="app-warning-highlight-text h-4 w-4 flex-shrink-0"
                   aria-label={highlightedTitle}
                   title={highlightedTitle}

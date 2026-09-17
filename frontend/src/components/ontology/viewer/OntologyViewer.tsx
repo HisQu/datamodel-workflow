@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { ExclamationTriangleIcon } from "@heroicons/react/20/solid";
+import { ExclamationCircleIcon } from "@heroicons/react/20/solid";
 import AppButton from "../../ui/AppButton";
 import StatusMessage from "../../ui/StatusMessage";
 import { classNames } from "../../ui/classNames";
@@ -36,6 +36,7 @@ interface OntologyViewerProps {
   compact?: boolean;
   highlightedEntityIris?: readonly string[] | ReadonlySet<string>;
   highlightedEntityTitle?: string;
+  hideDisplayModeControls?: boolean;
   headerActions?: React.ReactNode;
   displayMode: OntologyDisplayMode;
   entityType: OntologyViewerPane;
@@ -67,6 +68,7 @@ export default function OntologyViewer({
   compact = false,
   highlightedEntityIris,
   highlightedEntityTitle,
+  hideDisplayModeControls = false,
   headerActions,
   displayMode,
   entityType,
@@ -175,24 +177,26 @@ export default function OntologyViewer({
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <AppButton
-            type="button"
-            variant={displayMode === "structured" ? "primary" : "secondary"} 
-            // primary and secondary variants are defined in AppButton.tsx; they are used to 
-            // style the button based on whether it is active or not
-            size="sm"
-            onClick={() => onDisplayModeChange("structured")}
-          >
-            {t("ontologyViewer.structured")}
-          </AppButton>
-          <AppButton
-            type="button"
-            variant={displayMode === "raw" ? "primary" : "secondary"}
-            size="sm"
-            onClick={() => onDisplayModeChange("raw")}
-          >
-            {t("ontologyViewer.raw")}
-          </AppButton>
+          {!hideDisplayModeControls ? (
+            <>
+              <AppButton
+                type="button"
+                variant={displayMode === "structured" ? "primary" : "secondary"}
+                size="sm"
+                onClick={() => onDisplayModeChange("structured")}
+              >
+                {t("ontologyViewer.structured")}
+              </AppButton>
+              <AppButton
+                type="button"
+                variant={displayMode === "raw" ? "primary" : "secondary"}
+                size="sm"
+                onClick={() => onDisplayModeChange("raw")}
+              >
+                {t("ontologyViewer.raw")}
+              </AppButton>
+            </>
+          ) : null}
           {headerActions}
         </div>
       </div>
@@ -229,7 +233,7 @@ export default function OntologyViewer({
               >
                 <span>{t(ENTITY_TYPE_LABEL_KEYS[nextEntityType])}</span>
                 {hasHighlightedEntities(nextEntityType) ? (
-                  <ExclamationTriangleIcon
+                  <ExclamationCircleIcon
                     className="app-warning-highlight-text h-4 w-4 flex-shrink-0"
                     aria-label={highlightedEntityTitle}
                     title={highlightedEntityTitle}

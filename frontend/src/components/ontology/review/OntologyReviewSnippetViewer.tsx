@@ -85,9 +85,6 @@ export default function OntologyReviewSnippetViewer({
   const rawTtl = editingTbox ? tboxDraft : data.tbox;
   const editControls = editingTbox ? (
     <>
-      <span className="app-chip app-chip-warning">
-        {t("ontologyReview.merge.editingTbox")}
-      </span>
       <AppButton
         type="button"
         size="sm"
@@ -147,6 +144,7 @@ export default function OntologyReviewSnippetViewer({
           compact={true}
           highlightedEntityIris={unresolvedIris}
           highlightedEntityTitle={t("ontologyReview.merge.openDecisionWarning")}
+          hideDisplayModeControls={editingTbox}
           headerActions={editControls}
           displayMode={displayMode}
           entityType={entityType}

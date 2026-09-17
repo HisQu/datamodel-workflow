@@ -1,4 +1,7 @@
-import { ArrowRightEndOnRectangleIcon } from "@heroicons/react/24/outline";
+import {
+  ArrowRightEndOnRectangleIcon,
+  PencilIcon,
+} from "@heroicons/react/24/outline";
 import React, { useRef } from "react";
 import {
   OntologyMergeConflict,
@@ -241,9 +244,7 @@ export default function OntologyReviewPanel({
                   persistAfterFirstExpand={true}
                   headerActions={
                     editingAbox ? (
-                      <span className="app-chip app-chip-warning">
-                        {t("ontologyReview.merge.editingAbox")}
-                      </span>
+                      <span></span>
                     ) : (
                       <AppButton
                         type="button"
@@ -251,8 +252,11 @@ export default function OntologyReviewPanel({
                         variant="ghost"
                         onClick={onStartAboxEdit}
                         disabled={submitting || savingAbox || editingTbox || savingTbox}
+                        className="h-7 w-7 p-0"
+                        aria-label={t("common.edit")}
+                        title={t("common.edit")}
                       >
-                        {t("common.edit")}
+                        <PencilIcon className="h-4 w-4" aria-hidden="true" />
                       </AppButton>
                     )
                   }
