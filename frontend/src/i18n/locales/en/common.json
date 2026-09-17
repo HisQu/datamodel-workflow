@@ -797,6 +797,14 @@
     "children": "Children",
     "domain": "Domain",
     "range": "Range",
+    "outgoingRelations": "Outgoing relations",
+    "noOutgoingRelations": "No outgoing relations available.",
+    "incomingRelations": "Incoming relations",
+    "noIncomingRelations": "No incoming relations available.",
+    "relationTarget": "to",
+    "relationSource": "from",
+    "relationProperty": "Relation property: {{name}}",
+    "cycleReference": "Cycle",
     "noLabels": "No labels available.",
     "noDefinitions": "No definitions available.",
     "noParents": "No parents available.",
@@ -811,7 +819,8 @@
       "classes": "Classes",
       "objectProperties": "Object Properties",
       "dataProperties": "Data Properties",
-      "annotationProperties": "Annotation Properties"
+      "annotationProperties": "Annotation Properties",
+      "relations": "Relations"
     },
     "errors": {
       "noFileSelected": "Please select a TTL file first.",

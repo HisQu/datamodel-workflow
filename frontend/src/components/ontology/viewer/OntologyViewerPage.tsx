@@ -22,9 +22,10 @@ import OntologyViewer from "./OntologyViewer";
 import {
   OntologyDisplayMode,
   OntologyEntityType,
+  OntologyViewerPane,
   OntologyViewerResponse,
   isOntologyDisplayMode,
-  isOntologyEntityType,
+  isOntologyViewerPane,
 } from "./types";
 
 interface OntologyViewerPageProps {
@@ -36,7 +37,7 @@ interface OntologyViewerPageProps {
 }
 
 const DEFAULT_DISPLAY_MODE: OntologyDisplayMode = "structured";
-const DEFAULT_ENTITY_TYPE: OntologyEntityType = "classes";
+const DEFAULT_ENTITY_TYPE: OntologyViewerPane = "classes";
 const FETCH_VIEWER_FALLBACK_ERROR = "Failed to load ontology viewer data.";
 const VIEWER_RESPONSE_CACHE = new Map<string, OntologyViewerResponse>();
 
@@ -56,7 +57,7 @@ export default function OntologyViewerPage({
   const displayMode = isOntologyDisplayMode(displayModeFromUrl)
     ? displayModeFromUrl
     : DEFAULT_DISPLAY_MODE;
-  const entityType = isOntologyEntityType(entityTypeFromUrl)
+  const entityType = isOntologyViewerPane(entityTypeFromUrl)
     ? entityTypeFromUrl
     : DEFAULT_ENTITY_TYPE;
 
@@ -154,7 +155,7 @@ export default function OntologyViewerPage({
   );
 
   const updateEntityType = useCallback(
-    (nextEntityType: OntologyEntityType) => {
+    (nextEntityType: OntologyViewerPane) => {
       onViewerParamsChange({
         ontology_entity_type: nextEntityType,
         ontology_entity_iri: null,

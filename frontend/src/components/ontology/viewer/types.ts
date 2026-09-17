@@ -6,6 +6,8 @@ export type OntologyEntityType =
 
 export type OntologyDisplayMode = "structured" | "raw";
 
+export type OntologyViewerPane = OntologyEntityType | "relations";
+
 export interface LocalizedValue {
   value: string;
   language?: string;
@@ -52,6 +54,11 @@ export const ONTOLOGY_ENTITY_TYPES: OntologyEntityType[] = [
   "annotationProperties",
 ];
 
+export const ONTOLOGY_VIEWER_PANES: OntologyViewerPane[] = [
+  ...ONTOLOGY_ENTITY_TYPES,
+  "relations",
+];
+
 export const ONTOLOGY_ROOT_IRIS: Record<OntologyEntityType, string> = {
   classes: "http://www.w3.org/2002/07/owl#Thing",
   objectProperties: "http://www.w3.org/2002/07/owl#topObjectProperty",
@@ -61,6 +68,10 @@ export const ONTOLOGY_ROOT_IRIS: Record<OntologyEntityType, string> = {
 
 export function isOntologyEntityType(value: string | null): value is OntologyEntityType {
   return ONTOLOGY_ENTITY_TYPES.includes(value as OntologyEntityType);
+}
+
+export function isOntologyViewerPane(value: string | null): value is OntologyViewerPane {
+  return ONTOLOGY_VIEWER_PANES.includes(value as OntologyViewerPane);
 }
 
 export function isOntologyDisplayMode(value: string | null): value is OntologyDisplayMode {

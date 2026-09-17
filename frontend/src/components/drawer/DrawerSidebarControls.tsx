@@ -76,6 +76,16 @@ export default function DrawerSidebarControls({
             >
               <ArrowLeftIcon className="h-4 w-4" />
             </IconButton>
+            <AppButton
+              onClick={onRandom}
+              disabled={!randomEnabled || randomLoading}
+              variant="secondary"
+              size="xs"
+              className="min-w-0 max-w-[62px] truncate font-semibold"
+              title={t("drawer.randomTitle")}
+            >
+              {randomLoading ? t("common.loading") : t("drawer.random")}
+            </AppButton>
             <IconButton
               onClick={onSelectNextRegest}
               disabled={!hasNextRegest || navigationBusy}
@@ -86,16 +96,6 @@ export default function DrawerSidebarControls({
               <ArrowRightIcon className="h-4 w-4" />
             </IconButton>
           </div>
-          <AppButton
-            onClick={onRandom}
-            disabled={!randomEnabled || randomLoading}
-            variant="secondary"
-            size="xs"
-            className="min-w-0 max-w-[62px] truncate font-semibold"
-            title={t("drawer.randomTitle")}
-          >
-            {randomLoading ? t("common.loading") : t("drawer.random")}
-          </AppButton>
         </div>
         <IconButton onClick={onCloseDrawer} label={t("common.close")} className="h-8 w-8 shrink-0">
           <ChevronLeftIcon className="h-6 w-6" />
