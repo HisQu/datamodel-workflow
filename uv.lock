@@ -908,7 +908,7 @@ requires-dist = [
     { name = "requests", specifier = ">=2.0" },
     { name = "requests-cache" },
     { name = "resend" },
-    { name = "rg-ontology-processor", git = "https://github.com/HisQu/Ontology-Development.git?rev=87c48afdbaff2ccdb2b22da36e1807d06dd694b1" },
+    { name = "rg-ontology-processor", git = "https://github.com/HisQu/Ontology-Development.git?rev=82d55ac" },
     { name = "ruff", marker = "extra == 'dev'" },
     { name = "uv" },
     { name = "uvicorn", specifier = ">=0.22.0" },
@@ -3910,8 +3910,8 @@ wheels = [
 
 [[package]]
 name = "rg-ontology-processor"
-version = "0.1.0"
-source = { git = "https://github.com/HisQu/Ontology-Development.git?rev=87c48afdbaff2ccdb2b22da36e1807d06dd694b1#87c48afdbaff2ccdb2b22da36e1807d06dd694b1" }
+version = "0.2.0"
+source = { git = "https://github.com/HisQu/Ontology-Development.git?rev=82d55ac#82d55ac1f00c3067d7b2b7180c2e548cd0aea8ba" }
 dependencies = [
     { name = "beautifulsoup4" },
     { name = "openpyxl" },
