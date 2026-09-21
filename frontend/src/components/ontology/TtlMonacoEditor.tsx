@@ -5,7 +5,9 @@ import { classNames } from "../ui/classNames";
 
 const TTL_LANGUAGE_ID = "ttl";
 const TTL_LIGHT_THEME = "app-ttl-light";
+const TTL_RETRO_THEME = "app-ttl-retro";
 const TTL_DARK_THEME = "app-ttl-dark";
+const TTL_NEON_THEME = "app-ttl-neon";
 
 interface TtlMonacoEditorProps {
   rawTtl?: string;
@@ -125,6 +127,32 @@ const registerTtlLanguage: BeforeMount = (monaco) => {
     },
   });
 
+  monaco.editor.defineTheme(TTL_RETRO_THEME, {
+    base: "vs",
+    inherit: true,
+    rules: [
+      { token: "comment", foreground: "6b7280", fontStyle: "italic" },
+      { token: "keyword", foreground: "3f5d86", fontStyle: "bold" },
+      { token: "namespace", foreground: "7c3aed" },
+      { token: "string", foreground: "2f6b52" },
+      { token: "string.uri", foreground: "2f547a" },
+      { token: "string.escape", foreground: "8c6a24" },
+      { token: "type.identifier", foreground: "9f3a3a" },
+      { token: "number", foreground: "8c6a24" },
+      { token: "delimiter", foreground: "4b5563" },
+      { token: "delimiter.bracket", foreground: "4b5563" },
+    ],
+    colors: {
+      "editor.background": "#ebe3cc",
+      "editor.foreground": "#3f382b",
+      "editorLineNumber.foreground": "#7b7262",
+      "editorCursor.foreground": "#768f59",
+      "editor.selectionBackground": "#d2d8c4",
+      "editor.lineHighlightBackground": "#fbf7ea",
+      "editorIndentGuide.background1": "#b8ad8e",
+    },
+  });
+
   monaco.editor.defineTheme(TTL_DARK_THEME, {
     base: "vs-dark",
     inherit: true,
@@ -150,6 +178,32 @@ const registerTtlLanguage: BeforeMount = (monaco) => {
       "editorIndentGuide.background1": "#2a3340",
     },
   });
+
+  monaco.editor.defineTheme(TTL_NEON_THEME, {
+    base: "vs-dark",
+    inherit: true,
+    rules: [
+      { token: "comment", foreground: "8b99ab", fontStyle: "italic" },
+      { token: "keyword", foreground: "8ab8ff", fontStyle: "bold" },
+      { token: "namespace", foreground: "c9a7ff" },
+      { token: "string", foreground: "82c79f" },
+      { token: "string.uri", foreground: "9ec6ef" },
+      { token: "string.escape", foreground: "dec27a" },
+      { token: "type.identifier", foreground: "e89c9c" },
+      { token: "number", foreground: "dec27a" },
+      { token: "delimiter", foreground: "b2bfcd" },
+      { token: "delimiter.bracket", foreground: "b2bfcd" },
+    ],
+    colors: {
+      "editor.background": "#1a1033",
+      "editor.foreground": "#f7f3ff",
+      "editorLineNumber.foreground": "#a996e6",
+      "editorCursor.foreground": "#ff56d8",
+      "editor.selectionBackground": "#36485f",
+      "editor.lineHighlightBackground": "#201047",
+      "editorIndentGuide.background1": "#4f2fa3",
+    },
+  });
 };
 
 export default function TtlMonacoEditor({
@@ -162,7 +216,7 @@ export default function TtlMonacoEditor({
 }: TtlMonacoEditorProps) {
   const { theme } = useTheme();
   const value = rawValue ?? rawTtl;
-  const editorTheme = theme === "dark" || theme === "neon" ? TTL_DARK_THEME : TTL_LIGHT_THEME;
+  const editorTheme = theme === "dark" ? TTL_DARK_THEME : (theme === "neon" ? TTL_NEON_THEME : (theme === "retro" ? TTL_RETRO_THEME : TTL_LIGHT_THEME));
 
   return (
     <div className={classNames("app-code-panel overflow-hidden", className)}>
