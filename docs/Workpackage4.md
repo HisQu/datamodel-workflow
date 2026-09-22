@@ -57,6 +57,14 @@ Land the bounded steps in reviewable PRs. Keep existing consumers on their teste
 
 ## Decisions and external dependencies
 
+Johannes selected the six-file `Ontology-Development/core` set. The candidate pin and
+verified import gaps are recorded in [CoreOntologyBaseline](workpackage1/CoreOntologyBaseline.md).
+Three files lack ontology/import declarations, FCO's imported and declared IRIs differ,
+and external import versions remain unpinned. Resolve the explicit module inventory,
+IRI mapping and external closure with the ontology owner before claiming a reproducible
+snapshot. Coordinate its consumed snapshot identity with Patrick's independently owned
+frontend integration; the current candidate pin does not establish that integration's delivery.
+
 Confirm the actual ontology layout and tagging contract before the production RG manifest is frozen. The local checkout is not the six-module layout described by the plan.
 
 ## Design requirements for this package

@@ -72,7 +72,7 @@ Land the bounded steps in reviewable PRs. Keep existing consumers on their teste
 
 ## Decisions and external dependencies
 
-Johannes and named historians approve the gold set and grading rubric. Pin the intended core ontology with its owner before vocabulary-dependent work. Dates and delivery estimates follow staffing; this package does not invent deadlines or approvals.
+Johannes has confirmed he can represent both review perspectives; separate people are not required. The candidate six-file ontology set from `Ontology-Development/core` is now pinned; see [CoreOntologyBaseline](workpackage1/CoreOntologyBaseline.md). Review the documented import-closure gaps before vocabulary-dependent work. Real documents, grading rubric and actual approval are still pending. Dates and delivery estimates follow staffing; this package does not invent deadlines or approvals.
 
 ## Design requirements for this package
 

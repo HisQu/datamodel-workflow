@@ -1,6 +1,6 @@
 # Workpackage1 execution record
 
-Updated 2026-09-22. **Baseline tooling and bounded cleanup are implemented. Domain
+Updated 2026-09-22; core selection and dual-role reviewer assignment incorporated. **Baseline tooling and bounded cleanup are implemented. Domain
 evaluation is pending.** This is the implementation record for
 [Workpackage1](../Workpackage1.md), mapped to original
 [WP0 and evaluation](../refactor_plan.md#76-evaluation). No later package, production
@@ -100,7 +100,7 @@ a separately provisioned tier; this suite mounts routers and injects external I/
 | Route and consumer map | [InterfaceInventory](InterfaceInventory.md): all 62 registered routes; frontend, HTTP batch CLI and in-process CLI distinguished; method/path completeness checked against source. |
 | Bounded cleanup | [DeletionInventory](DeletionInventory.md): nine unused API model declarations (79 lines), duplicate tag assertion and unnecessary worker-result wrappers removed; OPA imports deferred to actual generation/patch use. Net production-source reduction: 86 lines across five existing modules. |
 | Workflow regressions | [HTTP tests](../../tests/test_workflow_http_contract.py) and [generation boundary tests](../../tests/test_generation_boundary.py): terminal results, owner forwarding, missing authentication, ACK, conflicting identities, worker success/failure and rollback. |
-| Offline backend suite | **252 passed**, one upstream Starlette/HTTPX deprecation warning. Includes **37 evaluation-validator tests** and **9 generation-boundary regressions**. |
+| Offline backend suite | **253 passed**, one upstream Starlette/HTTPX deprecation warning. Includes **38 evaluation-validator tests** and **9 generation-boundary regressions**. |
 | Existing frontend suite | **20 passed across 8 suites**; no frontend source or lock changes. |
 | Static checks | F821 across `src`, `tests`, `scripts`; configured Ruff on new baseline Python files; strict mypy on the three new scripts and test harness; syntax compilation; `uv lock --check`: passed. Legacy modules are not represented as fully strictly typed. |
 | Documentation links | 848 local file/line links across the implementation review, 24 packages and four WP1 records resolved. |
@@ -130,7 +130,7 @@ visual acceptance were not rerun for this backend baseline.
    replacement/cutover; they are not counted as passing coverage.
 5. Historical debug files expose ontology-context estimates but no measured usage,
    cost or latency fields. Historical measured cost is **unknown**. The intended
-   new-core ontology revision is still a separate decision.
+   candidate core revision is now pinned; its import closure still needs resolution (see [CoreOntologyBaseline](CoreOntologyBaseline.md)).
 
 ## Domain handoff and package status
 
@@ -143,13 +143,13 @@ delivered; coverage gaps and migration dispositions remain visible in the invent
 **W1-AC3:** pending. Follow [EvaluationBaseline](EvaluationBaseline.md) to select real
 documents, confirm the proposed 10-development/10-held-out split, pin ontology/prompt/CQ
 revisions, record source/segment hashes, agree the rubric and expected outcomes, and
-record genuine approval from Johannes and a named historian. The validator cannot
+record genuine approval for both perspectives. Johannes has confirmed he can represent both; separate people are not required. The validator cannot
 supply historical judgment. Checked-in source bytes under the fixture `sources/`
 directory are preserved by its local `.gitattributes` for portable exact hashes.
 
 The candidate manifest's current content fingerprint is
-`7ed84272e7d0415a3bf5faa03c353224b2328d984fef3cffc9a87c2bbce0945c`.
-It is evidence of an empty scaffold, not a reviewed benchmark. No fixture source hashes
+`c66edbc7f323799993e8baa9659566d3d64b1ed46dc6b99347e0df0b8d9d720b`.
+The ontology is pinned to the six-file core set in [CoreOntologyBaseline](CoreOntologyBaseline.md). The fingerprint still identifies a candidate without source documents, not a reviewed benchmark. No fixture source hashes
 exist yet because no source corpus was chosen or copied.
 
 Workpackage1 is **not fully signed off**. Foundation work can be reviewed independently,

@@ -109,6 +109,14 @@ def test_committed_scaffold_is_valid_but_cannot_pass_reviewed_gate() -> None:
     )
 
 
+def test_one_person_can_review_both_perspectives(tmp_path: Path) -> None:
+    manifest = _ready_manifest(tmp_path)
+    for approval in manifest["approvals"]:
+        approval["name"] = "Test-only dual-role reviewer"
+    result = baseline.validate_manifest(manifest, tmp_path, require_reviewed=True)
+    assert result["reviewed_ready"] is True
+
+
 def test_candidate_preserves_utf8_bytes_newlines_and_unicode_offsets(
     tmp_path: Path,
 ) -> None:

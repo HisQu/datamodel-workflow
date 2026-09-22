@@ -7,7 +7,18 @@
   },
   "grading_rubric": null,
   "references": {
-    "ontology": null,
+    "ontology": {
+      "repository": "https://github.com/HisQu/Ontology-Development",
+      "commit": "ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4",
+      "paths": [
+        "src/ontology/fco.ttl",
+        "src/ontology/fco_extraction.ttl",
+        "src/ontology/rgo_core.ttl",
+        "src/ontology/rgo_bibliography.ttl",
+        "src/ontology/rgo_events.ttl",
+        "src/ontology/rgo_geo.ttl"
+      ]
+    },
     "prompt_set": null,
     "cq_catalogue": null
   },

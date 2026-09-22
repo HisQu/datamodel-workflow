@@ -1,9 +1,25 @@
 # Evaluation baseline: candidate scaffold and review gate
 
-Status: offline tooling implemented; corpus selection, reference pins and domain approval
+Status: offline tooling implemented; the candidate core ontology is pinned and Johannes
+represents both review perspectives. Corpus selection, prompt/CQ pins and domain approval
 are pending. No reviewed gold dataset or generation-quality result is supplied by this
 workpackage. The [manifest](../../tests/fixtures/evaluation/manifest.json) intentionally
-contains **zero documents**, null reference pins, a null grading rubric and no approvals.
+contains **zero documents**, null prompt/CQ reference pins, a null grading rubric and no approvals.
+
+## Confirmed selection and reviewer assignment
+
+Johannes confirmed that he can represent both the workflow-owner and historian
+perspectives. Two distinct people are not required: eventual approval records may use
+his name for both `johannes` and `historian` roles. These remain two explicit review
+perspectives, and this assignment does not approve the as-yet unfinished dataset.
+
+The selected ontology is the six-file Core Ontology set from the `core` branch of
+Ontology-Development. The candidate manifest pins the observed revision
+`ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4`; see
+[CoreOntologyBaseline](CoreOntologyBaseline.md) for file/import verification and the
+integration gaps. Later branch changes require a deliberate new pin and fresh review.
+Patrick's ongoing frontend integration is a separate dependency, reported by Johannes;
+its delivery is not established by this ontology inspection.
 
 The explicit proposed split is **roughly 20 documents total: 10 development plus 10
 held-out**, not 20 development plus another 10. Johannes and the historians must approve
