@@ -1,0 +1,281 @@
+"""The local launcher must not reuse other instances' credentials or processes."""
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+from unittest.mock import Mock
+
+import psutil
+import pytest
+
+from scripts import local_wp2, verify_wp2_local
+
+
+def test_backend_environment_discards_inherited_application_configuration(
+    monkeypatch, tmp_path
+):
+    runtime = tmp_path / "wp2"
+    monkeypatch.setattr(local_wp2, "RUNTIME", runtime)
+    inherited = {
+        "OPENAI_API_KEY": "inherited-provider-secret",
+        "ANTHROPIC_API_KEY": "inherited-second-provider-secret",
+        "GITHUB_APP_ID": "inherited-app-id",
+        "GITHUB_APP_INSTALLATION_ID": "inherited-installation-id",
+        "GITHUB_APP_PRIVATE_KEY": "inherited-private-key",
+        "GITHUB_APP_PRIVATE_KEY_PATH": "inherited-private-key-path",
+        "GITHUB_READ_TOKEN": "inherited-read-token",
+        "GH_TOKEN": "inherited-cli-token",
+        "MONGO_URI": "mongodb://another-instance:27017",
+        "MONGO_DB": "another-database",
+        "JWT_SECRET": "inherited-jwt-secret",
+        "DMW_PROJECT_CONFIG": "inherited-project-config",
+        "PYTHONPATH": "inherited-python-path",
+        "NODE_OPTIONS": "inherited-node-options",
+    }
+    for key, value in inherited.items():
+        monkeypatch.setenv(key, value)
+
+    env = local_wp2.child_environment("explicit-local-secret")
+
+    assert not set(inherited.values()).intersection(env.values())
+    assert env["JWT_SECRET"] == "explicit-local-secret"
+    assert env["MONGO_URI"] == "mongodb://127.0.0.1:27027"
+    assert env["MONGO_DB"] == "dmw_refactor_wp2"
+    assert env["PYTHON_DOTENV_DISABLED"] == "1"
+    for credential in (
+        "OPENAI_API_KEY",
+        "ANTHROPIC_API_KEY",
+        "GITHUB_APP_ID",
+        "GITHUB_APP_INSTALLATION_ID",
+        "GITHUB_APP_PRIVATE_KEY",
+        "GITHUB_APP_PRIVATE_KEY_PATH",
+        "GITHUB_READ_TOKEN",
+        "GH_TOKEN",
+    ):
+        assert credential not in env
+
+
+def test_backend_paths_stay_within_the_owned_runtime(monkeypatch, tmp_path):
+    runtime = tmp_path / "wp2"
+    monkeypatch.setattr(local_wp2, "RUNTIME", runtime)
+    path_settings = (
+        "DMW_PROJECT_CONFIG",
+        "GITHUB_CACHE_PATH",
+        "HAIU_STORAGE",
+        "OPA_RAG_ONTO_STORAGE",
+        "RAGATHA_D_STORAGE",
+        "APPDATA",
+        "LOCALAPPDATA",
+        "WIN_PD_OVERRIDE_APPDATA",
+        "WIN_PD_OVERRIDE_LOCAL_APPDATA",
+        "XDG_CONFIG_HOME",
+        "XDG_CACHE_HOME",
+        "HF_HOME",
+        "TORCH_HOME",
+        "TEMP",
+        "TMP",
+        "TMPDIR",
+    )
+    for key in path_settings:
+        monkeypatch.setenv(key, str(tmp_path / "another-instance" / key))
+
+    env = local_wp2.child_environment("local-secret")
+
+    for key in path_settings:
+        assert Path(env[key]).is_relative_to(runtime), key
+
+
+def test_frontend_environment_has_no_backend_secrets_or_inherited_build_variables(
+    monkeypatch,
+):
+    secrets = {
+        "JWT_SECRET": "inherited-jwt-secret",
+        "GITHUB_READ_TOKEN": "inherited-read-token",
+        "MONGO_URI": "mongodb://another-instance",
+        "GITHUB_APP_PRIVATE_KEY": "inherited-app-key",
+        "OPENAI_API_KEY": "inherited-provider-key",
+        "REACT_APP_ACCIDENTAL_SECRET": "inherited-build-secret",
+    }
+    for key, value in secrets.items():
+        monkeypatch.setenv(key, value)
+
+    env = local_wp2.frontend_environment()
+
+    assert set(secrets).isdisjoint(env)
+    assert set(secrets.values()).isdisjoint(env.values())
+    assert env["REACT_APP_API_BASE"] == local_wp2.API
+    assert env["HOST"] == "127.0.0.1"
+
+
+def test_start_passes_credentials_only_to_backend_and_never_persists_them(
+    monkeypatch, tmp_path
+):
+    root = tmp_path / "checkout"
+    frontend = root / "frontend"
+    runtime = root / ".local" / "wp2"
+    runtime.mkdir(parents=True)
+    executable = (
+        root / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    )
+    frontend_script = (
+        frontend / "node_modules" / "react-scripts" / "scripts" / "start.js"
+    )
+    for path in (executable, frontend_script):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    for key, value in {
+        "ROOT": root,
+        "FRONTEND": frontend,
+        "RUNTIME": runtime,
+        "STATE": runtime / "state.json",
+    }.items():
+        monkeypatch.setattr(local_wp2, key, value)
+    monkeypatch.setattr(local_wp2, "_port_is_open", lambda _port: False)
+    monkeypatch.setattr(local_wp2.shutil, "which", lambda _name: "fixture-node")
+    monkeypatch.setattr(local_wp2, "prepare_runtime", lambda: "fixture-jwt-secret")
+    monkeypatch.setattr(local_wp2, "github_read_token", lambda: "fixture-read-token")
+    for name in ("compose", "await_ready", "status"):
+        monkeypatch.setattr(local_wp2, name, Mock())
+    environments = {}
+
+    def launch(label, command, cwd, env):
+        environments[label] = dict(env)
+        return {
+            "pid": 1 if label == "backend" else 2,
+            "created": 123.0,
+            "command": command,
+        }
+
+    monkeypatch.setattr(local_wp2, "launch", launch)
+    local_wp2.start()
+
+    assert environments["backend"]["GITHUB_READ_TOKEN"] == "fixture-read-token"
+    assert environments["backend"]["JWT_SECRET"] == "fixture-jwt-secret"
+    assert {"GITHUB_READ_TOKEN", "JWT_SECRET", "MONGO_URI"}.isdisjoint(
+        environments["frontend"]
+    )
+    persisted = local_wp2.STATE.read_text(encoding="utf-8")
+    assert set(json.loads(persisted)) == {"backend", "frontend"}
+    assert "fixture-read-token" not in persisted
+    assert "fixture-jwt-secret" not in persisted
+
+
+@pytest.mark.parametrize(
+    "returncode,output", [(1, "fixture-token"), (0, "invalid token"), (0, "")]
+)
+def test_failed_cli_credential_lookup_does_not_expose_output(
+    monkeypatch, capsys, returncode, output
+):
+    monkeypatch.setattr(local_wp2.shutil, "which", lambda _name: "fixture-gh")
+    run = Mock(return_value=subprocess.CompletedProcess([], returncode, stdout=output))
+    monkeypatch.setattr(local_wp2.subprocess, "run", run)
+
+    with pytest.raises(
+        RuntimeError, match="requires GitHub CLI authentication"
+    ) as error:
+        local_wp2.github_read_token()
+    if output:
+        assert output not in str(error.value)
+    assert not capsys.readouterr().out
+    assert run.call_args.kwargs["stdout"] == subprocess.PIPE
+    assert run.call_args.kwargs["stderr"] == subprocess.DEVNULL
+
+
+@pytest.mark.parametrize(
+    "created,command",
+    [
+        (200.0, ["python", "owned-app"]),
+        (100.0, ["python", "unrelated-app"]),
+    ],
+    ids=["reused-pid", "different-command"],
+)
+def test_process_ownership_rejects_pid_reuse_and_command_changes(
+    monkeypatch, created, command
+):
+    record = {"pid": 12345, "created": 100.0, "command": ["python", "owned-app"]}
+    process = Mock(pid=12345)
+    process.create_time.return_value = created
+    process.cmdline.return_value = command
+    monkeypatch.setattr(local_wp2.psutil, "Process", lambda _pid: process)
+
+    with pytest.raises(RuntimeError, match="refusing to manage"):
+        local_wp2.owned_process(record)
+    with pytest.raises(RuntimeError, match="refusing to manage"):
+        local_wp2.stop_process(record)
+    process.terminate.assert_not_called()
+    process.kill.assert_not_called()
+    process.children.assert_not_called()
+
+
+def test_vanished_process_is_not_treated_as_owned(monkeypatch):
+    constructor = Mock(side_effect=psutil.NoSuchProcess(12345))
+    monkeypatch.setattr(local_wp2.psutil, "Process", constructor)
+
+    assert (
+        local_wp2.owned_process(
+            {"pid": 12345, "created": 100.0, "command": ["python", "owned-app"]}
+        )
+        is None
+    )
+
+
+@pytest.mark.parametrize("occupied_port", [8012, 3012])
+def test_occupied_ports_abort_before_starting_or_stopping_any_service(
+    monkeypatch, occupied_port
+):
+    monkeypatch.setattr(local_wp2, "read_state", lambda: {})
+    monkeypatch.setattr(local_wp2, "_port_is_open", lambda port: port == occupied_port)
+    side_effect = Mock(
+        side_effect=AssertionError("Port conflict reached service setup")
+    )
+    for name in ("compose", "launch", "stop_process", "prepare_runtime", "save_state"):
+        monkeypatch.setattr(local_wp2, name, side_effect)
+
+    with pytest.raises(RuntimeError, match="Ports already in use"):
+        local_wp2.start()
+    side_effect.assert_not_called()
+
+
+@pytest.fixture
+def source_payload():
+    files = {}
+    for name, directory in (("ttl_raw", "raw"), ("ttl_processed", "processed")):
+        content = f"# {directory}: M\u00fcnchen \U0001f4dc\r\n"
+        files[name] = {
+            "path": f"files/{directory}/rg_ontology.ttl",
+            "content": content,
+            "ttl_sha256": hashlib.sha256(content.encode("utf-8")).hexdigest(),
+        }
+    return {
+        "success": True,
+        "files": files,
+        "ontology_ref": {"ttl_sha256": files["ttl_processed"]["ttl_sha256"]},
+    }
+
+
+@pytest.mark.parametrize("missing", ["ttl_raw", "ttl_processed"])
+def test_verification_does_not_accept_success_flag_with_missing_files(
+    source_payload, missing
+):
+    source_payload["files"][missing] = None
+
+    with pytest.raises(
+        RuntimeError, match="success:true does not establish file availability"
+    ):
+        verify_wp2_local.source_hashes(source_payload)
+
+
+def test_verification_rejects_changed_utf8_content_with_stale_hash(source_payload):
+    source_payload["files"]["ttl_processed"]["content"] += "\u0301"
+
+    with pytest.raises(RuntimeError, match="Exact UTF-8 hash mismatch"):
+        verify_wp2_local.source_hashes(source_payload)
+
+
+def test_verification_rejects_ontology_identity_for_different_content(source_payload):
+    source_payload["ontology_ref"]["ttl_sha256"] = "0" * 64
+
+    with pytest.raises(RuntimeError, match="Ontology identity differs"):
+        verify_wp2_local.source_hashes(source_payload)

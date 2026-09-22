@@ -38,6 +38,8 @@ VERSION_FILE = "VERSION"
 CHANGELOG_FILE = "CHANGELOG.md"
 
 ONTOLOGY_REPO_NAME = os.getenv("GITHUB_ONTOLOGY_REPO_NAME", DEFAULT_ONTOLOGY_REPO_NAME)
+GITHUB_PUBLIC_READS = os.getenv("GITHUB_PUBLIC_READS", "false").strip().lower() == "true"
+GITHUB_READ_TOKEN = os.getenv("GITHUB_READ_TOKEN", "").strip()
 
 COMMITTER = {"name": "Datamodel-Workflow", "email": "kontakt@datamodel.hisqu.de"}
 
@@ -168,10 +170,24 @@ def _get_github_headers() -> dict:
     return _github_auth.headers()
 
 
+def _get_github_read_headers() -> dict:
+    """Use App auth first, then explicit read credentials or opt-in public access.
+
+    Read credentials are never used by mutation helpers, even if the supplied
+    token itself has broader permissions at GitHub.
+    """
+    if (GITHUB_READ_TOKEN or GITHUB_PUBLIC_READS) and not is_github_auth_configured():
+        headers = {"Accept": "application/vnd.github+json"}
+        if GITHUB_READ_TOKEN:
+            headers["Authorization"] = f"Bearer {GITHUB_READ_TOKEN}"
+        return headers
+    return _get_github_headers()
+
+
 def _get_file_sha(repo_name: str, file_path: str, branch: str = "main") -> str | None:
     response = session.get(
         f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={branch}",
-        headers=_get_github_headers(),
+        headers=_get_github_read_headers(),
         expire_after=60,
     )
     if response.status_code == 404:
@@ -213,7 +229,7 @@ def _get_github_tags(repo_name: str, branch_slug: str = "main") -> list[dict]:
     while True:
         response = session.get(
             url,
-            headers=_get_github_headers(),
+            headers=_get_github_read_headers(),
             params={"per_page": 100, "page": page},
             expire_after=60,
         )
@@ -243,7 +259,7 @@ def _get_file_from_branch(
 ) -> tuple[str, str]:
     file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={branch}"
     file_response = session.get(
-        file_url, headers=_get_github_headers(), expire_after=60
+        file_url, headers=_get_github_read_headers(), expire_after=60
     )
     logger.info(
         "GET %s -> from_cache=%s", file_url, getattr(file_response, "from_cache", False)
@@ -259,7 +275,7 @@ def _get_file_from_branch(
 def _get_file_from_tag(repo_name: str, file_path: str, tag: str) -> tuple[str, str]:
     file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={tag}"
     file_response = session.get(
-        file_url, headers=_get_github_headers(), expire_after=60
+        file_url, headers=_get_github_read_headers(), expire_after=60
     )
     logger.info(
         "GET %s -> from_cache=%s", file_url, getattr(file_response, "from_cache", False)
@@ -280,7 +296,7 @@ def _get_file_from_tag(repo_name: str, file_path: str, tag: str) -> tuple[str, s
 def _get_file_commit_sha(repo_name: str, file_path: str, ref: str) -> str | None:
     response = session.get(
         f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/commits",
-        headers=_get_github_headers(),
+        headers=_get_github_read_headers(),
         params={"sha": ref, "path": file_path, "per_page": 1},
         expire_after=60,
     )
@@ -362,7 +378,7 @@ def _invalidate_cache_urls(
 def get_head_commit_sha(repo_name: str, branch: str = "main") -> str:
     response = session.get(
         f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/ref/heads/{branch}",
-        headers=_get_github_headers(),
+        headers=_get_github_read_headers(),
         expire_after=60,
     )
     response.raise_for_status()
@@ -375,10 +391,11 @@ def create_branch_ref(
     """Create a new branch pointing to the head commit of the source branch,
     and return the commit SHA.
     """
+    headers = _get_github_headers()
     commit_sha = get_head_commit_sha(repo_name, source_branch)
     requests.post(
         f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/refs",
-        headers=_get_github_headers(),
+        headers=headers,
         json={"ref": f"refs/heads/{branch_name}", "sha": commit_sha},
     ).raise_for_status()
     _invalidate_cache_urls(repo_name, [], branch=branch_name)

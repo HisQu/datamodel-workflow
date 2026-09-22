@@ -4,6 +4,10 @@ Implemented and verified locally on 2026-09-22 on `refactor/datamodel-workflow`,
 separate `datamodel-workflow-refactor` worktree. [Workpackage2](../Workpackage2.md) is the
 agreed scope. The original checkout, production data and Patrick's interface are preserved.
 
+For the independently runnable local instance and exact manual checks, see
+[LocalTesting.md](LocalTesting.md). That follow-up records live setup separately
+from the original offline implementation evidence below.
+
 ## Delivered slices and ownership
 
 | Slice | Delivered code | Evidence |
@@ -131,6 +135,8 @@ adds reference/configuration capabilities, while deleting the replaced implement
 Tests and documentation are separate from that count. The upload-file ignore rule now
 explicitly excludes Python ontology tests so the new regression file is included in CI.
 
-No production server, model, live GitHub read, database migration, ontology build or ODK
-integration was run. WP1's real corpus/rubric approval remains pending and gates later quality
+During the original offline implementation, no production server, model, live GitHub read,
+database migration, ontology build or ODK integration was run. The subsequent
+[local setup](LocalTesting.md#setup-verification-on-2026-09-22) adds real application,
+GitHub-read and isolated-database evidence. WP1's real corpus/rubric approval remains pending and gates later quality
 claims. The next packages consume these foundations; their implementation is not part of WP2.

@@ -884,9 +884,13 @@ dev = [
 dev = [
     { name = "httpx2" },
 ]
+local = [
+    { name = "psutil" },
+]
 test = [
     { name = "httpx" },
     { name = "mypy" },
+    { name = "psutil" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "pytest-socket" },
@@ -929,9 +933,11 @@ provides-extras = ["dev"]
 
 [package.metadata.requires-dev]
 dev = [{ name = "httpx2", specifier = ">=2.5.0" }]
+local = [{ name = "psutil", specifier = ">=7,<8" }]
 test = [
     { name = "httpx", specifier = ">=0.27,<1" },
     { name = "mypy", specifier = ">=1.15,<3" },
+    { name = "psutil", specifier = ">=7,<8" },
     { name = "pytest", specifier = ">=8,<10" },
     { name = "pytest-asyncio", specifier = ">=0.24,<2" },
     { name = "pytest-socket", specifier = ">=0.7,<1" },

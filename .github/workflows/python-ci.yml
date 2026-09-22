@@ -49,6 +49,8 @@ jobs:
           src/datamodel_workflow/settings.py src/datamodel_workflow/env.py
           tests/test_application_settings.py tests/test_project_context.py tests/test_text_references.py
           tests/test_ontology_versions.py
+          scripts/local_wp2.py scripts/verify_wp2_local.py
+          tests/test_local_wp2.py tests/test_github_public_reads.py
 
       - name: WP2 foundation types
         run: >-
@@ -89,3 +91,6 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Frontend behavioral tests
         run: python scripts/dev_server.py frontend-test
+
+      - name: Isolated local frontend configuration
+        run: node --test scripts/local_wp2_frontend.test.cjs

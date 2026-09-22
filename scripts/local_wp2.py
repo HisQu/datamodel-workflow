@@ -1,0 +1,476 @@
+"""Start, inspect and stop the isolated WP2 application on this checkout.
+
+Uses the real application and existing frontend. Its Mongo volume, settings,
+secrets, caches and process records are separate from other development instances.
+"""
+
+from __future__ import annotations
+
+import argparse
+from contextlib import contextmanager
+import json
+import os
+from pathlib import Path
+import secrets
+import shutil
+import subprocess
+import sys
+import time
+from urllib.error import URLError
+from urllib.request import urlopen
+
+import psutil
+import yaml
+
+try:
+    from .dev_server import FRONTEND, ROOT, _port_is_open
+except ImportError:  # Direct script invocation.
+    from dev_server import FRONTEND, ROOT, _port_is_open
+
+
+RUNTIME = ROOT / ".local" / "wp2"
+STATE = RUNTIME / "state.json"
+API = "http://127.0.0.1:8012"
+UI = "http://127.0.0.1:3012"
+PORTS = {"backend": 8012, "frontend": 3012}
+PROJECT = "dmw-refactor-wp2"
+SYSTEM_VARIABLES = {
+    "PATH",
+    "SYSTEMROOT",
+    "WINDIR",
+    "COMSPEC",
+    "TEMP",
+    "TMP",
+    "TMPDIR",
+    "PATHEXT",
+    "SYSTEMDRIVE",
+    "LANG",
+    "LC_ALL",
+}
+
+
+@contextmanager
+def command_lock():
+    """OS-owned lock releases automatically if the launcher exits unexpectedly."""
+    descriptor = os.open(RUNTIME / "launcher.lock", os.O_RDWR | os.O_CREAT, 0o600)
+    with os.fdopen(descriptor, "r+b") as stream:
+        if not stream.read(1):
+            stream.write(b"\0")
+            stream.flush()
+        stream.seek(0)
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise RuntimeError(
+                "Another local WP2 command is running; wait for it to finish."
+            ) from None
+        yield
+
+
+def read_state() -> dict:
+    return json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
+
+
+def save_state(state: dict) -> None:
+    temporary = STATE.with_suffix(".tmp")
+    temporary.write_text(json.dumps(state, indent=2), encoding="utf-8")
+    temporary.replace(STATE)
+
+
+def process_record(process: psutil.Process) -> dict:
+    return {
+        "pid": process.pid,
+        "created": process.create_time(),
+        "command": process.cmdline(),
+    }
+
+
+def owned_process(record: dict) -> psutil.Process | None:
+    """Never treat a reused PID or another command as a managed process."""
+    try:
+        process = psutil.Process(record["pid"])
+        if process_record(process) != record:
+            raise RuntimeError(
+                f"PID {record['pid']} no longer identifies this instance; refusing to manage it."
+            )
+        return process
+    except psutil.NoSuchProcess:
+        return None
+
+
+def compose(*arguments: str) -> subprocess.CompletedProcess:
+    docker = shutil.which("docker")
+    if not docker:
+        raise RuntimeError(
+            "Docker is unavailable. Start Docker Desktop and put docker on PATH."
+        )
+    endpoint = (
+        os.environ.get("DOCKER_HOST") if not os.environ.get("DOCKER_CONTEXT") else None
+    )
+    if not endpoint:
+        endpoint = subprocess.run(
+            [docker, "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=15,
+        ).stdout.strip()
+    if not endpoint.startswith(("npipe://", "unix://")):
+        raise RuntimeError(
+            "WP2 requires a local Docker socket. Select Docker Desktop's local context; remote/TCP endpoints are refused."
+        )
+    return subprocess.run(
+        [
+            docker,
+            "compose",
+            "--project-name",
+            PROJECT,
+            "--env-file",
+            str(RUNTIME / "empty.env"),
+            "--file",
+            str(ROOT / "docker-compose.wp2.yml"),
+            *arguments,
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=90,
+    )
+
+
+def prepare_runtime() -> str:
+    for directory in ("logs", "cache", "config", "haiu", "opa", "rag", "tmp"):
+        (RUNTIME / directory).mkdir(parents=True, exist_ok=True)
+    (RUNTIME / "empty.env").write_text("", encoding="utf-8")
+    secret_path = RUNTIME / "jwt-secret.txt"
+    if not secret_path.exists():
+        with secret_path.open("x", encoding="utf-8") as stream:
+            stream.write(secrets.token_urlsafe(48))
+    secret = secret_path.read_text(encoding="utf-8").strip()
+    if len(secret) < 32:
+        raise RuntimeError(
+            f"Invalid local JWT secret: {secret_path}; expected at least 32 characters."
+        )
+    profile = RUNTIME / "project.yaml"
+    if not profile.exists():
+        # Reuse the application's source defaults, rather than duplicate paths.
+        sys.path.insert(0, str(ROOT))
+        from src.datamodel_workflow.application_settings import ApplicationSettings
+
+        profile.write_text(
+            yaml.safe_dump(ApplicationSettings().model_dump(mode="json")),
+            encoding="utf-8",
+        )
+    return secret
+
+
+def runtime_environment() -> dict[str, str]:
+    """OS necessities and isolated filesystem locations, without credentials."""
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key.upper() in SYSTEM_VARIABLES
+    }
+    env.update(
+        {
+            "WIN_PD_OVERRIDE_APPDATA": str(RUNTIME / "config"),
+            "WIN_PD_OVERRIDE_LOCAL_APPDATA": str(RUNTIME / "cache"),
+            "APPDATA": str(RUNTIME / "config"),
+            "LOCALAPPDATA": str(RUNTIME / "cache"),
+            "XDG_CONFIG_HOME": str(RUNTIME / "config"),
+            "XDG_CACHE_HOME": str(RUNTIME / "cache"),
+            "TEMP": str(RUNTIME / "tmp"),
+            "TMP": str(RUNTIME / "tmp"),
+            "TMPDIR": str(RUNTIME / "tmp"),
+        }
+    )
+    return env
+
+
+def github_read_token() -> str:
+    """Capture the user's existing CLI credential in memory, never in logs/state."""
+    github_cli = shutil.which("gh")
+    if not github_cli and Path("C:/Program Files/GitHub CLI/gh.exe").is_file():
+        github_cli = "C:/Program Files/GitHub CLI/gh.exe"
+    if github_cli:
+        result = subprocess.run(
+            [github_cli, "auth", "token", "--hostname", "github.com"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=20,
+        )
+        token = result.stdout.strip()
+        if (
+            result.returncode == 0
+            and token
+            and not any(character.isspace() for character in token)
+        ):
+            return token
+    raise RuntimeError(
+        "Reading the private ontology repository requires GitHub CLI authentication. Run gh auth login --hostname github.com, then start again."
+    )
+
+
+def child_environment(secret: str) -> dict[str, str]:
+    """Backend configuration; the read token is added only by the launcher."""
+    env = runtime_environment()
+    env.update(
+        {
+            "PYTHON_DOTENV_DISABLED": "1",
+            "PYTHONUTF8": "1",
+            "PYTHONUNBUFFERED": "1",
+            "PYTHONNOUSERSITE": "1",
+            "DMW_PROJECT_CONFIG": str(RUNTIME / "project.yaml"),
+            "MONGO_URI": "mongodb://127.0.0.1:27027",
+            "MONGO_DB": "dmw_refactor_wp2",
+            "JWT_SECRET": secret,
+            "JWT_ISSUER": "dmw-refactor-wp2",
+            "COOKIE_DOMAIN": "",
+            "COOKIE_SECURE": "false",
+            "COOKIE_SAMESITE": "lax",
+            "SEND_EMAILS": "false",
+            "FRONTEND_ORIGIN": UI,
+            "ALLOWED_ORIGINS": UI,
+            "GITHUB_PUBLIC_READS": "true",
+            "GITHUB_CACHE_PATH": str(RUNTIME / "cache" / "github.sqlite"),
+            "HAIU_STORAGE": str(RUNTIME / "haiu"),
+            "OPA_RAG_ONTO_STORAGE": str(RUNTIME / "opa"),
+            "RAGATHA_D_STORAGE": str(RUNTIME / "rag"),
+            "HF_HOME": str(RUNTIME / "cache" / "huggingface"),
+            "TORCH_HOME": str(RUNTIME / "cache" / "torch"),
+            "BACKGROUND_WORKER_PROCESSES": "1",
+            "UVICORN_WORKERS": "1",
+        }
+    )
+    return env
+
+
+def frontend_environment() -> dict[str, str]:
+    """CRA receives no database, JWT, GitHub or model-provider configuration."""
+    env = runtime_environment()
+    env.update(
+        {
+            "HOST": "127.0.0.1",
+            "PORT": "3012",
+            "BROWSER": "none",
+            "REACT_APP_API_BASE": API,
+            "WDS_SOCKET_HOST": "127.0.0.1",
+            "CI": "true",
+        }
+    )
+    return env
+
+
+def launch(label: str, command: list[str], cwd: Path, env: dict[str, str]) -> dict:
+    options = (
+        {
+            "creationflags": subprocess.CREATE_NO_WINDOW
+            | subprocess.CREATE_NEW_PROCESS_GROUP
+        }
+        if os.name == "nt"
+        else {"start_new_session": True}
+    )
+    with (
+        (RUNTIME / "logs" / f"{label}.out.log").open("a", encoding="utf-8") as stdout,
+        (RUNTIME / "logs" / f"{label}.err.log").open("a", encoding="utf-8") as stderr,
+    ):
+        child = subprocess.Popen(
+            command,
+            cwd=cwd,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=stdout,
+            stderr=stderr,
+            **options,
+        )
+    return process_record(psutil.Process(child.pid))
+
+
+def await_ready(label: str, record: dict, url: str, seconds: int = 150) -> None:
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        if owned_process(record) is None:
+            break
+        try:
+            with urlopen(url, timeout=2) as response:
+                if response.status == 200:
+                    return
+        except (URLError, TimeoutError, OSError):
+            pass
+        time.sleep(1)
+    raise RuntimeError(
+        f"{label} did not become ready. See {RUNTIME / 'logs' / (label + '.err.log')} and its .out.log."
+    )
+
+
+def stop_process(record: dict) -> None:
+    parent = owned_process(record)
+    if parent is None:
+        return
+    # Capture descendants only after verifying the parent; recheck identity before
+    # every signal, including the timeout escalation, to guard against PID reuse.
+    records = [process_record(child) for child in parent.children(recursive=True)] + [
+        record
+    ]
+    waiting = []
+    for item in reversed(records):
+        process = owned_process(item)
+        if process is not None:
+            process.terminate()
+            waiting.append(process)
+    _, alive = psutil.wait_procs(waiting, timeout=8)
+    alive_pids = {process.pid for process in alive}
+    for item in records:
+        if item["pid"] in alive_pids and (process := owned_process(item)) is not None:
+            process.kill()
+
+
+def status() -> None:
+    state = read_state()
+    for label, port in PORTS.items():
+        record = state.get(label)
+        running = record is not None and owned_process(record) is not None
+        print(
+            f"{label}: {'running' if running else 'stopped'}; port {port}: {'listening' if _port_is_open(port) else 'closed'}"
+        )
+    if (RUNTIME / "empty.env").exists():
+        print(compose("ps", "--all").stdout.strip())
+    print(f"Frontend: {UI}\nAPI: {API}\nLogs: {RUNTIME / 'logs'}")
+
+
+def start() -> None:
+    state = read_state()
+    running = [
+        label
+        for label in PORTS
+        if state.get(label) and owned_process(state[label]) is not None
+    ]
+    if len(running) == len(PORTS):
+        status()
+        return
+    if running:
+        raise RuntimeError(
+            "Only part of this instance is running. Run stop, then start."
+        )
+    # Refuse conflicts before starting Mongo or either application process.
+    occupied = [str(port) for port in PORTS.values() if _port_is_open(port)]
+    if occupied:
+        raise RuntimeError(
+            f"Ports already in use: {', '.join(occupied)}. No existing process was stopped."
+        )
+    python = (
+        ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    )
+    node = shutil.which("node")
+    frontend_script = (
+        FRONTEND / "node_modules" / "react-scripts" / "scripts" / "start.js"
+    )
+    if not python.is_file() or not node or not frontend_script.is_file():
+        raise RuntimeError(
+            "Install dependencies first: uv sync --frozen --group local; then npm ci in frontend."
+        )
+    # CRA discovers private dotenv files independently of python-dotenv.
+    for name in (".env", ".env.local", ".env.development", ".env.development.local"):
+        if (FRONTEND / name).exists():
+            raise RuntimeError(
+                f"Frontend auto-loads {name}; remove it from this isolated checkout before starting."
+            )
+    read_token = github_read_token()
+    env = child_environment(prepare_runtime())
+    env["GITHUB_READ_TOKEN"] = read_token
+    state = {}
+    save_state(state)
+    try:
+        compose(
+            "up",
+            "--detach",
+            "--wait",
+            "--wait-timeout",
+            "45",
+            "--pull",
+            "never",
+            "mongo",
+        )
+        state["backend"] = launch(
+            "backend",
+            [
+                str(python),
+                "-m",
+                "uvicorn",
+                "src.datamodel_workflow.app:app",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                "8012",
+            ],
+            ROOT,
+            env,
+        )
+        save_state(state)
+        await_ready("backend", state["backend"], API + "/openapi.json")
+        state["frontend"] = launch(
+            "frontend",
+            [node, str(ROOT / "scripts" / "local_wp2_frontend.cjs")],
+            FRONTEND,
+            frontend_environment(),
+        )
+        save_state(state)
+        await_ready("frontend", state["frontend"], UI)
+    except BaseException:
+        for record in state.values():
+            stop_process(record)
+        save_state({})
+        compose("stop", "mongo")
+        raise
+    status()
+
+
+def stop() -> None:
+    state = read_state()
+    # Validate all saved identities before stopping anything.
+    for record in state.values():
+        owned_process(record)
+    for label in reversed(PORTS):
+        if record := state.get(label):
+            stop_process(record)
+    if (RUNTIME / "empty.env").exists():
+        compose("stop", "mongo")
+        save_state({})
+    print(
+        "WP2 services stopped. Local accounts, database volume and settings are preserved."
+    )
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=("start", "stop", "status"))
+    arguments = parser.parse_args()
+    RUNTIME.mkdir(parents=True, exist_ok=True)
+    try:
+        with command_lock():
+            {"start": start, "stop": stop, "status": status}[arguments.command]()
+        return 0
+    except (
+        RuntimeError,
+        OSError,
+        ValueError,
+        psutil.Error,
+        subprocess.SubprocessError,
+    ) as error:
+        print(f"Local WP2 setup: {error}", file=sys.stderr)
+        if isinstance(error, subprocess.CalledProcessError):
+            print(error.stderr.strip(), file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
