@@ -32,6 +32,10 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 
 ## Implementation steps
 
+Before implementation, agree module source layout, stable ontology IRIs, owned/imported
+boundaries and exact import pins. This brings forward only original WP13's identity/layout
+decisions; it does not wait for full merge UI work. Use the verified core-set evidence below.
+
 1. Resolve branch/tag names to a commit before loading any files. Build a sorted manifest of module IRIs, import edges, source repository/path/commit/blob hashes, TBox/shapes/CQ hashes and associated guideline/label hashes. Hash canonical manifest bytes; avoid hashing unstable RDF serialization.
 2. Handle repeated/cyclic imports with a visited set and an explicit resolver map. Missing or conflicting pinned imports fail with a named module. Imported vocabularies are fetched only through configured sources, not arbitrary parser network access.
 3. Implement one shared cache store for API and worker, choosing Mongo-backed metadata/content or a shared disk store according to deployment. Define atomic population, integrity checks and cache-miss equivalence.
@@ -40,12 +44,20 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 6. Move viewer and merge target reads to the resolver. Load annotation labels and guidelines from the selected snapshot, retaining legacy response shapes.
 7. Allow clearly marked stale immutable reads when GitHub is unavailable; never publish against an unverified current head.
 
+For the [optional pilot](Workpackage25.md), export the same manifest as local inputs and
+a generated ROBOT catalog. Do not add an independent ODK import resolver or configuration
+authority. Source `closure_sha256` stays separate from the derived receipt's tool/image,
+reasoner, recipe and policy hashes. Snapshot consumers work without ODK.
+
 ## Acceptance and verification
 
 - **W4-AC1:** Branches A/B with the same version but different bytes produce different merge/viewer results, both cold and warm.
 - **W4-AC2:** A shape-only or CQ-only edit changes closure identity; a config-only edit invalidates the relevant derived result. Identical inputs on API and worker resolve identically.
 - **W4-AC3:** A warm read reuses blobs, a 304 preserves the result, and a push/local commit refreshes the next ref lookup. Duplicate webhook delivery is harmless.
 - **W4-AC4:** Import cycles terminate; unavailable imports fail explicitly; cache loss changes latency but not output. Old recorded snapshots remain resolvable after branch movement.
+- **W4-AC5:** An optional checker consumes the identical pinned closure; missing/mis-mapped
+  imports fail instead of falling back to live URLs. Changing its tool/profile invalidates
+  derived results without relabelling unchanged source bytes as a different source closure.
 
 Extend existing GitHub/viewer/ref tests with HTTP fakes, plus proposed tests/test_datamodel_snapshots.py and tests/test_content_cache.py. Verify webhook/conditional behavior against the actual GitHub App in staging.
 

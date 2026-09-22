@@ -4,6 +4,13 @@ Reviewed: 2026-09-22. The findings below record the original source review. Work
 
 Start with [Workpackage1](Workpackage1.md). The original [Draft v5 plan](refactor_plan.md) is preserved with a dated execution clarification. **Workpackage1–Workpackage24 are execution packages, not a renumbering of the draft's WP0–WP17.** Each package records its original-plan mapping, dependencies, code entry points, steps, observable acceptance criteria and design requirements.
 
+**ODK amendment (2026-09-22):** [Workpackage25](Workpackage25.md) adds a bounded optional
+ontology check/build pilot alongside the existing path. [ODKIntegration](ODKIntegration.md)
+explains the CQ/SHACL flow, primary-source findings and ownership boundaries. Targeted
+changes affect packages 4, 10, 12, 20 and 22; no ODK dependency is added to unrelated work.
+The original plan's automatic OWL-to-SHACL and nonempty-CQ language is corrected to agree
+with the existing implementation specifications. Neither the pilot nor any tool was run.
+
 ## Scope and evidence
 
 The supplied Harness path contains no repository or plan in this environment. The matching files were found at `C:\Users\Johannes\Documents\MEPHISTO\datamodel-workflow`; these documents sit beside that plan.
@@ -152,6 +159,7 @@ The numbers provide a readable topological order. Only listed dependencies block
 | [22. Idempotent RDF export and store-side CQ verification](Workpackage22.md) | [20](Workpackage20.md), [21](Workpackage21.md) | WP15; store verification from WP14 |
 | [23. Neutral storage and API names without workflow changes](Workpackage23.md) | [16](Workpackage16.md), [20](Workpackage20.md) | WP16; EMB-5 |
 | [24. Real project setup and ResearchSpace integration](Workpackage24.md) | [16](Workpackage16.md), [17](Workpackage17.md), [22](Workpackage22.md), [23](Workpackage23.md) | WP17 |
+| [25. Optional ODK/ROBOT checking and build pilot](Workpackage25.md) | Reviewed WP1 input; bounded offline slices from [4](Workpackage4.md)/[10](Workpackage10.md), not their full UI/storage delivery | Optional WP2/WP6/WP7/WP13 slice; no new main-path prerequisite |
 
 ### Milestones
 
@@ -163,6 +171,11 @@ The numbers provide a readable topological order. Only listed dependencies block
 - **M5 — Real second-project integration:** Workpackage24 only when a second real project exists.
 
 The critical early sequence is 1 → 2 → 4 → 5 → 6 → 7 → 8 → 9, with GTA work (3) alongside snapshot/storage foundations. Contracts (10) can start after 5, alongside retrieval/annotation work. Modelling (11) joins the engine and validation lanes; publishing/UI/conversation work (12–14) completes before deletion (15).
+
+Package 25 may bring forward package 10's pure offline checker after package 4's manifest
+inputs are agreed; database/review integration still follows package 5. This is early
+delivery of one implementation, not a second checker or a dependency cycle. Full pilot
+adoption is required only for a release profile that explicitly selects its tool checks.
 
 ### Original work-package coverage
 

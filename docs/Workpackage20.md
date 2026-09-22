@@ -23,8 +23,8 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - [generation_dependencies.py](../src/datamodel_workflow/generation_dependencies.py) — Legacy provenance metadata.
 - [annotation_spans.py](../src/datamodel_workflow/annotation_spans.py) — Evidence offsets.
 - [ontology.py](../src/datamodel_workflow/routes/ontology.py) — Current publish endpoint.
-- [rgo_provenance.ttl](../../Ontology-Development/src/ontology/rgo_provenance.ttl) — Actual local provenance module differs from planned fco_extraction.
-- [rgo_assertions.ttl](../../Ontology-Development/src/ontology/rgo_assertions.ttl) — Actual assertion vocabulary.
+- [Pinned fco_extraction.ttl](https://github.com/HisQu/Ontology-Development/blob/ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4/src/ontology/fco_extraction.ttl) — Selected candidate extraction vocabulary; mapping and closure still need review.
+- [CoreOntologyBaseline](workpackage1/CoreOntologyBaseline.md) — Six-file candidate and import gaps; sibling working-tree files are not the selected release.
 - [annotation-spans.md](../docs/annotation-spans.md) — Current span contract.
 - [VersionBump.tsx](../frontend/src/components/VersionBump.tsx) — Existing version interaction.
 
@@ -36,6 +36,12 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 4. Define a release manifest pinning full-stack snapshot, extraction prompt/config, inference/validator policy, accepted fixture suite and CQ applicability/expected outcomes.
 5. Implement an explicit release command using the same contract gates as publishing. Require D18 policy approval and a reviewed extraction test batch; no implicit release on a tag creation.
 6. Assign stable document/version graph identities and artifact revisions. A new release preserves older graphs; source-text changes remain traceable instead of silently rewriting evidence.
+
+Reuse package 12's source/output manifest and check/build receipt, including its selected
+tool profile, rather than rerunning a separate release checker. An optional ROBOT/ODK
+pass establishes ontology engineering evidence only: extraction release still needs the
+approved prompts, provenance mapping, real fixtures and Johannes's review in both roles.
+See [ODKIntegration](ODKIntegration.md#one-checking-contract).
 
 ## Acceptance and verification
 

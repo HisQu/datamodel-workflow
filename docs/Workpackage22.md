@@ -50,6 +50,11 @@ Add proposed tests/test_export.py with HTTP fault injection and container/stagin
 
 Implement store-specific branches only for demonstrated deviations. Reuse contract query execution policy; do not duplicate CQ semantics in each exporter.
 
+Consume the selected immutable release artifact and build receipt from package 20.
+Do not run ODK/ROBOT or rebuild ontology files in export/store adapters. Store-side CQ
+results use the same expected-answer and applicability policy, with explicit differences
+between store inference and local checking. See [ODKIntegration](ODKIntegration.md).
+
 Land the bounded steps in reviewable PRs. Keep existing consumers on their tested path until this package's acceptance checks pass; switch each consumer once, and never run both generation engines for one user action. Additive storage must remain readable if rollout is paused. Record the exact replacement and rollback boundary in the PR.
 
 ## Decisions and external dependencies

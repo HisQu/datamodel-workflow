@@ -14,6 +14,13 @@ its [execution record](workpackage1/README.md), and the
 [interface dispositions](workpackage1/InterfaceInventory.md). The original draft
 below remains the design reference; these clarifications govern its execution.
 
+**ODK/contract amendment (2026-09-22).** Sections 3.3, 3.4, 4.1 and the related
+check/publish wording below now follow the refined execution packages: reviewed shape
+proposals, explicit CQ expected outcomes, and separate source/build identities.
+[ODKIntegration](ODKIntegration.md) explains the workflow and optional boundary;
+[Workpackage25](Workpackage25.md) specifies a small pilot. It does not add ODK to
+the main runtime or make unrelated packages wait for the pilot.
+
 **How to read this plan.** It fixes goals, ownership, the order of work, and what has to be
 decided. Prompt wording, ranking parameters, schemas and endpoint shapes are decided inside the
 work packages, with the material in view. The plan only names what those decisions must consider.
@@ -237,7 +244,14 @@ modular. The plan consumes the result:
 - **Namespaces.** New terms may only be created in the project's own namespaces. Merge review and
   publishing edit only the project's own modules.
 - **Coordination.** The tagging scheme for module and full-stack versions is agreed with Patrick
-  at the start of WP4.
+  together with source layout, stable ontology IRIs, module ownership and pinned import
+  mapping before snapshot work (execution Workpackage4), hence before ranking or modelling.
+- **Editable sources and build outputs.** DMW proposes changes to owned source modules,
+  shapes and CQs. Combined/reasoned release artifacts are generated separately from the
+  exact candidate inputs. A build/check receipt records imported-file hashes, tools,
+  recipe/profile and output hashes alongside source `closure_sha256`. A tool update
+  changes derived evidence without changing the meaning of source-closure identity.
+  Optional ODK/ROBOT integration consumes this contract; it does not own publishing.
 
 ### 3.4 Datamodel contracts: competency questions and shapes
 
@@ -257,19 +271,23 @@ Every module the project develops has three parts that change together:
 - **Generated alongside the model.** The modelling stages turn the intent into CQs (plain-language
   question plus SPARQL query), next to the plan, TBox and ABox. New CQs are matched against the
   catalogue, so duplicates link to existing entries.
-- **Executable.** Every CQ's query must parse, use only known terms, and return an answer on the
-  thread's ABox. A CQ the ABox can't answer shows that the modelling is incomplete. Queries run over
-  the ABox together with the TBox, so subclass and subproperty entailment is covered, either by
-  inference or by property paths; WP6 decides which.
+- **Executable with explicit expectations.** A CQ's query must parse, use supported terms
+  and match its reviewed expected result on the applicable fixture/dataset. Expected ASK
+  false or an empty SELECT can be correct; unrelated nonempty answers can be wrong.
+  Record document/corpus scope and not-applicable cases. Declare the inference regime:
+  combining ABox and TBox alone does not establish subclass/subproperty entailment.
+  Generated queries/answers are proposals; independently reviewed fixtures remain the oracle.
 - **Reviewed with the draft.** Accepted CQs enter the module's catalogue with their origin (thread,
   user, review).
 
 **Shapes: the ABox contract grows with the TBox.**
 - **Generated alongside the ABox.** For every new or changed term, the modelling output includes
-  shape changes. A procedural baseline is derived from the TBox without a model: domain and range
-  become class constraints, datatype ranges and cardinality restrictions become value and count
-  constraints. The model adds only what the TBox can't express, and its reasoning is part of the
-  draft.
+  candidate shape changes. A procedural baseline may suggest constraints only for explicitly
+  supported constructs. OWL domains/ranges infer types; they do not require a recorded value.
+  OWL cardinalities do not automatically become SHACL min/max counts on asserted data.
+  Johannes reviews the intended data requirements in both user roles. Unsupported derivations
+  remain visible, and inferred data must not silently satisfy explicit-evidence requirements.
+  Model additions are also proposals, with their rationale shown in the draft.
 - **Validated in the thread.** The draft ABox is validated against the updated shapes before
   review. Violations go to the feedback step first, then into the review report.
 - **Updated on every TBox change.** A change in merge review that adds, alters or removes terms
@@ -286,9 +304,9 @@ what to fix.
 3. **No silent gaps.** Every own class and property is covered by a shape or explicitly marked as
    unconstrained.
 4. **Regression before release.** All accepted example ABoxes are validated against the new shapes,
-   and all accepted CQs are run against them. Merge review shows every changed outcome: an example
-   that becomes invalid, or a CQ that stops answering, is a breaking change and needs a version bump
-   and a decision.
+   and applicable CQs are checked against their expected outcomes. Merge review shows every
+   changed outcome and checks it against the agreed breaking-change/version policy. A failed
+   expectation cannot be removed or rewritten silently to make a release pass.
 5. **Only reviewed content.** Generated shapes and CQs are proposals shown as a diff. Nothing enters
    a catalogue without review.
 6. **Traceable.** Every shape and CQ records who or which thread proposed it, and which review
@@ -296,6 +314,13 @@ what to fix.
 
 The contracts are checked in Mode A (drafts and merge review) and Mode B (4.1). How strictly
 violations block, and whether the triple store validates too, is D18.
+
+**One shared checker.** DMW workers, local ontology contributors and ontology CI invoke the
+same application-independent validation core and versioned profile (execution Workpackage10).
+pySHACL and CQ expected-answer comparison remain shared. Optional ROBOT profile, logic and
+project-quality checks are separate report sections; unavailable required checks block the
+selected release policy. Neither ROBOT defaults nor technical success replace domain review.
+See [ODKIntegration](ODKIntegration.md#one-checking-contract).
 
 ### 3.5 Boundaries with parallel work
 
@@ -315,7 +340,7 @@ violations block, and whether the triple store validates too, is D18.
 | Lane and oversight | interactive; every draft reviewed | batch; validation, sampled review, warnings |
 | Context | ranking plus requests (section 7) | ranking per version and document; requests only if they measurably help |
 | Intent | stated per thread; becomes CQs (3.4) | fixed by the released CQ catalogue |
-| Validation | parse, IRI check, draft shapes, CQs answerable, human review | released shapes; CQ tests against the store (3.4, D18) |
+| Validation | parse, IRI check, proposed shapes, scoped CQ outcomes, human review | released shapes; expected CQ outcomes against the store (3.4, D18) |
 | Output | change proposals (TBox, shapes, CQs) and example ABoxes | one named graph per document and version, with provenance |
 | Connections | runners, personal or instance keys | instance keys, or runners where provider terms allow; provider batch APIs where available |
 
@@ -325,10 +350,14 @@ Release is an explicit action on a datamodel version. It needs:
 - all contract checks passing (3.4): no dangling references, no uncovered terms, regression reviewed
 - extraction prompts
 - an acceptance policy: which validation results allow automatic acceptance, and the sample rate
-- a test batch reviewed in the inbox, on which every released CQ returns an answer
+- a test batch reviewed in the inbox whose applicable released CQs meet the agreed expected
+  outcomes, including correct negative/empty answers
 
-After each batch, the released CQs run against the store. How many answer, and how the answers
-changed compared with the previous batch, is the batch's main quality signal.
+After each batch, applicable released CQs run against the intended store dataset. Compare
+their expected outcomes, coverage and changed answers, alongside the agreed sampling and
+review results. Answer count alone is not a quality score. Reuse the checked ontology build
+receipt, then approve prompts, provenance and extraction policy separately; ODK does not
+authorize automatic acceptance or extraction release.
 
 A new version triggers reprocessing of the affected documents. Graphs from older versions stay
 under their version.
@@ -467,7 +496,7 @@ retrieve       relevance ranking over the datamodel (7.3) + similar accepted exa
 render         the stage's prompt with its placeholders filled (6.3)
 call           gta.complete(...), answering tool calls in between (7.5)
 parse          stage parser: entities · text · Turtle
-validate       stage validator: spans and labels · IRIs exist · RDF parses · shapes · CQs answer (3.4)
+validate       stage validator: spans and labels · IRIs exist · RDF parses · shapes · expected CQ outcomes (3.4)
 feedback       on errors: continue the conversation with the errors and the involved terms
 draft          stored on the thread with its validation report and run record
 ```
@@ -562,8 +591,8 @@ The modelling output is self-contained ("selbsttragend"):
   builds on the datamodel instead of reinventing terms. Validation flags new terms whose name or
   label matches an existing term.
 - **Contracts included.** The output carries the shape changes for its new and changed terms and
-  the CQs derived from the intent (3.4). The ABox conforms to the updated shapes and answers the
-  CQs, and the review shows all three together.
+  the CQs derived from the intent (3.4). Review shows the ABox, proposed shapes and scoped CQ
+  outcomes together, with failures and changes to expectations explicit.
 - **Decided in WP6:** whether existing-term declarations are written by the model or completed by
   DMW from the index. Completing them saves output tokens.
 
@@ -694,7 +723,7 @@ Measures:
 - terms that were requested and then used
 - reinvented terms (new terms matching existing ones)
 - unknown IRIs
-- contract results: shape violations, and CQs the ABox can't answer
+- contract results: shape violations, CQ expected-outcome failures and applicability
 - input, output and cached tokens
 - latency, including provider queueing
 - malformed tool blocks
@@ -720,6 +749,10 @@ prompt set) to content needs freshness checks.
 | Provider side | sessions (GTA-14) and stable prefix first | provider-side; measured through cached tokens (GTA-11) |
 
 Rules:
+- **Complete derivation inputs.** The table's derived key is a minimum, not a universal
+  cache key. Validation/build receipts also include candidate data, fixtures/expected answers,
+  inference and strictness policies, tool/image/recipe/profile hashes and relevant configuration.
+  Keep that identity separate from source `closure_sha256`; changed inputs invalidate evidence.
 - **One shared module.** One cache module, stored in Mongo or on disk and shared by the API and
   worker processes. It replaces `requests_cache` with its guessed-URL invalidation and the three
   per-process caches.
@@ -1100,6 +1133,8 @@ Each row states what would be lost without the part. Decided rows stay as a reco
 
 ### WP7: Contract catalogues and checks
 - **Adds:**
+  - one lightweight shared check/CLI core; optional ROBOT check sections through the bounded
+    [Workpackage25](Workpackage25.md) pilot, reusing pySHACL/CQ logic from execution Workpackage10
   - `contracts/`: the shape and CQ catalogue files next to each module in the ontology repository (D22)
   - the consistency rules 1–6 of 3.4
   - regression runs of all accepted example ABoxes against shapes and CQs
@@ -1173,9 +1208,15 @@ Each row states what would be lost without the part. Decided rows stay as a reco
 - **Done when:** RG runs from its config, and the test project runs Mode A end to end.
 
 ### WP13: Datamodel modules in merge review and publishing (with Patrick)
+- **Early prerequisite:** agree layout, permanent IRIs and pinned import mapping before
+  execution Workpackage4. The larger module review/publishing changes stay in this package's
+  execution mapping (Workpackage12); the optional ODK pilot does not block unrelated work.
 - **Adds:** module and full-stack versions (3.3), own-namespace validation, and merge review and
   publishing limited to the project's own modules. The WP7 contract checks work per module and
   across the import closure.
+  Editable sources and generated artifacts are distinct. Direct PRs and DMW candidates use
+  the same check/build command and profile; one publisher verifies source/output receipts and
+  expected branch head before advancing refs. ODK receives no competing publication authority.
 - **Done when:** a datamodel with at least two imported modules works in the viewer, in a Mode A run
   and in merge review, and a module can be released on its own with its shapes and CQs.
 
@@ -1190,7 +1231,7 @@ Each row states what would be lost without the part. Decided rows stay as a reco
 - **Done when:**
   - A batch of at least 200 documents runs on a released version.
   - Every accepted graph carries provenance that can be queried together with the data.
-  - The released CQs answer on the result.
+  - Applicable released CQs meet the agreed expected outcomes on the result.
   - The sampled review agrees with validation within your margin.
 
 ### WP15: Export to triple stores
@@ -1267,7 +1308,7 @@ than "everything" without making results worse:
    same document. While "everything" is small anyway (under about 20k characters, likely for the
    core ontology today), the ranking includes everything, and this target doesn't apply.
 4. **Results as good (the real check, WP6):** on 10 documents, the ranked context produces no more
-   reinvented terms or unknown IRIs, no more CQs without an answer, and the same review ratings as
+   reinvented terms or unknown IRIs, no more failed CQ expectations, and the same review ratings as
    "everything".
 
 Targets 1–3 run offline for free in WP4; target 4 needs model runs in WP6. If the offline numbers
@@ -1293,9 +1334,11 @@ change. They're reviewed, versioned per module, and checked by DMW with pySHACL 
 >
 > Both live next to each module in the ontology repository, so one commit changes TBox, shapes
 > and CQs together. The datamodel workflow generates proposals for both whenever the TBox changes: a procedural
-> baseline from domain, range and cardinalities, plus what the model adds. The proposals are
+> baseline from explicitly supported constructs, without automatically converting OWL
+> cardinality into required recorded values, plus what the model adds. The proposals are
 > reviewed with the change, and TBox, shapes and CQs are versioned together. Every draft is checked
-> against the shapes, and every CQ is run against the example data. Publishing is blocked while
+> against the shapes, and applicable CQs are compared with reviewed expected answers, including
+> correct empty/negative answers. Publishing is blocked while
 > references dangle or terms aren't covered.
 >
 > **Why it matters.** In extraction mode, most results will be accepted automatically if they pass

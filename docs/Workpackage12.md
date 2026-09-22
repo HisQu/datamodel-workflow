@@ -34,8 +34,18 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 ## Implementation steps
 
 1. Keep the ontology_merging matching/patch logic. Split publishing orchestration out of the large route and make the HTTP handler translate only request/response/errors.
-2. Build the proposed own-module file tree, preserving untouched files. Include TBox, shapes, CQs, module/full-stack manifest and associated generated release artifacts in one commit candidate.
+2. Build the proposed editable own-module source tree, preserving untouched/imported files.
+   Keep generated combined/reasoned artifacts in a separate output location. Run the shared
+   check/build entry point on the immutable final source candidate; an optional ODK recipe
+   supplies only the artifacts/checks selected by policy. Include checked sources, matching
+   generated outputs and receipt in the proposed publication tree. Do not overwrite editable
+   modules with inferred output or run ODK's independent commit/tag workflow.
 3. Revalidate the final edited candidate, including all six catalogue rules and accepted-example regressions. Tie the review acknowledgement to candidate hashes and expected branch head.
+   Verify the [build receipt](ODKIntegration.md#one-checking-contract) against actual source,
+   import, shape, CQ, fixture, policy/tool and output hashes. Direct developer PRs and DMW
+   candidates use the same versioned command/profile. Checks on an earlier source tree or
+   a later transformed output are insufficient. Keep source-tree identity independent of
+   final commit identity so the manifest does not hash itself circularly.
 4. Create blobs/tree/commit and advance the branch without force, parented to the expected head. If the branch moves, reject and rebuild/review against the new head; do not publish a stale prepared merge.
 5. Create the version tag against the exact validated commit, not a later read of head. Record a small publish operation so tag creation and Mongo latest-version updates can resume idempotently after partial failure; GitHub and Mongo are not one transaction.
 6. Require explicit review of generated contract changes through an additive extension of existing review components. Until that UI is available, keep contract-changing publish unavailable rather than accepting unseen changes.
@@ -49,6 +59,10 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - **W12-AC3:** A dangling shape/CQ reference or failing reviewed regression blocks upload and merge-publish alike with named failures.
 - **W12-AC4:** An imported-module edit fails, while an own-module release preserves imported hashes and is readable by viewer and generation.
 - **W12-AC5:** An edit after validation invalidates the review acknowledgement; approval of an older draft cannot publish the new one.
+- **W12-AC6:** Source/output tampering or a stale build receipt blocks publication. A valid
+  optional-tool build leaves source/import bytes intact and has no branch/tag authority;
+  the existing single publisher advances the exact checked candidate. CI success alone
+  does not satisfy human review or authorize release.
 
 Extend merge and GitHub contract tests; add proposed tests/test_publish_atomicity.py with failure injection and a staging GitHub repository integration test. Reuse Git tree/ref APIs documented in ImplementationReview.md.
 
