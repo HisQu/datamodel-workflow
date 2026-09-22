@@ -1,0 +1,68 @@
+# Workpackage22: Idempotent RDF export and store-side CQ verification
+
+Status: implementation specification; not implemented. Reviewed 2026-09-22.
+Owner: DMW export owner and selected triple-store operator.
+Original plan mapping: **WP15; store verification from WP14**. Workpackage numbers intentionally differ from the draft's WP numbers.
+
+Accepted immutable artifacts and provenance reach the selected store reliably, and post-export CQs check the exact exported release/batch.
+
+## Dependencies and plan references
+
+Prerequisites: [Workpackage20](Workpackage20.md), [Workpackage21](Workpackage21.md).
+Relevant findings: **R4, R11, R12** in the [implementation review](ImplementationReview.md#critical-findings).
+
+- [4.3 Export to triple stores and ResearchSpace](refactor_plan.md#43-export-to-triple-stores-and-researchspace)
+- [4.1 Releasing a datamodel for extraction](refactor_plan.md#41-releasing-a-datamodel-for-extraction)
+- [14.2 Open](refactor_plan.md#142-open)
+
+## Code and test entry points
+
+Links identify existing files; proposed modules named below do not exist yet. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
+
+- [regests.py](../src/datamodel_workflow/routes/regests.py) — Existing document/export boundary.
+- [RegestExportDialog.tsx](../frontend/src/components/RegestExportDialog.tsx) — Existing export UX.
+- [download.ts](../frontend/src/utils/download.ts) — Existing download helper.
+- [branch_storage.py](../src/datamodel_workflow/branch_storage.py) — Accepted source data access.
+- [ontology_payloads.py](../src/datamodel_workflow/ontology_payloads.py) — RDF artifact boundary.
+- [pyproject.toml](../pyproject.toml) — HTTP/RDF dependencies.
+
+## Implementation steps
+
+1. Create proposed export/models.py, service.py and sparql.py with one accepted-artifact iterator and two sinks: standards-based graph replacement and deterministic file dumps.
+2. Identify named graphs by project/document/release, carrying artifact revision/hash. Use graph replacement or a documented staging/promote procedure, not append-only INSERT retries that can duplicate blank-node structures.
+3. Persist export attempts/checkpoints separately from acceptance. A store outage leaves the internally accepted result intact and retryable; never make the external store the source of truth.
+4. Export required datamodel/provenance graphs and accepted artifacts, then execute corpus CQs against a defined dataset/default-graph view. Record inference expectations and differences from local validation.
+5. Generate deterministic N-Quads/Turtle dumps with a specified blank-node canonicalization/skolemization policy where byte identity is required. Store hashes and a manifest for QLever indexing.
+6. Test the selected ResearchSpace store first, then the plan's Fuseki, OWL-RS and QLever paths using real supported versions. A generic protocol implementation is not proof of compatibility.
+7. For batch failures, expose per-target progress and allow retry of unfinished graph replacements without republishing the datamodel.
+
+## Acceptance and verification
+
+- **W22-AC1:** Exporting the same accepted revision twice yields the same graph content and provenance with no additional triples; deterministic dumps have identical hashes.
+- **W22-AC2:** A timeout after a successful remote write followed by retry is harmless. Failure halfway through a batch does not mark unexported items complete.
+- **W22-AC3:** Old release graphs remain available; no draft/rejected data is exported.
+- **W22-AC4:** Released corpus CQs run over the intended union/named graph dataset and produce the agreed expectations after export.
+- **W22-AC5:** Each claimed store has recorded integration evidence; QLever successfully builds/queries the generated dump, rather than being treated as a mutable endpoint.
+
+Add proposed tests/test_export.py with HTTP fault injection and container/staging integration matrices per store. Keep network-free serialization tests in normal CI.
+
+## Scope, cleanup and rollout
+
+Implement store-specific branches only for demonstrated deviations. Reuse contract query execution policy; do not duplicate CQ semantics in each exporter.
+
+Land the bounded steps in reviewable PRs. Keep existing consumers on their tested path until this package's acceptance checks pass; switch each consumer once, and never run both generation engines for one user action. Additive storage must remain readable if rollout is paused. Record the exact replacement and rollback boundary in the PR.
+
+## Decisions and external dependencies
+
+D17's store selection and its operator access are needed for the primary integration gate. Unsupported stores stay explicitly pending, not silently claimed.
+
+## Design requirements for this package
+
+- **DRY:** keep one implementation of each rule; reuse existing routines and remove superseded code when its consumers have moved.
+- **Industry-standard design:** use established library/protocol contracts, typed boundaries and explicit failure semantics; justify extra abstraction with a current consumer.
+- **Full modularity:** organize modules hierarchically by concern. Keep routes thin, algorithms separate from I/O, and control flow shallow; use focused functions instead of deeply nested loops or generic orchestration frameworks.
+- **Functional core:** prefer pure transformations with explicit inputs and outputs, and small I/O boundaries where applicable. Rewrite and trim to needed functionality; serve this infrastructure first, generalize through demonstrated reuse.
+- **Separation of concerns comes first:** keep call paths short and persisted state minimal, with one authority for each fact. Reuse the existing frontend and UX routines; make user-visible changes deliberate and reviewable.
+- **Verification:** apply the [shared completion gate](ImplementationReview.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
+
+[Implementation map](ImplementationReview.md#implementation-order) · [Overall plan](refactor_plan.md)

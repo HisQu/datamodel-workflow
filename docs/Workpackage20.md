@@ -1,0 +1,68 @@
+# Workpackage20: Provenance and an explicit extraction release
+
+Status: implementation specification; not implemented. Reviewed 2026-09-22.
+Owner: DMW contracts/export owner and ontology team.
+Original plan mapping: **release/provenance portion of WP14**. Workpackage numbers intentionally differ from the draft's WP numbers.
+
+A datamodel release is a fixed extraction contract with approved prompts, provenance mapping, regression results and acceptance policy.
+
+## Dependencies and plan references
+
+Prerequisites: [Workpackage10](Workpackage10.md), [Workpackage12](Workpackage12.md), [Workpackage16](Workpackage16.md).
+Relevant findings: **R1, R11, R12** in the [implementation review](ImplementationReview.md#critical-findings).
+
+- [4.1 Releasing a datamodel for extraction](refactor_plan.md#41-releasing-a-datamodel-for-extraction)
+- [4.2 Provenance as part of the datamodel](refactor_plan.md#42-provenance-as-part-of-the-datamodel)
+- [14.2 Open](refactor_plan.md#142-open)
+
+## Code and test entry points
+
+Links identify existing files; proposed modules named below do not exist yet. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
+
+- [ontology_refs.py](../src/datamodel_workflow/ontology_refs.py) — Existing version identity.
+- [generation_dependencies.py](../src/datamodel_workflow/generation_dependencies.py) — Legacy provenance metadata.
+- [annotation_spans.py](../src/datamodel_workflow/annotation_spans.py) — Evidence offsets.
+- [ontology.py](../src/datamodel_workflow/routes/ontology.py) — Current publish endpoint.
+- [rgo_provenance.ttl](../../Ontology-Development/src/ontology/rgo_provenance.ttl) — Actual local provenance module differs from planned fco_extraction.
+- [rgo_assertions.ttl](../../Ontology-Development/src/ontology/rgo_assertions.ttl) — Actual assertion vocabulary.
+- [annotation-spans.md](../docs/annotation-spans.md) — Current span contract.
+- [VersionBump.tsx](../frontend/src/components/VersionBump.tsx) — Existing version interaction.
+
+## Implementation steps
+
+1. Agree a versioned provenance mapping with the ontology team against the actual released module. Do not invent fco_extraction IRIs that are absent from the pinned closure.
+2. Emit provenance from persisted run/acceptance facts, not model-authored claims: document revision/segment/span, snapshot, task/stage, prompt, model/provider, times, thread and review outcome.
+3. Keep the minimal provenance identifiers already recorded in Workpackage5; this package turns them into the approved RDF representation. Distinguish sampled, edited and automatically accepted outcomes.
+4. Define a release manifest pinning full-stack snapshot, extraction prompt/config, inference/validator policy, accepted fixture suite and CQ applicability/expected outcomes.
+5. Implement an explicit release command using the same contract gates as publishing. Require D18 policy approval and a reviewed extraction test batch; no implicit release on a tag creation.
+6. Assign stable document/version graph identities and artifact revisions. A new release preserves older graphs; source-text changes remain traceable instead of silently rewriting evidence.
+
+## Acceptance and verification
+
+- **W20-AC1:** Every accepted test artifact's graph provenance resolves to exact source text/span and stored run configuration.
+- **W20-AC2:** A missing provenance vocabulary term, failed regression or unapproved acceptance policy blocks extraction release.
+- **W20-AC3:** Release replay is immutable after prompt/config edits; a new snapshot requires a new release decision.
+- **W20-AC4:** Out-of-range spans and mismatched source revisions fail evidence checks rather than generating plausible but incorrect provenance.
+
+Add proposed tests/test_provenance.py and test_extraction_release.py with RDF and source-text fixtures, plus a reviewer-approved release example.
+
+## Scope, cleanup and rollout
+
+Use stored execution facts already collected; do not create a parallel provenance database. Reuse contract validation and snapshot resolution.
+
+Land the bounded steps in reviewable PRs. Keep existing consumers on their tested path until this package's acceptance checks pass; switch each consumer once, and never run both generation engines for one user action. Additive storage must remain readable if rollout is paused. Record the exact replacement and rollback boundary in the PR.
+
+## Decisions and external dependencies
+
+D18 strictness and actual provenance module availability block production release. Breaking-version policy must be agreed; the draft's proposed minor bump is not automatically adopted.
+
+## Design requirements for this package
+
+- **DRY:** keep one implementation of each rule; reuse existing routines and remove superseded code when its consumers have moved.
+- **Industry-standard design:** use established library/protocol contracts, typed boundaries and explicit failure semantics; justify extra abstraction with a current consumer.
+- **Full modularity:** organize modules hierarchically by concern. Keep routes thin, algorithms separate from I/O, and control flow shallow; use focused functions instead of deeply nested loops or generic orchestration frameworks.
+- **Functional core:** prefer pure transformations with explicit inputs and outputs, and small I/O boundaries where applicable. Rewrite and trim to needed functionality; serve this infrastructure first, generalize through demonstrated reuse.
+- **Separation of concerns comes first:** keep call paths short and persisted state minimal, with one authority for each fact. Reuse the existing frontend and UX routines; make user-visible changes deliberate and reviewable.
+- **Verification:** apply the [shared completion gate](ImplementationReview.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
+
+[Implementation map](ImplementationReview.md#implementation-order) · [Overall plan](refactor_plan.md)

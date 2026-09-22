@@ -1,0 +1,73 @@
+# Workpackage11: Modelling stages, scoped request tools and quality evaluation
+
+Status: implementation specification; not implemented. Reviewed 2026-09-22.
+Owner: DMW generation owner and domain reviewers.
+Original plan mapping: **remaining WP6**. Workpackage numbers intentionally differ from the draft's WP numbers.
+
+The shared engine produces a reviewed modelling bundle: plan, proposed schema changes, example ABox, shapes and executable CQs, grounded in one pinned snapshot.
+
+## Dependencies and plan references
+
+Prerequisites: [Workpackage7](Workpackage7.md), [Workpackage8](Workpackage8.md), [Workpackage9](Workpackage9.md), [Workpackage10](Workpackage10.md).
+Relevant findings: **R9, R10, R11, R14** in the [implementation review](ImplementationReview.md#critical-findings).
+
+- [6.2 Stages](refactor_plan.md#62-stages)
+- [6.4 Output: self-contained datamodel snippets](refactor_plan.md#64-output-self-contained-datamodel-snippets)
+- [7.5 Request tools (skill-style)](refactor_plan.md#75-request-tools-skill-style)
+- [7.6 Evaluation](refactor_plan.md#76-evaluation)
+- [14.2 Open](refactor_plan.md#142-open)
+
+## Code and test entry points
+
+Links identify existing files; proposed modules named below do not exist yet. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
+
+- [create_prompt.py](../../OPA/src/opa/create_prompt.py) — Legacy modelling prompt source.
+- [generation_methods.py](../../OPA/src/opa/generation_methods.py) — Legacy stage execution.
+- [nlp_ont_pipeline.py](../../OPA/src/opa/nlp_ont_pipeline.py) — Legacy workflow.
+- [ontology.py](../src/datamodel_workflow/routes/ontology.py) — Current generation/preview and review boundaries.
+- [ontology_payloads.py](../src/datamodel_workflow/ontology_payloads.py) — Artifact formatting.
+- [ontology_merge_review.py](../src/datamodel_workflow/ontology_merge_review.py) — Existing merge library integration.
+- [CQ.tsx](../frontend/src/components/CQ.tsx) — Intent source.
+- [OntologyGenerationForm.tsx](../frontend/src/components/ontology/OntologyGenerationForm.tsx) — Generation input.
+- [test_generation_request_contract.py](../tests/test_generation_request_contract.py) — Contract to preserve.
+
+## Implementation steps
+
+1. Port the pinned OPA plan/turtle prompt stages to the same registry and engine. Every stage starts a fresh conversation with explicit prior-stage artifacts, not the previous full transcript.
+2. Require explicit intent for new modelling threads. Legacy adapters may use nonempty existing user input or saved CQ text, recording its source; no invented default intent. Empty legacy forms need the coordinated frontend change before enforcing this in production.
+3. Parse a typed artifact bundle. Keep the reusable self-contained snippet separate from the writable own-module patch; deterministically complete existing declarations from the index where feasible.
+4. Validate schema references separately from newly minted ABox individuals. In Mode A, new schema terms must use owned namespaces; imported declarations may be included as read-only references but must never become imported-module edits.
+5. Implement only the tools listed in section 7.5 through scoped services: term details/neighbours/search, accepted examples, contracts, similar documents and reference resolution. Every call inherits project, branch, snapshot and user permissions.
+6. Apply per-tool output/time limits, novelty detection, cancellation and the thread budget/deadline. Optional retrieval failure can yield a warning; authorization, invalid snapshot and required-validator failure must stop progression. Tell the model to finish at the budget boundary and surface incomplete drafts.
+7. Run offline metrics first, then the 10 held-out model comparisons with fixed model/prompt/snapshot and reviewed grading. Compare no-cutoff context, ranked context, tools and explanation variants; record variance and reviewer disagreements.
+
+## Acceptance and verification
+
+- **W11-AC1:** A later stage receives intended artifacts without the prior full prompt. Stored rendering is replayable and budget/tool termination is deterministic under a mock.
+- **W11-AC2:** Repeated/no-new-information tools terminate; forbidden project documents cannot be fetched through references or fuzzy search.
+- **W11-AC3:** A Mode A own-namespace schema addition is a proposal; changing imported schema fails; a valid new individual is not mistaken for an unknown schema term.
+- **W11-AC4:** All outputs carry SHACL/CQ reports. A tool/validator failure cannot silently become acceptance.
+- **W11-AC5:** On the held-out set, apply D6: no extra invented/unknown schema terms or failing expected CQs, and no worse paired review grades against the full compact baseline. Record failures and retain the safe baseline until resolved.
+
+Add proposed tests/test_modelling_engine.py and test_request_tools.py; run a pinned evaluation artifact via proposed scripts/evaluate_generation.py. Human quality sign-off is separate from passing parser tests.
+
+## Scope, cleanup and rollout
+
+Remove duplicate stage-specific context/feedback logic from the new path. Do not implement automatic Turtle prefix repair unless C5 is explicitly reconsidered.
+
+Land the bounded steps in reviewable PRs. Keep existing consumers on their tested path until this package's acceptance checks pass; switch each consumer once, and never run both generation engines for one user action. Additive storage must remain readable if rollout is paused. Record the exact replacement and rollback boundary in the PR.
+
+## Decisions and external dependencies
+
+Choose whether shape/CQ generation is a separate stage based on measured quality. The grading rubric and D6 thresholds remain recorded decisions, not claims that tests already passed.
+
+## Design requirements for this package
+
+- **DRY:** keep one implementation of each rule; reuse existing routines and remove superseded code when its consumers have moved.
+- **Industry-standard design:** use established library/protocol contracts, typed boundaries and explicit failure semantics; justify extra abstraction with a current consumer.
+- **Full modularity:** organize modules hierarchically by concern. Keep routes thin, algorithms separate from I/O, and control flow shallow; use focused functions instead of deeply nested loops or generic orchestration frameworks.
+- **Functional core:** prefer pure transformations with explicit inputs and outputs, and small I/O boundaries where applicable. Rewrite and trim to needed functionality; serve this infrastructure first, generalize through demonstrated reuse.
+- **Separation of concerns comes first:** keep call paths short and persisted state minimal, with one authority for each fact. Reuse the existing frontend and UX routines; make user-visible changes deliberate and reviewable.
+- **Verification:** apply the [shared completion gate](ImplementationReview.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
+
+[Implementation map](ImplementationReview.md#implementation-order) · [Overall plan](refactor_plan.md)

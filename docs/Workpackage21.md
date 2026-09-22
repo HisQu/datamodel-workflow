@@ -1,0 +1,71 @@
+# Workpackage21: Mode B batches, acceptance policy and measurable quality
+
+Status: implementation specification; not implemented. Reviewed 2026-09-22.
+Owner: DMW worker owner and first extraction project's reviewers.
+Original plan mapping: **remaining WP14; C14**. Workpackage numbers intentionally differ from the draft's WP numbers.
+
+At least 200 documents can be extracted against a frozen release with per-result visibility, controlled acceptance and a reviewed quality report.
+
+## Dependencies and plan references
+
+Prerequisites: [Workpackage9](Workpackage9.md), [Workpackage13](Workpackage13.md), [Workpackage20](Workpackage20.md).
+Relevant findings: **R7, R11, R12** in the [implementation review](ImplementationReview.md#critical-findings).
+
+- [4. Two operating modes](refactor_plan.md#4-two-operating-modes)
+- [4.1 Releasing a datamodel for extraction](refactor_plan.md#41-releasing-a-datamodel-for-extraction)
+- [9.3 Lanes and worker (D9)](refactor_plan.md#93-lanes-and-worker-d9)
+- [12. Cut candidates: do we need it?](refactor_plan.md#12-cut-candidates-do-we-need-it)
+
+## Code and test entry points
+
+Links identify existing files; proposed modules named below do not exist yet. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
+
+- [e2e.py](../src/datamodel_workflow/routes/e2e.py) — Legacy batch semantics.
+- [e2e_batch_runner.py](../src/datamodel_workflow/e2e_batch_runner.py) — Existing batch client.
+- [BatchE2EDialog.tsx](../frontend/src/components/BatchE2EDialog.tsx) — Reuse batch dialog.
+- [BatchE2EForm.tsx](../frontend/src/components/batch/BatchE2EForm.tsx) — Batch options.
+- [BatchRunResultsTable.tsx](../frontend/src/components/batch/BatchRunResultsTable.tsx) — Individual results.
+- [useBatchE2EState.ts](../frontend/src/hooks/useBatchE2EState.ts) — Existing batch state.
+- [test_e2e_batch_parser.py](../tests/test_e2e_batch_parser.py) — Input selection tests.
+- [e2e_ids_sample.txt](../scripts/testdata/e2e_ids_sample.txt) — Existing sample input convention.
+
+## Implementation steps
+
+1. Implement extract → validate using the same engine, queue, run records and acceptance service. Mode B forbids new schema terms while allowing valid new instance identifiers.
+2. Pin the release per batch; persist document membership, per-document attempts and an aggregate projection. Closing the browser does not cancel scheduling.
+3. Default to reviewed batches until C14's real project need and D18 policy are approved. If automatic acceptance is enabled, require explicit batch opt-in and the release's rules; failed/unknown validation goes to review.
+4. Define a sample policy before running: population/strata, selection seed, sample size, severity categories, acceptable error threshold and the decision on failure. The plan's 'within your margin' must become a recorded numeric gate.
+5. Run applicable corpus CQs over the batch's accepted artifacts locally first, with expected outcomes/changes. Do not require an external store before Workpackage22; store-side verification is a later gate.
+6. Record per-document results, rejected/needs-review outcomes, latency, throughput, usage and human quality. Support explicit retry of failures without reaccepting already completed items.
+7. Reprocessing for a new release selects changed text/config/snapshot dependencies. Begin with a documented conservative selection rule if precise affected-document analysis is not yet justified.
+
+## Acceptance and verification
+
+- **W21-AC1:** A 200-document mock/disposable-service batch produces a terminal accounting for all 200 inputs, respecting configured concurrency and budgets.
+- **W21-AC2:** Real reviewed pilot output meets the agreed sample threshold; validation success alone is not counted as semantic accuracy.
+- **W21-AC3:** Unchecked auto-accept leaves all drafts for review; checked auto-accept still rejects every result that fails its approved acceptance policy.
+- **W21-AC4:** Retry and browser reconnect do not duplicate accepted records. Older-version artifacts remain accessible after a new release.
+- **W21-AC5:** Corpus-level CQ results distinguish expected absence, changed answers and errors with traceable document membership.
+
+Add proposed tests/test_mode_b_batch.py and failure-injection tests; separately run the reviewed 200-document pilot. Record provider cost and human review evidence.
+
+## Scope, cleanup and rollout
+
+No independent batch engine or state machine. Provider batch APIs are added through GTA only when the first project needs them and their benefit is measured.
+
+Land the bounded steps in reviewable PRs. Keep existing consumers on their tested path until this package's acceptance checks pass; switch each consumer once, and never run both generation engines for one user action. Additive storage must remain readable if rollout is paused. Record the exact replacement and rollback boundary in the PR.
+
+## Decisions and external dependencies
+
+C14 is explicitly deferred until a real extraction project needs automation. Without that decision, implement reviewed batch execution only; do not invent a quality margin.
+
+## Design requirements for this package
+
+- **DRY:** keep one implementation of each rule; reuse existing routines and remove superseded code when its consumers have moved.
+- **Industry-standard design:** use established library/protocol contracts, typed boundaries and explicit failure semantics; justify extra abstraction with a current consumer.
+- **Full modularity:** organize modules hierarchically by concern. Keep routes thin, algorithms separate from I/O, and control flow shallow; use focused functions instead of deeply nested loops or generic orchestration frameworks.
+- **Functional core:** prefer pure transformations with explicit inputs and outputs, and small I/O boundaries where applicable. Rewrite and trim to needed functionality; serve this infrastructure first, generalize through demonstrated reuse.
+- **Separation of concerns comes first:** keep call paths short and persisted state minimal, with one authority for each fact. Reuse the existing frontend and UX routines; make user-visible changes deliberate and reviewable.
+- **Verification:** apply the [shared completion gate](ImplementationReview.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
+
+[Implementation map](ImplementationReview.md#implementation-order) · [Overall plan](refactor_plan.md)

@@ -1,0 +1,71 @@
+# Workpackage4: Immutable datamodel snapshots and shared cache
+
+Status: implementation specification; not implemented. Reviewed 2026-09-22.
+Owner: DMW backend, coordinated with ontology module owner.
+Original plan mapping: **WP2; snapshot foundation from WP4/WP13**. Workpackage numbers intentionally differ from the draft's WP numbers.
+
+One resolver pins an import closure and all associated contracts. Viewer, merge review and generation share content-addressed inputs without cross-branch cache collisions.
+
+## Dependencies and plan references
+
+Prerequisites: [Workpackage2](Workpackage2.md).
+Relevant findings: **R1, R4, R5** in the [implementation review](ImplementationReview.md#critical-findings).
+
+- [3.3 Datamodel versions and imports](refactor_plan.md#33-datamodel-versions-and-imports)
+- [7.4 Short descriptions](refactor_plan.md#74-short-descriptions)
+- [8. Caching](refactor_plan.md#8-caching)
+
+## Code and test entry points
+
+Links identify existing files; proposed modules named below do not exist yet. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
+
+- [github_io.py](../src/datamodel_workflow/github_io.py) — File/ref loading and requests_cache.
+- [ontology_refs.py](../src/datamodel_workflow/ontology_refs.py) — Ref metadata and byte hash.
+- [ontology_identity.py](../src/datamodel_workflow/services/ontology_identity.py) — Single-file resolver to evolve.
+- [ontology_viewer.py](../src/datamodel_workflow/services/ontology_viewer.py) — Viewer cache consumer.
+- [ontology_merge_review.py](../src/datamodel_workflow/ontology_merge_review.py#L78) — Target cache currently keyed only by normalized version.
+- [annotation_labels.py](../src/datamodel_workflow/annotation_labels.py) — Labels currently loaded from main.
+- [github_annotation.py](../src/datamodel_workflow/routes/github_annotation.py) — Guideline/label API.
+- [test_github_io_contract.py](../tests/test_github_io_contract.py) — GitHub behavior.
+- [test_viewer_ontology.py](../tests/test_viewer_ontology.py) — Viewer behavior.
+- [test_github_ontology_ref_endpoint.py](../tests/test_github_ontology_ref_endpoint.py) — Ref endpoint contract.
+
+## Implementation steps
+
+1. Resolve branch/tag names to a commit before loading any files. Build a sorted manifest of module IRIs, import edges, source repository/path/commit/blob hashes, TBox/shapes/CQ hashes and associated guideline/label hashes. Hash canonical manifest bytes; avoid hashing unstable RDF serialization.
+2. Handle repeated/cyclic imports with a visited set and an explicit resolver map. Missing or conflicting pinned imports fail with a named module. Imported vocabularies are fetched only through configured sources, not arbitrary parser network access.
+3. Implement one shared cache store for API and worker, choosing Mongo-backed metadata/content or a shared disk store according to deployment. Define atomic population, integrity checks and cache-miss equivalence.
+4. Key derived results by all inputs: closure plus builder/config versions; validation also needs ABox, CQ fixtures and policy; rankings also need query and accepted-example/co-usage revision. For short descriptions include referenced labels/config, not only the term's own triples.
+5. Use conditional ref resolution, authenticated push invalidation and local write invalidation. Pin historical runs even if a tag moves; flag a moved release tag instead of silently changing history.
+6. Move viewer and merge target reads to the resolver. Load annotation labels and guidelines from the selected snapshot, retaining legacy response shapes.
+7. Allow clearly marked stale immutable reads when GitHub is unavailable; never publish against an unverified current head.
+
+## Acceptance and verification
+
+- **W4-AC1:** Branches A/B with the same version but different bytes produce different merge/viewer results, both cold and warm.
+- **W4-AC2:** A shape-only or CQ-only edit changes closure identity; a config-only edit invalidates the relevant derived result. Identical inputs on API and worker resolve identically.
+- **W4-AC3:** A warm read reuses blobs, a 304 preserves the result, and a push/local commit refreshes the next ref lookup. Duplicate webhook delivery is harmless.
+- **W4-AC4:** Import cycles terminate; unavailable imports fail explicitly; cache loss changes latency but not output. Old recorded snapshots remain resolvable after branch movement.
+
+Extend existing GitHub/viewer/ref tests with HTTP fakes, plus proposed tests/test_datamodel_snapshots.py and tests/test_content_cache.py. Verify webhook/conditional behavior against the actual GitHub App in staging.
+
+## Scope, cleanup and rollout
+
+Delete each old cache after its consumer switches. Do not remove requests-cache from dependencies until the last importer is gone.
+
+Land the bounded steps in reviewable PRs. Keep existing consumers on their tested path until this package's acceptance checks pass; switch each consumer once, and never run both generation engines for one user action. Additive storage must remain readable if rollout is paused. Record the exact replacement and rollback boundary in the PR.
+
+## Decisions and external dependencies
+
+Confirm the actual ontology layout and tagging contract before the production RG manifest is frozen. The local checkout is not the six-module layout described by the plan.
+
+## Design requirements for this package
+
+- **DRY:** keep one implementation of each rule; reuse existing routines and remove superseded code when its consumers have moved.
+- **Industry-standard design:** use established library/protocol contracts, typed boundaries and explicit failure semantics; justify extra abstraction with a current consumer.
+- **Full modularity:** organize modules hierarchically by concern. Keep routes thin, algorithms separate from I/O, and control flow shallow; use focused functions instead of deeply nested loops or generic orchestration frameworks.
+- **Functional core:** prefer pure transformations with explicit inputs and outputs, and small I/O boundaries where applicable. Rewrite and trim to needed functionality; serve this infrastructure first, generalize through demonstrated reuse.
+- **Separation of concerns comes first:** keep call paths short and persisted state minimal, with one authority for each fact. Reuse the existing frontend and UX routines; make user-visible changes deliberate and reviewable.
+- **Verification:** apply the [shared completion gate](ImplementationReview.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
+
+[Implementation map](ImplementationReview.md#implementation-order) · [Overall plan](refactor_plan.md)

@@ -1,0 +1,1313 @@
+# DMW Refactor Plan (Draft v5, 2026-09-18)
+
+Status: draft for discussion. Comment by ID (`G3`, `C4`, `D7`, `WP5`).
+Supersedes `docs/dmw_backend_api_cli_plan.md` once agreed.
+
+**How to read this plan.** It fixes goals, ownership, the order of work, and what has to be
+decided. Prompt wording, ranking parameters, schemas and endpoint shapes are decided inside the
+work packages, with the material in view. The plan only names what those decisions must consider.
+Section 12 lists everything proposed for removal and what would be lost. Section 14 records
+decisions and explains the open ones.
+
+---
+
+## 0. Goals and non-goals
+
+### Goals
+
+- **G1: One generation engine instead of OPA and NER.** DMW takes over only the behaviour it
+  needs. Annotation and modelling are stages of the same recipe, sharing retrieval, examples,
+  validation and feedback (section 6). Prompts are versioned data that users can edit.
+- **G2: Clear ownership.** GTA owns everything that talks to a provider. DMW owns everything that
+  is stored (section 5). DMW uses GTA, Embedding and MongoDBAPI through small contracts and doesn't
+  wrap or patch them. haiu/LightRAG is no longer used (C1).
+- **G3: Small, task-specific input at low cost.** Relevance ranking over the datamodel graph
+  decides the upfront context, and the model requests more itself, as with a skill catalog
+  (section 7). Provider sessions and prefix caching avoid paying twice for the same input (5.1).
+- **G4: Inbox workflow like T3 Code, inside the existing left panel.** Many threads run in
+  parallel. Each signals when it needs review and continues with follow-ups, compaction or a new
+  thread. Threads and documents are separate entities, since a thread can reference several
+  documents and a document can have several threads. The left panel therefore gets two views:
+  documents and threads (9.1). A batch lane handles work that needs little review.
+- **G5: Less code, each part justified by need.** Every part answers "do we need this, and what do
+  we lose without it?" (section 12). Each work package deletes what it replaces and can be
+  validated on its own.
+- **G6: Domain-neutral platform.** Any document corpus, datamodel and task that needs data
+  modelling, with or without annotation, is set up as a project (section 3). RG is the first
+  project.
+- **G7: Two operating modes on the same machinery:** building datamodels with domain experts in
+  the loop (Mode A), and batch extraction into a released datamodel with little oversight (Mode B,
+  section 4).
+- **G8: Users bring model access; setup works for non-technical users.**
+  - **Subscription via a personal runner:** a runner on the user's own PC uses their subscription
+    (ChatGPT/Codex, Claude, …) through the provider's own login on that PC. It can be used for
+    anything the provider's terms allow.
+  - **Personal API key:** the user stores their own key, and the server makes the calls with it.
+  - **Instance keys:** the installation's admins configure API keys per project.
+  - **Setup:** connecting a subscription is guided step by step in the browser and works for
+    historians who rarely install software (10.2).
+- **G9: Usage on request, on the profile page.** For their personal connections, each user can
+  look up usage and, where the provider exposes it, remaining quota or credits. Only the owner
+  sees it (10.4).
+- **G10: Minimal load on GitHub and providers.** Everything that can be cached reliably is cached
+  by content, with explicit invalidation (section 8).
+- **G11: The datamodel carries its own contracts.** Two catalogues evolve with the TBox and are
+  versioned with it (3.4):
+  - **Competency questions** say what the data must be able to answer. Users state their intent
+    before modelling, and CQs are generated from it.
+  - **SHACL shapes** (the ABox contract) say what valid data looks like.
+
+  Both are generated alongside the modelling output, reviewed, and checked automatically, so they
+  can't silently drift apart from the TBox.
+
+### Non-goals
+
+- **Rebuilding the frontend.** The existing frontend and its design stay, owned by Patrick. It's
+  the reference client: the refactor keeps its API contract working and is tested through it. UI
+  changes are proposed to Patrick as issues (9.4).
+- Changing merge review, publishing, GitHub versioning, branch management or the ontology viewer,
+  beyond what caching (section 8), datamodel modules (3.3) and the contract catalogues (3.4)
+  require.
+- Replacing DMW's user authentication. It's extended for provider connections, and later possibly
+  for shared login with ResearchSpace (4.3).
+- Rewriting GTA, Embedding or MongoDBAPI. Changes are requested as contracts (section 5).
+- Document ingestion (PDF parsing, OCR, tables). Corpus adapters read already extracted text.
+- **Several customers on one installation.** Each customer runs its own installation for its users,
+  the way it would run its own ResearchSpace. An installation distinguishes users and projects,
+  not customers.
+- Hosted runners (runners on the server).
+
+---
+
+## 1. Current state
+
+| Area | Size | Notes |
+|---|---|---|
+| DMW backend `src/datamodel_workflow` | ~13.4k lines | `routes/ontology.py` 2,559; `routes/e2e.py` 970; `routes/ner.py` 706 |
+| DMW tests | ~4.6k lines | ~2.4k of them test wrapper code around OPA/NER |
+| Frontend generation, review and batch UI | ~6k lines | kept |
+| OPA / NER | ~5.2k / ~2.0k lines | `create_prompt.py` alone is 2,364 lines |
+| haiu + lightrag | ~16 MB in the venv | used only through OPA's `rag` mode |
+
+- **Input size drives cost.** One ontology generation sends 87k–760k characters in stage 1 and
+  resends all of it in stage 2. The NER prompt is 178k characters for a 173-character regest.
+  Fixed instructions are about 5k (7.1).
+- **The same lifecycle is written three times** (placeholder lock → worker → persist → finalize →
+  rollback, in NER, ontology and e2e). Progress lives in two collections plus browser polling, and
+  batch parallelism runs in the browser.
+- **No review state.** Generated results go straight into the domain collections. Accepted and
+  unreviewed entries look the same.
+- **No datamodel contracts yet:**
+  - **Competency questions** exist only as a free-text list per regest (`competency_questions` in
+    `RG_raw`), editable in the frontend's CQ panel (`CQ.tsx`) and not used by generation.
+  - **RG catalogue under review.** The RG catalogue (`docs/references/kompetenzfragen_RG_gesamtkatalog_1.md`,
+    version 1.0, 13 Aug 2026) is in a review round with the historians. It has 170 questions:
+    - 135 research questions in ten areas, 20 modelling questions, 15 system questions
+    - each with origin, example answer, and the UUID from the question database
+    - general requirements paired with concrete test cases (for example 1.01 and 1.03)
+
+    It already states the principle of 3.4: every confirmed question becomes a SPARQL test that
+    runs on every ontology change.
+  - **English core catalogue still missing.** The core-ontology catalogue (`factoid_core.md`,
+    groups A–H, partly with SPARQL) is cited by `fco_extraction` and by the RG catalogue, but it
+    isn't in any repository yet.
+  - **Question database.** It holds 113 of the questions with UUIDs, presumably in CQ-Manager
+    (CQ-Manager-Backend/Frontend), a separate student tool for team work on CQs.
+  - **No SHACL shapes** exist.
+- **Caching is scattered.** `requests_cache` expires after 30 minutes and is invalidated by guessed
+  URLs. The viewer, merge review and prompt preview each keep their own per-process cache.
+- **RG is hard-wired:**
+  - "regest" appears 568 times in the backend and 740 times in the frontend.
+  - Repository paths are fixed, and storage models are RG-shaped.
+  - Embedding builds vector ids from regest ids.
+- **New core ontology, clean start.** Patrick's open PR #67 in Ontology-Development replaces the
+  monolithic `rg_ontology.ttl` with six modules:
+  - The old file (1.17.1) has 6,276 triples and 635 classes. The new modules are `fco`,
+    `fco_extraction`, `rgo_core`, `rgo_events`, `rgo_geo` and `rgo_bibliography`, about 1,050
+    triples in total. They import PROV-O, Web Annotation and HiCO.
+  - Definitions move to `obo:IAO_0000115` and examples to `obo:IAO_0000112`. `stringInRG` no
+    longer appears, and guideline labels come from `relevant-labels.md`.
+  - Work continues on the core ontology. Existing generated annotations and ontologies aren't
+    migrated or used as examples. The old ontology serves only as a reference for building new
+    modules (D3).
+  - The measurements in this plan come from the old version, so nothing in the design may depend
+    on its property names (7.2).
+
+---
+
+## 2. Target architecture
+
+```
+Frontend (existing, Patrick): documents/threads panel · generation and review dialogs · datamodel views
+  │  existing endpoints (kept through adapters) + thread API
+DMW backend (owns everything stored: MongoDB, cache)
+  projects/     project config, corpus and datamodel adapters, export              sec. 3–4
+  threads/      thread store, worker, lanes, compaction, accept, runner gateway    sec. 9–10
+  generation/   engine: context, prompt store, stages, parsers, validators         sec. 6
+  knowledge/    datamodel index, ranking, short descriptions, request tools        sec. 7
+  contracts/    CQ and shape catalogues: generation, consistency checks, tests     sec. 3.4
+  cache/        content-addressed sources and derived artefacts                    sec. 8
+  │ complete()          │ similar()        │ documents         │ outbound WebSocket
+  GTA (owns everything  Embedding          MongoDBAPI          dmw-runner (user's PC)
+  that talks to a       index build        (branch-scoped)     runs GTA's CLI providers
+  provider; no storage) + query                                with the user's own login
+```
+
+| Owner | Owns | Doesn't own |
+|---|---|---|
+| **DMW** | projects and configuration, generation engine and prompt store, knowledge index and request tools, contract checks and tests (3.4), threads, transcripts, queue, stored session state, accept semantics, caching, export, runner gateway | provider SDKs and CLIs, provider sessions and formats, transport retries, model tables, vector search internals, document ingestion |
+| **GTA** | every provider (API keys and CLIs): calls, provider-side sessions and resume, prompt-cache markers, tool-call formats and their text emulation, model capabilities and settings, typed errors, retries, token estimates, concurrency limits, usage and limits | any storage or database, prompts, domain data, where a call runs |
+| **dmw-runner** | pairing, the connection to DMW, running GTA's CLI providers for its user | data storage, prompts |
+| **Embedding** | index build and similar-document search | Mongo reads in the query path, choosing candidates |
+| **MongoDBAPI** | document models and collection access | choosing the branch or collection |
+| **Ontology team** | datamodel modules, including the provenance module (`fco_extraction`) and definitions; the accepted content of the CQ and shape catalogues | DMW's retrieval cache; how checks run |
+| **Frontend** (Patrick) | UI design, components, UX, how functionality is exposed | backend contracts (agreed through issues) |
+| **Document search** (colleague) | document list, search, filters, saved searches | threads |
+
+---
+
+## 3. Platform model
+
+DMW becomes a platform for building datamodels from document corpora with experts in the loop,
+and for extracting information into them. New code uses neutral names from the first package on:
+Document, Segment, Datamodel, Task, Stage, Export target. Existing RG storage, routes and UI keep
+working behind adapters. They're renamed in a package of their own (WP16), never mixed with
+functional changes.
+
+### 3.1 Concepts
+
+| Concept | Meaning | RG | Example: intangibles in annual reports |
+|---|---|---|---|
+| Installation | one deployment that a customer runs for its users, next to its ResearchSpace | datamodel.hisqu.de | the company's own instance |
+| Project | corpus, datamodel and tasks | Repertorium Germanicum | intangibles in German annual reports |
+| Document | unit of work (the "lemma") with ordered segments | regest in `RG_raw` | one annual report, or one section of it |
+| Segment | addressable text unit that annotations and provenance point to | header, subentry | page, section, table, footnote |
+| Corpus adapter | reads documents and defines the project's short reference syntax (9.1) | `RG_raw`; `@1/14` → `10100014` | extraction output; `@2024/BASF/12` |
+| Datamodel | modules with `owl:imports`, versioned per module and as a full stack (3.3) | Ontology-Development (core ontology modules) | own modules importing external vocabularies |
+| Competency questions | what the data must be able to answer: question, SPARQL query, status, origin (3.4) | today free text per regest | "Which intangibles did firm X report in year Y, with which value?" |
+| Shapes (ABox contract) | SHACL shapes describing valid data for each own class and property (3.4) | none yet | "every reported asset has exactly one value and one period" |
+| Annotation scheme (optional) | label classes and guidelines, tied to a datamodel version | `relevant-labels.md` plus generated guidelines | asset types, amounts, periods |
+| Task | ordered stages with lane and review policy | annotate → plan → turtle | extract → validate |
+| Prompt set | versioned YAML holding prompts and stage definitions (6.3) | RG default set | finance set (de/en) |
+| Knowledge config | which properties play which role, ranking settings (7.2) | IAO definitions | `rdfs:label`, `skos:altLabel` |
+| Export target | external store that receives accepted data (4.3) | the store used with ResearchSpace | the same |
+
+### 3.2 Project configuration
+
+Each project has one versioned YAML configuration (D15). It covers:
+- corpus adapter, segment types, reference syntax
+- datamodel source and entry modules, with their CQ and shape catalogues (3.4)
+- knowledge configuration (7.2)
+- annotation scheme
+- tasks with their stages and review policies
+- prompt sets
+- allowed connections, fallbacks and budgets (10.3)
+- export targets
+
+Adapters, parsers, validators, placeholder sources and request tools are code. Everything else is
+configuration, validated on save. The schema is designed in WP12.
+
+### 3.3 Datamodel versions and imports
+
+Patrick is building upload for datamodels that import other datamodels, and PR #67 makes RG
+modular. The plan consumes the result:
+- **Module versions.** Each module the project develops itself has its own version, so modules can
+  be developed and released separately.
+- **Full-stack versions.** A datamodel version is one fixed set of module versions, including the
+  imported ones, identified by `closure_sha256` (`DatamodelSnapshot`). A module version always
+  includes its CQ and shape catalogues (3.4), so the hash covers TBox, shapes and CQs together. Everything that uses the
+  datamodel references a full-stack version: runs, annotations, caches, provenance, export.
+- **Annotations are tied to a datamodel version.** Today the annotation `version` is the guideline
+  version, and the guidelines are generated with each ontology release. The new model keeps that
+  link explicit, and a modelling stage uses the annotation that belongs to the selected datamodel
+  version.
+- **Index, ranking and validation work over the import closure.** Designers choose which modules
+  are offered in context and which are searchable only, such as PROV-O.
+- **Namespaces.** New terms may only be created in the project's own namespaces. Merge review and
+  publishing edit only the project's own modules.
+- **Coordination.** The tagging scheme for module and full-stack versions is agreed with Patrick
+  at the start of WP4.
+
+### 3.4 Datamodel contracts: competency questions and shapes
+
+Every module the project develops has three parts that change together:
+
+| Part | Says | Checked by |
+|---|---|---|
+| TBox | what can be said | parsing, IRI checks |
+| Shape catalogue (SHACL) | what valid data must look like: the ABox contract | SHACL validation of every draft ABox |
+| CQ catalogue | what the data must be able to answer | running each CQ's SPARQL query against ABoxes |
+
+**Competency questions: users state what they want.**
+- **Intent first.** A modelling thread starts only with a stated intent: what should become
+  answerable, as one or more questions in plain words. Users can also pick existing CQs from the
+  catalogue. In RG, the existing per-regest CQ list and CQ panel become this input, so the UI
+  already has a place for it.
+- **Generated alongside the model.** The modelling stages turn the intent into CQs (plain-language
+  question plus SPARQL query), next to the plan, TBox and ABox. New CQs are matched against the
+  catalogue, so duplicates link to existing entries.
+- **Executable.** Every CQ's query must parse, use only known terms, and return an answer on the
+  thread's ABox. A CQ the ABox can't answer shows that the modelling is incomplete. Queries run over
+  the ABox together with the TBox, so subclass and subproperty entailment is covered, either by
+  inference or by property paths; WP6 decides which.
+- **Reviewed with the draft.** Accepted CQs enter the module's catalogue with their origin (thread,
+  user, review).
+
+**Shapes: the ABox contract grows with the TBox.**
+- **Generated alongside the ABox.** For every new or changed term, the modelling output includes
+  shape changes. A procedural baseline is derived from the TBox without a model: domain and range
+  become class constraints, datatype ranges and cardinality restrictions become value and count
+  constraints. The model adds only what the TBox can't express, and its reasoning is part of the
+  draft.
+- **Validated in the thread.** The draft ABox is validated against the updated shapes before
+  review. Violations go to the feedback step first, then into the review report.
+- **Updated on every TBox change.** A change in merge review that adds, alters or removes terms
+  includes the matching shape and CQ changes. If they're missing, DMW generates proposals.
+
+**Rules that keep TBox, shapes and CQs consistent.** DMW checks these on every draft, in merge
+review, and before publishing. Publishing is blocked while any check fails, and every failure names
+what to fix.
+1. **Versioned together.** TBox, shapes and CQs of a module are stored side by side and change in
+   the same commit (D22). A full-stack version pins all three.
+2. **No dangling references.** Every shape target and path, and every term in a CQ query, exists
+   in the import closure. Renaming or removing a term without updating shapes and CQs fails the
+   check.
+3. **No silent gaps.** Every own class and property is covered by a shape or explicitly marked as
+   unconstrained.
+4. **Regression before release.** All accepted example ABoxes are validated against the new shapes,
+   and all accepted CQs are run against them. Merge review shows every changed outcome: an example
+   that becomes invalid, or a CQ that stops answering, is a breaking change and needs a version bump
+   and a decision.
+5. **Only reviewed content.** Generated shapes and CQs are proposals shown as a diff. Nothing enters
+   a catalogue without review.
+6. **Traceable.** Every shape and CQ records who or which thread proposed it, and which review
+   accepted it.
+
+The contracts are checked in Mode A (drafts and merge review) and Mode B (4.1). How strictly
+violations block, and whether the triple store validates too, is D18.
+
+### 3.5 Boundaries with parallel work
+
+- **Document search (colleague):** owns the document view's list, search, filters and saved
+  searches. New threads are started from there (9.1).
+- **Frontend (Patrick):** 9.4.
+- **Multi-file datamodels (Patrick):** 3.3.
+
+---
+
+## 4. Two operating modes
+
+| | Mode A: build the datamodel | Mode B: extract into the datamodel |
+|---|---|---|
+| Goal | grow and refine the datamodel with domain experts | fill a released datamodel version at scale |
+| Datamodel | changes through merge review | frozen version; unknown IRIs are errors |
+| Lane and oversight | interactive; every draft reviewed | batch; validation, sampled review, warnings |
+| Context | ranking plus requests (section 7) | ranking per version and document; requests only if they measurably help |
+| Intent | stated per thread; becomes CQs (3.4) | fixed by the released CQ catalogue |
+| Validation | parse, IRI check, draft shapes, CQs answerable, human review | released shapes; CQ tests against the store (3.4, D18) |
+| Output | change proposals (TBox, shapes, CQs) and example ABoxes | one named graph per document and version, with provenance |
+| Connections | runners, personal or instance keys | instance keys, or runners where provider terms allow; provider batch APIs where available |
+
+### 4.1 Releasing a datamodel for extraction
+
+Release is an explicit action on a datamodel version. It needs:
+- all contract checks passing (3.4): no dangling references, no uncovered terms, regression reviewed
+- extraction prompts
+- an acceptance policy: which validation results allow automatic acceptance, and the sample rate
+- a test batch reviewed in the inbox, on which every released CQ returns an answer
+
+After each batch, the released CQs run against the store. How many answer, and how the answers
+changed compared with the previous batch, is the batch's main quality signal.
+
+A new version triggers reprocessing of the affected documents. Graphs from older versions stay
+under their version.
+
+### 4.2 Provenance as part of the datamodel
+
+Provenance is data in an ontology module, not metadata kept outside the graph:
+- **The module.** DMW uses `fco_extraction` (PR #67), which extends PROV-O and Web Annotation:
+  `ExtractionRun` is a `prov:Activity`, and `Assertion` and `ExplicitMention` capture evidence. The
+  datamodel imports it like any other module, and it's developed further whenever DMW needs new
+  terms (D16).
+- **Stored and queried with the data.** Provenance lives in the same store as the extracted data
+  and can be queried together with it.
+
+Every accepted result must be traceable to:
+- document and text span
+- full-stack datamodel version
+- task and stage
+- prompt set version
+- provider and model, time, thread
+- review outcome: auto-accepted, sampled, or edited
+
+### 4.3 Export to triple stores and ResearchSpace
+
+DMW's internal store stays the platform's source of truth: MongoDB plus the GitHub datamodel
+repository. Accepted data and datamodel versions are exported from it:
+- **Main target.** The triple store used together with ResearchSpace (D17, still being decided).
+- **Compatibility.** Fuseki, QLever and our own OWL-RS (NRESE) stay supported. The exporter uses
+  the standard protocols (SPARQL 1.1 Update, Graph Store HTTP Protocol), plus N-Quads/Turtle dumps
+  for index-based stores such as QLever. Store-specific code is added only where a store deviates.
+- **Integration with ResearchSpace (later):** the same triple store, links between a DMW
+  document or thread and the corresponding ResearchSpace entity, and shared login through the
+  installation's identity provider where both sides support it (verify).
+
+---
+
+## 5. Contracts with GTA and Embedding
+
+Each item can be an issue in the respective repository.
+
+### 5.1 GTA
+
+**Boundary (D2):**
+- **GTA** owns everything that talks to a provider: calls, provider-side sessions and resume ids,
+  prompt-cache markers, tool-call formats, retries, errors, usage and limits. It has no database.
+- **DMW** owns everything stored in MongoDB: threads and their items, the full message list of
+  every call, the queue, and GTA's session state, stored as an opaque value.
+- **dmw-runner** runs GTA on the user's PC. The CLI's own session files stay there.
+- **T3 Code** uses the same split: provider adapters produce a `resumeCursor`, and the app stores
+  it per thread and passes it back on resume.
+
+**Call contract** (sketch; naming is GTA's call):
+
+```python
+async def complete(
+    model: str,
+    messages: list[Message],            # always the full conversation, as DMW stored it
+    *,
+    tools: list[ToolSpec] | None = None,
+    session: SessionState | None = None,  # opaque; returned by the previous call
+    params: GenerationParams | None = None,
+    credentials: Credentials | None = None,
+) -> Completion: ...                    # text, tool_calls, usage (incl. cached tokens),
+                                        # finish_reason, session: SessionState | None
+```
+
+- **What DMW sends.** DMW always passes the full conversation and doesn't need to know how much of
+  it GTA actually sends.
+- **What GTA does with a session.** GTA checks whether the provider still holds that conversation
+  (session id, hash of what was already sent, expiry):
+  - If it does, GTA sends only the new messages.
+  - If it doesn't, GTA sends everything and starts a new session.
+
+  Cost depends on the session; correctness never does.
+- **Per provider:**
+  - Runners: Codex threads and Claude Code sessions (resume).
+  - APIs: response chaining or prompt caching where offered.
+  - KISSKI: plain resend, with the stable part first so server-side prefix caching can help.
+
+**Tools (D7):**
+- **DMW's side.** DMW defines its request tools (name, short description, parameter schema) and
+  executes them, because they read DMW's data (7.5).
+- **GTA's side.** GTA passes the tools natively where the model supports them. Otherwise it
+  emulates them: it describes the tools in the prompt, detects a tool block in the text answer, and
+  returns it as the same `tool_calls`. DMW sees one behaviour.
+- **KISSKI and other server-side models** use emulation until native support is verified per
+  model. Emulation is built for robustness: one fixed block format, tolerant parsing, and one
+  correction for a malformed block.
+- **Runners.** T3 Code doesn't implement tools itself: Codex and Claude Code run their own tool
+  loop, and T3 relays approvals. Runners start with emulated tools plus session resume, which
+  already avoids resending. A later option is to expose DMW's request tools to the CLI through the
+  runner as an MCP server, with only those tools enabled, so the CLI runs the loop locally.
+
+| # | Request | Why DMW needs it |
+|---|---|---|
+| GTA-1 | `complete(model, messages, tools, session, …)` returning `Completion` as above; works without a session from the start | One call interface for all providers |
+| GTA-2 | Typed errors: `ProviderTimeout` (exists), `RateLimited(retry_after)`, `ProviderUnavailable`, `ContextTooLong`, `AuthRequired`, `InvalidRequest` | Replaces DMW's string matching on "503"/"unavailable" and gives the inbox clear statuses |
+| GTA-3 | Retry and backoff for transient errors inside GTA, configurable per call | DMW does no transport retries |
+| GTA-4 | `capabilities(model)` (exists) is the only source of context windows and tool support | Removes DMW's and OPA's model tables |
+| GTA-5 | `estimate_tokens(model, messages)` | Budgets, compaction hints (9.1), preview |
+| GTA-6 | Concurrency limit per provider and model, usable from many coroutines | Parallel threads without flooding KISSKI |
+| GTA-7 | No `load_dotenv` inside library code | Predictable configuration |
+| GTA-8 | CLI providers (`codex`, `claude`, …) behind the same `complete()`, plus login-status detection and starting the provider's own login, usable by `dmw-runner` | Personal runners (10.2) |
+| GTA-9 (optional) | `embed(model, texts)` | Only if dense retrieval is needed (7.3) |
+| GTA-10 | Tools: native where supported, text emulation otherwise, same `tool_calls` result; tool support verified per model | Request tools (7.5) |
+| GTA-11 | `Usage` reports cached input tokens | Shows whether sessions and prompt ordering pay off |
+| GTA-12 | `limits(credentials)`: plan windows, credits or balance, rate-limit headers, as far as each provider exposes them | Usage on the profile page (10.4) |
+| GTA-13 | Anthropic API provider next to the Claude Code CLI provider, including prompt caching and batch processing | Claude models on API keys; cheaper repeated prefixes and Mode B batches |
+| GTA-14 | Sessions: `SessionState` per provider (resume, response chaining, cache markers), with automatic fallback to a full resend | Lower cost for requests, feedback and follow-ups; can follow GTA-1 |
+
+### 5.2 Embedding
+
+Today OPA calls `search_lemma`, which reads the FAISS index from disk and queries Mongo on every
+call. NER has its own FAISS logic, so DMW runs two different similarity methods.
+
+| # | Request | Why |
+|---|---|---|
+| EMB-1 | `DocumentIndex.load(path)` once per process, then `index.similar(document_id, n, candidates) -> list[(id, score)]` | No reload per request; DMW passes the candidates (accepted entries on this branch) |
+| EMB-2 | No Mongo access in the query path | DMW already has the data |
+| EMB-3 | One similarity method for annotation and modelling examples | Replaces two diverging implementations |
+| EMB-4 | Query-only install without torch/sentence-transformers (a `[build]` extra for index creation) | Search only reads stored vectors; torch alone is 481 MB |
+| EMB-5 | Vector ids map through (document id, segment index) instead of "regest id + 3-digit subentry" | Other corpora (WP16) |
+
+---
+
+## 6. Generation engine (replaces OPA and NER)
+
+### 6.1 One recipe
+
+NER and OPA follow the same recipe with different inputs and outputs, so the engine implements it
+once:
+
+```
+load context   documents, segments, annotation for the datamodel version, snapshot, instruction
+retrieve       relevance ranking over the datamodel (7.3) + similar accepted examples (5.2)
+render         the stage's prompt with its placeholders filled (6.3)
+call           gta.complete(...), answering tool calls in between (7.5)
+parse          stage parser: entities · text · Turtle
+validate       stage validator: spans and labels · IRIs exist · RDF parses · shapes · CQs answer (3.4)
+feedback       on errors: continue the conversation with the errors and the involved terms
+draft          stored on the thread with its validation report and run record
+```
+
+Shared by all stages:
+- context loading
+- example retrieval: one method, accepted and branch-scoped entries only
+- ranking and request tools
+- rendering
+- the feedback step
+- run records
+
+Only parsers and validators are stage-specific. They're small code units registered by name.
+
+Where the material allows unification:
+- **Annotation labels are datamodel classes.** PR #67 generates the guidelines from the ontology
+  and `relevant-labels.md`. Label retrieval and term retrieval are the same ranking over the same
+  index, restricted to label classes for annotation.
+- **Examples.** NER and OPA each search for examples; the engine has one method (EMB-3).
+- **Feedback.** NER's validation retry and a missing-IRI correction become the same feedback step.
+- **Stage boundaries.** Each stage starts a new conversation from stored state, so a later stage
+  never resends an earlier stage's whole conversation (today stage 2 resends stage 1).
+
+### 6.2 Stages
+
+A task is an ordered list of stages. Each stage names:
+- a prompt
+- a parser and a validator
+- the request tools it may use
+- whether a human has to accept before the next stage runs
+
+RG today is annotate → plan → turtle. With the contracts (3.4), the default RG modelling task
+becomes:
+- **annotate**
+- **plan:** turns the stated intent into CQs and plans the model
+- **turtle:** produces the TBox snippet, ABox, shape changes and the CQs' SPARQL queries
+
+WP6 decides whether shapes and CQ queries stay inside these stages or become stages of their own,
+based on output quality and cost. The annual-report project might be extract → validate.
+
+Stages are defined in the prompt set (6.3), so users can add, remove or reorder them later in the
+prompt interface, using the parsers, validators and tools that exist. Earlier stage outputs are
+available to later stages as placeholders.
+
+### 6.3 Prompts
+
+- **Versioned in GitHub like the datamodel,** with the same commit flow and caching (section 8).
+- **One YAML file per prompt set.** It holds the prompts and stage definitions of one set. YAML
+  keeps long multi-line prompt text readable and diffable (D15). Variants within a set are
+  parameters or entries, not near-identical files.
+- **Default and personal prompt sets (D14):**
+  - Each project has default prompt sets.
+  - Users can store as many personal prompt sets as they like. They're visible to the whole team
+    for review.
+  - Defaults are never overridden. A personal set is its own file, and a user can start one from a
+    copy of a default.
+- **Versioning contract:**
+  - A run records repository, commit, file and prompt id.
+  - A recorded version always resolves to exactly the text that was sent, even after the file
+    changes.
+  - Sets are referenced by stable ids, never by position.
+- **The template is data too.** A prompt is an ordered list of messages made of text parts and
+  placeholders, with no fixed section structure, so any prompting style can be expressed.
+- **Placeholders reference data sources with parameters.** Examples: `{examples:5}`,
+  `{datamodel.relevant}`, `{document}`, `{stage.plan.output}`. A registry in code describes each
+  source: name, meaning, parameters, example output. The UI can offer the sources and explain what
+  they insert. The registry is the only code a new prompt design needs.
+- **Short examples, and closing the gap (D13).** Examples show document text, the accepted result
+  and the names of the terms used, without the model's old reasoning. What reasoning used to convey
+  comes from other prompt parts:
+  - The example placeholder can include the explanation the reviewer accepted, in short form, as a
+    parameter.
+  - Modelling conventions ("how we model X") are written once as a prompt part and reviewed,
+    instead of repeated implicitly in every example.
+  - Term-level guidance (scope notes, datamodel examples) arrives through ranking and request
+    tools.
+
+  The evaluation (7.6) checks whether this is enough.
+- **Starting without examples.** The core ontology starts with no accepted examples (D3). Until
+  there are some, the context includes example individuals from the datamodel (7.3).
+- **Preview** renders the same pipeline without calling the model. There's no separate preview
+  code path.
+- **Porting.** WP5 first converts today's NER and OPA prompts unchanged, so behaviour can be
+  compared before anything is optimised.
+
+### 6.4 Output: self-contained datamodel snippets
+
+The modelling output is self-contained ("selbsttragend"):
+- **Complete.** The TBox snippet contains every term the ABox uses, existing and new, so the
+  snippet can be used on its own to model the ABox.
+- **Grounded in the existing datamodel.** Existing terms keep their IRIs and meaning, so the model
+  builds on the datamodel instead of reinventing terms. Validation flags new terms whose name or
+  label matches an existing term.
+- **Contracts included.** The output carries the shape changes for its new and changed terms and
+  the CQs derived from the intent (3.4). The ABox conforms to the updated shapes and answers the
+  CQs, and the review shows all three together.
+- **Decided in WP6:** whether existing-term declarations are written by the model or completed by
+  DMW from the index. Completing them saves output tokens.
+
+---
+
+## 7. Context: retrieval and requests
+
+### 7.1 What drives cost today
+
+Measured on 17 stored runs on the old ontology (characters, stage 1):
+
+| Block | Size |
+|---|---|
+| System and fixed instructions | ~5.5k |
+| Document, annotations, instruction | 0.5–2k |
+| Ontology reference (full, or haiu through OPA) | 45k–660k |
+| Few-shot examples (previous stage-1 plans including reasoning) | 0–145k |
+
+Stage 2 resends all of stage 1, plus the plan.
+
+- **Two blocks dominate.** The ontology reference and the examples make up about 95 % of the
+  input.
+- **The ontology context missed most terms.** haiu context retrieved through OPA contained 5–6 of
+  the 24–34 existing terms the outputs used. Most of the rest came from the examples, which carry
+  previous TBoxes.
+- **Examples carry reasoning.** The "Unklarheiten/Risiken" section alone is 15–25k characters per
+  example.
+- **Term usage is skewed.** Of 162 distinct existing terms used, 21 appear in at least half of the
+  outputs, and 72 appear only once.
+- **NER sends the whole guideline.** That's 180k characters, and the retry resends it.
+- **Rough estimate for regest 10402000:** about 183k characters over both stages today. With ranked
+  context, short examples, and no resending, it would be about 70–100k.
+
+### 7.2 Knowledge configuration per datamodel
+
+Datamodels differ in how they express labels, definitions, examples and text anchors. Compare the
+old RG ontology (`skos:definition`, `stringInRG`) with the core ontology (IAO properties, no
+`stringInRG`). DMW therefore doesn't hard-code properties. The designer maps roles to properties,
+with defaults from RDFS, SKOS, IAO and OWL:
+- label and alternative labels (for text matching)
+- definition, short definition, example, scope note
+- anchor strings in source text, with the match type
+- modules offered in context vs. searchable only
+- which classes are annotation labels
+- ranking settings: edge weights or exclusions (7.3), terms that are always included
+
+The defaults work without configuration; configuration only refines them.
+
+### 7.3 Relevance ranking
+
+Choosing context is an information retrieval problem over a graph, so it's treated as one:
+established methods, measured against a gold standard, instead of hand-written rules. What WP4 has
+to consider:
+- **Query:** document text, annotations, instruction, and the stage (annotation or modelling).
+- **Candidates:** lexical matching of the query against labels and anchor strings (normalised
+  phrases, BM25 over labels and definitions), plus the classes that annotation types map to.
+- **Graph expansion over all relations,** not only `rdfs:subClassOf`: domain and range, object
+  properties between classes, types of individuals, equivalences, imports. Candidate methods are
+  personalised PageRank or spreading activation from the seed terms, with edge-type weights the
+  designer can adjust.
+- **Feedback from accepted outputs:** which terms are used together, and which were used for
+  similar documents. This grows as reviewed threads accumulate.
+- **Dense retrieval** (Embedding) only if the benchmark shows gaps.
+- **Output:** a ranked list with a reason per term. The stage renders the top of the list in full
+  and further terms briefly, and leaves the rest to request tools (7.5). At the core ontology's
+  current size, the whole own datamodel may fit in compact form. The same code cuts lower as it
+  grows, and the benchmark sets the thresholds.
+- **Individuals:** without few-shot examples, the context includes one or two example individuals
+  per relevant class. With examples, less of the datamodel is needed.
+- **Metrics:** recall@k and nDCG against a gold standard of relevant terms per document (WP0), plus
+  the size of the rendered context.
+
+### 7.4 Short descriptions
+
+Every term gets a short description for brief entries. It's generated procedurally, without a
+model:
+1. the designer's short definition, if the configured property is set (recommended practice:
+   definitions start with one concise sentence)
+2. otherwise the first sentence of the definition, cut at a word boundary, combined with kind,
+   parent, and domain → range
+
+Descriptions are cached per term, keyed by a hash of that term's own triples plus the rule version,
+and recomputed only when that hash changes. They live in DMW's retrieval cache, not in the
+user-facing datamodel. A review list shows weak cases (no definition, cut mid-sentence), so
+designers fix the definition at its source.
+
+### 7.5 Request tools (skill-style)
+
+The model gets the ranked context upfront and asks for more when it needs it, like a skill catalog:
+brief entries tell it what exists, and details are loaded on demand. Requests are DMW tools, passed
+through GTA natively or emulated (5.1).
+- **Tools:**
+  - term details: full definition, examples, all relations
+  - a term's neighbourhood in the graph
+  - keyword search over the datamodel
+  - accepted examples that use a term
+  - the shapes and CQs that involve a term (3.4)
+  - similar accepted documents
+  - a referenced document, by the project's reference syntax (for example `@1/14`, 9.1)
+- **What the model sees:** brief entries (name and short description) for terms it didn't get in
+  full, the tool descriptions, and one small example of a bundled request with its answer.
+- **What the instruction says:** it explains the purpose: request what a complete and correct
+  result needs, bundle requests, don't request what's already there. It sets no numeric limits;
+  the model decides.
+- **Name resolution:** exact, then normalised, then fuzzy with suggestions. Unknown names are
+  reported back to the model.
+- **Termination without arbitrary limits:** DMW stops when a request brings nothing new, or when
+  the project's cost budget for the thread is reached. The model is then told to finish with what
+  it has. Both cases are recorded.
+- **Robustness:**
+  - A malformed tool block gets one correction.
+  - Tool failures never fail a run: the stage continues with what it has and records a warning.
+  - Rate limits put the thread back in the queue (GTA-2).
+- **Cost:** every round continues the same conversation. Sessions (GTA-14) or prefix caching
+  (section 8) keep the repeated part cheap, and bundling is encouraged.
+
+Wording, tool schemas and the example are designed in WP6, on real documents.
+
+### 7.6 Evaluation
+
+Compared on the WP0 documents (later also the WP12 test project):
+- ranked context without request tools
+- ranked context with request tools
+- with and without the accepted explanation in examples (6.3)
+
+Measures:
+- ranking recall
+- terms that were requested and then used
+- reinvented terms (new terms matching existing ones)
+- unknown IRIs
+- contract results: shape violations, and CQs the ABox can't answer
+- input, output and cached tokens
+- latency, including provider queueing
+- malformed tool blocks
+- your review: accept as is, minor edits, major edits
+
+Offline measures run first (free), then model runs on 10 documents. The mechanisms themselves are
+already decided (5.1, 7.5); the evaluation checks whether they're good enough and tunes them.
+
+---
+
+## 8. Caching
+
+**Principle:** cache by content, so cached data can't go stale. Only resolving a name (branch, tag,
+prompt set) to content needs freshness checks.
+
+| Layer | Key | Invalidation |
+|---|---|---|
+| Ref resolution: branch or tag → commit | repository, ref | conditional requests (ETag, 304) and the GitHub App's push webhook; DMW's own commits update it directly; tags are treated as immutable |
+| Source files: datamodel modules, shape and CQ catalogues, prompt sets, guidelines | blob sha | never (immutable) |
+| Derived artefacts: parsed closure, index, ranking graph, short descriptions, parsed shapes, contract check and regression results, viewer payload, merge-review target | `closure_sha256` + builder version | new hash, or builder version bumped |
+| Prompt blocks in stored runs | content hash (repeated stable blocks stored once) | never |
+| Example embeddings | document text hash | text changes |
+| Provider side | sessions (GTA-14) and stable prefix first | provider-side; measured through cached tokens (GTA-11) |
+
+Rules:
+- **One shared module.** One cache module, stored in Mongo or on disk and shared by the API and
+  worker processes. It replaces `requests_cache` with its guessed-URL invalidation and the three
+  per-process caches.
+- **Correct without hits.** A miss always takes the correct path, so correctness never depends on
+  a hit. Stale ref data is used only when GitHub is unreachable, and the response says so.
+- **Observable.** Hits, misses and GitHub rate-limit headroom are logged per request type.
+- **No deduplication of model calls.** Identical model requests aren't deduplicated, since sampling
+  differs. Evaluation reruns may reuse stored results explicitly.
+- **To verify in WP2:** GitHub's rules for conditional requests and rate limits, and webhook
+  delivery for the App installation.
+
+---
+
+## 9. Threads and inbox
+
+### 9.1 Threads, documents and conversations
+
+- **A thread is one conversation about a piece of work.** It belongs to a project, task, branch
+  and datamodel version, and has a connection and model and an owner.
+- **Threads and documents are many-to-many.** A thread has one or more main documents and can
+  reference others. A document can have several threads (different tasks, versions, users, or
+  simply a fresh start).
+- **Left panel: two views** (issue to Patrick, D10):
+  - **Document view:** the existing list with search. It shows markers for documents with open
+    threads, and new threads are started here.
+  - **Thread view:** only threads, with status, unread markers and filters.
+- **References.** Users and models reference documents with the project's short syntax, for
+  example `@1/14` for the 14th document of corpus 1 (RG id `10100014`). The corpus adapter defines
+  the syntax per project. The same resolver serves instructions, links in the UI, and the document
+  request tool (7.5).
+- **Intent.** A modelling thread records the user's stated intent: questions in plain words, or CQs
+  picked from the catalogue (3.4). Without an intent, a modelling task doesn't start; the UI asks
+  for it. Annotation-only tasks don't need one.
+- **Continuing work (D5).** All three options are supported:
+  - **Follow-up in the same thread:** the conversation continues (with the provider session where
+    available).
+  - **Compaction:** when a thread's conversation gets long relative to the model's context window
+    or the cost budget, the UI suggests compacting, as T3 Code and Codex do. Compaction builds a
+    new starting point from the thread's stored state: the current draft, the user's instructions
+    and decisions that still apply, and open validation issues. Superseded drafts, old tool results
+    and old reasoning are dropped. It's procedural first; a model-written summary is an option for
+    long discussions. A compaction item shows what was carried over, and a new provider session
+    starts.
+  - **New thread:** from the document view, or "continue in a new thread" from an existing one,
+    carrying over the same state that compaction would.
+- **Drafts live only in threads.** Domain collections receive accepted results, with provenance
+  (4.2). If a document already has an accepted result for the same task and version, accepting
+  shows the difference and asks before replacing it.
+
+### 9.2 Data model in MongoDB (D8)
+
+- **`threads`:** one small document per thread:
+  - project, owner, status, lane, priority, branch, datamodel version
+  - documents (main and referenced), task and current stage, connection and model
+  - pointer to the latest draft, GTA session state, claiming worker, unread state, timestamps
+- **`thread_items`:** append-only, one document per item, ordered by a sequence number per thread.
+  Items are messages, runs, tool calls and results, drafts, reports, compactions, accepts and
+  discards. A run records its messages (repeated blocks by content hash, section 8), usage, prompt
+  set version and errors.
+- **Why two collections:** inbox queries read only small thread documents, and long conversations
+  never approach MongoDB's 16 MB document limit.
+- **Indexes:** inbox (owner, status, updated), queue (status, lane, priority, created), documents
+  (document id → threads).
+- **No duplicate lock:** since several threads per document are allowed, the placeholder lock is
+  replaced by a warning when an open thread for the same document and task exists (C17).
+
+**Statuses:**
+
+| Status | Meaning |
+|---|---|
+| `queued` | waiting for a worker slot |
+| `running` | current stage and progress |
+| `needs_review` | a draft is ready |
+| `needs_input` | validation still failing, runner offline, quota exhausted, or the model asked a question |
+| `failed` | typed error; retry is available |
+| `accepted` / `discarded` | final |
+
+### 9.3 Lanes and worker (D9)
+
+- **Lanes:** an interactive lane (high priority) and a batch lane (low priority). Both use the same
+  stages. Concurrency per provider comes from GTA-6.
+- **Batch acceptance (D4):**
+  - When starting a batch, the user ticks a checkbox to accept results automatically.
+  - Even then, only results that pass all validation (parsing, IRIs, shapes, CQs) are accepted.
+    The rest land in the inbox as `needs_review`.
+  - Without the checkbox, everything waits for review.
+  - Every result stays openable and reviewable individually, including auto-accepted ones.
+  - In Mode B, the release's acceptance policy (4.1) can add sampling on top.
+- **Worker:** the backend gets a separate `dmw worker` container next to the API and frontend. It
+  claims runs from `threads` with an atomic update. Model calls are asynchronous, so one worker
+  serves many threads at once.
+- **No container per user.** A per-user container would only be needed to run provider CLIs with
+  personal logins on the server (hosted runners, a non-goal). Personal runners run on the users'
+  PCs instead. With more load, more worker containers are added; claims then need leases (C8).
+- **Personal runners:** their runs are dispatched through the runner gateway (10.2).
+- **Cancel:** a flag the worker checks between calls.
+
+### 9.4 API and frontend contract
+
+- **New endpoints:**
+  - create threads (for documents, a selection or a saved search)
+  - list and filter threads; list threads per document
+  - thread detail: items, draft, rendered prompts, reports
+  - follow-up, compact, continue in a new thread, accept, discard, cancel, retry, preview
+  - resolve a document reference
+  - read the CQ and shape catalogues, and the contract check results of a draft or merge
+  - status updates (C9)
+
+  Shapes are designed in WP8.
+- **Existing endpoints keep their shapes.** The endpoints the frontend uses keep their request and
+  response shapes and become adapters over threads. They're removed only after the frontend has
+  switched, tracked per issue. Today these are:
+  - `/api/ner/*`
+  - `/api/ontology/generate|generate_test|progress|prompt-preview|context-mode-capabilities|review|accept|reject|delete`
+  - `/api/workflow/e2e/*`
+  - `/api/workflow/events/*`
+
+  The batch form's `context_mode` (`rag` / `full_ontology`) is accepted and ignored, with a notice,
+  until its issue is done (C1, C2).
+- **Tested through the existing UI.** Every package that changes UI-visible behaviour adds contract
+  tests that pin today's payloads, plus acceptance steps in the existing UI.
+- **Issue candidates for Patrick:**
+  - document view and thread view in the left panel, with markers and filters
+  - `@` references with autocomplete
+  - intent input when starting a modelling thread (extending today's CQ panel), with picking from
+    the CQ catalogue
+  - CQs, shape changes and contract check results next to the draft in the review dialogs, and as
+    diffs in merge review
+  - follow-up box, compaction hint and "continue in new thread" in the review dialogs
+  - connections, guided runner setup and usage on the profile page
+  - a prompt set editor with a placeholder picker
+  - project switch and setup (WP17)
+
+---
+
+## 10. Providers and connections
+
+### 10.1 Connection types
+
+| Connection | Credentials | Call runs on | Intended for |
+|---|---|---|---|
+| Instance API key | set by the installation's admins per project (KISSKI, OpenAI, Anthropic, Azure, …) | DMW worker | default, and Mode B |
+| Personal API key | the user's own key, encrypted in the database and write-only (D19) | DMW worker | server-side computation billed to the user |
+| Personal runner | the user's own login on their PC (ChatGPT/Codex, Claude, …) | the user's PC | anything the provider's terms allow (10.3) |
+
+### 10.2 Personal runner (DMW Connect)
+
+T3 Code is the model. Its local server drives provider CLIs with the user's own logins, credentials
+never leave that machine, and clients connect through pairing and outbound connections. DMW already
+holds the data, the queue and the identity, so its local part is a thin executor:
+- **Connection:** the runner keeps an outbound WebSocket to DMW's runner gateway and reports which
+  providers are installed and signed in.
+- **Execution:** for a claimed run, it receives messages, tools and session state, calls the CLI
+  through GTA (non-interactive, in an empty temporary directory, with only DMW's request tools
+  enabled), and returns text, tool calls, usage and session state. It stores nothing else.
+- **Credentials:** provider credentials never leave the PC, and DMW never sees them.
+- **Routing:** runs on `runner:*` go only to runners owned by the thread's owner. If none is online,
+  the thread shows `needs_input` in plain words ("Your computer is offline; the work continues when
+  it's back"), or falls back to a key if the policy allows it.
+
+**Setup for non-technical users.** The target group includes historians over 60 who rarely install
+software. The flow must work without a terminal:
+1. On the profile page, the user clicks "Connect ChatGPT" (or Claude).
+2. The page detects the operating system and offers a single installer. The installer is linked to
+   the user's account through a one-time token, so no code has to be typed.
+3. The installer sets up the runner (starting automatically, also after a reboot) and the
+   provider's app, using the provider's official installer if the app is missing.
+4. The page shows a live checklist: computer connected ✓, ChatGPT app installed ✓, signed in ✓.
+   For sign-in, the runner opens the provider's own login page in the browser. The user signs in
+   there, and DMW never sees the password.
+5. A test request confirms that everything works.
+
+Requirements:
+- Installers are signed, so the operating system shows no security warnings.
+- Every step has plain-language help with screenshots.
+- Every error message says what to do next.
+- **Verify before release:** that the runner may start the provider's own login, as the provider
+  terms require (10.3).
+
+### 10.3 Policy and terms
+
+- **Runners may be used for anything the provider's terms allow,** including batch work where
+  allowed. A per-provider terms table records what is allowed and when it was checked. It's
+  re-checked before each release (D20).
+- **Project policy** can only restrict further: allowed connections per lane, fallbacks, data rules
+  (for example, only providers with a data processing agreement), and budgets.
+- **Current state of the terms** (checked 2026-09):
+  - **Anthropic:**
+    - End users may use their own subscription in the unmodified Claude Code binary.
+    - Developers may not offer Claude.ai login, or route, collect or intermediate subscription
+      credentials.
+    - Limits assume ordinary individual use, so it has to be checked how far unattended batch use
+      is covered.
+  - **OpenAI** recommends device-code login on headless machines, and API keys for automation. It
+    has to be checked what ChatGPT-login use in batches allows.
+
+### 10.4 Usage on the profile page
+
+Users request usage for their personal connections on the profile page. Values are fetched on
+request; nothing is polled or stored in the background (C13).
+- **DMW's own records per call:** tokens, cached tokens, estimated cost and time, per connection
+  and day.
+- **From the provider, where exposed (GTA-12):**
+  - **Codex:** plan windows with used percent and reset time, plus credits, through
+    `account/rateLimits/read` and `account/usage/read` (present in codex-cli 0.154.0).
+  - **Claude Code:** per-call usage and estimated cost. Plan windows are documented only for
+    status-line data; verify in WP11.
+  - **Personal API keys:** per-call usage and rate-limit headers.
+  - **KISSKI:** to verify.
+- **Visibility:** only the owner can request it. For instance keys, admins see aggregate usage.
+
+---
+
+## 11. What gets deleted
+
+Removed at cut-over (WP10), once the frontend no longer needs the adapters:
+
+| Part | Lines |
+|---|---|
+| `routes/ner.py`, `routes/e2e.py` | 1,676 |
+| `routes/ontology.py`: generation, progress, preview, context mode, diagnostics, review | ~1,000 of 2,559 |
+| `routes/_shared.py`, `routes/ontology_support.py`, `routes/events.py` | 412 |
+| `background_workers.py`, `generation_retry.py`, `upstream_compat.py`, `thread_logging_resilience.py` | 610 |
+| `progress_sessions.py`, `workflow_events.py` | 393 |
+| `generation_placeholders.py`, `generation_dependencies.py`, `ontology_contracts.py` | 304 |
+| `services/ontology_preview.py`, `services/ontology_diagnostics.py` | 265 |
+| `mock_ontology_generation.py` | 186 |
+| `e2e_batch_runner.py`, `scripts/run_e2e_*` | ~420 |
+| `ontology_helpers.py` context policy, `api_models.py` generation models, `env.py` haiu bootstrap, parts of `settings.py`/`model_catalog.py` | ~650 |
+| Caching in `github_io.py`, viewer and merge-review caches | ~150 |
+| `curls.txt` | 68 |
+| **Total** | **~6,100** |
+
+**Added and net:**
+- Added: `generation/` ~1,000, `knowledge/` ~500, `threads/` ~900 (including compaction and
+  references), `contracts/` ~400, `cache/` ~200, routes ~200, so **~3,200** in total.
+- Net backend: **~13.4k → ~10.5k lines**.
+- Dependencies added: `pyshacl` (SHACL validation on rdflib graphs).
+- Dependencies removed: `opa`, `ner`, `haiu`, `lightrag`, `requests-cache` (and `apprc`/`holylog`
+  if nothing else uses them).
+
+**Also removed:**
+- **Tests:** ~2.4k lines of wrapper tests.
+- **Config:** in `env.shared`, the `OPA_*`, haiu, prompt-preview-cache and worker-timeout blocks;
+  in `justfile`, `test-haiu-integration`.
+- **Docs:** `UPSTREAM_ISSUES.md`, `dmw_backend_api_cli_plan.md`, `haiu_merge_hardening_goal.md`,
+  `operations/haiu-cache-and-workspaces.md`.
+- **Data:** generated results aren't migrated (D3). The per-regest CQ texts are user-written, not
+  generated, so they stay and serve as stated intents for new threads.
+
+**Frontend:** nothing is deleted. Simplifications go to Patrick as issues.
+
+**Taken along when touching the files:**
+- one pydantic-settings object replacing 63 `os.getenv` calls (D11)
+- splitting the rest of `routes/ontology.py` by topic
+- moving or deleting `insert_dummy_data.py`
+
+---
+
+## 12. Cut candidates: do we need it?
+
+Each row states what would be lost without the part. Decided rows stay as a record.
+
+| ID | Candidate | Without it we lose | Proposal |
+|---|---|---|---|
+| C1 | haiu/LightRAG context | graph RAG for concepts without text anchors; covered by ranking over all relations (7.3) and request tools (7.5) | **Decided: remove** |
+| C2 | Full-datamodel context mode (`full_ontology`) | a runtime baseline; at the core ontology's size, the ranking can include everything anyway | Remove |
+| C3 | A separate "select" call before each stage | a cheap pre-pass with a smaller model; request tools inside the stage need one call fewer | Remove |
+| C4 | Delta corrections on annotation retry | fewer output tokens when retrying long documents; regests are short, and full output is simpler to parse | Remove |
+| C5 | Turtle prefix repair | silent recovery of outputs with wrong prefixes; DMW supplies the prefixes, and parse errors go to the feedback step | Remove |
+| C6 | Test generation (`generate_test`, `mock_ontology_generation.py`) | a UI path without model calls; a mock provider in dev config does the same through the normal path | Remove after its frontend issue |
+| C7 | Separate prompt-preview endpoint and cache | nothing; preview is a dry run of the engine | Remove (adapter until switched) |
+| C8 | Run leases with automatic resume after a crash | automatic continuation of interrupted runs; instead the worker marks them `failed` on startup, and the user retries | Remove until a second worker container is needed |
+| C9 | Two progress mechanisms (progress polling and the workflow event stream) | nothing, if one remains | Keep one status stream (the frontend already reads workflow events), drop progress polling |
+| C10 | Frequency-based core pattern plus a curated structure-term file | automatic pinning of the most-used terms; co-usage in the ranking and "always include" in the knowledge config cover it | Remove |
+| C11 | NER's guideline section filter (bold-example matching) | label selection tuned to one guideline format; labels use the same ranking as terms (6.1) | Remove |
+| C12 | Stage commands in the CLI (`dmw run <stage>`) | validating stages before the thread API exists | Keep until WP9, then remove |
+| C13 | Stored provider limit snapshots and background refresh | a history of limits; values are fetched on request (G9) | Remove |
+| C14 | Mode B automation: acceptance policy, sampling, quality signals (4.1) | unattended bulk extraction; without it, Mode B runs as a batch reviewed in the inbox | Build in WP14 only when the first extraction project needs it |
+| C15 | Customer or organisation model inside one installation | several customers on one server; each customer runs its own installation instead | **Decided: remove** (D21) |
+| C16 | Hosted runners | runs for users without their own PC setup | **Decided: remove** (non-goal) |
+| C17 | Duplicate-generation lock (placeholder documents, unique open thread per document) | a hard block against accidental duplicate runs; a warning replaces it, since several threads per document are wanted | Remove |
+| C18 | Legacy data migration and a "legacy" review state | nothing; there's a clean start on the core ontology | **Decided: remove** (D3) |
+| C19 | Ongoing sync with the question database / CQ-Manager (roles, groups, terminology) | its collaboration UI for CQ review rounds; DMW's catalogue with review, versioning and executable queries covers the use in modelling | No sync. Import once after the current review round, keeping the UUIDs as origin ids; from then on the catalogue in the ontology repository is the source |
+
+---
+
+## 13. Work packages
+
+**Quality gate for every package:**
+- **Delete what it replaces.** The PR reports net lines.
+- **Explain the flow.** The PR description says in a few sentences what the new code does.
+- **Code standards:**
+  - ruff and mypy strict on new modules
+  - pytest in CI
+  - modules below ~400 lines
+  - route handlers only translate HTTP
+- **Names and configuration:** neutral names in new code; configuration only through the settings
+  object.
+- **Frontend contract (9.4):** the existing frontend keeps working. UI-visible changes come with an
+  issue and acceptance steps.
+- **Justified parts (G5):** every new part names the need it serves. Cuts decided in section 12
+  aren't reintroduced silently.
+
+**Phase A: foundation (the existing UI keeps working throughout)**
+
+### WP0: Baseline and gold standard
+- **Adds:**
+  - cost baseline from today's stored runs (old ontology)
+  - about 20 documents with relevant core-ontology terms marked by the team (the gold standard for
+    ranking; quick at the core ontology's size)
+  - for the same documents, a stated intent in plain words and the CQs the team expects (the gold
+    standard for CQ generation), taken where possible from the RG catalogue's confirmed questions
+  - contract tests pinning the payloads of every endpoint the frontend calls
+  - pytest in CI
+- **Done when:** the team has marked the documents, and the contract tests pass against today's
+  backend.
+
+### WP1: GTA contract (GTA repository)
+- **Adds:** GTA-1…7, GTA-10, GTA-11, GTA-13; a release pin in DMW.
+- **Done when:**
+  - A smoke script calls `complete` on KISSKI, OpenAI, Gemini and Anthropic.
+  - Typed errors are returned for a wrong model, a timeout and an invalid key.
+  - A tool call round-trips both natively and emulated (at least one KISSKI model emulated).
+
+### WP2: Cache
+- **Adds:** `cache/` (section 8): ref resolution with conditional requests and the push webhook, a
+  blob store, derived artefacts. The viewer and merge review use it.
+- **Removes:** `requests_cache` and its URL-based invalidation; the viewer and merge-review caches.
+- **Done when:**
+  - After warm-up, opening the viewer and merge review for an unchanged version makes only
+    conditional GitHub requests.
+  - A commit through DMW, or a push on GitHub, shows up on the next request.
+  - Hit rates are logged.
+
+### WP3: Embedding contract and examples
+- **Adds:** EMB-1…4; one example retrieval (accepted, branch-scoped; ids first, then N documents
+  loaded).
+- **Done when:** the index loads once per process, and retrieval returns only accepted entries of
+  the current branch.
+
+### WP4: Knowledge index and ranking (no model calls)
+- **Adds:** `knowledge/` over the import closure (3.3): knowledge configuration (7.2), ranking
+  (7.3), short descriptions (7.4), a benchmark script. The version tagging scheme is agreed with
+  Patrick at the start.
+- **Done when:** on the core ontology modules, the ranking metrics meet the targets you set after
+  the first benchmark run (D6, targets 1–3), and you agree with 3–5 printed contexts.
+
+### WP5: Generation engine with the annotate stage
+- **Adds:**
+  - `generation/` with the recipe (6.1)
+  - the prompt store in GitHub (YAML, default and personal sets, versioning contract) and the
+    placeholder registry (6.3)
+  - stage definitions
+  - the entity parser and span validator
+  - the feedback step
+  - the NER prompt converted unchanged
+  - a dry-run command
+- **Done when:** rendered prompts match NER's for the WP0 documents (or the differences are
+  reviewed), and you've reviewed a side-by-side run of old and new.
+
+### WP6: Modelling stages and request tools
+- **Adds:**
+  - plan and turtle stages from OPA's prompts
+  - the Turtle parser and IRI validator
+  - the self-contained snippet check (6.4)
+  - intent as a required input; CQs with SPARQL queries and shape changes as outputs (3.4)
+  - the procedural shape baseline from the TBox
+  - in-thread validation: pySHACL on the draft ABox, CQ queries on ABox plus TBox
+  - request tools including document references, shapes and CQs (7.5)
+  - the evaluation script (7.6)
+- **Done when:**
+  - The 7.6 evaluation has run, and ranking cut-offs and the example format are tuned from it.
+  - The ranked context meets D6 target 4: results as good as with the whole datamodel.
+  - Outputs parse, and every draft shows its shape validation and CQ answers.
+  - Generated CQs cover the team's expected CQs for the WP0 documents to a degree you accept.
+  - Input sizes are recorded next to today's.
+
+### WP7: Contract catalogues and checks
+- **Adds:**
+  - `contracts/`: the shape and CQ catalogue files next to each module in the ontology repository (D22)
+  - the consistency rules 1–6 of 3.4
+  - regression runs of all accepted example ABoxes against shapes and CQs
+  - catalogue diffs and check results in merge review
+  - a publish gate that blocks while a check fails
+  - the one-time import of the existing CQs, after the historians' review round (C19):
+    - confirmed research questions (Teil I) become CQs, with their UUID, origin, example answer and
+      test-case pairing kept
+    - system questions (Teil III and `factoid_core.md`) become CQs of the provenance module
+    - modelling questions (Teil II) aren't CQs; they become design notes for the ontology team
+    - the 13 questions from `CQ_RGS_Tübingen.pdf` that aren't worked in yet
+- **Removes:** nothing.
+- **Done when:**
+  - Renaming a term in merge review without updating its shapes and CQs is blocked, with a message
+    naming each affected shape and CQ.
+  - A TBox change that breaks an accepted example shows up as a breaking change.
+  - Publishing a version with all checks passing produces module files where TBox, shapes and CQs
+    come from the same commit.
+
+### WP8: Threads backend
+- **Adds:**
+  - `threads/`: the data model (9.2), worker, lanes, accept with provenance, cancel
+  - many-to-many documents and references
+  - follow-up, compaction and "continue in a new thread"
+  - GTA-14 sessions
+  - the thread API and a mock provider
+- **Done when:** integration tests cover:
+  - create → run → `needs_review` → follow-up → compaction → accept
+  - two threads on the same document
+  - a thread referencing two documents
+  - 20 parallel threads with a limit of 4
+  - a worker restart marking interrupted runs
+  - fewer input tokens with a session than without, on a provider that supports sessions
+
+### WP9: Frontend compatibility and issues
+- **Adds:** adapters that run the existing endpoints on threads; issues for the 9.4 candidates, with
+  API documentation.
+- **Done when:** today's UI works unchanged on the new backend (generate, review, accept, reject, a
+  small batch on two branches), and Patrick has accepted or adjusted the issues.
+
+### WP10: Cut-over and deletion
+- **Removes:** the section 11 parts the frontend no longer calls.
+- **Done when:**
+  - `pyproject.toml` has no `opa`, `ner`, `haiu`, `lightrag` or `requests-cache`.
+  - The app starts, and the tests pass.
+  - Line counts are reported before and after.
+
+**Phase B: platform**
+
+### WP11: Personal connections
+- **Adds:**
+  - GTA-8 and GTA-12
+  - `dmw-runner` with signed installers for Windows and macOS
+  - the guided setup (10.2)
+  - the runner gateway
+  - encrypted personal keys
+  - the terms table
+  - usage on request
+  - the profile-page issue
+- **Done when:**
+  - Two or three non-technical users connect ChatGPT on Windows and macOS without help and run a
+    thread.
+  - Another user runs one through their own API key.
+  - Each sees their own usage, and nobody else does.
+  - Revoking takes effect immediately, and an offline runner shows the plain-language status.
+
+### WP12: Project model, with RG first
+- **Adds:** the YAML config schema and validation, the adapter registry (including reference
+  syntax), the RG project, and a small test project from another domain.
+- **Removes:** RG constants in new code; fixed paths in `github_io.py`.
+- **Done when:** RG runs from its config, and the test project runs Mode A end to end.
+
+### WP13: Datamodel modules in merge review and publishing (with Patrick)
+- **Adds:** module and full-stack versions (3.3), own-namespace validation, and merge review and
+  publishing limited to the project's own modules. The WP7 contract checks work per module and
+  across the import closure.
+- **Done when:** a datamodel with at least two imported modules works in the viewer, in a Mode A run
+  and in merge review, and a module can be released on its own with its shapes and CQs.
+
+### WP14: Provenance and Mode B extraction
+- **Adds:**
+  - provenance with `fco_extraction` (4.2)
+  - the extract and validate stages against the released shapes, with strictness per D18
+  - CQ tests against the store after each batch
+  - the release action (4.1)
+
+  Automation only as far as C14 decides.
+- **Done when:**
+  - A batch of at least 200 documents runs on a released version.
+  - Every accepted graph carries provenance that can be queried together with the data.
+  - The released CQs answer on the result.
+  - The sampled review agrees with validation within your margin.
+
+### WP15: Export to triple stores
+- **Adds:** one exporter over SPARQL Update and the Graph Store Protocol, file dumps, and the QLever
+  path.
+- **Done when:** the WP14 graphs, including provenance, can be queried in the store chosen for
+  ResearchSpace (D17), in Fuseki and in OWL-RS, a QLever index builds from the dumps, and
+  re-exporting the same version gives identical results.
+
+### WP16: Neutral storage and API names
+- **Adds:** neutral storage models and routes, coordinated with MongoDBAPI, plus EMB-5.
+- **Done when:** the UI works unchanged on the neutral models.
+
+### WP17: Project setup and ResearchSpace integration
+- **Adds:** display terms and project list endpoints, setup and connection checks, links and shared
+  login with ResearchSpace where supported, and UI issues.
+- **When:** once a second real project exists.
+
+**Dependency order:**
+- **Phase A:**
+  - WP0 comes first.
+  - WP1, WP2, WP3 and WP4 can then run in parallel.
+  - WP5 needs WP1–WP3. WP6 needs WP4 and WP5.
+  - WP7 needs WP2 and WP6.
+  - WP8 needs WP5. WP9 needs WP6, WP7 and WP8. WP10 needs WP9.
+- **Phase B:**
+  - WP11 needs WP8. WP12 needs WP10.
+  - WP13 needs WP12 and Patrick's upload work.
+  - WP14 needs WP12 and D18. WP15 needs WP14.
+  - WP16 needs WP12. WP17 comes last.
+
+---
+
+## 14. Decisions
+
+### 14.1 Decided
+
+| ID | Decision | Where |
+|---|---|---|
+| D1 | Datamodel versions: each own module is versioned separately; a full-stack version fixes all modules including imports | 3.3 |
+| D2 | GTA owns everything that talks to a provider, including sessions; DMW owns everything stored and keeps GTA's session state per thread | 5.1 |
+| D3 | Clean start on the core ontology: no migration, old results aren't used as examples, the old ontology is a reference only | 1, C18 |
+| D4 | Batch results: a checkbox per batch accepts results automatically; only results that pass all validation are auto-accepted, the rest go to review. Every result can be opened and reviewed individually | 9.3 |
+| D5 | Follow-up in the same thread, compaction (suggested when long), and new threads are all supported | 9.1 |
+| D7 | Request tools: native where supported, text emulation otherwise (GTA), same behaviour for DMW | 5.1, 7.5 |
+| D8 | Threads and queue in MongoDB with a dedicated data model | 9.2 |
+| D9 | Separate worker container; no container per user | 9.3 |
+| D10 | Left panel gets a document view and a thread view (issue to Patrick); threads and documents are many-to-many; `@` references per project syntax | 9.1 |
+| D11 | pydantic-settings | 11 |
+| D12 | The annotation used for modelling is the one for the selected datamodel version (already implied by today's version link) | 3.3 |
+| D13 | Short examples; reasoning gaps closed through other prompt parts; checked in 7.6 | 6.3 |
+| D14 | Prompt sets in GitHub; defaults never overridden; any number of personal sets per user, visible to the team; strict versioning | 6.3 |
+| D15 | YAML for new configuration and prompt sets; existing JSON files are checked one by one when touched | 3.2, 6.3 |
+| D16 | Provenance with `fco_extraction`, developed further when DMW needs new terms | 4.2 |
+| D19 | Personal API keys encrypted in the database | 10.1 |
+| D20 | Runners for anything the provider terms allow; one-click guided setup for non-technical users | 10.2, 10.3 |
+| D21 | One installation per customer serving its users; distinguishes users and projects, not customers; integrates with ResearchSpace | 0, 4.3 |
+| D22 | Shape and CQ catalogues live next to each module in the ontology repository: one commit changes TBox, shapes and CQs together | 3.4, WP7 |
+| D23 | Competency questions: users state an intent before modelling; CQs with SPARQL are generated alongside, reviewed, catalogued per module and executed as tests | 3.4 |
+| D24 | Shapes are generated alongside the modelling output, updated with every TBox change, reviewed, versioned per module and validated by DMW (pySHACL) in both modes; consistency rules block publishing | 3.4 |
+
+### 14.2 Open
+
+**D6: When is the context ranking good enough? (recommendation; please confirm)**
+Absolute numbers are hard to choose upfront. So the ranking is measured against the simplest safe
+option: the whole own datamodel in compact form ("everything"). That's the same ranking code with
+no cut-off, so it needs no extra mode (C2). The ranking is good enough when it's clearly smaller
+than "everything" without making results worse:
+1. **Nothing invisible:** 100 % of the gold terms are at least visible as a brief entry (name and
+   short description). A term the model can't see, it can't request.
+2. **Most details upfront:** at least 85 % of the gold terms are in the upfront context in full. The
+   rest cost one request round, not an error.
+3. **Clearly smaller:** the upfront datamodel context is at most a third of "everything" for the
+   same document. While "everything" is small anyway (under about 20k characters, likely for the
+   core ontology today), the ranking includes everything, and this target doesn't apply.
+4. **Results as good (the real check, WP6):** on 10 documents, the ranked context produces no more
+   reinvented terms or unknown IRIs, no more CQs without an answer, and the same review ratings as
+   "everything".
+
+Targets 1–3 run offline for free in WP4; target 4 needs model runs in WP6. If the offline numbers
+pass but target 4 fails, the ranking is tuned. If target 4 passes with lower offline numbers,
+target 4 wins, and the offline targets are adjusted to match.
+
+**D17: Which triple store does ResearchSpace use?**
+The team is still deciding. The exporter stays standard-based, so Fuseki, QLever and OWL-RS remain
+possible. Needed before WP15.
+
+**D18: How strict is validation, and does the triple store validate too?**
+Already decided: shapes are generated alongside the modelling output and updated with every TBox
+change. They're reviewed, versioned per module, and checked by DMW with pySHACL in both modes
+(3.4). The team decides the remaining points. The question to send:
+
+> **Topic: How strictly do we enforce our datamodel's rules, and where?**
+>
+> **What we're doing.** Our datamodel will carry two catalogues next to the TBox of each module:
+> - **Competency questions (CQs):** the questions the data must be able to answer, each with a
+>   SPARQL query.
+> - **SHACL shapes:** rules for what valid data looks like, for example "every petition has
+>   exactly one petitioner, and that petitioner is a person".
+>
+> Both live next to each module in the ontology repository, so one commit changes TBox, shapes
+> and CQs together. The datamodel workflow generates proposals for both whenever the TBox changes: a procedural
+> baseline from domain, range and cardinalities, plus what the model adds. The proposals are
+> reviewed with the change, and TBox, shapes and CQs are versioned together. Every draft is checked
+> against the shapes, and every CQ is run against the example data. Publishing is blocked while
+> references dangle or terms aren't covered.
+>
+> **Why it matters.** In extraction mode, most results will be accepted automatically if they pass
+> validation, so the shapes decide what reaches the triple store. Parsing and term checks don't
+> catch a person without a name, a wrong date format, a missing required place, or a property used
+> between the wrong classes. OWL alone doesn't flag these either, because it draws conclusions from
+> incomplete data instead of rejecting it.
+>
+> **Questions for us:**
+> 1. **Strictness:** which violations block acceptance, and which are only warnings? SHACL has the
+>    severities Violation, Warning and Info. Should every generated shape start as a Warning until
+>    it has proven itself on real data?
+> 2. **Review:** who reviews shape and CQ changes in merge review? The same people who review the
+>    TBox, or someone specific per module?
+> 3. **Breaking changes:** when a TBox change makes previously valid example data invalid, or a CQ
+>    stops answering, what version bump does that require, and who signs it off?
+> 4. **Store-side validation:** DMW validates before writing, so the rules hold for any triple
+>    store. Should the triple store also validate, where it can (GraphDB and Apache Jena/Fuseki
+>    support SHACL, QLever doesn't as far as we know, OWL-RS to check)? That gives a second safety
+>    net, at the cost of keeping two validators in agreement.
+>
+> **Proposal to discuss:**
+> - New generated shapes start as Warnings and are raised to Violations in review.
+> - The same reviewers handle TBox, shapes and CQs.
+> - A breaking change needs a minor-version bump and explicit sign-off.
+> - Validation happens in DMW only, until a customer needs store-side validation.
