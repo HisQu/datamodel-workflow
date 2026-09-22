@@ -3,8 +3,6 @@ from __future__ import annotations
 import asyncio
 import logging
 
-import opa.generation_methods as opa_generation_methods
-
 from .thread_logging_resilience import resilient_add_message_to_thread
 
 logger = logging.getLogger(__name__)
@@ -35,6 +33,8 @@ def install_opa_thread_logging_resilience_patch() -> None:
     OPA resilience:
     downgrade transient thread-message persistence failures to non-fatal status.
     """
+    import opa.generation_methods as opa_generation_methods
+
     if getattr(opa_generation_methods, _ADD_MESSAGE_PATCH_FLAG, False):
         return
 

@@ -1,10 +1,21 @@
 # Workpackage1: Baseline, compatibility inventory and evaluation fixtures
 
-Status: implementation specification; not implemented. Reviewed 2026-09-22.
-Owner: DMW backend, with frontend and ontology reviewers.
+Status: baseline tooling and bounded cleanup implemented; domain baseline approval pending. Updated 2026-09-22. See the [execution record](workpackage1/README.md).
+Owner: DMW backend. Johannes and historians jointly define good results; Patrick independently owns the frontend.
 Original plan mapping: **WP0**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
 A reproducible baseline and an endpoint-to-consumer inventory make later rewrites measurable. This package starts immediately; reviewed gold data is needed before ranking and quality sign-off, not before writing foundation modules.
+
+The inbox workflow may deliberately change legacy interactions and API shapes. Backend work supplies clear capabilities and migration contracts; it does not own the interface implementation. Reuse useful routines, preserve unfinished user work, and assess improvements against both user perspectives rather than freezing current screens or defects.
+
+## Delivered artifacts and remaining review
+
+- [Execution record](workpackage1/README.md): isolated worktree, reproducible commands, dependency evidence, results and limitations.
+- [Interface inventory](workpackage1/InterfaceInventory.md): all 62 routes, frontend/CLI consumers, migration dispositions, tests and explicit gaps.
+- [Deletion inventory](workpackage1/DeletionInventory.md): small verified removals and prerequisites for larger replacement.
+- [Evaluation baseline](workpackage1/EvaluationBaseline.md): candidate metadata, source/segment integrity, immutable references and a joint review gate. The manifest contains no invented gold documents or approvals.
+
+Scope refinement: inventory every route, but add behavioral tests around the changed boundaries and critical workflow outcomes. Full behavioral coverage of unchanged legacy routes is not asserted; each recorded gap must be resolved before its capability is replaced or rolled out. This keeps WP1 focused on a useful baseline rather than building an exhaustive second implementation of the outgoing stack.
 
 ## Dependencies and plan references
 
@@ -20,8 +31,12 @@ Relevant findings: **R1, R3, R14** in the [implementation review](Implementation
 
 Links identify existing files; proposed modules named below do not exist yet. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
 
-- [python-ci.yml](../.github/workflows/python-ci.yml) — CI currently runs F821 and compile checks, not pytest.
-- [justfile](../justfile) — Existing test commands cover only a subset.
+- [python-ci.yml](../.github/workflows/python-ci.yml) — Offline backend, static and frontend test jobs; remote execution still needs CI evidence.
+- [justfile](../justfile) — Reproducible test environment, lock regeneration and complete deterministic test commands.
+- [test_dependencies.py](../scripts/test_dependencies.py), [requirements.txt](../tests/requirements.txt) — Small test environment derived from declared dependencies and constrained by the runtime lock.
+- [conftest.py](../tests/conftest.py), [run_tests.py](../scripts/run_tests.py) — Credential-independent test setup and offline execution profile.
+- [test_workflow_http_contract.py](../tests/test_workflow_http_contract.py), [test_generation_boundary.py](../tests/test_generation_boundary.py) — HTTP scope, terminal outcome, worker result and rollback regressions.
+- [evaluation_baseline.py](../scripts/evaluation_baseline.py), [manifest.json](../tests/fixtures/evaluation/manifest.json) — Candidate/reviewed validation; real corpus selection remains pending.
 - [test_generation_request_contract.py](../tests/test_generation_request_contract.py) — Generation request and response assertions.
 - [test_merge_review_contract.py](../tests/test_merge_review_contract.py) — Merge behavior to preserve.
 - [test_ner_copy_draft.py](../tests/test_ner_copy_draft.py) — Copy-draft and version-list behavior missing from the plan's brief inventory.
@@ -38,26 +53,26 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 2. Inventory every frontend and CLI call: method, path, request aliases, authentication, branch/version identity, response shape, progress scale, error behavior and consuming component. Include copy-sources/copy-draft, labels, viewer, upload, merge editing, branch import and events acknowledgements.
 3. Add HTTP contract fixtures using FastAPI clients and injected repositories/providers. Preserve useful existing tests; replace internal-wrapper assertions only after their external behavior is covered.
 4. Put deterministic backend tests in CI with explicit test dependencies. Separate live-provider, GitHub and disposable-Mongo integration tests; normal CI must not read real credentials or production data.
-5. Create about 20 core-ontology fixture documents with text revisions, segment identities, intent, expected relevant terms, CQ scope and expected answers. Keep 10 held-out documents for final generation comparison. Domain reviewers own gold labels.
-6. Measure historical cost separately from new-core quality. Define the baseline before prompt changes and record input/output/cached tokens, validation results and reviewer grades.
+5. Prepare roughly 20 real core-ontology documents total, proposed as 10 development plus 10 held-out. Johannes and historians confirm the split, source revisions, segment identities, intent, relevant terms, CQ scope/answers and grading rubric. Candidate tooling cannot supply their judgments.
+6. Measure historical cost separately from new-core quality. Existing local debug metadata lacks measured tokens/cost/latency; report unknown rather than turning context estimates into measured usage. Subsequent approved runs record actual input/output/cached tokens when available, validation results and both reviewers' grades.
 
 ## Acceptance and verification
 
 - **W1-AC1:** A clean environment runs the selected deterministic tests without provider keys or Mongo/GitHub access. Deliberately changing an endpoint alias, terminal result shape or branch identity fails a contract test.
-- **W1-AC2:** The endpoint inventory has a consumer and test for every active route; historical or unused routes are marked with evidence.
+- **W1-AC2:** Every registered route has consumer/disposition and explicit test evidence or a named coverage gap. Changed boundaries have behavioral regressions. Historical/unreferenced routes have evidence; uncovered retained capabilities are handoff gates before their replacement, not silently treated as tested.
 - **W1-AC3:** Gold fixtures have a fixed snapshot and reviewed expectations; missing catalogue materials are recorded rather than fabricated. Human-dependent quality sign-off remains pending until reviewers supply it.
 
-Run the current focused baseline from ImplementationReview.md, then the expanded deterministic pytest suite and the frontend tests through scripts/dev_server.py frontend-test. These future full-suite results must be recorded by the implementer.
+Run `just test` after installing the locked frontend dependencies. This executes the offline backend suite and all existing frontend tests. Exact results, static checks, warnings and the intentionally failing reviewed-data gate are recorded in the [execution record](workpackage1/README.md).
 
 ## Scope, cleanup and rollout
 
-No production deletion. Keep original fixtures immutable; add explicit replacement expectations when behavior is intentionally changed.
+No production data or active engine is removed. Delete only verified redundant source/test code in this package. Keep original fixtures immutable; add explicit replacement expectations when behavior is intentionally changed.
 
 Land the bounded steps in reviewable PRs. Keep existing consumers on their tested path until this package's acceptance checks pass; switch each consumer once, and never run both generation engines for one user action. Additive storage must remain readable if rollout is paused. Record the exact replacement and rollback boundary in the PR.
 
 ## Decisions and external dependencies
 
-Name reviewers and approve the gold set and grading rubric. Dates and delivery estimates follow staffing; this package does not invent deadlines.
+Johannes and named historians approve the gold set and grading rubric. Pin the intended core ontology with its owner before vocabulary-dependent work. Dates and delivery estimates follow staffing; this package does not invent deadlines or approvals.
 
 ## Design requirements for this package
 

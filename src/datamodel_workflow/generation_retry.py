@@ -5,8 +5,6 @@ import logging
 import os
 from typing import Any, Awaitable, Callable, Dict, Optional
 
-from opa.generation_methods import generate_ontology_snippet
-
 from .i18n import t as _t
 from .ontology_contracts import normalize_ontology_generation_payload
 
@@ -80,7 +78,7 @@ async def run_generate_ontology_with_unavailable_retries(
     progress_callback: Optional[Callable[[str, float], None]] = None,
     max_attempts: int = ONTOLOGY_UNAVAILABLE_MAX_ATTEMPTS,
     base_delay_seconds: float = ONTOLOGY_UNAVAILABLE_BASE_DELAY_SECONDS,
-    generator: Callable[..., Awaitable[Any]] = generate_ontology_snippet,
+    generator: Callable[..., Awaitable[Any]] | None = None,
     sleep: Callable[[float], Awaitable[Any]] = asyncio.sleep,
     transient_error_detector: Callable[[Optional[str]], bool] = (
         is_transient_generation_unavailable_error
@@ -88,6 +86,11 @@ async def run_generate_ontology_with_unavailable_retries(
     retry_progress_message_factory: Optional[Callable[[int, int], str]] = None,
     final_failure_message: Optional[str] = None,
 ) -> tuple[Optional[dict], Optional[str]]:
+    if generator is None:
+        from opa.generation_methods import generate_ontology_snippet
+
+        generator = generate_ontology_snippet
+
     attempts = max(1, max_attempts)
     progress_message_factory = retry_progress_message_factory or (
         lambda next_attempt, total_attempts: _t(

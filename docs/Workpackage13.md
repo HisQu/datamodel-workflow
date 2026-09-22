@@ -1,15 +1,17 @@
-# Workpackage13: Complete frontend compatibility and inbox integration
+# Workpackage13: Inbox capability contracts and coordinated frontend integration
 
 Status: implementation specification; not implemented. Reviewed 2026-09-22.
-Owner: DMW API owner with Patrick and document-search owner.
+Owner: DMW API owner for backend capabilities/contracts; Patrick independently owns frontend delivery, coordinated with the document-search owner.
 Original plan mapping: **WP9; remaining WP8 API integration**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
-The existing generation, review and batch workflows use the thread engine end to end. Small coordinated UI additions expose capabilities that unchanged payloads cannot represent.
+Generation, review and batch capabilities use the thread engine end to end. The backend provides the contracts for an inbox-style agentic workflow; Patrick owns how the frontend exposes them. Existing components should be reused where useful, without a requirement for wholesale redesign. Intentional user-space and payload changes are allowed, with a coordinated transition that protects unfinished work.
 
 ## Dependencies and plan references
 
 Prerequisites: [Workpackage9](Workpackage9.md), [Workpackage11](Workpackage11.md), [Workpackage12](Workpackage12.md).
 Relevant findings: **R3, R8, R14** in the [implementation review](ImplementationReview.md#critical-findings).
+
+The [interface inventory](workpackage1/InterfaceInventory.md) records essential capabilities, temporary adapters, deliberate inbox changes and unused-interface evidence. Compatibility is a selected transition strategy, not a permanent requirement for every legacy interaction.
 
 - [3.5 Boundaries with parallel work](refactor_plan.md#35-boundaries-with-parallel-work)
 - [9.1 Threads, documents and conversations](refactor_plan.md#91-threads-documents-and-conversations)
@@ -34,33 +36,35 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 
 ## Implementation steps
 
-1. Finish the endpoint inventory mapping to one thread application service. Generation, preview, review, edits, accept, reject, delete, copy and e2e are adapters; route handlers must not call other route handlers.
-2. Carry thread_id and draft revision in new API calls and additive frontend state. Retain compatible old payloads only where unambiguous; handle ambiguous legacy review with a conflict. Keep the accepted-result replacement diff and confirmation.
-3. Move batch scheduling into the backend using the existing batch form/results table. Retain start/status payloads while turning browser concurrency into a requested policy capped by server capacity.
-4. Add document/thread views, required intent, contract diffs/results and thread-specific review navigation through existing components. Coordinate document listing/search changes with its owner.
-5. Choose the retained status stream and migrate useWorkflowRunner. Keep polling endpoints as read adapters until all deployed consumers have moved; then remove duplicate client polling behavior.
-6. Accept deprecated context_mode fields during migration and explain the effective context behavior without claiming that haiu was used. Keep generate_test backed by the mock provider until its consumer changes.
-7. Prepare issue-ready change descriptions with exact payloads, empty/error states and acceptance steps. Track frontend delivery in this repository's implementation record; merely filing an issue is not a completed UI dependency.
+1. Complete the inventory dispositions and map retained generation, preview, review, edit, accept, reject, delete, copy and e2e capabilities to thread application services. Route handlers must not call other route handlers. Record each intentional replacement or retirement rather than assuming all legacy endpoints remain.
+2. Carry thread_id and draft revision in new API contracts. Retain old payloads only where useful and unambiguous for the agreed transition; reject ambiguous legacy review. Supply accepted-result replacement diffs and explicit confirmation semantics. Patrick owns the corresponding frontend state and interactions.
+3. Supply durable backend batch scheduling, start/status/results and server-capped concurrency policy. Coordinate migration of the browser and CLI consumers. Patrick can reuse the existing batch form/results table; preserving its exact payloads is required only for selected transition adapters.
+4. Supply contracts for document/thread views, required modelling intent, contract diffs/results and thread-specific review navigation. Patrick owns the UI implementation using suitable existing components; coordinate document listing/search capabilities with their owner.
+5. Choose the retained status stream and define the consumer migration contract. Keep read-only polling adapters only as required by the agreed transition. Patrick owns changes to useWorkflowRunner and duplicate client polling; record their delivery and retirement boundary.
+6. Decide whether deprecated context_mode fields need a temporary adapter or an explicit breaking change, and report effective context behavior without claiming haiu was used. Supply a mock-provider capability and coordinate retirement of generate_test with its active consumer.
+7. Deliver concrete capability descriptions with exact payloads, empty/error states, migration behavior for unfinished work and acceptance scenarios. Track frontend delivery separately in the implementation record. A backend handoff can complete before that delivery; filing an issue alone does not satisfy integrated rollout acceptance.
 
 ## Acceptance and verification
 
-- **W13-AC1:** Current UI completes generate → review/edit → accept/reject, copy annotation, merge prepare/publish, viewer, branch import and a small batch on two branches.
-- **W13-AC2:** Two same-document threads are reviewable independently through the new selector; old ambiguous requests do not read or accept the wrong draft.
+- **W13-AC1:** The delivered inbox experience completes generate → review/edit → accept/reject, copy annotation, merge prepare/publish, viewer, branch import and a small batch on two branches, using the agreed capability contracts.
+- **W13-AC2:** Two same-document threads are reviewable independently through the delivered frontend interaction; old ambiguous requests do not read or accept the wrong draft.
 - **W13-AC3:** Closing/reloading the browser does not stop a batch; reconnect renders stored results with no duplicate submission.
 - **W13-AC4:** An empty modelling intent receives useful guidance; annotation-only generation remains usable.
 - **W13-AC5:** New statuses and contract failures have visible next actions; no new UI view requires direct knowledge of worker/storage implementation.
 
-Run backend HTTP contract tests, frontend test/build/maintainability scripts and documented browser acceptance on staging. Add browser automation using the established project tooling if available; record manual evidence otherwise.
+**Backend completion:** capability contracts and HTTP tests cover the backend behavior behind W13-AC1–AC5, including scope, draft revision, terminal results, migration and intentional breaking changes. The handoff and inventory dispositions are complete. This gate does not transfer frontend ownership or require backend authors to implement UI changes.
+
+**Integrated rollout:** W13-AC1–AC5 must work in the delivered frontend and be approved by both Johannes and the historians. Run frontend test/build/maintainability scripts and documented browser acceptance on staging with Patrick's delivery. Add browser automation using established project tooling if available; record manual evidence otherwise. Track backend-complete and integration-pending separately until this gate passes.
 
 ## Scope, cleanup and rollout
 
-Remove duplicated browser batch orchestration after server scheduling is live. Old routes remain thin adapters until their inventory shows zero consumers; no wholesale frontend rewrite.
+Patrick removes duplicated browser batch orchestration after the delivered client uses server scheduling. Backend adapters are removed when their agreed migration or intentional retirement conditions are met; a legacy consumer's mere existence does not imply perpetual compatibility. Reuse useful frontend components; no wholesale rewrite is required.
 
-Land the bounded steps in reviewable PRs. Keep existing consumers on their tested path until this package's acceptance checks pass; switch each consumer once, and never run both generation engines for one user action. Additive storage must remain readable if rollout is paused. Record the exact replacement and rollback boundary in the PR.
+Land bounded backend steps in reviewable PRs and coordinate the user-facing switch with Patrick. Document how drafts, queued/running work and accepted results remain accessible or migrate when legacy user-space changes. Switch each consumer once, never run both generation engines for one user action, and record replacement, retirement and rollback boundaries. Frontend delivery may proceed independently, but production cutover waits for the integrated gate.
 
 ## Decisions and external dependencies
 
-Patrick's acceptance of UI/API changes is coordination, not proof of delivery. Phase A cut-over depends on the required UI behavior actually working.
+Patrick independently owns frontend implementation and coordinates the API handoff; his agreement is not proof of delivery. Phase A cutover requires the intended user experience to work and the result to be approved by Johannes and the historians. Backend completion can be recorded while that integration and acceptance remain pending.
 
 ## Design requirements for this package
 

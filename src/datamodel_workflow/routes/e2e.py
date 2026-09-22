@@ -13,7 +13,6 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from MongoDBAPI import RG_raw as rg_raw
 from MongoDBAPI.annotated import AnnotatedRegestCreate
 from MongoDBAPI import ontologies
-from ner.scripts.ner_pipeline import PipelineResult
 
 from ..annotation_entities import (
     normalize_subentry_entities as _normalize_subentry_entities,
@@ -556,19 +555,15 @@ def create_e2e_router() -> APIRouter:
                     }
                 )
 
-                pipeline_result = PipelineResult(
-                    success=bool(ner_worker_payload.get("success")),
-                    message=str(ner_worker_payload.get("message", "")),
-                    processed_data=ner_worker_payload.get("processed_data") or {},
-                    errors=ner_worker_payload.get("errors") or [],
-                )
-                if not pipeline_result.success:
+                if not ner_worker_payload.get("success"):
                     raise HTTPException(
                         status_code=502,
                         detail=_tr(http_request, "e2e.ner_generation_failed"),
                     )
 
-                generated_annotation = pipeline_result.processed_data.get(regest_id)
+                generated_annotation = (ner_worker_payload.get("processed_data") or {}).get(
+                    regest_id
+                )
                 if not generated_annotation:
                     raise HTTPException(
                         status_code=502,

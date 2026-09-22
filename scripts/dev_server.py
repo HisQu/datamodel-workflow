@@ -188,8 +188,6 @@ def run_frontend_tests() -> int:
             "--",
             "--watchAll=false",
             "--runInBand",
-            "src/utils/versionSort.test.ts",
-            "src/utils/workflowEvents.test.ts",
         ],
         cwd=FRONTEND,
         env=env,

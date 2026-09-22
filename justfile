@@ -12,6 +12,7 @@ set windows-shell := [
 # Keep just from parsing private .env files with platform/version-specific rules.
 
 uv_exec := if os_family() == "windows" { "uv.exe" } else { "uv" }
+test_python := if os_family() == "windows" { ".venv_test/Scripts/python.exe" } else { ".venv_test/bin/python" }
 
 export GIT_TERMINAL_PROMPT := "0"
 export GIT_ASKPASS := "true"
@@ -34,9 +35,19 @@ update: sync
     {{uv_exec}} sync --python 3.12 --dev
     cd frontend; npm update
 
-test:
-    {{uv_exec}} run --python 3.12 python -m pytest -q tests/test_workflow_events_contract.py tests/test_progress_sessions_contract.py tests/test_generation_request_contract.py tests/test_generation_unavailable_retry.py tests/test_regest_endpoint_resilience.py
-    {{uv_exec}} run --python 3.12 python scripts/dev_server.py frontend-test
+test-env:
+    {{uv_exec}} venv --allow-existing --python 3.12 .venv_test
+    {{uv_exec}} pip sync --python {{test_python}} tests/requirements.txt
+
+test: test-env
+    {{test_python}} scripts/run_tests.py -q
+    {{test_python}} scripts/dev_server.py frontend-test
+
+# Refresh only after intentional dependency changes; constrain to the runtime lock.
+test-lock:
+    {{uv_exec}} run --no-project --python 3.12 python scripts/test_dependencies.py --output .local/test-requirements.in
+    {{uv_exec}} export --frozen --no-emit-project --no-dev --group test --no-hashes --output-file .local/test-constraints.txt --quiet
+    {{uv_exec}} pip compile --python-version 3.12 --universal --constraint .local/test-constraints.txt .local/test-requirements.in -o tests/requirements.txt --custom-compile-command "just test-lock" --quiet
 
 test-haiu-integration:
     {{uv_exec}} run --python 3.12 python -m pytest -q .local/upstreams/OPA-typed-settings/tests/test_ontology_context_service.py .local/upstreams/OPA-typed-settings/tests/test_ontology_ref_workspace_registry.py .local/upstreams/OPA-typed-settings/tests/test_haiu_contract.py

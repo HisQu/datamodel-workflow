@@ -21,7 +21,10 @@ def test_redact_sensitive_text_masks_mongodb_connection_attempt():
     assert "mongodb://opa_user:***@" in redacted
 
 
-def test_load_runtime_env_installs_global_log_redaction():
+def test_load_runtime_env_installs_global_log_redaction(monkeypatch):
+    monkeypatch.setattr(
+        "src.datamodel_workflow.env.bootstrap_haiu_runtime", lambda: None
+    )
     load_runtime_env()
     factory = bootstrap_module.logging.getLogRecordFactory()
     record = factory(

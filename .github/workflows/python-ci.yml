@@ -8,9 +8,13 @@ on:
   workflow_dispatch:
 
 jobs:
-  static-guards:
-    name: Static Guards (F821 + compile)
-    runs-on: ubuntu-latest
+  offline-baseline:
+    name: Offline baseline (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
 
     steps:
       - name: Checkout
@@ -19,15 +23,49 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.12.10"
 
-      - name: Install Ruff
+      - name: Install pinned offline dependencies
         run: |
-          python -m pip install --upgrade pip
-          pip install ruff
+          python -m pip install uv==0.9.17
+          uv pip sync --system tests/requirements.txt
 
       - name: Undefined name guard (F821)
-        run: ruff check src tests --select F821
+        run: python -m ruff check src tests scripts --select F821
+
+      - name: New baseline module lint
+        run: python -m ruff check scripts/run_tests.py scripts/test_dependencies.py scripts/evaluation_baseline.py tests/conftest.py tests/test_offline_boundary.py tests/test_workflow_http_contract.py tests/test_generation_boundary.py tests/test_evaluation_baseline.py
+
+      - name: New baseline module types
+        run: python -m mypy --strict scripts/run_tests.py scripts/test_dependencies.py scripts/evaluation_baseline.py tests/conftest.py
 
       - name: Syntax compile guard
-        run: python -m compileall src tests
+        run: python -m compileall -q src tests scripts
+
+      - name: Offline behavioral tests
+        run: python scripts/run_tests.py -q
+
+      - name: Evaluation candidate structure
+        run: python scripts/evaluation_baseline.py validate tests/fixtures/evaluation/manifest.json
+
+  frontend-baseline:
+    name: Existing frontend tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.10"
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install locked frontend dependencies
+        working-directory: frontend
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Frontend behavioral tests
+        run: python scripts/dev_server.py frontend-test

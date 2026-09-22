@@ -3,6 +3,17 @@
 Status: draft for discussion. Comment by ID (`G3`, `C4`, `D7`, `WP5`).
 Supersedes `docs/dmw_backend_api_cli_plan.md` once agreed.
 
+**Execution clarification (2026-09-22).** The agreed refactor develops in a separate
+worktree while preserving the original checkout. Backend work provides capabilities
+and explicit contracts; Patrick independently owns the frontend. Inbox-style agentic
+work may intentionally change existing interactions/API shapes, with a documented
+migration for active consumers and unfinished user work. Johannes **and historians**
+define and approve good results. Current screens, payloads and bugs are evidence to
+review, not a permanent compatibility requirement. See [Workpackage1](Workpackage1.md),
+its [execution record](workpackage1/README.md), and the
+[interface dispositions](workpackage1/InterfaceInventory.md). The original draft
+below remains the design reference; these clarifications govern its execution.
+
 **How to read this plan.** It fixes goals, ownership, the order of work, and what has to be
 decided. Prompt wording, ranking parameters, schemas and endpoint shapes are decided inside the
 work packages, with the material in view. The plan only names what those decisions must consider.

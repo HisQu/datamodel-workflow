@@ -10,7 +10,6 @@ from gta.model_definitions import get_kisski_timeout_seconds
 from MongoDBAPI.ontologies import get_collection
 from MongoDBAPI import RG_raw as rg_raw
 from MongoDBAPI.annotated import AnnotatedRegestCreate
-from ner.scripts.ner_pipeline import PipelineResult
 
 from .. import branch_storage
 from ..annotation_entities import (
@@ -370,16 +369,12 @@ def create_ner_router() -> APIRouter:
                         ),
                         timeout=worker_timeout_seconds,
                     )
-                    result = PipelineResult(
-                        success=bool(result_payload.get("success")),
-                        message=str(result_payload.get("message", "")),
-                        processed_data=result_payload.get("processed_data") or {},
-                        errors=result_payload.get("errors") or [],
-                    )
+                    succeeded = bool(result_payload.get("success"))
+                    processed_data = result_payload.get("processed_data") or {}
 
-                    if result.success and result.processed_data:
+                    if succeeded and processed_data:
                         try:
-                            generated_entry = result.processed_data.get(regest_id)
+                            generated_entry = processed_data.get(regest_id)
                             if not generated_entry:
                                 raise Exception(
                                     _tr(
@@ -432,7 +427,7 @@ def create_ner_router() -> APIRouter:
                                     "message": _tr(
                                         http_request, "ner.generation_completed"
                                     ),
-                                    "processed_count": len(result.processed_data),
+                                    "processed_count": len(processed_data),
                                     "errors": [],
                                 },
                                 logger=logger,
@@ -475,14 +470,14 @@ def create_ner_router() -> APIRouter:
 
                     # Handle pipeline failure
                     else:
-                        error_message = result.message or _tr(
+                        error_message = str(result_payload.get("message", "")) or _tr(
                             http_request, "ner.generation_failed"
                         )
-                        if result.success and not result.processed_data:
+                        if succeeded and not processed_data:
                             error_message = _tr(
                                 http_request, "ner.generation_completed_without_output"
                             )
-                        errors = result.errors or [error_message]
+                        errors = result_payload.get("errors") or [error_message]
                         logger.error(
                             "NER pipeline failed for regest '%s' v%s: %s",
                             regest_id,

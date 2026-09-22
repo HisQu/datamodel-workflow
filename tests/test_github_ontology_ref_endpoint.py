@@ -1,4 +1,5 @@
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
+import sys
 from unittest.mock import AsyncMock
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
@@ -8,8 +9,6 @@ from fastapi import HTTPException
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from starlette.requests import Request
-from opa import nlp_ont_pipeline
-from opa.rag import ontology_context as opa_ontology_context
 
 from src.datamodel_workflow.api_models import OntologyUploadRequest
 from src.datamodel_workflow.auth import get_authorized_user, get_current_user
@@ -18,6 +17,20 @@ from src.datamodel_workflow.ontology_refs import ttl_sha256
 from src.datamodel_workflow.routes import ontology as ontology_routes
 from src.datamodel_workflow.routes.ontology import create_ontology_router
 from src.datamodel_workflow.services import ontology_identity, ontology_preview
+
+
+# These tests characterize DMW's HTTP/preview adapter, not OPA's implementation.
+# Supply only the two upstream entry points that the tests explicitly replace.
+nlp_ont_pipeline = ModuleType("opa.nlp_ont_pipeline")
+nlp_ont_pipeline.preview_ontology_stage1_prompt = None
+opa_ontology_context = ModuleType("opa.rag.ontology_context")
+opa_ontology_context.describe_ontology_workspace = None
+
+
+@pytest.fixture(autouse=True)
+def isolated_opa_boundary(monkeypatch):
+    monkeypatch.setitem(sys.modules, "opa.nlp_ont_pipeline", nlp_ont_pipeline)
+    monkeypatch.setitem(sys.modules, "opa.rag.ontology_context", opa_ontology_context)
 
 
 def _build_test_client() -> TestClient:

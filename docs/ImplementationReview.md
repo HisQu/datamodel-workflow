@@ -1,8 +1,8 @@
 # Implementation review and work-package map
 
-Reviewed: 2026-09-22. Status: proposed implementation path, grounded in the local code; no refactor has been implemented by this review.
+Reviewed: 2026-09-22. The findings below record the original source review. Workpackage1 baseline tooling and bounded cleanup are now implemented in the separate refactor worktree; see its [execution record](workpackage1/README.md) for current evidence and pending domain approval.
 
-Start with [Workpackage1](Workpackage1.md). The original [Draft v5 plan](refactor_plan.md) is preserved. **Workpackage1–Workpackage24 are execution packages, not a renumbering of the draft's WP0–WP17.** Each package records its original-plan mapping, dependencies, code entry points, steps, observable acceptance criteria and design requirements.
+Start with [Workpackage1](Workpackage1.md). The original [Draft v5 plan](refactor_plan.md) is preserved with a dated execution clarification. **Workpackage1–Workpackage24 are execution packages, not a renumbering of the draft's WP0–WP17.** Each package records its original-plan mapping, dependencies, code entry points, steps, observable acceptance criteria and design requirements.
 
 ## Scope and evidence
 
@@ -215,6 +215,8 @@ These are explicit implementation gates, not approvals already obtained. Follow 
 Every package repeats the requested design principles so it can be handed to an implementer independently. Apply them concretely:
 
 - **One owner per concern:** GTA handles providers; Embedding ranks document vectors; MongoDBAPI exposes storage primitives; DMW decides scope, orchestration, acceptance, validation and persistence policy. Reuse existing frontend and ontology-merging routines.
+- **Both user perspectives:** Johannes must be able to direct and configure the workflow; historians must be able to inspect source evidence, correct results and make informed acceptance decisions. Both jointly approve result quality. These perspectives apply to modelling and extraction alike.
+- **Independent frontend:** Patrick owns interface implementation. Backend packages deliver testable capabilities/contracts and intentional migration notes; integrated rollout separately requires delivered user experience. Inbox improvements may change old interactions and payloads without preserving defects.
 - **Short flow:** route → application service → pure function or I/O adapter. Add interfaces at real dependency boundaries; avoid a layer of pass-through repositories/services around every function.
 - **One authoritative state:** thread status is a projection of the defined transition protocol; immutable artifacts/configuration are referenced by identity. No duplicated accepted flags with independent update paths.
 - **Functional core:** deterministic rendering, normalization, ranking, validation preparation and transitions take explicit inputs and return values. I/O belongs at small injectable boundaries.

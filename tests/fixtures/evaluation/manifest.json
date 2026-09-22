@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "status": "candidate",
+  "proposed_split": {
+    "development": 10,
+    "held_out": 10
+  },
+  "grading_rubric": null,
+  "references": {
+    "ontology": null,
+    "prompt_set": null,
+    "cq_catalogue": null
+  },
+  "documents": [],
+  "approvals": []
+}

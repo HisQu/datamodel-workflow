@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import pytest
+from unittest.mock import patch
 
 from src.datamodel_workflow import api
-from src.datamodel_workflow import cli
+with patch("src.datamodel_workflow.env.load_runtime_env"):
+    from src.datamodel_workflow import cli
 from src.datamodel_workflow.services import ontology_preview
 
 
