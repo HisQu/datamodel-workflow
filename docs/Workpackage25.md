@@ -67,6 +67,9 @@ adapter, recipe and fixtures do not exist yet.
    including correct empty/false and wrong-but-nonempty cases, and SHACL-positive/negative
    examples. Johannes reviews both perspectives and the rubric independently of generated
    expectations. These fixtures do not substitute for WP1's broader held-out gold set.
+   The five reviewed CQs are tooling-test inputs, not a prerequisite for starting Mode A.
+   They may originate through the same [intent-to-CQ flow](IntentCQWorkflow.md) before
+   Johannes reviews them; ordinary modelling starts from the user's natural-language request.
 3. **Expose the shared checker.** Bring forward only package 10's offline core as one
    lightweight installable unit/CLI with no DMW app startup or provider/database dependencies.
    Its implementation owns parsing, pySHACL and CQ comparison once. Package 10 later reuses

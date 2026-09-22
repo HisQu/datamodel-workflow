@@ -11,11 +11,18 @@ changes affect packages 4, 10, 12, 20 and 22; no ODK dependency is added to unre
 The original plan's automatic OWL-to-SHACL and nonempty-CQ language is corrected to agree
 with the existing implementation specifications. Neither the pilot nor any tool was run.
 
+**Intent and sequencing refinement (2026-09-22):** [IntentCQWorkflow](IntentCQWorkflow.md)
+defines the initial request -> generated questions -> design -> checking -> review loop.
+Neither prewritten questions nor reviewed expected answers are prerequisites for starting
+Mode A. New expectations remain unassessed until reviewed; required release regressions
+retain their gates. [Workpackage2](Workpackage2.md) is now four bounded foundation slices,
+with a scoped ontology-file read as its first consumer. It is specified but not started.
+
 ## Scope and evidence
 
 The supplied Harness path contains no repository or plan in this environment. The matching files were found at `C:\Users\Johannes\Documents\MEPHISTO\datamodel-workflow`; these documents sit beside that plan.
 
-Inspected DMW commit: `847dbd441a6069c07f92094bbb9c0ef95d6d9f77`. The original plan and `docs/references/` were already untracked. They were not rewritten. Code was reviewed through generation/preview, annotation/review, branch storage, workers/progress/events, GitHub/cache/publishing, frontend callers, tests and dependency declarations. This is a source review and focused baseline, not a production audit or proof of all external integrations.
+Inspected DMW commit: `847dbd441a6069c07f92094bbb9c0ef95d6d9f77`. The original plan and `docs/references/` were already untracked. They were preserved in the original checkout; dated amendments and implementation specifications now live in the separate `datamodel-workflow-refactor` worktree. Code was reviewed through generation/preview, annotation/review, branch storage, workers/progress/events, GitHub/cache/publishing, frontend callers, tests and dependency declarations. This is a source review and focused baseline, not a production audit or proof of all external integrations.
 
 Sibling repositories were inspected as supporting evidence, **not assumed to be the installed versions**:
 
@@ -48,6 +55,11 @@ Severity here describes risk to the implementation path. “Observed” identifi
 ### R1 — Baseline and ontology inputs have drifted
 
 **High; observed.** Draft section 1 names six modules including `fco`/`fco_extraction`/`rgo_events`. The inspected ontology checkout instead contains [rgo_core.ttl](../../Ontology-Development/src/ontology/rgo_core.ttl), [rgo_provenance.ttl](../../Ontology-Development/src/ontology/rgo_provenance.ttl), persons/assertions and other modules. This does not establish the current remote PR status. Pin the actual intended core before gold fixtures, vocabulary-specific validation or provenance generation.
+
+**Follow-up evidence:** the [core baseline](workpackage1/CoreOntologyBaseline.md) now pins
+the requested six-module `core` candidate at `ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4`.
+Its unresolved ontology declarations, import identifiers and external pins remain WP4
+inputs. This candidate pin does not mean the import closure or domain gold set is approved.
 
 The plan reports 706 lines for NER routes; [routes/ner.py](../src/datamodel_workflow/routes/ner.py) has 998 physical lines in this checkout. Its copy-draft endpoints are part of the real frontend contract. Recount before using line reductions as evidence. **Resolution:** Workpackages1, 4, 20.
 
@@ -111,6 +123,10 @@ Generated SPARQL and shape execution need scoped datasets, forbidden external ac
 
 RDFS domain/range describe inferred typing, not required property presence; see [RDF Schema](https://www.w3.org/TR/rdf-schema/#ch_domain). SHACL separately defines targets, value and count constraints, reports and severities in the [SHACL specification](https://www.w3.org/TR/shacl/). Generate candidate constraints only for a documented supported subset and review them. Distinguish schema terms from instance IRIs and built-ins when checking dangling references. **Resolution:** Workpackages10, 11, 20–22.
 
+Reviewed expectations gate correctness claims and required release tests, not initial
+question generation. A user's ordinary request generates proposed CQs that guide design
+before queries and expected answers are ready; see [the iteration flow](IntentCQWorkflow.md).
+
 ### R12 — Release and Mode B gates are underspecified or ordered backwards
 
 **Critical; design gap.** D18's severity/reviewer/version policy remains open, while batch auto-accept depends on it. Warning-only generated shapes cannot establish production acceptance quality. “Sampled review agrees within your margin” has no testable threshold.
@@ -147,7 +163,7 @@ The numbers provide a readable topological order. Only listed dependencies block
 | [10. CQ and SHACL catalogues with precise validation semantics](Workpackage10.md) | [4](Workpackage4.md), [5](Workpackage5.md) | validation/schema parts of WP6 and WP7 |
 | [11. Modelling stages, scoped request tools and quality evaluation](Workpackage11.md) | [7](Workpackage7.md), [8](Workpackage8.md), [9](Workpackage9.md), [10](Workpackage10.md) | remaining WP6 |
 | [12. Contract-aware merge and atomic module publishing](Workpackage12.md) | [4](Workpackage4.md), [10](Workpackage10.md), [11](Workpackage11.md) | WP7 plus module publishing brought forward from WP13 |
-| [13. Complete frontend compatibility and inbox integration](Workpackage13.md) | [9](Workpackage9.md), [11](Workpackage11.md), [12](Workpackage12.md) | WP9; remaining WP8 API integration |
+| [13. Inbox capability contracts and coordinated frontend integration](Workpackage13.md) | [9](Workpackage9.md), [11](Workpackage11.md), [12](Workpackage12.md) | WP9; remaining WP8 API integration |
 | [14. Follow-ups, procedural compaction and provider sessions](Workpackage14.md) | [3](Workpackage3.md), [5](Workpackage5.md), [11](Workpackage11.md), [13](Workpackage13.md) | conversation slice of WP8; GTA-14 |
 | [15. Safe cut-over and verified deletion](Workpackage15.md) | [6](Workpackage6.md), [7](Workpackage7.md), [8](Workpackage8.md), [9](Workpackage9.md), [10](Workpackage10.md), [11](Workpackage11.md), [12](Workpackage12.md), [13](Workpackage13.md), [14](Workpackage14.md) | WP10; section 11 cleanup |
 | [16. Complete project configuration and prove a second domain](Workpackage16.md) | [15](Workpackage15.md) | remaining WP12 |
@@ -164,7 +180,7 @@ The numbers provide a readable topological order. Only listed dependencies block
 ### Milestones
 
 - **M0 — Evidence and contracts:** Workpackage1 baseline/inventory; Workpackage2 minimal scope. Reviewed gold data gates retrieval/quality sign-off, not all foundation coding.
-- **M1 — Annotation through the existing UI:** Workpackages3–9. A durable thread runs, produces a draft and accepts through existing components; no new modelling cut-over yet.
+- **M1 — First delivered annotation slice:** Workpackages3–9. A durable thread runs, produces a draft and accepts through reused components with any necessary identity/status integration coordinated with Patrick; no new modelling cut-over yet.
 - **M2 — Complete modelling and reviewed catalogue publishing:** Workpackages10–14, reusing M1. This includes actual necessary frontend integration and provider-session correctness.
 - **M3 — Core refactor complete:** Workpackage15, after all retained old consumers and full replacement tests pass.
 - **M4 — Proven platform:** Workpackage16 and then independently personal connections (17–19), release/extraction/export (20–22), and neutral naming (23).
@@ -176,6 +192,11 @@ Package 25 may bring forward package 10's pure offline checker after package 4's
 inputs are agreed; database/review integration still follows package 5. This is early
 delivery of one implementation, not a second checker or a dependency cycle. Full pilot
 adoption is required only for a release profile that explicitly selects its tool checks.
+
+WP1's technical baseline and inventory are sufficient for WP2's foundation work. Pending
+real documents, grading rubric and domain review still gate later quality claims. Johannes
+represents both workflow-owner and historian perspectives. The pilot's five reviewed CQs
+are tooling fixtures, not a prerequisite for users to start modelling from their own request.
 
 ### Original work-package coverage
 
@@ -190,7 +211,7 @@ adoption is required only for a release profile that explicitly selects its tool
 | WP6 | 10 validation semantics, 11 modelling/tools |
 | WP7 | 10 catalogues/import, 12 merge/publish checks |
 | WP8 | 5 storage/accept, 9 worker, 13 API/UI, 14 continuation |
-| WP9 | 9 annotation slice, 13 full compatibility |
+| WP9 | 9 annotation slice, 13 coordinated inbox/consumer migration |
 | WP10 | 15 |
 | WP11 | 17 keys/usage, 18 runner protocol, 19 distribution |
 | WP12 | 2 minimum schema early, 16 complete second-domain proof |
@@ -207,16 +228,16 @@ These are explicit implementation gates, not approvals already obtained. Follow 
 | Decision | Proposed direction / unresolved input | Owner and latest gate |
 |---|---|---|
 | Actual core snapshot and module ownership | Pin exact commit/layout; use no legacy generated examples | Ontology owner; before 4 production fixtures and 7 evaluation |
-| Minimal scope and roles | Project-aware services; existing auth; owner-scoped personal connections; explicit reviewer/publisher permissions | DMW/product owner; 2/5 |
+| Minimal scope and roles | WP2 binds the legacy adapter to RG and reuses current auth; no live multi-project isolation claim. Agree shared-review/publishing policy before enabling those operations | DMW/product owner; 2 scope, 5/12 operation policy |
 | Accepted-result consistency | Revision checks and operation IDs; transactions if available, otherwise a small tested recovery protocol | DMW/Mongo owner; 5 |
 | Legacy draft disambiguation | Single eligible draft may adapt; ambiguous calls conflict; new UI carries thread/draft ID | DMW + Patrick; 5/9/13 |
-| Annotation offset convention | Document it; preserve browser UTF-16 boundary and explicitly convert core offsets if needed | Backend + frontend; 2/8 |
+| Annotation offset convention | Proposed: exact UTF-8 text hashes, half-open code-point offsets internally, explicit conversion at the existing browser UTF-16 boundary; WP2 specifies edge cases and tests | Backend + frontend; 2/8 |
 | Singleton worker operation | Enforce one server worker; no automatic crash resume; remote dispatch separately fenced | Operations; 9 |
 | D6 quality targets | Approve rubric and held-out core gold set; default to compact full context until ranking passes | Domain/retrieval reviewers; 7/11 |
 | D18 validation/review/version policy | Supported inference, warning/blocking policy, coverage exemptions, contract reviewers and breaking-release rule | Ontology/domain owners; 10/12/20 |
-| CQ truth conditions | Document/corpus applicability and expected results, not universal nonemptiness | Domain reviewers; 10 |
-| Missing CQ materials | Import confirmed reviewed content once; keep UUID provenance; missing core catalogue/PDF work remains named backlog | Catalogue owner; 10 |
-| Frontend delivery | Agree additive identity/intent/contract review/status changes in existing components | Patrick; annotation slice 9 and full integration 13 |
+| CQ truth conditions | Generate questions from intent; distinguish observed answers from reviewed document/corpus expectations. Missing expectations are unassessed, not passed | Johannes as domain reviewer; 10/11, required release gates in 12/20 |
+| Historical CQ materials | Pinned English core questions are available as candidate input; confirm selected historical/PDF material before optional import. Preserve UUID provenance; missing material does not gate empty-catalogue modelling | Catalogue owner / Johannes; optional slice of 10 |
+| Frontend delivery | Backend supplies capabilities; Patrick owns interface delivery. Reuse components, coordinate intentional inbox/API changes and preserve unfinished work during migration | Patrick + Johannes; annotation slice 9 and full integration 13 |
 | Upstream releases | Contract tests against pinned GTA/Embedding/Mongo versions; local HEAD is not sufficient | Upstream owners; before each dependent rollout |
 | Personal runner support | Official terms, actual CLI tool restrictions/login API and real OS evidence | Provider/runner owner; 18/19 |
 | C14 automation and quality margin | Reviewed batches first; set numeric sampling/error gate when first extraction project exists | Extraction owner; 21 |

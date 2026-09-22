@@ -40,6 +40,10 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 2. Carry thread_id and draft revision in new API contracts. Retain old payloads only where useful and unambiguous for the agreed transition; reject ambiguous legacy review. Supply accepted-result replacement diffs and explicit confirmation semantics. Patrick owns the corresponding frontend state and interactions.
 3. Supply durable backend batch scheduling, start/status/results and server-capped concurrency policy. Coordinate migration of the browser and CLI consumers. Patrick can reuse the existing batch form/results table; preserving its exact payloads is required only for selected transition adapters.
 4. Supply contracts for document/thread views, required modelling intent, contract diffs/results and thread-specific review navigation. Patrick owns the UI implementation using suitable existing components; coordinate document listing/search capabilities with their owner.
+   Accept the initial request as natural-language intent without requiring pre-authored
+   questions, SPARQL or shapes. Return generated CQs, links to the intent, candidate design
+   coverage, revision diffs and unassessed expectations through the same draft contract.
+   Patrick determines presentation; backend must support this [intent-led flow](IntentCQWorkflow.md).
 5. Choose the retained status stream and define the consumer migration contract. Keep read-only polling adapters only as required by the agreed transition. Patrick owns changes to useWorkflowRunner and duplicate client polling; record their delivery and retirement boundary.
 6. Decide whether deprecated context_mode fields need a temporary adapter or an explicit breaking change, and report effective context behavior without claiming haiu was used. Supply a mock-provider capability and coordinate retirement of generate_test with its active consumer.
 7. Deliver concrete capability descriptions with exact payloads, empty/error states, migration behavior for unfinished work and acceptance scenarios. Track frontend delivery separately in the implementation record. A backend handoff can complete before that delivery; filing an issue alone does not satisfy integrated rollout acceptance.
@@ -49,7 +53,9 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - **W13-AC1:** The delivered inbox experience completes generate → review/edit → accept/reject, copy annotation, merge prepare/publish, viewer, branch import and a small batch on two branches, using the agreed capability contracts.
 - **W13-AC2:** Two same-document threads are reviewable independently through the delivered frontend interaction; old ambiguous requests do not read or accept the wrong draft.
 - **W13-AC3:** Closing/reloading the browser does not stop a batch; reconnect renders stored results with no duplicate submission.
-- **W13-AC4:** An empty modelling intent receives useful guidance; annotation-only generation remains usable.
+- **W13-AC4:** An empty modelling intent receives useful guidance; a meaningful plain-language
+  request can start with an empty CQ catalogue. Proposed questions and unassessed answers
+  are distinguishable from reviewed contracts. Annotation-only generation remains usable.
 - **W13-AC5:** New statuses and contract failures have visible next actions; no new UI view requires direct knowledge of worker/storage implementation.
 
 **Backend completion:** capability contracts and HTTP tests cover the backend behavior behind W13-AC1–AC5, including scope, draft revision, terminal results, migration and intentional breaking changes. The handoff and inventory dispositions are complete. This gate does not transfer frontend ownership or require backend authors to implement UI changes.

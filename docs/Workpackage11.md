@@ -4,7 +4,10 @@ Status: implementation specification; not implemented. Reviewed 2026-09-22.
 Owner: DMW generation owner and domain reviewers.
 Original plan mapping: **remaining WP6**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
-The shared engine produces a reviewed modelling bundle: plan, proposed schema changes, example ABox, shapes and executable CQs, grounded in one pinned snapshot.
+The shared engine translates the initial user request into CQs and uses them to develop
+and iterate over a reviewable modelling bundle: plan, proposed ontology changes, example
+ABox, shapes and executable CQ proposals, grounded in one pinned base snapshot. Existing
+CQs and correct answers are not prerequisites. See [IntentCQWorkflow](IntentCQWorkflow.md).
 
 ## Dependencies and plan references
 
@@ -35,7 +38,16 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 
 1. Port the pinned OPA plan/turtle prompt stages to the same registry and engine. Every stage starts a fresh conversation with explicit prior-stage artifacts, not the previous full transcript.
 2. Require explicit intent for new modelling threads. Legacy adapters may use nonempty existing user input or saved CQ text, recording its source; no invented default intent. Empty legacy forms need the coordinated frontend change before enforcing this in production.
+   Accept an ordinary natural-language request. Preserve it, translate it into proposed
+   plain-language CQs and link each question to its intent source. Existing catalogue
+   questions can be reused when meaning/scope match; an empty catalogue is valid. Ask
+   only for material ambiguity, not for a hand-written CQ or SPARQL form.
 3. Parse a typed artifact bundle. Keep the reusable self-contained snippet separate from the writable own-module patch; deterministically complete existing declarations from the index where feasible.
+   Let candidate CQs guide concepts, relationships, shape proposals and example data;
+   generate/refine executable queries against the resulting candidate model. Report how
+   each question is addressed or why it remains unresolved. Validate against the pinned
+   base plus current owned-term proposals, not the old released vocabulary alone. Bounded
+   feedback may revise the bundle without a mandatory confirmation after every stage.
 4. Validate schema references separately from newly minted ABox individuals. In Mode A, new schema terms must use owned namespaces; imported declarations may be included as read-only references but must never become imported-module edits.
 5. Implement only the tools listed in section 7.5 through scoped services: term details/neighbours/search, accepted examples, contracts, similar documents and reference resolution. Every call inherits project, branch, snapshot and user permissions.
 6. Apply per-tool output/time limits, novelty detection, cancellation and the thread budget/deadline. Optional retrieval failure can yield a warning; authorization, invalid snapshot and required-validator failure must stop progression. Tell the model to finish at the budget boundary and surface incomplete drafts.
@@ -48,6 +60,12 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - **W11-AC3:** A Mode A own-namespace schema addition is a proposal; changing imported schema fails; a valid new individual is not mistaken for an unknown schema term.
 - **W11-AC4:** All outputs carry SHACL/CQ reports. A tool/validator failure cannot silently become acceptance.
 - **W11-AC5:** On the held-out set, apply D6: no extra invented/unknown schema terms or failing expected CQs, and no worse paired review grades against the full compact baseline. Record failures and retain the safe baseline until resolved.
+- **W11-AC6:** A plain-language request with no saved CQs produces traceable question/design
+  proposals. A query may use a new proposed owned term. Missing expectations remain
+  unassessed, while existing reviewed regressions cannot be altered silently to obtain a pass.
+- **W11-AC7:** User corrections produce a new draft with visible added/revised/dropped
+  questions and rationale; the original request, prior drafts and accepted contracts remain
+  identifiable. Technical checks do not falsely mark the generated bundle as human-approved.
 
 Add proposed tests/test_modelling_engine.py and test_request_tools.py; run a pinned evaluation artifact via proposed scripts/evaluate_generation.py. Human quality sign-off is separate from passing parser tests.
 

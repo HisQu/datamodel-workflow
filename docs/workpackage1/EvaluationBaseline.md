@@ -207,14 +207,17 @@ No historical provider run was reproduced and no paid generation was performed h
 - Corpus owner supplies/selects roughly 20 real source documents with provenance,
   text revisions, lawful storage location and segment identities; approves the proposed
   10/10 split and exclusions with Johannes and historians.
-- Ontology owner confirms the actual new-core repository commit and module paths.
-  The cited PR/module layout is not treated as a snapshot.
+- Ontology owner confirms the six-module candidate pinned in
+  [CoreOntologyBaseline](CoreOntologyBaseline.md), including unresolved import details.
+  A pinned candidate does not itself establish an approved complete closure.
 - Prompt owner supplies the immutable pre-change prompt-set revision and relevant paths.
 - CQ reviewers identify the applicable pinned catalogue and approved question IDs. The
   RG catalogue in `docs/references/kompetenzfragen_RG_gesamtkatalog_1.md` is available
-  for review, but is not assumed to be approved; the referenced English
-  `factoid_core.md` catalogue remains missing from the supplied repository material.
-- Johannes and named historian reviewers supply intent, relevant terms, CQ scope and
+  for review, but is not assumed to be approved. The English
+  [factoid_core.md](https://github.com/HisQu/Ontology-Development/blob/ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4/src/cq/factoid_core.md)
+  is now located in the pinned core repository and also awaits fixture/expectation review.
+  These benchmark inputs do not gate exploratory modelling from a new user request.
+- Johannes, representing both user perspectives, supplies intent, relevant terms, CQ scope and
   expected answers/reasons for each document, and the `grading_rubric` with acceptance
   thresholds addressing both personas in both workflow modes, then approve the exact
   manifest fingerprint.

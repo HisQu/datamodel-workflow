@@ -21,6 +21,13 @@ proposals, explicit CQ expected outcomes, and separate source/build identities.
 [Workpackage25](Workpackage25.md) specifies a small pilot. It does not add ODK to
 the main runtime or make unrelated packages wait for the pilot.
 
+**Intent-led modelling clarification (2026-09-22).** CQs still originate by translating
+the user's initial natural-language request. They guide iterative ontology/shape design;
+pre-authored questions and reviewed answers are not required to start Mode A. Candidate
+questions, executable queries and reviewed regression expectations are distinct. See
+[IntentCQWorkflow](IntentCQWorkflow.md). The bounded [Workpackage2](Workpackage2.md)
+foundation is being reviewed next and has not been started.
+
 **How to read this plan.** It fixes goals, ownership, the order of work, and what has to be
 decided. Prompt wording, ranking parameters, schemas and endpoint shapes are decided inside the
 work packages, with the material in view. The plan only names what those decisions must consider.
@@ -80,9 +87,10 @@ decisions and explains the open ones.
 
 ### Non-goals
 
-- **Rebuilding the frontend.** The existing frontend and its design stay, owned by Patrick. It's
-  the reference client: the refactor keeps its API contract working and is tested through it. UI
-  changes are proposed to Patrick as issues (9.4).
+- **Owning a frontend rewrite.** Patrick independently owns the interface. Reuse existing
+  components where useful, and supply explicit backend capability contracts. Inbox changes
+  may intentionally alter interactions/payloads, with tested transition adapters where
+  needed and a migration for unfinished work. Integrated rollout requires delivered UX.
 - Changing merge review, publishing, GitHub versioning, branch management or the ontology viewer,
   beyond what caching (section 8), datamodel modules (3.3) and the contract catalogues (3.4)
   require.
@@ -126,9 +134,10 @@ decisions and explains the open ones.
 
     It already states the principle of 3.4: every confirmed question becomes a SPARQL test that
     runs on every ontology change.
-  - **English core catalogue still missing.** The core-ontology catalogue (`factoid_core.md`,
-    groups A–H, partly with SPARQL) is cited by `fco_extraction` and by the RG catalogue, but it
-    isn't in any repository yet.
+  - **English core catalogue located (2026-09-22).** The pinned core repository contains
+    [factoid_core.md](https://github.com/HisQu/Ontology-Development/blob/ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4/src/cq/factoid_core.md).
+    It is candidate input, not an approved executable regression set. Historical import is
+    optional and does not gate generating new CQs from the user's request.
   - **Question database.** It holds 113 of the questions with UUIDs, presumably in CQ-Manager
     (CQ-Manager-Backend/Frontend), a separate student tool for team work on CQs.
   - **No SHACL shapes** exist.
@@ -157,7 +166,7 @@ decisions and explains the open ones.
 
 ```
 Frontend (existing, Patrick): documents/threads panel · generation and review dialogs · datamodel views
-  │  existing endpoints (kept through adapters) + thread API
+  │  capability/thread APIs + selected temporary legacy adapters
 DMW backend (owns everything stored: MongoDB, cache)
   projects/     project config, corpus and datamodel adapters, export              sec. 3–4
   threads/      thread store, worker, lanes, compaction, accept, runner gateway    sec. 9–10
@@ -188,9 +197,9 @@ DMW backend (owns everything stored: MongoDB, cache)
 
 DMW becomes a platform for building datamodels from document corpora with experts in the loop,
 and for extracting information into them. New code uses neutral names from the first package on:
-Document, Segment, Datamodel, Task, Stage, Export target. Existing RG storage, routes and UI keep
-working behind adapters. They're renamed in a package of their own (WP16), never mixed with
-functional changes.
+Document, Segment, Datamodel, Task, Stage, Export target. Selected RG capabilities continue
+through tested adapters until their coordinated migration. Intentional inbox changes are
+allowed; broad storage renaming remains separate (original WP16/execution Workpackage23).
 
 ### 3.1 Concepts
 
@@ -264,21 +273,33 @@ Every module the project develops has three parts that change together:
 | CQ catalogue | what the data must be able to answer | running each CQ's SPARQL query against ABoxes |
 
 **Competency questions: users state what they want.**
-- **Intent first.** A modelling thread starts only with a stated intent: what should become
-  answerable, as one or more questions in plain words. Users can also pick existing CQs from the
-  catalogue. In RG, the existing per-regest CQ list and CQ panel become this input, so the UI
-  already has a place for it.
-- **Generated alongside the model.** The modelling stages turn the intent into CQs (plain-language
-  question plus SPARQL query), next to the plan, TBox and ABox. New CQs are matched against the
-  catalogue, so duplicates link to existing entries.
+- **Intent first.** The user's initial request in ordinary language is sufficient intent
+  to begin modelling with selected documents and a starting datamodel. Existing CQ text or
+  catalogue selections can supplement it; an empty catalogue is valid. Do not require users
+  to prepare questions, SPARQL, shapes or correct answers first. Preserve the original request
+  and clarify only material ambiguity. Patrick owns how this input is presented.
+- **Translate, design, iterate.** The plan stage translates intent into proposed plain-language
+  CQs. These guide ontology concepts, relationships, shapes and example data; executable
+  queries are generated/refined against the candidate model as it develops. Link questions
+  to their intent source and reuse existing entries only when meaning and scope match.
+  Later user corrections create visible question/design revisions, including reasons for
+  dropped or deferred questions. A review can cover the whole bundle rather than requiring
+  confirmation at each routine stage.
 - **Executable with explicit expectations.** A CQ's query must parse, use supported terms
   and match its reviewed expected result on the applicable fixture/dataset. Expected ASK
   false or an empty SELECT can be correct; unrelated nonempty answers can be wrong.
   Record document/corpus scope and not-applicable cases. Declare the inference regime:
   combining ABox and TBox alone does not establish subclass/subproperty entailment.
   Generated queries/answers are proposals; independently reviewed fixtures remain the oracle.
+  A missing reviewed expectation is unassessed, not a passed test or an expected empty answer.
+  Record execution and observed results separately; exploratory drafts may continue to
+  human review while required regressions still gate catalogue publication and release.
+  A new query can use terms in the pinned base plus the current proposed owned-module patch.
 - **Reviewed with the draft.** Accepted CQs enter the module's catalogue with their origin (thread,
   user, review).
+  Draft storage, human acceptance, reviewed catalogue promotion and datamodel release are
+  distinct actions. No generated question, shape or expected answer silently becomes an
+  approved test. Use existing thread-item and draft-revision references, not a second store.
 
 **Shapes: the ABox contract grows with the TBox.**
 - **Generated alongside the ABox.** For every new or changed term, the modelling output includes
@@ -294,13 +315,16 @@ Every module the project develops has three parts that change together:
   includes the matching shape and CQ changes. If they're missing, DMW generates proposals.
 
 **Rules that keep TBox, shapes and CQs consistent.** DMW checks these on every draft, in merge
-review, and before publishing. Publishing is blocked while any check fails, and every failure names
-what to fix.
+review, and before publishing. Required checks must pass under the selected reviewed policy;
+missing required expectations or unavailable required checks block publication too. Optional
+failures remain visible and are handled under that policy. Every failure names what to fix.
 1. **Versioned together.** TBox, shapes and CQs of a module are stored side by side and change in
    the same commit (D22). A full-stack version pins all three.
-2. **No dangling references.** Every shape target and path, and every term in a CQ query, exists
-   in the import closure. Renaming or removing a term without updating shapes and CQs fails the
-   check.
+2. **No dangling references.** Every schema reference in shape targets/paths and CQ queries
+   resolves against the candidate closure: the pinned base with the proposed owned-module
+   changes applied. New proposed terms are valid here; imported schema cannot be redefined.
+   Distinguish schema references from instance IRIs, literals and supported built-ins.
+   Renaming or removing a term without updating shapes and CQs fails the check.
 3. **No silent gaps.** Every own class and property is covered by a shape or explicitly marked as
    unconstrained.
 4. **Regression before release.** All accepted example ABoxes are validated against the new shapes,
@@ -533,6 +557,11 @@ becomes:
 - **annotate**
 - **plan:** turns the stated intent into CQs and plans the model
 - **turtle:** produces the TBox snippet, ABox, shape changes and the CQs' SPARQL queries
+
+The user supplies the initial request; DMW supplies the candidate CQs. Plain-language
+questions can guide the plan before their query/answer exists. Feedback revises the design
+and query together, with current question coverage and unresolved expectations visible.
+Existing reviewed regressions remain independent of the generated answer proposals.
 
 WP6 decides whether shapes and CQ queries stay inside these stages or become stages of their own,
 based on output quality and cost. The annual-report project might be extract → validate.
@@ -783,9 +812,12 @@ Rules:
   example `@1/14` for the 14th document of corpus 1 (RG id `10100014`). The corpus adapter defines
   the syntax per project. The same resolver serves instructions, links in the UI, and the document
   request tool (7.5).
-- **Intent.** A modelling thread records the user's stated intent: questions in plain words, or CQs
-  picked from the catalogue (3.4). Without an intent, a modelling task doesn't start; the UI asks
-  for it. Annotation-only tasks don't need one.
+- **Intent.** Preserve the user's initial natural-language request and its clarifications as
+  thread items. DMW derives candidate CQs from it; catalogue selections are optional. Each
+  attempt references its effective intent and CQ/shape revisions alongside source/snapshot
+  references. Empty requests need guidance; annotation-only tasks don't need modelling intent.
+  Follow-ups and compaction retain active questions and unresolved expectations without
+  rewriting the original request or marking unreviewed answers as approved.
 - **Continuing work (D5).** All three options are supported:
   - **Follow-up in the same thread:** the conversation continues (with the provider session where
     available).
@@ -862,23 +894,25 @@ Rules:
   - status updates (C9)
 
   Shapes are designed in WP8.
-- **Existing endpoints keep their shapes.** The endpoints the frontend uses keep their request and
-  response shapes and become adapters over threads. They're removed only after the frontend has
-  switched, tracked per issue. Today these are:
+- **Selected transition adapters.** Inventory active consumers and preserve compatible
+  request/response shapes only for the agreed transition. Explicit thread/draft identity
+  and intentional inbox changes can require new contracts. Document each retirement or
+  migration and preserve unfinished work. Today's relevant endpoint families include:
   - `/api/ner/*`
   - `/api/ontology/generate|generate_test|progress|prompt-preview|context-mode-capabilities|review|accept|reject|delete`
   - `/api/workflow/e2e/*`
   - `/api/workflow/events/*`
 
-  The batch form's `context_mode` (`rag` / `full_ontology`) is accepted and ignored, with a notice,
-  until its issue is done (C1, C2).
-- **Tested through the existing UI.** Every package that changes UI-visible behaviour adds contract
-  tests that pin today's payloads, plus acceptance steps in the existing UI.
+  Decide whether the batch form's `context_mode` needs a temporary adapter or a documented
+  breaking migration; always report effective behavior without claiming unused RAG ran.
+- **Tested capability and delivered UX.** Backend packages test the agreed behavior,
+  including intended changes and transitions. Patrick owns interface delivery; integrated
+  rollout requires that experience to work and be reviewed, not merely an issue being filed.
 - **Issue candidates for Patrick:**
   - document view and thread view in the left panel, with markers and filters
   - `@` references with autocomplete
-  - intent input when starting a modelling thread (extending today's CQ panel), with picking from
-    the CQ catalogue
+  - initial natural-language intent input; generated CQs and optional catalogue selection,
+    without a prerequisite to write questions or SPARQL
   - CQs, shape changes and contract check results next to the draft in the review dialogs, and as
     diffs in merge review
   - follow-up box, compaction hint and "continue in new thread" in the review dialogs
@@ -1052,12 +1086,13 @@ Each row states what would be lost without the part. Decided rows stay as a reco
   - route handlers only translate HTTP
 - **Names and configuration:** neutral names in new code; configuration only through the settings
   object.
-- **Frontend contract (9.4):** the existing frontend keeps working. UI-visible changes come with an
-  issue and acceptance steps.
+- **Frontend contract (9.4):** preserve selected transition contracts and supply documented
+  intentional changes, migration and acceptance steps. Patrick owns interface implementation;
+  backend completion and delivered-UX rollout are tracked separately.
 - **Justified parts (G5):** every new part names the need it serves. Cuts decided in section 12
   aren't reintroduced silently.
 
-**Phase A: foundation (the existing UI keeps working throughout)**
+**Phase A: foundation and coordinated capability migration**
 
 ### WP0: Baseline and gold standard
 - **Adds:**
@@ -1170,10 +1205,11 @@ Each row states what would be lost without the part. Decided rows stay as a reco
   - fewer input tokens with a session than without, on a provider that supports sessions
 
 ### WP9: Frontend compatibility and issues
-- **Adds:** adapters that run the existing endpoints on threads; issues for the 9.4 candidates, with
-  API documentation.
-- **Done when:** today's UI works unchanged on the new backend (generate, review, accept, reject, a
-  small batch on two branches), and Patrick has accepted or adjusted the issues.
+- **Adds:** selected transition adapters and capability contracts for the 9.4 workflows,
+  with explicit migration and independent frontend delivery responsibilities.
+- **Done when:** the delivered experience supports generate, review, accept/reject and a
+  small batch on two branches using the agreed contracts, reviewed by Johannes in both
+  roles. Unchanged old screens or merely accepted issues are not the completion criterion.
 
 ### WP10: Cut-over and deletion
 - **Removes:** the section 11 parts the frontend no longer calls.
@@ -1290,7 +1326,7 @@ Each row states what would be lost without the part. Decided rows stay as a reco
 | D20 | Runners for anything the provider terms allow; one-click guided setup for non-technical users | 10.2, 10.3 |
 | D21 | One installation per customer serving its users; distinguishes users and projects, not customers; integrates with ResearchSpace | 0, 4.3 |
 | D22 | Shape and CQ catalogues live next to each module in the ontology repository: one commit changes TBox, shapes and CQs together | 3.4, WP7 |
-| D23 | Competency questions: users state an intent before modelling; CQs with SPARQL are generated alongside, reviewed, catalogued per module and executed as tests | 3.4 |
+| D23 | User's initial request is translated into proposed CQs that drive ontology/shape design and iteration; queries develop with the candidate model, and reviewed expectations become catalogue/regression tests | 3.4 |
 | D24 | Shapes are generated alongside the modelling output, updated with every TBox change, reviewed, versioned per module and validated by DMW (pySHACL) in both modes; consistency rules block publishing | 3.4 |
 
 ### 14.2 Open

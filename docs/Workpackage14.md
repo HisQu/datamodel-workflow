@@ -29,8 +29,12 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 
 ## Implementation steps
 
-1. Implement follow-up as a new attempt on a thread with a new draft revision. Accepted artifacts remain immutable; subsequent changes are new reviewed revisions.
+1. Implement follow-up as a new attempt on a thread with a new draft revision. Accepted artifacts remain immutable; subsequent changes are new draft revisions that require their own review before acceptance.
 2. Implement one pure carry-forward function for compaction and continue-in-new-thread: current draft, active user instructions, decisions, unresolved issues, intent and frozen references.
+   Include effective intent, active CQ-to-design links/revisions, approved rules and
+   unresolved expectations from [IntentCQWorkflow](IntentCQWorkflow.md). Preserve original
+   source-item references and show intentionally dropped/superseded questions; compaction
+   cannot turn pending comparisons into approved expectations.
 3. Store an explicit compaction item and retain the audit transcript. Compaction changes the active conversation window, not the historical record; invalidate the previous provider session.
 4. Add GTA-14 opaque session persistence keyed to connection/provider/model and the specific stage/conversation. Always supply the full active conversation to GTA.
 5. Let GTA decide incremental send versus full replay on expired/invalid sessions. Never replay a failed call automatically after an ambiguous provider outcome without the defined retry policy.
@@ -40,6 +44,7 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 
 - **W14-AC1:** Follow-up changes the latest draft but cannot mutate a previously accepted revision.
 - **W14-AC2:** Compaction and new-thread continuation carry the same required decisions, draft and unresolved issues; stale tool responses and previous reasoning do not re-enter context.
+  Active intent/questions remain traceable and unassessed expectations remain unassessed.
 - **W14-AC3:** Session expiry falls back to a full replay with equivalent mock outputs. Switching provider/connection/stage cannot reuse another session.
 - **W14-AC4:** A provider with verified session support demonstrates reduced sent or billable uncached input, using its actual usage fields. Providers without sessions remain fully functional.
 

@@ -34,6 +34,9 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 ## Implementation steps
 
 1. Create proposed threads/models.py, repository.py and acceptance.py. Define thread_id, attempt_id, item_id, sequence, draft revision, run context and accepted-result revision. Freeze document text/snapshot/prompt references per attempt.
+   Also freeze references to the effective intent and applicable CQ/shape artifact revisions.
+   Preserve the original user message and follow-ups as thread items; revisions reference
+   these items rather than duplicating intent text in a separate store. See [IntentCQWorkflow](IntentCQWorkflow.md).
 2. Implement the plan's status transitions in one pure transition function. Cancellation should be an explicit terminal outcome/reason; do not let a late completion resurrect it. Separate stage review from final task acceptance.
 3. Use atomic compare-and-set for state/revision updates and a unique (thread_id, sequence) index. Persist append-only audit items with an ordering/recovery protocol; never rely on two unrelated writes being atomic.
 4. Implement an idempotent acceptance command keyed by draft revision and operation ID. Require the expected prior accepted revision before replacement; return a conflict and diff when stale.

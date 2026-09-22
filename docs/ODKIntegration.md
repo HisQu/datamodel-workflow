@@ -14,17 +14,23 @@ For example, a CQ could ask “Who requested this indulgence?” A shape could r
 each extracted claim to point to its source. These are illustrative requirements;
 Johannes still decides the actual questions and rules in both review roles.
 
-1. **Choose the task.** Select a fixed datamodel version, source documents and questions.
-   Existing reviewed shapes and CQ expectations provide the starting rules.
-2. **Generate a draft.** The system proposes data with source evidence. During modelling,
-   it may also propose new concepts, questions and shapes. These are visible proposals.
+1. **State the task.** Write the initial modelling request and select/reference documents
+   and a starting datamodel. Existing CQs are optional; an empty catalogue is valid.
+2. **Translate intent and design.** DMW proposes plain-language CQs from that request,
+   then uses them to develop the ontology, example data and shapes. It generates/refines
+   executable queries as the candidate model becomes available. No hand-written CQ,
+   SPARQL query or expected answer is required to start.
 3. **Check it.** Shapes check the record's structure; CQs check the agreed answers.
    “Unknown” or an empty answer can be correct when the source and expectation say so.
    A valid structure does not establish historical truth; a nonempty answer is not
    necessarily the right answer.
+   New questions without reviewed expectations remain unassessed; their observed results
+   can guide iteration but are not passing regression tests.
 4. **Review the result.** Johannes inspects evidence, answers, failures and any proposed
    changes to the rules, representing both user perspectives. The generator must not
    silently weaken checks or rewrite expected answers to make its own draft pass.
+   Follow-ups visibly refine intent, questions and the design under a new draft revision.
+   Routine stages do not each require separate confirmation. See [IntentCQWorkflow](IntentCQWorkflow.md).
 5. **Accept work and prepare a release deliberately.** Accepting a reviewed result saves
    that result through the acceptance service. It does not automatically publish a new
    datamodel. Publishing checks the final edited sources against the applicable reviewed
@@ -72,6 +78,12 @@ expected answers. It also fixes inference semantics and the selected check/build
 Results distinguish syntax, references, shapes, data conformance, CQ outcomes, OWL profile,
 logic and quality rules. Each section reports `passed`, `failed`, `skipped` or `unavailable`
 with named findings. An unsupported profile is an explicit unavailable check, not success.
+
+Exploratory CQ execution can succeed while its expected-answer comparison is skipped with
+the explicit reason `unreviewed expectation`; its assessment remains unassessed. This can
+accompany a reviewable draft, but cannot satisfy a mandatory regression/release check.
+The selected release profile requires reviewed expectations for its required tests.
+Do not mistake missing expectations for expected empty results or human approval.
 
 For reproducibility compare normalized findings and RDF graph isomorphism under the
 declared output/inference profile; ignore execution timings in that comparison. Always
