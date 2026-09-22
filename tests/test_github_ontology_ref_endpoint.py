@@ -5,18 +5,17 @@ import asyncio
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
-from fastapi import HTTPException
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from starlette.requests import Request
 
-from src.datamodel_workflow.api_models import OntologyUploadRequest
 from src.datamodel_workflow.auth import get_authorized_user, get_current_user
 from src.datamodel_workflow.github_io import ONTOLOGY_TTL_PROCESSED, ONTOLOGY_TTL_RAW
 from src.datamodel_workflow.ontology_refs import ttl_sha256
 from src.datamodel_workflow.routes import ontology as ontology_routes
 from src.datamodel_workflow.routes.ontology import create_ontology_router
 from src.datamodel_workflow.services import ontology_identity, ontology_preview
+from src.datamodel_workflow.application_settings import ApplicationSettings
+from src.datamodel_workflow.projects.config import DatamodelSourceConfig, ProjectConfig
 
 
 # These tests characterize DMW's HTTP/preview adapter, not OPA's implementation.
@@ -33,15 +32,57 @@ def isolated_opa_boundary(monkeypatch):
     monkeypatch.setitem(sys.modules, "opa.rag.ontology_context", opa_ontology_context)
 
 
-def _build_test_client() -> TestClient:
+def _build_test_client(settings: ApplicationSettings | None = None) -> TestClient:
     app = FastAPI()
-    app.include_router(create_ontology_router(schedule_progress_update=lambda *_: None))
+    app.include_router(create_ontology_router(schedule_progress_update=lambda *_: None, settings=settings))
     app.dependency_overrides[get_authorized_user] = lambda: {"_id": "user-1"}
     app.dependency_overrides[get_current_user] = lambda: {
         "_id": "user-1",
         "permission_level": 0,
     }
     return TestClient(app)
+
+
+@pytest.mark.parametrize("params,expected_status", [
+    ({"ref_type": "branch", "ref_name": "main", "project_id": "other"}, 403),
+    ({"ref_type": "branch", "ref_name": " "}, 422),
+    ({"ref_type": "unsupported", "ref_name": "main"}, 422),
+])
+def test_scoped_source_route_rejects_invalid_inputs_before_fetch(monkeypatch, params, expected_status):
+    def unexpected_fetch(*args, **kwargs):
+        pytest.fail("Invalid scope or selector reached the source adapter")
+
+    monkeypatch.setattr(ontology_routes, "_get_file_from_ref", unexpected_fetch)
+    response = _build_test_client().get("/api/github_ontology/files/by-ref", params=params)
+    assert response.status_code == expected_status
+
+
+def test_scoped_source_route_requires_authentication_before_fetch(monkeypatch):
+    def unexpected_fetch(*args, **kwargs):
+        pytest.fail("Anonymous request reached the source adapter")
+
+    monkeypatch.setattr(ontology_routes, "_get_file_from_ref", unexpected_fetch)
+    client = _build_test_client()
+    client.app.dependency_overrides.pop(get_current_user)
+    response = client.get("/api/github_ontology/files/by-ref", params={"ref_type": "branch", "ref_name": "main"})
+    assert response.status_code == 401
+
+
+def test_scoped_source_route_uses_only_its_injected_settings(monkeypatch):
+    observed = []
+
+    def fetch(repo_name, path, *, ref_type, ref_name):
+        observed.append((repo_name, path, ref_name))
+        return "TTL", "file-commit", "blob"
+
+    monkeypatch.setattr(ontology_routes, "_get_file_from_ref", fetch)
+    monkeypatch.setenv("DMW_PROJECT__DATAMODEL_SOURCE__REPOSITORY", "MustNotLeak")
+    for repo in ("First", "Second"):
+        settings = ApplicationSettings(project=ProjectConfig(datamodel_source=DatamodelSourceConfig(repository=repo)))
+        response = _build_test_client(settings).get("/api/github_ontology/files/by-ref", params={"ref_type": "branch", "ref_name": "feature/foo"})
+        assert response.status_code == 200
+        assert response.json()["ontology_ref"]["repo"] == f"HisQu/{repo}"
+    assert [call[0] for call in observed] == ["First", "First", "Second", "Second"]
 
 
 def test_get_ontology_files_by_ref_returns_explicit_ref_payload(monkeypatch):

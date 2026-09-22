@@ -1,19 +1,19 @@
 from __future__ import annotations
 
-import hashlib
 from typing import Literal, Optional
 
 from pydantic import BaseModel, field_validator, model_validator
 
-from .github_io import (
-    ONTOLOGY_REPO_NAME,
+from .content_hash import utf8_sha256
+from .ontology_defaults import (
+    DEFAULT_ONTOLOGY_FAMILY_ID as DEFAULT_ONTOLOGY_FAMILY_ID,
     ONTOLOGY_TTL_PROCESSED,
+)
+from .ontology_versions import (
     build_scoped_tag_name,
+    normalize_branch_slug,
     normalize_ontology_version,
 )
-
-
-DEFAULT_ONTOLOGY_FAMILY_ID = "HisQu/Ontology-Development"
 
 
 class OntologyVersionIdentity(BaseModel):
@@ -25,12 +25,10 @@ class OntologyVersionIdentity(BaseModel):
     @field_validator("branch", mode="before")
     @classmethod
     def _normalize_branch(cls, value: str) -> str:
-        from .branch_storage import normalize_branch_slug
-
         return normalize_branch_slug(value)
 
     @model_validator(mode="after")
-    def _normalize_version(self):
+    def _normalize_version(self) -> OntologyVersionIdentity:
         self.version = normalize_ontology_version(self.branch, self.version)
         return self
 
@@ -82,7 +80,7 @@ class OntologyIdentity(BaseModel):
 
 
 def ttl_sha256(ttl_content: str) -> str:
-    return hashlib.sha256((ttl_content or "").encode("utf-8")).hexdigest()
+    return utf8_sha256(ttl_content or "")
 
 
 def build_ontology_ref(
@@ -96,7 +94,13 @@ def build_ontology_ref(
     file_path: str = ONTOLOGY_TTL_PROCESSED,
     ontology_family_id: str = DEFAULT_ONTOLOGY_FAMILY_ID,
 ) -> OntologyRef:
-    repo = repo_name or ONTOLOGY_REPO_NAME or DEFAULT_ONTOLOGY_FAMILY_ID
+    if not repo_name:
+        # Retained callers keep their import-time legacy repo default. Explicit
+        # new-path configuration never imports the GitHub cache or reads env.
+        from .github_io import ONTOLOGY_REPO_NAME
+
+        repo_name = ONTOLOGY_REPO_NAME
+    repo = repo_name or DEFAULT_ONTOLOGY_FAMILY_ID
     if "/" not in repo:
         repo = f"HisQu/{repo}"
     return OntologyRef(

@@ -1,4 +1,5 @@
 from pathlib import Path
+import os
 import sys
 from types import SimpleNamespace
 
@@ -46,3 +47,21 @@ def test_bootstrap_haiu_runtime_is_process_idempotent(monkeypatch):
     runtime_env.bootstrap_haiu_runtime()
 
     assert calls == ["bootstrap"]
+
+
+def test_application_runtime_resolves_settings_before_legacy_mutation(monkeypatch):
+    variable = "DMW_PROJECT__DATAMODEL_SOURCE__REPOSITORY"
+    monkeypatch.setenv(variable, "ProcessRepository")
+
+    def fake_dotenv(path: Path, *, override: bool) -> bool:
+        if override:
+            monkeypatch.setenv(variable, "LegacyRepository")
+        return True
+
+    monkeypatch.setattr(runtime_env, "load_dotenv", fake_dotenv)
+    monkeypatch.setattr(runtime_env, "bootstrap_haiu_runtime", lambda: None)
+
+    settings = runtime_env.load_application_runtime()
+
+    assert settings.project.datamodel_source.repository == "ProcessRepository"
+    assert os.environ[variable] == "LegacyRepository"

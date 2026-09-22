@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from .text_references import validate_text_span
+
 
 @dataclass(frozen=True)
 class AnnotationSpanInferenceResult:
@@ -33,13 +35,13 @@ def has_valid_annotation_span(text: str, entity: Any) -> bool:
     if start is None or end is None:
         return False
 
+    try:
+        validate_text_span(text, start, end)
+    except ValueError:
+        return False
+
     value = str(entity_dict.get("value") or "")
-    return (
-        start >= 0
-        and end > start
-        and end <= len(text)
-        and text[start:end] == value
-    )
+    return text[start:end] == value
 
 
 def infer_annotation_spans(

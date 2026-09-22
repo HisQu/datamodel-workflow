@@ -39,6 +39,26 @@ jobs:
       - name: New baseline module types
         run: python -m mypy --strict scripts/run_tests.py scripts/test_dependencies.py scripts/evaluation_baseline.py tests/conftest.py
 
+      - name: WP2 foundation lint
+        run: >-
+          python -m ruff check
+          src/datamodel_workflow/application_settings.py src/datamodel_workflow/projects
+          src/datamodel_workflow/content_hash.py src/datamodel_workflow/text_references.py
+          src/datamodel_workflow/ontology_defaults.py src/datamodel_workflow/ontology_versions.py
+          src/datamodel_workflow/ontology_refs.py src/datamodel_workflow/services/ontology_files.py
+          src/datamodel_workflow/settings.py src/datamodel_workflow/env.py
+          tests/test_application_settings.py tests/test_project_context.py tests/test_text_references.py
+          tests/test_ontology_versions.py
+
+      - name: WP2 foundation types
+        run: >-
+          python -m mypy --strict --follow-imports=silent
+          src/datamodel_workflow/application_settings.py src/datamodel_workflow/projects
+          src/datamodel_workflow/content_hash.py src/datamodel_workflow/text_references.py
+          src/datamodel_workflow/ontology_defaults.py src/datamodel_workflow/ontology_versions.py
+          src/datamodel_workflow/ontology_refs.py src/datamodel_workflow/services/ontology_files.py
+          src/datamodel_workflow/settings.py src/datamodel_workflow/env.py
+
       - name: Syntax compile guard
         run: python -m compileall -q src tests scripts
 

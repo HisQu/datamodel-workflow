@@ -254,10 +254,15 @@ pydantic==2.13.4
     #   google-genai
     #   mongodbapi
     #   openai
+    #   pydantic-settings
 pydantic-core==2.46.4
     # via
     #   -c .local/test-constraints.txt
     #   pydantic
+pydantic-settings==2.15.0
+    # via
+    #   -c .local/test-constraints.txt
+    #   -r .local/test-requirements.in
 pygments==2.20.0
     # via
     #   -c .local/test-constraints.txt
@@ -299,6 +304,7 @@ python-dotenv==1.2.2
     #   -r .local/test-requirements.in
     #   gta
     #   mongodbapi
+    #   pydantic-settings
 python-engineio==4.13.3
     # via
     #   -c .local/test-constraints.txt
@@ -410,6 +416,10 @@ typer==0.26.8
     # via
     #   -c .local/test-constraints.txt
     #   rg-ontology-processor
+types-pyyaml==6.0.12.20260906
+    # via
+    #   -c .local/test-constraints.txt
+    #   -r .local/test-requirements.in
 typing-extensions==4.16.0
     # via
     #   -c .local/test-constraints.txt
@@ -431,6 +441,7 @@ typing-inspection==0.4.2
     #   -c .local/test-constraints.txt
     #   fastapi
     #   pydantic
+    #   pydantic-settings
 tzdata==2026.3
     # via
     #   -c .local/test-constraints.txt

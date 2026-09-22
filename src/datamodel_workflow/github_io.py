@@ -14,6 +14,21 @@ from jose import jwt
 import requests
 import requests_cache
 
+from .ontology_defaults import (
+    ANNOTATION_GUIDELINES_PATH as ANNOTATION_GUIDELINES_PATH,
+    ANNOTATION_RELEVANT_LABELS_PATH as ANNOTATION_RELEVANT_LABELS_PATH,
+    DEFAULT_ONTOLOGY_REPO_NAME,
+    ONTOLOGY_TTL_PROCESSED as ONTOLOGY_TTL_PROCESSED,
+    ONTOLOGY_TTL_RAW as ONTOLOGY_TTL_RAW,
+)
+from .ontology_versions import (
+    SCOPED_VERSION_RE as SCOPED_VERSION_RE,
+    SEMVER_RE as SEMVER_RE,
+    build_scoped_tag_name as build_scoped_tag_name,
+    normalize_ontology_version as normalize_ontology_version,
+    strip_scoped_tag_name as strip_scoped_tag_name,
+)
+
 logger = logging.getLogger(__name__)
 
 GITHUB_API_URL = "https://api.github.com"
@@ -22,17 +37,9 @@ REPO_OWNER = "HisQu"
 VERSION_FILE = "VERSION"
 CHANGELOG_FILE = "CHANGELOG.md"
 
-ONTOLOGY_REPO_NAME = os.getenv("GITHUB_ONTOLOGY_REPO_NAME", "Ontology-Development")
-ONTOLOGY_TTL_RAW = "files/raw/rg_ontology.ttl"
-ONTOLOGY_TTL_PROCESSED = "files/processed/rg_ontology.ttl"
-ANNOTATION_GUIDELINES_PATH = "files/guidelines/rg_annotation_guidelines.md"
-ANNOTATION_RELEVANT_LABELS_PATH = "files/guidelines/relevant-labels.md"
+ONTOLOGY_REPO_NAME = os.getenv("GITHUB_ONTOLOGY_REPO_NAME", DEFAULT_ONTOLOGY_REPO_NAME)
 
 COMMITTER = {"name": "Datamodel-Workflow", "email": "kontakt@datamodel.hisqu.de"}
-SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
-SCOPED_VERSION_RE = re.compile(
-    r"^(?P<branch>[a-z0-9][a-z0-9_-]*)_v(?P<version>\d+\.\d+\.\d+)$"
-)
 
 CACHE_PATH = os.getenv("GITHUB_CACHE_PATH", "/tmp/github_cache.sqlite")
 session = requests_cache.CachedSession(
@@ -197,42 +204,6 @@ def _put_github_file(
             "committer": COMMITTER,
         },
     ).raise_for_status()
-
-
-def normalize_ontology_version(branch_slug: str, version: str) -> str:
-    """Return a bare SemVer and reject tags scoped to another branch."""
-    normalized_branch = (branch_slug or "main").strip().lower()
-    raw_version = str(version or "").strip()
-    scoped_match = SCOPED_VERSION_RE.fullmatch(raw_version)
-    if scoped_match:
-        scoped_branch = scoped_match.group("branch")
-        if scoped_branch != normalized_branch:
-            raise ValueError(
-                f"Ontology version {version!r} belongs to branch "
-                f"{scoped_branch!r}, not {normalized_branch!r}."
-            )
-        return scoped_match.group("version")
-    normalized_version = raw_version.removeprefix("v")
-    if not SEMVER_RE.fullmatch(normalized_version):
-        raise ValueError(f"Invalid semantic version: {version}")
-    return normalized_version
-
-
-def build_scoped_tag_name(branch_slug: str, version: str) -> str:
-    """
-    For a given branch slug and version,
-    build a tag name in the format {branch_slug}_v{version}.
-    """
-    normalized_branch = (branch_slug or "main").strip().lower()
-    normalized_version = normalize_ontology_version(normalized_branch, version)
-    return f"{normalized_branch}_v{normalized_version}"
-
-
-def strip_scoped_tag_name(tag_name: str, branch_slug: str) -> str:
-    prefix = f"{branch_slug}_v"
-    if not tag_name.startswith(prefix):
-        raise ValueError(f"Tag '{tag_name}' does not belong to branch '{branch_slug}'.")
-    return tag_name[len(prefix) :]
 
 
 def _get_github_tags(repo_name: str, branch_slug: str = "main") -> list[dict]:

@@ -1,0 +1,118 @@
+"""Scoped source reads and the one retained ontology-file response builder."""
+
+from __future__ import annotations
+
+import logging
+from typing import Any, Protocol
+
+from requests import RequestException
+
+from ..ontology_refs import build_ontology_ref, ttl_sha256
+from ..content_hash import utf8_sha256
+from ..application_settings import ApplicationSettings
+from ..projects.config import DatamodelSourceConfig
+from ..projects.context import DatamodelSelector, RefType, RunContext
+
+logger = logging.getLogger(__name__)
+
+
+class SourceFileReader(Protocol):
+    def __call__(
+        self, repo_name: str, file_path: str, *, ref_type: RefType, ref_name: str
+    ) -> tuple[str, str | None, str | None]: ...
+
+
+class ProjectAccessError(PermissionError):
+    """The selected legacy capability cannot serve this operation's scope."""
+
+
+def configuration_sha256(settings: ApplicationSettings) -> str:
+    """Identify the resolved nonsecret configuration used by this operation."""
+    return utf8_sha256(settings.model_dump_json())
+
+
+def read_ontology_files(
+    *, settings: ApplicationSettings, context: RunContext, fetch_file: SourceFileReader
+) -> dict[str, Any]:
+    """Read RG sources after checking scope, independently of the HTTP adapter."""
+    if (
+        settings.project.project_id != "rg"
+        or context.project_id != settings.project.project_id
+    ):
+        raise ProjectAccessError(
+            "The legacy ontology source adapter only serves project 'rg'."
+        )
+    if not context.actor.user_id or context.actor.permission_level < 0:
+        raise ProjectAccessError(
+            "An authenticated actor is required for ontology reads."
+        )
+    if context.operation != "ontology:read":
+        raise ProjectAccessError("This service only permits ontology:read.")
+    if context.configuration_sha256 != configuration_sha256(settings):
+        raise ProjectAccessError(
+            "The operation references a different project configuration."
+        )
+    if not isinstance(context.datamodel, DatamodelSelector):
+        raise ValueError("A source read requires a selector, not a resolved snapshot.")
+    return build_ontology_files_response(
+        source=settings.project.datamodel_source,
+        selector=context.datamodel,
+        fetch_file=fetch_file,
+    )
+
+
+def build_ontology_files_response(
+    *,
+    source: DatamodelSourceConfig,
+    selector: DatamodelSelector,
+    fetch_file: SourceFileReader,
+) -> dict[str, Any]:
+    """Preserve the per-file legacy payload; these commits are not a closure identity.
+
+    Legacy viewer/tag adapters also use this builder. Authentication and operation
+    scope belong at their service boundaries, not in this formatting routine.
+    """
+    files: dict[str, dict[str, Any] | None] = {}
+    for file_key, file_path in (
+        ("ttl_raw", source.raw_path),
+        ("ttl_processed", source.processed_path),
+    ):
+        try:
+            content, commit_sha, blob_sha = fetch_file(
+                source.repository,
+                file_path,
+                ref_type=selector.ref_type,
+                ref_name=selector.ref_name,
+            )
+        except RequestException as exc:
+            logger.warning("Could not fetch %s: %s", file_path, exc)
+            files[file_key] = None
+            continue
+        files[file_key] = {
+            "content": content,
+            "path": file_path,
+            "commit_sha": commit_sha,
+            "blob_sha": blob_sha,
+            "ttl_sha256": ttl_sha256(content),
+        }
+
+    processed = files.get("ttl_processed") or {}
+    ontology_ref = None
+    if processed.get("content"):
+        ontology_ref = build_ontology_ref(
+            ref_type=selector.ref_type,
+            ref_name=selector.ref_name,
+            base_ref_name=selector.base_ref_name,
+            commit_sha=processed.get("commit_sha"),
+            ttl_content=processed["content"],
+            file_path=processed["path"],
+            repo_name=source.repository,
+        ).model_dump()
+    return {
+        "success": True,
+        "ref_type": selector.ref_type,
+        "ref_name": selector.ref_name,
+        "base_ref_name": selector.base_ref_name,
+        "files": files,
+        "ontology_ref": ontology_ref,
+    }

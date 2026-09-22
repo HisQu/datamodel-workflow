@@ -16,7 +16,8 @@ defines the initial request -> generated questions -> design -> checking -> revi
 Neither prewritten questions nor reviewed expected answers are prerequisites for starting
 Mode A. New expectations remain unassessed until reviewed; required release regressions
 retain their gates. [Workpackage2](Workpackage2.md) is now four bounded foundation slices,
-with a scoped ontology-file read as its first consumer. It is specified but not started.
+with a scoped ontology-file read as its first consumer. It is now implemented and verified
+locally; see [the WP2 execution record](workpackage2/README.md). Later packages remain planned.
 
 ## Scope and evidence
 
@@ -231,7 +232,7 @@ These are explicit implementation gates, not approvals already obtained. Follow 
 | Minimal scope and roles | WP2 binds the legacy adapter to RG and reuses current auth; no live multi-project isolation claim. Agree shared-review/publishing policy before enabling those operations | DMW/product owner; 2 scope, 5/12 operation policy |
 | Accepted-result consistency | Revision checks and operation IDs; transactions if available, otherwise a small tested recovery protocol | DMW/Mongo owner; 5 |
 | Legacy draft disambiguation | Single eligible draft may adapt; ambiguous calls conflict; new UI carries thread/draft ID | DMW + Patrick; 5/9/13 |
-| Annotation offset convention | Proposed: exact UTF-8 text hashes, half-open code-point offsets internally, explicit conversion at the existing browser UTF-16 boundary; WP2 specifies edge cases and tests | Backend + frontend; 2/8 |
+| Annotation offset convention | Implemented core references: exact UTF-8 text hashes, half-open code-point offsets and explicit UTF-16 conversion. Existing HTTP annotation payloads are unchanged; WP8 uses the new boundary | Backend + frontend; 2 evidence, 8 integration |
 | Singleton worker operation | Enforce one server worker; no automatic crash resume; remote dispatch separately fenced | Operations; 9 |
 | D6 quality targets | Approve rubric and held-out core gold set; default to compact full context until ranking passes | Domain/retrieval reviewers; 7/11 |
 | D18 validation/review/version policy | Supported inference, warning/blocking policy, coverage exemptions, contract reviewers and breaking-release rule | Ontology/domain owners; 10/12/20 |

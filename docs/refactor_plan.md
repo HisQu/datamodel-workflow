@@ -26,7 +26,8 @@ the user's initial natural-language request. They guide iterative ontology/shape
 pre-authored questions and reviewed answers are not required to start Mode A. Candidate
 questions, executable queries and reviewed regression expectations are distinct. See
 [IntentCQWorkflow](IntentCQWorkflow.md). The bounded [Workpackage2](Workpackage2.md)
-foundation is being reviewed next and has not been started.
+foundation is now implemented in the refactor branch; see its
+[execution record](workpackage2/README.md). This does not implement the modelling stages.
 
 **How to read this plan.** It fixes goals, ownership, the order of work, and what has to be
 decided. Prompt wording, ranking parameters, schemas and endpoint shapes are decided inside the

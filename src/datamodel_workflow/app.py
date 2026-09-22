@@ -12,10 +12,11 @@ from .runtime_bootstrap import ensure_stdlib_uuid_preload, install_global_log_re
 ensure_stdlib_uuid_preload()
 
 from .upstream_compat import install_all_upstream_compat_patches
-from .env import load_runtime_env
+from .env import load_application_runtime
 
 install_global_log_redaction()
-load_runtime_env()
+# Resolve the new path before legacy .env/HAIU bootstrap mutates process values.
+application_settings = load_application_runtime()
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -197,6 +198,7 @@ app.include_router(
 app.include_router(
     create_ontology_router(
         schedule_progress_update=_schedule_progress_update,
+        settings=application_settings,
     ),
     tags=["ontology"],
 )

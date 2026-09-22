@@ -67,6 +67,7 @@ vector_stores/
 
 # Testuploads
 test_ontology*
+!tests/test_ontology*.py
 
 # External Data
 external_data/

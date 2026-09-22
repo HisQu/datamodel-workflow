@@ -14,6 +14,13 @@ from MongoDBAPI import collection_scopes
 from MongoDBAPI.database_connector import get_collection
 from MongoDBAPI.ontologies import OntologyCreate, OntologyInDB
 
+from .ontology_versions import (
+    MAIN_BRANCH as MAIN_BRANCH,
+    BranchValidationError as BranchValidationError,
+    normalize_branch_slug as normalize_branch_slug,
+    validate_branch_slug as validate_branch_slug,
+)
+
 logger = logging.getLogger(__name__)
 
 DB_NAME = os.getenv("MONGO_DB", "UserData")
@@ -22,12 +29,7 @@ BASE_ONTOLOGY_COLLECTION = os.getenv("ONTOLOGIES_COLLECTION", "ontologies")
 BRANCH_REGISTRY_COLLECTION = os.getenv(
     "ONTOLOGY_BRANCHES_COLLECTION", "ontology_branches"
 )
-MAIN_BRANCH = "main"
 INITIAL_BRANCH_VERSION = "0.1.0"
-
-
-class BranchValidationError(ValueError):
-    pass
 
 
 class BranchNotFoundError(LookupError):
@@ -105,24 +107,6 @@ class BranchImportResult:
             "failed_regest_ids": self.failed_regest_ids,
             "errors": self.errors,
         }
-
-
-def normalize_branch_slug(branch: str | None) -> str:
-    slug = (branch or MAIN_BRANCH).strip().lower()
-    if not slug:
-        slug = MAIN_BRANCH
-    validate_branch_slug(slug)
-    return slug
-
-
-def validate_branch_slug(branch_slug: str) -> str:
-    try:
-        return collection_scopes.validate_branch_slug(branch_slug)
-    except ValueError as exc:
-        raise BranchValidationError(
-            "Branch slug must use lowercase letters, numbers, hyphen, or underscore "
-            "and start with a lowercase letter or number."
-        ) from exc
 
 
 def collection_name_for_branch(base_collection: str, branch_slug: str) -> str:

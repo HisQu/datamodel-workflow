@@ -10,6 +10,7 @@ import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
 from MongoDBAPI.annotated import get_collection
 from rdflib import Graph
+from pydantic import ValidationError
 
 from .. import branch_storage
 from ..annotation_guidelines import generate_annotation_guidelines
@@ -65,8 +66,15 @@ from ..ontology_contracts import (
 from ..ontology_refs import (
     DEFAULT_ONTOLOGY_FAMILY_ID,
     OntologyVersionIdentity,
-    build_ontology_ref,
-    ttl_sha256,
+)
+from ..application_settings import ApplicationSettings
+from ..projects.config import DatamodelSourceConfig
+from ..projects.context import ActorRef, DatamodelSelector, RunContext
+from ..services.ontology_files import (
+    ProjectAccessError,
+    build_ontology_files_response,
+    configuration_sha256,
+    read_ontology_files,
 )
 from ..ontology_payloads import build_generated_data_from_entry
 from ..ontology_helpers import (
@@ -359,51 +367,14 @@ def _build_ontology_files_response(
     ref_name: str,
     base_ref_name: str | None = None,
 ) -> dict[str, Any]:
-    files: dict[str, dict[str, Any] | None] = {}
-
-    for file_key, file_path in (
-        ("ttl_raw", ONTOLOGY_TTL_RAW),
-        ("ttl_processed", ONTOLOGY_TTL_PROCESSED),
-    ):
-        try:
-            content, commit_sha, blob_sha = _get_file_from_ref(
-                ONTOLOGY_REPO_NAME,
-                file_path,
-                ref_type=ref_type,
-                ref_name=ref_name,
-            )
-            files[file_key] = {
-                "content": content,
-                "path": file_path,
-                "commit_sha": commit_sha,
-                "blob_sha": blob_sha,
-                "ttl_sha256": ttl_sha256(content),
-            }
-        except requests.RequestException as exc:
-            logger.warning("Warning: Could not fetch %s: %s", file_path, exc)
-            files[file_key] = None
-
-    processed = files.get("ttl_processed") or {}
-    ontology_ref = None
-    if processed.get("content"):
-        ontology_ref = build_ontology_ref(
-            ref_type=ref_type,
-            ref_name=ref_name,
-            base_ref_name=base_ref_name,
-            commit_sha=processed.get("commit_sha"),
-            ttl_content=processed["content"],
-            file_path=processed["path"],
-            repo_name=ONTOLOGY_REPO_NAME,
-        ).model_dump()
-
-    return {
-        "success": True,
-        "ref_type": ref_type,
-        "ref_name": ref_name,
-        "base_ref_name": base_ref_name,
-        "files": files,
-        "ontology_ref": ontology_ref,
-    }
+    # Retained tag/viewer consumers use legacy settings until their migration.
+    return build_ontology_files_response(
+        source=DatamodelSourceConfig(repository=ONTOLOGY_REPO_NAME),
+        selector=DatamodelSelector(
+            ref_type=ref_type, ref_name=ref_name, base_ref_name=base_ref_name,
+        ),
+        fetch_file=_get_file_from_ref,
+    )
 
 
 async def _build_ontology_viewer_response(
@@ -616,8 +587,13 @@ async def _upload_ontology_files_to_github(
 def create_ontology_router(
     *,
     schedule_progress_update: Callable[..., None],
+    settings: ApplicationSettings | None = None,
 ) -> APIRouter:
     router = APIRouter()
+    # Directly constructed routers use pure defaults. Application startup injects
+    # its one resolved object; neither requests nor this factory load private files.
+    source_settings = settings if settings is not None else ApplicationSettings()
+    source_configuration_sha256 = configuration_sha256(source_settings)
 
     # Ontology versioning
     # ---------------------------------------------------------------
@@ -904,16 +880,36 @@ def create_ontology_router(
         ref_type: Literal["branch", "tag", "commit"],
         ref_name: str,
         base_ref_name: str | None = None,
+        project_id: str | None = None,
         current_user=Depends(get_current_user),
     ):
         """Get raw and processed ontology files from an explicit GitHub ref."""
+        if not current_user.get("_id"):
+            raise HTTPException(status_code=401, detail="Authentication required.")
         try:
-            return _build_ontology_files_response(
-                ref_type=ref_type,
-                ref_name=ref_name,
-                base_ref_name=base_ref_name,
+            context = RunContext(
+                project_id=project_id if project_id is not None else source_settings.project.project_id,
+                actor=ActorRef(
+                    user_id=str(current_user["_id"]),
+                    permission_level=current_user.get("permission_level", 0),
+                ),
+                operation="ontology:read",
+                configuration_sha256=source_configuration_sha256,
+                datamodel=DatamodelSelector(
+                    ref_type=ref_type, ref_name=ref_name, base_ref_name=base_ref_name,
+                ),
+            )
+            return await asyncio.to_thread(
+                read_ontology_files, settings=source_settings, context=context,
+                fetch_file=_get_file_from_ref,
             )
 
+        except ProjectAccessError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except ValidationError as exc:
+            raise HTTPException(
+                status_code=422, detail=exc.errors(include_url=False, include_context=False),
+            ) from exc
         except requests.RequestException as e:
             logger.error(f"Error fetching ontology files from GitHub: {e}")
             raise HTTPException(

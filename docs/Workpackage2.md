@@ -1,6 +1,6 @@
 # Workpackage2: Minimal project context, identities and settings
 
-Status: implementation specification; not implemented. Reviewed 2026-09-22.
+Status: implemented and verified locally, 2026-09-22. See the [execution record](workpackage2/README.md) for code, evidence and remaining boundaries.
 Owner: DMW backend; MongoDBAPI contract owner.
 Original plan mapping: **early parts of WP12 and WP16; D11**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -19,21 +19,21 @@ Relevant findings: **R2, R3, R6** in the [implementation review](ImplementationR
 
 ## Code and test entry points
 
-Links identify existing files; proposed modules named below do not exist yet. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
+Links below identify the reviewed entry points. The [execution record](workpackage2/README.md) maps the delivered modules and tests; the implementation steps retain the agreed specification.
 
 - [settings.py](../src/datamodel_workflow/settings.py) — Existing environment-based defaults.
 - [env.py](../src/datamodel_workflow/env.py) — Runtime environment boundary.
 - [app.py](../src/datamodel_workflow/app.py) — Composition and startup.
 - [branch_storage.py](../src/datamodel_workflow/branch_storage.py) — BranchContext and existing repositories.
 - [ontology_refs.py](../src/datamodel_workflow/ontology_refs.py) — Reuse version/ref validation.
-- [github_io.py](../src/datamodel_workflow/github_io.py#L38) — Current import-time cache creation; pure identity contracts must not inherit this I/O dependency.
+- [github_io.py](../src/datamodel_workflow/github_io.py#L45) — Legacy import-time cache creation; pure identity contracts no longer inherit this I/O dependency.
 - [ontology_identity.py](../src/datamodel_workflow/services/ontology_identity.py) — Current single-file resolution.
 - [api_models.py](../src/datamodel_workflow/api_models.py) — Existing identity aliases.
 - [auth.py](../src/datamodel_workflow/auth.py) — Existing authentication and authorization.
 - [annotation_spans.py](../src/datamodel_workflow/annotation_spans.py), [annotationSpans.ts](../frontend/src/utils/annotationSpans.ts) — Existing span routines to reuse at the boundary.
 - [evaluation_baseline.py](../scripts/evaluation_baseline.py) — Exact source-byte hashes and code-point segment offsets.
 - [ontology_preview.py](../src/datamodel_workflow/services/ontology_preview.py) — Existing preview-key consumer; no new cache subsystem in WP2.
-- [ontology files-by-ref route](../src/datamodel_workflow/routes/ontology.py#L901), [test_github_ontology_ref_endpoint.py](../tests/test_github_ontology_ref_endpoint.py) — First scoped read boundary and current HTTP regressions.
+- [ontology files-by-ref route](../src/datamodel_workflow/routes/ontology.py#L877), [test_github_ontology_ref_endpoint.py](../tests/test_github_ontology_ref_endpoint.py) — First scoped read boundary and current HTTP regressions.
 - [test_settings.py](../tests/test_settings.py) — Defaults regression tests.
 - [test_generation_request_contract.py](../tests/test_generation_request_contract.py) — Legacy identity compatibility.
 
@@ -174,10 +174,11 @@ The original checkout and production configuration are preserved.
 WP1's technical baseline and inventory are sufficient to review this structural package.
 Pending real-document selection, grading rubric and domain sign-off still gate later
 quality claims, not these identity/configuration changes. The optional ODK pilot is not a
-prerequisite. WP2 remains **not started** until the requested rundown/review is complete.
+prerequisite. Johannes authorized implementation after the rundown; all four slices are
+implemented and verified locally. No subsequent package has been started.
 
-The code-point/UTF-16 boundary above is the proposed engineering choice, with test evidence
-required. Shared review/publishing permissions remain a product decision before those
+The code-point/UTF-16 boundary above is implemented with regression evidence.
+Shared review/publishing permissions remain a product decision before those
 operations are enabled; preserve current access behavior on retained RG paths meanwhile.
 Do not invent deadlines, extra project roles or approvals.
 
