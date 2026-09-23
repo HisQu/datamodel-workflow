@@ -1,11 +1,13 @@
 # Workpackage10: CQ and SHACL catalogues with precise validation semantics
 
-Status: implementation specification; not implemented. Reviewed 2026-09-22.
+Status: offline checker, CLI and authenticated draft route implemented on the refactor
+branch, 2026-09-23; catalogue promotion/release integration and domain review remain open.
 Owner: DMW contracts owner and ontology reviewers.
 Original plan mapping: **validation/schema parts of WP6 and WP7**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
-One deterministic validation service checks drafts, merge candidates and releases. Define
-the evaluator's semantics first; actual CQs are generated from the user's initial request
+The offline checker is callable by drafts, merge candidates and release adapters;
+the current HTTP integration is draft-only. Define the evaluator's semantics first;
+actual CQs are generated from the user's initial request
 and iterated with the design. Reviewed expected answers are needed for correctness claims,
 not to begin modelling. See [IntentCQWorkflow](IntentCQWorkflow.md).
 
@@ -24,7 +26,15 @@ Relevant findings: **R10, R11, R12** in the [implementation review](Implementati
 
 ## Code and test entry points
 
-Links identify existing files; proposed modules named below do not exist yet. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
+The implementation and its trust limits are recorded in
+[Implementation](workpackage10/Implementation.md). The shared callable is
+[`run_check`](../src/datamodel_workflow/validation/checker.py), with models in
+[`validation/models.py`](../src/datamodel_workflow/validation/models.py), the
+single [CLI](../scripts/check_datamodel.py), the authenticated draft-only
+[route](../src/datamodel_workflow/routes/validation.py), and focused
+[checker tests](../tests/test_validation_checker.py). The route labels all
+submitted sources unverified and cannot authorize release. Sibling-repository
+links below refer to the local workspace layout and need a dependency pin.
 
 - [ontology_merge_review.py](../src/datamodel_workflow/ontology_merge_review.py) — Existing parse/merge validation.
 - [ontology_payloads.py](../src/datamodel_workflow/ontology_payloads.py) — Existing artifact payload conversion.
@@ -75,6 +85,16 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 
 ## Acceptance and verification
 
+Implemented mechanics cover W10-AC1–5 and AC7, the CLI/shared-callable and optional
+ROBOT behavior in AC6, and the empty-catalogue case in AC8. The optional reviewed
+historical-catalogue importer in AC8 is not selected or implemented. There is no
+RDF-producing worker stage before WP11, so the WP9 annotation worker uses its own
+span/label validator; a future RDF worker must call this same checker, not fork it.
+The six consistency rules are evaluated for supplied pinned inputs, with strict
+byte comparison for CQ catalogues, but release cannot infer completeness of the
+caller-supplied accepted-example/owned-term inventories or apply the still-open
+D18 breaking-version decision. The draft route cannot certify a release.
+
 - **W10-AC1:** A property with a domain but no asserted value does not gain an invented minCount requirement. Unknown/unsupported derivations are visible proposals.
 - **W10-AC2:** ASK false and an expected empty SELECT can pass; an unrelated nonempty answer fails the expected-result fixture. Corpus-only CQs do not fail every individual document.
 - **W10-AC3:** Renaming a term identifies affected paths/CQs; valid instance IRIs and built-in datatypes are not rejected as missing schema terms.
@@ -90,7 +110,12 @@ Links identify existing files; proposed modules named below do not exist yet. Si
   not block core checking or generation; when an import is selected, its dry-run and repeat
   execution preserve identities, provenance and subsequent reviewed edits.
 
-Add proposed tests/test_contract_catalogues.py, test_shape_derivation.py and test_cq_validation.py with positive and negative RDF fixtures. Use W3C semantics linked in ImplementationReview.md.
+The synthetic checker and route tests exercise these semantics. Actual RG/English
+expected answers remain unreviewed. The checker verifies submitted manifest
+consistency and compares inline CQs to the exact pinned catalogue bytes, but does
+not authenticate the submitted manifest or catalogue source. Release/promotion must load trusted
+catalogue and accepted-example baselines and apply the D18 policy; a passing
+draft report alone is not a release decision.
 
 ## Scope, cleanup and rollout
 

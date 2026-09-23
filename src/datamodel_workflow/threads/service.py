@@ -1,0 +1,227 @@
+"""Owner review commands over one queue, draft store and accepted projection."""
+
+from __future__ import annotations
+
+import json
+from uuid import uuid4
+
+from ..generation.context import AnnotationDraft, PreparedRun
+from ..generation.stages.annotate import validate_annotation
+from .acceptance import AcceptanceService
+from .models import (
+    AcceptCommand,
+    ArtifactRevision,
+    Attempt,
+    Draft,
+    ThreadCreate,
+    ThreadScope,
+)
+from .queue import ThreadQueue, WorkerPolicy
+from .repository import MongoDocument, ThreadConflict, ThreadRepository
+
+
+def prepared_run(value: MongoDocument) -> PreparedRun:
+    # JSON decoding preserves strict tuple/enum semantics for persisted wire values.
+    return PreparedRun.model_validate_json(json.dumps(value))
+
+
+class ThreadService:
+    def __init__(
+        self,
+        repository: ThreadRepository,
+        acceptance: AcceptanceService,
+        *,
+        policy: WorkerPolicy,
+    ) -> None:
+        self.repository, self.acceptance, self.policy = repository, acceptance, policy
+        self.queue = ThreadQueue(repository)
+
+    async def start(
+        self,
+        request: ThreadCreate,
+        prepared: PreparedRun,
+        *,
+        schedule: bool = True,
+    ) -> MongoDocument:
+        if request.documents != (prepared.document,) or request.task != "annotation":
+            raise ValueError("annotation input must match the thread's exact document")
+        thread = await self.repository.create(request)
+        if thread.get("work"):
+            existing = prepared_run(thread["work"]["prepared"])
+            if existing.model_dump(mode="json") != prepared.model_dump(mode="json"):
+                raise ThreadConflict(
+                    "thread ID reused with different prepared input", thread
+                )
+            return thread
+        return await self.retry(
+            request.thread_id, request, prepared, thread["revision"], schedule=schedule
+        )
+
+    async def retry(
+        self,
+        thread_id: str,
+        scope: ThreadScope,
+        prepared: PreparedRun,
+        expected_revision: int,
+        *,
+        schedule: bool = True,
+    ) -> MongoDocument:
+        thread = await self.repository.get(thread_id, scope)
+        if thread["task"] != "annotation" or thread["documents"] != [
+            prepared.document.model_dump(mode="json")
+        ]:
+            raise ThreadConflict(
+                "prepared input does not match this annotation thread", thread
+            )
+        if thread["status"] not in {"queued", "failed", "needs_input", "needs_review"}:
+            raise ThreadConflict("this thread cannot start another attempt", thread)
+        if thread["status"] == "queued" and thread.get("work"):
+            raise ThreadConflict("this thread already has a queued attempt", thread)
+        messages = await self.repository.items_for(thread_id, scope, limit=1000)
+        # The first annotation slice uses one explicit intent; follow-up modelling is WP11.
+        intent_ids = tuple(
+            item["item_id"] for item in messages if item["type"] == "user_message"
+        )
+        attempt = Attempt(
+            attempt_id=uuid4().hex,
+            intent_item_ids=intent_ids,
+            documents=(prepared.document,),
+            snapshot=prepared.snapshot,
+            prompt=ArtifactRevision(
+                artifact_id=prepared.prompt_id, revision=prepared.prompt_sha256
+            ),
+            connection_id=prepared.selection.provider,
+            model_id=prepared.selection.model,
+            context_identity_sha256=prepared.context_identity_sha256,
+            example_documents=prepared.example_documents,
+            example_selection_reason=prepared.example_selection_reason,
+        )
+        await self.queue.enqueue(
+            thread_id,
+            scope,
+            attempt,
+            prepared.model_dump(mode="json"),
+            expected_revision,
+            policy=self.policy,
+            ready=schedule,
+        )
+        return await self.repository.get(thread_id, scope)
+
+    async def edit(
+        self,
+        thread_id: str,
+        scope: ThreadScope,
+        *,
+        draft: AnnotationDraft,
+        expected_revision: int,
+    ) -> MongoDocument:
+        thread = await self.repository.get(thread_id, scope)
+        if (
+            thread["status"] not in {"needs_review", "needs_input"}
+            or not thread["current_draft"]
+        ):
+            raise ThreadConflict("thread has no editable draft", thread)
+        prepared = prepared_run(thread["work"]["prepared"])
+        checked, report = validate_annotation(
+            draft,
+            header_text=prepared.header.text,
+            subentry_texts=tuple(section.text for section in prepared.subentries),
+            allowed_labels=prepared.allowed_labels,
+        )
+        content = {
+            "draft": checked.model_dump(mode="json"),
+            "report": report.model_dump(mode="json"),
+            "section_spans": [
+                [section.start, section.end]
+                for section in (prepared.header, *prepared.subentries)
+            ],
+        }
+        await self.repository.add_draft(
+            thread_id,
+            scope,
+            Draft(
+                attempt_id=thread["current_attempt_id"],
+                revision=thread["current_draft"]["revision"] + 1,
+                content=content,
+            ),
+            expected_revision,
+            review_status="needs_review" if report.valid else "needs_input",
+        )
+        return await self.repository.get(thread_id, scope)
+
+    async def accept(self, command: AcceptCommand) -> MongoDocument:
+        # Idempotence and stale checks live solely in AcceptanceService.
+        await self.repository.recover_item(command.thread_id, command)
+        return await self.acceptance.accept(command)
+
+    async def change_status(
+        self,
+        thread_id: str,
+        scope: ThreadScope,
+        *,
+        action: str,
+        expected_revision: int,
+    ) -> MongoDocument:
+        if action not in {"cancel", "reject"}:
+            raise ValueError("unsupported thread action")
+        await self.repository.transition(
+            thread_id,
+            scope,
+            "cancelled" if action == "cancel" else "discarded",
+            expected_revision,
+            reason=f"owner_{action}",
+        )
+        return await self.repository.get(thread_id, scope)
+
+    async def copy(
+        self,
+        thread_id: str,
+        scope: ThreadScope,
+        *,
+        new_thread_id: str,
+        branch: str,
+    ) -> MongoDocument:
+        source = await self.repository.get(thread_id, scope)
+        current = source.get("current_draft")
+        if not current or "work" not in source:
+            raise ThreadConflict("thread has no draft to copy", source)
+        original = await self.repository.items.find_one(
+            {
+                "thread_id": thread_id,
+                "item_id": current["item_id"],
+                "type": "draft",
+            }
+        )
+        if original is None:
+            raise ThreadConflict("draft audit is incomplete; recover it first", source)
+        prepared = prepared_run(source["work"]["prepared"])
+        copied = await self.start(
+            ThreadCreate(
+                **scope.model_dump(),
+                thread_id=new_thread_id,
+                task="annotation",
+                branch=branch,
+                documents=(prepared.document,),
+                initial_message=f"Review copy of thread {thread_id}",
+            ),
+            prepared,
+            schedule=False,
+        )
+        if copied.get("current_draft"):
+            return copied
+        # The attempt is never runnable, including a crash before the draft reservation.
+        copied_content = original["body"]["content"]
+        report = copied_content.get("report")
+        reviewable = isinstance(report, dict) and report.get("valid") is True
+        await self.repository.add_draft(
+            new_thread_id,
+            scope,
+            Draft(
+                attempt_id=copied["current_attempt_id"],
+                revision=1,
+                content={**copied_content, "copied_from": thread_id},
+            ),
+            copied["revision"],
+            review_status="needs_review" if reviewable else "needs_input",
+        )
+        return await self.repository.get(new_thread_id, scope)

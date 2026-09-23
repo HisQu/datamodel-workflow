@@ -1,4 +1,4 @@
-# Local review: snapshots, safe acceptance and model labels
+# Local review: refactor capabilities through WP10
 
 This is one review guide for the existing DMW refactor PR. Start in
 `C:/Users/Johannes/Documents/MEPHISTO/datamodel-workflow-refactor` on
@@ -10,14 +10,54 @@ steps below describe checks already available in the current local scaffold, not
 features to extend. The new baseline's intent/CQ review can be rehearsed with the
 [fictional regest walkthrough](workpackage4/RegestWalkthrough.md).
 
+## New backend review: WP6–10
+
+The separate worker, accepted-example retrieval, shared prompt engine and
+CQ/SHACL checker are implemented. The existing app remains at port 3012;
+Patrick's new inbox interface has not been substituted for it. The new API is
+documented at [local API docs](http://127.0.0.1:8012/docs). Core activation still
+waits for the concrete [source-contract gaps](workpackage4/CoreActivationDraft.md).
+
+For this slice, the meaningful checks are:
+
+1. Restart using `scripts/local_wp2.py stop`, then `start` with `.venv` Python.
+   `status` should show backend, worker and frontend running. All use the isolated
+   local Mongo database; credentials are passed only to backend/worker processes.
+2. Repeat the existing browser checks below: view the six Core modules, switch
+   model providers and use dummy annotation on the copied test regest. This checks
+   the maintained interface for regressions; it does not test the new inbox.
+3. Run the worker/HTTP tests below. They exercise the actual Mongo persistence,
+   review and acceptance services with a deterministic provider. They cover the
+   new flow while Core source artifacts and the interface are being completed.
+4. Review the fictional regest's intended answers with the ontology owner. We need
+   meaningful answers and data requirements, not approval of generated examples
+   or invented module identifiers.
+
+```powershell
+.\.venv\Scripts\python.exe scripts/verify_workflow_local.py
+.\.venv_test\Scripts\python.exe -m pytest -q -m integration tests/test_thread_worker.py tests/test_thread_routes.py
+.\.venv_test\Scripts\python.exe -m pytest -q tests/test_validation_checker.py tests/test_validation_route.py
+```
+
+`verify_workflow_local.py` signs into the actual local API with the existing test
+reviewer and checks correct/incorrect answers and missing required data. It reads
+the thread list, creates no thread, uses no model and publishes nothing.
+
+The checker tests include a correct answer, a deliberately wrong answer, an
+expected empty answer, invalid data against SHACL and substituted CQ catalogue
+bytes. Passing confirms the machinery distinguishes these cases; it does not
+approve historical meaning. [WP9's handoff](workpackage9/Implementation.md) and
+[WP10's checker contract](workpackage10/Implementation.md) explain the API and
+remaining rollout gates. Intent-to-CQ generation itself belongs to WP11.
+
 ## What changed
 
 - GitHub reads pin a commit before loading files. Shared immutable caching replaces
   version-only merge caching, and moved tags are reported instead of silently
   changing history.
 - WP5 adds isolated drafts, frozen attempts and recoverable acceptance with
-  revision checks. These are backend contracts; the existing UI still uses its
-  legacy acceptance routes until WP8/9 connects the new workflow.
+  revision checks. WP8/9 now use them through the new backend API; the existing UI
+  keeps its legacy acceptance routes until Patrick integrates that API.
 - Google names omit `models/` in the shared catalogue's display label. API IDs
   retain it. The generation filter and provider selection remain shared.
 - Annotation draft identity and guideline identity are separate. Reviews and
@@ -78,10 +118,12 @@ operator and historian user stories.
 
 ## Evidence and open gates
 
-The implementation was checked on 2026-09-23: **549 offline backend tests,
-23 disposable Mongo integration tests and 43 frontend tests passed**. TypeScript
-5.9.3 and focused strict Python types/lint also pass. Actual local HTTP checks
-cover Core/corpus, catalogue identity and synthetic review persistence. Browser
+The implementation was checked on 2026-09-23: **626 offline backend tests,
+36 disposable Mongo integration tests and 43 frontend tests passed**. TypeScript
+5.9.3 and all Python lint/type commands from CI also pass locally. Actual local HTTP checks
+cover Core/corpus, catalogue identity, synthetic review persistence and correct/
+incorrect CQ answers plus SHACL failure. Backend, worker and frontend run locally.
+The package wheel includes the bundled prompt YAML; Docker Compose validates. Browser
 automation was unavailable in this session; the visual/domain review above remains
 Johannes's acceptance step.
 
@@ -95,7 +137,16 @@ real generation/tool acceptance remains separate. Anthropic's new completion
 consumer is WP8; local subscription connections are WP18/19. Credential steps
 remain in [WP3 LocalTesting](workpackage3/LocalTesting.md#update-local-provider-credentials).
 
-Next independent implementation boundaries are [WP6 retrieval](workpackage6/RetrievalHandoff.md)
-and [WP10 checking](workpackage10/CheckerHandoff.md). CQs still originate in user
-intent. Expected answers and mandatory SHACL requirements need domain review;
-optional ODK uses the same checker and pinned inputs.
+The backend through WP10 is ready for integration review. Real example ranking
+still needs an explicitly configured vector producer/index revision; no examples
+is a supported clean start. CQs still originate in user intent; their generation
+and ontology-design iteration are WP11. Expected answers and mandatory SHACL
+requirements need domain review; optional ODK uses the same checker and pinned inputs.
+
+GitHub's Python jobs currently cannot fetch private dependency repositories. The
+workflow is prepared for the Actions secret `DEPENDENCY_READ_TOKEN` and uses
+GitHub CLI's credential helper only during dependency installation. A maintainer
+must supply a read-only Contents token with access to the pinned repositories in
+`tests/requirements.txt` (including their private transitive dependencies). Local
+credentials are not copied into GitHub. Then rerun the jobs; a local pass is not a
+remote CI pass. Frontend CI previously passed independently of this gate.

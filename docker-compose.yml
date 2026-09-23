@@ -1,5 +1,6 @@
 services:
   backend:
+    &backend
     build:
       context: .
       dockerfile: Dockerfile.backend
@@ -23,6 +24,16 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
 
+  worker:
+    <<: *backend
+    profiles: ["reviewed-workflow"]
+    container_name: dmw-annotation-worker
+    command: ["python", "-m", "src.datamodel_workflow.worker", "--lock-file", "/app/.local/workflow-worker.lock"]
+    ports: []
+    volumes:
+      - worker-state:/app/.local
+      - /home/general/github/dmw_key.pem:/home/general/github/dmw_key.pem:ro
+
   frontend:
     build:
       context: .
@@ -37,3 +48,6 @@ services:
 secrets:
   github_token:
     environment: "GITHUB_BUILD_TOKEN"
+
+volumes:
+  worker-state:

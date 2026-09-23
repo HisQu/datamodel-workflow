@@ -1,6 +1,7 @@
 # Workpackage8: Versioned prompts and the functional annotation engine
 
-Status: implementation specification; not implemented. Reviewed 2026-09-22.
+Status: backend implemented and under integration review (2026-09-23). The
+existing frontend annotation consumers have not all been switched.
 Owner: DMW generation owner.
 Original plan mapping: **WP5**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -18,7 +19,15 @@ Relevant findings: **R7, R9, R14** in the [implementation review](Implementation
 
 ## Code and test entry points
 
-Links identify existing files; proposed modules named below do not exist yet. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
+The new engine and prompt routes are in this repository. Sibling-repository
+links refer to the pinned local workspace layout.
+
+- [EngineBoundary.md](workpackage8/EngineBoundary.md) — implemented input, prompt, provider and persistence contracts.
+- [engine.py](../src/datamodel_workflow/generation/engine.py) — pure preparation and bounded GTA execution.
+- [prompts.py](../src/datamodel_workflow/generation/prompts.py) — safe YAML, rendering and Git-pinned prompt reads/writes.
+- [annotate.py](../src/datamodel_workflow/generation/stages/annotate.py) — parser and annotation validation.
+- [prompt routes](../src/datamodel_workflow/routes/prompts.py) — authenticated default/team read and personal owner write.
+- [engine tests](../tests/test_annotation_engine.py), [prompt route tests](../tests/test_prompt_routes.py) — focused behavior and no-network Git write contract.
 
 - [prompt_creation.py](../../NER/src/ner/scripts/prompt_creation.py) — Legacy prompt source.
 - [llm_and_validation.py](../../NER/src/ner/scripts/llm_and_validation.py) — Legacy parse/feedback behavior.
@@ -54,7 +63,13 @@ Extend span and guideline tests; add proposed tests/test_prompt_sets.py and test
 
 No generic workflow DSL beyond named existing stages and placeholders. Remove duplicate preview construction for switched consumers; keep its HTTP adapter.
 
-Land the bounded steps in reviewable PRs. Keep existing consumers on their tested path until this package's acceptance checks pass; switch each consumer once, and never run both generation engines for one user action. Additive storage must remain readable if rollout is paused. Record the exact replacement and rollback boundary in the PR.
+Land with the cohesive refactor PR. Keep existing consumers on their tested
+path until their adapters pass; switch each consumer once, and never run both
+generation engines for one user action. The first implementation executes one
+`annotate` stage without tools or dependencies; it rejects prompt declarations
+of unsupported stages or tools before any provider call. Personal prompt
+GET/PUT and exact-commit selection are backend capabilities; a frontend prompt
+editor is later UI scope.
 
 ## Decisions and external dependencies
 

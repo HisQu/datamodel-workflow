@@ -17,7 +17,14 @@ Neither prewritten questions nor reviewed expected answers are prerequisites for
 Mode A. New expectations remain unassessed until reviewed; required release regressions
 retain their gates. [Workpackage2](Workpackage2.md) is now four bounded foundation slices,
 with a scoped ontology-file read as its first consumer. It is now implemented and verified
-locally; see [the WP2 execution record](workpackage2/README.md). Later packages remain planned.
+locally; see [the WP2 execution record](workpackage2/README.md).
+
+**Execution update (2026-09-23):** backend capabilities through WP10 now have
+implementation records and tests. WP4 still needs the selected Core baseline's
+missing module/import/artifact contracts before activation; WP7 ranked context
+needs reviewed benchmark cases; WP9's interface remains Patrick's integration.
+These are distinct from passing backend mechanics. See [local review](RefactorLocalAcceptance.md),
+[worker handoff](workpackage9/Implementation.md) and [validation boundary](workpackage10/Implementation.md).
 
 ## Scope and evidence
 

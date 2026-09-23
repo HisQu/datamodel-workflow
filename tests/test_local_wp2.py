@@ -199,7 +199,7 @@ def test_frontend_environment_has_no_backend_secrets_or_inherited_build_variable
     assert env["HOST"] == "127.0.0.1"
 
 
-def test_start_passes_credentials_only_to_backend_and_never_persists_them(
+def test_start_passes_credentials_only_to_services_and_never_persists_them(
     monkeypatch, tmp_path
 ):
     root = tmp_path / "checkout"
@@ -239,15 +239,17 @@ def test_start_passes_credentials_only_to_backend_and_never_persists_them(
         }
 
     monkeypatch.setattr(local_wp2, "launch", launch)
+    monkeypatch.setattr(local_wp2, "owned_process", lambda record: Mock())
     local_wp2.start()
 
     assert environments["backend"]["GITHUB_READ_TOKEN"] == "fixture-read-token"
     assert environments["backend"]["JWT_SECRET"] == "fixture-jwt-secret"
+    assert environments["worker"] == environments["backend"]
     assert {"GITHUB_READ_TOKEN", "JWT_SECRET", "MONGO_URI"}.isdisjoint(
         environments["frontend"]
     )
     persisted = local_wp2.STATE.read_text(encoding="utf-8")
-    assert set(json.loads(persisted)) == {"backend", "frontend"}
+    assert set(json.loads(persisted)) == {"backend", "worker", "frontend"}
     assert "fixture-read-token" not in persisted
     assert "fixture-jwt-secret" not in persisted
 

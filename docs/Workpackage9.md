@@ -1,6 +1,8 @@
 # Workpackage9: Durable worker and the first inbox annotation capability
 
-Status: implementation specification; not implemented. Reviewed 2026-09-22.
+Status: backend implemented and tested on 2026-09-23. See the
+[worker/API handoff](workpackage9/Implementation.md). Core activation and Patrick's
+frontend integration remain separate rollout gates.
 Owner: DMW backend for worker/services/contracts; Patrick independently owns frontend integration.
 Original plan mapping: **worker slice of WP8; early WP9**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -22,7 +24,14 @@ Use the [interface inventory](workpackage1/InterfaceInventory.md) to distinguish
 
 ## Code and test entry points
 
-Links identify existing files; proposed modules named below do not exist yet. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
+Implemented entry points:
+
+- [queue](../src/datamodel_workflow/threads/queue.py), [worker](../src/datamodel_workflow/threads/worker.py) and [service](../src/datamodel_workflow/threads/service.py) — scheduling, execution and owner actions over the WP5 repository.
+- [thread routes](../src/datamodel_workflow/routes/threads.py), [runtime composition](../src/datamodel_workflow/generation_runtime.py) and [worker process](../src/datamodel_workflow/worker.py) — explicit capability boundary and separate deployment.
+- [worker integration tests](../tests/test_thread_worker.py), [HTTP integration tests](../tests/test_thread_routes.py) and [service boundary tests](../tests/test_thread_service_boundaries.py).
+
+The following legacy consumers stay on their existing path until Patrick switches
+them to the thread API. They never start both engines for one action.
 
 - [background_workers.py](../src/datamodel_workflow/background_workers.py) — Process-pool generation to replace.
 - [ner.py](../src/datamodel_workflow/routes/ner.py) — Generate/progress/review/copy/accept/reject adapters.

@@ -38,6 +38,7 @@ from .request_logging import (
     should_omit_request_body_logging,
 )
 from .background_workers import shutdown_background_workers
+from MongoDBAPI.database_connector import close_mongo_client
 from .routes.ner import create_ner_router
 from .routes.ontology import create_ontology_router
 from .routes.core_preview import create_core_preview_router
@@ -46,6 +47,10 @@ from .routes.e2e import create_e2e_router
 from .routes.github_annotation import create_github_annotation_router
 from .routes.github_webhook import create_github_webhook_router
 from .routes.datamodel_snapshots import create_snapshot_router
+from .routes.threads import create_thread_router
+from .routes.prompts import create_prompt_router
+from .routes.validation import create_validation_router
+from .generation_runtime import check_branch, prepare_request, thread_service
 from .routes.issues import create_issue_router
 from .routes.regests import create_regests_router
 
@@ -73,8 +78,11 @@ async def _app_lifespan(_app: FastAPI):
     try:
         yield
     finally:
-        await asyncio.to_thread(shutdown_background_workers)
-        close_snapshot_source()
+        try:
+            await asyncio.to_thread(shutdown_background_workers)
+        finally:
+            close_snapshot_source()
+            await close_mongo_client()
 
 
 app = FastAPI(lifespan=_app_lifespan)
@@ -87,6 +95,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(auth.router, prefix="/auth", tags=["auth"])
+app.include_router(create_validation_router())
+configured_prompt = application_settings.workflow.prompt_source
+app.include_router(create_prompt_router(
+    repository=configured_prompt.repository if configured_prompt else None,
+    default_commit_sha=(configured_prompt.ref_name if configured_prompt
+                        and configured_prompt.ref_type == "commit" else None),
+    default_path=configured_prompt.path if configured_prompt else None,
+    write_branch=application_settings.workflow.prompt_write_branch,
+))
+app.include_router(create_thread_router(
+    project_id=application_settings.project.project_id,
+    service_factory=lambda: thread_service(application_settings),
+    prepare=lambda body, scope: prepare_request(body, scope, application_settings),
+    check_branch=check_branch,
+))
 app.include_router(create_snapshot_router(
     catalog=application_settings.snapshot_catalog,
     project_id=application_settings.project.project_id,

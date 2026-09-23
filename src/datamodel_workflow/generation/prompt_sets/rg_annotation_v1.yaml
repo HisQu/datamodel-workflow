@@ -1,0 +1,55 @@
+schema_version: 1
+id: rg_annotation_v1
+stages:
+  - id: annotate
+    parser: annotation
+    validator: annotation
+    depends_on: []
+    tools: []
+    messages:
+      - role: system
+        template: >-
+          You are an expert in historical document analysis specializing in extracting named entities and semantic structuring of Latin regesta texts according to specific guidelines and output formats.
+      - role: user
+        template: |-
+          **CRITICAL INSTRUCTIONS - FOLLOW EXACTLY:**
+
+          1.  **Guidelines Adherence:** Base your annotations *exclusively* on the `ANNOTATION GUIDELINES` provided below.
+          2.  **Allowed Labels Only:** Every annotation `Type` MUST be copied *verbatim* from the exact `#### Label:` headings in the guidelines. The allowed labels for this run are: {allowed_labels}
+          3.  **Never Use Category Names Or Prose Terms As Labels:** The `### Kategorie:` names are forbidden as annotation types unless the exact same string also appears as a `#### Label:` heading. Forbidden category names for this run include: {category_names}
+          4.  **No Synonyms / No Guessing:** If the text suggests a broad concept such as an office, institution, dispute, benefice, right, social status, or grace, you must still choose the exact matching `#### Label:` name from the guidelines. If no exact label fits with high confidence, omit the annotation instead of inventing a label.
+          5.  **Exact Text Extraction:** The `Value` in your output `[Type: "Value"]` MUST be an *exact*, case-sensitive, standalone token or phrase copied *directly* from the corresponding `Header Text` or `Subentry Text`. Keep punctuation, spacing, abbreviations, and dots exactly as written in the source text. Do not normalize abbreviations. Do not insert spaces such as `n. o.` when the text says `n.o.`.
+          6.  **Chronological Order:** You MUST list the extracted entities for each section (Header, Subentry) in the exact order they appear in the text from left to right.
+          7.  **Completeness:** Annotate *all* applicable entities found in the text according to the guidelines.
+          8.  **Output Format STRICTNESS:** Your *entire response* must *only* contain the annotation results in the precise format shown below. Do *not* include any introductory text, explanations, or markdown code blocks. If a section has no entities, output `Entities:` followed by a blank line.
+
+          --- USER REQUEST ---
+          {intent}
+          --- END USER REQUEST ---
+
+          --- ANNOTATION GUIDELINES ---
+          {guidelines}
+          --- END ANNOTATION GUIDELINES ---{datamodel.relevant}
+
+          {examples}
+
+          --- TEXT TO ANNOTATE ---
+          Header:
+          "{document.header}"
+
+          Subentries:
+          {document.subentries}
+          --- END TEXT TO ANNOTATE ---
+
+          --- REQUIRED OUTPUT FORMAT ---
+          Header:
+          Entities: [Type1: "Value1"], [Type2: "Value2"]
+
+          Subentries:
+          Subentry 1:
+          Entities: [Type3: "Value3"]
+
+          Subentry 2:
+          Entities:
+          (... continue for ALL subentries provided in the input ...)
+          --- END REQUIRED OUTPUT FORMAT ---

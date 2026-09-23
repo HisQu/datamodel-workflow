@@ -25,6 +25,7 @@ from pydantic_settings import (
 
 from .projects.config import ProjectConfig
 from .datamodel_snapshots.config import SnapshotCatalog
+from .threads.config import WorkflowConfig
 
 
 class ApplicationSettings(BaseSettings):
@@ -40,6 +41,7 @@ class ApplicationSettings(BaseSettings):
 
     project: ProjectConfig = Field(default_factory=ProjectConfig)
     snapshot_catalog: SnapshotCatalog | None = None
+    workflow: WorkflowConfig = Field(default_factory=WorkflowConfig)
 
     @classmethod
     def settings_customise_sources(

@@ -6,6 +6,8 @@ confirmed this six-module set as the starting baseline, with development continu
 on Core. No further ontology-selection approval is needed. It is not yet a fully
 resolved imported closure. See the detailed
 [baseline evidence](../workpackage1/CoreOntologyBaseline.md).
+The [activation evidence and configuration draft](CoreActivationDraft.md) records
+candidate external byte pins and the exact unresolved ontology identities.
 
 | Input | Current state | Decision needed before activation |
 |---|---|---|

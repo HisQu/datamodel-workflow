@@ -1,0 +1,78 @@
+# WP10 offline checker implementation
+
+The shared checking core is `datamodel_workflow.validation.run_check(ValidationInput)`.
+It is independent of app startup, MongoDB and providers. The same callable backs
+`scripts/check_datamodel.py job.json` and the authenticated, draft-only
+`POST /api/validation/check` adapter. The HTTP adapter accepts bounded inline
+artifacts, returns `source_trust: client_supplied_unverified` and never approves a
+catalogue or marks a submitted closure as the current release.
+The WP9 annotation worker currently produces labelled spans, not RDF; its own
+source/label validator remains appropriate there. When an RDF-producing worker is
+introduced, it must call `run_check` over exact snapshot bytes and fixtures.
+
+`ValidationInput` supplies a WP4 closure SHA-256, exact module/ABox/SHACL bytes and
+their SHA-256s, CQ contracts, optional accepted regression examples and an explicit
+policy. When a WP4 `SnapshotManifest` JSON is supplied, the checker recomputes its
+closure identity and verifies module, shape and supplied CQ catalogue paths/hashes.
+Strict policy requires a schema-versioned JSON CQ catalogue per module with
+`{"schema_version":1,"module_id":"...","cqs":[...]}`. The CQ records must exactly
+match the executable records supplied to the checker, including reviewed answers;
+substitution with the same claimed commit fails. A server adapter must
+still authenticate a manifest's origin; internal hash consistency alone does not.
+The derived report hash uses the existing WP4 `derived_result_sha256` helper and
+changes with any input bytes, CQ expectation, review revision, exemption or policy.
+The report also records the installed RDFLib and pySHACL versions, and changing
+either version changes its identity without changing the source closure hash.
+
+The report separates RDF syntax, vocabulary references, shape syntax, pySHACL
+conformance, catalogue/coverage checks, CQ execution, reviewed-answer comparison,
+accepted-example regressions and optional ROBOT status. `passed`, `failed`,
+`skipped` and `unavailable` have distinct meanings. An unreviewed result retains
+its observed ASK/SELECT value but has a skipped, **unassessed** comparison; a
+release policy requiring review makes it blocking. Explicit `false` ASK and empty
+SELECT expectations can pass. SELECT comparison uses RDF term kind, datatype and
+language, preserves multiplicity and ignores order unless the CQ requests order.
+Blank-node fixture matching is deliberately unsupported and fails explicitly.
+
+The supported inference profile is **asserted RDF only** (`none`). Turtle and
+N-Triples are the only allowed input formats; no imports are fetched. CQ parsing
+and evaluation run in a killable socket-disabled child process with time and row
+caps. Only ASK/SELECT are accepted; SERVICE, FROM and update operations fail.
+pySHACL runs in another bounded socket-disabled child with import traversal,
+SHACL-SPARQL and SHACL-JS disabled. Domain/range declarations never create
+min-count requirements. `derive_shape_suggestions` emits only unreviewed
+class/datatype range hints for declared classes and datatypes with an explicit
+domain; it records unsupported OWL restrictions/anonymous expressions and never
+adds its hints to the checked SHACL graph. Schema references in basic/complex paths and CQ graph
+patterns are checked against the candidate closure, while RDF built-ins and
+instance IRIs are not treated as missing schema terms. Custom terms declared as
+`rdfs:Datatype` count as schema declarations.
+
+The current contract checks side-by-side commit metadata when a WP4 manifest is
+supplied, declared schema references, caller-supplied owned-term coverage or
+reasoned exemptions, accepted example regressions, CQ origin/revision and shape
+review metadata under strict policy. That policy requires actual pinned shape and
+CQ bytes for every module, a CQ catalogue review revision, and a reviewed expected
+outcome for every applicable CQ in each supplied accepted example. The checker
+cannot establish that the supplied owned-term inventory or accepted-example set
+is complete, or that old failing expectations were not rewritten: this needs a
+trusted prior baseline and the still-open D18 breaking-version policy. It does
+**not** import or approve the RG/English CQ catalogues, decide D18 release
+strictness, or run optional ROBOT. A required but unconfigured ROBOT section is
+`unavailable` and blocking. Catalogue promotion and server-side release
+authorization remain separate owners; this checker cannot grant them.
+The HTTP adapter has a 4-million-character JSON cap, 100-CQ limit, fixed RDF
+triple limit and two concurrent checker slots. It rejects unsupported fixture
+fields rather than silently ignoring them; regression jobs use the CLI or a
+trusted worker until an authenticated fixture source is integrated.
+
+The CLI job JSON contains `closure_sha256`, `modules`, `abox`, optional `shapes`,
+`cqs`, `policy`, `owned_terms`, `unconstrained_terms`, optional `manifest_path`,
+shape provenance, `accepted_examples`, and `cq_catalogues` keyed by module ID.
+Each RDF or CQ-catalogue file entry has a relative
+`path`, exact `sha256` and optional `format` (`turtle` or `nt`). The CLI exits 0
+for a nonblocking report, 1 for a blocking report and 2 for malformed input.
+Focused synthetic tests cover negative and empty answers, an unreviewed proposal,
+scope exclusion, unsupported query operations, missing schema terms, shape errors,
+timeouts, accepted-example receipts, manifest mismatch, CLI parity and the HTTP
+draft boundary. They test checker mechanics, not historian-approved gold answers.

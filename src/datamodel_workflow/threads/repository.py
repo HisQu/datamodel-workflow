@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from datetime import datetime, timezone
-from typing import Any, cast
+from typing import Any, Literal, cast
 from uuid import uuid4
 
 from pymongo import ReturnDocument
@@ -153,7 +153,7 @@ class ThreadRepository:
 
     async def add_attempt(
         self, thread_id: str, scope: ThreadScope, attempt: Attempt,
-        expected_revision: int,
+        expected_revision: int, *, work: MongoDocument | None = None,
     ) -> MongoDocument:
         thread = await self.get(thread_id, scope)
         if any(doc.model_dump(mode="json") not in thread["documents"] for doc in attempt.documents):
@@ -163,16 +163,23 @@ class ThreadRepository:
                                               "type": "user_message"})
             if item is None:
                 raise ValueError("attempt intent must reference an existing user message")
+        changes: MongoDocument = {"current_attempt_id": attempt.attempt_id, "current_draft": None}
+        required: MongoDocument = {"accept_operation_id": None,
+            "status": {"$nin": ["accepted", "discarded", "cancelled", "running"]}}
+        if work is not None:
+            changes.update({"work": deepcopy(work), "status": "queued"})
         return await self._record(
             thread_id, scope, item_id=attempt.attempt_id, kind="attempt",
-            body=attempt.model_dump(mode="json"), expected_revision=expected_revision,
-            changes={"current_attempt_id": attempt.attempt_id, "current_draft": None},
-            required={"accept_operation_id": None, "status": {"$nin": ["accepted", "discarded", "cancelled"]}},
+            body={**attempt.model_dump(mode="json"), **({"prepared": deepcopy(work["prepared"])} if work else {})},
+            expected_revision=expected_revision, changes=changes, required=required,
         )
 
     async def add_draft(
         self, thread_id: str, scope: ThreadScope, draft: Draft,
         expected_revision: int, *, item_id: str | None = None,
+        completion_token: str | None = None,
+        completion_status: Literal["needs_review", "needs_input"] = "needs_review",
+        review_status: Literal["needs_review", "needs_input"] | None = None,
     ) -> MongoDocument:
         attempt = await self.items.find_one({"item_id": draft.attempt_id,
                                              "thread_id": thread_id, "type": "attempt"})
@@ -187,13 +194,19 @@ class ThreadRepository:
         if not previous and draft.revision != 1:
             raise ValueError("first draft revision must be one")
         draft_item_id = item_id or str(uuid4())
+        changes: MongoDocument = {"current_draft": {"item_id": draft_item_id, "revision": draft.revision}}
+        required: MongoDocument = {"accept_operation_id": None, "current_attempt_id": draft.attempt_id,
+                                  "status": {"$nin": ["accepted", "discarded", "cancelled"]}}
+        if completion_token is not None:
+            changes.update({"status": completion_status, "work.token": None})
+            required.update({"status": "running", "work.token": completion_token})
+        elif review_status is not None:
+            changes.update({"status": review_status})
+            required.update({"status": {"$in": ["needs_review", "needs_input", "queued"]}})
         return await self._record(
             thread_id, scope, item_id=draft_item_id, kind="draft",
             body=deepcopy(draft.model_dump(mode="json")), expected_revision=expected_revision,
-            changes={"current_draft": {"item_id": draft_item_id,
-                                       "revision": draft.revision}},
-            required={"accept_operation_id": None, "current_attempt_id": draft.attempt_id,
-                      "status": {"$nin": ["accepted", "discarded", "cancelled"]}},
+            changes=changes, required=required,
         )
 
     async def transition(
@@ -215,7 +228,7 @@ class ThreadRepository:
         self, thread_id: str, scope: ThreadScope, *,
         after_sequence: int = 0, limit: int = 200,
     ) -> list[MongoDocument]:
-        await self.get(thread_id, scope)
+        await self.recover_item(thread_id, scope)
         if after_sequence < 0 or not 1 <= limit <= 1000:
             raise ValueError("invalid item page")
         return cast(list[MongoDocument], await self.items.find(

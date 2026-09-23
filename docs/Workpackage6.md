@@ -1,10 +1,22 @@
 # Workpackage6: One accepted-example retrieval service
 
-Status: implementation specification; not implemented. Reviewed 2026-09-22.
+Status: backend implementation and annotation request integration completed 2026-09-23;
+vector production and modelling-consumer cutover remain open.
 Owner: Embedding maintainers and DMW generation owner.
 Original plan mapping: **WP3; EMB-1–4**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
 Annotation and modelling retrieve examples using the same implementation and explicit accepted-result eligibility.
+
+The [implementation note](workpackage6/Implementation.md) documents the shared
+accepted-only selector and upstream Embedding 0.2.0 query index. DMW pins
+Embedding commit `22cc250dd4d81fdbd8792136f711e0a1398031ca`; the upstream
+query module has no Mongo/build dependency, while legacy consumers use its
+`build` extra. Annotation request preparation now uses this selector with one
+WP5 eligibility read, one exact-current RG source batch and one selected accepted
+batch. An absent index or vector records an explicit no-example reason. The
+backend contract and tests cover both task values, but the legacy modelling
+consumer has not been switched, and no index-producing corpus job has been
+configured. These are rollout gaps, not evidence of a populated index.
 
 ## Dependencies and plan references
 

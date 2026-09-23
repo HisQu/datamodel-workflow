@@ -219,7 +219,7 @@ def _put_github_file(
     target_branch = str(branch or "").strip()
     if not target_branch:
         raise ValueError("GitHub writes require an explicit target branch.")
-    requests.put(
+    response = requests.put(
         f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}",
         headers=_get_github_headers(),
         json={
@@ -229,8 +229,11 @@ def _put_github_file(
             **({"sha": sha} if sha else {}),
             "committer": COMMITTER,
         },
-    ).raise_for_status()
+        timeout=(5, 30),
+    )
+    response.raise_for_status()
     _invalidate_cache_urls(repo_name, [file_path], branch=target_branch)
+    return response.json()
 
 
 def _get_github_tags(repo_name: str, branch_slug: str = "main") -> list[dict]:

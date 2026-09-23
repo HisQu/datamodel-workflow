@@ -16,7 +16,7 @@ Status = Literal[
 
 _TRANSITIONS: dict[str, frozenset[str]] = {
     "queued": frozenset({"running", "cancelled"}),
-    "running": frozenset({"needs_review", "needs_input", "failed", "cancelled"}),
+    "running": frozenset({"queued", "needs_review", "needs_input", "failed", "cancelled"}),
     "needs_review": frozenset({"queued", "discarded", "cancelled"}),
     "needs_input": frozenset({"queued", "discarded", "cancelled"}),
     "failed": frozenset({"queued", "discarded", "cancelled"}),
@@ -76,6 +76,9 @@ class Attempt(FrozenModel):
     shapes: tuple[ArtifactRevision, ...] = ()
     connection_id: ReferenceId
     model_id: ReferenceId
+    context_identity_sha256: TextSha256 | None = None
+    example_documents: tuple[DocumentRef, ...] = ()
+    example_selection_reason: str | None = None
 
 
 class Draft(FrozenModel):

@@ -1,0 +1,492 @@
+"""Synthetic mechanics fixtures; no historical answer is approved here."""
+
+from __future__ import annotations
+
+from dataclasses import asdict, replace
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+from src.datamodel_workflow.datamodel_snapshots.models import SnapshotManifest
+
+from src.datamodel_workflow.validation import (
+    CompetencyQuestion,
+    ContentInput,
+    ExpectedAnswer,
+    RdfInput,
+    RdfTerm,
+    RegressionFixture,
+    ValidationInput,
+    ValidationPolicy,
+    run_check,
+)
+from src.datamodel_workflow.validation.identity import digest
+from src.datamodel_workflow.validation import derive_shape_suggestions
+from src.datamodel_workflow.validation import identity
+from src.datamodel_workflow.validation import checker
+from rdflib import Graph
+
+EX = "https://example.test/"
+TBOX = f"""
+@prefix ex: <{EX}> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+ex:Person a owl:Class .
+ex:name a owl:DatatypeProperty ; rdfs:domain ex:Person .
+ex:friend a owl:ObjectProperty .
+"""
+ABOX = f"""
+@prefix ex: <{EX}> .
+ex:alice a ex:Person ; ex:name "Alice" .
+"""
+SHAPES = f"""
+@prefix ex: <{EX}> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+ex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ;
+  sh:property [ sh:path ex:name ; sh:minCount 1 ] .
+"""
+
+
+def _rdf(path: str, content: str) -> RdfInput:
+    data = content.encode("utf-8")
+    return RdfInput(path, data, digest(data))
+
+
+def _cq(cq_id: str, query: str, expected: ExpectedAnswer | None) -> CompetencyQuestion:
+    return CompetencyQuestion(
+        cq_id,
+        "synthetic question",
+        "thread:item-1",
+        "draft:1",
+        "core",
+        "document",
+        query,
+        expected=expected,
+    )
+
+
+def _input(
+    *cqs: CompetencyQuestion,
+    abox: str = ABOX,
+    shapes: str | None = SHAPES,
+    policy: ValidationPolicy | None = None,
+) -> ValidationInput:
+    return ValidationInput(
+        "a" * 64,
+        (_rdf("core.ttl", TBOX),),
+        _rdf("example.ttl", abox),
+        _rdf("shapes.ttl", shapes) if shapes is not None else None,
+        cqs,
+        policy or ValidationPolicy(),
+        (EX + "Person", EX + "name", EX + "friend"),
+        {EX + "friend": "intentionally unconstrained in this fixture"},
+    )
+
+
+def test_ask_false_and_explicit_empty_select_pass_without_invented_domain_requirement():
+    ask = _cq(
+        "ask-false",
+        f"ASK {{ ?s <{EX}friend> ?o }}",
+        ExpectedAnswer("review:1", ask=False),
+    )
+    select = _cq(
+        "empty",
+        f"SELECT ?o WHERE {{ ?s <{EX}friend> ?o }}",
+        ExpectedAnswer("review:1", rows=()),
+    )
+    report = run_check(_input(ask, select))
+    assert not report.blocking
+    assert report.shacl.status == "passed"
+    assert [result.comparison.status for result in report.cqs] == ["passed", "passed"]
+    assert report.cqs[0].observed_ask is False
+    assert report.cqs[1].observed_rows == ()
+
+
+def test_wrong_nonempty_answer_fails_and_unreviewed_is_unassessed():
+    query = f"SELECT ?name WHERE {{ ?s <{EX}name> ?name }}"
+    wrong = _cq("wrong", query, ExpectedAnswer("review:1", rows=()))
+    proposal = _cq("proposal", query, None)
+    report = run_check(_input(wrong, proposal))
+    assert report.cqs[0].comparison.status == "failed"
+    assert report.cqs[1].execution.status == "passed"
+    assert report.cqs[1].comparison.status == "skipped"
+    assert report.cqs[1].observed_rows == ({"name": RdfTerm("literal", "Alice")},)
+    assert run_check(
+        _input(proposal, policy=ValidationPolicy(require_reviewed=True))
+    ).blocking
+
+
+def test_document_does_not_execute_corpus_cq_or_claim_a_negative():
+    corpus = replace(_cq("corpus", "ASK { ?s ?p ?o }", None), scope="corpus")
+    report = run_check(_input(corpus))
+    assert report.cqs[0].execution.status == "skipped"
+    assert report.cqs[0].observed_ask is None
+
+
+def test_forbidden_query_and_dangling_schema_reference_fail():
+    remote = _cq("remote", f"ASK {{ SERVICE <{EX}endpoint> {{ ?s ?p ?o }} }}", None)
+    missing = _cq("missing", f"ASK {{ ?s <{EX}renamed> ?o }}", None)
+    report = run_check(_input(remote, missing))
+    assert report.cqs[0].execution.status == "failed"
+    assert "forbidden" in report.cqs[0].execution.detail
+    assert report.vocabulary.status == "failed"
+    assert EX + "renamed" in report.vocabulary.issues
+    path_query = _cq("path", f"ASK {{ ?s <{EX}friend>/<{EX}renamed> ?o }}", None)
+    path_report = run_check(_input(path_query))
+    assert path_report.vocabulary.status == "failed"
+    assert EX + "renamed" in path_report.vocabulary.issues
+    update = _cq("update", f"DELETE WHERE {{ ?s <{EX}friend> ?o }}", None)
+    assert run_check(_input(update)).cqs[0].execution.status == "failed"
+
+
+def test_query_execution_is_killed_at_the_policy_deadline():
+    cq = _cq("bounded", f"ASK {{ ?s <{EX}friend> ?o }}", None)
+    report = run_check(_input(cq, policy=ValidationPolicy(max_seconds=0.001)))
+    assert report.cqs[0].execution.status == "failed"
+    assert "exceeded" in report.cqs[0].execution.detail
+
+
+def test_malformed_shapes_and_missing_required_shapes_are_not_success():
+    malformed = run_check(_input(shapes="not Turtle!!!"))
+    assert malformed.syntax.status == "failed"
+    missing = run_check(
+        _input(shapes=None, policy=ValidationPolicy(require_shapes=True))
+    )
+    assert missing.shacl.status == "failed"
+    ill_typed = run_check(
+        _input(shapes=SHAPES.replace("sh:minCount 1", 'sh:minCount "oops"'))
+    )
+    assert ill_typed.shape_syntax.status == "failed"
+
+
+def test_report_identity_changes_with_fixture_or_policy():
+    first = run_check(_input())
+    changed_fixture = run_check(_input(abox=ABOX + "\n# revised fixture\n"))
+    changed_policy = run_check(_input(policy=ValidationPolicy(max_results=7)))
+    assert (
+        len(
+            {
+                first.report_sha256,
+                changed_fixture.report_sha256,
+                changed_policy.report_sha256,
+            }
+        )
+        == 3
+    )
+
+
+def test_actual_engine_versions_change_report_identity(monkeypatch):
+    first = run_check(_input())
+    assert first.tool_versions["rdflib"]
+    assert first.tool_versions["pyshacl"]
+    original = identity.tool_versions
+    monkeypatch.setattr(
+        identity,
+        "tool_versions",
+        lambda: {
+            **original(),
+            "pyshacl": "next-engine-version",
+        },
+    )
+    monkeypatch.setattr(checker, "tool_versions", identity.tool_versions)
+    changed = run_check(_input())
+    assert changed.report_sha256 != first.report_sha256
+    assert changed.tool_versions["pyshacl"] == "next-engine-version"
+
+
+def test_unsupported_inference_is_rejected_at_runtime():
+    policy = replace(ValidationPolicy(), inference="rdfs")
+    try:
+        run_check(_input(policy=policy))
+    except ValueError as exc:
+        assert "inference" in str(exc)
+    else:
+        raise AssertionError("runtime policy must reject unsupported inference")
+
+
+def test_custom_declared_datatype_is_not_a_dangling_shape_reference():
+    tbox = TBOX + "ex:ReferenceCode a rdfs:Datatype .\n"
+    shapes = (
+        SHAPES
+        + "ex:CodeShape a sh:PropertyShape ; sh:path ex:name ; sh:datatype ex:ReferenceCode .\n"
+    )
+    value = replace(_input(shapes=shapes), modules=(_rdf("core.ttl", tbox),))
+    assert run_check(value).vocabulary.status == "passed"
+
+
+def test_shape_derivation_is_unreviewed_and_never_infers_presence():
+    graph = Graph().parse(
+        data=TBOX
+        + """
+        ex:Friend a owl:Class .
+        ex:friend rdfs:domain ex:Person ; rdfs:range ex:Friend .
+        ex:name rdfs:range <http://www.w3.org/2001/XMLSchema#string> .
+        ex:restriction a owl:Restriction ; owl:onProperty ex:friend ; owl:minCardinality 1 .
+    """,
+        format="turtle",
+    )
+    suggestions, unsupported = derive_shape_suggestions(graph)
+    assert {(item.path, item.value_class, item.datatype) for item in suggestions} == {
+        (EX + "friend", EX + "Friend", None),
+        (EX + "name", None, "http://www.w3.org/2001/XMLSchema#string"),
+    }
+    assert all(
+        item.status == "unreviewed" and item.min_count is None for item in suggestions
+    )
+    assert any("minCardinality" in note for note in unsupported)
+
+
+def test_unreviewed_empty_catalogue_and_optional_robot_are_explicit():
+    report = run_check(_input())
+    assert report.cqs == ()
+    assert report.robot.status == "skipped"
+    assert not report.blocking
+    required = run_check(_input(policy=ValidationPolicy(require_robot=True)))
+    assert required.robot.status == "unavailable"
+    assert required.blocking
+
+
+def test_accepted_example_runs_same_checks_and_changes_receipt():
+    cq = _cq(
+        "ask-false",
+        f"ASK {{ ?s <{EX}friend> ?o }}",
+        ExpectedAnswer("review:1", ask=False),
+    )
+    fixture = RegressionFixture(
+        "accepted-1",
+        _rdf("accepted.ttl", ABOX),
+        "fixture-review:1",
+        {"ask-false": ExpectedAnswer("review:1", ask=False)},
+    )
+    first = run_check(replace(_input(cq), accepted_examples=(fixture,)))
+    assert first.regressions[0].shacl.status == "passed"
+    assert first.regressions[0].cqs[0].comparison.status == "passed"
+    changed = run_check(
+        replace(
+            _input(cq),
+            accepted_examples=(
+                replace(
+                    fixture,
+                    abox=_rdf("accepted.ttl", ABOX + "\n# new revision"),
+                ),
+            ),
+        )
+    )
+    assert first.report_sha256 != changed.report_sha256
+
+
+def test_manifest_pin_must_match_supplied_modules_and_commit_metadata():
+    value = _input()
+    manifest = SnapshotManifest.model_validate_json(
+        json.dumps(
+            {
+                "root_module_ids": ["core"],
+                "import_edges": [],
+                "modules": [
+                    {
+                        "module_id": "core",
+                        "ontology_iri": EX + "ontology",
+                        "declaration_present": True,
+                        "tbox": {
+                            "repository": "HisQu/test",
+                            "commit_sha": "a" * 40,
+                            "path": "core.ttl",
+                            "sha256": value.modules[0].sha256,
+                            "blob_sha": "b" * 40,
+                        },
+                        "artifacts": [
+                            {
+                                "role": "shapes",
+                                "source": {
+                                    "repository": "HisQu/test",
+                                    "commit_sha": "a" * 40,
+                                    "path": "shapes.ttl",
+                                    "sha256": value.shapes.sha256,
+                                    "blob_sha": "c" * 40,
+                                },
+                            }
+                        ],
+                    }
+                ],
+            }
+        )
+    )
+    pinned = replace(
+        value,
+        closure_sha256=manifest.closure_sha256,
+        manifest_json=manifest.model_dump_json().encode("utf-8"),
+    )
+    assert run_check(pinned).syntax.status == "passed"
+    bad = replace(pinned, modules=(_rdf("core.ttl", TBOX + "\n# different"),))
+    try:
+        run_check(bad)
+    except ValueError as exc:
+        assert "snapshot manifest" in str(exc)
+    else:
+        raise AssertionError("changed module must not satisfy pinned manifest")
+
+
+def test_release_catalogue_requires_review_and_pinned_side_by_side_artifacts():
+    value = _input(
+        _cq(
+            "known",
+            f"ASK {{ ?s <{EX}friend> ?o }}",
+            ExpectedAnswer("review:1", ask=False),
+        )
+    )
+    manifest = SnapshotManifest.model_validate_json(
+        json.dumps(
+            {
+                "root_module_ids": ["core"],
+                "import_edges": [],
+                "modules": [
+                    {
+                        "module_id": "core",
+                        "ontology_iri": EX + "ontology",
+                        "declaration_present": True,
+                        "tbox": {
+                            "repository": "HisQu/test",
+                            "commit_sha": "a" * 40,
+                            "path": "core.ttl",
+                            "sha256": value.modules[0].sha256,
+                            "blob_sha": "b" * 40,
+                        },
+                        "artifacts": [],
+                    }
+                ],
+            }
+        )
+    )
+    strict = replace(
+        value,
+        shapes=None,
+        closure_sha256=manifest.closure_sha256,
+        manifest_json=manifest.model_dump_json().encode(),
+        policy=ValidationPolicy(require_reviewed=True),
+    )
+    report = run_check(strict)
+    assert report.catalogue.status == "failed"
+    assert any("lacks shapes artifact" in issue for issue in report.catalogue.issues)
+    assert any("lacks cqs artifact" in issue for issue in report.catalogue.issues)
+    assert any("no review revision" in issue for issue in report.catalogue.issues)
+    assert report.blocking
+
+
+def test_release_fixture_cannot_silently_omit_applicable_cq_expectation():
+    cq = _cq(
+        "known", f"ASK {{ ?s <{EX}friend> ?o }}", ExpectedAnswer("review:1", ask=False)
+    )
+    fixture = RegressionFixture("accepted-1", _rdf("accepted.ttl", ABOX), "review:1")
+    report = run_check(
+        replace(
+            _input(cq, policy=ValidationPolicy(require_reviewed=True)),
+            accepted_examples=(fixture,),
+        )
+    )
+    assert any(
+        "missing applicable reviewed outcome" in issue
+        for issue in report.catalogue.issues
+    )
+
+
+def test_strict_cq_records_must_equal_exact_pinned_catalogue_bytes():
+    cq = replace(
+        _cq(
+            "known",
+            f"ASK {{ ?s <{EX}friend> ?o }}",
+            ExpectedAnswer("review:1", ask=False),
+        ),
+        source_commit_sha="a" * 40,
+        reviewed_revision="review:1",
+    )
+    catalogue_bytes = json.dumps(
+        {"schema_version": 1, "module_id": "core", "cqs": [asdict(cq)]}
+    ).encode()
+    catalogue = ContentInput("cqs.json", catalogue_bytes, digest(catalogue_bytes))
+    value = _input(cq, policy=ValidationPolicy(require_reviewed=True))
+    manifest = SnapshotManifest.model_validate_json(
+        json.dumps(
+            {
+                "root_module_ids": ["core"],
+                "import_edges": [],
+                "modules": [
+                    {
+                        "module_id": "core",
+                        "ontology_iri": EX + "ontology",
+                        "declaration_present": True,
+                        "tbox": {
+                            "repository": "HisQu/test",
+                            "commit_sha": "a" * 40,
+                            "path": "core.ttl",
+                            "sha256": value.modules[0].sha256,
+                            "blob_sha": "b" * 40,
+                        },
+                        "artifacts": [
+                            {
+                                "role": role,
+                                "source": {
+                                    "repository": "HisQu/test",
+                                    "commit_sha": "a" * 40,
+                                    "path": path,
+                                    "sha256": sha,
+                                    "blob_sha": "c" * 40,
+                                },
+                            }
+                            for role, path, sha in (
+                                ("shapes", value.shapes.path, value.shapes.sha256),
+                                ("cqs", catalogue.path, catalogue.sha256),
+                            )
+                        ],
+                    }
+                ],
+            }
+        )
+    )
+    strict = replace(
+        value,
+        closure_sha256=manifest.closure_sha256,
+        manifest_json=manifest.model_dump_json().encode(),
+        shapes_origin="ontology-team",
+        shapes_review_revision="review:1",
+        cq_catalogues={"core": catalogue},
+    )
+    assert run_check(strict).catalogue.status == "passed"
+    substituted = replace(
+        cq,
+        query=f"ASK {{ ?s <{EX}name> ?o }}",
+        expected=ExpectedAnswer("review:1", ask=True),
+    )
+    report = run_check(replace(strict, cqs=(substituted,)))
+    assert report.cqs[0].comparison.status == "passed"
+    assert report.catalogue.status == "failed"
+    assert any(
+        "differ from pinned catalogue" in issue for issue in report.catalogue.issues
+    )
+
+
+def test_cli_and_callable_return_same_receipt(tmp_path: Path):
+    value = _input()
+    (tmp_path / "core.ttl").write_bytes(value.modules[0].content)
+    (tmp_path / "example.ttl").write_bytes(value.abox.content)
+    (tmp_path / "shapes.ttl").write_bytes(value.shapes.content)
+    job = {
+        "closure_sha256": value.closure_sha256,
+        "modules": [{"path": "core.ttl", "sha256": value.modules[0].sha256}],
+        "abox": {"path": "example.ttl", "sha256": value.abox.sha256},
+        "shapes": {"path": "shapes.ttl", "sha256": value.shapes.sha256},
+        "owned_terms": list(value.owned_terms),
+        "unconstrained_terms": dict(value.unconstrained_terms),
+    }
+    job_path = tmp_path / "job.json"
+    job_path.write_text(json.dumps(job), encoding="utf-8")
+    script = Path(__file__).resolve().parents[1] / "scripts" / "check_datamodel.py"
+    process = subprocess.run(
+        [sys.executable, str(script), str(job_path)],
+        capture_output=True,
+        text=True,
+        timeout=20,
+        check=False,
+    )
+    assert process.returncode == 0, process.stderr
+    assert json.loads(process.stdout)["report_sha256"] == run_check(value).report_sha256

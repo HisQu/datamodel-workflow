@@ -69,10 +69,16 @@ def pytest_unconfigure(config: pytest.Config) -> None:
 
 
 @pytest.fixture(autouse=True)
-def forbid_live_services(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+def forbid_live_services(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest) -> Iterator[None]:
     import requests
 
-    _block_network()
+    if request.node.get_closest_marker("integration") is not None:
+        # Disposable Mongo uses loopback on both CI/Linux and local Windows.
+        # Keep every external destination blocked even in the integration tier.
+        pytest_socket.enable_socket()
+        pytest_socket.socket_allow_hosts(["127.0.0.1", "::1"], allow_unix_socket=True)
+    else:
+        _block_network()
 
     def forbidden(*args: Any, **kwargs: Any) -> Any:
         # pytest outcomes bypass broad application `except Exception` fallbacks.

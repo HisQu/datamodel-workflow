@@ -1,0 +1,280 @@
+"""Offline request preparation with real pinned vectors and source-aware context."""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import pytest
+from embedding.document_index import write_index
+from fastapi import HTTPException
+
+from src.datamodel_workflow.application_settings import ApplicationSettings
+from src.datamodel_workflow.content_hash import utf8_sha256
+from src.datamodel_workflow.datamodel_snapshots.builder import build_snapshot
+from src.datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
+from src.datamodel_workflow.datamodel_snapshots.models import (
+    ArtifactSource,
+    ModuleSource,
+    PinnedSource,
+    git_blob_sha,
+)
+from src.datamodel_workflow.datamodel_snapshots.resolver import (
+    ArtifactRequest,
+    ModuleRequest,
+    SourceRequest,
+)
+from src.datamodel_workflow.generation.context import CompletionSelection
+from src.datamodel_workflow.generation.examples import document_vector_id
+from src.datamodel_workflow.generation.prompts import bundled_annotation_prompt
+from src.datamodel_workflow.knowledge import KnowledgeConfig, ModuleOwnership
+from src.datamodel_workflow.routes.threads import StartAnnotation
+from src.datamodel_workflow.text_references import document_reference
+from src.datamodel_workflow.threads.config import WorkflowConfig
+from src.datamodel_workflow.threads.models import ThreadScope
+import src.datamodel_workflow.generation_runtime as runtime
+
+COMMIT = "a" * 40
+PROMPT_COMMIT = "b" * 40
+IRI = "https://example.test/model#"
+
+
+class Collection:
+    def __init__(self, rows):
+        self.rows = rows
+        self.calls = 0
+
+    def find(self, query, projection):
+        self.calls += 1
+        assert query == {"id": {"$in": ["accepted"]}}
+        assert projection == {"id": 1, "header": 1, "subentries": 1}
+        return self
+
+    def limit(self, size):
+        assert size == 2
+        return self
+
+    async def to_list(self, size):
+        assert size == 2
+        return self.rows
+
+
+class Accepted:
+    def __init__(self, candidate, closure):
+        self.candidate = candidate
+        self.closure = closure
+        self.eligibility_calls = 0
+        self.batch_calls = 0
+
+    async def eligible_document_refs(self, **kwargs):
+        self.eligibility_calls += 1
+        return [self.candidate] if kwargs["branch"] == "main" else []
+
+    async def accepted_many(self, scopes):
+        self.batch_calls += 1
+        assert len(scopes) == 1 and scopes[0].document == self.candidate
+        return [
+            {
+                "content": {
+                    "section_spans": [[0, 7]],
+                    "draft": {
+                        "header": [{"type": "Person", "value": "Abardus"}],
+                        "subentries": [],
+                    },
+                },
+                "provenance": {"snapshot": {"closure_sha256": self.closure}},
+            }
+        ]
+
+
+def _pinned(path, content):
+    raw = content.encode()
+    return PinnedSource(
+        repository="owner/model",
+        commit_sha=COMMIT,
+        path=path,
+        content=raw,
+        expected_blob_sha=git_blob_sha(raw),
+    )
+
+
+def _fixture(tmp_path, monkeypatch, *, guidelines=True, knowledge_path="core.ttl"):
+    turtle = (
+        f"@prefix m: <{IRI}> .\n"
+        "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
+        "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n"
+        'm: a owl:Ontology . m:Person a owl:Class ; rdfs:label "Person" .'
+    )
+    tbox = _pinned("core.ttl", turtle)
+    guideline = _pinned("labels.md", "### Kategorie: Names\n#### Label: Person")
+    artifacts = (
+        (ArtifactSource(role="guidelines", source=guideline),) if guidelines else ()
+    )
+    build = build_snapshot(
+        root_module_ids=("core",),
+        modules=(
+            ModuleSource(
+                module_id="core",
+                ontology_iri=IRI,
+                tbox=tbox,
+                artifacts=artifacts,
+            ),
+        ),
+    )
+    tbox_ref = SourceRequest("owner/model", "commit", COMMIT, "core.ttl")
+    catalog = SnapshotCatalog(
+        root_module_ids=("core",),
+        modules=(
+            ModuleRequest(
+                module_id="core",
+                ontology_iri=IRI,
+                tbox=tbox_ref,
+                artifacts=(
+                    ArtifactRequest(
+                        "guidelines",
+                        SourceRequest("owner/model", "commit", COMMIT, "labels.md"),
+                    ),
+                )
+                if guidelines
+                else (),
+            ),
+        ),
+    )
+    knowledge = KnowledgeConfig(
+        modules=(
+            ModuleOwnership(
+                module_id="core",
+                ontology_iri=IRI,
+                repository="owner/model",
+                path=knowledge_path,
+                owned_namespaces=(IRI,),
+            ),
+        )
+    )
+    query = document_reference(
+        project_id="rg",
+        corpus_id="rg",
+        document_id="target",
+        revision=utf8_sha256("Target"),
+        text="Target",
+    )
+    candidate = document_reference(
+        project_id="rg",
+        corpus_id="rg",
+        document_id="accepted",
+        revision=utf8_sha256("Abardus"),
+        text="Abardus",
+    )
+    index_path = tmp_path / "index.json"
+    revision = write_index(
+        index_path,
+        model_id="offline",
+        model_version="1",
+        preprocessing_version="plain",
+        dimension=2,
+        text_hashes={
+            document_vector_id(query): query.text_sha256,
+            document_vector_id(candidate): candidate.text_sha256,
+        },
+        vectors={
+            document_vector_id(query): (1.0, 0.0),
+            document_vector_id(candidate): (0.8, 0.6),
+        },
+    )
+    settings = ApplicationSettings(
+        snapshot_catalog=catalog,
+        workflow=WorkflowConfig(
+            prompt_source=SourceRequest(
+                "owner/prompts", "commit", PROMPT_COMMIT, "annotation.yaml"
+            ),
+            knowledge=knowledge,
+            index_path=str(index_path),
+            index_revision=revision,
+        ),
+    )
+    files = {"core.ttl": tbox, "labels.md": guideline}
+
+    class Source:
+        def read_pinned_file(self, repository, commit_sha, path):
+            return files[path]
+
+    resolver = SimpleNamespace(
+        source=Source(), resolve=lambda **kwargs: SimpleNamespace(build=build)
+    )
+    monkeypatch.setattr(runtime, "SnapshotResolver", lambda source: resolver)
+    monkeypatch.setattr(runtime, "get_snapshot_source", lambda: None)
+    monkeypatch.setattr(
+        runtime, "read_pinned_prompt", lambda source: bundled_annotation_prompt()
+    )
+    from MongoDBAPI import RG_raw
+    from MongoDBAPI import database_connector
+
+    async def raw(identifier):
+        return SimpleNamespace(header="Target", subentries=[])
+
+    async def database(name):
+        return {"RG_raw": collection}
+
+    monkeypatch.setattr(RG_raw, "get_regest_raw_by_regest_id", raw)
+    monkeypatch.setattr(database_connector, "get_db", database)
+    collection = Collection([{"id": "accepted", "header": "Abardus", "subentries": []}])
+    accepted = Accepted(candidate, build.closure_sha256)
+    monkeypatch.setattr(runtime, "AcceptanceService", lambda db: accepted)
+    body = StartAnnotation(
+        thread_id="t1",
+        document_id="target",
+        branch="main",
+        intent="Identify people",
+        selection=CompletionSelection(provider="test", model="test"),
+    )
+    scope = ThreadScope(project_id="rg", owner_id="one")
+    return settings, body, scope, accepted, collection
+
+
+@pytest.mark.asyncio
+async def test_runtime_prepares_real_index_example_and_pinned_context(
+    tmp_path, monkeypatch
+):
+    settings, body, scope, accepted, collection = _fixture(tmp_path, monkeypatch)
+    result = await runtime.prepare_request(body, scope, settings)
+    assert result.context_identity_sha256 is not None
+    assert result.example_selection_reason is None
+    assert len(result.example_documents) == 1
+    assert "Abardus" in result.messages[1].content
+    assert "Person <https://example.test/model#Person>" in result.messages[1].content
+    assert accepted.eligibility_calls == accepted.batch_calls == collection.calls == 1
+
+
+@pytest.mark.asyncio
+async def test_runtime_branch_isolated_and_source_mismatch_fails(tmp_path, monkeypatch):
+    settings, body, scope, accepted, collection = _fixture(tmp_path, monkeypatch)
+    other_branch = body.model_copy(update={"branch": "feature"})
+    result = await runtime.prepare_request(other_branch, scope, settings)
+    assert result.example_documents == ()
+    assert result.example_selection_reason == "no_accepted_examples"
+    assert accepted.eligibility_calls == 1 and collection.calls == 0
+    wrong, body, scope, _, _ = _fixture(
+        tmp_path,
+        monkeypatch,
+        knowledge_path="other.ttl",
+    )
+    with pytest.raises(HTTPException, match="knowledge source differs"):
+        await runtime.prepare_request(body, scope, wrong)
+
+
+@pytest.mark.asyncio
+async def test_runtime_missing_guidelines_is_explicit(tmp_path, monkeypatch):
+    settings, body, scope, _, _ = _fixture(tmp_path, monkeypatch, guidelines=False)
+    with pytest.raises(HTTPException, match="needs annotation guidelines"):
+        await runtime.prepare_request(body, scope, settings)
+
+
+@pytest.mark.asyncio
+async def test_configured_missing_index_has_distinct_reason(tmp_path, monkeypatch):
+    settings, body, scope, accepted, collection = _fixture(tmp_path, monkeypatch)
+    index_path = tmp_path / "index.json"
+    index_path.unlink()
+    result = await runtime.prepare_request(body, scope, settings)
+    assert result.example_documents == ()
+    assert result.example_selection_reason == "configured_index_missing"
+    assert accepted.eligibility_calls == collection.calls == 1
+    assert accepted.batch_calls == 0

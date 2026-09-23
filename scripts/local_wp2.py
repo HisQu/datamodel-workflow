@@ -36,6 +36,7 @@ UI = "http://127.0.0.1:3012"
 LOCAL_MONGO_URI = "mongodb://127.0.0.1:27027"
 LOCAL_MONGO_DB = "dmw_refactor_wp2"
 PORTS = {"backend": 8012, "frontend": 3012}
+SERVICES = ("backend", "worker", "frontend")
 PROJECT = "dmw-refactor-wp2"
 SYSTEM_VARIABLES = {
     "PATH",
@@ -389,12 +390,13 @@ def stop_process(record: dict) -> None:
 
 def status() -> None:
     state = read_state()
-    for label, port in PORTS.items():
+    for label in SERVICES:
         record = state.get(label)
         running = record is not None and owned_process(record) is not None
-        print(
-            f"{label}: {'running' if running else 'stopped'}; port {port}: {'listening' if _port_is_open(port) else 'closed'}"
-        )
+        detail = ""
+        if port := PORTS.get(label):
+            detail = f"; port {port}: {'listening' if _port_is_open(port) else 'closed'}"
+        print(f"{label}: {'running' if running else 'stopped'}{detail}")
     if (RUNTIME / "empty.env").exists():
         print(compose("ps", "--all").stdout.strip())
     print(f"Frontend: {UI}\nAPI: {API}\nLogs: {RUNTIME / 'logs'}")
@@ -404,10 +406,10 @@ def start() -> None:
     state = read_state()
     running = [
         label
-        for label in PORTS
+        for label in SERVICES
         if state.get(label) and owned_process(state[label]) is not None
     ]
-    if len(running) == len(PORTS):
+    if len(running) == len(SERVICES):
         status()
         return
     if running:
@@ -470,6 +472,14 @@ def start() -> None:
         )
         save_state(state)
         await_ready("backend", state["backend"], API + "/openapi.json")
+        state["worker"] = launch(
+            "worker",
+            [str(python), "-m", "src.datamodel_workflow.worker",
+             "--lock-file", str(RUNTIME / "worker.lock")],
+            ROOT,
+            env,
+        )
+        save_state(state)
         state["frontend"] = launch(
             "frontend",
             [node, str(ROOT / "scripts" / "local_wp2_frontend.cjs")],
@@ -478,9 +488,12 @@ def start() -> None:
         )
         save_state(state)
         await_ready("frontend", state["frontend"], UI)
+        if owned_process(state["worker"]) is None:
+            raise RuntimeError(f"Worker exited. See {RUNTIME / 'logs' / 'worker.err.log'}.")
     except BaseException:
-        for record in state.values():
-            stop_process(record)
+        for label in reversed(SERVICES):
+            if record := state.get(label):
+                stop_process(record)
         save_state({})
         compose("stop", "mongo")
         raise
@@ -492,7 +505,7 @@ def stop() -> None:
     # Validate all saved identities before stopping anything.
     for record in state.values():
         owned_process(record)
-    for label in reversed(PORTS):
+    for label in reversed(SERVICES):
         if record := state.get(label):
             stop_process(record)
     if (RUNTIME / "empty.env").exists():

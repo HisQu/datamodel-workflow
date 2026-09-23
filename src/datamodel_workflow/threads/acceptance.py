@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 from datetime import datetime, timezone
-from typing import Any, Callable, cast
+from typing import Any, Callable, Sequence, cast
 
 from pymongo.errors import DuplicateKeyError
 
@@ -78,6 +78,22 @@ class AcceptanceService:
     async def accepted_only(self, scope: AcceptedScope) -> MongoDocument | None:
         slot = await self.slots.find_one({"_id": _slot_key(scope.model_dump(mode="json"))})
         return _visible(slot)
+
+    async def accepted_many(
+        self, scopes: Sequence[AcceptedScope],
+    ) -> list[MongoDocument | None]:
+        """Load up to 100 exact accepted slots in one read, preserving input order."""
+        if len(scopes) > 100:
+            raise ValueError("accepted batch exceeds 100 document scopes")
+        if not scopes:
+            return []
+        keys = [_slot_key(scope.model_dump(mode="json")) for scope in scopes]
+        rows = await self.slots.find(
+            {"_id": {"$in": list(dict.fromkeys(keys))}},
+            {"current": 1, "previous": 1, "pending_operation_id": 1, "published": 1},
+        ).limit(len(set(keys))).to_list(len(set(keys)))
+        visible = {row["_id"]: _visible(row) for row in rows}
+        return [visible.get(key) for key in keys]
 
     async def eligible_document_refs(
         self, *, project_id: str, branch: str, task: str,
@@ -192,6 +208,9 @@ class AcceptanceService:
                 "intent_item_ids": attempt["intent_item_ids"],
                 "prompt": attempt["prompt"], "cqs": attempt["cqs"],
                 "shapes": attempt["shapes"], "snapshot": attempt["snapshot"],
+                "context_identity_sha256": attempt.get("context_identity_sha256"),
+                "example_documents": attempt.get("example_documents", []),
+                "example_selection_reason": attempt.get("example_selection_reason"),
             },
         }
         operation = {

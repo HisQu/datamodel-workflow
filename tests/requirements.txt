@@ -118,6 +118,10 @@ email-validator==2.3.0
     #   -c .local/test-constraints.txt
     #   mongodbapi
     #   pydantic
+embedding @ git+https://github.com/HisQu/Embedding.git@22cc250dd4d81fdbd8792136f711e0a1398031ca
+    # via
+    #   -c .local/test-constraints.txt
+    #   -r .local/test-requirements.in
 et-xmlfile==2.0.0
     # via
     #   -c .local/test-constraints.txt
@@ -144,6 +148,10 @@ h11==0.16.0
     #   httpcore
     #   uvicorn
     #   wsproto
+html5rdf==1.2.1
+    # via
+    #   -c .local/test-constraints.txt
+    #   rdflib
 httpcore==1.0.9
     # via
     #   -c .local/test-constraints.txt
@@ -221,10 +229,15 @@ openpyxl==3.1.5
     # via
     #   -c .local/test-constraints.txt
     #   rg-ontology-processor
+owlrl==7.6.2
+    # via
+    #   -c .local/test-constraints.txt
+    #   pyshacl
 packaging==26.2
     # via
     #   -c .local/test-constraints.txt
     #   black
+    #   pyshacl
     #   pytest
 pandas==2.3.3
     # via
@@ -244,6 +257,10 @@ pluggy==1.6.0
     # via
     #   -c .local/test-constraints.txt
     #   pytest
+prettytable==3.18.0
+    # via
+    #   -c .local/test-constraints.txt
+    #   pyshacl
 psutil==7.2.2
     # via
     #   -c .local/test-constraints.txt
@@ -296,6 +313,10 @@ pyparsing==3.3.2
     # via
     #   -c .local/test-constraints.txt
     #   rdflib
+pyshacl==0.40.1
+    # via
+    #   -c .local/test-constraints.txt
+    #   -r .local/test-requirements.in
 pytest==9.1.1
     # via
     #   -c .local/test-constraints.txt
@@ -358,6 +379,8 @@ rdflib==7.6.0
     #   -c .local/test-constraints.txt
     #   -r .local/test-requirements.in
     #   ontology-merging
+    #   owlrl
+    #   pyshacl
     #   rg-ontology-processor
 requests==2.34.2
     # via
@@ -479,6 +502,10 @@ uvicorn==0.51.0
     # via
     #   -c .local/test-constraints.txt
     #   -r .local/test-requirements.in
+wcwidth==0.8.2
+    # via
+    #   -c .local/test-constraints.txt
+    #   prettytable
 websockets==16.1
     # via
     #   -c .local/test-constraints.txt

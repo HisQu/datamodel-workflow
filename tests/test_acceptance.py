@@ -82,6 +82,24 @@ async def test_recovery_after_each_write(crash_step, disposable_wp5_db):
 
 @pytest.mark.integration
 @pytest.mark.asyncio
+async def test_accepted_result_retains_example_and_context_provenance(disposable_wp5_db):
+    service = AcceptanceService(disposable_wp5_db)
+    first, example, _, _ = sample_refs()
+    await create_reviewable(service.repository, docs=(first,), attempt_metadata={
+        "context_identity_sha256": "d" * 64,
+        "example_documents": (example,),
+        "example_selection_reason": None,
+    })
+    await service.accept(command("t1", first, operation_id="with-context"))
+    accepted = await service.accepted_only(accepted_scope(first))
+    assert accepted["content"] == {"labels": ["Person"]}
+    assert accepted["provenance"]["context_identity_sha256"] == "d" * 64
+    assert accepted["provenance"]["example_documents"] == [example.model_dump(mode="json")]
+    assert accepted["provenance"]["snapshot"]["closure_sha256"] == "b" * 64
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
 async def test_competing_accepts_revision_conflict_and_diff(disposable_wp5_db):
     service = AcceptanceService(disposable_wp5_db)
     await service.ensure_indexes()

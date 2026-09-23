@@ -30,7 +30,7 @@ RUN --mount=type=secret,id=github_token \
 COPY . .
 
 # app code + package cache dirs writable for runtime user
-RUN mkdir -p /usr/local/lib/python3.12/site-packages/vectorstore/hf_cache && \
+RUN mkdir -p /app/.local /usr/local/lib/python3.12/site-packages/vectorstore/hf_cache && \
     chown -R appuser:appuser /app /usr/local/lib/python3.12/site-packages/vectorstore /home/appuser /tmp/torchinductor
 
 ENV PYTHONUNBUFFERED=1

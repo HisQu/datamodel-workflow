@@ -1,10 +1,22 @@
 # Workpackage7: Knowledge index and measured context ranking
 
-Status: implementation specification; not implemented. Reviewed 2026-09-22.
+Status: source-aware backend and full-context annotation integration completed
+2026-09-23; ranked production cutoff and domain evaluation remain open.
 Owner: DMW retrieval owner with ontology reviewers.
 Original plan mapping: **WP4**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
 A deterministic, inspectable ranking reduces context only when evidence supports it. The whole compact own datamodel remains the no-cutoff baseline of the same pipeline.
+
+The [implementation note](workpackage7/README.md) covers explicit ontology
+roles, per-pinned-source ownership, imported labels, bounded lexical ranking,
+short descriptions, and the full own-model runtime baseline. The runtime uses
+GTA's estimated token count, records context index identity, and refuses to
+truncate the full model. The offline benchmark prints four contexts and reports
+fixed-cutoff recall@5/nDCG@5, full-detail coverage, and rendered size against
+the full baseline. Its fixture is synthetic, so proposed D6 quality thresholds
+are not approved or claimed. The six selected local Core files index without
+conflicting own declarations, but absent ontology identities/import pins still
+prevent activating a complete WP4 closure in the deployed catalog.
 
 ## Dependencies and plan references
 

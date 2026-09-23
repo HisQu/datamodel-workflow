@@ -41,7 +41,8 @@ def sample_refs():
     return first, second, scope, snapshot
 
 
-async def create_reviewable(repository, *, thread_id="t1", docs=None):
+async def create_reviewable(repository, *, thread_id="t1", docs=None,
+                            attempt_metadata=None):
     first, second, scope, snapshot = sample_refs()
     docs = docs or (first,)
     await repository.create(ThreadCreate(
@@ -57,6 +58,7 @@ async def create_reviewable(repository, *, thread_id="t1", docs=None):
         cqs=(ArtifactRevision(artifact_id="cq", revision="v1"),),
         shapes=(ArtifactRevision(artifact_id="shape", revision="v1"),),
         connection_id="mock", model_id="mock",
+        **(attempt_metadata or {}),
     )
     await repository.add_attempt(thread_id, scope, attempt, thread["revision"])
     thread = await repository.get(thread_id, scope)
