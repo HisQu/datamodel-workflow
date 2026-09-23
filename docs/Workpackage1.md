@@ -54,6 +54,11 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 3. Add HTTP contract fixtures using FastAPI clients and injected repositories/providers. Preserve useful existing tests; replace internal-wrapper assertions only after their external behavior is covered.
 4. Put deterministic backend tests in CI with explicit test dependencies. Separate live-provider, GitHub and disposable-Mongo integration tests; normal CI must not read real credentials or production data.
 5. Prepare roughly 20 real core-ontology documents total, proposed as 10 development plus 10 held-out. Johannes and historians confirm the split, source revisions, segment identities, intent, relevant terms, CQ scope/answers and grading rubric. Candidate tooling cannot supply their judgments.
+   Apply the [shared domain rubric](refactor_plan.md#methodological-purpose-and-acceptance):
+   evidence fidelity, interpretation versus explicit statement, uncertainty/omissions
+   and whether the intended question is answered. Include a source that challenges
+   the first interpretation; record reviewer corrections instead of treating parser
+   or CQ execution success as historical accuracy. Human approval remains pending.
 6. Measure historical cost separately from new-core quality. Existing local debug metadata lacks measured tokens/cost/latency; report unknown rather than turning context estimates into measured usage. Subsequent approved runs record actual input/output/cached tokens when available, validation results and both reviewers' grades.
 
 ## Acceptance and verification

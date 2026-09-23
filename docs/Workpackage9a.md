@@ -5,6 +5,12 @@ Status: authorized intermediate prototype on `refactor/datamodel-workflow`,
 existing workpackages. Automated and local browser checks passed; historian
 approval and real Core generation remain separate rollout evidence.
 
+**Methodology review (2026-09-24):** this is durable request capture plus an
+annotation review slice, not implemented Mode A design. The current form-heavy
+screen does not yet meet the conversation-first acceptance below. Passing its
+mechanical tests does not establish usability or the
+[overall methodological goal](refactor_plan.md#methodological-purpose-and-acceptance).
+
 Johannes requested a working interface baseline for Patrick. This supersedes the
 earlier decision to leave all inbox implementation to Patrick; Patrick can refine
 the delivered baseline and still owns coordinated consumer migration in WP13.
@@ -51,6 +57,68 @@ identity or automatic cross-record identity merge is introduced.
   this interface's record relationship already supports them.
 - One owner reviews their own work. No assignment system, team approval chain,
   fake assistant responses or second event/progress mechanism is added.
+- Before WP11 modelling executes, pin the selected source revisions, starting
+  closure, owned module boundaries and configured task. Saving links or appending
+  notes does not itself establish interpreted intent, source evidence or a CQ.
+  Prototype choices `annotation|datamodel` and RG ID inputs are a bounded first
+  consumer; WP11/16 extend the existing task/config contract rather than hardening
+  those choices into the platform's permanent workflow.
+
+## Conversation-first correction (specified, not implemented)
+
+The source viewer stays as it is. In Threads, the center must show the original
+request and subsequent messages in chronological order, with author and time,
+plus compact references to draft revisions and check results. Technical activity
+can expand within that history. Reuse ordered `thread_items`; do not create a
+second message database. The existing History disclosure contains event labels,
+not a readable conversation. Current saved notes are user messages; there are no
+persisted assistant conversational turns yet. WP11 supplies real modelling replies
+and same-thread corrections; WP14 adds compaction and session optimizations.
+
+The reply composer belongs below the conversation. Until replies are implemented,
+posting a message must not imply that an agent will answer. Preserve unsent text,
+chronological replay, scroll position and the current selection on refresh/navigation.
+Show the current source selection without implying that every linked source has
+been used by a run. Use existing editors for reviewing artifacts; do not rebuild
+the source/model work area as chat bubbles.
+
+### Line-by-line review of the current screenshot
+
+| Current line/control | Purpose | Disposition |
+|---|---|---|
+| Existing view, branch, language, theme and profile controls | Global navigation/context | Keep; do not repeat their labels in the conversation. |
+| Linked records and record IDs | Return to the source material | Keep at left; add a short source preview where available rather than explaining the IDs. |
+| Threads inbox | Announces the already-selected view | Remove the duplicate center heading. |
+| Petitioner or witness? | Identifies the discussion; currently derived from the first request | Keep a concise title and also show the full original message in history. |
+| Needs input | Exposes the stored state | A saved idle discussion is not a question awaiting an answer. Show an attention indicator only with a real next action; keep backend state out of ordinary copy. |
+| Datamodel discussion | Describes the task | Keep in task selection/details when useful; remove repeated metadata lines. |
+| Branch: main | Identifies the working branch | Remove here; the topbar already supplies it. |
+| Updated: date and exact time | Shows recency | Use quiet message times and list recency instead. |
+| Manage linked records | Changes source context | Move next to the linked records, with an accessible add/edit control. |
+| Discussion saved. | Confirms persistence | Remove the permanent banner; the appended message and brief save feedback suffice. |
+| Datamodel generation is not available yet. | Honest capability boundary | Retain a concise explanation by the unavailable action; no permanent block above the conversation. |
+| Refresh, in center and list | Fetches current server state | Replace normal use with bounded automatic refresh/reconnect; show Retry on fetch failure. Removing buttons alone is insufficient. |
+| Notes | Groups later user messages | Remove this artificial split from the initial request. |
+| Compare how the roles are expressed… | Actual user contribution | Keep as a dated, attributed message in the timeline. |
+| Add a note / Save note | Labels message composition twice | One composer with an accessible label and one truthful action; avoid suggesting an AI reply before it exists. |
+| History (2 items) | Reveals event timestamps and types | Display message content directly; fold technical entries into Activity, not hidden message history. |
+| Threads / New | Navigates and starts work | Keep a compact list heading and new-thread action. |
+| Find in loaded threads | Describes a limited client-side filter | Replace with scoped server-backed search over intent, messages and source IDs; retain honest scope until implemented. |
+| List title / IDs / task · status · date | Identifies a thread but repeats metadata | Use title, latest message excerpt and quiet recency; retain source context and actionable status where useful. |
+
+Thread discovery must work beyond the loaded page without fetching every transcript.
+Use bounded, owner/project/branch-scoped queries and one derived list summary from
+stored items. Search results must not leak messages across scopes. T3's useful
+patterns are its [readable message timeline](https://github.com/pingdotgg/t3code/blob/main/apps/web/src/components/chat/MessagesTimeline.tsx)
+and [message search with expandable work details](https://github.com/pingdotgg/t3code/blob/main/docs/user/thread-sidebar.md),
+not a mandate to copy its entire interface or implementation.
+
+Acceptance for this correction: reload preserves the original request and two
+later messages in order; selecting another thread preserves unsent work; a match
+outside the first loaded page is discoverable within the authorized scope; work
+details can expand without obscuring the discussion. The existing record view,
+many-to-many navigation and concurrency/conflict tests must still pass. These
+checks are pending, separate from the prototype evidence below.
 
 ## Implemented HTTP contract
 

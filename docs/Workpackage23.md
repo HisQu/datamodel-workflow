@@ -8,7 +8,10 @@ Neutral document/segment/task names replace RG-shaped core storage and APIs whil
 
 ## Dependencies and plan references
 
-Prerequisites: [Workpackage16](Workpackage16.md), [Workpackage20](Workpackage20.md).
+Prerequisites: [Workpackage16](Workpackage16.md). Coordinate evidence/graph identity
+with [Workpackage20](Workpackage20.md), but an approved extraction release is not
+required to design neutral storage. Extraction parity is verified once its
+executor exists; naming changes cannot redefine source or interpretation semantics.
 Relevant findings: **R2, R3, R6** in the [implementation review](ImplementationReview.md#critical-findings).
 
 - [3. Platform model](refactor_plan.md#3-platform-model)
@@ -42,7 +45,7 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 
 ## Acceptance and verification
 
-- **W23-AC1:** RG and the second-domain corpus run the same annotation/modelling/extraction tests with neutral IDs, including nonnumeric document IDs.
+- **W23-AC1:** RG and the second-domain corpus run the same supported annotation/modelling tests with neutral IDs, including nonnumeric document IDs. Add extraction parity once that executor is available; until then record that part as pending rather than requiring release approval for naming work.
 - **W23-AC2:** Migration interruption/retry preserves counts, source/CQ content, references and accepted-result hashes without duplicate records.
 - **W23-AC3:** Old and neutral endpoints produce equivalent results for supported legacy calls; branch/project isolation and acceptance revision checks persist.
 - **W23-AC4:** Embedding queries use the explicit segment mapping and do not infer document identity from string prefixes.

@@ -55,6 +55,10 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - **W15-AC3:** The delivered inbox experience completes the staging acceptance matrix on the final backend, and both Johannes and the historians approve the result. Legacy interactions may change deliberately; useful existing components are reused without requiring a wholesale frontend redesign.
 - **W15-AC4:** Before/after source and dependency counts use the same measurement method; reductions do not replace correctness gates.
 - **W15-AC5:** A deployment rollback rehearsal preserves new drafts/accepted results; older code is not allowed to write incompatible new-format storage.
+- **W15-AC6:** The Mode A portion of the [methodological acceptance scenario](refactor_plan.md#methodological-purpose-and-acceptance)
+  passes through the actual interface, including source evidence and a correction
+  that revises questions and design. Annotation-only tests or saved discussion notes
+  cannot substitute for it. Extraction readiness remains a separately reported gate.
 
 **Backend cleanup readiness:** run the full deterministic and disposable-service integration suites and strict checks on new modules; verify dependency removal, replacement contracts, inventory dispositions and work-preserving rollback. Backend readiness may be recorded while frontend integration remains pending.
 

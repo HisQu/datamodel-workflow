@@ -1,7 +1,7 @@
 # Parallel implementation and review gates
 
 This is the execution split for the current refactor branches, reviewed on
-2026-09-23. The [implementation map](ImplementationReview.md#implementation-order)
+2026-09-24. The [implementation map](ImplementationReview.md#implementation-order)
 remains the full dependency list. Package independence means separate contracts
 and code ownership, not simply different filenames.
 
@@ -11,7 +11,7 @@ and code ownership, not simply different filenames.
 | WP4: immutable snapshots | Verified GitHub sources, shared cache, closure resolver and migration of existing read paths | Pure builder remains independent of I/O. Real Core activation waits for approved import pins; staging push delivery is pending. [Execution record](workpackage4/README.md). |
 | WP5: storage and safe acceptance | Scoped threads, frozen attempts, revision checks and recoverable accepted projection | Uses the existing WP4 snapshot reference. Disposable Mongo tests cover crashes and competing reviewers. Legacy routes stay on their current store until WP8/9 adoption. [Storage boundary](workpackage5/StorageAndRecovery.md). |
 | WP6–9: annotation workflow | Retrieval, full-context selection, shared preparation, durable worker and owner review API are implemented | Local HTTP, offline and disposable Mongo checks pass; real Core runs and ranked quality need the remaining source/domain inputs. [Worker/API](workpackage9/Implementation.md). |
-| WP9a: inbox prototype | Existing work area with linked-record discussions, reusable thread list and revisioned notes | Local browser and regression checks pass; Johannes reviews usability, Patrick can refine the baseline. [WP9a](Workpackage9a.md). |
+| WP9a: inbox prototype | Existing work area with linked-record discussions, reusable thread list and revisioned notes | Mechanics pass; conversation-first correction is specified and pending. Saved notes are not the implemented Mode A conversation. [WP9a](Workpackage9a.md). |
 | WP10 / optional WP25: validation | One offline checker, CLI and draft HTTP entry point are implemented | Reviewed CQ expected answers, SHACL policy and trusted release inputs remain gates. Optional ODK uses the shared boundary. [WP10](Workpackage10.md), [WP25](Workpackage25.md), [intent flow](IntentCQWorkflow.md). |
 
 WP6 retrieval and WP10 checking are implemented against their tested boundaries.
@@ -27,6 +27,43 @@ point. Import integration remains; ontology selection does not. Pre-refactor
 version compatibility is outside scope. Preserve provenance for new work. The
 minimum human review path is one owner reviewing their own draft; cross-user
 assignment, co-editing and extra approval stages are not prerequisites.
+
+## Next methodological slices
+
+The [shared purpose and acceptance](refactor_plan.md#methodological-purpose-and-acceptance)
+set product priority. Preserve the existing source/model workspace. WP1–10 provide
+foundations; their automated results do not establish the complete research method.
+
+1. **Readable research conversation (WP9a correction):** original request and
+   messages in one timeline, useful thread previews/search, compact activity and
+   one composer. No fake agent replies. Backend search and frontend rendering can
+   proceed in parallel against one agreed contract, with a separate regression review.
+2. **First complete design iteration (WP11 + minimum WP13):** resolve Core inputs;
+   from two sources and an ordinary request, propose CQs and a model/shape/example
+   bundle, let the historian correct an interpretation and create a new revision.
+   Include exact source evidence, real persisted replies and basic follow-ups now.
+   Extend the same engine with configured stages, including an annotation-free
+   variant. One owner edits the shared schema/engine boundary; parser/tool work and
+   the reused review UI can proceed independently after that contract is fixed.
+3. **Reviewed publication (WP12 + remaining WP13):** reuse existing merge/review
+   components and the shared checker. Publishing preparation can proceed alongside
+   WP11 against its artifact contract; activation waits for actual reviewed bundles.
+   WP14 extends continuation without blocking step 2. WP15 cleanup follows proven
+   replacement and Mode A acceptance, not a count of completed infrastructure tasks.
+4. **Close the two-phase loop (WP20/21):** prepare an immutable extraction candidate,
+   run a bounded draft-only pilot with the same executor used for released batches,
+   review it, then approve release. A difficult source case can return to Mode A
+   with its evidence. RG's path needs its configured contract, not WP16's second
+   domain, personal runners, external stores or the optional ODK pilot.
+
+Later breadth stays separate: WP16 proves another domain; WP17–19 add personal
+access; WP22 exports; WP23 unifies remaining storage names; WP24 needs a real second
+project; WP25 is optional checking/build tooling. None substitutes for the source →
+interpretation → design → extraction → revised interpretation acceptance story.
+
+These are corrected delivery priorities and testable requirements, not claims that
+the future slices have been implemented. Keep them in the coherent refactor PR,
+with bounded logical commits and shared interfaces rather than a PR per component.
 
 ## Ownership during implementation
 

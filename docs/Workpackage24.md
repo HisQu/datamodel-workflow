@@ -8,7 +8,11 @@ A second real project can be configured and connected to its ResearchSpace deplo
 
 ## Dependencies and plan references
 
-Prerequisites: [Workpackage16](Workpackage16.md), [Workpackage17](Workpackage17.md), [Workpackage22](Workpackage22.md), [Workpackage23](Workpackage23.md).
+Prerequisites: [Workpackage16](Workpackage16.md), [Workpackage22](Workpackage22.md),
+[Workpackage23](Workpackage23.md). [Workpackage17](Workpackage17.md) is required
+only when the deployment uses personal API connections; an instance-key project
+does not depend on them. Real source-led modelling/extraction acceptance remains
+the [shared methodological gate](refactor_plan.md#methodological-purpose-and-acceptance).
 Relevant findings: **R2, R13, R14** in the [implementation review](ImplementationReview.md#critical-findings).
 
 - [0. Goals and non-goals](refactor_plan.md#0-goals-and-non-goals)

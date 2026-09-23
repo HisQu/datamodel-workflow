@@ -8,7 +8,11 @@ At least 200 documents can be extracted against a frozen release with per-result
 
 ## Dependencies and plan references
 
-Prerequisites: [Workpackage9](Workpackage9.md), [Workpackage13](Workpackage13.md), [Workpackage20](Workpackage20.md).
+Prerequisites: [Workpackage9](Workpackage9.md), the relevant review interface from
+[Workpackage13](Workpackage13.md), and [Workpackage20](Workpackage20.md)'s immutable
+candidate contract for the bounded pilot. Released batches additionally require
+WP20's approval against that pilot evidence. Implement the executor once and use
+it in both paths; this is staged delivery, not a circular package completion gate.
 Relevant findings: **R7, R11, R12** in the [implementation review](ImplementationReview.md#critical-findings).
 
 - [4. Two operating modes](refactor_plan.md#4-two-operating-modes)
@@ -31,13 +35,26 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 
 ## Implementation steps
 
-1. Implement extract → validate using the same engine, queue, run records and acceptance service. Mode B forbids new schema terms while allowing valid new instance identifiers.
-2. Pin the release per batch; persist document membership, per-document attempts and an aggregate projection. Closing the browser does not cancel scheduling.
+1. Implement extract → validate using the same engine, queue, run records and acceptance service. Mode B forbids new schema terms while allowing valid new instance identifiers. First expose a bounded draft-only pilot against WP20's candidate, with explicit manual review and no automatic acceptance/export.
+2. Pin the candidate or approved release per batch and distinguish their authority;
+   persist document membership, per-document attempts and an aggregate projection.
+   Closing the browser does not cancel scheduling. Normal released execution rejects
+   unapproved candidates; the pilot's reviewed evidence feeds WP20 release approval.
 3. Default to reviewed batches until C14's real project need and D18 policy are approved. If automatic acceptance is enabled, require explicit batch opt-in and the release's rules; failed/unknown validation goes to review.
 4. Define a sample policy before running: population/strata, selection seed, sample size, severity categories, acceptable error threshold and the decision on failure. The plan's 'within your margin' must become a recorded numeric gate.
-5. Run applicable corpus CQs over the batch's accepted artifacts locally first, with expected outcomes/changes. Do not require an external store before Workpackage22; store-side verification is a later gate.
+5. Run applicable corpus CQs locally over the declared pilot draft dataset under
+   the candidate's scope and reviewed expectations; retain failures and missing
+   outputs in its accounting instead of filtering them away. After release, use
+   the batch's accepted artifacts and released expectations. Neither path requires
+   an external store before Workpackage22; store-side verification is a later gate.
 6. Record per-document results, rejected/needs-review outcomes, latency, throughput, usage and human quality. Support explicit retry of failures without reaccepting already completed items.
 7. Reprocessing for a new release selects changed text/config/snapshot dependencies. Begin with a documented conservative selection rule if precise affected-document analysis is not yet justified.
+8. Let a reviewer return a source-grounded exception to a new or existing Mode A
+   thread, linking the run/result, release, document revision/span, observed CQ or
+   shape outcome and the reason for reconsideration. Reuse existing thread items
+   and artifact references. WP11 handles any proposed question/model/shape/prompt
+   revision; the extraction engine cannot weaken contracts to clear a failure.
+   A provider failure alone is not evidence of a modelling defect.
 
 ## Acceptance and verification
 
@@ -46,8 +63,20 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - **W21-AC3:** Unchecked auto-accept leaves all drafts for review; checked auto-accept still rejects every result that fails its approved acceptance policy.
 - **W21-AC4:** Retry and browser reconnect do not duplicate accepted records. Older-version artifacts remain accessible after a new release.
 - **W21-AC5:** Corpus-level CQ results distinguish expected absence, changed answers and errors with traceable document membership.
+- **W21-AC6:** A reviewed pilot against an unapproved candidate remains draft-only,
+  records the exact inputs and human judgment, and its outputs cannot be automatically
+  accepted or exported. Only separate WP20 release approval authorizes normal
+  released execution; it consumes the pilot evidence without a second engine.
+- **W21-AC7:** A reviewer sends an ambiguous source case back to Mode A, revises
+  the interpretation under the [shared rubric](refactor_plan.md#methodological-purpose-and-acceptance),
+  and can trace that proposal to the extraction evidence. Earlier release contracts
+  and accepted graphs remain unchanged; adoption requires a new release decision.
 
-Add proposed tests/test_mode_b_batch.py and failure-injection tests; separately run the reviewed 200-document pilot. Record provider cost and human review evidence.
+Add proposed tests/test_mode_b_batch.py and failure-injection tests. The 200-input
+mock run proves capacity/accounting only. Agree and record the real semantic pilot's
+documents, size, costs and review threshold before executing it; do not claim a
+mock proves historical quality or automatically authorize a 200-document paid run.
+Use the same pilot evidence for WP20's approval of the matching candidate.
 
 ## Scope, cleanup and rollout
 

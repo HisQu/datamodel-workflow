@@ -6,9 +6,16 @@ Original plan mapping: **WP9; remaining WP8 API integration**. Workpackage numbe
 
 Generation, review and batch capabilities use the thread engine end to end. The backend provides the contracts for an inbox-style agentic workflow; Patrick owns how the frontend exposes them. Existing components should be reused where useful, without a requirement for wholesale redesign. Intentional user-space and payload changes are allowed, with a coordinated transition that protects unfinished work.
 
+**2026-09-24 alignment:** reuse and refine the authorized [WP9a baseline](Workpackage9a.md).
+The inbox serves [source-led model design and extraction](refactor_plan.md#methodological-purpose-and-acceptance),
+not a generic task dashboard. The existing source/model work area stays intact.
+
 ## Dependencies and plan references
 
 Prerequisites: [Workpackage9](Workpackage9.md), [Workpackage11](Workpackage11.md), [Workpackage12](Workpackage12.md).
+These are full integration gates. Readable history/discovery proceeds from WP9a
+now; the minimum modelling conversation, correction and bundle review are delivered
+alongside WP11, without waiting for WP12 publishing or WP14 session optimization.
 Relevant findings: **R3, R8, R14** in the [implementation review](ImplementationReview.md#critical-findings).
 
 The [interface inventory](workpackage1/InterfaceInventory.md) records essential capabilities, temporary adapters, deliberate inbox changes and unused-interface evidence. Compatibility is a selected transition strategy, not a permanent requirement for every legacy interaction.
@@ -44,6 +51,11 @@ Links identify existing files; proposed modules named below do not exist yet. Si
    questions, SPARQL or shapes. Return generated CQs, links to the intent, candidate design
    coverage, revision diffs and unassessed expectations through the same draft contract.
    Patrick determines presentation; backend must support this [intent-led flow](IntentCQWorkflow.md).
+   Start from WP9a's source-left/work-center/thread-right layout and its explicit
+   readability correction. Show real persisted conversation, concise content
+   previews and scope-correct search; expand technical activity on demand. Reuse
+   existing source, annotation and ontology editors for artifact work. Messages
+   reference draft/check revisions instead of copying them into a second state.
 5. Choose the retained status stream and define the consumer migration contract. Keep read-only polling adapters only as required by the agreed transition. Patrick owns changes to useWorkflowRunner and duplicate client polling; record their delivery and retirement boundary.
 6. Decide whether deprecated context_mode fields need a temporary adapter or an explicit breaking change, and report effective context behavior without claiming haiu was used. Supply a mock-provider capability and coordinate retirement of generate_test with its active consumer.
 7. Deliver concrete capability descriptions with exact payloads, empty/error states, migration behavior for unfinished work and acceptance scenarios. Track frontend delivery separately in the implementation record. A backend handoff can complete before that delivery; filing an issue alone does not satisfy integrated rollout acceptance.
@@ -57,10 +69,15 @@ Links identify existing files; proposed modules named below do not exist yet. Si
   request can start with an empty CQ catalogue. Proposed questions and unassessed answers
   are distinguishable from reviewed contracts. Annotation-only generation remains usable.
 - **W13-AC5:** New statuses and contract failures have visible next actions; no new UI view requires direct knowledge of worker/storage implementation.
+- **W13-AC6:** The [shared two-source design scenario](refactor_plan.md#methodological-purpose-and-acceptance)
+  is usable in the delivered interface: original request, real replies, a correction,
+  cited passages and candidate question/model/shape revisions remain findable after
+  reload. Source navigation does not lose the conversation or unsaved input. Draft
+  acceptance, reviewed catalogue promotion and extraction release are distinguishable.
 
-**Backend completion:** capability contracts and HTTP tests cover the backend behavior behind W13-AC1–AC5, including scope, draft revision, terminal results, migration and intentional breaking changes. The handoff and inventory dispositions are complete. This gate does not transfer frontend ownership or require backend authors to implement UI changes.
+**Backend completion:** capability contracts and HTTP tests cover the backend behavior behind W13-AC1–AC6, including scope, draft revision, terminal results, migration and intentional breaking changes. The handoff and inventory dispositions are complete. This gate does not transfer frontend ownership or require backend authors to implement UI changes.
 
-**Integrated rollout:** W13-AC1–AC5 must work in the delivered frontend and be approved by both Johannes and the historians. Run frontend test/build/maintainability scripts and documented browser acceptance on staging with Patrick's delivery. Add browser automation using established project tooling if available; record manual evidence otherwise. Track backend-complete and integration-pending separately until this gate passes.
+**Integrated rollout:** W13-AC1–AC6 must work in the delivered frontend and be approved by both Johannes and the historians. Run frontend test/build/maintainability scripts and documented browser acceptance on staging with Patrick's delivery. Add browser automation using established project tooling if available; record manual evidence otherwise. Track backend-complete and integration-pending separately until this gate passes.
 
 ## Scope, cleanup and rollout
 

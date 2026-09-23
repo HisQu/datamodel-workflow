@@ -6,6 +6,11 @@ Original plan mapping: **conversation slice of WP8; GTA-14**. Workpackage number
 
 Users continue work without losing decisions; provider sessions lower cost while the stored transcript remains sufficient for correctness.
 
+Basic readable message history and correction → new draft are now explicitly part
+of WP9a/11/13's first Mode A delivery. This package extends that same implementation
+with compaction, cross-thread carry-forward and session optimization; it must not
+delay basic [methodological iteration](refactor_plan.md#methodological-purpose-and-acceptance).
+
 ## Dependencies and plan references
 
 Prerequisites: [Workpackage3](Workpackage3.md), [Workpackage5](Workpackage5.md), [Workpackage11](Workpackage11.md), [Workpackage13](Workpackage13.md).
@@ -29,7 +34,7 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 
 ## Implementation steps
 
-1. Implement follow-up as a new attempt on a thread with a new draft revision. Accepted artifacts remain immutable; subsequent changes are new draft revisions that require their own review before acceptance.
+1. Reuse WP11's follow-up operation: a new attempt and draft revision, with accepted artifacts immutable. Extend it for carry-forward and provider-session use; do not implement a second continuation path or reinterpret retries as new instructions.
 2. Implement one pure carry-forward function for compaction and continue-in-new-thread: current draft, active user instructions, decisions, unresolved issues, intent and frozen references.
    Include effective intent, active CQ-to-design links/revisions, approved rules and
    unresolved expectations from [IntentCQWorkflow](IntentCQWorkflow.md). Preserve original

@@ -5,7 +5,8 @@ Supersedes `docs/dmw_backend_api_cli_plan.md` once agreed.
 
 **Execution clarification (2026-09-22).** The agreed refactor develops in a separate
 worktree while preserving the original checkout. Backend work provides capabilities
-and explicit contracts; Patrick independently owns the frontend. Inbox-style agentic
+and explicit contracts; Patrick owns the continuing frontend direction, with the
+authorized [WP9a prototype](Workpackage9a.md) as a shared baseline. Inbox-style agentic
 work may intentionally change existing interactions/API shapes, with a documented
 migration for active consumers and unfinished user work. Johannes **and historians**
 define and approve good results. Current screens, payloads and bugs are evidence to
@@ -61,6 +62,45 @@ decisions and explains the open ones.
 
 ## 0. Goals and non-goals
 
+### Methodological purpose and acceptance
+
+**Confirmed direction, 2026-09-24.** DMW combines hermeneutic interpretation with
+computational modelling: researchers develop a datamodel alongside a lemmatised
+source corpus, configure workflows for their research questions, and use the
+reviewed model to extract information. The corpus adapter supplies existing
+documents/segments; this adds no ingestion or linguistic preprocessing pipeline.
+
+The two phases form a loop:
+1. **Design with the sources (Mode A):** ordinary request and source reading →
+   proposed CQs → candidate concepts, relationships, shapes and example data →
+   checks → historian correction and a revised design. CQs express intent; candidate
+   SHACL shapes propose data requirements that need review. Neither substitutes for interpretation.
+2. **Extract with the reviewed model (Mode B):** use a fixed released contract on
+   further sources, inspect the results and evidence, and bring unresolved cases
+   back as linked Mode A proposals. Extraction cannot silently change its release.
+
+“Dynamic workflow” means composing supported stages, prompts, tools and review
+policies in versioned configuration. A run freezes its resolved configuration;
+later changes create new attempts. The RG annotation recipe is the first consumer,
+not a permanent restriction. Reuse one engine and existing review tools; do not
+introduce an arbitrary workflow language or a separate chat/task platform.
+
+**Shared domain review rubric:** can the reviewer trace an assertion to the exact
+source passage, distinguish explicit evidence from interpretation, see ambiguity
+or missing evidence without invented certainty, and understand whether the result
+answers the intended question? Record the correction and its rationale. Johannes
+can represent both operator and historian; no extra approval hierarchy is implied.
+Technical conformance, historical judgment, draft acceptance, catalogue promotion
+and extraction release remain distinct.
+
+**Observable success:** start from two source records and an ordinary question with
+no prepared CQs; read the complete conversation, correct an interpretation, inspect
+the resulting question/model/shape/example revisions and accept reviewed work.
+Then approve a tested extraction release, apply it to another record, and return a
+source-grounded exception to design without changing previous accepted work.
+Automation tests the mechanics; historian review establishes whether the method
+helps research. WP1–10 and WP9a alone do not complete this scenario.
+
 ### Goals
 
 - **G1: One generation engine instead of OPA and NER.** DMW takes over only the behaviour it
@@ -72,11 +112,12 @@ decisions and explains the open ones.
 - **G3: Small, task-specific input at low cost.** Relevance ranking over the datamodel graph
   decides the upfront context, and the model requests more itself, as with a skill catalog
   (section 7). Provider sessions and prefix caching avoid paying twice for the same input (5.1).
-- **G4: Inbox workflow like T3 Code, inside the existing left panel.** Many threads run in
+- **G4: Inbox workflow like T3 Code, integrated into the existing workspace.** Many threads run in
   parallel. Each signals when it needs review and continues with follow-ups, compaction or a new
   thread. Threads and documents are separate entities, since a thread can reference several
-  documents and a document can have several threads. The left panel therefore gets two views:
-  documents and threads (9.1). A batch lane handles work that needs little review.
+  documents and a document can have several threads. The agreed layout keeps source context
+  at left, existing work or conversation in the center, and the thread list at right (9.1).
+  A batch lane handles work that needs little review.
 - **G5: Less code, each part justified by need.** Every part answers "do we need this, and what do
   we lose without it?" (section 12). Each work package deletes what it replaces and can be
   validated on its own.
@@ -110,7 +151,8 @@ decisions and explains the open ones.
 
 ### Non-goals
 
-- **Owning a frontend rewrite.** Patrick independently owns the interface. Reuse existing
+- **Owning a frontend rewrite.** Patrick owns the continuing interface direction; the authorized
+  WP9a inbox baseline is a bounded integration into the existing workspace. Reuse existing
   components where useful, and supply explicit backend capability contracts. Inbox changes
   may intentionally alter interactions/payloads, with tested transition adapters where
   needed and a migration for unfinished work. Integrated rollout requires delivered UX.
@@ -255,7 +297,9 @@ Each project has one versioned YAML configuration (D15). It covers:
 - export targets
 
 Adapters, parsers, validators, placeholder sources and request tools are code. Everything else is
-configuration, validated on save. The schema is designed in WP12.
+configuration, validated on save. Execution WP2 supplies the initial schema; WP11
+extends only the stage/task configuration needed for modelling, before WP16's full
+second-domain proof. Basic workflow composition must not wait for that later proof.
 
 ### 3.3 Datamodel versions and imports
 
@@ -391,18 +435,31 @@ See [ODKIntegration](ODKIntegration.md#one-checking-contract).
 | Output | change proposals (TBox, shapes, CQs) and example ABoxes | one named graph per document and version, with provenance |
 | Connections | runners, personal or instance keys | instance keys, or runners where provider terms allow; provider batch APIs where available |
 
+Mode B findings can reopen the research question: the reviewer links an extraction
+result, source passage and reason to a new or existing Mode A thread. It can propose
+a question, model, shape or prompt change through the same review path. The previous
+release and accepted evidence remain unchanged. A source link is context, not proof
+that every linked record was read or supports each assertion.
+
 ### 4.1 Releasing a datamodel for extraction
 
 Release is an explicit action on a datamodel version. It needs:
 - all contract checks passing (3.4): no dangling references, no uncovered terms, regression reviewed
 - extraction prompts
 - an acceptance policy: which validation results allow automatic acceptance, and the sample rate
-- a test batch reviewed in the inbox whose applicable released CQs meet the agreed expected
+- a test batch reviewed in the inbox whose applicable candidate CQs meet the agreed expected
   outcomes, including correct negative/empty answers
 
-After each batch, applicable released CQs run against the intended store dataset. Compare
-their expected outcomes, coverage and changed answers, alongside the agreed sampling and
-review results. Answer count alone is not a quality score. Reuse the checked ontology build
+Prepare an immutable **release candidate** first. The same extraction executor used
+for Mode B runs a bounded, manually reviewed pilot against it, without automatic
+acceptance or export. Final release approval pins that exact candidate and pilot
+evidence; any relevant input change requires a new check. This avoids requiring an
+approved release before the pilot that is needed to approve it (execution WP20/21).
+
+Run applicable CQs locally over the declared candidate pilot dataset, and after
+release over accepted batch artifacts. Verify the exported store dataset separately
+in execution WP22. Compare expected outcomes, coverage and changed answers,
+alongside agreed sampling and review results. Answer count alone is not a quality score. Reuse the checked ontology build
 receipt, then approve prompts, provenance and extraction policy separately; ODK does not
 authorize automatic acceptance or extraction release.
 
@@ -599,6 +656,10 @@ based on output quality and cost. The annual-report project might be extract →
 Stages are defined in the prompt set (6.3), so users can add, remove or reorder them later in the
 prompt interface, using the parsers, validators and tools that exist. Earlier stage outputs are
 available to later stages as placeholders.
+
+Execution WP11 proves this with the RG modelling task and an annotation-free variant,
+validating stage dependencies before a provider call. The first pass may use validated
+configuration rather than a new visual workflow editor. Full project setup is WP16/24.
 
 ### 6.3 Prompts
 
@@ -829,15 +890,23 @@ Rules:
 
 ### 9.1 Threads, documents and conversations
 
-- **A thread is one conversation about a piece of work.** It belongs to a project, task, branch
-  and datamodel version, and has a connection and model and an owner.
-- **Threads and documents are many-to-many.** A thread has one or more main documents and can
-  reference others. A document can have several threads (different tasks, versions, users, or
-  simply a fresh start).
-- **Left panel: two views** (issue to Patrick, D10):
-  - **Document view:** the existing list with search. It shows markers for documents with open
-    threads, and new threads are started here.
-  - **Thread view:** only threads, with status, unread markers and filters.
+- **A thread is one conversation about a piece of work.** A saved discussion has an
+  owner, project, task, branch and optional linked records. Each executed attempt
+  pins its used source revisions, full-stack datamodel, configuration and selected
+  connection/model. Starting a discussion does not require running or pinning a model.
+- **Threads and documents are many-to-many.** A discussion may start before records are linked.
+  Source-grounded execution pins the selected document revisions and starting datamodel;
+  linked context and actual execution inputs remain distinct. A document can have several
+  threads (different tasks, versions, users, or simply a fresh start).
+- **Two entry points, one conversation** (D10; authorized WP9a layout):
+  - **Document view:** preserve the existing source and modelling tools; related threads appear
+    at right. Starting a thread carries the selected record.
+  - **Threads view:** linked source records at left, readable conversation in the center,
+    thread list at right. Message bodies, authors and chronology are primary; run/audit
+    details are expandable. Thread previews and scoped search must reveal discussion content.
+  - The original request and later messages stay readable after reload. A title is not a
+    substitute for the first message, and event labels are not message history. Actual
+    assistant replies must be persisted before being displayed as conversation turns.
 - **References.** Users and models reference documents with the project's short syntax, for
   example `@1/14` for the 14th document of corpus 1 (RG id `10100014`). The corpus adapter defines
   the syntax per project. The same resolver serves instructions, links in the UI, and the document
@@ -860,6 +929,9 @@ Rules:
     starts.
   - **New thread:** from the document view, or "continue in a new thread" from an existing one,
     carrying over the same state that compaction would.
+  Basic readable history and correction → new draft belong to the initial Mode A slice
+  (execution WP9a/11/13); compaction, cross-thread carry-forward and provider-session
+  optimizations remain WP14. A retry reuses frozen inputs; a follow-up changes intent.
 - **Drafts live only in threads.** Domain collections receive accepted results, with provenance
   (4.2). If a document already has an accepted result for the same task and version, accepting
   shows the difference and asks before replacing it.
@@ -939,7 +1011,7 @@ Rules:
   including intended changes and transitions. Patrick owns interface delivery; integrated
   rollout requires that experience to work and be reviewed, not merely an issue being filed.
 - **Issue candidates for Patrick:**
-  - document view and thread view in the left panel, with markers and filters
+  - the WP9a source/work/thread layout, with content previews and scoped message search
   - `@` references with autocomplete
   - initial natural-language intent input; generated CQs and optional catalogue selection,
     without a prerequisite to write questions or SPARQL
@@ -1105,6 +1177,12 @@ Each row states what would be lost without the part. Decided rows stay as a reco
 ---
 
 ## 13. Work packages
+
+The WP numbers below are the original design decomposition. Execute the separately
+numbered [Workpackage1–25 map](ImplementationReview.md#implementation-order) and its
+[current delivery order](ParallelImplementation.md#next-methodological-slices).
+Their explicit slice gates govern sequencing; numerical order is not product priority.
+The methodological acceptance scenario in section 0 applies to both lists.
 
 **Quality gate for every package:**
 - **Delete what it replaces.** The PR reports net lines.
@@ -1290,15 +1368,18 @@ Each row states what would be lost without the part. Decided rows stay as a reco
 - **Adds:**
   - provenance with `fco_extraction` (4.2)
   - the extract and validate stages against the released shapes, with strictness per D18
-  - CQ tests against the store after each batch
+  - local CQ checks over candidate pilot data or released accepted batch artifacts;
+    store-side checks follow export (execution WP22)
   - the release action (4.1)
 
   Automation only as far as C14 decides.
 - **Done when:**
-  - A batch of at least 200 documents runs on a released version.
+  - A 200-document mock/disposable-service batch proves accounting and capacity;
+    a separate real pilot meets its recorded source selection and review threshold.
   - Every accepted graph carries provenance that can be queried together with the data.
   - Applicable released CQs meet the agreed expected outcomes on the result.
-  - The sampled review agrees with validation within your margin.
+  - Historical quality is judged with the section 0 rubric and a recorded policy;
+    technical validation and mock success do not establish it.
 
 ### WP15: Export to triple stores
 - **Adds:** one exporter over SPARQL Update and the Graph Store Protocol, file dumps, and the QLever
@@ -1345,7 +1426,7 @@ Each row states what would be lost without the part. Decided rows stay as a reco
 | D7 | Request tools: native where supported, text emulation otherwise (GTA), same behaviour for DMW | 5.1, 7.5 |
 | D8 | Threads and queue in MongoDB with a dedicated data model | 9.2 |
 | D9 | Separate worker container; no container per user | 9.3 |
-| D10 | Left panel gets a document view and a thread view (issue to Patrick); threads and documents are many-to-many; `@` references per project syntax | 9.1 |
+| D10 | Existing source/work area is preserved; Threads is another view, with source context at left and the thread list at right. Threads and documents are many-to-many; `@` references use project syntax. WP9a is the authorized interface baseline for Patrick | 9.1 |
 | D11 | pydantic-settings | 11 |
 | D12 | The annotation used for modelling is the one for the selected datamodel version (already implied by today's version link) | 3.3 |
 | D13 | Short examples; reasoning gaps closed through other prompt parts; checked in 7.6 | 6.3 |

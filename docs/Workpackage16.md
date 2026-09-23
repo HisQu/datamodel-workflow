@@ -6,6 +6,15 @@ Original plan mapping: **remaining WP12**. Workpackage numbers intentionally dif
 
 The minimal project boundary becomes a validated, versioned configuration proven on RG and one small non-RG fixture project.
 
+WP11 is responsible for proving configurable supported stage compositions for Mode A under the
+[methodological contract](refactor_plan.md#methodological-purpose-and-acceptance).
+This package completes project configuration and its second-domain proof; it does
+not introduce dynamic workflows for the first time. Reuse WP2/8/11 schema and
+registries. RG extraction needs its resolved release configuration, not completion
+of an unrelated second-domain demonstration. WP20 owns the narrow extraction
+release/policy configuration, and WP21 owns its stage execution, using this same
+schema rather than waiting for or duplicating full second-domain setup.
+
 ## Dependencies and plan references
 
 Prerequisites: [Workpackage15](Workpackage15.md).

@@ -9,6 +9,13 @@ and iterate over a reviewable modelling bundle: plan, proposed ontology changes,
 ABox, shapes and executable CQ proposals, grounded in one pinned base snapshot. Existing
 CQs and correct answers are not prerequisites. See [IntentCQWorkflow](IntentCQWorkflow.md).
 
+**Methodology alignment (2026-09-24):** this is the first complete Mode A slice
+under the [shared purpose and rubric](refactor_plan.md#methodological-purpose-and-acceptance).
+It includes readable persisted replies, source-backed interpretation and basic
+same-thread correction. These cannot wait for WP14's compaction/session work or
+WP16's second-domain proof. WP9a supplies the interface baseline; WP13's minimal
+modelling integration develops alongside this package, before publishing delivery.
+
 ## Dependencies and plan references
 
 Prerequisites: [Workpackage7](Workpackage7.md), [Workpackage8](Workpackage8.md), [Workpackage9](Workpackage9.md), [Workpackage10](Workpackage10.md).
@@ -33,10 +40,21 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - [CQ.tsx](../frontend/src/components/CQ.tsx) — Intent source.
 - [OntologyGenerationForm.tsx](../frontend/src/components/ontology/OntologyGenerationForm.tsx) — Generation input.
 - [test_generation_request_contract.py](../tests/test_generation_request_contract.py) — Contract to preserve.
+- [engine.py](../src/datamodel_workflow/generation/engine.py), [prompts.py](../src/datamodel_workflow/generation/prompts.py) — Extend the existing annotation-only implementation and validated prompt schema, not a second executor.
+- [project config](../src/datamodel_workflow/projects/config.py), [runtime](../src/datamodel_workflow/generation_runtime.py) — Existing configuration and explicit preparation boundary.
+- [thread service](../src/datamodel_workflow/threads/service.py), [models](../src/datamodel_workflow/threads/models.py), [ThreadDetail](../frontend/src/components/threads/ThreadDetail.tsx) — Persist/replay conversation and link revisions through existing items.
 
 ## Implementation steps
 
-1. Port the pinned OPA plan/turtle prompt stages to the same registry and engine. Every stage starts a fresh conversation with explicit prior-stage artifacts, not the previous full transcript.
+1. Port the pinned OPA plan/turtle prompt stages to the same registry and engine. Every stage starts a fresh provider context with explicit prior-stage artifacts, not the previous full prompt; the complete user-visible thread history remains readable.
+   Extend WP8's annotation-only restriction through named parsers/validators/tools
+   and validated stage dependencies. Prove both annotate → plan → turtle and an
+   annotation-free modelling task from configuration. Pin the resolved task/prompt
+   revision; do not add task-specific pipelines or an arbitrary workflow DSL.
+   Modelling preparation selects/authorizes the actual source and segment inputs
+   from links or resolved references, freezes their exact revisions with the base
+   snapshot, and records which evidence was read. It must support the two-source
+   scenario; the current single-target annotation preparation is not sufficient.
 2. Require explicit intent for new modelling threads. Legacy adapters may use nonempty existing user input or saved CQ text, recording its source; no invented default intent. Empty legacy forms need the coordinated frontend change before enforcing this in production.
    Accept an ordinary natural-language request. Preserve it, translate it into proposed
    plain-language CQs and link each question to its intent source. Existing catalogue
@@ -52,6 +70,21 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 5. Implement only the tools listed in section 7.5 through scoped services: term details/neighbours/search, accepted examples, contracts, similar documents and reference resolution. Every call inherits project, branch, snapshot and user permissions.
 6. Apply per-tool output/time limits, novelty detection, cancellation and the thread budget/deadline. Optional retrieval failure can yield a warning; authorization, invalid snapshot and required-validator failure must stop progression. Tell the model to finish at the budget boundary and surface incomplete drafts.
 7. Run offline metrics first, then the 10 held-out model comparisons with fixed model/prompt/snapshot and reviewed grading. Compare no-cutoff context, ranked context, tools and explanation variants; record variance and reviewer disagreements.
+8. Store actual assistant replies and artifact references in the existing ordered
+   thread items; distinguish them from tool/run activity. A follow-up creates a
+   new attempt from explicit effective intent, decisions and selected draft/source
+   references. Preserve original messages and superseded interpretations; retry
+   keeps old frozen inputs. Do not feed every historical note as an equally active
+   instruction or mutate a prior accepted revision. Basic correction works without
+   provider sessions, compaction or publication.
+   Define an explicit continuation transition for completed threads; it starts a
+   new attempt and retains prior acceptance receipts. Do not bypass current terminal
+   state checks by silently treating a message append as execution authorization.
+9. Attach source document/segment/span references to example assertions and
+   interpretations using WP2/5 identities. Validate quoted evidence against exact
+   text; distinguish direct evidence, interpretation and unresolved ambiguity under
+   the shared rubric. This evidence is needed now; WP20 later serializes it into
+   the reviewed provenance vocabulary, without a parallel evidence store.
 
 ## Acceptance and verification
 
@@ -66,6 +99,14 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - **W11-AC7:** User corrections produce a new draft with visible added/revised/dropped
   questions and rationale; the original request, prior drafts and accepted contracts remain
   identifiable. Technical checks do not falsely mark the generated bundle as human-approved.
+- **W11-AC8:** Two configured supported stage compositions run through the same
+  executor; an invalid dependency fails before a provider call. Editing configuration
+  affects a new attempt without changing replay of the previous run.
+- **W11-AC9:** From two source records, a plain request and a correction survive
+  reload with actual replies and ordered history. A candidate assertion resolves
+  to its cited passage; ambiguity remains visible, and a correction revises the
+  questions/model/example bundle without overwriting the earlier interpretation.
+  A missing or mismatched evidence span cannot be presented as verified provenance.
 
 Add proposed tests/test_modelling_engine.py and test_request_tools.py; run a pinned evaluation artifact via proposed scripts/evaluate_generation.py. Human quality sign-off is separate from passing parser tests.
 

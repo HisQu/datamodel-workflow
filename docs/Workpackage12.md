@@ -6,6 +6,12 @@ Original plan mapping: **WP7 plus module publishing brought forward from WP13**.
 
 A reviewed TBox, shape catalogue and CQ catalogue are published from one validated commit, with imported modules protected and recoverable GitHub/Mongo coordination.
 
+Publishing preserves the [methodological review boundary](refactor_plan.md#methodological-purpose-and-acceptance):
+the reviewer sees how the question, source interpretation and proposed contract
+changed. Technical success and accepting one example do not promote generated
+expectations automatically. Publication is also not permission to extract at scale;
+WP20's extraction release has its own tested prompts and acceptance policy.
+
 ## Dependencies and plan references
 
 Prerequisites: [Workpackage4](Workpackage4.md), [Workpackage10](Workpackage10.md), [Workpackage11](Workpackage11.md).
@@ -49,6 +55,9 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 4. Create blobs/tree/commit and advance the branch without force, parented to the expected head. If the branch moves, reject and rebuild/review against the new head; do not publish a stale prepared merge.
 5. Create the version tag against the exact validated commit, not a later read of head. Record a small publish operation so tag creation and Mongo latest-version updates can resume idempotently after partial failure; GitHub and Mongo are not one transaction.
 6. Require explicit review of generated contract changes through an additive extension of existing review components. Until that UI is available, keep contract-changing publish unavailable rather than accepting unseen changes.
+   Reuse WP11's source/intent/draft references to explain why a CQ, shape or model
+   changed, including unresolved interpretation and consciously deferred questions.
+   No separate provenance or review conversation store is introduced.
 7. Support module ownership, separate module versions and full-stack versions now. Verify a snapshot with two imports and an independent own-module release. Imported files remain byte-identical.
 8. Make upload and any alternate release path invoke the same publish gate so none can bypass validation.
 

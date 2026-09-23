@@ -155,9 +155,51 @@ Split API-key/usage support, runner protocol/execution and signed distribution/u
 
 The [current CI](../.github/workflows/python-ci.yml) checks undefined names and compilation, but does not run pytest. Add behavioral CI first. New modules should be small, but line budgets must not produce pass-through files, duplicated rules or missing error handling. D3 excludes legacy generated examples; it is not permission to purge user CQs/source data. **Resolution:** Workpackages1, 13, 15.
 
+### R15 — The inbox and sequencing underrepresent the research method
+
+**High; observed and sequencing gap, 2026-09-24.** The overall plan specifies
+intent-led model design alongside source material, followed by extraction into a
+reviewed contract. [ThreadDetail](../frontend/src/components/threads/ThreadDetail.tsx)
+instead presents the initial message as a title, later user messages as notes and
+event labels as History. [Thread service](../src/datamodel_workflow/threads/service.py)
+executes annotation only; [engine](../src/datamodel_workflow/generation/engine.py)
+rejects multi-stage execution and [prompt schema](../src/datamodel_workflow/generation/prompts.py)
+currently registers only annotation parsing/validation. These are bounded early
+slices, not a completed dynamic modelling workflow or assistant conversation.
+
+The package plan also postponed basic corrections until WP14, even though WP11
+already required iterative design. WP20 required a reviewed extraction pilot while
+WP21 required its release first. Correct these at the existing boundaries: readable
+history in WP9a, configured modelling and same-thread correction in WP11/minimum
+WP13, optimization in WP14, and **candidate → pilot → release → released batches**
+across WP20/21. Require source evidence in Mode A now; RDF provenance follows in
+WP20. Extraction exceptions return to linked Mode A proposals without mutating the
+release. No parallel chat, evidence, validation or workflow engine is introduced.
+
+The [overall purpose/rubric](refactor_plan.md#methodological-purpose-and-acceptance)
+is the single methodological acceptance reference. The remaining-package audit is:
+
+| Packages | Alignment and correction |
+|---|---|
+| 11–14 | Intent → CQ → design remains sound. Bring readable replies, source evidence, minimal task configuration and basic correction into first Mode A delivery; keep publishing and optimization distinct. |
+| 15–16 | Cleanup follows actual Mode A acceptance. Broader configuration/second-domain proof extends the already configurable engine; it must not postpone RG extraction. |
+| 17–19 | Personal credentials/runners remain useful independent access features, not the methodological milestone or a prerequisite to instance-key work. |
+| 20–22 | Provenance/release/export remain aligned. Break the pilot/release acceptance cycle and require an explicit evidence-linked return from extraction to design. Mock batch capacity does not establish historical quality. |
+| 23–24 | Neutral naming and real project integration remain bounded; release/personal-key dependencies apply only to the capabilities actually consumed. |
+| 25 | ODK remains optional ontology checking/build evidence; it does not interpret sources, define historical truth or authorize release. |
+
+Review performed against the overall plan, all remaining WP11–25 specifications,
+the current inbox/engine boundaries and two independent agent audits. This is a
+documentation correction; source-led modelling and assistant replies are still
+unimplemented. The [next slices](ParallelImplementation.md#next-methodological-slices)
+define the new execution priority.
+
 ## Implementation order
 
-The numbers provide a readable topological order. Only listed dependencies block a package; independent lanes can be staffed separately. Each numbered implementation step is a reviewable sub-delivery, not a request for one giant PR.
+Numbers identify packages, not mandatory product priority. The table records full
+capability dependencies; explicit earlier slices (WP13 modelling UI, WP21 pilot)
+can run before a whole package completes. Independent lanes can be staffed separately.
+Each step is a reviewable sub-delivery within the coherent refactor scope.
 
 | Package | Prerequisites | Original plan mapping |
 |---|---|---|
@@ -180,11 +222,11 @@ The numbers provide a readable topological order. Only listed dependencies block
 | [17. Personal API connections, policy and usage](Workpackage17.md) | [3](Workpackage3.md), [9](Workpackage9.md), [16](Workpackage16.md) | server-side portion of WP11; GTA-12 |
 | [18. Personal runner protocol and restricted execution](Workpackage18.md) | [14](Workpackage14.md), [17](Workpackage17.md) | runner execution portion of WP11; GTA-8 |
 | [19. Signed installers and guided runner setup](Workpackage19.md) | [18](Workpackage18.md) | distribution/UX portion of WP11 |
-| [20. Provenance and an explicit extraction release](Workpackage20.md) | [10](Workpackage10.md), [12](Workpackage12.md), [16](Workpackage16.md) | release/provenance portion of WP14 |
-| [21. Mode B batches, acceptance policy and measurable quality](Workpackage21.md) | [9](Workpackage9.md), [13](Workpackage13.md), [20](Workpackage20.md) | remaining WP14; C14 |
+| [20. Provenance and an explicit extraction release](Workpackage20.md) | [10](Workpackage10.md), [12](Workpackage12.md), resolved extraction configuration; [16](Workpackage16.md) for second domain only. Candidate first; final approval consumes the 21 pilot | release/provenance portion of WP14 |
+| [21. Mode B batches, acceptance policy and measurable quality](Workpackage21.md) | [9](Workpackage9.md), relevant [13](Workpackage13.md) review UI; [20](Workpackage20.md) candidate for pilot, approved release for normal batches | remaining WP14; C14 |
 | [22. Idempotent RDF export and store-side CQ verification](Workpackage22.md) | [20](Workpackage20.md), [21](Workpackage21.md) | WP15; store verification from WP14 |
-| [23. Neutral storage and API names without workflow changes](Workpackage23.md) | [16](Workpackage16.md), [20](Workpackage20.md) | WP16; EMB-5 |
-| [24. Real project setup and ResearchSpace integration](Workpackage24.md) | [16](Workpackage16.md), [17](Workpackage17.md), [22](Workpackage22.md), [23](Workpackage23.md) | WP17 |
+| [23. Neutral storage and API names without workflow changes](Workpackage23.md) | [16](Workpackage16.md); coordinate identities with 20, extraction parity when available | WP16; EMB-5 |
+| [24. Real project setup and ResearchSpace integration](Workpackage24.md) | [16](Workpackage16.md), [22](Workpackage22.md), [23](Workpackage23.md); [17](Workpackage17.md) only for personal connections | WP17 |
 | [25. Optional ODK/ROBOT checking and build pilot](Workpackage25.md) | Reviewed WP1 input; bounded offline slices from [4](Workpackage4.md)/[10](Workpackage10.md), not their full UI/storage delivery | Optional WP2/WP6/WP7/WP13 slice; no new main-path prerequisite |
 
 ### Milestones
@@ -196,9 +238,10 @@ the specific snapshot/storage contracts each consumes.
 
 - **M0 — Evidence and contracts:** Workpackage1 baseline/inventory; Workpackage2 minimal scope. Reviewed gold data gates retrieval/quality sign-off, not all foundation coding.
 - **M1 — First delivered annotation slice:** Workpackages3–9. A durable thread runs, produces a draft and accepts through reused components with any necessary identity/status integration coordinated with Patrick; no new modelling cut-over yet.
-- **M2 — Complete modelling and reviewed catalogue publishing:** Workpackages10–14, reusing M1. This includes actual necessary frontend integration and provider-session correctness.
+- **M2a — Source-led design iteration:** Workpackage11 with WP9a/minimum13, reusing 10's checks. Real conversation, evidence, configured stages and a correction revise one reviewable bundle; publication/session optimization are not prerequisites.
+- **M2b — Reviewed publishing and continuation:** Workpackages12–14 finish contract-aware publishing, full frontend integration, compaction and session correctness on the same state.
 - **M3 — Core refactor complete:** Workpackage15, after all retained old consumers and full replacement tests pass.
-- **M4 — Proven platform:** Workpackage16 and then independently personal connections (17–19), release/extraction/export (20–22), and neutral naming (23).
+- **M4 — Two-phase research loop and platform breadth:** RG release/extraction (20 candidate → 21 pilot → 20 approval → 21 batches) can follow M2b once its inputs are ready. Full configuration/second-domain proof (16), personal connections (17–19), export (22) and neutral naming (23) retain their own gates.
 - **M5 — Real second-project integration:** Workpackage24 only when a second real project exists.
 
 The critical early sequence is 1 → 2 → 4 → 5 → 6 → 7 → 8 → 9, with GTA work (3) alongside snapshot/storage foundations. Contracts (10) can start after 5, alongside retrieval/annotation work. Modelling (11) joins the engine and validation lanes; publishing/UI/conversation work (12–14) completes before deletion (15).
@@ -265,6 +308,7 @@ Every package repeats the requested design principles so it can be handed to an 
 
 - **One owner per concern:** GTA handles providers; Embedding ranks document vectors; MongoDBAPI exposes storage primitives; DMW decides scope, orchestration, acceptance, validation and persistence policy. Reuse existing frontend and ontology-merging routines.
 - **Both user perspectives:** Johannes must be able to direct and configure the workflow; historians must be able to inspect source evidence, correct results and make informed acceptance decisions. Both jointly approve result quality. These perspectives apply to modelling and extraction alike.
+- **Methodological acceptance:** apply the [shared scenario and domain rubric](refactor_plan.md#methodological-purpose-and-acceptance). Infrastructure tests, saved notes, provider access and SHACL/CQ conformance do not establish historical correctness or completion of the two-phase workflow.
 - **Frontend integration:** WP9a is an authorized prototype in the maintained frontend that Patrick can refine. Backend packages deliver testable capabilities/contracts and migration notes; integrated rollout separately requires delivered user experience. Inbox improvements may change old interactions and payloads without preserving defects.
 - **Short flow:** route → application service → pure function or I/O adapter. Add interfaces at real dependency boundaries; avoid a layer of pass-through repositories/services around every function.
 - **One authoritative state:** thread status is a projection of the defined transition protocol; immutable artifacts/configuration are referenced by identity. No duplicated accepted flags with independent update paths.
@@ -277,6 +321,17 @@ Every package repeats the requested design principles so it can be handed to an 
 - **No speculative bloat:** dense retrieval, model summaries, multiple worker containers, hosted runners, CQ synchronization, multi-customer tenancy and ingestion stay out unless the plan explicitly requires and justifies a later change.
 
 ## Verification performed for this review
+
+**Methodology amendment, 2026-09-24:** documentation only; no application code or
+runtime configuration changed. Two independent reviews checked the Mode A and
+later extraction boundaries, followed by correction review. All 459 local links
+and heading references in the 16 changed Markdown files resolve; `git diff --check`
+passes. An explicit slice-level dependency walk confirms candidate → pilot →
+approval → released batches is acyclic. Application test suites were not rerun
+for this documentation change. The execution and semantic acceptance scenarios
+added here remain pending; older test evidence below is not evidence for them.
+
+**Original baseline review:**
 
 Executed from the inspected DMW checkout using its existing virtual environment:
 

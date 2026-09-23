@@ -8,7 +8,13 @@ A datamodel release is a fixed extraction contract with approved prompts, proven
 
 ## Dependencies and plan references
 
-Prerequisites: [Workpackage10](Workpackage10.md), [Workpackage12](Workpackage12.md), [Workpackage16](Workpackage16.md).
+Prerequisites: [Workpackage10](Workpackage10.md), [Workpackage12](Workpackage12.md),
+and the versioned project/task settings required for this extraction contract.
+This package extends WP2/8/11 configuration with the narrow RG extraction
+prompt/task/review-policy contract consumed by WP21. [Workpackage16](Workpackage16.md) is required
+for second-domain configuration, not as an unrelated gate on RG release work.
+Delivery order: **WP20 candidate → WP21 bounded pilot → WP20 release approval →
+WP21 released batches**. The pilot does not require an already approved release.
 Relevant findings: **R1, R11, R12** in the [implementation review](ImplementationReview.md#critical-findings).
 
 - [4.1 Releasing a datamodel for extraction](refactor_plan.md#41-releasing-a-datamodel-for-extraction)
@@ -41,8 +47,23 @@ for evidence that a factoid's quoted passage and offsets match its source revisi
 1. Agree a versioned provenance mapping with the ontology team against the actual released module. Do not invent fco_extraction IRIs that are absent from the pinned closure.
 2. Emit provenance from persisted run/acceptance facts, not model-authored claims: document revision/segment/span, snapshot, task/stage, prompt, model/provider, times, thread and review outcome.
 3. Keep the minimal provenance identifiers already recorded in Workpackage5; this package turns them into the approved RDF representation. Distinguish sampled, edited and automatically accepted outcomes.
-4. Define a release manifest pinning full-stack snapshot, extraction prompt/config, inference/validator policy, accepted fixture suite and CQ applicability/expected outcomes.
-5. Implement an explicit release command using the same contract gates as publishing. Require D18 policy approval and a reviewed extraction test batch; no implicit release on a tag creation.
+   WP11 establishes source-evidence validation for modelling examples. Reuse those
+   references and checks; do not postpone source-grounded interpretation until
+   extraction or add a second evidence store. Apply the
+   [shared domain rubric](refactor_plan.md#methodological-purpose-and-acceptance).
+4. Extend the existing configuration schema only for the required extraction task,
+   prompt and review policy, with validated references to WP21's registered stages.
+   Deliver that small registry/executor slice alongside candidate preparation,
+   before validating a runnable manifest; it does not require full batch delivery.
+   Define a release manifest pinning full-stack snapshot, extraction prompt/config,
+   inference/validator policy, accepted fixture suite and CQ applicability/expected
+   outcomes. Full second-domain setup and a visual workflow editor remain later work.
+5. Create an immutable candidate manifest before approval. WP21's bounded pilot
+   uses the same extraction executor as later batches against this candidate;
+   it remains draft work, without automatic acceptance or export. The explicit
+   release command requires D18 policy approval and reviewed pilot evidence bound
+   to these exact inputs, using the same contract gates as publishing. A changed
+   candidate invalidates the evidence; a tag alone never activates extraction.
 6. Assign stable document/version graph identities and artifact revisions. A new release preserves older graphs; source-text changes remain traceable instead of silently rewriting evidence.
 
 Reuse package 12's source/output manifest and check/build receipt, including its selected
@@ -53,10 +74,18 @@ See [ODKIntegration](ODKIntegration.md#one-checking-contract).
 
 ## Acceptance and verification
 
-- **W20-AC1:** Every accepted test artifact's graph provenance resolves to exact source text/span and stored run configuration.
+- **W20-AC1:** Before release, the same provenance serializer produces a local
+  preview from reviewed pilot drafts, resolving vocabulary IRIs, exact source
+  text/spans and stored run configuration, without accepted-graph writes or export.
+  After release, every accepted test artifact's RDF provenance resolves to the
+  same persisted evidence and execution facts.
 - **W20-AC2:** A missing provenance vocabulary term, failed regression or unapproved acceptance policy blocks extraction release.
 - **W20-AC3:** Release replay is immutable after prompt/config edits; a new snapshot requires a new release decision.
 - **W20-AC4:** Out-of-range spans and mismatched source revisions fail evidence checks rather than generating plausible but incorrect provenance.
+- **W20-AC5:** A candidate can be exercised by the WP21 pilot before release
+  approval, without exposing it as an approved extraction release. Approval checks
+  matching pilot evidence; changed prompts, policy, sources or contracts require
+  renewed checks/review. No second extraction executor is introduced for testing.
 
 Add proposed tests/test_provenance.py and test_extraction_release.py with RDF and source-text fixtures, plus a reviewer-approved release example.
 
