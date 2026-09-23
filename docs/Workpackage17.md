@@ -6,6 +6,8 @@ Original plan mapping: **server-side portion of WP11; GTA-12**. Workpackage numb
 
 Users can securely use their own API keys, and project policy controls routing, fallbacks and budgets without changing the generation engine.
 
+Use the explicit provider/model/connection-mode and metadata ownership contract in [ProviderOwnership](workpackage3/ProviderOwnership.md). This package persists the user's API connection choice and policy; GTA validates provider capabilities and performs the API call. A stored connection ID is not inferred from a model alias. API keys are separate from local CLI subscription login, and an unavailable quota or cost remains unknown rather than zero.
+
 ## Dependencies and plan references
 
 Prerequisites: [Workpackage3](Workpackage3.md), [Workpackage9](Workpackage9.md), [Workpackage16](Workpackage16.md).

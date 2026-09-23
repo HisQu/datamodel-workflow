@@ -6,6 +6,8 @@ Original plan mapping: **runner execution portion of WP11; GTA-8**. Workpackage 
 
 A thin local runner can execute an owner's queued work through GTA with explicit dispatch identity and limited capabilities. Installer polish is a separate package.
 
+Apply [ProviderOwnership](workpackage3/ProviderOwnership.md): DMW stores the selected connection, complete transcript and opaque resume cursor; GTA owns each CLI adapter and capability/auth status; the runner owns only local transport, dispatch and process launch context. OpenAI's local Codex ChatGPT login and Gemini CLI's local Google login are documented provider paths, subject to version-specific capability and terms checks. Anthropic's [current legal guidance](https://code.claude.com/docs/en/legal-and-compliance) disallows third-party routing through Free/Pro/Max credentials; do not enable a Claude subscription runner without a documented permitted design. Anthropic API-key support in WP3 remains separate.
+
 ## Dependencies and plan references
 
 Prerequisites: [Workpackage14](Workpackage14.md), [Workpackage17](Workpackage17.md).

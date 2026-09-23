@@ -6,6 +6,8 @@ Original plan mapping: **distribution/UX portion of WP11**. Workpackage numbers 
 
 Non-technical users can install, pair, sign in, test and recover their personal runner on supported Windows/macOS systems.
 
+The guided setup follows the approved provider modes in [ProviderOwnership](workpackage3/ProviderOwnership.md) and the WP18 release gate. Show provider-specific login only for a verified, enabled local CLI; do not imply a subscription login is interchangeable with an API key. Keep Claude subscription setup absent while its third-party routing path is unresolved. Keep installer and GUI work in this package, after the transport and capability boundary is proven.
+
 ## Dependencies and plan references
 
 Prerequisites: [Workpackage18](Workpackage18.md).

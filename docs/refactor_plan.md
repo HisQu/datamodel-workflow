@@ -438,6 +438,7 @@ Each item can be an issue in the respective repository.
 
 ```python
 async def complete(
+    provider: str,                     # explicit; never inferred from a model alias
     model: str,
     messages: list[Message],            # always the full conversation, as DMW stored it
     *,
@@ -445,12 +446,18 @@ async def complete(
     session: SessionState | None = None,  # opaque; returned by the previous call
     params: GenerationParams | None = None,
     credentials: Credentials | None = None,
+    connection_mode: str = "api",      # local runner mode is a separate adapter
 ) -> Completion: ...                    # text, tool_calls, usage (incl. cached tokens),
                                         # finish_reason, session: SessionState | None
 ```
 
 - **What DMW sends.** DMW always passes the full conversation and doesn't need to know how much of
   it GTA actually sends.
+  Preserve identity-bound provider-native message fragments when correct tool replay
+  needs them (for example reasoning items or thought signatures). These are part of
+  the stored transcript, distinct from an optional session-resume optimization.
+  The [provider ownership contract](workpackage3/ProviderOwnership.md) defines the
+  GTA/DMW/local-runner split and the dated provider-login constraints.
 - **What GTA does with a session.** GTA checks whether the provider still holds that conversation
   (session id, hash of what was already sent, expiry):
   - If it does, GTA sends only the new messages.

@@ -1,6 +1,8 @@
 # Workpackage3: GTA completion contract and deterministic provider
 
-Status: implementation specification; not implemented. Reviewed 2026-09-22.
+Status: first two upstream implementation slices delivered for review, 2026-09-23;
+production integration and live-provider acceptance remain open. See the
+[execution record](workpackage3/README.md) and [ownership contract](workpackage3/ProviderOwnership.md).
 Owner: GTA maintainers; DMW consumes a pinned release.
 Original plan mapping: **WP1; GTA-1–7, GTA-10, GTA-11, GTA-13**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -17,7 +19,7 @@ Relevant findings: **R7, R10** in the [implementation review](ImplementationRevi
 
 ## Code and test entry points
 
-Links identify existing files; proposed modules named below do not exist yet. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
+The links below identify existing integration points. The [execution record](workpackage3/README.md#code-ownership-and-delivered-behavior) links the new upstream implementation. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
 
 - [chat_api.py](../../GTA/src/gta/ChatAPI/chat_api.py) — Current ChatAPIClient, environment loading and provider selection.
 - [provider_errors.py](../../GTA/src/gta/provider_errors.py) — Current typed timeout boundary.
@@ -31,10 +33,37 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 
 ## Implementation steps
 
+### Delivery slices and current boundary
+
+Johannes approved implementation with separate GTA, DMW and local-runner ownership.
+The [ownership contract](workpackage3/ProviderOwnership.md) is authoritative for the
+split and the later subscription-login route. A provider ID, exact model ID and
+API/local execution mode are separate facts. GTA receives API credentials explicitly;
+whether the key belongs to the installation or the user is DMW policy.
+
+1. **Contract and offline execution:** one versioned request/result, mock provider,
+   typed errors, bounded retries/deadline/concurrency, and native/emulated tool
+   normalization. Keep provider-native message fragments when correct replay needs
+   them; an optional resume cursor cannot replace the full transcript.
+2. **API adapters and review:** KISSKI, Google Gemini, OpenAI Responses and Anthropic,
+   sharing only actual common policy. Review the scaffolding again for redundant
+   schemas, validation and transport behavior before introducing more consumers.
+3. **Coordinated adoption:** land Patrick's dynamic-model API, migrate DMW/OPA/NER
+   call sites and configuration to explicit provider/raw IDs, finish explicit-key
+   catalogue lookup, verify real providers, then change the DMW dependency pin.
+
+Slices 1 and 2 have offline implementation evidence. Slice 3 is not represented as
+complete. GitHub requires approval of the latest GTA PR24 push by someone other than
+its pusher; the normal merge was blocked. WP3 builds on that corrected exact head
+without changing the current local DMW environment's GTA pin. CLI linking belongs
+to WP18 and guided setup to WP19; API support does not establish subscription access.
+
+### Full package specification
+
 1. Agree versioned Message, ToolCall, Usage, Completion and typed error shapes upstream. Include finish reason, cancellation, timeout/deadline, optional session and an explicit credentials object; DMW must not set process environment variables per user.
 2. Implement stateless complete, capability lookup, token estimation and cached-token usage upstream. DMW only persists and consumes these results.
 3. Make GTA own bounded transport retries. Return RateLimited(retry_after) when its retry policy is exhausted; DMW may reschedule that run, but must not nest a second immediate retry loop.
-4. Make one process-wide provider/model limiter usable by all worker coroutines. State its scope explicitly; multiple worker processes require a separate coordination decision.
+4. Share one provider/model limiter across worker coroutines in the same event loop. Reject accidental reuse across loops. Multiple event loops or worker processes require a separate coordination decision; do not claim a global quota guarantee.
 5. Round-trip native and emulated tool calls through the same contract. Malformed emulation gets the one correction defined in the plan; provider/auth failures remain typed.
 6. Provide a deterministic mock at this same boundary. Land core contract and provider implementations in reviewable upstream PRs; maintain the planned KISSKI/OpenAI/Gemini/Anthropic smoke matrix, with credentials-gated live tests.
 7. Pin the tested GTA release in DMW. Stage sessions and CLI runners in Workpackages14 and 18.
