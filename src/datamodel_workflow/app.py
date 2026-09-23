@@ -38,6 +38,7 @@ from .request_logging import (
 from .background_workers import shutdown_background_workers
 from .routes.ner import create_ner_router
 from .routes.ontology import create_ontology_router
+from .routes.core_preview import create_core_preview_router
 from .routes.events import create_workflow_events_router
 from .routes.e2e import create_e2e_router
 from .routes.github_annotation import create_github_annotation_router
@@ -200,6 +201,10 @@ app.include_router(
         schedule_progress_update=_schedule_progress_update,
         settings=application_settings,
     ),
+    tags=["ontology"],
+)
+app.include_router(
+    create_core_preview_router(settings=application_settings),
     tags=["ontology"],
 )
 app.include_router(

@@ -3,6 +3,7 @@ from __future__ import annotations
 import time
 from collections import OrderedDict
 from dataclasses import dataclass, field
+from itertools import chain
 from typing import Any, Literal
 
 from rdflib import Graph, Literal as RdfLiteral, URIRef
@@ -28,6 +29,7 @@ VIEWER_CACHE_MAX = 16
 VIEWER_CACHE_TTL_SECONDS = 15 * 60
 VIEWER_CACHE: OrderedDict[str, dict[str, Any]] = OrderedDict()
 VIEWER_CACHE_TIMESTAMPS: dict[str, float] = {}
+DEFINITION_PREDICATES = (SKOS.definition, URIRef("http://purl.obolibrary.org/obo/IAO_0000115"))
 
 
 # Store only relevant information to display in the ontology viewer. Those include parents and children for the graph structure, type for the grouping based on that, domain and range for properties we want to show and labels and definitions for display.
@@ -234,23 +236,30 @@ def _add_relation(
     parent.children.add(child_iri)
 
 
+def _localized_annotations(
+    graph: Graph, subject: URIRef, predicates: tuple[URIRef, ...]
+) -> list[dict[str, str]]:
+    """Read the supported annotation predicates once, preserving language tags."""
+    values: list[dict[str, str]] = []
+    for value in chain.from_iterable(graph.objects(subject, predicate) for predicate in predicates):
+        localized = _localized_literal(value)
+        if localized is not None and localized not in values:
+            values.append(localized)
+    return values
+
+
 def _extract_annotations(
     graph: Graph,
     entities: dict[OntologyEntityType, dict[str, EntityDraft]],
 ) -> None:
     """
-    Extract rdfs:label and skos:definition annotations for all entities and add them to the corresponding entity drafts.
+    Extract labels and SKOS/OBO definitions shared by legacy and Core ontologies.
     """
-    for entity_type, bucket in entities.items():
+    for bucket in entities.values():
         for draft in bucket.values():
-            for label in graph.objects(URIRef(draft.iri), RDFS.label):
-                localized = _localized_literal(label)
-                if localized is not None and localized not in draft.label:
-                    draft.label.append(localized)
-            for definition in graph.objects(URIRef(draft.iri), SKOS.definition):
-                localized = _localized_literal(definition)
-                if localized is not None and localized not in draft.definition:
-                    draft.definition.append(localized)
+            subject = URIRef(draft.iri)
+            draft.label = _localized_annotations(graph, subject, (RDFS.label,))
+            draft.definition = _localized_annotations(graph, subject, DEFINITION_PREDICATES)
 
 
 def _normalize_roots(
@@ -466,7 +475,7 @@ def build_ontology_viewer_model(
 #     classes: [
 #       {
 #         iri: "http://example.org/ontology#Person",
-#         type: "classes",
+#         "type": "classes",
 #         label: [{"value": "Person", "language": "en"}],
 #         definition: [{"value": "A human being", "language": "en"}],
 #         parents: ["http://example.org/ontology#Mammal"],

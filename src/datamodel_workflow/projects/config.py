@@ -5,7 +5,10 @@ from __future__ import annotations
 from typing import Annotated
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import (
+    AfterValidator, BaseModel, ConfigDict, Field, StringConstraints,
+    field_validator, model_validator,
+)
 
 from ..ontology_defaults import (
     ANNOTATION_GUIDELINES_PATH,
@@ -15,6 +18,58 @@ from ..ontology_defaults import (
 )
 
 StableId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9_-]*$")]
+
+
+def _repository_name(value: str) -> str:
+    if value in {".", ".."}:
+        raise ValueError("must be a repository name under the HisQu owner")
+    return value
+
+
+def _relative_source_path(value: str) -> str:
+    if (
+        not value
+        or value != value.strip()
+        or "\\" in value
+        or ":" in value
+        or any(part in {"", ".", ".."} for part in value.split("/"))
+    ):
+        raise ValueError("must be a nonempty repository-relative file path")
+    return value
+
+
+RepositoryName = Annotated[
+    str, StringConstraints(pattern=r"^[A-Za-z0-9_.-]+$"),
+    AfterValidator(_repository_name),
+]
+SourcePath = Annotated[str, AfterValidator(_relative_source_path)]
+
+
+class CorePreviewModule(BaseModel):
+    """One explicitly selected source file, without ownership or release claims."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    id: StableId
+    path: SourcePath
+
+
+class CorePreviewConfig(BaseModel):
+    """Optional read-only module preview at one immutable repository revision."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    repository: RepositoryName
+    commit_sha: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{40}$")]
+    modules: Annotated[tuple[CorePreviewModule, ...], Field(min_length=1)]
+
+    @model_validator(mode="after")
+    def unique_modules(self) -> CorePreviewConfig:
+        if len({module.id for module in self.modules}) != len(self.modules):
+            raise ValueError("core preview module IDs must be unique")
+        if len({module.path for module in self.modules}) != len(self.modules):
+            raise ValueError("core preview module paths must be unique")
+        return self
 
 # Installed code, not import paths supplied by configuration. Future adapters must
 # be installed and explicitly added here before a project can select them.
@@ -30,34 +85,12 @@ class DatamodelSourceConfig(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid", validate_default=True)
 
-    repository: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_.-]+$")] = (
-        DEFAULT_ONTOLOGY_REPO_NAME
-    )
-    raw_path: str = ONTOLOGY_TTL_RAW
-    processed_path: str = ONTOLOGY_TTL_PROCESSED
-    guidelines_path: str = ANNOTATION_GUIDELINES_PATH
+    repository: RepositoryName = DEFAULT_ONTOLOGY_REPO_NAME
+    raw_path: SourcePath = ONTOLOGY_TTL_RAW
+    processed_path: SourcePath = ONTOLOGY_TTL_PROCESSED
+    guidelines_path: SourcePath = ANNOTATION_GUIDELINES_PATH
     default_ref: str = "main"
     owned_namespaces: tuple[str, ...] = ()
-
-    @field_validator("repository")
-    @classmethod
-    def repository_name(cls, value: str) -> str:
-        if value in {".", ".."}:
-            raise ValueError("must be a repository name under the HisQu owner")
-        return value
-
-    @field_validator("raw_path", "processed_path", "guidelines_path")
-    @classmethod
-    def relative_source_path(cls, value: str) -> str:
-        if (
-            not value
-            or value != value.strip()
-            or "\\" in value
-            or ":" in value
-            or any(part in {"", ".", ".."} for part in value.split("/"))
-        ):
-            raise ValueError("must be a nonempty repository-relative file path")
-        return value
 
     @field_validator("default_ref")
     @classmethod
@@ -98,6 +131,7 @@ class ProjectConfig(BaseModel):
     datamodel_source: DatamodelSourceConfig = Field(
         default_factory=DatamodelSourceConfig
     )
+    core_preview: CorePreviewConfig | None = None
 
     @field_validator("corpus_adapter")
     @classmethod

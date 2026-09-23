@@ -35,6 +35,20 @@ def read_ontology_files(
     *, settings: ApplicationSettings, context: RunContext, fetch_file: SourceFileReader
 ) -> dict[str, Any]:
     """Read RG sources after checking scope, independently of the HTTP adapter."""
+    require_ontology_read_access(settings=settings, context=context)
+    if not isinstance(context.datamodel, DatamodelSelector):
+        raise ValueError("A source read requires a selector, not a resolved snapshot.")
+    return build_ontology_files_response(
+        source=settings.project.datamodel_source,
+        selector=context.datamodel,
+        fetch_file=fetch_file,
+    )
+
+
+def require_ontology_read_access(
+    *, settings: ApplicationSettings, context: RunContext
+) -> None:
+    """Apply the shared RG reader scope before any repository access."""
     if (
         settings.project.project_id != "rg"
         or context.project_id != settings.project.project_id
@@ -52,13 +66,6 @@ def read_ontology_files(
         raise ProjectAccessError(
             "The operation references a different project configuration."
         )
-    if not isinstance(context.datamodel, DatamodelSelector):
-        raise ValueError("A source read requires a selector, not a resolved snapshot.")
-    return build_ontology_files_response(
-        source=settings.project.datamodel_source,
-        selector=context.datamodel,
-        fetch_file=fetch_file,
-    )
 
 
 def build_ontology_files_response(

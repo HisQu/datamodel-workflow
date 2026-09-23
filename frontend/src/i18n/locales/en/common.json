@@ -767,6 +767,25 @@
     "createdAt": "Created at: {{date}}"
   },
   "ontologyViewer": {
+    "core": {
+      "sourceSelector": "Ontology source",
+      "sourceOption": "Core ontology (read-only preview)",
+      "historicalOption": "Historical ontology versions",
+      "title": "Core ontology preview",
+      "module": "Module",
+      "combined": "Combined overview",
+      "chooseModule": "Choose a module...",
+      "source": "Core commit {{commit}} | {{source}}",
+      "derivedOverview": "Combined overview (derived Turtle)",
+      "limitations": "All {{count}} Core source modules are loaded. External imports are not loaded. This preview does not approve the ontology or change the ontology used for generation.",
+      "combinedRawHint": "Raw TTL in the combined overview is derived from the loaded modules. Select a module to inspect its original source.",
+      "moduleRawHint": "Raw TTL shows the selected module's original source at this commit.",
+      "unknownModule": "Module {{module}} is not available at this commit. Choose one from the list.",
+      "loading": "Loading Core ontology modules...",
+      "loadError": "Core ontology preview could not be loaded",
+      "retry": "Retry",
+      "notConfigured": "Core preview is not configured for this installation. Choose historical ontology versions to continue."
+    },
     "title": "Ontology viewer",
     "source": "Branch {{branch}} • {{version}}",
     "version": "Ontology version",

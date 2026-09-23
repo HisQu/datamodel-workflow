@@ -1,0 +1,18 @@
+# Optional read-only Core preview. This is not a resolved import closure or release.
+project:
+  core_preview:
+    repository: Ontology-Development
+    commit_sha: ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4
+    modules:
+      - id: fco
+        path: src/ontology/fco.ttl
+      - id: fco_extraction
+        path: src/ontology/fco_extraction.ttl
+      - id: rgo_core
+        path: src/ontology/rgo_core.ttl
+      - id: rgo_bibliography
+        path: src/ontology/rgo_bibliography.ttl
+      - id: rgo_events
+        path: src/ontology/rgo_events.ttl
+      - id: rgo_geo
+        path: src/ontology/rgo_geo.ttl

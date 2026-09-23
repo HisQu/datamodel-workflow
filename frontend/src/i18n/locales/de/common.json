@@ -762,6 +762,25 @@
     "createdAt": "Erstellt am: {{date}}"
   },
   "ontologyViewer": {
+    "core": {
+      "sourceSelector": "Ontologiequelle",
+      "sourceOption": "Core-Ontologie (schreibgeschützte Vorschau)",
+      "historicalOption": "Historische Ontologieversionen",
+      "title": "Vorschau der Core-Ontologie",
+      "module": "Modul",
+      "combined": "Gemeinsame Übersicht",
+      "chooseModule": "Modul auswählen...",
+      "source": "Core-Commit {{commit}} | {{source}}",
+      "derivedOverview": "Gemeinsame Übersicht (abgeleitetes Turtle)",
+      "limitations": "Alle {{count}} Core-Quellmodule sind geladen. Externe Importe sind nicht geladen. Diese Vorschau gibt die Ontologie nicht frei und ändert nicht die für die Generierung verwendete Ontologie.",
+      "combinedRawHint": "Das Raw TTL der gemeinsamen Übersicht wird aus den geladenen Modulen abgeleitet. Wählen Sie ein Modul aus, um dessen Originalquelle zu prüfen.",
+      "moduleRawHint": "Raw TTL zeigt die Originalquelle des ausgewählten Moduls in diesem Commit.",
+      "unknownModule": "Modul {{module}} ist in diesem Commit nicht verfügbar. Wählen Sie ein Modul aus der Liste.",
+      "loading": "Core-Ontologiemodule werden geladen...",
+      "loadError": "Vorschau der Core-Ontologie konnte nicht geladen werden",
+      "retry": "Erneut versuchen",
+      "notConfigured": "Die Core-Vorschau ist für diese Installation nicht konfiguriert. Wählen Sie historische Ontologieversionen, um fortzufahren."
+    },
     "title": "Ontologie-Viewer",
     "source": "Branch {{branch}} • {{version}}",
     "version": "Ontologie-Version",
