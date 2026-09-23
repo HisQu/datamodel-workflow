@@ -88,7 +88,7 @@ test("historical version links remain historical and the selector can return to 
   mockSearch = "?ontology_viewer_version=v1.17.1";
   const historicalParams = { ...params, versionFromUrl: "v1.17.1" };
   const view = render(<OntologyViewerPage {...historicalParams} />);
-  await waitFor(() => expect(mockFetchJSON).toHaveBeenCalledTimes(1));
+  expect(mockFetchJSON).not.toHaveBeenCalled();
   expect(screen.getByTestId("historical").textContent).toBe("v1.17.1");
   fireEvent.change(screen.getByLabelText("Ontology source"), { target: { value: "core" } });
   expect(params.onViewerParamsChange).toHaveBeenCalledWith({
@@ -97,6 +97,7 @@ test("historical version links remain historical and the selector can return to 
   mockSearch += "&ontology_source=core";
   view.rerender(<OntologyViewerPage {...historicalParams} />);
   await screen.findByTestId("viewer");
+  expect(mockFetchJSON).toHaveBeenCalledTimes(1);
   expect(screen.queryByTestId("historical")).toBeNull();
   fireEvent.change(screen.getByLabelText("Ontology source"), { target: { value: "historical" } });
   expect(params.onViewerParamsChange).toHaveBeenLastCalledWith({

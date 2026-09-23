@@ -13,12 +13,13 @@ export default function OntologyViewerPage(props: OntologyViewerPageProps) {
   const { t } = useTranslation();
   const { search } = useLocation();
   const query = new URLSearchParams(search);
-  const { state, reload } = useCoreOntologyPreview();
   const requestedSource = query.get("ontology_source");
   // Existing version links must keep opening their historical version.
-  const historical = requestedSource === "historical" || (
-    requestedSource !== "core" && (Boolean(props.versionFromUrl) || state.status === "disabled")
+  const requestedHistorical = requestedSource === "historical" || (
+    requestedSource !== "core" && Boolean(props.versionFromUrl)
   );
+  const { state, reload } = useCoreOntologyPreview(!requestedHistorical);
+  const historical = requestedHistorical || (requestedSource !== "core" && state.status === "disabled");
   const showSelector = state.status !== "disabled" || requestedSource === "core";
 
   return (

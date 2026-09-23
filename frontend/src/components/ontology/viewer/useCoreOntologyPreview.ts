@@ -25,19 +25,21 @@ export interface CoreOntologyPreviewData {
 
 type CorePreviewResponse = CoreOntologyPreviewData | { success: true; enabled: false };
 type CorePreviewState =
+  | { status: "idle" }
   | { status: "loading" }
   | { status: "disabled" }
   | { status: "ready"; data: CoreOntologyPreviewData }
   | { status: "error"; error: string };
 
-export function useCoreOntologyPreview() {
+export function useCoreOntologyPreview(enabled = true) {
   const { fetchJSON } = useAuth();
   const api = createApiClient(fetchJSON);
-  const [state, setState] = useState<CorePreviewState>({ status: "loading" });
+  const [state, setState] = useState<CorePreviewState>({ status: "idle" });
   const [attempt, setAttempt] = useState(0);
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
 
   useEffect(() => {
+    if (!enabled) return;
     const controller = new AbortController();
     setState({ status: "loading" });
     api.get<CorePreviewResponse>("/api/datamodel/core-preview", { signal: controller.signal })
@@ -52,7 +54,7 @@ export function useCoreOntologyPreview() {
         }
       });
     return () => controller.abort();
-  }, [api, attempt]);
+  }, [api, attempt, enabled]);
 
   return { state, reload };
 }

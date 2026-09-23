@@ -184,11 +184,17 @@ def _get_github_read_headers() -> dict:
     return _get_github_headers()
 
 
+def _read_github(url: str, *, params: dict | None = None) -> requests.Response:
+    """One bounded transport policy for cached source reads."""
+    return session.get(
+        url, headers=_get_github_read_headers(), params=params,
+        expire_after=60, timeout=(5, 30),
+    )
+
+
 def _get_file_sha(repo_name: str, file_path: str, branch: str = "main") -> str | None:
-    response = session.get(
+    response = _read_github(
         f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={branch}",
-        headers=_get_github_read_headers(),
-        expire_after=60,
     )
     if response.status_code == 404:
         logger.debug("File %s does not exist in %s", file_path, branch)
@@ -227,11 +233,9 @@ def _get_github_tags(repo_name: str, branch_slug: str = "main") -> list[dict]:
     tags = []
     page = 1
     while True:
-        response = session.get(
+        response = _read_github(
             url,
-            headers=_get_github_read_headers(),
             params={"per_page": 100, "page": page},
-            expire_after=60,
         )
         response.raise_for_status()
         page_tags = response.json()
@@ -258,9 +262,7 @@ def _get_file_from_branch(
     repo_name: str, file_path: str, branch: str = "main"
 ) -> tuple[str, str]:
     file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={branch}"
-    file_response = session.get(
-        file_url, headers=_get_github_read_headers(), expire_after=60
-    )
+    file_response = _read_github(file_url)
     logger.info(
         "GET %s -> from_cache=%s", file_url, getattr(file_response, "from_cache", False)
     )
@@ -274,9 +276,7 @@ def _get_file_from_branch(
 
 def _get_file_from_tag(repo_name: str, file_path: str, tag: str) -> tuple[str, str]:
     file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={tag}"
-    file_response = session.get(
-        file_url, headers=_get_github_read_headers(), expire_after=60
-    )
+    file_response = _read_github(file_url)
     logger.info(
         "GET %s -> from_cache=%s", file_url, getattr(file_response, "from_cache", False)
     )
@@ -294,11 +294,9 @@ def _get_file_from_tag(repo_name: str, file_path: str, tag: str) -> tuple[str, s
 
 
 def _get_file_commit_sha(repo_name: str, file_path: str, ref: str) -> str | None:
-    response = session.get(
+    response = _read_github(
         f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/commits",
-        headers=_get_github_read_headers(),
         params={"sha": ref, "path": file_path, "per_page": 1},
-        expire_after=60,
     )
     if response.status_code == 404:
         return None
@@ -324,9 +322,10 @@ def _get_file_from_ref(
         if ref_type == "branch"
         else _get_file_from_tag(repo_name, file_path, ref_name)
     )
-    commit_sha = _get_file_commit_sha(repo_name, file_path, ref_name)
-    if commit_sha is None and ref_type == "commit":
-        commit_sha = ref_name
+    commit_sha = (
+        ref_name if ref_type == "commit"
+        else _get_file_commit_sha(repo_name, file_path, ref_name)
+    )
     return content, commit_sha, blob_sha
 
 
@@ -376,10 +375,8 @@ def _invalidate_cache_urls(
 
 
 def get_head_commit_sha(repo_name: str, branch: str = "main") -> str:
-    response = session.get(
+    response = _read_github(
         f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/ref/heads/{branch}",
-        headers=_get_github_read_headers(),
-        expire_after=60,
     )
     response.raise_for_status()
     return response.json()["object"]["sha"]

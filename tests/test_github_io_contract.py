@@ -155,13 +155,16 @@ def test_put_github_file_requires_explicit_branch():
         github_io._put_github_file("repo", "file", "content", "message")
 
 
-def test_get_file_from_ref_uses_commit_ref_as_fallback_commit_sha(monkeypatch):
+def test_commit_source_keeps_requested_revision_without_redundant_history_lookup(monkeypatch):
     monkeypatch.setattr(
         github_io,
         "_get_file_from_tag",
         lambda *_args: ("ttl", "blob-sha"),
     )
-    monkeypatch.setattr(github_io, "_get_file_commit_sha", lambda *_args: None)
+    def unexpected_history_lookup(*_args):
+        pytest.fail("An immutable commit read must not query last-modified history")
+
+    monkeypatch.setattr(github_io, "_get_file_commit_sha", unexpected_history_lookup)
 
     content, commit_sha, blob_sha = github_io._get_file_from_ref(
         github_io.ONTOLOGY_REPO_NAME,

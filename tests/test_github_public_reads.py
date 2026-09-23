@@ -57,6 +57,7 @@ def test_explicit_read_access_does_not_request_app_credentials(
         if access == "token":
             expected_headers["Authorization"] = "Bearer test-read-token"
         assert kwargs["headers"] == expected_headers
+        assert kwargs["timeout"] == (5, 30)
         payload = {
             "sha": "blob-sha",
             "content": base64.b64encode(b"ontology content").decode("ascii"),
