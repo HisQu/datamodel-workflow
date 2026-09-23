@@ -266,6 +266,8 @@ export default function OntologyViewer({
                   entitiesByIri={entitiesByIri}
                   relationsBySource={relationsBySource}
                   selectedIri={selectedEntity?.iri || null}
+                  highlightedIris={highlightedIris}
+                  highlightedTitle={highlightedEntityTitle}
                   storageKey={`${storageScope}:relations:expanded`}
                   onSelect={onSelectEntity}
                   t={t}

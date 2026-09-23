@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ArrowPathIcon, ChevronDownIcon, ChevronRightIcon } from "@heroicons/react/20/solid";
+import { ArrowPathIcon, ChevronDownIcon, ChevronRightIcon, ExclamationCircleIcon } from "@heroicons/react/20/solid";
 import { classNames } from "../../ui/classNames";
 import { OntologyEntity, entityDisplayName } from "./types";
 import { OntologyRelation } from "./relationTree";
@@ -10,6 +10,7 @@ interface OntologyRelationTreeProps {
   relationsBySource: Map<string, OntologyRelation[]>;
   selectedIri: string | null;
   highlightedIris?: ReadonlySet<string>;
+  highlightedTitle?: string;
   storageKey: string;
   onSelect: (iri: string) => void;
   t: (key: string, options?: Record<string, unknown>) => string;
@@ -42,6 +43,7 @@ export default function OntologyRelationTree({
   relationsBySource,
   selectedIri,
   highlightedIris,
+  highlightedTitle,
   storageKey,
   onSelect,
   t,
@@ -90,6 +92,13 @@ export default function OntologyRelationTree({
       >
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="truncate">{label}</span>
+          {isHighlighted ? (
+            <ExclamationCircleIcon
+              className="app-warning-highlight-text h-4 w-4 flex-shrink-0"
+              aria-label={highlightedTitle}
+              title={highlightedTitle}
+            />
+          ) : null}
           {isCycle ? (
             <span
               className="app-chip inline-flex h-5 w-5 flex-shrink-0 items-center justify-center p-0"

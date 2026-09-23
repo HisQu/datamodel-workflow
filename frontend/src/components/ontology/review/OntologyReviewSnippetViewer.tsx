@@ -83,6 +83,7 @@ export default function OntologyReviewSnippetViewer({
   };
 
   const rawTtl = editingTbox ? tboxDraft : data.tbox;
+  const canEditTbox = editingTbox && !savingTbox;
   const editControls = editingTbox ? (
     <>
       <AppButton
@@ -133,7 +134,7 @@ export default function OntologyReviewSnippetViewer({
         <OntologyViewer
           model={data.snippet_viewer_model}
           rawTtl={data.tbox}
-          rawEditable={editingTbox}
+          rawEditable={canEditTbox}
           rawValue={rawTtl}
           rawPanelHeight={editingTbox ? "45vh" : 420}
           title={t("ontologyViewer.title")}
@@ -150,7 +151,7 @@ export default function OntologyReviewSnippetViewer({
           entityType={entityType}
           selectedEntityIri={selectedEntityIri}
           storageScope={`ontologyReview:${data.regest_id}:${data.version}`}
-          onRawChange={onTboxDraftChange}
+          onRawChange={canEditTbox ? onTboxDraftChange : undefined}
           onDisplayModeChange={setDisplayMode}
           onEntityTypeChange={(nextEntityType) => {
             setEntityType(nextEntityType);
@@ -164,9 +165,9 @@ export default function OntologyReviewSnippetViewer({
           <div className="flex flex-wrap justify-end gap-2">{editControls}</div>
           <TtlMonacoEditor
             rawTtl={data.tbox}
-            rawEditable={editingTbox}
+            rawEditable={canEditTbox}
             rawValue={rawTtl}
-            onRawChange={onTboxDraftChange}
+            onRawChange={canEditTbox ? onTboxDraftChange : undefined}
             className="min-h-[420px]"
             height={editingTbox ? "45vh" : 420}
           />

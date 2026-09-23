@@ -11,6 +11,7 @@ import {
   entityDisplayName,
 } from "./types";
 import { classNames } from "../../ui/classNames";
+import { collectAncestorIris } from "./hierarchyPaths";
 
 interface OntologyHierarchyTreeProps {
   entities: OntologyEntity[];
@@ -84,24 +85,8 @@ export default function OntologyHierarchyTree({
 
     setExpanded((previous) => {
       const next = new Set(previous);
-      const visitParents = (iri: string, visited: Set<string>) => {
-        const entity = entitiesByIri.get(iri);
-        if (!entity) {
-          return;
-        }
-
-        entity.parents.forEach((parentIri) => {
-          if (visited.has(parentIri)) {
-            return;
-          }
-          visited.add(parentIri);
-          next.add(parentIri);
-          visitParents(parentIri, visited);
-        });
-      };
-
       next.add(ONTOLOGY_ROOT_IRIS[entityType]);
-      visitParents(selectedIri, new Set([selectedIri]));
+      collectAncestorIris([selectedIri], entitiesByIri).forEach((iri) => next.add(iri));
       return next;
     });
   }, [entitiesByIri, entityType, selectedIri]);
@@ -127,26 +112,9 @@ export default function OntologyHierarchyTree({
 
     setExpanded((previous) => {
       const next = new Set(previous);
-      const visitParents = (iri: string, visited: Set<string>) => {
-        const entity = entitiesByIri.get(iri);
-        if (!entity) {
-          return;
-        }
-
-        entity.parents.forEach((parentIri) => {
-          if (visited.has(parentIri)) {
-            return;
-          }
-          visited.add(parentIri);
-          next.add(parentIri);
-          visitParents(parentIri, visited);
-        });
-      };
-
       next.add(ONTOLOGY_ROOT_IRIS[entityType]);
-      highlightedPathSignature.split("|").forEach((iri) => {
-        visitParents(iri, new Set([iri]));
-      });
+      collectAncestorIris(highlightedPathSignature.split("|"), entitiesByIri)
+        .forEach((iri) => next.add(iri));
       return next;
     });
     revealedHighlightedPathsRef.current = highlightedPathSignature;
