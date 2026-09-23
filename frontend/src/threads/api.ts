@@ -7,10 +7,11 @@ const segment = (id: string) => encodeURIComponent(id);
 
 export function createThreadApi(api: ApiClient) {
   return {
-    list: (options: { branch?: string; documentId?: string; after?: string; limit?: number }) => {
+    list: (options: { branch?: string; documentId?: string; query?: string; after?: string; limit?: number }) => {
       const params = new URLSearchParams();
       if (options.branch) params.set("branch", options.branch);
       if (options.documentId) params.set("document_id", options.documentId);
+      if (options.query) params.set("q", options.query);
       if (options.after) params.set("after", options.after);
       params.set("limit", String(options.limit ?? 50));
       return api.get<Thread[]>(`${base}?${params}`);

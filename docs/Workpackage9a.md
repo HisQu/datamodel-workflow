@@ -5,10 +5,10 @@ Status: authorized intermediate prototype on `refactor/datamodel-workflow`,
 existing workpackages. Automated and local browser checks passed; historian
 approval and real Core generation remain separate rollout evidence.
 
-**Methodology review (2026-09-24):** this is durable request capture plus an
-annotation review slice, not implemented Mode A design. The current form-heavy
-screen does not yet meet the conversation-first acceptance below. Passing its
-mechanical tests does not establish usability or the
+**Methodology review (2026-09-24):** this is durable request capture, a readable
+conversation and an annotation review slice, not completed Mode A design. The
+conversation-first correction below is implemented and locally checked; those
+checks do not establish historian approval or the
 [overall methodological goal](refactor_plan.md#methodological-purpose-and-acceptance).
 
 Johannes requested a working interface baseline for Patrick. This supersedes the
@@ -64,47 +64,50 @@ identity or automatic cross-record identity merge is introduced.
   consumer; WP11/16 extend the existing task/config contract rather than hardening
   those choices into the platform's permanent workflow.
 
-## Conversation-first correction (specified, not implemented)
+## Conversation-first correction (implemented baseline)
 
-The source viewer stays as it is. In Threads, the center must show the original
-request and subsequent messages in chronological order, with author and time,
-plus compact references to draft revisions and check results. Technical activity
-can expand within that history. Reuse ordered `thread_items`; do not create a
-second message database. The existing History disclosure contains event labels,
-not a readable conversation. Current saved notes are user messages; there are no
-persisted assistant conversational turns yet. WP11 supplies real modelling replies
-and same-thread corrections; WP14 adds compaction and session optimizations.
+The existing source viewer and annotation editor remain intact. Threads now renders
+the full saved initial request and later user messages from ordered `thread_items`,
+with author and time. Draft/check references appear compactly; technical activity
+can expand within the same chronology. There is no second message store. The one
+message composer sits below the timeline and says plainly that saving a message
+does not produce an automated reply. WP11 supplies real modelling replies and
+same-thread corrections; WP14 adds compaction and session optimizations.
 
-The reply composer belongs below the conversation. Until replies are implemented,
-posting a message must not imply that an agent will answer. Preserve unsent text,
-chronological replay, scroll position and the current selection on refresh/navigation.
-Show the current source selection without implying that every linked source has
-been used by a run. Use existing editors for reviewing artifacts; do not rebuild
-the source/model work area as chat bubbles.
+Linked-record navigation and editing sit at left. A run names one selected record;
+other links remain discussion context, not claimed analysis inputs. The right list
+shows a concise title, latest saved user-message preview, record context, recency
+and actionable status. Its bounded `q` search runs on the server across saved
+messages, thread IDs and linked record IDs within owner/project/branch scope; it
+can find matches beyond the loaded page. Visible threads refresh at bounded
+intervals and on focus/reconnect; failed reads offer Retry. Unsent message text
+and timeline scroll position stay in bounded memory per owner, branch and thread
+when switching threads or views. Logout/account change clears that memory. Unsent
+text does not survive a full browser reload.
 
-### Line-by-line review of the current screenshot
+### Line-by-line review of the earlier screenshot
 
-| Current line/control | Purpose | Disposition |
+| Earlier line/control | Purpose | Delivered disposition |
 |---|---|---|
-| Existing view, branch, language, theme and profile controls | Global navigation/context | Keep; do not repeat their labels in the conversation. |
-| Linked records and record IDs | Return to the source material | Keep at left; add a short source preview where available rather than explaining the IDs. |
-| Threads inbox | Announces the already-selected view | Remove the duplicate center heading. |
-| Petitioner or witness? | Identifies the discussion; currently derived from the first request | Keep a concise title and also show the full original message in history. |
-| Needs input | Exposes the stored state | A saved idle discussion is not a question awaiting an answer. Show an attention indicator only with a real next action; keep backend state out of ordinary copy. |
-| Datamodel discussion | Describes the task | Keep in task selection/details when useful; remove repeated metadata lines. |
-| Branch: main | Identifies the working branch | Remove here; the topbar already supplies it. |
-| Updated: date and exact time | Shows recency | Use quiet message times and list recency instead. |
-| Manage linked records | Changes source context | Move next to the linked records, with an accessible add/edit control. |
-| Discussion saved. | Confirms persistence | Remove the permanent banner; the appended message and brief save feedback suffice. |
-| Datamodel generation is not available yet. | Honest capability boundary | Retain a concise explanation by the unavailable action; no permanent block above the conversation. |
-| Refresh, in center and list | Fetches current server state | Replace normal use with bounded automatic refresh/reconnect; show Retry on fetch failure. Removing buttons alone is insufficient. |
-| Notes | Groups later user messages | Remove this artificial split from the initial request. |
-| Compare how the roles are expressed… | Actual user contribution | Keep as a dated, attributed message in the timeline. |
-| Add a note / Save note | Labels message composition twice | One composer with an accessible label and one truthful action; avoid suggesting an AI reply before it exists. |
-| History (2 items) | Reveals event timestamps and types | Display message content directly; fold technical entries into Activity, not hidden message history. |
-| Threads / New | Navigates and starts work | Keep a compact list heading and new-thread action. |
-| Find in loaded threads | Describes a limited client-side filter | Replace with scoped server-backed search over intent, messages and source IDs; retain honest scope until implemented. |
-| List title / IDs / task · status · date | Identifies a thread but repeats metadata | Use title, latest message excerpt and quiet recency; retain source context and actionable status where useful. |
+| Existing view, branch, language, theme and profile controls | Global navigation/context | Kept in the shell; their labels are not repeated in the conversation. |
+| Linked records and record IDs | Return to the source material | Kept at left with link editing and an action back to the existing source viewer. A separate preview fetch was not added. |
+| Threads inbox | Announces the already-selected view | Removed the duplicate center heading. |
+| Petitioner or witness? | Identifies the discussion; derived from the first request | Kept as a concise title; the full original message also appears in the timeline. |
+| Needs input | Exposes the stored state | Hidden for a saved idle discussion; attention status appears when an action is needed. |
+| Datamodel discussion | Describes the task | Kept in task selection; repeated center metadata was removed. |
+| Branch: main | Identifies the working branch | Removed here because the topbar already supplies it. |
+| Updated: date and exact time | Shows recency | Replaced by quiet message times and list recency. |
+| Manage linked records | Changes source context | Moved next to the linked records with accessible add/remove controls. |
+| Discussion saved. | Confirms persistence | Removed the permanent banner; the saved request or message appears in the timeline. |
+| Datamodel generation is not available yet. | Honest capability boundary | Kept a concise explanation by the message composer; no permanent banner above the conversation. |
+| Refresh, in center and list | Fetches current server state | Replaced normal refresh controls with bounded visible/focus/reconnect refresh and Retry on read failure. |
+| Notes | Groups later user messages | Removed the artificial split from the initial request. |
+| Compare how the roles are expressed… | Actual user contribution | Kept as a dated, attributed message in the timeline. |
+| Add a note / Save note | Labels message composition twice | Replaced with one accessible message composer and a truthful Save message action. |
+| History (2 items) | Reveals event timestamps and types | Message content is visible directly; technical activity is compact and expandable where useful. |
+| Threads / New | Navigates and starts work | Kept a compact list heading and new-thread action. |
+| Find in loaded threads | Describes a limited client-side filter | Replaced with bounded, scoped server-backed search over saved messages, thread IDs and source IDs. |
+| List title / IDs / task · status · date | Identifies a thread but repeats metadata | Uses title, latest message excerpt and quiet recency, with source IDs and actionable status where useful. |
 
 Thread discovery must work beyond the loaded page without fetching every transcript.
 Use bounded, owner/project/branch-scoped queries and one derived list summary from
@@ -117,8 +120,14 @@ Acceptance for this correction: reload preserves the original request and two
 later messages in order; selecting another thread preserves unsent work; a match
 outside the first loaded page is discoverable within the authorized scope; work
 details can expand without obscuring the discussion. The existing record view,
-many-to-many navigation and concurrency/conflict tests must still pass. These
-checks are pending, separate from the prototype evidence below.
+many-to-many navigation and concurrency/conflict tests must still pass. Automated
+tests and local browser checks cover the delivered correction; historian approval,
+real assistant replies and Mode A execution remain separate WP11 rollout work.
+
+The local browser check exercised saved-history reload, returning to the source
+viewer, unsent draft preservation and message search at 1440, 986 and 375px with
+no horizontal overflow. The frontend suite passed 72 tests and the production
+build passed. This is implementation evidence, not historian acceptance.
 
 ## Implemented HTTP contract
 
@@ -128,7 +137,7 @@ corpus come from server settings; linked source IDs are loaded on the server.
 | Action | Contract |
 |---|---|
 | Save | `POST /intents` accepts `thread_id`, `task` (`annotation` or `datamodel`), `branch`, `intent` and `document_ids`. An identical create retry returns the existing thread even after link or source changes. |
-| Find | `GET /?branch=&document_id=&status=&after=&limit=` returns bounded pages ordered by newest activity (`updated_at`, then thread ID). `after` is the last server row's thread ID. Document matching uses exact project/corpus/document ID across revisions. Each row includes a short `intent_preview`. |
+| Find | `GET /?branch=&document_id=&status=&q=&after=&limit=` returns bounded pages ordered by newest activity (`updated_at`, then thread ID). `q` searches persisted user messages, thread IDs and linked source IDs within owner/project/branch scope. `after` is the last server row's thread ID. Document matching uses exact project/corpus/document ID across revisions. Each row includes `intent_preview` and the latest saved `message_preview`. |
 | Link | `PUT /{id}/documents` accepts `expected_revision` and the full `document_ids` set. It keeps unchanged exact references and audits each change. A pending draft target cannot be unlinked. |
 | Discuss | `POST /{id}/messages` accepts `expected_revision`, `message_id` and `text`. It appends a user note in `needs_input`, `needs_review` or `failed`; the same ID/text is idempotent and a changed text conflicts. |
 | Run | `POST /{id}/run` accepts `expected_revision`, `target_document_id`, `selection` and optional `personal_prompt`. It prepares one linked annotation target from saved intent and notes, then queues the existing worker. Datamodel generation is unavailable. |

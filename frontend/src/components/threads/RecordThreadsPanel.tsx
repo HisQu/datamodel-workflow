@@ -27,6 +27,7 @@ export default function RecordThreadsPanel({ documentId, onOpenThread, onNewThre
   }, [hasActive, reload]);
   return <ThreadList threads={list.threads} documentId={documentId || undefined}
     loading={list.loading} loadingMore={list.loadingMore} hasMore={list.hasMore} error={list.error}
-    onSelect={onOpenThread} onNew={onNewThread} onRefresh={() => void list.reload()}
+    query={list.queryInput} onQueryChange={list.setQueryInput}
+    onSelect={onOpenThread} onNew={onNewThread} onRetry={() => void list.reload()}
     onLoadMore={() => void list.loadMore()} />;
 }

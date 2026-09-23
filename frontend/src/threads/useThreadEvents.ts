@@ -12,11 +12,13 @@ export function useThreadEvents(threadApi: ReturnType<typeof createThreadApi>, i
   const request = useRef(0);
   const inFlight = useRef(false);
   const refreshPending = useRef(false);
+  const lastRefreshAt = useRef(0);
 
   const refresh = useCallback(async (reset = false) => {
     if (!id) return;
     if (inFlight.current) { refreshPending.current = true; return; }
     const token = ++request.current;
+    lastRefreshAt.current = Date.now();
     inFlight.current = true;
     setLoading(true);
     setError(null);
@@ -24,7 +26,7 @@ export function useThreadEvents(threadApi: ReturnType<typeof createThreadApi>, i
       let nextCursor = reset ? 0 : cursor.current;
       let nextItems: ThreadItem[] = [];
       let latest: Thread | null = null;
-      for (let page = 0; page < 20; page += 1) {
+      while (true) {
         const response = await threadApi.events(id, nextCursor);
         latest = response.thread;
         nextItems = [...nextItems, ...response.items];
@@ -55,6 +57,7 @@ export function useThreadEvents(threadApi: ReturnType<typeof createThreadApi>, i
     inFlight.current = false;
     refreshPending.current = false;
     cursor.current = 0;
+    lastRefreshAt.current = 0;
     loadedId.current = id;
     setThread(null);
     setItems([]);
@@ -63,11 +66,24 @@ export function useThreadEvents(threadApi: ReturnType<typeof createThreadApi>, i
   }, [id, refresh]);
 
   useEffect(() => {
-    if (!id || (thread?.status !== "queued" && thread?.status !== "running")) return;
-    const timer = window.setInterval(() => {
-      if (!document.hidden && loadedId.current === id) void refresh();
-    }, 4000);
-    return () => window.clearInterval(timer);
+    if (!id) return;
+    const active = thread?.status === "queued" || thread?.status === "running";
+    const interval = active ? 4000 : 20000;
+    const refreshIfDue = (minimumAge: number) => {
+      if (!document.hidden && loadedId.current === id && Date.now() - lastRefreshAt.current >= minimumAge) void refresh();
+    };
+    const onVisibility = () => { if (!document.hidden) refreshIfDue(5000); };
+    const onReconnect = () => refreshIfDue(5000);
+    const timer = window.setInterval(() => refreshIfDue(interval), interval);
+    window.addEventListener("focus", onReconnect);
+    window.addEventListener("online", onReconnect);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onReconnect);
+      window.removeEventListener("online", onReconnect);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [id, refresh, thread?.status]);
 
   const adopt = useCallback((value: Thread) => {

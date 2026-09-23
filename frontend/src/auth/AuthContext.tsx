@@ -8,9 +8,11 @@ import React, {
 } from "react";
 import { parseJsonResponse } from "../utils/apiError";
 import { API_BASE } from "../config/api";
+import { clearThreadWorkspaceMemory } from "../threads/workspaceMemory";
 
 type AuthContextType = {
   accessToken: string | null;
+  userId: string | null;
   permissionLevel: number | null;
   isAuthenticated: boolean;
   authInitialized: boolean;
@@ -59,23 +61,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const [authInitialized, setAuthInitialized] = useState(false);
   const accessTokenRef = useRef<string | null>(null);
   const refreshInFlightRef = useRef<Promise<string> | null>(null);
+  const authEpochRef = useRef(0);
   const isAuthenticated = !!accessToken;
   const [permissionLevel, setPermissionLevel] = useState<number | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
 
   const setAccessTokenSynced = useCallback((token: string | null) => {
+    if (!token) {
+      setUserId(null);
+      clearThreadWorkspaceMemory();
+    }
     accessTokenRef.current = token;
     setAccessToken(token);
   }, []);
 
   const refreshAccessSingleFlight = useCallback(async (): Promise<string> => {
     if (!refreshInFlightRef.current) {
-      refreshInFlightRef.current = (async () => {
+      const epoch = authEpochRef.current;
+      const pending = (async () => {
         const token = await refreshAccess(API_BASE);
+        if (authEpochRef.current !== epoch) throw new Error("Authentication changed");
         setAccessTokenSynced(token);
         return token;
-      })().finally(() => {
-        refreshInFlightRef.current = null;
+      })();
+      let tracked: Promise<string>;
+      tracked = pending.finally(() => {
+        if (refreshInFlightRef.current === tracked) refreshInFlightRef.current = null;
       });
+      refreshInFlightRef.current = tracked;
     }
     return refreshInFlightRef.current;
   }, [setAccessTokenSynced]);
@@ -89,6 +102,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       credentials: "include",
     });
     const me = await parseJsonResponse<MeResponse>(res);
+    if (accessTokenRef.current !== token) return;
+    setUserId(me.id);
     setPermissionLevel(
       Number.isFinite(me.permission_level) ? me.permission_level : 0
     );
@@ -96,6 +111,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const login = useCallback(
     async (loginName: string, password: string) => {
+      const epoch = ++authEpochRef.current;
       const res = await fetch(`${API_BASE}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -103,6 +119,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         body: JSON.stringify({ login: loginName, password }),
       });
       const data = await parseJsonResponse<{ access_token: string }>(res);
+      if (authEpochRef.current !== epoch) return;
+      refreshInFlightRef.current = null;
+      setUserId(null);
+      setPermissionLevel(null);
+      clearThreadWorkspaceMemory();
       setAccessTokenSynced(data.access_token);
       await loadPermissionLevel(data.access_token);
     },
@@ -123,12 +144,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const logout = useCallback(async () => {
+    authEpochRef.current += 1;
+    refreshInFlightRef.current = null;
+    setAccessTokenSynced(null);
+    setPermissionLevel(null);
     await fetch(`${API_BASE}/auth/logout`, {
       method: "POST",
       credentials: "include",
     });
-    setAccessTokenSynced(null);
-    setPermissionLevel(null);
   }, [setAccessTokenSynced]);
 
   const fetchJSON = useCallback(
@@ -144,8 +167,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         return parseJsonResponse<T>(first);
       }
 
+      let retryToken: string | null = null;
       try {
+        if (accessTokenRef.current !== token) throw new Error("Authentication changed");
         const newAccess = await refreshAccessSingleFlight();
+        retryToken = newAccess;
         const retryHeaders = new Headers(init.headers || {});
         retryHeaders.set("Authorization", `Bearer ${newAccess}`);
         const second = await fetch(input, {
@@ -155,8 +181,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         });
         return parseJsonResponse<T>(second);
       } catch (error) {
-        setAccessTokenSynced(null);
-        setPermissionLevel(null);
+        if (accessTokenRef.current === (retryToken ?? token)) {
+          setAccessTokenSynced(null);
+          setPermissionLevel(null);
+        }
         throw error;
       }
     },
@@ -165,9 +193,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   useEffect(() => {
     const maybeRefresh = async () => {
+      const epoch = authEpochRef.current;
       try {
         if (getCookie("csrf_refresh")) {
           const token = await refreshAccess(API_BASE);
+          if (authEpochRef.current !== epoch) return;
           setAccessTokenSynced(token);
           await loadPermissionLevel(token);
         }
@@ -184,6 +214,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     <AuthContext.Provider
       value={{
         accessToken,
+        userId,
         permissionLevel,
         isAuthenticated,
         authInitialized,

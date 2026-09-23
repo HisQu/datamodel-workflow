@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from datetime import datetime, timezone
+import re
 from typing import Any, Literal, cast
 from uuid import uuid4
 
@@ -46,7 +47,9 @@ class ThreadRepository:
         ])
         await self.items.create_index([("thread_id", 1), ("sequence", 1)], unique=True)
         await self.items.create_index([("thread_id", 1), ("item_id", 1)], unique=True)
-        await self.items.create_index([("thread_id", 1), ("type", 1)])
+        await self.items.create_index([
+            ("thread_id", 1), ("type", 1), ("sequence", -1),
+        ])
 
     @staticmethod
     def _item_key(thread_id: str, item_id: str) -> str:
@@ -123,7 +126,11 @@ class ThreadRepository:
         self, scope: ThreadScope, *, corpus_id: str, after: str = "",
         limit: int = 50, branch: str | None = None,
         document_id: str | None = None, status: Status | None = None,
+        q: str | None = None,
     ) -> list[MongoDocument]:
+        """Search scoped threads without loading transcripts into application memory."""
+        if not 1 <= limit <= 200:
+            raise ValueError("thread listing limit must be between 1 and 200")
         query: MongoDocument = scope.model_dump()
         if branch is not None:
             query["branch"] = branch
@@ -135,17 +142,76 @@ class ThreadRepository:
             }}
         if status is not None:
             query["status"] = status
+        needle = q.strip() if q is not None else ""
+        if len(needle) > 120:
+            raise ValueError("thread search is limited to 120 characters")
+
+        def search_stages() -> list[MongoDocument]:
+            if not needle:
+                return []
+            literal = re.escape(needle)
+            return [
+                {"$lookup": {
+                    "from": "thread_items", "let": {"thread_id": "$_id"},
+                    "pipeline": [
+                        {"$match": {"$expr": {"$eq": ["$thread_id", "$$thread_id"]},
+                                    "type": "user_message", "body.text": {
+                                        "$regex": literal, "$options": "i",
+                                    }}},
+                        {"$limit": 1}, {"$project": {"_id": 1}},
+                    ], "as": "matching_message",
+                }},
+                {"$match": {"$or": [
+                    {"_id": {"$regex": literal, "$options": "i"}},
+                    {"documents.document_id": {"$regex": literal, "$options": "i"}},
+                    {"matching_message.0": {"$exists": True}},
+                    {"pending_item.type": "user_message",
+                     "pending_item.body.text": {"$regex": literal, "$options": "i"}},
+                ]}},
+                {"$unset": "matching_message"},
+            ]
+
         if after:
-            boundary = await self.threads.find_one({**query, "_id": after})
-            if boundary is None:
+            cursor_query = await self.threads.aggregate([
+                {"$match": {**query, "_id": after}}, *search_stages(),
+                {"$project": {"updated_at": 1}},
+            ], maxTimeMS=10000)
+            cursor = await cursor_query.to_list(1)
+            if not cursor:
                 raise LookupError("thread cursor not found in this listing scope")
             query["$or"] = [
-                {"updated_at": {"$lt": boundary["updated_at"]}},
-                {"updated_at": boundary["updated_at"], "_id": {"$lt": after}},
+                {"updated_at": {"$lt": cursor[0]["updated_at"]}},
+                {"updated_at": cursor[0]["updated_at"], "_id": {"$lt": after}},
             ]
-        return cast(list[MongoDocument], await self.threads.find(query)
-                    .sort([("updated_at", -1), ("_id", -1)])
-                    .limit(limit).to_list(limit))
+        pipeline: list[MongoDocument] = [
+            {"$match": query},
+            {"$sort": {"updated_at": -1, "_id": -1}},
+            *search_stages(), {"$limit": limit},
+            {"$lookup": {
+                "from": "thread_items", "let": {"thread_id": "$_id"},
+                "pipeline": [
+                    {"$match": {"$expr": {"$eq": ["$thread_id", "$$thread_id"]},
+                                "type": "user_message"}},
+                    {"$sort": {"sequence": -1}}, {"$limit": 1},
+                    {"$project": {"body.text": 1, "sequence": 1}},
+                ], "as": "latest_message",
+            }},
+        ]
+        listing = await self.threads.aggregate(pipeline, maxTimeMS=10000)
+        rows = await listing.to_list(limit)
+        for row in rows:
+            latest = row.pop("latest_message", [])
+            message = latest[0] if latest else None
+            pending = row.get("pending_item")
+            if pending and pending.get("type") == "user_message" and (
+                message is None or pending["sequence"] > message["sequence"]
+            ):
+                message = pending
+            row["message_preview"] = (
+                message["body"]["text"].strip().replace("\n", " ")[:160]
+                if message else ""
+            )
+        return cast(list[MongoDocument], rows)
 
     async def recover_item(self, thread_id: str, scope: ThreadScope) -> None:
         """Finish a reserved item. The reservation and thread state share one atomic write."""

@@ -84,6 +84,9 @@ async def test_many_to_many_scope_and_legacy_selection(disposable_wp5_db):
     repository = ThreadRepository(disposable_wp5_db)
     await repository.ensure_indexes()
     first, second, scope, _ = sample_refs()
+    for invalid_limit in (0, 201):
+        with pytest.raises(ValueError, match="listing limit"):
+            await repository.list_for(scope, corpus_id="rg", limit=invalid_limit)
     await create_reviewable(repository, thread_id="t1", docs=(first, second))
     await create_reviewable(repository, thread_id="t2", docs=(first,))
     assert await AcceptanceService(disposable_wp5_db).accepted_only(AcceptedScope(

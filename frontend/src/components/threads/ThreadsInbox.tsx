@@ -12,6 +12,8 @@ import AppButton from "../ui/AppButton";
 import ThreadComposer from "./ThreadComposer";
 import ThreadDetail from "./ThreadDetail";
 import ThreadList from "./ThreadList";
+import LinkedRecordsPanel from "./LinkedRecordsPanel";
+import { setThreadWorkspaceOwner } from "../../threads/workspaceMemory";
 import "./threads.css";
 
 interface Props {
@@ -25,7 +27,7 @@ function threadId(): string {
 
 export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Props) {
   const { t } = useTranslation();
-  const { fetchJSON } = useAuth();
+  const { fetchJSON, userId } = useAuth();
   const { activeBranch } = useOntologyBranch();
   const api = useMemo(() => createApiClient(fetchJSON), [fetchJSON]);
   const threadApi = useMemo(() => createThreadApi(api), [api]);
@@ -55,7 +57,7 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
     list.threads.find(thread => thread._id === selectedId) ?? null;
   const selected = selectedCandidate?.branch === activeBranch ? selectedCandidate : null;
   const selectedItems = events.thread?._id === selectedId ? events.items : [];
-  const intent = selectedItems.find(item => item.type === "user_message")?.body.text ?? selected?.intent_preview ?? "";
+  useEffect(() => setThreadWorkspaceOwner(userId), [userId]);
   const upsertThread = list.upsert;
   useEffect(() => { if (events.thread) upsertThread(events.thread); }, [events.thread, upsertThread]);
 
@@ -144,6 +146,7 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
       events.adopt(updated);
       list.upsert(updated);
       await events.refresh();
+      void list.reload();
       return isCurrent(serial, context);
     } catch (cause) {
       if (!isCurrent(serial, context)) return false;
@@ -209,36 +212,30 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
     } finally { if (isCurrent(serial, context)) setBusy(false); }
   };
 
-  const linkedIds = selected?.documents.map(document => document.document_id) ?? [];
   return <section className={`threads-page app-main ${showMobileList ? "threads-mobile-show-list" : ""}`} aria-label={t("threads.title")}>
     <div className="threads-layout">
-      <nav className="threads-records" aria-label={t("threads.linkedRecords")}>
-        <h2>{t("threads.linkedRecords")}</h2>
-        {linkedIds.length ? linkedIds.map(id => <button className="threads-record-button" key={id}
-          onClick={() => onOpenDocument(id)}>{id}</button>) : <p>{t(selected ? "threads.noLinkedRecords" : "threads.noActiveRecord")}</p>}
-      </nav>
+      <LinkedRecordsPanel thread={selected} busy={busy} onOpenDocument={onOpenDocument} onUpdateDocuments={replaceDocuments} />
       <div className="threads-workspace">
-        <div className="threads-workspace-header"><h1>{t("threads.title")}</h1>
+        <div className="threads-workspace-header">
           <AppButton size="sm" className="threads-mobile-list-toggle" aria-expanded={showMobileList}
             aria-controls="threads-inbox-list" onClick={() => setShowMobileList(value => !value)}>{t("threads.listTitle")}</AppButton>
           {filterDocumentId && <AppButton size="sm" onClick={() => setQuery({ thread_document: null })}>{t("threads.showAll")}</AppButton>}
         </div>
         {actionError && <p role="alert" className="threads-error">{actionError}</p>}
-        {composing && <ThreadComposer api={api} documentId={filterDocumentId ?? selectedDocumentId} branch={activeBranch}
+        {composing && <ThreadComposer api={api} documentId={filterDocumentId ?? selectedDocumentId}
           onSave={saveIntent} onGenerate={generate} busy={busy} generationReady={Boolean(capabilities?.annotation_ready)} />}
         {!composing && selected && <>
-          <ThreadDetail key={selected._id} thread={selected} items={selectedItems} loading={events.loading} busy={busy} error={events.error}
-            conflict={conflict} onRefresh={() => void events.refresh()} onOpenDocument={onOpenDocument}
-            onUpdateDocuments={replaceDocuments}
-            onAddNote={addNote}
+          <ThreadDetail key={`${userId ?? ""}:${selected._id}`} thread={selected} items={selectedItems} ownerId={selected.owner_id || userId || ""}
+            loading={events.loading} busy={busy} error={events.error} conflict={conflict}
+            onRetryLoad={() => void events.refresh()} onAddMessage={addNote}
             onEdit={draft => mutate(() => threadApi.edit(selected._id, selected.revision, draft))}
             onAccept={accept}
             onRetry={async () => { await mutate(() => threadApi.retry(selected._id, selected.revision)); }}
             onStatus={async action => { await mutate(() => threadApi.changeStatus(selected._id, action, selected.revision)); }}
-            onGenerateSaved={() => setGeneratingSaved(true)} />
-          {generatingSaved && <ThreadComposer api={api} documentId={null} branch={selected.branch}
-            savedThread={selected} savedIntent={intent} onSave={saveIntent} onGenerate={generate} busy={busy}
-            generationReady={Boolean(capabilities?.annotation_ready)} />}
+            onGenerateSaved={() => setGeneratingSaved(true)}
+            generationPanel={generatingSaved && <ThreadComposer api={api} documentId={null}
+              savedThread={selected} onSave={saveIntent} onGenerate={generate} busy={busy}
+              generationReady={Boolean(capabilities?.annotation_ready)} />} />
         </>}
         {!composing && !selected && <div className="threads-welcome"><p>{t("threads.chooseThread")}</p>
           <AppButton variant="primary" onClick={begin}>{t("threads.newThread")}</AppButton></div>}
@@ -246,7 +243,8 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
       <div id="threads-inbox-list" className={`threads-list-slot ${showMobileList ? "threads-list-slot-open" : ""}`}>
         <ThreadList threads={list.threads} activeId={selectedId} documentId={filterDocumentId}
           loading={list.loading} loadingMore={list.loadingMore} hasMore={list.hasMore} error={list.error}
-          onSelect={select} onNew={begin} onRefresh={() => void list.reload()} onLoadMore={() => void list.loadMore()} />
+          query={list.queryInput} onQueryChange={list.setQueryInput}
+          onSelect={select} onNew={begin} onRetry={() => void list.reload()} onLoadMore={() => void list.loadMore()} />
       </div>
     </div>
   </section>;

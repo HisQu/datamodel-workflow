@@ -10,11 +10,9 @@ import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS, FORM_SELECT_CLASS } from "../ui/f
 interface Props {
   api: ApiClient;
   documentId: string | null;
-  branch: string;
   onSave: (documentIds: string[], intent: string, task: "annotation" | "datamodel") => Promise<void>;
   onGenerate: (thread: Thread, targetDocumentId: string, selection: { provider: string; model: string }) => Promise<void>;
   savedThread?: Thread | null;
-  savedIntent?: string;
   busy: boolean;
   generationReady: boolean;
 }
@@ -48,22 +46,20 @@ function GenerationPicker({ api, onGenerate, busy }: {
   </div>;
 }
 
-export default function ThreadComposer({ api, documentId, branch, onSave, onGenerate, savedThread, savedIntent = "", busy, generationReady }: Props) {
+export default function ThreadComposer({ api, documentId, onSave, onGenerate, savedThread, busy, generationReady }: Props) {
   const { t } = useTranslation();
   const [documentIds, setDocumentIds] = useState<string[]>(documentId ? [documentId] : []);
   const [enteredDocumentId, setEnteredDocumentId] = useState("");
-  const [intent, setIntent] = useState(savedIntent);
+  const [intent, setIntent] = useState("");
   const [task, setTask] = useState<"annotation" | "datamodel">(documentId ? "annotation" : "datamodel");
   const [targetDocumentId, setTargetDocumentId] = useState("");
   useEffect(() => { if (documentId) setDocumentIds(ids => ids.includes(documentId) ? ids : [...ids, documentId]); }, [documentId]);
-  useEffect(() => { if (savedThread) setIntent(savedIntent); }, [savedThread, savedIntent]);
   const target = useMemo(() => enteredDocumentId.trim(), [enteredDocumentId]);
   const savedIds = useMemo(() => savedThread?.documents.map(document => document.document_id) ?? [], [savedThread?.documents]);
   useEffect(() => { if (savedIds.length && !savedIds.includes(targetDocumentId)) setTargetDocumentId(savedIds[0]); }, [savedIds, targetDocumentId]);
   const addDocument = () => { if (target && !documentIds.includes(target) && documentIds.length < 20) setDocumentIds(ids => [...ids, target]); setEnteredDocumentId(""); };
   return <section className="threads-composer" aria-label={t("threads.newThread")}>
-    <div className="threads-section-heading"><h2>{savedThread ? t("threads.generateAction") : t("threads.newThread")}</h2>
-      <span>{branch}</span></div>
+    <div className="threads-section-heading"><h2>{savedThread ? t("threads.generateAction") : t("threads.newThread")}</h2></div>
     {!savedThread && <div className="threads-purpose" role="group" aria-label={t("threads.purpose")}>
       <AppButton variant={task === "annotation" ? "primary" : "secondary"} aria-pressed={task === "annotation"}
         onClick={() => setTask("annotation")}>{t("threads.recordWork")}</AppButton>

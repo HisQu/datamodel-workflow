@@ -28,7 +28,7 @@ from src.datamodel_workflow.projects.context import DatamodelSnapshotRef
 from src.datamodel_workflow.routes.threads import StartAnnotation, create_thread_router
 from src.datamodel_workflow.text_references import document_reference
 from src.datamodel_workflow.threads.acceptance import AcceptanceService
-from src.datamodel_workflow.threads.models import AcceptedScope, ThreadScope
+from src.datamodel_workflow.threads.models import AcceptedScope, ThreadCreate, ThreadScope
 from src.datamodel_workflow.threads.queue import WorkerPolicy
 from src.datamodel_workflow.threads.repository import ThreadRepository
 from src.datamodel_workflow.threads.service import ThreadService, prepared_run
@@ -134,6 +134,115 @@ def start_payload(thread_id="t1", branch="main"):
         "intent": "Find the named people and places",
         "selection": {"provider": "test", "model": "test"},
     }
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_search_all_messages_beyond_first_page_with_literal_scope_and_cursor(
+    http_workflow,
+):
+    client, service, database, _ = http_workflow
+    scope = ThreadScope(project_id="rg", owner_id="alice")
+    source = document_reference(
+        project_id="rg", corpus_id="rg", document_id="source-1",
+        revision="source-v1", text="source text",
+    )
+    await service.repository.create(ThreadCreate(
+        **scope.model_dump(), thread_id="old", task="annotation", branch="main",
+        documents=(source,), initial_message="Original request is fully searchable",
+        initial_status="needs_input",
+    ))
+    old = await service.repository.get("old", scope)
+    await service.repository.add_message(
+        "old", scope, "Later Hermeneutic.example with full context", old["revision"],
+    )
+    for number in range(55):
+        await service.repository.create(ThreadCreate(
+            **scope.model_dump(), thread_id=f"new-{number:02d}", task="annotation",
+            branch="main", documents=(source,), initial_message="ordinary item",
+            initial_status="needs_input",
+        ))
+    assert "old" not in [row["_id"] for row in (await client.get(
+        "/api/threads", params={"branch": "main"}
+    )).json()]
+    found = await client.get("/api/threads", params={
+        "branch": "main", "document_id": "source-1", "status": "needs_input",
+        "q": "HERMENEUTIC.example",
+    })
+    assert found.status_code == 200, found.text
+    assert [row["_id"] for row in found.json()] == ["old"]
+    assert found.json()[0]["message_preview"] == "Later Hermeneutic.example with full context"
+    assert (await client.get("/api/threads", params={"q": "HermeneuticXexample"})).json() == []
+    assert [row["_id"] for row in (await client.get(
+        "/api/threads", params={"q": "fullYsearchable"}
+    )).json()] == []
+    assert [row["_id"] for row in (await client.get(
+        "/api/threads", params={"q": "fully searchable"}
+    )).json()] == ["old"]
+    assert (await client.get(
+        "/api/threads", params={"q": "Hermeneutic.example"},
+        headers={"x-test-owner": "bob"},
+    )).json() == []
+    assert (await client.get(
+        "/api/threads", params={"q": "Hermeneutic.example", "branch": "review"},
+    )).json() == []
+    assert (await client.get(
+        "/api/threads", params={"q": "Hermeneutic.example", "document_id": "other"},
+    )).json() == []
+    assert (await client.get(
+        "/api/threads", params={"q": "Hermeneutic.example", "after": "new-54"},
+    )).status_code == 404
+    assert (await client.get(
+        "/api/threads", params={"q": "x" * 121},
+    )).status_code == 422
+    assert await database.thread_items.count_documents({"thread_id": "old", "type": "user_message"}) == 2
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_search_cursor_and_pending_message_preview(http_workflow):
+    client, service, database, _ = http_workflow
+    for thread_id in ("match-a", "match-b", "match-c"):
+        response = await client.post("/api/threads/intents", json={
+            "thread_id": thread_id, "document_ids": [], "branch": "main",
+            "task": "datamodel", "intent": "Shared question",
+        })
+        assert response.status_code == 201, response.text
+    first = (await client.get("/api/threads", params={"q": "Shared", "limit": 2})).json()
+    second = (await client.get("/api/threads", params={
+        "q": "Shared", "after": first[-1]["_id"], "limit": 2,
+    })).json()
+    assert len(first) == 2 and len(second) == 1
+    assert len({row["_id"] for row in first + second}) == 3
+    assert all(row["message_preview"] == "Shared question" for row in first + second)
+    assert (await client.get("/api/threads", params={
+        "q": "missing", "after": first[-1]["_id"],
+    })).status_code == 404
+
+    # A crashed item copy leaves an atomic reservation in the thread document.
+    # Discovery must not omit that newest persisted user text.
+    scope = ThreadScope(project_id="rg", owner_id="alice")
+    thread = await service.repository.get("match-a", scope)
+    original_recover = service.repository.recover_item
+
+    async def interrupted(*_args, **_kwargs):
+        raise RuntimeError("simulated copy interruption")
+
+    service.repository.recover_item = interrupted
+    try:
+        with pytest.raises(RuntimeError):
+            await service.repository.add_message(
+                "match-a", scope, "Pending literal [*] message", thread["revision"],
+            )
+    finally:
+        service.repository.recover_item = original_recover
+    assert await database.thread_items.count_documents({
+        "thread_id": "match-a", "body.text": "Pending literal [*] message",
+    }) == 0
+    found = (await client.get("/api/threads", params={"q": "[*]"})).json()
+    assert [row["_id"] for row in found] == ["match-a"]
+    assert found[0]["message_preview"] == "Pending literal [*] message"
+    assert "pending_item" not in found[0]
 
 
 @pytest.mark.integration

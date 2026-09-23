@@ -8,11 +8,16 @@
 .threads-records h2, .threads-list h2 { font-size: 1rem; font-weight: 700; margin: 0; }
 .threads-record-button { display: block; width: 100%; text-align: left; padding: .6rem .75rem; margin-top: .5rem; border-radius: var(--app-radius-md); color: var(--app-accent); overflow-wrap: anywhere; }
 .threads-record-button:hover, .threads-record-button:focus-visible { background: var(--app-bg); outline: 2px solid var(--app-accent); }
+.threads-link-editor { margin-top: 1rem; border-top: 1px solid var(--app-border); padding-top: .7rem; }
+.threads-link-editor summary { cursor: pointer; color: var(--app-accent); }
+.threads-link-editor ul { list-style: none; padding: 0; margin: .7rem 0; }
+.threads-link-editor li { display: flex; align-items: center; justify-content: space-between; gap: .3rem; padding-block: .2rem; overflow-wrap: anywhere; }
+.threads-link-editor label { display: block; margin-bottom: .3rem; font-size: .8rem; }
+.threads-link-editor input { width: 100%; margin-bottom: .5rem; }
 .threads-workspace { min-width: 0; padding: clamp(1rem, 2vw, 2rem); overflow-wrap: anywhere; }
 .threads-workspace-header, .threads-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
-.threads-workspace-header h1 { font-size: 1.35rem; font-weight: 700; }
 .threads-section-heading h2, .threads-section-heading h3 { font-size: 1.15rem; font-weight: 700; }
-.threads-section-heading span, .threads-meta, .threads-hint { color: var(--app-text-muted); font-size: .875rem; }
+.threads-section-heading span, .threads-hint { color: var(--app-text-muted); font-size: .875rem; }
 .threads-composer, .threads-detail, .threads-welcome { max-width: 56rem; margin-inline: auto; background: var(--app-surface); border: 1px solid var(--app-border); border-radius: var(--app-radius-md); padding: 1.25rem; }
 .threads-composer label { display: block; margin-top: .8rem; }
 .threads-composer textarea { resize: vertical; min-height: 8rem; }
@@ -20,15 +25,25 @@
 .threads-actions input { flex: 1 1 12rem; min-width: 0; }
 .threads-chip { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--app-border); border-radius: 999px; padding: .25rem .55rem; max-width: 100%; overflow-wrap: anywhere; }
 .threads-chip button:last-child { line-height: 1; font-size: 1.15rem; }
-.threads-meta { display: flex; flex-wrap: wrap; gap: .35rem 1rem; }
-.threads-intent { white-space: pre-wrap; margin-bottom: .8rem; }
-.threads-links, .threads-review, .threads-history, .threads-generation { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--app-border); }
-.threads-links summary { cursor: pointer; color: var(--app-accent); }
+.threads-review, .threads-generation { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--app-border); }
 .threads-draft-section h4 { font-size: 1rem; font-weight: 700; }
-.threads-notes { margin-top: 1.25rem; }
-.threads-notes h3 { font-weight: 700; margin-bottom: .5rem; }
-.threads-notes textarea { display: block; resize: vertical; width: 100%; margin: .4rem 0 .65rem; }
-.threads-note { white-space: pre-wrap; padding: .6rem .8rem; margin-bottom: .5rem; border: 1px solid var(--app-border); border-radius: var(--app-radius-md); background: var(--app-bg); }
+.threads-work-actions { margin-bottom: .8rem; }
+.threads-conversation { margin-top: 1rem; }
+.threads-timeline { min-height: 8rem; max-height: min(55vh, 38rem); overflow-y: auto; overscroll-behavior: contain; padding: .3rem .5rem .5rem 0; }
+.threads-timeline > ol { list-style: none; padding: 0; margin: 0; }
+.threads-message, .threads-artifact, .threads-activity { margin: 0 0 .75rem; }
+.threads-message { padding: .8rem 1rem; border: 1px solid var(--app-border); border-radius: var(--app-radius-md); background: var(--app-bg); }
+.threads-message-meta { display: flex; align-items: baseline; gap: .7rem; margin-bottom: .35rem; font-size: .82rem; }
+.threads-message-meta time, .threads-artifact time, .threads-activity time { color: var(--app-text-muted); font-size: .78rem; }
+.threads-message p { white-space: pre-wrap; margin: 0; }
+.threads-artifact, .threads-activity { font-size: .85rem; color: var(--app-text-muted); }
+.threads-artifact summary, .threads-activity summary { display: flex; justify-content: space-between; gap: .5rem; cursor: pointer; }
+.threads-activity-line { display: flex; justify-content: space-between; gap: .5rem; border-left: 2px solid var(--app-border); padding: .25rem .6rem; }
+.threads-artifact details, .threads-activity details { border-left: 2px solid var(--app-border); padding: .25rem .6rem; }
+.threads-artifact ul { padding-left: 1.3rem; margin-top: .4rem; }
+.threads-message-composer { padding-top: .8rem; border-top: 1px solid var(--app-border); }
+.threads-message-composer label { display: block; margin-bottom: .4rem; }
+.threads-message-composer textarea { display: block; width: 100%; resize: vertical; }
 .threads-unplaced { margin-top: .7rem; }
 .threads-unplaced-row { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .4rem 0; border-bottom: 1px solid var(--app-border); }
 .threads-status { border-radius: 999px; padding: .25rem .6rem; background: var(--app-bg); white-space: nowrap; }
@@ -37,8 +52,6 @@
 .threads-notice, .threads-error, .threads-empty { margin-top: .75rem; padding: .65rem .8rem; border-radius: var(--app-radius-md); background: var(--app-bg); }
 .threads-error { color: var(--app-danger); }
 .threads-draft-section { margin-top: 1.25rem; }
-.threads-history summary { cursor: pointer; }
-.threads-history ol { margin: .75rem 0 0 1.5rem; list-style: decimal; }
 .threads-list .threads-section-heading { align-items: flex-start; }
 .threads-search-label { display: block; font-size: .8rem; margin: .75rem 0 .3rem; }
 .threads-list-items { list-style: none; padding: 0; margin: .7rem 0; }

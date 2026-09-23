@@ -231,13 +231,14 @@ def create_thread_router(
         branch: str | None = None,
         document_id: str | None = None,
         status: Status | None = None,
+        q: str | None = Query(default=None, max_length=120),
         owner: ThreadScope = Depends(scope),
     ) -> list[MongoDocument | None]:
         with thread_errors():
             service = await service_factory()
             rows = await service.repository.list_for(
                 owner, corpus_id=corpus_id, after=after, limit=limit,
-                branch=branch, document_id=document_id, status=status,
+                branch=branch, document_id=document_id, status=status, q=q,
             )
             return [public_thread(row) for row in rows]
 

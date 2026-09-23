@@ -10,6 +10,7 @@ export interface DocumentRef {
 
 export interface Thread {
   _id: string;
+  owner_id?: string;
   task: "annotation" | "datamodel";
   branch: string;
   documents: DocumentRef[];
@@ -17,6 +18,7 @@ export interface Thread {
   revision: number;
   current_draft: { item_id: string; revision: number } | null;
   intent_preview?: string;
+  message_preview?: string;
   created_at: string;
   updated_at: string;
   retry_at?: string | null;

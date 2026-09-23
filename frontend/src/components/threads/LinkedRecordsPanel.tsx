@@ -1,0 +1,44 @@
+import React, { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Thread } from "../../threads/types";
+import AppButton from "../ui/AppButton";
+import { FORM_CONTROL_CLASS } from "../ui/formStyles";
+
+interface Props {
+  thread: Thread | null;
+  busy: boolean;
+  onOpenDocument: (documentId: string) => void;
+  onUpdateDocuments: (documentIds: string[]) => Promise<boolean>;
+}
+
+export default function LinkedRecordsPanel({ thread, busy, onOpenDocument, onUpdateDocuments }: Props) {
+  const { t } = useTranslation();
+  const [input, setInput] = useState("");
+  useEffect(() => setInput(""), [thread?._id]);
+  const ids = thread?.documents.map(document => document.document_id) ?? [];
+  const target = input.trim();
+  const canEdit = thread?.status === "needs_input" || thread?.status === "needs_review" || thread?.status === "failed";
+  const add = async () => {
+    if (!target || ids.includes(target) || ids.length >= 20) return;
+    if (await onUpdateDocuments([...ids, target])) setInput("");
+  };
+  return <nav className="threads-records" aria-label={t("threads.linkedRecords")}>
+    <h2>{t("threads.linkedRecords")}</h2>
+    {ids.length ? ids.map(id => <button className="threads-record-button" key={id} onClick={() => onOpenDocument(id)}>{id}</button>) :
+      <p className="threads-empty">{t(thread ? "threads.noLinkedRecords" : "threads.noActiveRecord")}</p>}
+    {thread && canEdit && <details className="threads-link-editor">
+      <summary>{t("threads.manageRecords")}</summary>
+      <ul>{ids.map(id => <li key={id}><span>{id}</span>
+        {ids.length > (thread.task === "annotation" ? 1 : 0) && <AppButton size="xs" variant="ghost" disabled={busy}
+          aria-label={t("threads.removeRecord", { id })}
+          onClick={() => onUpdateDocuments(ids.filter(value => value !== id))}>×</AppButton>}
+      </li>)}</ul>
+      <label htmlFor="threads-link-input">{t("threads.addRecordId")}</label>
+      <input id="threads-link-input" className={FORM_CONTROL_CLASS} value={input} disabled={busy || ids.length >= 20}
+        onChange={event => setInput(event.target.value)} onKeyDown={event => {
+          if (event.key === "Enter") { event.preventDefault(); void add(); }
+        }} />
+      <AppButton size="sm" disabled={busy || !target || ids.includes(target) || ids.length >= 20} onClick={add}>{t("threads.addRecord")}</AppButton>
+    </details>}
+  </nav>;
+}
