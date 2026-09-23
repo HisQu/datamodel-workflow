@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from typing import ClassVar, Literal, Optional
 
+from gta.model_filter import is_text_generation_candidate
 from pydantic import BaseModel, Field, field_validator, model_validator
 from .ontology_contracts import OntologyGeneratedData
 from .ontology_refs import OntologyVersionIdentity
@@ -33,6 +34,10 @@ class GenerationModelRequest(BaseModel):
             model=data.get(cls.model_field, default), provider=data.get("provider"),
             default_model=default, default_provider=get_default_provider(cls.model_use_case),
         )
+        if selection.provider != "test" and not is_text_generation_candidate(
+            selection.model, selection.provider,
+        ):
+            raise ValueError("Select a text-generation model; this model requires a different workflow.")
         data["provider"] = selection.provider
         return data
 

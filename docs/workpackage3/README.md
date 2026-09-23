@@ -14,9 +14,9 @@ rejected the configured key, and Anthropic has no local credential.
 | Repository | Change and exact pinned commit |
 |---|---|
 | [GTA #24](https://github.com/HisQu/GTA/pull/24) | Patrick's corrected dynamic discovery: `4a2ee4f97f675c1cd87de3fd7f7937d94baf57dc`. |
-| [GTA #25](https://github.com/HisQu/GTA/pull/25) | Completion and explicit-key catalogue: `9237311f9f11a4713e8c688fb9d9b640c5183f30`, stacked on #24. |
-| [OPA #78](https://github.com/HisQu/OPA/pull/78) | Explicit provider propagation and metadata cleanup: `c2b0268deb6eb59fcb318d28864dccc8b8dac7e0`. |
-| [NER #70](https://github.com/HisQu/NER/pull/70) | Explicit provider propagation through generation and CLI: `a07b79d4ef1b75fbbd616f3faa7d098a67477fc7`. |
+| [GTA #25](https://github.com/HisQu/GTA/pull/25) | Completion and explicit-key catalogue: `e20de8e7d20c98b15b4790cd1a5a9c6caa66a002`, stacked on #24. |
+| [OPA #78](https://github.com/HisQu/OPA/pull/78) | Explicit provider propagation and metadata cleanup: `fcfe18992e39e6ee13edd57e4ef3f579c437e2a0`. |
+| [NER #70](https://github.com/HisQu/NER/pull/70) | Explicit provider propagation through generation and CLI: `ea049def872c2566c45dff5d214d29ee60fe04b0`. |
 | [DMW #183](https://github.com/HisQu/datamodel-workflow/pull/183) | Matching [project pins](../../pyproject.toml), [runtime lock](../../uv.lock), [offline requirements](../../tests/requirements.txt) and existing UI/API integration. |
 
 All consumers pin the same GTA commit. Frozen installations were tested without
@@ -43,6 +43,17 @@ The catalogue preserves raw IDs, including future IDs and identical IDs at diffe
 providers. Missing defaults fall back to test mode, never an arbitrary billable
 model. Discovery errors leave other providers usable. Listing establishes account
 visibility, not text-generation eligibility or native-tool support for every model.
+
+Browser acceptance exposed a missing requirement from the
+[GTA #24 review](https://github.com/HisQu/GTA/pull/24#issuecomment-5694656208):
+specialist models were leaking into generation pickers. GTA now owns one opt-in
+[text-generation filter](../../../GTA-refactor/src/gta/model_filter.py), used by
+both DMW generation catalogues and request validation. Raw discovery stays intact;
+the filter excludes known incompatible families and uses Google's listed generation
+actions when available, while retaining future IDs and ordinary reasoning models.
+The regression tests exercise SDK-shaped inventory through DMW's actual catalogue
+builder, including filtered defaults and shared IDs across providers. There is no
+frontend name filter or duplicate DMW model taxonomy.
 
 The new completion path takes credentials separately from serialized requests and
 never changes process credentials. Full transcripts preserve provider-native replay
@@ -76,13 +87,18 @@ document ID, so the copied local record supports meaningful edit/accept testing.
 
 ## Verification and remaining gates
 
-- GTA: 114 tests and 19 subtests; strict types across 13 modules; Ruff. All four
-  CI jobs pass at `9237311` (Windows/Linux, Python 3.10/3.12).
+- GTA: 140 tests and 19 subtests; strict types across 14 modules; Ruff. All four
+  CI jobs pass at `e20de8e` (Windows/Linux, Python 3.10/3.12).
 - OPA: 105 tests. NER: 13 tests, one intentional live skip. Both ran against frozen
   installations of the exact GTA pin.
-- DMW: 503 backend tests and 38 frontend tests, TypeScript 5.9.3, focused lint/types,
+- DMW: 513 backend tests and 38 frontend tests, TypeScript 5.9.3, focused lint/types,
   and actual local Core/corpus plus generation/edit/accept/batch checks pass.
   Details are recorded in [LocalTesting](LocalTesting.md).
+- Catalogue correction: actual local HTTP checks hide the 56 specialist OpenAI
+  entries while preserving ordinary reasoning models and Test mode. A direct
+  embedding-model request returns 422 before a Mongo placeholder exists. Repeated
+  local Core and synthetic workflow checks pass on the updated frozen dependency
+  graph; no paid generation was needed for this regression check.
 - KISSKI `qwen3-30b-a3b-instruct-2507`: real text and emulated tool request/result
   roundtrip passed, with one transport attempt and a 60-second bound.
 - KISSKI `meta-llama-3.1-8b-instruct` answered the arithmetic directly instead of

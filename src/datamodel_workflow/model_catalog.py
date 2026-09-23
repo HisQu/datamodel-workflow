@@ -67,10 +67,12 @@ async def get_model_context_window(
 
 async def _provider_catalog(
     provider: ProviderType, credentials: Credentials, *, prefer_live: bool,
+    text_generation_only: bool,
 ) -> tuple[list[dict[str, Any]], dict[str, str]]:
     try:
         capabilities = await list_registered_model_capabilities(
             credentials_by_provider={provider: credentials}, prefer_live=prefer_live,
+            text_generation_only=text_generation_only,
         )
     except GTAProviderError as error:
         # The browser receives an error category, never SDK exceptions or credentials.
@@ -100,7 +102,10 @@ async def build_model_catalog(
     supported = set(_KEY_VARIABLES) if use_case == "general" else GENERATION_PROVIDERS
     selected = [provider for provider in connections if provider in supported]
     results = await asyncio.gather(*(
-        _provider_catalog(provider, connections[provider], prefer_live=prefer_live_capabilities)
+        _provider_catalog(
+            provider, connections[provider], prefer_live=prefer_live_capabilities,
+            text_generation_only=use_case != "general",
+        )
         for provider in selected
     ))
     models: list[dict[str, Any]] = []

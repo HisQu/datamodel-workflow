@@ -1,4 +1,6 @@
 import os
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from gta.capabilities import ModelCapabilities
@@ -11,9 +13,9 @@ from src.datamodel_workflow import model_catalog
 def catalogue(monkeypatch):
     calls = []
 
-    async def discover(*, credentials_by_provider, prefer_live):
+    async def discover(*, credentials_by_provider, prefer_live, text_generation_only):
         provider, credentials = next(iter(credentials_by_provider.items()))
-        calls.append((provider, credentials.api_key, prefer_live))
+        calls.append((provider, credentials.api_key, prefer_live, text_generation_only))
         return [ModelCapabilities("same-new-id", provider, None, None, None, "unknown")]
 
     monkeypatch.setattr(model_catalog, "list_registered_model_capabilities", discover)
@@ -47,7 +49,7 @@ async def test_dynamic_ids_keep_provider_identity_and_unknown_metadata(monkeypat
     assert all(item["supports_tools"] is None for item in real)
     assert all(item["is_available"] for item in real)
     assert set(catalogue) == {
-        ("kisski", "kisski-test-key", False), ("openai", "openai-test-key", False),
+        ("kisski", "kisski-test-key", False, True), ("openai", "openai-test-key", False, True),
     }
     assert result["default_provider"] == result["default_model"] == "test"
 
@@ -113,3 +115,36 @@ async def test_context_lookup_receives_explicit_provider_and_credential(monkeypa
     monkeypatch.setattr(model_catalog, "get_model_capabilities", capabilities)
     assert await model_catalog.get_model_context_window("same-new-id", provider="google") == (128, "live")
     assert await model_catalog.get_model_context_window("test", provider="test") == (None, "unknown")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("use_case", ["ner", "ontology", "general"])
+async def test_provider_inventory_is_filtered_only_for_generation(monkeypatch, use_case):
+    """Exercise real GTA discovery through the DMW picker boundary, not a filter mock."""
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setenv("KISSKI_API_KEY", "test-key")
+    monkeypatch.setenv("DEFAULT_ANNOTATION_PROVIDER", "openai")
+    monkeypatch.setenv("DEFAULT_ONTOLOGY_PROVIDER", "openai")
+    monkeypatch.setattr(model_catalog, "DEFAULT_ANNOTATION_MODEL_NAME", "text-embedding-3-large")
+    monkeypatch.setattr(model_catalog, "DEFAULT_ONTOLOGY_MODEL_NAME", "text-embedding-3-large")
+    kept = {"o3-mini", "o4-mini", "gpt-4o", "future-vendor/model", "qwen3-omni-30b-a3b-instruct"}
+    excluded = {"text-embedding-3-large", "tts-1", "whisper-1", "omni-moderation-latest", "sora-2"}
+
+    async def inventory():
+        for name in sorted(kept | excluded):
+            yield SimpleNamespace(id=name)
+
+    client = MagicMock()
+    client.models.list.side_effect = inventory
+    client.close = AsyncMock()
+    monkeypatch.setattr("gta.capabilities.AsyncOpenAI", MagicMock(return_value=client))
+    result = await model_catalog.build_model_catalog(use_case=use_case)
+    actual = {(entry["provider"], entry["provider_model_id"]) for entry in result["models"]}
+    expected_names = kept | excluded if use_case == "general" else kept
+    expected = {(provider, name) for provider in ("openai", "kisski") for name in expected_names}
+    if use_case != "general":
+        expected.add(("test", "test"))
+        assert result["default_model"] == result["default_provider"] == "test"
+    assert actual == expected
+    assert client.models.list.call_count == 2
+    assert client.close.await_count == 2

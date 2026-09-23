@@ -32,3 +32,22 @@ def test_existing_test_mode_requires_no_provider_credentials():
 def test_unsupported_or_conflicting_modes_fail_explicitly(provider, model):
     with pytest.raises(ValidationError):
         ModelSelection(provider=provider, model=model)
+
+
+@pytest.mark.parametrize("model", ["text-embedding-3-large", "sora-2", "o4-mini-deep-research"])
+def test_stale_specialist_selection_is_rejected_before_generation(model):
+    with pytest.raises(ValidationError, match="Select a text-generation model"):
+        NERRequest(
+            model=model, provider="openai", guideline_version="1.0.0", regest_ids=["1"],
+        )
+
+
+@pytest.mark.parametrize("provider,model", [
+    ("openai", "o4-mini"), ("openai", "future-model"),
+    ("google", "models/gemini-future"), ("kisski", "qwen3-omni-30b-a3b-instruct"),
+])
+def test_text_candidates_preserve_provider_and_raw_id(provider, model):
+    selected = NERRequest(
+        provider=provider, model=model, guideline_version="1.0.0", regest_ids=["1"],
+    )
+    assert (selected.provider, selected.model) == (provider, model)

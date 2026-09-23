@@ -1,6 +1,6 @@
 # WP3 local provider acceptance
 
-Verified on 2026-09-23: 503 offline backend tests, 38 frontend tests, TypeScript
+Verified on 2026-09-23: 513 offline backend tests, 38 frontend tests, TypeScript
 5.9.3 and focused lint/type checks pass. Against the running full dependency graph,
 the WP2 Core/corpus/reader regression and WP3 generation/edit/accept/batch checks
 pass. The setup below is already running locally; browser interaction and domain
@@ -68,7 +68,7 @@ record `99990001` for the steps below.
 | Step | Click and inspect | Expected result |
 |---|---|---|
 | 1 | Open Regest `99990001`, then the annotation generation dialog. | Its source text matches local raw `10100002`; the new ID makes it clear this is a copy. |
-| 2 | Open the model dropdown. | Each model shows its provider. Identical raw IDs from different providers are separate choices. If a provider is not configured, it is not presented as available. Unknown context limits remain unknown. |
+| 2 | Open the model dropdown in annotation, ontology and Batch dialogs. | Each model shows its provider. Embedding, moderation, speech, video and other known incompatible specialist models are absent. Reasoning models such as `o3-mini`/`o4-mini` remain if listed by the configured provider. Identical raw IDs from different providers stay separate. Unknown context limits remain unknown. |
 | 3 | Select **Test mode (dummy annotations)** and generate a new local annotation version. | Progress completes without a provider call; the review dialog opens. Use a version other than the verifier's `9.9.9001` and `9.9.9002`. |
 | 4 | Edit one annotation in review and accept. Reopen that annotation. | The edit persists on `99990001` in local Mongo. The historical annotation on `10100002` is unchanged. |
 | 5 | Open ontology generation for `99990001`, select **Test mode (dummy ontology)**, and generate. | The existing dummy ontology review/viewer opens. Inspect Structured and Raw; do not click a GitHub publish action. |
@@ -97,6 +97,21 @@ without retrieved examples. For a first intentional OPA check, select
 embedding/LLM configuration. These are prerequisites for the retained legacy
 workflow, not a claim that WP6 retrieval or WP8's new completion consumer is done.
 Provider discovery alone does not prove that a listed model supports text generation.
+Generation catalogues now request GTA's shared `text_generation_only` filter;
+the general catalogue remains an unfiltered inventory. Google listing actions are
+checked when supplied; narrow model-family exclusions cover providers without that
+metadata. Unrecognized future IDs remain candidates rather than certified models.
+Known incompatible IDs submitted by a stale dialog or direct API request return
+422 before a generation job or placeholder is created. This fixes the missing
+filter identified during browser acceptance; it does not establish provider credit
+availability or replace the separate live-generation checks below.
+
+After the correction, actual local HTTP checks excluded 56 specialist OpenAI
+entries from both generation catalogues, retained `o3-mini`, `o4-mini`, KISSKI's
+`qwen3-omni-30b-a3b-instruct` and Test mode, and verified that an embedding-model
+generation request returned 422 without creating a placeholder. The repeated
+WP3 local Core/review/persistence checks also passed. Reload the page and reopen
+the dialog to discard an already-loaded catalogue.
 
 ## Optional live provider check
 
