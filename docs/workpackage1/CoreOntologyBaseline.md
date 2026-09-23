@@ -4,6 +4,11 @@ Selected by Johannes: the six-module set on `Ontology-Development/core`. Verifie
 
 Johannes represents both workflow-owner and historian review perspectives. Actual fixture/rubric approval remains pending. Patrick independently owns the ongoing frontend integration reported by Johannes; no frontend delivery or matching frontend revision was verified here.
 
+Follow-up on 2026-09-23: [the baseline review](../workpackage2/BaselineReview-2026-09-23.md)
+verifies Patrick's available viewer/processor work and the remaining integration
+gap. The `core` revision above is unchanged; a read-only preview was authorized
+without claiming a complete import closure or changing historical result versions.
+
 ## Verified files
 
 Each file was parsed separately with RDFLib as Turtle, without resolving remote imports. All six parsed successfully. Triple counts describe parsing, not semantic validation. The hashes below cover exact Git blob bytes.

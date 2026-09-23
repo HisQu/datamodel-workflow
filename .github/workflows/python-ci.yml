@@ -51,6 +51,9 @@ jobs:
           tests/test_ontology_versions.py
           scripts/local_wp2.py scripts/verify_wp2_local.py
           tests/test_local_wp2.py tests/test_github_public_reads.py
+          scripts/seed_wp2_local.py tests/test_seed_wp2_local.py
+          src/datamodel_workflow/routes/core_preview.py src/datamodel_workflow/services/core_preview.py
+          tests/test_core_preview.py
 
       - name: WP2 foundation types
         run: >-
@@ -63,6 +66,11 @@ jobs:
 
       - name: Syntax compile guard
         run: python -m compileall -q src tests scripts
+
+      - name: Core preview types
+        run: >-
+          python -m mypy --strict --follow-imports=silent
+          src/datamodel_workflow/services/core_preview.py src/datamodel_workflow/routes/core_preview.py
 
       - name: Offline behavioral tests
         run: python scripts/run_tests.py -q
@@ -94,3 +102,8 @@ jobs:
 
       - name: Isolated local frontend configuration
         run: node --test scripts/local_wp2_frontend.test.cjs
+
+      # The pinned react-i18next declarations require TS5 syntax. Keep this checker
+      # separate from CRA's existing TS4 peer dependency until the toolchain changes.
+      - name: Frontend typecheck
+        run: npm exec --yes --package=typescript@5.9.3 -- tsc --noEmit --project frontend/tsconfig.json

@@ -30,6 +30,14 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 
 ## Implementation steps
 
+Preserve Lotta's existing interpretation policy in the pinned OPA dependency.
+[OPA #71](https://github.com/HisQu/OPA/issues/71) is the source-passage provenance
+requirement; [OPA #68](https://github.com/HisQu/OPA/issues/68) separates extraction
+from interpretation. The [baseline review](workpackage2/BaselineReview-2026-09-23.md#source-provenance-clarification)
+records which work is already present and which validation remains unimplemented.
+Use WP2's exact-text references; dependency-version metadata is not a substitute
+for evidence that a factoid's quoted passage and offsets match its source revision.
+
 1. Agree a versioned provenance mapping with the ontology team against the actual released module. Do not invent fco_extraction IRIs that are absent from the pinned closure.
 2. Emit provenance from persisted run/acceptance facts, not model-authored claims: document revision/segment/span, snapshot, task/stage, prompt, model/provider, times, thread and review outcome.
 3. Keep the minimal provenance identifiers already recorded in Workpackage5; this package turns them into the approved RDF representation. Distinguish sampled, edited and automatically accepted outcomes.

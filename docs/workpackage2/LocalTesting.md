@@ -6,9 +6,10 @@ It has its own Mongo database, accounts, caches and settings. The original
 `datamodel-workflow` checkout is separate.
 
 WP2 supplies project/settings/reference foundations and one scoped ontology-read
-endpoint. It does not yet deliver the inbox workflow, generation redesign or the
-six-module core import closure. See [WP2](../Workpackage2.md) and the
-[implementation record](README.md).
+endpoint. The 2026-09-23 follow-up adds a real corpus sample and read-only six-module
+Core preview. External import closure, generation redesign and the inbox workflow
+remain later work. See [WP2](../Workpackage2.md), the [implementation record](README.md)
+and [baseline review](BaselineReview-2026-09-23.md).
 
 ## Start it whenever you need it
 
@@ -34,26 +35,29 @@ password is in [login.json](../../.local/wp2/login.json). You can open that file
 notepad .local\wp2\login.json
 ```
 
-This account belongs only to the local test database. It can read the ontology;
-editor actions remain unavailable. A blank regest list is expected because this
-database does not contain a copy of your corpus. Email delivery is disabled; email
-verification is not required for these reads.
+This account belongs only to the local test database. It can read Core, historical
+ontology versions and the copied corpus; editor actions remain unavailable. The
+database now contains 100 raw regests, 28 annotation records and 15 ontology results.
+Email delivery is disabled; email verification is not required for these reads.
 
 ## The exact checks for you
 
 | Step | Action | Expected result |
 |---|---|---|
 | 1 | Log in with `wp2-reader` and the password from `login.json`. | The app opens without a login error. |
-| 2 | Click **Ontology**, or open [the ontology view](http://127.0.0.1:3012/app?view=ontology). Keep branch **main**. | The ontology version selector loads. |
-| 3 | Select the `ui_version` shown in [verification.json](../../.local/wp2/verification.json). | A structured list of ontology entities appears. |
-| 4 | Open an entity in **Structured** view, then select **Raw**. | Entity details and nonempty Turtle text appear. Raw displays the processed ontology in text form. |
-| 5 | Choose another version, then return to the first one. | The source/version label follows your selection and the first version loads again without mixed content. Two versions may legitimately contain identical ontology text. |
-| 6 | Refresh the browser page. | You remain logged in and can reopen the ontology. |
-| 7 | Run the automatic check below. | Every line says `PASS`, followed by `All checks passed`. |
+| 2 | Open [Core explicitly](http://127.0.0.1:3012/app?view=ontology&ontology_source=core). | The read-only Core preview appears at revision `ebb982a48ba0`; the module selector offers a combined overview and six modules. |
+| 3 | Inspect **Structured**, then **Raw** in the combined overview. | Classes/properties and derived combined Turtle appear. The preview explains that external imports are not loaded. |
+| 4 | Choose `src/ontology/fco.ttl`, then `rgo_core.ttl`, then return to the overview. | The source label follows the module. An individual module's Raw view contains its original source, not the combined serialization. |
+| 5 | Switch the source selector to historical versions; keep branch **main** and select **v1.17.1**. | The existing legacy ontology viewer still works. Its Raw view displays the processed legacy ontology. |
+| 6 | Open **Regest** and click **Zufällig / Random**. | A real regest loads instead of the empty-database failure. |
+| 7 | Search for **10100002** with the raw filter, then **10100001** with the annotated/ontology filter. | The raw text opens; the second record has annotation version **1.17.1** and ontology result **1.17.0**. These are historical results, not Core-generated data. |
+| 8 | Refresh the page and reopen Core. | You remain logged in; switching source/module does not mix historical and Core content. |
+| 9 | Run the automatic check below. | Every line says `PASS`, followed by `All checks passed`. |
 
 Labels follow your selected language. These UI steps check compatibility and
-usability. **The current UI still calls the existing viewer endpoint.** The
-automatic check also exercises WP2's new endpoint directly, through real login:
+usability. The historical UI uses the existing viewer endpoint; Core has its own
+authenticated read-only endpoint. The automatic check also exercises WP2's scoped
+source endpoint directly, through real login:
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\verify_wp2_local.py
@@ -62,8 +66,10 @@ automatic check also exercises WP2's new endpoint directly, through real login:
 It checks ordinary-reader permissions, refresh cookies, `main → tag → main`, both
 raw and processed source files, exact UTF-8 hashes, rejected project/selector inputs
 and unauthenticated rejection. A `success: true` response with a missing file fails
-the check. It also checks the existing viewer API. A successful report records the
-tested tag and hashes in `.local/wp2/verification.json`; it contains no passwords
+the check. It also checks all six Core module hashes, graph identity of their
+combined view, access restrictions, random regest selection, all three corpus
+filters and opening example records. A successful report records the
+tested tag, Core revision, module manifest and corpus counts in `.local/wp2/verification.json`; it contains no passwords
 or access tokens. A failed run exits nonzero and leaves the previous report's
 timestamp intact, so use the current command result rather than an old report.
 
@@ -107,6 +113,34 @@ when GitHub fails. This is a local app, not an offline ontology mirror.
 No provider keys are loaded by this isolated profile. Generation, publishing,
 ODK builds and historian evaluation on real documents are outside this test.
 
+## Copy or extend the local data sample
+
+The sample has already been copied here. To populate a fresh local database:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\seed_wp2_local.py
+```
+
+This reads `env.shared` and `.env` from the sibling original `datamodel-workflow`
+checkout only to connect to its source database in memory. It copies 100 regests
+by default, aiming for 25 with related records, and reads Main's real collection
+mapping. Use `--source-checkout PATH`, `--limit 200` or `--related 40` when needed.
+The application itself stays connected exclusively to local MongoDB.
+
+The helper uses only source reads and only inserts into the fixed local database.
+It preserves IDs, versions and links; missing relationships are excluded. Accounts,
+sessions and jobs are not copied. Existing local edits are preserved and reported
+as conflicts. Repeating the command against unchanged source data does not duplicate
+records. Its report is `.local/wp2/seed-report.json`. This is an additive sample,
+not a synchronizer or a transactionally consistent backup; newly added source
+records can change a later selection. On interruption, rerun to resume incomplete
+inserts before evaluating linked records.
+
+The Core manifest is configured separately in [core_preview.yaml](../../config/core_preview.yaml).
+New local profiles include it; this existing profile was updated without replacing
+the remaining settings. Core preview is a browsing capability, not a change to
+historical result versions or permission to generate/publish.
+
 ## Recreate dependencies if needed
 
 The dependencies are already installed here. On a fresh checkout use Python 3.12,
@@ -132,7 +166,7 @@ Implementation: [launcher](../../scripts/local_wp2.py),
 [Mongo profile](../../docker-compose.wp2.yml),
 [GitHub read adapter](../../src/datamodel_workflow/github_io.py).
 
-## Setup verification on 2026-09-22
+## Setup verification
 
 - Full backend and unchanged frontend started successfully; frontend compiled
   without errors. All three listeners bind only to `127.0.0.1`.
@@ -140,11 +174,18 @@ Implementation: [launcher](../../scripts/local_wp2.py),
   browser-origin configuration, session refresh, hashes and permission failures.
 - A complete stop/start cycle passed. The same account and stored password worked
   afterwards, and the live HTTP verification passed again.
-- 375 offline backend tests, 20 existing frontend tests and two local frontend
+- Initial setup on 2026-09-22: 375 offline backend tests, 20 existing frontend tests and two local frontend
   configuration tests passed. Ruff, undefined-name and syntax checks passed.
 - Interactive browser control was unavailable in this session. The visual steps
   above remain your manual acceptance checks; serving/API checks do not establish
   visual correctness or usability.
+
+Follow-up on 2026-09-23: 423 backend tests and 33 frontend tests pass. Strict Python
+checking passes for 14 foundation/preview modules; TypeScript 5.9.3 checking passes.
+The existing CRA TS4 peer remains unchanged; CI uses the pinned TS5 checker because
+the existing react-i18next declarations require newer syntax. Live checks confirm
+six exact source files, 1,048 union triples, access restrictions and a usable local
+corpus. The manifest hash is `e124c0ccff00eb4b15e1ca3bd53a2ec1989ac9a0a81a8e06ecd1eb44f8a163a5`.
 
 The small CRA startup adapter [local_wp2_frontend.cjs](../../scripts/local_wp2_frontend.cjs)
 keeps host checks enabled while supplying the explicit loopback host and correct

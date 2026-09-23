@@ -32,6 +32,8 @@ RUNTIME = ROOT / ".local" / "wp2"
 STATE = RUNTIME / "state.json"
 API = "http://127.0.0.1:8012"
 UI = "http://127.0.0.1:3012"
+LOCAL_MONGO_URI = "mongodb://127.0.0.1:27027"
+LOCAL_MONGO_DB = "dmw_refactor_wp2"
 PORTS = {"backend": 8012, "frontend": 3012}
 PROJECT = "dmw-refactor-wp2"
 SYSTEM_VARIABLES = {
@@ -161,12 +163,18 @@ def prepare_runtime() -> str:
         )
     profile = RUNTIME / "project.yaml"
     if not profile.exists():
-        # Reuse the application's source defaults, rather than duplicate paths.
+        # Reuse typed defaults plus the single committed Core module manifest.
         sys.path.insert(0, str(ROOT))
-        from src.datamodel_workflow.application_settings import ApplicationSettings
+        from src.datamodel_workflow.application_settings import (
+            load_application_settings,
+        )
 
         profile.write_text(
-            yaml.safe_dump(ApplicationSettings().model_dump(mode="json")),
+            yaml.safe_dump(
+                load_application_settings(
+                    config_files=[ROOT / "config" / "core_preview.yaml"]
+                ).model_dump(mode="json")
+            ),
             encoding="utf-8",
         )
     return secret
@@ -230,8 +238,8 @@ def child_environment(secret: str) -> dict[str, str]:
             "PYTHONUNBUFFERED": "1",
             "PYTHONNOUSERSITE": "1",
             "DMW_PROJECT_CONFIG": str(RUNTIME / "project.yaml"),
-            "MONGO_URI": "mongodb://127.0.0.1:27027",
-            "MONGO_DB": "dmw_refactor_wp2",
+            "MONGO_URI": LOCAL_MONGO_URI,
+            "MONGO_DB": LOCAL_MONGO_DB,
             "JWT_SECRET": secret,
             "JWT_ISSUER": "dmw-refactor-wp2",
             "COOKIE_DOMAIN": "",

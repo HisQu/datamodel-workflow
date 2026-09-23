@@ -9,6 +9,9 @@ import secrets
 import sys
 
 import requests
+import yaml
+from rdflib import Graph
+from rdflib.compare import isomorphic
 
 try:
     from .local_wp2 import API, RUNTIME, UI
@@ -88,7 +91,8 @@ def source_hashes(payload: dict) -> dict[str, str]:
         require(file["ttl_sha256"] == digest, f"Exact UTF-8 hash mismatch for {name}.")
         hashes[name] = digest
     require(
-        (payload.get("ontology_ref") or {}).get("ttl_sha256") == hashes["ttl_processed"],
+        (payload.get("ontology_ref") or {}).get("ttl_sha256")
+        == hashes["ttl_processed"],
         "Ontology identity differs from the returned processed file.",
     )
     return hashes
@@ -108,6 +112,114 @@ def read_source(
         "The response identifies a different source selection.",
     )
     return source_hashes(payload)
+
+
+def verify_core_preview(session: requests.Session) -> dict:
+    profile = yaml.safe_load((RUNTIME / "project.yaml").read_text(encoding="utf-8"))
+    expected = profile["project"].get("core_preview")
+    if not expected:
+        return {"enabled": False}
+    payload = request(session, "GET", "/api/datamodel/core-preview")
+    require(payload.get("enabled") is True, "Configured Core preview is unavailable.")
+    require(
+        payload["commit_sha"] == expected["commit_sha"],
+        "Core revision differs from configuration.",
+    )
+    expected_paths = {module["id"]: module["path"] for module in expected["modules"]}
+    require(
+        len(payload["modules"]) == len(expected_paths)
+        and {module["id"]: module["path"] for module in payload["modules"]}
+        == expected_paths,
+        "Core preview is missing a configured module or includes an unexpected one.",
+    )
+    graph = Graph()
+    for module in payload["modules"]:
+        require(
+            hashlib.sha256(module["raw_ttl"].encode("utf-8")).hexdigest()
+            == module["ttl_sha256"],
+            f"Core source hash mismatch: {module['id']}.",
+        )
+        graph += Graph().parse(data=module["raw_ttl"], format="turtle")
+    require(
+        isomorphic(graph, Graph().parse(data=payload["raw_ttl"], format="turtle")),
+        "Combined Core presentation changes the source graph.",
+    )
+    request(
+        session,
+        "GET",
+        "/api/datamodel/core-preview",
+        expected=403,
+        params={"project_id": "other"},
+    )
+    with requests.Session() as anonymous:
+        anonymous.trust_env = False
+        request(anonymous, "GET", "/api/datamodel/core-preview", expected=401)
+    print(
+        f"PASS: {len(payload['modules'])} pinned Core modules, exact hashes and faithful combined graph"
+    )
+    return {
+        "enabled": True,
+        "commit_sha": payload["commit_sha"],
+        "module_count": len(payload["modules"]),
+        "explicit_triples": len(graph),
+        "manifest_sha256": payload["manifest_sha256"],
+    }
+
+
+def verify_corpus(session: requests.Session) -> dict:
+    manifest = RUNTIME / "seed-report.json"
+    if not manifest.exists():
+        return {"seeded": False}
+    seeded = json.loads(manifest.read_text(encoding="utf-8"))
+    random = request(
+        session, "GET", "/api/regests/random", params={"seed": 0, "branch": "main"}
+    )
+    require(
+        random.get("success") and bool(random.get("data", {}).get("full_text")),
+        "Random selection did not return usable local text.",
+    )
+    require(
+        random["total_regests"] >= len(seeded["imported_regest_ids"]),
+        "The local corpus is smaller than its import receipt.",
+    )
+    counts, examples = {}, {}
+    for kind in ("raw", "annotated", "ontology"):
+        metadata = request(
+            session,
+            "GET",
+            "/api/regests/metadata",
+            params={"regest_type": kind, "branch": "main"},
+        )
+        require(bool(metadata.get("items")), f"No {kind} sample is visible.")
+        item = metadata["items"][0]
+        version = f"/{item['version']}" if item.get("version") else ""
+        result = request(
+            session,
+            "GET",
+            f"/api/regest/{item['id']}{version}",
+            params={"branch": "main", "regest_type": kind},
+        )
+        require(
+            result.get("success") is True
+            and bool(result.get("data", {}).get("full_text")),
+            f"The {kind} example cannot be opened.",
+        )
+        if kind == "ontology":
+            require(
+                bool(result["data"].get("ontology")),
+                "The ontology example contains no ontology result.",
+            )
+        counts[kind] = metadata["total"]
+        examples[kind] = {"id": item["id"], "version": item.get("version")}
+    print(
+        "PASS: local random selection, raw/annotated/ontology filters and example records"
+    )
+    return {
+        "seeded": True,
+        "regests": random["total_regests"],
+        "filter_counts": counts,
+        "examples": examples,
+    }
 
 
 def verify(session: requests.Session) -> dict:
@@ -196,6 +308,8 @@ def verify(session: requests.Session) -> dict:
         params={"branch": "main"},
     )
     print("PASS: existing frontend's viewer endpoint")
+    core_preview = verify_core_preview(session)
+    corpus = verify_corpus(session)
     return {
         "checked_at": datetime.now(timezone.utc).isoformat(),
         "api": API,
@@ -205,6 +319,8 @@ def verify(session: requests.Session) -> dict:
         "tag": tag["scoped_name"],
         "main_hashes": branch,
         "tag_hashes": tagged,
+        "core_preview": core_preview,
+        "corpus": corpus,
         "result": "passed",
     }
 

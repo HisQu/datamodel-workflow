@@ -7,6 +7,8 @@ agreed scope. The original checkout, production data and Patrick's interface are
 For the independently runnable local instance and exact manual checks, see
 [LocalTesting.md](LocalTesting.md). That follow-up records live setup separately
 from the original offline implementation evidence below.
+The [2026-09-23 review](BaselineReview-2026-09-23.md) records the newer dev/Patrick
+baseline, read-only Core preview, copied local corpus and Lotta provenance findings.
 
 ## Delivered slices and ownership
 
@@ -137,6 +139,6 @@ explicitly excludes Python ontology tests so the new regression file is included
 
 During the original offline implementation, no production server, model, live GitHub read,
 database migration, ontology build or ODK integration was run. The subsequent
-[local setup](LocalTesting.md#setup-verification-on-2026-09-22) adds real application,
+[local setup](LocalTesting.md#setup-verification) adds real application,
 GitHub-read and isolated-database evidence. WP1's real corpus/rubric approval remains pending and gates later quality
 claims. The next packages consume these foundations; their implementation is not part of WP2.

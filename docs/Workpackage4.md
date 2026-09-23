@@ -1,6 +1,9 @@
 # Workpackage4: Immutable datamodel snapshots and shared cache
 
 Status: implementation specification; not implemented. Reviewed 2026-09-22.
+Baseline update 2026-09-23: a bounded read-only six-module preview is delivered;
+it does not implement this package's import-closure/cache contract. See the
+[integration review](workpackage2/BaselineReview-2026-09-23.md).
 Owner: DMW backend, coordinated with ontology module owner.
 Original plan mapping: **WP2; snapshot foundation from WP4/WP13**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -38,6 +41,10 @@ decisions; it does not wait for full merge UI work. Use the verified core-set ev
 
 1. Resolve branch/tag names to a commit before loading any files. Build a sorted manifest of module IRIs, import edges, source repository/path/commit/blob hashes, TBox/shapes/CQ hashes and associated guideline/label hashes. Hash canonical manifest bytes; avoid hashing unstable RDF serialization.
 2. Handle repeated/cyclic imports with a visited set and an explicit resolver map. Missing or conflicting pinned imports fail with a named module. Imported vocabularies are fetched only through configured sources, not arbitrary parser network access.
+   Parse module documents separately, including distinct blank-node scope, and
+   test that processing preserves class/property IRIs. The reviewed Lotta example
+   in the integration review parses before and after while changing every class
+   namespace; syntax and triple counts alone cannot detect this failure.
 3. Implement one shared cache store for API and worker, choosing Mongo-backed metadata/content or a shared disk store according to deployment. Define atomic population, integrity checks and cache-miss equivalence.
 4. Key derived results by all inputs: closure plus builder/config versions; validation also needs ABox, CQ fixtures and policy; rankings also need query and accepted-example/co-usage revision. For short descriptions include referenced labels/config, not only the term's own triples.
 5. Use conditional ref resolution, authenticated push invalidation and local write invalidation. Pin historical runs even if a tag moves; flag a moved release tag instead of silently changing history.

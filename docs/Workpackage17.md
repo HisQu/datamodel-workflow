@@ -33,6 +33,12 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 
 ## Implementation steps
 
+Johannes confirmed that Codex integration will be implemented within our own
+provider-adapter work. Treat it as an explicit connection type only after its
+execution contract is specified; do not adopt the experimental Codex dependency
+pins reviewed in [the baseline audit](workpackage2/BaselineReview-2026-09-23.md#lottas-contributions).
+Reuse the shared worker, ownership, timeout, cancellation and usage contracts.
+
 1. Add proposed connections/models.py, service.py and policy.py. Keep connection identity/configuration separate from encrypted secret material and from run records.
 2. Store personal keys encrypted with authenticated encryption and versioned key IDs; keep the encryption master key outside the database. Define rotation and restore behavior. APIs return connection metadata, never stored secrets.
 3. Resolve instance/personal/runner connection policy at dispatch. Fallback must be explicitly allowed, especially when it changes the billed party or data destination; never silently spend on another key.
