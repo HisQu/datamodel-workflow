@@ -30,8 +30,6 @@ interface OntologyGenerationDialogProps {
   onGenerationSuccess?: (data: OntologyGeneratedData, version: string) => void;
 }
 
-const ONTOLOGY_TEST_MODEL_NAME = "test";
-
 const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   isOpen,
   onClose,
@@ -48,6 +46,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   const {
     models: modelOptions,
     selectedModel,
+    selectedEntry,
     setSelectedModel,
     loading: modelsLoading,
     error: modelsError,
@@ -165,13 +164,13 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   ]);
 
   const loadContextModeCapabilities = useCallback(async () => {
-    if (!selectedOntologyVersion || !selectedModel) {
+    if (!selectedOntologyVersion || !selectedEntry) {
       setContextCapabilities(null);
       setContextCapabilitiesError(null);
       return;
     }
 
-    if (selectedModel === ONTOLOGY_TEST_MODEL_NAME) {
+    if (selectedEntry.provider === "test") {
       setContextCapabilities(null);
       setContextCapabilitiesError(null);
       return;
@@ -184,17 +183,21 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
       const response = await api.get<any>(
         withBranchQuery(
           `/api/ontology/context-mode-capabilities?model_name=${encodeURIComponent(
-            selectedModel
-          )}&ontology_version=${encodeURIComponent(selectedOntologyVersion)}`,
+            selectedEntry.provider_model_id
+          )}&provider=${encodeURIComponent(selectedEntry.provider)}&ontology_version=${encodeURIComponent(selectedOntologyVersion)}`,
           activeBranch
         )
       );
 
       if (response?.success) {
         setContextCapabilities({
-          can_use_full_ontology: Boolean(response.can_use_full_ontology),
+          can_use_full_ontology:
+            typeof response.can_use_full_ontology === "boolean"
+              ? response.can_use_full_ontology : null,
           estimated_ontology_tokens: Number(response.estimated_ontology_tokens || 0),
-          threshold_tokens: Number(response.threshold_tokens || 0),
+          threshold_tokens:
+            typeof response.threshold_tokens === "number"
+              ? response.threshold_tokens : null,
           context_window_tokens:
             typeof response.context_window_tokens === "number"
               ? response.context_window_tokens
@@ -233,6 +236,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
     activeBranch,
     selectedOntologyVersion,
     selectedModel,
+    selectedEntry,
     setContextCapabilities,
     setContextCapabilitiesError,
     setContextCapabilitiesLoading,
@@ -240,11 +244,11 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   ]);
 
   const loadPromptPreview = useCallback(async () => {
-    if (!selectedOntologyVersion || !selectedModel || !normalizedRegestId || !userPrompt.trim()) {
+    if (!selectedOntologyVersion || !selectedEntry || !normalizedRegestId || !userPrompt.trim()) {
       setPromptPreview(null);
       return;
     }
-    if (selectedModel === ONTOLOGY_TEST_MODEL_NAME) {
+    if (selectedEntry.provider === "test") {
       setPromptPreview(null);
       return;
     }
@@ -260,7 +264,8 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         ),
         user_input: userPrompt,
         min_example_version: minExampleVersion,
-        model_name: selectedModel,
+        model_name: selectedEntry.provider_model_id,
+        provider: selectedEntry.provider,
         context_mode: contextMode,
         include_annotations: includeAnnotations,
         use_only_existing_ontology_terms: useOnlyExistingOntologyTerms,
@@ -323,6 +328,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
     minExampleVersion,
     normalizedRegestId,
     selectedModel,
+    selectedEntry,
     selectedOntologyVersion,
     t,
     allowTextInterpretation,
@@ -374,7 +380,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
     if (includeAnnotations && !currentAnnotationVersion) {
       return t("ontologyGen.errors.annotationRequired");
     }
-    if (!selectedModel) {
+    if (!selectedEntry) {
       return t("ontologyGen.errors.modelRequired");
     }
     if (!selectedOntologyVersion) {
@@ -390,6 +396,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
     isGenerating,
     modelsLoading,
     selectedModel,
+    selectedEntry,
     selectedOntologyVersion,
     t,
     tagsError,
@@ -400,7 +407,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   const isGenerateDisabled =
     isGenerating ||
     (includeAnnotations && !currentAnnotationVersion) ||
-    !selectedModel ||
+    !selectedEntry ||
     !selectedOntologyVersion ||
     !userPrompt.trim() ||
     tagsLoading;
@@ -468,7 +475,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
   );
 
   const handleGenerate = async () => {
-    if (!selectedModel) {
+    if (!selectedEntry) {
       setResult({ success: false, message: t("ontologyGen.errors.modelRequired") });
       return;
     }
@@ -499,7 +506,8 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         ),
         user_input: userPrompt,
         min_example_version: minExampleVersion,
-        model_name: selectedModel,
+        model_name: selectedEntry.provider_model_id,
+        provider: selectedEntry.provider,
         context_mode: contextMode,
         use_only_existing_ontology_terms: useOnlyExistingOntologyTerms,
         allow_text_interpretation: allowTextInterpretation,
@@ -513,7 +521,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
 
       const response = await api
         .post<OntologyGenerateStartResponse>(
-          selectedModel === ONTOLOGY_TEST_MODEL_NAME
+          selectedEntry.provider === "test"
             ? "/api/ontology/generate_test"
             : "/api/ontology/generate",
           requestBody,

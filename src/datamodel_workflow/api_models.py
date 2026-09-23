@@ -1,12 +1,45 @@
 from __future__ import annotations
 
 import re
-from typing import Literal, Optional
+from typing import ClassVar, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 from .ontology_contracts import OntologyGeneratedData
 from .ontology_refs import OntologyVersionIdentity
-from .settings import DEFAULT_ONTOLOGY_MODEL_NAME
+from .model_selection import GenerationProvider, resolve_generation_selection
+from .settings import (
+    DEFAULT_ANNOTATION_MODEL_NAME, DEFAULT_ONTOLOGY_MODEL_NAME, get_default_provider,
+)
+
+
+class GenerationModelRequest(BaseModel):
+    """One explicit provider/model policy for retained generation entry points."""
+
+    provider: GenerationProvider
+    model_field: ClassVar[str] = "model_name"
+    model_use_case: ClassVar[str] = "ontology"
+
+    @model_validator(mode="before")
+    @classmethod
+    def _resolve_provider(cls, value: object) -> object:
+        if not isinstance(value, dict):
+            return value
+        data = dict(value)
+        default = (
+            DEFAULT_ANNOTATION_MODEL_NAME if cls.model_use_case == "ner"
+            else DEFAULT_ONTOLOGY_MODEL_NAME
+        )
+        selection = resolve_generation_selection(
+            model=data.get(cls.model_field, default), provider=data.get("provider"),
+            default_model=default, default_provider=get_default_provider(cls.model_use_case),
+        )
+        data["provider"] = selection.provider
+        return data
+
+
+class AnnotationModelRequest(GenerationModelRequest):
+    model_field: ClassVar[str] = "model"
+    model_use_case: ClassVar[str] = "ner"
 
 
 def _coalesce_ontology_identity(
@@ -68,7 +101,7 @@ class OntologyContextIdentityRequest(BaseModel):
         )
 
 
-class NERRequest(BaseModel):
+class NERRequest(AnnotationModelRequest):
     model: str
     guideline_version: str
     regest_ids: list[str]
@@ -185,7 +218,7 @@ class OntologyBranchImportRequest(BaseModel):
         return self
 
 
-class OntologyGenerateRequest(OntologyContextIdentityRequest):
+class OntologyGenerateRequest(OntologyContextIdentityRequest, GenerationModelRequest):
     regest_id: str
     version: str
     annotation_version: Optional[str] = None
@@ -230,7 +263,7 @@ class OntologyGenerateRequest(OntologyContextIdentityRequest):
         return bool(value)
 
 
-class OntologyPromptPreviewRequest(OntologyContextIdentityRequest):
+class OntologyPromptPreviewRequest(OntologyContextIdentityRequest, GenerationModelRequest):
     regest_id: str
     user_input: str
     min_example_version: Optional[str] = "1.0.0"
@@ -241,7 +274,7 @@ class OntologyPromptPreviewRequest(OntologyContextIdentityRequest):
     include_annotations: bool = True
 
 
-class E2EAnnotationConfig(BaseModel):
+class E2EAnnotationConfig(AnnotationModelRequest):
     model: str
     guideline_version: str
     min_version: Optional[str] = None
@@ -249,7 +282,7 @@ class E2EAnnotationConfig(BaseModel):
     example_limit: int = 10
 
 
-class E2EOntologyConfig(BaseModel):
+class E2EOntologyConfig(GenerationModelRequest):
     version: str
     ontology_version: str
     user_input: str

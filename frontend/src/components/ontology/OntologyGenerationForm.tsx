@@ -1,5 +1,6 @@
 import React from "react";
 import type { ModelCatalogEntry } from "../../types/modelCatalog";
+import { modelOptionKey } from "../../types/modelCatalog";
 import DialogSection from "../ui/DialogSection";
 import LoadingIndicator from "../ui/LoadingIndicator";
 import OntologyUserInputField from "../ui/OntologyUserInputField";
@@ -16,11 +17,11 @@ import {
 } from "../ui/formStyles";
 
 interface ContextCapabilities {
-  can_use_full_ontology: boolean;
+  can_use_full_ontology: boolean | null;
   estimated_ontology_tokens: number;
   estimated_prompt_tokens?: number | null;
   effective_prompt_tokens?: number | null;
-  threshold_tokens: number;
+  threshold_tokens: number | null;
   context_window_tokens: number | null;
   prompt_token_report?: Record<string, unknown>;
   estimate_kind?: "base_only" | "cached_rag" | "full_ontology" | "unavailable";
@@ -132,8 +133,8 @@ export default function OntologyGenerationForm({
           className={FORM_SELECT_CLASS}
         >
           {modelOptions.map((model) => (
-            <option key={model.input_name} value={model.input_name}>
-              {model.display_name}
+            <option key={modelOptionKey(model)} value={modelOptionKey(model)}>
+              {model.display_name} ({model.provider})
             </option>
           ))}
         </select>
@@ -162,13 +163,16 @@ export default function OntologyGenerationForm({
         {contextCapabilities ? (
           <div className={FORM_HELP_TEXT_CLASS}>
             <p>
-              {t("ontologyGen.contextEstimate", {
-                estimated: contextCapabilities.estimated_ontology_tokens.toLocaleString(),
-                threshold: contextCapabilities.threshold_tokens.toLocaleString(),
-                window: contextCapabilities.context_window_tokens
-                  ? contextCapabilities.context_window_tokens.toLocaleString()
-                  : t("ontologyGen.fallbackThreshold"),
-              })}
+              {contextCapabilities.threshold_tokens === null
+                ? t("ontologyGen.contextEstimateUnknown", {
+                    estimated: contextCapabilities.estimated_ontology_tokens.toLocaleString(),
+                  })
+                : t("ontologyGen.contextEstimate", {
+                    estimated: contextCapabilities.estimated_ontology_tokens.toLocaleString(),
+                    threshold: contextCapabilities.threshold_tokens.toLocaleString(),
+                    window: contextCapabilities.context_window_tokens?.toLocaleString() ??
+                      t("ontologyGen.fallbackThreshold"),
+                  })}
             </p>
             {typeof contextCapabilities.estimated_prompt_tokens === "number" ? (
               <>
@@ -259,14 +263,14 @@ export default function OntologyGenerationForm({
       contextCapabilities &&
       (contextCapabilities.show_overflow_warning ||
         contextCapabilities.context_exceeded ||
-        !contextCapabilities.can_use_full_ontology ||
+        contextCapabilities.can_use_full_ontology === false ||
         !!contextCapabilities.overflow_warning_message) ? (
         <StatusMessage tone="warning">
           <>
             {contextCapabilities.overflow_warning_message ? (
               <p className="text-xs">{contextCapabilities.overflow_warning_message}</p>
             ) : null}
-            {!contextCapabilities.can_use_full_ontology ? (
+            {contextCapabilities.can_use_full_ontology === false ? (
               <p className="mt-1 text-xs">{t("ontologyGen.warningContextSize")}</p>
             ) : null}
           </>

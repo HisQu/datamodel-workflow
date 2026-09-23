@@ -5,11 +5,11 @@ import importlib
 import src.datamodel_workflow.settings as settings_module
 
 
-def test_default_model_name_falls_back_for_invalid_env(monkeypatch):
-    monkeypatch.setenv("DEFAULT_MODEL_NAME", "this-model-does-not-exist")
+def test_default_model_name_accepts_future_raw_ids_without_a_static_alias_table(monkeypatch):
+    monkeypatch.setenv("DEFAULT_MODEL_NAME", "future-model-id")
     reloaded = importlib.reload(settings_module)
 
-    assert reloaded.DEFAULT_MODEL_NAME == "gpt-oss-120b"
+    assert reloaded.DEFAULT_MODEL_NAME == "future-model-id"
 
 
 def test_default_model_name_uses_valid_env(monkeypatch):

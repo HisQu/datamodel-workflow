@@ -1,3 +1,4 @@
+# ruff: noqa: E402 -- load the CLI environment before importing API/settings.
 from __future__ import annotations
 
 import argparse
@@ -45,6 +46,11 @@ def _add_ontology_parser(subparsers: argparse._SubParsersAction) -> None:
         "--model",
         default=DEFAULT_ONTOLOGY_MODEL_NAME,
         help="Model name from the DMW model catalog.",
+    )
+    preview.add_argument(
+        "--provider",
+        choices=("openai", "google", "kisski", "test"),
+        help="Provider for the selected raw model ID (required for non-default models).",
     )
     preview.add_argument(
         "--context-mode",
@@ -125,6 +131,7 @@ async def _run(args: argparse.Namespace) -> int:
                 user_input=args.message,
                 min_example_version=args.min_example_version,
                 model_name=args.model,
+                provider=args.provider,
                 context_mode=args.context_mode,
                 user_id=args.user_id,
                 use_only_existing_ontology_terms=(

@@ -68,6 +68,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   const {
     models: modelOptions,
     selectedModel,
+    selectedEntry,
     setSelectedModel,
     loading: modelsLoading,
     error: modelsError,
@@ -386,7 +387,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   ]);
 
   const handleGenerate = async () => {
-    if (!selectedModel) {
+    if (!selectedEntry) {
       setResult({
         success: false,
         message: t("ner.errors.modelRequired"),
@@ -403,7 +404,8 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       const versionNumber = normalizeTagVersion(selectedGuidelineVersion);
 
       const requestBody = {
-        model: selectedModel,
+        model: selectedEntry.provider_model_id,
+        provider: selectedEntry.provider,
         guideline_version: versionNumber,
         regest_ids: [effectiveRegestId],
         branch: activeBranch,
@@ -655,7 +657,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   const primaryActionDisabled =
     creationMode === "generate"
       ? isBusy ||
-        !selectedModel ||
+        !selectedEntry ||
         !selectedGuidelineVersion ||
         tagsLoading ||
         existingAnnotationVersionsLoading ||

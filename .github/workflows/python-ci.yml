@@ -67,6 +67,22 @@ jobs:
       - name: Syntax compile guard
         run: python -m compileall -q src tests scripts
 
+      - name: WP3 provider selection and WP4 snapshot lint
+        run: >-
+          python -m ruff check
+          src/datamodel_workflow/model_selection.py src/datamodel_workflow/model_catalog.py
+          src/datamodel_workflow/datamodel_snapshots
+          tests/test_model_selection.py tests/test_model_catalog.py tests/test_datamodel_snapshots.py
+          scripts/verify_wp3_local.py tests/test_verify_wp3_local.py
+          scripts/verify_wp3_providers.py tests/test_verify_wp3_providers.py
+          tests/test_request_validation_handler.py
+
+      - name: WP3 provider selection and WP4 snapshot types
+        run: >-
+          python -m mypy --strict --follow-imports=silent
+          src/datamodel_workflow/model_selection.py src/datamodel_workflow/model_catalog.py
+          src/datamodel_workflow/datamodel_snapshots
+
       - name: Core preview types
         run: >-
           python -m mypy --strict --follow-imports=silent

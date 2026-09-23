@@ -1,4 +1,5 @@
 import React from "react";
+import { ModelCatalogEntry, modelOptionKey } from "../../types/modelCatalog";
 import AppButton from "../ui/AppButton";
 import LoadingIndicator from "../ui/LoadingIndicator";
 import ProgressBar from "../ui/ProgressBar";
@@ -11,11 +12,6 @@ import {
   FORM_LABEL_WITH_SPACING_CLASS,
   FORM_SELECT_CLASS,
 } from "../ui/formStyles";
-
-interface ModelOption {
-  input_name: string;
-  display_name: string;
-}
 
 interface TagOption {
   name: string;
@@ -36,7 +32,7 @@ interface NerGenerationFormProps {
   creationMode: NerCreationMode;
   onCreationModeChange: (mode: NerCreationMode) => void;
   selectedModel: string;
-  modelOptions: ModelOption[];
+  modelOptions: ModelCatalogEntry[];
   onModelChange: (value: string) => void;
   modelSelectDisabled: boolean;
   modelsLoading: boolean;
@@ -176,8 +172,8 @@ export default function NerGenerationForm({
                 className={FORM_SELECT_CLASS}
               >
                 {modelOptions.map((model) => (
-                  <option key={model.input_name} value={model.input_name}>
-                    {model.display_name}
+                  <option key={modelOptionKey(model)} value={modelOptionKey(model)}>
+                    {model.display_name} ({model.provider})
                   </option>
                 ))}
               </select>

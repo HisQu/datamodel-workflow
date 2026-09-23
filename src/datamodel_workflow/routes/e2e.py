@@ -9,6 +9,7 @@ from datetime import datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
 
 from MongoDBAPI import RG_raw as rg_raw
 from MongoDBAPI.annotated import AnnotatedRegestCreate
@@ -47,6 +48,7 @@ from ..ontology_helpers import (
 )
 from ..ontology_payloads import build_generated_data_from_entry
 from ..model_catalog import ANNOTATION_TEST_MODEL_NAME, get_model_context_window
+from ..mock_ontology_generation import build_mock_ontology_generated_data
 from ..progress_sessions import create_progress_session, get_progress, update_progress
 from ..settings import (
     BATCH_ESTIMATED_MINUTES_PER_REGEST,
@@ -546,9 +548,14 @@ def create_e2e_router() -> APIRouter:
                         "owner_user_id": user_id,
                         "locale": _request_locale(http_request),
                         "model": request.annotation.model,
+                        "provider": request.annotation.provider,
                         "guideline_version": annotation_version,
                         "guideline_content": guideline_content,
                         "regest_ids": [regest_id],
+                        "synthetic_raw_texts": ({regest_id: {
+                            "header": raw_regest.header,
+                            "subentries": list(raw_regest.subentries),
+                        }} if request.annotation.provider == "test" else None),
                         "min_version": request.annotation.min_version,
                         "top_n": request.annotation.top_n,
                         "example_limit": request.annotation.example_limit,
@@ -584,7 +591,7 @@ def create_e2e_router() -> APIRouter:
                     regest_id,
                     annotation_version,
                     {
-                        "header_entities": header_entities,
+                        "header_entities": jsonable_encoder(header_entities),
                         "subentry_entities": normalized_subentry_entities,
                         "dependency": annotation_dependency,
                         **clear_generation_placeholder_fields(),
@@ -648,7 +655,7 @@ def create_e2e_router() -> APIRouter:
                 regest_id,
                 annotation_version,
                 {
-                    "header_entities": annotation_entry.header_entities,
+                    "header_entities": jsonable_encoder(annotation_entry.header_entities),
                     "subentry_entities": accepted_annotation_entities,
                     "dependency": annotation_dependency,
                     **clear_generation_placeholder_fields(),
@@ -694,6 +701,7 @@ def create_e2e_router() -> APIRouter:
                 context_window_source,
             ) = await get_model_context_window(
                 request.ontology.model_name,
+                provider=request.ontology.provider,
                 prefer_live=True,
             )
             context_mode_policy = _resolve_context_mode_policy(
@@ -766,15 +774,24 @@ def create_e2e_router() -> APIRouter:
                 annotation_session_id=annotation_session_id,
                 ontology_session_id=ontology_session_id,
             )
-            ontology_worker_payload = await submit_ontology_generation(
-                {
-                    "session_id": ontology_session_id,
-                    "owner_user_id": user_id,
-                    "request_data": generation_request_data,
-                    "model_name": request.ontology.model_name,
-                    "locale": _request_locale(http_request),
+            if request.ontology.provider == "test":
+                ontology_worker_payload = {
+                    "generated_data": build_mock_ontology_generated_data(
+                        regest_id=regest_id, version=ontology_record_version,
+                    ).model_dump(),
+                    "pipeline_error": None,
                 }
-            )
+            else:
+                ontology_worker_payload = await submit_ontology_generation(
+                    {
+                        "session_id": ontology_session_id,
+                        "owner_user_id": user_id,
+                        "request_data": generation_request_data,
+                        "model_name": request.ontology.model_name,
+                        "provider": request.ontology.provider,
+                        "locale": _request_locale(http_request),
+                    }
+                )
 
             pipeline_error = ontology_worker_payload.get("pipeline_error")
             if pipeline_error:

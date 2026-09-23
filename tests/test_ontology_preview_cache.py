@@ -1,5 +1,12 @@
 from __future__ import annotations
 
+import sys
+from types import ModuleType, SimpleNamespace
+from unittest.mock import AsyncMock
+
+import pytest
+
+from src.datamodel_workflow.api_models import OntologyPromptPreviewRequest
 from src.datamodel_workflow.services import ontology_preview
 
 
@@ -7,6 +14,42 @@ def _clear_cache() -> None:
     ontology_preview.PROMPT_PREVIEW_CACHE.clear()
     ontology_preview.PROMPT_PREVIEW_CACHE_TIMESTAMPS.clear()
     ontology_preview.PROMPT_PREVIEW_INFLIGHT.clear()
+
+
+def test_same_raw_model_id_on_two_providers_has_distinct_preview_cache_keys():
+    inputs = dict(
+        user_id="reader", regest_id="10100003", branch_slug="main",
+        ontology_version="1.0.0", user_input="Extract", min_example_version="1.0.0",
+        model_name="shared-id", context_mode="rag", include_annotations=True,
+        use_only_existing_ontology_terms=False, allow_text_interpretation=False,
+        ontology_ref={"commit_sha": "a" * 40},
+    )
+    assert ontology_preview.prompt_preview_cache_key(**inputs, provider="openai") != (
+        ontology_preview.prompt_preview_cache_key(**inputs, provider="google")
+    )
+
+
+@pytest.mark.asyncio
+async def test_prompt_preview_forwards_explicit_provider_to_opa(monkeypatch):
+    _clear_cache()
+    reference = SimpleNamespace(model_dump=lambda: {"commit_sha": "a" * 40})
+    monkeypatch.setattr(ontology_preview, "resolve_tag_ontology_identity", AsyncMock(
+        return_value=SimpleNamespace(
+            branch_slug="main", version="1.0.0", ttl_content="", ref=reference,
+        ),
+    ))
+    pipeline = ModuleType("opa.nlp_ont_pipeline")
+    preview = AsyncMock(return_value={"promptTokenReport": {}})
+    pipeline.preview_ontology_stage1_prompt = preview
+    monkeypatch.setitem(sys.modules, "opa.nlp_ont_pipeline", pipeline)
+    request = OntologyPromptPreviewRequest(
+        regest_id="10100003", ontology_version="1.0.0", user_input="Extract",
+        model_name="shared-id", provider="google",
+    )
+    response = await ontology_preview.preview_ontology_prompt(request=request, user_id="reader")
+    assert response["provider"] == "google"
+    assert preview.await_args.kwargs["model_name"] == "shared-id"
+    assert preview.await_args.kwargs["provider"] == "google"
 
 
 def test_prompt_preview_cache_prunes_expired_entries(monkeypatch):

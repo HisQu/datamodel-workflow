@@ -5,12 +5,13 @@ import os
 from typing import TYPE_CHECKING
 
 from .application_settings import ApplicationSettings, load_application_settings
+from .model_selection import GENERATION_PROVIDERS
 
 __all__ = ["ApplicationSettings", "load_application_settings"]
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_MODEL_FALLBACK = "gpt-oss-120b"
+DEFAULT_MODEL_FALLBACK = "openai-gpt-oss-120b"
 DEFAULT_ANNOTATION_MODEL_FALLBACK = "qwen3.6-27b"
 DEFAULT_ONTOLOGY_MODEL_FALLBACK = "qwen3.6-27b"
 DEFAULT_MODEL_ENV_VAR = "DEFAULT_MODEL_NAME"
@@ -20,52 +21,36 @@ DEFAULT_BATCH_WARNING_REGEST_THRESHOLD = 15
 DEFAULT_BATCH_ESTIMATED_MINUTES_PER_REGEST = 5.0
 
 
-def _is_supported_gta_model_name(model_name: str) -> bool:
-    if not model_name:
-        return False
-    # GTA can bootstrap provider configuration. Resolve it only when a retained
-    # legacy consumer explicitly asks for a configured model default.
-    try:
-        from gta.model_definitions import resolve_model_api  # type: ignore[import-untyped]
-    except Exception:  # pragma: no cover
-        return True
-    try:
-        resolve_model_api(model_name)
-    except Exception:
-        return False
-    return True
+def _configured_model(var_name: str, fallback: str) -> str:
+    # Availability is discovered with the selected connection, never an alias table.
+    return os.getenv(var_name, "").strip() or fallback
 
 
-def _get_supported_model_from_env(var_name: str, fallback: str) -> str:
-    configured_value = os.getenv(var_name, "").strip()
-    if not configured_value:
-        return fallback
-
-    if _is_supported_gta_model_name(configured_value):
-        return configured_value
-
-    logger.warning(
-        "Ignoring unsupported %s='%s'; falling back to '%s'.",
-        var_name,
-        configured_value,
-        fallback,
-    )
-    return fallback
+def get_default_provider(use_case: str = "general") -> str:
+    variable = {
+        "general": "DEFAULT_MODEL_PROVIDER",
+        "ner": "DEFAULT_ANNOTATION_PROVIDER",
+        "ontology": "DEFAULT_ONTOLOGY_PROVIDER",
+    }[use_case]
+    provider = os.getenv(variable, "kisski").strip()
+    if provider not in GENERATION_PROVIDERS:
+        raise ValueError(f"{variable} must select an installed generation provider.")
+    return provider
 
 
 def get_default_model_name() -> str:
-    return _get_supported_model_from_env(DEFAULT_MODEL_ENV_VAR, DEFAULT_MODEL_FALLBACK)
+    return _configured_model(DEFAULT_MODEL_ENV_VAR, DEFAULT_MODEL_FALLBACK)
 
 
 def get_default_annotation_model_name() -> str:
-    return _get_supported_model_from_env(
+    return _configured_model(
         DEFAULT_ANNOTATION_MODEL_ENV_VAR,
         DEFAULT_ANNOTATION_MODEL_FALLBACK,
     )
 
 
 def get_default_ontology_model_name() -> str:
-    return _get_supported_model_from_env(
+    return _configured_model(
         DEFAULT_ONTOLOGY_MODEL_ENV_VAR,
         DEFAULT_ONTOLOGY_MODEL_FALLBACK,
     )

@@ -74,6 +74,7 @@ async def run_generate_ontology_with_unavailable_retries(
     *,
     request_data: Dict[str, Any],
     model_name: str,
+    provider: str,
     locale: str = "de",
     progress_callback: Optional[Callable[[str, float], None]] = None,
     max_attempts: int = ONTOLOGY_UNAVAILABLE_MAX_ATTEMPTS,
@@ -110,6 +111,7 @@ async def run_generate_ontology_with_unavailable_retries(
             raw_result = await generator(
                 data=request_data,
                 model_name=model_name,
+                provider=provider,
                 progress_callback=progress_callback,
             )
             generated_data, pipeline_error = normalize_ontology_generation_payload(

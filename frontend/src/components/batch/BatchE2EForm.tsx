@@ -1,5 +1,5 @@
 import React from "react";
-import { ModelCatalogEntry } from "../../types/modelCatalog";
+import { ModelCatalogEntry, modelOptionKey } from "../../types/modelCatalog";
 import OntologyUserInputField from "../ui/OntologyUserInputField";
 import StatusMessage from "../ui/StatusMessage";
 import {
@@ -289,8 +289,8 @@ export default function BatchE2EForm({
             >
               <option value="">{t("batch.choose")}</option>
               {annotationModels.map((model) => (
-                <option key={`annotation-${model.input_name}`} value={model.input_name}>
-                  {model.display_name}
+                <option key={`annotation-${modelOptionKey(model)}`} value={modelOptionKey(model)}>
+                  {model.display_name} ({model.provider})
                 </option>
               ))}
             </select>
@@ -361,8 +361,8 @@ export default function BatchE2EForm({
             >
               <option value="">{t("batch.choose")}</option>
               {ontologyModels.map((model) => (
-                <option key={`ontology-${model.input_name}`} value={model.input_name}>
-                  {model.display_name}
+                <option key={`ontology-${modelOptionKey(model)}`} value={modelOptionKey(model)}>
+                  {model.display_name} ({model.provider})
                 </option>
               ))}
             </select>

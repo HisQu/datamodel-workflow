@@ -10,10 +10,17 @@ export interface ModelCatalogEntry {
   is_available: boolean | null;
 }
 
+/** A UI-only identity; request routing always uses the selected catalogue entry. */
+export function modelOptionKey(model: ModelCatalogEntry): string {
+  return JSON.stringify([model.provider, model.provider_model_id]);
+}
+
 export interface ModelCatalogResponse {
   success: boolean;
   message?: string;
   use_case?: string;
   default_model?: string | null;
+  default_provider?: string | null;
   models: ModelCatalogEntry[];
+  provider_status?: Record<string, { status: "available" | "not_configured" | "unavailable"; error?: string }>;
 }

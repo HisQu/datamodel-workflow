@@ -11,21 +11,8 @@ from rdflib.namespace import OWL, RDF, RDFS
 
 CONTEXT_MODE_RAG = "rag"
 CONTEXT_MODE_FULL_ONTOLOGY = "full_ontology"
-DEFAULT_FULL_ONTOLOGY_THRESHOLD_TOKENS = 250_000
 DEFAULT_OPA_FULL_ONTOLOGY_MAX_CHARS = 2_000_000
 OPA_FULL_ONTOLOGY_CHAR_HEADROOM = 50_000
-
-MODEL_CONTEXT_WINDOWS = {
-    "gpt-4o": 128_000,
-    "o3-mini": 200_000,
-    "gpt-5-nano": 400_000,
-    "gpt-5-mini": 400_000,
-    "gpt-5.2": 400_000,
-    "gpt-5-2": 400_000,
-    "gemini-2.5-flash": 1_048_576,
-    "gemini-2.5-pro": 1_048_576,
-    "gemini-3.0-flash": 1_048_576,
-}
 
 try:
     OPA_FULL_ONTOLOGY_MAX_CHARS = int(
@@ -244,15 +231,6 @@ def _ensure_opa_full_ontology_char_limit(
     }
 
 
-def _get_model_context_window_info(model_name: str) -> tuple[Optional[int], str]:
-    context_window_tokens = MODEL_CONTEXT_WINDOWS.get(
-        (model_name or "").strip().lower()
-    )
-    if context_window_tokens is None:
-        return None, "unknown"
-    return context_window_tokens, "assumed"
-
-
 def _resolve_context_mode_policy(
     *,
     requested_context_mode: str,
@@ -266,40 +244,36 @@ def _resolve_context_mode_policy(
         if requested_context_mode == CONTEXT_MODE_FULL_ONTOLOGY
         else CONTEXT_MODE_RAG
     )
-    if context_window_override is not None:
-        context_window_tokens = context_window_override
-        context_window_source = (
-            str(context_window_source_override).strip().lower()
-            if context_window_source_override
-            else "assumed"
-        )
-    else:
-        context_window_tokens, context_window_source = _get_model_context_window_info(
-            model_name
-        )
+    context_window_tokens = context_window_override
+    context_window_source = (
+        str(context_window_source_override).strip().lower()
+        if context_window_override is not None and context_window_source_override
+        else "unknown"
+    )
     threshold_tokens = (
         int(context_window_tokens * 0.5)
         if context_window_tokens and context_window_tokens > 0
-        else DEFAULT_FULL_ONTOLOGY_THRESHOLD_TOKENS
+        else None
     )
     estimated_ontology_tokens = _estimate_token_count(ttl_content)
-    can_use_full_ontology = estimated_ontology_tokens <= threshold_tokens
+    can_use_full_ontology = (
+        estimated_ontology_tokens <= threshold_tokens if threshold_tokens is not None else None
+    )
 
     effective_context_mode = normalized_requested
     token_count_source = "estimated"
     context_exceeded = bool(
         context_window_tokens and estimated_ontology_tokens > context_window_tokens
     )
-    has_exact_context_window = context_window_source == "exact"
-    has_exact_token_count = token_count_source == "exact"
-    show_overflow_warning = bool(
-        has_exact_context_window and has_exact_token_count and context_exceeded
-    )
-    overflow_warning_message = (
-        "Model context window is exceeded with full ontology context."
-        if show_overflow_warning
-        else None
-    )
+    show_overflow_warning = context_exceeded or context_window_tokens is None
+    overflow_warning_message = None
+    if context_window_tokens is None:
+        overflow_warning_message = (
+            "This model's context limit is unknown. The size estimate does not establish "
+            "whether it can accept the full ontology."
+        )
+    elif context_exceeded:
+        overflow_warning_message = "Estimated ontology tokens exceed the reported model context limit."
 
     return {
         "requested_context_mode": normalized_requested,

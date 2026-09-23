@@ -11,9 +11,11 @@ from unittest.mock import AsyncMock
 
 import httpx
 import pytest
-from fastapi import FastAPI
+from bson import BSON
+from fastapi import FastAPI, HTTPException
+from MongoDBAPI.annotated import AnnotatedRegestInDB, AnnotationEntity
 
-from src.datamodel_workflow import branch_storage, generation_retry
+from src.datamodel_workflow import background_workers, branch_storage, generation_retry
 from src.datamodel_workflow.auth import get_authorized_user
 from src.datamodel_workflow.routes import e2e, ner
 
@@ -54,6 +56,9 @@ def annotation_storage(monkeypatch):
     delete = AsyncMock(return_value=True)
     monkeypatch.setattr(branch_storage, "update_annotated_regest", update)
     monkeypatch.setattr(branch_storage, "delete_annotated_regest", delete)
+    raw = AsyncMock(return_value=SimpleNamespace(header="Test person", subentries=["Test place"]))
+    monkeypatch.setattr(ner.rg_raw, "get_regest_raw_by_regest_id", raw)
+    monkeypatch.setattr(e2e.rg_raw, "get_regest_raw_by_regest_id", raw)
     return SimpleNamespace(context=context, update=update, delete=delete)
 
 
@@ -180,6 +185,10 @@ async def test_ner_worker_mapping_reaches_terminal_http_result(
     worker.assert_awaited_once()
     assert worker.await_args.args[0]["owner_user_id"] == "reader"
     assert worker.await_args.args[0]["regest_ids"] == [REGEST_ID]
+    assert worker.await_args.args[0]["provider"] == "test"
+    assert worker.await_args.args[0]["synthetic_raw_texts"] == {
+        REGEST_ID: {"header": "Test person", "subentries": ["Test place"]},
+    }
 
 
 @pytest.mark.asyncio
@@ -202,7 +211,7 @@ async def test_e2e_annotation_worker_failure_is_502_and_rolls_back_before_ontolo
     monkeypatch.setattr(
         e2e.rg_raw,
         "get_regest_raw_by_regest_id",
-        AsyncMock(return_value=SimpleNamespace(subentries=[])),
+        AsyncMock(return_value=SimpleNamespace(header="Test person", subentries=[])),
     )
     monkeypatch.setattr(
         branch_storage, "get_ontology_by_id_and_version", AsyncMock(return_value=None)
@@ -236,11 +245,73 @@ async def test_e2e_annotation_worker_failure_is_502_and_rolls_back_before_ontolo
     assert response.status_code == 502
     assert response.json()["detail"]
     worker.assert_awaited_once()
+    assert worker.await_args.args[0]["provider"] == "test"
     annotation_storage.update.assert_not_awaited()
     annotation_storage.delete.assert_awaited_once_with(
         annotation_storage.context, REGEST_ID, VERSION
     )
     ontology_worker.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_e2e_acceptance_serializes_real_annotation_entities_before_storage(
+    app, annotation_storage, monkeypatch
+):
+    stored_annotation = AnnotatedRegestInDB(
+        _id="annotation-id",
+        regest_id=REGEST_ID,
+        version=VERSION,
+        header_entities=[AnnotationEntity(type="Person", value="Test person")],
+        subentry_entities=[],
+    )
+    branch_storage.get_annotated_regest_by_id_and_version.side_effect = [
+        None,
+        stored_annotation,
+    ]
+    monkeypatch.setattr(branch_storage, "get_ontology_by_id_and_version", AsyncMock(return_value=None))
+    monkeypatch.setattr(e2e, "create_progress_session", AsyncMock())
+    monkeypatch.setattr(
+        e2e,
+        "submit_ner_generation",
+        AsyncMock(return_value={"success": True, "processed_data": {REGEST_ID: GENERATED}}),
+    )
+    monkeypatch.setattr(
+        e2e,
+        "resolve_tag_ontology_identity",
+        AsyncMock(side_effect=HTTPException(status_code=418, detail="stop after annotation")),
+    )
+
+    async def bson_checked_update(_context, _regest_id, _version, updates):
+        BSON.encode(updates)
+        return True
+
+    annotation_storage.update.side_effect = bson_checked_update
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        response = await client.post(
+            "/api/workflow/e2e/run",
+            json={
+                "regest_id": REGEST_ID,
+                "annotation": {
+                    "model": ner.ANNOTATION_TEST_MODEL_NAME,
+                    "guideline_version": VERSION,
+                },
+                "ontology": {
+                    "version": VERSION,
+                    "ontology_version": VERSION,
+                    "user_input": "Test extraction",
+                },
+                "persist_debug_output": False,
+            },
+        )
+
+    assert response.status_code == 418
+    assert annotation_storage.update.await_count == 2
+    accepted = annotation_storage.update.await_args_list[1].args[3]
+    assert accepted["header_entities"] == [
+        {"type": "Person", "value": "Test person", "start": None, "end": None}
+    ]
 
 
 @pytest.mark.asyncio
@@ -263,12 +334,14 @@ async def test_retry_module_and_injected_generator_work_without_opa_import(monke
     ) = await generation_retry.run_generate_ontology_with_unavailable_retries(
         request_data={"regID": REGEST_ID},
         model_name="test-only",
+        provider="google",
         generator=generator,
     )
     assert error is None
     assert generated["explanation"] == "injected"
     generator.assert_awaited_once_with(
-        data={"regID": REGEST_ID}, model_name="test-only", progress_callback=None
+        data={"regID": REGEST_ID}, model_name="test-only",
+        provider="google", progress_callback=None,
     )
 
 
@@ -291,9 +364,44 @@ async def test_default_generator_resolves_opa_at_call_time(monkeypatch):
         ) = await generation_retry.run_generate_ontology_with_unavailable_retries(
             request_data={"regID": REGEST_ID},
             model_name="test-only",
+            provider="google",
         )
         assert error is None
         assert generated["explanation"] == explanation
         generator.assert_awaited_once_with(
-            data={"regID": REGEST_ID}, model_name="test-only", progress_callback=None
+            data={"regID": REGEST_ID}, model_name="test-only",
+            provider="google", progress_callback=None,
         )
+
+
+@pytest.mark.asyncio
+async def test_ontology_worker_forwards_provider_to_generator_boundary(monkeypatch):
+    retry = AsyncMock(return_value=({"tbox": "T", "abox": "A"}, None))
+    monkeypatch.setattr(generation_retry, "run_generate_ontology_with_unavailable_retries", retry)
+    monkeypatch.setattr(background_workers, "install_all_upstream_compat_patches", lambda: None)
+    result = await background_workers._run_ontology_generation_async({
+        "session_id": "session", "owner_user_id": "reader", "request_data": {"regID": REGEST_ID},
+        "model_name": "shared-id", "provider": "google", "locale": "en",
+    })
+    assert result["pipeline_error"] is None
+    assert retry.await_args.kwargs["model_name"] == "shared-id"
+    assert retry.await_args.kwargs["provider"] == "google"
+
+
+@pytest.mark.asyncio
+async def test_ner_worker_forwards_provider_to_pipeline_boundary(monkeypatch):
+    pipeline = ModuleType("ner.scripts.ner_pipeline")
+    runner = AsyncMock(return_value=SimpleNamespace(
+        success=True, processed_data={REGEST_ID: GENERATED}, message="", errors=[],
+    ))
+    pipeline.run_ner_pipeline = runner
+    monkeypatch.setitem(sys.modules, "ner.scripts.ner_pipeline", pipeline)
+    monkeypatch.setattr(background_workers, "_schedule_progress_update_from_worker", lambda **_: None)
+    result = await background_workers._run_ner_generation_async({
+        "session_id": "session", "owner_user_id": "reader", "model": "shared-id",
+        "provider": "kisski", "guideline_version": VERSION,
+        "guideline_content": "Guidelines", "regest_ids": [REGEST_ID],
+    })
+    assert result["success"] is True
+    assert runner.await_args.kwargs["model"] == "shared-id"
+    assert runner.await_args.kwargs["provider"] == "kisski"

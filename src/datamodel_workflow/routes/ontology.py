@@ -88,6 +88,8 @@ from ..model_catalog import (
     build_model_catalog,
     get_model_context_window,
 )
+from ..model_selection import GenerationProvider, resolve_generation_selection
+from ..settings import DEFAULT_ONTOLOGY_MODEL_NAME, get_default_provider
 from ..mock_ontology_generation import build_mock_ontology_generated_data
 from ..ontology_merge_review import (
     MergeReviewError,
@@ -1031,9 +1033,20 @@ def create_ontology_router(
         ontology_version: str,
         http_request: Request,
         branch: str = branch_storage.MAIN_BRANCH,
+        provider: GenerationProvider | None = None,
         current_user=Depends(get_current_user),
     ):
         """Return full-context preview data for the selected model/version."""
+        try:
+            selection = resolve_generation_selection(
+                model=model_name,
+                provider=provider,
+                default_model=DEFAULT_ONTOLOGY_MODEL_NAME,
+                default_provider=get_default_provider("ontology"),
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        provider = selection.provider
         try:
             version_identity = OntologyVersionIdentity(
                 branch=branch,
@@ -1067,6 +1080,7 @@ def create_ontology_router(
                 context_window_source,
             ) = await get_model_context_window(
                 model_name,
+                provider=provider,
                 prefer_live=True,
             )
 
@@ -1081,6 +1095,7 @@ def create_ontology_router(
         response_payload: dict[str, Any] = {
             "success": True,
             "model_name": model_name,
+            "provider": provider,
             "ontology_identity": version_identity.model_dump(),
             "ontology_version": version_identity.version,
             "can_use_full_ontology": policy["can_use_full_ontology"],
@@ -1178,7 +1193,9 @@ def create_ontology_router(
         http_request: Request,
         current_user=Depends(get_authorized_user),
     ):
-        """Generate ontology snippet using AI pipeline."""
+        """Generate ontology snippet using the selected provider or test mode."""
+        if request.provider == "test":
+            return await generate_ontology_test(request, http_request, current_user)
         regest_id = request.regest_id
         version = request.version
         annotation_version = (request.annotation_version or "").strip()
@@ -1254,6 +1271,7 @@ def create_ontology_router(
                 context_window_source,
             ) = await get_model_context_window(
                 request.model_name,
+                provider=request.provider,
                 prefer_live=True,
             )
 
@@ -1278,6 +1296,7 @@ def create_ontology_router(
                     user_input=request.user_input,
                     min_example_version=request.min_example_version,
                     model_name=request.model_name,
+                    provider=request.provider,
                     context_mode=request.context_mode,
                     include_annotations=include_annotations,
                     use_only_existing_ontology_terms=bool(
@@ -1349,6 +1368,7 @@ def create_ontology_router(
                                     "owner_user_id": user_id,
                                     "request_data": generation_request_data,
                                     "model_name": request.model_name,
+                                    "provider": request.provider,
                                     "locale": _request_locale(http_request),
                                 }
                             ),

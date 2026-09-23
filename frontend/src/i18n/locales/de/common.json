@@ -553,6 +553,7 @@
     "fullContextHint": "Standard ist RAG. Vollkontext kann explizit aktiviert werden (auf eigenes Risiko bzgl. Modellkontext).",
     "loadingContextCapabilities": "Prüfe Kontextkapazität...",
     "contextEstimate": "Ontologie-Datei geschätzt: ~{{estimated}} Tokens. Grenze: {{threshold}} Tokens ({{window}}).",
+    "contextEstimateUnknown": "Ontologie-Datei geschätzt: ~{{estimated}} Tokens. Das Kontextlimit dieses Modells ist unbekannt.",
     "promptContextEstimateLoading": "Zusammengesetzte OPA-Prompt-Schätzung wird berechnet...",
     "promptContextEstimate": "Angeforderter vollständiger OPA-Prompt geschätzt: ~{{estimated}} Tokens.",
     "effectivePromptContextEstimate": "Effektiver OPA-Prompt nach Fallback/Kompaktierung: ~{{estimated}} Tokens.",

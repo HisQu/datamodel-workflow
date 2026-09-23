@@ -1,223 +1,134 @@
+"""Present GTA discovery using explicit installation-owned connections."""
+
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
-from typing import Any, Optional
+from collections.abc import Mapping
+from typing import Any
 
-from gta.capabilities import get_model_capabilities, list_available_models
-from gta.model_definitions import (
-    GOOGLE_API_KEY_ENV,
-    KISSKI_API_KEY_ENV,
-    KISSKI_BASE_URL_ENV,
-    OPENAI_API_KEY_ENV,
-    SUPPORTED_GEMINI_MODELS,
-    SUPPORTED_KISSKI_MODELS,
-    SUPPORTED_OPENAI_MODELS,
-    resolve_model_api,
+from gta.capabilities import (
+    ProviderType, get_model_capabilities, list_registered_model_capabilities,
 )
+from gta.completion import Credentials
+from gta.completion.errors import GTAProviderError
+
+from .model_selection import GENERATION_PROVIDERS
 from .settings import (
-    DEFAULT_ANNOTATION_MODEL_NAME,
-    DEFAULT_MODEL_NAME,
-    DEFAULT_ONTOLOGY_MODEL_NAME,
+    DEFAULT_ANNOTATION_MODEL_NAME, DEFAULT_MODEL_NAME, DEFAULT_ONTOLOGY_MODEL_NAME,
+    get_default_provider,
 )
+
 logger = logging.getLogger(__name__)
-
-_USE_CASES = {"general", "ontology", "ner"}
-_LEGACY_KISSKI_API_KEY_ENV = "OPENAI_API_KEY_KISSKI"
-_LEGACY_KISSKI_BASE_URL_ENV = "OPENAI_BASE_URL_KISSKI"
-ONTOLOGY_TEST_MODEL_NAME = "test"
-ANNOTATION_TEST_MODEL_NAME = "test"
-
-
-def _build_ontology_test_model_entry() -> dict[str, Any]:
-    return {
-        "input_name": ONTOLOGY_TEST_MODEL_NAME,
-        "display_name": "Test mode (dummy ontology)",
-        "provider": "test",
-        "provider_model_id": ONTOLOGY_TEST_MODEL_NAME,
-        "context_window_tokens": None,
-        "max_output_tokens": None,
-        "supports_tools": False,
-        "capability_source": "synthetic",
-        "is_available": True,
-    }
+ONTOLOGY_TEST_MODEL_NAME = ANNOTATION_TEST_MODEL_NAME = "test"
+_KEY_VARIABLES: dict[ProviderType, tuple[str, ...]] = {
+    "kisski": ("KISSKI_API_KEY", "OPENAI_API_KEY_KISSKI"),
+    "google": ("GOOGLE_API_KEY", "GEMINI_API_KEY"),
+    "openai": ("OPENAI_API_KEY",),
+    "anthropic": ("ANTHROPIC_API_KEY",),
+}
 
 
-def _build_annotation_test_model_entry() -> dict[str, Any]:
-    return {
-        "input_name": ANNOTATION_TEST_MODEL_NAME,
-        "display_name": "Test mode (dummy annotations)",
-        "provider": "test",
-        "provider_model_id": ANNOTATION_TEST_MODEL_NAME,
-        "context_window_tokens": None,
-        "max_output_tokens": None,
-        "supports_tools": False,
-        "capability_source": "synthetic",
-        "is_available": True,
-    }
-
-
-def _ensure_kisski_env_aliases() -> None:
-    if not os.getenv(KISSKI_API_KEY_ENV):
-        legacy_key = os.getenv(_LEGACY_KISSKI_API_KEY_ENV)
-        if legacy_key:
-            os.environ[KISSKI_API_KEY_ENV] = legacy_key
-    if not os.getenv(KISSKI_BASE_URL_ENV):
-        legacy_base_url = os.getenv(_LEGACY_KISSKI_BASE_URL_ENV)
-        if legacy_base_url:
-            os.environ[KISSKI_BASE_URL_ENV] = legacy_base_url
-
-
-def _candidate_input_names() -> list[str]:
-    # Build canonical input names from public GTA symbols only.
-    seen: set[tuple[str, str]] = set()
-    selected: list[str] = []
-    for model_name in [
-        *SUPPORTED_OPENAI_MODELS,
-        *SUPPORTED_GEMINI_MODELS,
-        *SUPPORTED_KISSKI_MODELS,
-    ]:
-        try:
-            resolved_model_name, provider = resolve_model_api(model_name)
-        except Exception:
-            continue
-        key = (provider, resolved_model_name)
-        if key in seen:
-            continue
-        seen.add(key)
-        selected.append(model_name)
-    return sorted(selected)
-
-
-async def _load_available_models() -> tuple[dict[str, set[str]], dict[str, bool]]:
-    _ensure_kisski_env_aliases()
-    provider_has_key = {
-        "openai": bool(os.getenv(OPENAI_API_KEY_ENV)),
-        "google": bool(os.getenv(GOOGLE_API_KEY_ENV)),
-        "kisski": bool(os.getenv(KISSKI_API_KEY_ENV)),
-    }
-    providers = tuple(provider_has_key)
-    available_sets: dict[str, set[str]] = {provider: set() for provider in providers}
-    for provider in providers:
-        if not provider_has_key.get(provider, False):
-            continue
-        try:
-            available_map = await list_available_models(provider=provider)
-        except Exception as exc:
-            logger.warning(
-                "Failed to load live available %s model IDs from GTA: %s",
-                provider,
-                exc,
-            )
-            continue
-        ids = available_map.get(provider) or []
-        available_sets[provider] = set(str(model_id) for model_id in ids)
-    return available_sets, provider_has_key
+def installation_credentials(
+    environ: Mapping[str, str] | None = None,
+) -> dict[ProviderType, Credentials]:
+    """Capture credentials at the app boundary; never mutate process variables."""
+    source = os.environ if environ is None else environ
+    result: dict[ProviderType, Credentials] = {}
+    for provider, names in _KEY_VARIABLES.items():
+        key = next((source[name] for name in names if source.get(name, "").strip()), None)
+        if key is not None:
+            base_url = (
+                source.get("KISSKI_BASE_URL") or source.get("OPENAI_BASE_URL_KISSKI")
+            ) if provider == "kisski" else None
+            result[provider] = Credentials(api_key=key, base_url=base_url)
+    return result
 
 
 async def get_model_context_window(
-    model_name: str,
-    *,
-    prefer_live: bool = True,
-) -> tuple[Optional[int], str]:
-    """Return context window and source for a single GTA model name."""
-    _ensure_kisski_env_aliases()
+    model_name: str, *, provider: str, prefer_live: bool = True,
+) -> tuple[int | None, str]:
+    if provider == "test":
+        return None, "unknown"
+    if provider not in _KEY_VARIABLES:
+        raise ValueError("Unsupported provider.")
+    credentials = installation_credentials().get(provider)
     try:
-        model_caps = await get_model_capabilities(
-            model_name,
-            prefer_live=prefer_live,
+        caps = await get_model_capabilities(
+            model_name, provider=provider, prefer_live=prefer_live,
+            credentials=credentials,
         )
-    except Exception:
-        logger.exception(
-            "Failed to resolve GTA model capabilities for '%s'.", model_name
-        )
+        return caps.context_window_tokens, caps.source
+    except GTAProviderError as error:
+        logger.warning("Model metadata unavailable for %s (%s).", provider, type(error).__name__)
         return None, "unknown"
 
-    source = str(getattr(model_caps, "source", "unknown") or "unknown")
-    return getattr(model_caps, "context_window_tokens", None), source
+
+async def _provider_catalog(
+    provider: ProviderType, credentials: Credentials, *, prefer_live: bool,
+) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    try:
+        capabilities = await list_registered_model_capabilities(
+            credentials_by_provider={provider: credentials}, prefer_live=prefer_live,
+        )
+    except GTAProviderError as error:
+        # The browser receives an error category, never SDK exceptions or credentials.
+        logger.warning("Model discovery failed for %s (%s).", provider, type(error).__name__)
+        return [], {"status": "unavailable", "error": type(error).__name__}
+    models = [{
+        "input_name": caps.model_name,
+        "display_name": caps.model_name,
+        "provider": caps.provider,
+        "provider_model_id": caps.model_name,
+        "context_window_tokens": caps.context_window_tokens,
+        "max_output_tokens": caps.max_output_tokens,
+        "supports_tools": caps.supports_tools,
+        "capability_source": caps.source,
+        "is_available": True,
+    } for caps in capabilities]
+    return models, {"status": "available"}
 
 
 async def build_model_catalog(
-    *,
-    use_case: str = "general",
-    prefer_live_capabilities: bool = False,
+    *, use_case: str = "general", prefer_live_capabilities: bool = False,
 ) -> dict[str, Any]:
-    _ensure_kisski_env_aliases()
-    normalized_use_case = (use_case or "general").strip().lower()
-    if normalized_use_case not in _USE_CASES:
-        normalized_use_case = "general"
-
-    available_sets, provider_has_key = await _load_available_models()
-
-    should_exclude_image_models = normalized_use_case in {"ontology", "ner"}
+    use_case = use_case.strip().lower()
+    if use_case not in {"general", "ontology", "ner"}:
+        use_case = "general"
+    connections = installation_credentials()
+    supported = set(_KEY_VARIABLES) if use_case == "general" else GENERATION_PROVIDERS
+    selected = [provider for provider in connections if provider in supported]
+    results = await asyncio.gather(*(
+        _provider_catalog(provider, connections[provider], prefer_live=prefer_live_capabilities)
+        for provider in selected
+    ))
     models: list[dict[str, Any]] = []
-    for input_name in _candidate_input_names():
-        try:
-            provider_model_id, provider = resolve_model_api(input_name)
-        except Exception:
-            continue
-
-        if should_exclude_image_models and "image" in provider_model_id.lower():
-            continue
-
-        try:
-            model_caps = await get_model_capabilities(
-                input_name,
-                prefer_live=prefer_live_capabilities,
-            )
-        except Exception:
-            logger.exception("Failed to build capabilities entry for '%s'.", input_name)
-            continue
-
-        is_available: Optional[bool]
-        if provider_has_key.get(provider, False):
-            is_available = provider_model_id in available_sets.get(provider, set())
-        else:
-            is_available = None
-
-        if is_available is not True:
-            continue
-
-        models.append(
-            {
-                "input_name": input_name,
-                "display_name": input_name,
-                "provider": provider,
-                "provider_model_id": provider_model_id,
-                "context_window_tokens": getattr(
-                    model_caps, "context_window_tokens", None
-                ),
-                "max_output_tokens": getattr(model_caps, "max_output_tokens", None),
-                "supports_tools": getattr(model_caps, "supports_tools", None),
-                "capability_source": getattr(model_caps, "source", "unknown"),
-                "is_available": is_available,
-            }
-        )
-
-    if normalized_use_case == "ner":
-        models.append(_build_annotation_test_model_entry())
-    elif normalized_use_case == "ontology":
-        models.append(_build_ontology_test_model_entry())
-
-    models.sort(key=lambda item: (item["provider"], item["display_name"]))
-
-    if normalized_use_case == "ner":
-        default_model = DEFAULT_ANNOTATION_MODEL_NAME
-    elif normalized_use_case == "ontology":
-        default_model = DEFAULT_ONTOLOGY_MODEL_NAME
-    else:
-        default_model = DEFAULT_MODEL_NAME
-    if not any(item["input_name"] == default_model for item in models):
-        available_defaults = [
-            item["input_name"] for item in models if item.get("is_available") is True
-        ]
-        if available_defaults:
-            default_model = available_defaults[0]
-        elif models:
-            default_model = models[0]["input_name"]
-
+    status = {provider: {"status": "not_configured"} for provider in sorted(supported)}
+    for provider, (entries, state) in zip(selected, results):
+        models.extend(entries)
+        status[provider] = state
+    if use_case != "general":
+        models.append({
+            "input_name": "test", "provider_model_id": "test", "provider": "test",
+            "display_name": "Test mode (dummy annotations)" if use_case == "ner"
+            else "Test mode (dummy ontology)",
+            "context_window_tokens": None, "max_output_tokens": None,
+            "supports_tools": False, "capability_source": "synthetic", "is_available": True,
+        })
+    models.sort(key=lambda entry: (entry["provider"], entry["provider_model_id"]))
+    default_model: str | None = {
+        "general": DEFAULT_MODEL_NAME, "ner": DEFAULT_ANNOTATION_MODEL_NAME,
+        "ontology": DEFAULT_ONTOLOGY_MODEL_NAME,
+    }[use_case]
+    default_provider: str | None = get_default_provider(use_case)
+    if not any(
+        item["provider"] == default_provider and item["provider_model_id"] == default_model
+        for item in models
+    ):
+        # Missing configuration must not silently select another billable connection.
+        default_model = default_provider = "test" if use_case != "general" else None
     return {
-        "use_case": normalized_use_case,
-        "default_model": default_model if models else None,
-        "models": models,
+        "use_case": use_case, "default_model": default_model,
+        "default_provider": default_provider, "models": models, "provider_status": status,
     }

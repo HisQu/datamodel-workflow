@@ -11,7 +11,8 @@ from typing import Any
 
 import requests
 
-from .settings import DEFAULT_ANNOTATION_MODEL_NAME, DEFAULT_ONTOLOGY_MODEL_NAME
+from .settings import DEFAULT_ANNOTATION_MODEL_NAME, DEFAULT_ONTOLOGY_MODEL_NAME, get_default_provider
+from .model_selection import resolve_generation_selection
 
 
 def _utc_now_iso() -> str:
@@ -132,10 +133,19 @@ class ApiClient:
 
 
 def _build_request_payload(args: argparse.Namespace, regest_id: str) -> dict[str, Any]:
+    annotation_selection = resolve_generation_selection(
+        model=args.annotation_model, provider=getattr(args, "annotation_provider", None),
+        default_model=DEFAULT_ANNOTATION_MODEL_NAME, default_provider=get_default_provider("ner"),
+    )
+    ontology_selection = resolve_generation_selection(
+        model=args.ontology_model_name, provider=getattr(args, "ontology_provider", None),
+        default_model=DEFAULT_ONTOLOGY_MODEL_NAME, default_provider=get_default_provider("ontology"),
+    )
     return {
         "regest_id": regest_id,
         "annotation": {
             "model": args.annotation_model,
+            "provider": annotation_selection.provider,
             "guideline_version": args.annotation_guideline_version,
             "min_version": args.annotation_min_version,
             "top_n": args.annotation_top_n,
@@ -147,6 +157,7 @@ def _build_request_payload(args: argparse.Namespace, regest_id: str) -> dict[str
             "user_input": args.ontology_user_input,
             "min_example_version": args.ontology_min_example_version,
             "model_name": args.ontology_model_name,
+            "provider": ontology_selection.provider,
             "context_mode": args.ontology_context_mode,
             "use_only_existing_ontology_terms": bool(
                 args.use_only_existing_ontology_terms
@@ -195,6 +206,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
 
     parser.add_argument("--annotation-model", default=DEFAULT_ANNOTATION_MODEL_NAME)
+    parser.add_argument(
+        "--annotation-provider", choices=("openai", "google", "kisski", "test"),
+    )
     parser.add_argument("--annotation-guideline-version", default="1.5.8")
     parser.add_argument("--annotation-min-version", default=None)
     parser.add_argument("--annotation-top-n", type=int, default=5)
@@ -203,6 +217,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--ontology-version", required=True)
     parser.add_argument("--ontology-context-version", required=True)
     parser.add_argument("--ontology-model-name", default=DEFAULT_ONTOLOGY_MODEL_NAME)
+    parser.add_argument(
+        "--ontology-provider", choices=("openai", "google", "kisski", "test"),
+    )
     parser.add_argument(
         "--ontology-context-mode",
         choices=("rag", "full_ontology"),

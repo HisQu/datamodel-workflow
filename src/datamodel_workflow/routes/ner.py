@@ -244,6 +244,19 @@ def create_ner_router() -> APIRouter:
                     detail=_tr(http_request, "ner.no_regest_ids_provided"),
                 )
 
+            synthetic_raw_texts = None
+            if request.provider == "test":
+                raw_regest = await rg_raw.get_regest_raw_by_regest_id(regest_id)
+                if not raw_regest:
+                    raise HTTPException(
+                        status_code=404,
+                        detail=_tr(http_request, "regest.not_found", regest_id=regest_id),
+                    )
+                synthetic_raw_texts = {regest_id: {
+                    "header": raw_regest.header,
+                    "subentries": list(raw_regest.subentries),
+                }}
+
             existing = await branch_storage.get_annotated_regest_by_id_and_version(
                 branch_context, regest_id, request.guideline_version
             )
@@ -359,9 +372,11 @@ def create_ner_router() -> APIRouter:
                                 "owner_user_id": owner_user_id,
                                 "locale": _request_locale(http_request),
                                 "model": request.model,
+                                "provider": request.provider,
                                 "guideline_version": request.guideline_version,
                                 "guideline_content": guideline_content,
                                 "regest_ids": request.regest_ids,
+                                "synthetic_raw_texts": synthetic_raw_texts,
                                 "min_version": request.min_version,
                                 "top_n": request.top_n,
                                 "example_limit": request.example_limit,

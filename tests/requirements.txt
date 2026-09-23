@@ -124,7 +124,7 @@ google-genai==1.75.0
     # via
     #   -c .local/test-constraints.txt
     #   gta
-gta @ git+https://github.com/HisQu/GTA.git@9c37a35531df3339e32492ff8b0593613f982376
+gta @ git+https://github.com/HisQu/GTA.git@9237311f9f11a4713e8c688fb9d9b640c5183f30
     # via
     #   -c .local/test-constraints.txt
     #   -r .local/test-requirements.in
@@ -256,6 +256,7 @@ pydantic==2.13.4
     #   -r .local/test-requirements.in
     #   fastapi
     #   google-genai
+    #   gta
     #   mongodbapi
     #   openai
     #   pydantic-settings

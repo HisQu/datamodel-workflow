@@ -162,7 +162,8 @@ async def _run_ner_generation_async(payload: dict[str, Any]) -> dict[str, Any]:
             "success": True,
             "message": _t("ner.generation_completed", locale=locale),
             "processed_data": build_mock_annotation_processed_data(
-                [str(regest_id) for regest_id in payload["regest_ids"]]
+                [str(regest_id) for regest_id in payload["regest_ids"]],
+                raw_texts=payload.get("synthetic_raw_texts"),
             ),
             "errors": [],
         }
@@ -171,6 +172,7 @@ async def _run_ner_generation_async(payload: dict[str, Any]) -> dict[str, Any]:
 
     result = await run_ner_pipeline(
         model=payload["model"],
+        provider=payload["provider"],
         guideline_version=payload["guideline_version"],
         guideline_content=payload["guideline_content"],
         regest_ids=payload["regest_ids"],
@@ -244,6 +246,7 @@ async def _run_ontology_generation_async(payload: dict[str, Any]) -> dict[str, A
     ) = await run_generate_ontology_with_unavailable_retries(
         request_data=payload["request_data"],
         model_name=payload["model_name"],
+        provider=payload["provider"],
         locale=locale,
         progress_callback=_progress_callback,
         retry_progress_message_factory=lambda next_attempt, total_attempts: _t(

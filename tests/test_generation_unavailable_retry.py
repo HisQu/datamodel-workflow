@@ -53,6 +53,7 @@ async def test_retry_wrapper_recovers_after_transient_payload_error(monkeypatch)
     ) = await retry_module.run_generate_ontology_with_unavailable_retries(
         request_data={"regID": "10900765"},
         model_name="gemini-2.5-pro",
+        provider="google",
         locale="en",
         progress_callback=_progress_callback,
         max_attempts=3,
@@ -94,6 +95,7 @@ async def test_retry_wrapper_retries_exception_and_recovers(monkeypatch):
     ) = await retry_module.run_generate_ontology_with_unavailable_retries(
         request_data={"regID": "10204170"},
         model_name="gemini-2.5-pro",
+        provider="google",
         max_attempts=3,
         base_delay_seconds=0.0,
         generator=_fake_generator,
@@ -126,6 +128,7 @@ async def test_retry_wrapper_does_not_retry_non_transient_payload_error(monkeypa
     ) = await retry_module.run_generate_ontology_with_unavailable_retries(
         request_data={"regID": "10100003"},
         model_name="gemini-2.5-pro",
+        provider="google",
         locale="en",
         max_attempts=3,
         base_delay_seconds=0.0,
@@ -167,6 +170,7 @@ async def test_retry_wrapper_retries_on_opa_stage2_response_failure(monkeypatch)
     ) = await retry_module.run_generate_ontology_with_unavailable_retries(
         request_data={"regID": "10204170"},
         model_name="gemini-2.5-pro",
+        provider="google",
         max_attempts=3,
         base_delay_seconds=0.0,
         generator=_fake_generator,

@@ -5,14 +5,17 @@ Protect user scope and terminal outcomes independently of the eventual UI design
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
+from types import SimpleNamespace
 
 import pytest
 from fastapi import FastAPI
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from src.datamodel_workflow.auth import get_authorized_user
 from src.datamodel_workflow.routes import e2e, events, ner, ontology
+from src.datamodel_workflow.auth import get_current_user
 
 
 @pytest.fixture
@@ -120,3 +123,101 @@ def test_conflicting_generation_identity_fails_before_branch_lookup(client, monk
 
     assert response.status_code == 422
     lookup.assert_not_awaited()
+
+
+@pytest.mark.parametrize("path,payload", [
+    ("/api/ner/generate", {
+        "model": "shared-id", "guideline_version": "1.0.0", "regest_ids": ["10100003"],
+    }),
+    ("/api/ontology/generate", {
+        "model_name": "shared-id", "regest_id": "10100003", "version": "1.0.0",
+        "ontology_version": "1.0.0", "user_input": "Extract",
+    }),
+    ("/api/ontology/prompt-preview", {
+        "model_name": "shared-id", "regest_id": "10100003",
+        "ontology_version": "1.0.0", "user_input": "Extract",
+    }),
+    ("/api/workflow/e2e/run", {
+        "regest_id": "10100003",
+        "annotation": {"model": "shared-id", "guideline_version": "1.0.0"},
+        "ontology": {"version": "1.0.0", "ontology_version": "1.0.0", "user_input": "Extract"},
+    }),
+])
+def test_ambiguous_model_is_rejected_before_branch_or_placeholder_io(client, monkeypatch, path, payload):
+    branch_lookup = AsyncMock()
+    monkeypatch.setattr(ontology.branch_storage, "resolve_branch_context", branch_lookup)
+    placeholder = AsyncMock()
+    monkeypatch.setattr(ontology, "create_placeholder_ontology", placeholder)
+    response = client.post(path, json=payload)
+    assert response.status_code == 422
+    branch_lookup.assert_not_awaited()
+    placeholder.assert_not_awaited()
+
+
+def test_context_query_requires_provider_before_ontology_fetch(client, monkeypatch):
+    client.app.dependency_overrides[get_current_user] = lambda: {"_id": "reader"}
+    branch_lookup = AsyncMock()
+    monkeypatch.setattr(ontology.branch_storage, "resolve_branch_context", branch_lookup)
+    response = client.get(
+        "/api/ontology/context-mode-capabilities",
+        params={"model_name": "shared-id", "ontology_version": "1.0.0"},
+    )
+    assert response.status_code == 422
+    branch_lookup.assert_not_awaited()
+
+
+def test_context_query_forwards_provider_and_preserves_unknown_limit(client, monkeypatch):
+    client.app.dependency_overrides[get_current_user] = lambda: {"_id": "reader"}
+    monkeypatch.setattr(
+        ontology.branch_storage, "resolve_branch_context",
+        AsyncMock(return_value=SimpleNamespace(branch_slug="main")),
+    )
+    monkeypatch.setattr(ontology, "_get_processed_ontology_content", lambda *a, **k: "")
+    capabilities = AsyncMock(return_value=(None, "unknown"))
+    monkeypatch.setattr(ontology, "get_model_context_window", capabilities)
+    monkeypatch.setattr(ontology, "_resolve_context_mode_policy", lambda **_: {
+        "can_use_full_ontology": False,
+        "estimated_ontology_tokens": 0,
+        "threshold_tokens": 0,
+        "context_window_tokens": None,
+        "context_window_source": "unknown",
+        "token_count_source": "unknown",
+        "context_exceeded": False,
+        "show_overflow_warning": False,
+        "overflow_warning_message": None,
+    })
+    response = client.get(
+        "/api/ontology/context-mode-capabilities",
+        params={"model_name": "shared-id", "provider": "google", "ontology_version": "1.0.0"},
+    )
+    assert response.status_code == 200
+    assert response.json()["provider"] == "google"
+    assert response.json()["context_window_tokens"] is None
+    capabilities.assert_awaited_once_with("shared-id", provider="google", prefer_live=True)
+
+
+def test_ontology_generate_test_pair_dispatches_to_existing_mock_before_placeholder(client, monkeypatch):
+    from src.datamodel_workflow.mock_ontology_generation import build_mock_ontology_generated_data
+
+    mock_builder = Mock(wraps=build_mock_ontology_generated_data)
+    monkeypatch.setattr(ontology, "build_mock_ontology_generated_data", mock_builder)
+    monkeypatch.setattr(
+        ontology.branch_storage, "resolve_branch_context",
+        AsyncMock(return_value=SimpleNamespace(branch_slug="main")),
+    )
+    monkeypatch.setattr(ontology, "validate_regest_and_optional_annotation", AsyncMock(
+        side_effect=HTTPException(status_code=418, detail="stopped before local write"),
+    ))
+    placeholder = AsyncMock()
+    worker = AsyncMock()
+    monkeypatch.setattr(ontology, "create_placeholder_ontology", placeholder)
+    monkeypatch.setattr(ontology, "submit_ontology_generation", worker)
+    response = client.post("/api/ontology/generate", json={
+        "regest_id": "99990001", "version": "9.9.9001", "user_input": "Test",
+        "ontology_version": "1.0.0",
+        "model_name": "test", "provider": "test", "include_annotations": False,
+    })
+    assert response.status_code == 418
+    mock_builder.assert_called_once_with(regest_id="99990001", version="9.9.9001")
+    placeholder.assert_not_awaited()
+    worker.assert_not_awaited()

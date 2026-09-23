@@ -26,3 +26,22 @@ def test_build_mock_annotation_processed_data_handles_other_regests():
         "header": {"entities": []},
         "subentries": {},
     }
+
+
+def test_noncanonical_regest_uses_only_actual_source_tokens():
+    result = build_mock_annotation_processed_data(["99990001"], raw_texts={
+        "99990001": {"header": "  Albrecht von Mainz", "subentries": ["  chartam vidit", "..."],},
+    })["99990001"]
+    assert result["header"]["entities"] == [{"type": "Person", "value": "Albrecht"}]
+    assert result["subentries"]["subentry_0"]["entities"] == [
+        {"type": "Quelle", "value": "chartam"},
+    ]
+    assert result["subentries"]["subentry_1"]["entities"] == []
+
+
+def test_empty_source_text_cannot_invent_entities():
+    result = build_mock_annotation_processed_data(["99990001"], raw_texts={
+        "99990001": {"header": "...", "subentries": ["  "]},
+    })["99990001"]
+    assert result["header"]["entities"] == []
+    assert result["subentries"]["subentry_0"]["entities"] == []

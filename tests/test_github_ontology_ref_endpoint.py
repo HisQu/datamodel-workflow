@@ -229,7 +229,8 @@ def test_prompt_preview_passes_scoped_ontology_ref(monkeypatch):
             "branch": "feature_foo",
             "ontology_version": "1.2.3",
             "user_input": "test input",
-            "model_name": "gpt5-mini",
+            "model_name": "gpt-5-mini",
+            "provider": "openai",
             "context_mode": "rag",
         },
     )
@@ -241,6 +242,8 @@ def test_prompt_preview_passes_scoped_ontology_ref(monkeypatch):
     assert payload["estimate_kind"] == "cached_rag"
     assert payload["rag_cache_ready"] is True
     assert payload["live_ontology_retrieval_used"] is True
+    assert payload["provider"] == "openai"
+    assert preview_mock.await_args.kwargs["provider"] == "openai"
     assert preview_mock.await_args.kwargs["ontology_ref"] == {
         "repo": "HisQu/Ontology-Development",
         "ref_type": "tag",
@@ -360,7 +363,8 @@ def test_generate_fails_when_ontology_identity_cannot_be_resolved(monkeypatch):
             "branch": "feature_foo",
             "ontology_version": "1.2.3",
             "user_input": "Generate",
-            "model_name": "gpt5-mini",
+            "model_name": "gpt-5-mini",
+            "provider": "openai",
             "context_mode": "rag",
         },
     )
@@ -417,7 +421,8 @@ def test_prompt_preview_keeps_sequential_branch_identities_separate(monkeypatch)
         "regest_id": "10300011",
         "ontology_version": "1.2.3",
         "user_input": "test input",
-        "model_name": "gpt5-mini",
+        "model_name": "gpt-5-mini",
+        "provider": "openai",
         "context_mode": "rag",
     }
     for branch in ("feature_a", "feature_b", "feature_a"):
@@ -490,7 +495,8 @@ def test_prompt_preview_handles_concurrent_branch_requests(monkeypatch):
                 "branch": branch,
                 "ontology_version": "1.2.3",
                 "user_input": "test input",
-                "model_name": "gpt5-mini",
+                "model_name": "gpt-5-mini",
+                "provider": "openai",
                 "context_mode": "rag",
             },
         )

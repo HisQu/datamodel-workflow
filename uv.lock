@@ -904,12 +904,12 @@ requires-dist = [
     { name = "black", marker = "extra == 'dev'" },
     { name = "fastapi", specifier = ">=0.100.0" },
     { name = "flake8", marker = "extra == 'dev'" },
-    { name = "gta", git = "https://github.com/HisQu/GTA.git?rev=9c37a35531df3339e32492ff8b0593613f982376" },
+    { name = "gta", git = "https://github.com/HisQu/GTA.git?rev=9237311f9f11a4713e8c688fb9d9b640c5183f30" },
     { name = "mongodbapi", git = "https://github.com/HisQu/MongoDBAPI.git?rev=9e5321a" },
     { name = "mypy", marker = "extra == 'dev'" },
-    { name = "ner", git = "https://github.com/HisQu/NER.git?rev=56bebf2" },
+    { name = "ner", git = "https://github.com/HisQu/NER.git?rev=a07b79d4ef1b75fbbd616f3faa7d098a67477fc7" },
     { name = "ontology-merging", git = "https://github.com/HisQu/ontology-merging.git?rev=d9893887a11f269b5c4b7e323c2e5fad98ba5661" },
-    { name = "opa", git = "https://github.com/HisQu/OPA.git?rev=aa10d91" },
+    { name = "opa", git = "https://github.com/HisQu/OPA.git?rev=c2b0268deb6eb59fcb318d28864dccc8b8dac7e0" },
     { name = "pydantic", extras = ["email"] },
     { name = "pydantic-settings", specifier = ">=2,<3" },
     { name = "pymongo", specifier = ">=4.6" },
@@ -1459,12 +1459,13 @@ wheels = [
 
 [[package]]
 name = "gta"
-version = "0.2.3"
-source = { git = "https://github.com/HisQu/GTA.git?rev=9c37a35531df3339e32492ff8b0593613f982376#9c37a35531df3339e32492ff8b0593613f982376" }
+version = "0.4.0a1"
+source = { git = "https://github.com/HisQu/GTA.git?rev=9237311f9f11a4713e8c688fb9d9b640c5183f30#9237311f9f11a4713e8c688fb9d9b640c5183f30" }
 dependencies = [
     { name = "backoff" },
     { name = "google-genai" },
     { name = "openai" },
+    { name = "pydantic" },
     { name = "python-dotenv" },
 ]
 
@@ -2540,7 +2541,7 @@ wheels = [
 [[package]]
 name = "ner"
 version = "0.1.2"
-source = { git = "https://github.com/HisQu/NER.git?rev=56bebf2#56bebf272214c172821a5bcf5ba5cfa996e923dd" }
+source = { git = "https://github.com/HisQu/NER.git?rev=a07b79d4ef1b75fbbd616f3faa7d098a67477fc7#a07b79d4ef1b75fbbd616f3faa7d098a67477fc7" }
 dependencies = [
     { name = "dkpro-cassis" },
     { name = "faiss-cpu" },
@@ -2775,7 +2776,7 @@ dependencies = [
 [[package]]
 name = "opa"
 version = "2.1.0"
-source = { git = "https://github.com/HisQu/OPA.git?rev=aa10d91#aa10d91768fa6f837604c22d8c0e195e3532ba59" }
+source = { git = "https://github.com/HisQu/OPA.git?rev=c2b0268deb6eb59fcb318d28864dccc8b8dac7e0#c2b0268deb6eb59fcb318d28864dccc8b8dac7e0" }
 dependencies = [
     { name = "annotated-types" },
     { name = "anyio" },

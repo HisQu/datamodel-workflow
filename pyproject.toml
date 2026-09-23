@@ -30,10 +30,10 @@ dependencies = [
     "rdflib>=7.0,<8.0",
     "uv",
     "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@9e5321a",
-    "gta @ git+https://github.com/HisQu/GTA.git@9c37a35531df3339e32492ff8b0593613f982376",
-    "ner @ git+https://github.com/HisQu/NER.git@56bebf2",
+    "gta @ git+https://github.com/HisQu/GTA.git@9237311f9f11a4713e8c688fb9d9b640c5183f30",
+    "ner @ git+https://github.com/HisQu/NER.git@a07b79d4ef1b75fbbd616f3faa7d098a67477fc7",
     "rg_ontology_processor @ git+https://github.com/HisQu/Ontology-Development.git@87c48afdbaff2ccdb2b22da36e1807d06dd694b1",
-    "opa @ git+https://github.com/HisQu/OPA.git@aa10d91",
+    "opa @ git+https://github.com/HisQu/OPA.git@c2b0268deb6eb59fcb318d28864dccc8b8dac7e0",
     "ontology_merging @ git+https://github.com/HisQu/ontology-merging.git@d9893887a11f269b5c4b7e323c2e5fad98ba5661",
 ]
 

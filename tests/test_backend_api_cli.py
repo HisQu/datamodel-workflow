@@ -31,6 +31,7 @@ async def test_api_preview_ontology_builds_typed_request(monkeypatch):
         user_input="Generate",
         min_example_version="1.0.0",
         model_name="gpt5-mini",
+        provider="openai",
         context_mode="rag",
         user_id="user-1",
         include_annotations=False,
@@ -41,6 +42,8 @@ async def test_api_preview_ontology_builds_typed_request(monkeypatch):
     assert captured["request"].branch == "feature_foo"
     assert captured["request"].ontology_version == "1.2.3"
     assert captured["request"].include_annotations is False
+    assert captured["request"].provider == "openai"
+    assert captured["request"].model_name == "gpt5-mini"
 
 
 def test_cli_preview_dispatches_to_api(monkeypatch, capsys):
@@ -49,6 +52,8 @@ def test_cli_preview_dispatches_to_api(monkeypatch, capsys):
         assert kwargs["ontology_version"] == "1.2.3"
         assert kwargs["user_input"] == "Generate"
         assert kwargs["include_annotations"] is False
+        assert kwargs["provider"] == "google"
+        assert kwargs["model_name"] == "gpt5-mini"
         return {"success": True, "estimated_prompt_tokens": 42}
 
     monkeypatch.setattr(cli.api, "preview_ontology", _fake_preview_ontology)
@@ -67,6 +72,8 @@ def test_cli_preview_dispatches_to_api(monkeypatch, capsys):
             "Generate",
             "--model",
             "gpt5-mini",
+            "--provider",
+            "google",
             "--context-mode",
             "rag",
             "--no-annotations",

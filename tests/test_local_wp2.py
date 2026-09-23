@@ -3,14 +3,104 @@
 import hashlib
 import json
 import os
-from pathlib import Path
 import subprocess
+from pathlib import Path
 from unittest.mock import Mock
 
 import psutil
 import pytest
 
 from scripts import local_wp2, verify_wp2_local
+
+
+def test_provider_profile_is_opt_in_allowlisted_and_backend_only(monkeypatch, tmp_path):
+    runtime = tmp_path / "wp2"
+    runtime.mkdir()
+    monkeypatch.setattr(local_wp2, "RUNTIME", runtime)
+    source = tmp_path / "provider.env"
+    source.write_text(
+        "OPENAI_API_KEY=local-test-key\n"
+        "GOOGLE_API_KEY=local-google-key\n"
+        "DEFAULT_ONTOLOGY_PROVIDER=google\n"
+        "DEFAULT_ONTOLOGY_MODEL_NAME=shared-id\n"
+        "MONGO_URI=mongodb://remote:27017\n"
+        "GITHUB_APP_PRIVATE_KEY=forbidden\n"
+        "JWT_SECRET=forbidden\n"
+        "HAIU_STORAGE=forbidden\n"
+        "OPENAI_BASE_URL_KISSKI=https://local.example/api\n",
+        encoding="utf-8",
+    )
+    assert local_wp2.provider_profile_environment() == {}
+    (runtime / "provider-source.json").write_text(
+        json.dumps({"env_file": str(source.resolve())}), encoding="utf-8",
+    )
+    backend = local_wp2.child_environment("isolated-jwt")
+    frontend = local_wp2.frontend_environment()
+    assert backend["OPENAI_API_KEY"] == "local-test-key"
+    assert backend["GOOGLE_API_KEY"] == "local-google-key"
+    assert backend["DEFAULT_ONTOLOGY_PROVIDER"] == "google"
+    assert backend["DEFAULT_ONTOLOGY_MODEL_NAME"] == "shared-id"
+    assert backend["MONGO_URI"] == local_wp2.LOCAL_MONGO_URI
+    assert backend["JWT_SECRET"] == "isolated-jwt"
+    assert "GITHUB_APP_PRIVATE_KEY" not in backend
+    assert backend["HAIU_STORAGE"] != "forbidden"
+    assert not local_wp2.PROVIDER_VARIABLES.intersection(frontend)
+
+
+@pytest.mark.parametrize("profile", [
+    {"env_file": "relative.env"},
+    {"env_file": "C:/missing.env", "mongo_uri": "mongodb://remote"},
+])
+def test_provider_profile_rejects_non_absolute_or_extra_configuration(monkeypatch, tmp_path, profile):
+    runtime = tmp_path / "wp2"
+    runtime.mkdir()
+    monkeypatch.setattr(local_wp2, "RUNTIME", runtime)
+    (runtime / "provider-source.json").write_text(json.dumps(profile), encoding="utf-8")
+    with pytest.raises(ValueError):
+        local_wp2.provider_profile_environment()
+
+
+def test_retrieval_profile_is_opt_in_backend_only_and_does_not_copy_index(
+    monkeypatch, tmp_path
+):
+    runtime = tmp_path / "wp2"
+    runtime.mkdir()
+    monkeypatch.setattr(local_wp2, "RUNTIME", runtime)
+    source = tmp_path / "existing.index"
+    source.write_bytes(b"fixture-index")
+    monkeypatch.setenv("FAISS_INDEX_PATH", str(tmp_path / "inherited.index"))
+
+    assert local_wp2.retrieval_profile_environment() == {}
+    assert "FAISS_INDEX_PATH" not in local_wp2.child_environment("local-secret")
+    (runtime / "retrieval-source.json").write_text(
+        json.dumps({"faiss_index_path": str(source.resolve())}), encoding="utf-8"
+    )
+
+    backend = local_wp2.child_environment("local-secret")
+    frontend = local_wp2.frontend_environment()
+    assert backend["FAISS_INDEX_PATH"] == str(source.resolve())
+    assert "FAISS_INDEX_PATH" not in frontend
+    assert source.read_bytes() == b"fixture-index"
+    assert not (runtime / "existing.index").exists()
+
+
+@pytest.mark.parametrize("profile", [
+    {"faiss_index_path": "relative.index"},
+    {"faiss_index_path": ""},
+    {"faiss_index_path": None},
+    {"faiss_index_path": 42},
+    {"faiss_index_path": "C:/missing.index"},
+    {"faiss_index_path": "C:/missing.index", "mongo_uri": "mongodb://remote"},
+])
+def test_retrieval_profile_rejects_invalid_or_extra_configuration(
+    monkeypatch, tmp_path, profile
+):
+    runtime = tmp_path / "wp2"
+    runtime.mkdir()
+    monkeypatch.setattr(local_wp2, "RUNTIME", runtime)
+    (runtime / "retrieval-source.json").write_text(json.dumps(profile), encoding="utf-8")
+    with pytest.raises(ValueError, match="Retrieval profile|FAISS index path"):
+        local_wp2.child_environment("local-secret")
 
 
 def test_backend_environment_discards_inherited_application_configuration(
@@ -225,7 +315,7 @@ def test_vanished_process_is_not_treated_as_owned(monkeypatch):
 def test_occupied_ports_abort_before_starting_or_stopping_any_service(
     monkeypatch, occupied_port
 ):
-    monkeypatch.setattr(local_wp2, "read_state", lambda: {})
+    monkeypatch.setattr(local_wp2, "read_state", dict)
     monkeypatch.setattr(local_wp2, "_port_is_open", lambda port: port == occupied_port)
     side_effect = Mock(
         side_effect=AssertionError("Port conflict reached service setup")

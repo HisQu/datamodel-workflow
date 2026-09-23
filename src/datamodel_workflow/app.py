@@ -19,6 +19,7 @@ install_global_log_redaction()
 application_settings = load_application_runtime()
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -109,7 +110,7 @@ async def handle_request_validation_error(
     return JSONResponse(
         status_code=422,
         content={
-            "detail": exc.errors(),
+            "detail": jsonable_encoder(exc.errors()),
             "message": _tr(request, "common.request_validation_failed"),
         },
     )

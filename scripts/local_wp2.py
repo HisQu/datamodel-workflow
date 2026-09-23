@@ -7,20 +7,21 @@ secrets, caches and process records are separate from other development instance
 from __future__ import annotations
 
 import argparse
-from contextlib import contextmanager
 import json
 import os
-from pathlib import Path
 import secrets
 import shutil
 import subprocess
 import sys
 import time
+from contextlib import contextmanager
+from pathlib import Path
 from urllib.error import URLError
 from urllib.request import urlopen
 
 import psutil
 import yaml
+from dotenv import dotenv_values
 
 try:
     from .dev_server import FRONTEND, ROOT, _port_is_open
@@ -49,6 +50,13 @@ SYSTEM_VARIABLES = {
     "LANG",
     "LC_ALL",
 }
+PROVIDER_VARIABLES = frozenset({
+    "OPENAI_API_KEY", "GOOGLE_API_KEY", "GEMINI_API_KEY", "ANTHROPIC_API_KEY",
+    "KISSKI_API_KEY", "OPENAI_API_KEY_KISSKI", "KISSKI_BASE_URL",
+    "OPENAI_BASE_URL_KISSKI", "DEFAULT_MODEL_NAME", "DEFAULT_MODEL_PROVIDER",
+    "DEFAULT_ANNOTATION_MODEL_NAME", "DEFAULT_ANNOTATION_PROVIDER",
+    "DEFAULT_ONTOLOGY_MODEL_NAME", "DEFAULT_ONTOLOGY_PROVIDER",
+})
 
 
 @contextmanager
@@ -203,6 +211,40 @@ def runtime_environment() -> dict[str, str]:
     return env
 
 
+def provider_profile_environment() -> dict[str, str]:
+    """Read only allowlisted provider settings from an opt-in external env file."""
+    profile_path = RUNTIME / "provider-source.json"
+    if not profile_path.exists():
+        return {}
+    profile = json.loads(profile_path.read_text(encoding="utf-8"))
+    if not isinstance(profile, dict) or set(profile) != {"env_file"}:
+        raise ValueError("Provider profile must contain only an env_file path.")
+    source = Path(profile["env_file"])
+    if not source.is_absolute() or not source.is_file():
+        raise ValueError("Provider env_file must be an existing absolute file path.")
+    return {
+        key: value for key, value in dotenv_values(source, interpolate=False).items()
+        if key in PROVIDER_VARIABLES and isinstance(value, str) and value.strip()
+    }
+
+
+def retrieval_profile_environment() -> dict[str, str]:
+    """Expose one existing, read-only FAISS source to the backend on request."""
+    profile_path = RUNTIME / "retrieval-source.json"
+    if not profile_path.exists():
+        return {}
+    profile = json.loads(profile_path.read_text(encoding="utf-8"))
+    if not isinstance(profile, dict) or set(profile) != {"faiss_index_path"}:
+        raise ValueError("Retrieval profile must contain only faiss_index_path.")
+    source_value = profile["faiss_index_path"]
+    if not isinstance(source_value, str) or not source_value.strip():
+        raise ValueError("FAISS index path must be an existing absolute file path.")
+    source = Path(source_value)
+    if not source.is_absolute() or not source.is_file():
+        raise ValueError("FAISS index path must be an existing absolute file path.")
+    return {"FAISS_INDEX_PATH": str(source)}
+
+
 def github_read_token() -> str:
     """Capture the user's existing CLI credential in memory, never in logs/state."""
     github_cli = shutil.which("gh")
@@ -214,6 +256,7 @@ def github_read_token() -> str:
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             text=True,
+            check=False,
             timeout=20,
         )
         token = result.stdout.strip()
@@ -259,6 +302,8 @@ def child_environment(secret: str) -> dict[str, str]:
             "UVICORN_WORKERS": "1",
         }
     )
+    env.update(provider_profile_environment())
+    env.update(retrieval_profile_environment())
     return env
 
 

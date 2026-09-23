@@ -76,7 +76,7 @@ export interface OntologyGenerateStartResponse {
   allow_text_interpretation: boolean;
   context_mode_requested: ContextMode;
   context_mode_effective: ContextMode;
-  context_mode_threshold_tokens: number;
+  context_mode_threshold_tokens: number | null;
   context_mode_estimated_ontology_tokens: number;
   context_mode_context_window_tokens: number | null;
   context_mode_context_window_source: string;
@@ -86,11 +86,11 @@ export interface OntologyGenerateStartResponse {
 }
 
 export interface ContextModeCapabilities {
-  can_use_full_ontology: boolean;
+  can_use_full_ontology: boolean | null;
   estimated_ontology_tokens: number;
   estimated_prompt_tokens?: number | null;
   effective_prompt_tokens?: number | null;
-  threshold_tokens: number;
+  threshold_tokens: number | null;
   context_window_tokens: number | null;
   context_window_source?: string;
   token_count_source?: string;

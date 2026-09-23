@@ -11,7 +11,9 @@ interface TranslationFn {
 interface ValidateBatchRunParams {
   ids: string[];
   annotationModel: string;
+  annotationProvider: string;
   ontologyModel: string;
+  ontologyProvider: string;
   annotationGuidelineVersion: string;
   ontologyRecordVersion: string;
   ontologyContextVersion: string;
@@ -32,6 +34,7 @@ interface RunBatchE2EParams {
   workers: number;
   startDelayMs: number;
   annotationModel: string;
+  annotationProvider: string;
   annotationGuidelineVersion: string;
   annotationMinVersion: string;
   annotationTopN: number;
@@ -41,6 +44,7 @@ interface RunBatchE2EParams {
   ontologyUserInput: string;
   ontologyMinExampleVersion: string;
   ontologyModel: string;
+  ontologyProvider: string;
   ontologyContextMode: "rag" | "full_ontology";
   useOnlyExistingTerms: boolean;
   allowTextInterpretation: boolean;
@@ -79,11 +83,13 @@ interface BatchReportConfig {
   parallelWorkers: number;
   startDelayMs: number;
   annotationModel: string;
+  annotationProvider: string;
   annotationGuidelineVersion: string;
   annotationMinVersion: string;
   annotationTopN: number;
   annotationExampleLimit: number;
   ontologyModel: string;
+  ontologyProvider: string;
   ontologyRecordVersion: string;
   ontologyContextVersion: string;
   ontologyMinExampleVersion: string;
@@ -121,7 +127,9 @@ function normalizePercent0to100(percent?: number): number {
 export function validateBatchRun({
   ids,
   annotationModel,
+  annotationProvider,
   ontologyModel,
+  ontologyProvider,
   annotationGuidelineVersion,
   ontologyRecordVersion,
   ontologyContextVersion,
@@ -136,10 +144,10 @@ export function validateBatchRun({
   if (ids.length === 0) {
     return t("batch.validation.idsRequired");
   }
-  if (!annotationModel) {
+  if (!annotationModel || !annotationProvider) {
     return t("batch.validation.annotationModelRequired");
   }
-  if (!ontologyModel) {
+  if (!ontologyModel || !ontologyProvider) {
     return t("batch.validation.ontologyModelRequired");
   }
   if (!annotationGuidelineVersion.trim()) {
@@ -183,6 +191,7 @@ export async function runBatchE2E({
   workers,
   startDelayMs,
   annotationModel,
+  annotationProvider,
   annotationGuidelineVersion,
   annotationMinVersion,
   annotationTopN,
@@ -192,6 +201,7 @@ export async function runBatchE2E({
   ontologyUserInput,
   ontologyMinExampleVersion,
   ontologyModel,
+  ontologyProvider,
   ontologyContextMode,
   useOnlyExistingTerms,
   allowTextInterpretation,
@@ -243,6 +253,7 @@ export async function runBatchE2E({
       branch,
       annotation: {
         model: annotationModel,
+        provider: annotationProvider,
         guideline_version: annotationGuidelineVersion,
         min_version: annotationMinVersion.trim() || undefined,
         top_n: annotationTopN,
@@ -254,6 +265,7 @@ export async function runBatchE2E({
         user_input: ontologyUserInput,
         min_example_version: ontologyMinExampleVersion,
         model_name: ontologyModel,
+        provider: ontologyProvider,
         context_mode: ontologyContextMode,
         use_only_existing_ontology_terms: useOnlyExistingTerms,
         allow_text_interpretation: allowTextInterpretation,
@@ -446,11 +458,13 @@ export function createBatchReportPayload(
       parallel_workers: config.parallelWorkers,
       start_delay_ms: config.startDelayMs,
       annotation_model: config.annotationModel,
+      annotation_provider: config.annotationProvider,
       annotation_guideline_version: config.annotationGuidelineVersion,
       annotation_min_version: config.annotationMinVersion || null,
       annotation_top_n: config.annotationTopN,
       annotation_example_limit: config.annotationExampleLimit,
       ontology_model: config.ontologyModel,
+      ontology_provider: config.ontologyProvider,
       ontology_record_version: config.ontologyRecordVersion,
       ontology_context_version: config.ontologyContextVersion,
       ontology_min_example_version: config.ontologyMinExampleVersion,
