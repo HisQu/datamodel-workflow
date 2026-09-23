@@ -14,7 +14,7 @@ from rdflib import __version__ as rdflib_version
 from ..datamodel_snapshots.models import SnapshotManifest, derived_result_sha256
 from .models import ContentInput, RdfInput, ValidationInput
 
-CHECKER_VERSION = "wp10-checker-1"
+CHECKER_VERSION = "wp10-checker-2"
 
 
 def tool_versions() -> dict[str, str]:

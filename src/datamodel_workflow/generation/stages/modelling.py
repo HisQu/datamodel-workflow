@@ -1,0 +1,354 @@
+"""Pure parsing and source/schema checks for proposed Mode A artifacts.
+
+The provider returns JSON for each stage. These proposals have no review authority;
+the caller assigns CQ origin/revision and runs the shared WP10 contract checker.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Literal, Self
+
+from pydantic import Field, ValidationError, model_validator
+from rdflib import Graph, URIRef
+from rdflib import Literal as RdfLiteral
+
+from ...content_hash import utf8_sha256
+from ...text_references import (
+    DocumentRef,
+    SegmentRef,
+    require_document_text,
+    segment_text,
+    validate_text_span,
+)
+from ...validation.models import RdfInput, RdfTerm
+from ...validation.rdf import parse_rdf
+from ..context import AnnotationIssue, FrozenModel
+
+_MAX_JSON_BYTES = 256_000
+_MAX_RDF_TRIPLES = 100_000
+
+
+class ProposedQuestion(FrozenModel):
+    id: str = Field(pattern=r"^[a-z][a-z0-9_-]{0,79}$")
+    question: str = Field(min_length=1, max_length=2_000)
+    rationale: str = Field(min_length=1, max_length=4_000)
+    scope: Literal["document", "segment", "corpus"] = "document"
+
+
+class PlanProposal(FrozenModel):
+    """A model's proposed interpretation, before CQ catalogue promotion."""
+
+    summary: str = Field(min_length=1, max_length=20_000)
+    questions: tuple[ProposedQuestion, ...] = Field(min_length=1, max_length=100)
+    unresolved: tuple[str, ...] = Field(default=(), max_length=100)
+
+    @model_validator(mode="after")
+    def unique_questions(self) -> Self:
+        ids = [question.id for question in self.questions]
+        if len(ids) != len(set(ids)):
+            raise ValueError("plan question IDs must be unique")
+        if any(not item.strip() or len(item) > 4_000 for item in self.unresolved):
+            raise ValueError("unresolved items need bounded nonempty text")
+        return self
+
+
+class ProposedQuery(FrozenModel):
+    question_id: str = Field(pattern=r"^[a-z][a-z0-9_-]{0,79}$")
+    query: str = Field(min_length=1, max_length=50_000)
+
+
+class AssertionRef(FrozenModel):
+    subject_iri: str = Field(min_length=1)
+    predicate_iri: str = Field(min_length=1)
+    object: RdfTerm
+
+
+class AssertionEvidence(AssertionRef):
+    """A claim links one ABox triple to an exact selected source span."""
+
+    source_id: str = Field(pattern=r"^[a-zA-Z0-9_.-]{1,120}$")
+    segment_id: str = Field(min_length=1, max_length=200)
+    start: int = Field(strict=True, ge=0)
+    end: int = Field(strict=True, gt=0)
+    quote: str = Field(min_length=1, max_length=20_000)
+    basis: Literal["explicit", "interpretation", "unresolved"]
+    rationale: str | None = Field(default=None, max_length=4_000)
+
+    @model_validator(mode="after")
+    def valid_span(self) -> Self:
+        if self.start >= self.end:
+            raise ValueError("evidence span requires start < end")
+        if self.basis != "explicit" and not (self.rationale or "").strip():
+            raise ValueError("interpretation or unresolved evidence needs a rationale")
+        return self
+
+
+class ModelProposal(FrozenModel):
+    """The self-contained snippet remains separate from a writable owned patch."""
+
+    summary: str = Field(min_length=1, max_length=20_000)
+    tbox: str = Field(min_length=1, max_length=200_000)
+    tbox_removals_nt: str = Field(default="", max_length=100_000)
+    abox: str = Field(min_length=1, max_length=200_000)
+    shapes: str = Field(max_length=200_000)
+    shape_removals_nt: str = Field(default="", max_length=100_000)
+    queries: tuple[ProposedQuery, ...] = Field(default=(), max_length=100)
+    evidence: tuple[AssertionEvidence, ...] = Field(default=(), max_length=1_000)
+
+    @model_validator(mode="after")
+    def unique_queries(self) -> Self:
+        ids = [query.question_id for query in self.queries]
+        if len(ids) != len(set(ids)):
+            raise ValueError("model query IDs must be unique")
+        return self
+
+
+class SourceDocument(FrozenModel):
+    """Server-assigned short ID binds the model output to one exact source revision."""
+
+    source_id: str = Field(pattern=r"^[a-zA-Z0-9_.-]{1,120}$")
+    document: DocumentRef
+    text: str
+    segments: tuple[SegmentRef, ...] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def exact_segments(self) -> Self:
+        require_document_text(self.document, self.text)
+        ids = [segment.segment_id for segment in self.segments]
+        if len(ids) != len(set(ids)):
+            raise ValueError("segment IDs must be unique within a source")
+        for segment in self.segments:
+            if segment.document != self.document:
+                raise ValueError("segment belongs to another document revision")
+            segment_text(segment, self.text)
+        return self
+
+
+class EvidenceCheck(FrozenModel):
+    issues: tuple[AnnotationIssue, ...]
+    coverage_assessed: bool
+
+
+def _duplicate_free_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
+def _load(raw: str, stage: str) -> tuple[object | None, tuple[AnnotationIssue, ...]]:
+    try:
+        size = len(raw.encode("utf-8"))
+    except UnicodeError as error:
+        return None, (
+            AnnotationIssue(code="invalid_json", location=stage, message=str(error)),
+        )
+    if size > _MAX_JSON_BYTES:
+        return None, (
+            AnnotationIssue(
+                code="output_too_large",
+                location=stage,
+                message=f"stage JSON exceeds {_MAX_JSON_BYTES} bytes",
+            ),
+        )
+    try:
+        value = json.loads(raw, object_pairs_hook=_duplicate_free_object)
+    except (ValueError, UnicodeError) as error:
+        return None, (
+            AnnotationIssue(
+                code="invalid_json", location=stage, message=str(error)
+            ),
+        )
+    if not isinstance(value, dict):
+        return None, (
+            AnnotationIssue(
+                code="invalid_envelope",
+                location=stage,
+                message="stage output must be one JSON object",
+            ),
+        )
+    return value, ()
+
+
+def _parse_error(stage: str, error: ValidationError) -> tuple[AnnotationIssue, ...]:
+    return tuple(
+        AnnotationIssue(
+            code="invalid_proposal",
+            location=".".join(map(str, item["loc"])) or stage,
+            message=item["msg"],
+        )
+        for item in error.errors(include_url=False)
+    )
+
+
+def parse_plan(raw: str) -> tuple[PlanProposal | None, tuple[AnnotationIssue, ...]]:
+    """Parse a strict JSON plan; malformed model output becomes feedback issues."""
+    _, issues = _load(raw, "plan")
+    if issues:
+        return None, issues
+    try:
+        return PlanProposal.model_validate_json(raw), ()
+    except ValidationError as error:
+        return None, _parse_error("plan", error)
+
+
+def parse_model(raw: str) -> tuple[ModelProposal | None, tuple[AnnotationIssue, ...]]:
+    """Parse a strict JSON design bundle; it has no approval flags or oracle."""
+    _, issues = _load(raw, "model")
+    if issues:
+        return None, issues
+    try:
+        return ModelProposal.model_validate_json(raw), ()
+    except ValidationError as error:
+        return None, _parse_error("model", error)
+
+
+def validate_model_links(
+    plan: PlanProposal, model: ModelProposal
+) -> tuple[AnnotationIssue, ...]:
+    """A query must refer to a current plan question; gaps stay visible."""
+    ids = {question.id for question in plan.questions}
+    query_ids = {query.question_id for query in model.queries}
+    issues = [
+        AnnotationIssue(
+            code="unknown_question",
+            location=f"queries.{query_id}",
+            message="query does not match a proposed question",
+        )
+        for query_id in sorted(query_ids - ids)
+    ]
+    issues.extend(
+        AnnotationIssue(
+            code="query_missing",
+            location=f"questions.{question_id}",
+            message="question has no executable query yet; it remains unassessed",
+        )
+        for question_id in sorted(ids - query_ids)
+    )
+    return tuple(issues)
+
+
+def _rdf_term(term: RdfTerm) -> URIRef | RdfLiteral | None:
+    if term.kind == "uri":
+        return URIRef(term.value)
+    if term.kind == "literal" and not (term.datatype and term.language):
+        return RdfLiteral(
+            term.value,
+            datatype=URIRef(term.datatype) if term.datatype else None,
+            lang=term.language,
+        )
+    return None
+
+
+def _abox_graph(model: ModelProposal) -> Graph:
+    content = model.abox.encode("utf-8")
+    return parse_rdf(
+        RdfInput(
+            path="proposed-abox.ttl", content=content, sha256=utf8_sha256(model.abox)
+        ),
+        _MAX_RDF_TRIPLES,
+    )
+
+
+def validate_evidence(
+    model: ModelProposal,
+    sources: tuple[SourceDocument, ...],
+    *,
+    required_assertions: tuple[AssertionRef, ...] | None = None,
+) -> EvidenceCheck:
+    """Check citations and optional asserted-relation coverage, not historical truth.
+
+    `None` means coverage was not assessed; an explicit tuple means the caller
+    selected the domain assertions requiring source support under its policy.
+    """
+    issues: list[AnnotationIssue] = []
+    by_id = {source.source_id: source for source in sources}
+    if len(by_id) != len(sources):
+        issues.append(
+            AnnotationIssue(
+                code="duplicate_source",
+                location="sources",
+                message="source IDs must identify one exact document revision",
+            )
+        )
+    try:
+        abox = _abox_graph(model)
+    except ValueError as error:
+        return EvidenceCheck(
+            issues=(
+                *issues,
+                AnnotationIssue(
+                    code="invalid_abox", location="abox", message=str(error)
+                ),
+            ),
+            coverage_assessed=required_assertions is not None,
+        )
+    valid_claims: set[tuple[str, str, RdfTerm]] = set()
+    for index, claim in enumerate(model.evidence):
+        location = f"evidence.{index}"
+        source = by_id.get(claim.source_id)
+        if source is None:
+            issues.append(
+                AnnotationIssue(
+                    code="unknown_source", location=location,
+                    message="evidence source is not an authorized selected revision",
+                )
+            )
+            continue
+        segment = next(
+            (item for item in source.segments if item.segment_id == claim.segment_id),
+            None,
+        )
+        if segment is None:
+            issues.append(
+                AnnotationIssue(
+                    code="unknown_segment", location=location,
+                    message="evidence segment is not in the selected source",
+                )
+            )
+            continue
+        try:
+            validate_text_span(source.text, claim.start, claim.end)
+            if not segment.start <= claim.start < claim.end <= segment.end:
+                raise ValueError("evidence span is outside its selected segment")
+            if source.text[claim.start : claim.end] != claim.quote:
+                raise ValueError("quoted evidence differs from exact source text")
+        except ValueError as error:
+            issues.append(
+                AnnotationIssue(
+                    code="invalid_source_span", location=location, message=str(error)
+                )
+            )
+            continue
+        obj = _rdf_term(claim.object)
+        if obj is None or (
+            URIRef(claim.subject_iri), URIRef(claim.predicate_iri), obj
+        ) not in abox:
+            issues.append(
+                AnnotationIssue(
+                    code="unmatched_assertion", location=location,
+                    message="evidence does not identify a supported named ABox triple",
+                )
+            )
+            continue
+        if claim.basis != "unresolved":
+            valid_claims.add(
+                (claim.subject_iri, claim.predicate_iri, claim.object)
+            )
+    if required_assertions is not None:
+        for assertion in required_assertions:
+            key = (assertion.subject_iri, assertion.predicate_iri, assertion.object)
+            if key not in valid_claims:
+                issues.append(
+                    AnnotationIssue(
+                        code="evidence_missing",
+                        location=assertion.predicate_iri,
+                        message="required domain assertion lacks valid source evidence",
+                    )
+                )
+    return EvidenceCheck(
+        issues=tuple(issues), coverage_assessed=required_assertions is not None
+    )

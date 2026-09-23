@@ -97,6 +97,19 @@ def verify(session: requests.Session) -> None:
     )
     print("PASS: wrong expected answer is rejected")
 
+    value["cqs"][0]["expected"]["ask"] = True
+    value["abox"] = rdf(
+        "regest.ttl",
+        '@prefix ex: <https://example.test/> . ex:anna a ex:Person ; '
+        'ex:name "Anna" ; ex:inventedProperty "not declared" .',
+    )
+    report = check()
+    require(
+        report["blocking"] and report["vocabulary"]["status"] == "failed",
+        "An undeclared property used only in example data must fail.",
+    )
+    print("PASS: invented schema in example data is rejected")
+
     value["cqs"] = []
     value["abox"] = rdf(
         "regest.ttl", "<https://example.test/anna> a <https://example.test/Person> ."

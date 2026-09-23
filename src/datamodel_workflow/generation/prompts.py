@@ -24,6 +24,9 @@ _SOURCES = frozenset(
         "document.header",
         "document.subentries",
         "datamodel.relevant",
+        "sources",
+        "interpretation_policy",
+        "proposal_schema",
     }
 )
 _OWNER = re.compile(r"[A-Za-z0-9_-]{1,120}\Z")
@@ -123,10 +126,13 @@ class PromptStage(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     id: str = Field(pattern=r"^[a-z][a-z0-9_-]*$")
-    parser: Literal["annotation"]
-    validator: Literal["annotation"]
+    parser: Literal["annotation", "plan", "model"]
+    validator: Literal["annotation", "plan", "model"]
     depends_on: tuple[str, ...] = ()
-    tools: tuple[Literal["term_lookup", "accepted_examples"], ...] = ()
+    tools: tuple[Literal[
+        "term_lookup", "accepted_examples", "term_details", "term_neighbors",
+        "term_search", "term_contracts", "similar_examples", "source_reference",
+    ], ...] = ()
     messages: tuple[PromptMessage, ...] = Field(min_length=1)
 
 
@@ -141,6 +147,10 @@ class PromptSet(BaseModel):
     def known_sources_and_dependencies(self) -> Self:
         previous: set[str] = set()
         for stage in self.stages:
+            if stage.parser != stage.validator:
+                raise ValueError("stage parser and validator must have the same contract")
+            if len(set(stage.tools)) != len(stage.tools):
+                raise ValueError("stage tools must be unique")
             if stage.id in previous:
                 raise ValueError(f"duplicate stage {stage.id}")
             if any(dependency not in previous for dependency in stage.depends_on):
@@ -155,6 +165,7 @@ class PromptSet(BaseModel):
                             len(parts) != 3
                             or parts[2] != "output"
                             or parts[1] not in previous
+                            or parts[1] not in stage.depends_on
                         ):
                             raise ValueError(f"later or unknown stage output: {source}")
                     elif source not in _SOURCES:
@@ -201,6 +212,23 @@ def bundled_annotation_prompt() -> str:
         .joinpath("prompt_sets/rg_annotation_v1.yaml")
         .read_text(encoding="utf-8")
     )
+
+
+def bundled_modelling_prompt() -> str:
+    """Versioned Mode A JSON revision of the pinned OPA modelling policy."""
+    return resources.files(__package__).joinpath(
+        "prompt_sets/rg_modelling_v1.yaml"
+    ).read_text(encoding="utf-8")
+
+
+def prepare_prompt(content: str, source: PromptSource) -> PromptSet:
+    """Validate one installed contract and its personal ownership path."""
+    prompt_set = parse_prompt_set(content)
+    if source.scope == "personal" and source.path != personal_prompt_path(
+        source.owner_id or "", prompt_set.id
+    ):
+        raise ValueError("selected personal prompt path differs from its set ID")
+    return prompt_set
 
 
 def read_pinned_prompt(source: PromptSource) -> str:

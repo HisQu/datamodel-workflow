@@ -11,8 +11,9 @@ and code ownership, not simply different filenames.
 | WP4: immutable snapshots | Verified GitHub sources, shared cache, closure resolver and migration of existing read paths | Pure builder remains independent of I/O. Real Core activation waits for approved import pins; staging push delivery is pending. [Execution record](workpackage4/README.md). |
 | WP5: storage and safe acceptance | Scoped threads, frozen attempts, revision checks and recoverable accepted projection | Uses the existing WP4 snapshot reference. Disposable Mongo tests cover crashes and competing reviewers. Legacy routes stay on their current store until WP8/9 adoption. [Storage boundary](workpackage5/StorageAndRecovery.md). |
 | WP6–9: annotation workflow | Retrieval, full-context selection, shared preparation, durable worker and owner review API are implemented | Local HTTP, offline and disposable Mongo checks pass; real Core runs and ranked quality need the remaining source/domain inputs. [Worker/API](workpackage9/Implementation.md). |
-| WP9a: inbox prototype | Existing work area with linked-record discussions, reusable thread list and revisioned notes | Mechanics pass; conversation-first correction is specified and pending. Saved notes are not the implemented Mode A conversation. [WP9a](Workpackage9a.md). |
+| WP9a: inbox prototype | Conversation-first saved history, scoped message search, previews, source links and preserved unsent drafts | Automated and browser checks pass. Real assistant replies and historian approval remain separate. [WP9a](Workpackage9a.md). |
 | WP10 / optional WP25: validation | One offline checker, CLI and draft HTTP entry point are implemented | Reviewed CQ expected answers, SHACL policy and trusted release inputs remain gates. Optional ODK uses the shared boundary. [WP10](Workpackage10.md), [WP25](Workpackage25.md), [intent flow](IntentCQWorkflow.md). |
+| WP11: modelling engine slice | Prepared multi-source plan/model proposals, file-aware patches, scoped request tools and shared checking | Offline engine works; worker/persistence/replies/corrections and historical evaluation remain open. [Implementation](workpackage11/Implementation.md). |
 
 WP6 retrieval and WP10 checking are implemented against their tested boundaries.
 WP6 still needs a configured vector producer and reviewed accepted examples;
@@ -34,10 +35,10 @@ The [shared purpose and acceptance](refactor_plan.md#methodological-purpose-and-
 set product priority. Preserve the existing source/model workspace. WP1–10 provide
 foundations; their automated results do not establish the complete research method.
 
-1. **Readable research conversation (WP9a correction):** original request and
+1. **Readable research conversation (WP9a correction, implemented):** original request and
    messages in one timeline, useful thread previews/search, compact activity and
-   one composer. No fake agent replies. Backend search and frontend rendering can
-   proceed in parallel against one agreed contract, with a separate regression review.
+   one composer. No fake agent replies. Backend search and frontend rendering
+   have been implemented against one agreed contract, with separate regression review.
 2. **First complete design iteration (WP11 + minimum WP13):** resolve Core inputs;
    from two sources and an ordinary request, propose CQs and a model/shape/example
    bundle, let the historian correct an interpretation and create a new revision.
@@ -61,9 +62,31 @@ access; WP22 exports; WP23 unifies remaining storage names; WP24 needs a real se
 project; WP25 is optional checking/build tooling. None substitutes for the source →
 interpretation → design → extraction → revised interpretation acceptance story.
 
-These are corrected delivery priorities and testable requirements, not claims that
-the future slices have been implemented. Keep them in the coherent refactor PR,
+Only the parts marked implemented have shipped on the feature branch; the complete
+Mode A and extraction stories remain open. Keep them in the coherent refactor PR,
 with bounded logical commits and shared interfaces rather than a PR per component.
+
+## Current slice verification
+
+2026-09-24: **664 offline backend tests, 44 disposable Mongo integration tests and
+72 frontend tests pass locally.** Configured Python lint/strict typing and the
+frontend production build pass; existing Starlette deprecation and ontology hook
+warnings remain. Browser checks on the actual local API passed at 1440, 986 and
+375 pixels: saved history survives reload, later-message search finds the thread,
+and unsent text survives opening a linked source and returning to Threads. No
+horizontal page overflow was observed. Unsent memory intentionally does not
+survive a full browser reload and is cleared on logout/account change.
+The refreshed local API also passes the correct-CQ, wrong-CQ, missing required
+SHACL value and invented example-property checks in
+[verify_workflow_local.py](../scripts/verify_workflow_local.py). All 228 local
+links and anchors in the changed implementation documents resolve.
+
+Independent GPT-6 Sol reviews led to fixes for preview loss, stale authentication,
+deterministic blank-node output, module/shape pin validation, total run budgets
+and undeclared schema references in example data. The shared checker is now
+`wp10-checker-2`, so earlier report identities are not reused under changed checks.
+These results do not establish historical correctness or activate real Core
+modelling. No paid completion or publication was performed.
 
 ## Ownership during implementation
 

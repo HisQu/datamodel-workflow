@@ -140,6 +140,64 @@ def test_forbidden_query_and_dangling_schema_reference_fail():
     assert run_check(_input(update)).cqs[0].execution.status == "failed"
 
 
+def test_abox_schema_positions_are_checked_but_new_individuals_are_allowed():
+    valid = run_check(_input(abox=ABOX + f'\n<https://people.test/new> <{EX}friend> <https://people.test/other> .'))
+    assert valid.vocabulary.status == "passed"
+    assert valid.tool_versions["checker"] == "wp10-checker-2"
+
+    unknown_predicate = run_check(_input(abox=ABOX + '\nex:alice ex:invented <https://people.test/new> .'))
+    assert unknown_predicate.vocabulary.status == "failed"
+    assert EX + "invented" in unknown_predicate.vocabulary.issues
+    unknown_class = run_check(_input(abox=ABOX + "\nex:alice a ex:InventedClass ."))
+    assert unknown_class.vocabulary.status == "failed"
+    assert EX + "InventedClass" in unknown_class.vocabulary.issues
+
+
+def test_named_tbox_links_and_schema_lists_require_declarations():
+    links = (
+        "ex:Person rdfs:subClassOf ex:Missing .",
+        "ex:friend rdfs:subPropertyOf ex:Missing .",
+        "ex:friend rdfs:domain ex:Missing .",
+        "ex:friend rdfs:range ex:Missing .",
+        "ex:Person owl:equivalentClass ex:Missing .",
+        "ex:Person rdfs:subClassOf [ a owl:Restriction ;"
+        " owl:onProperty ex:Missing ; owl:someValuesFrom ex:Person ] .",
+        "ex:Person owl:unionOf (ex:Person ex:Missing) .",
+        "ex:Person owl:hasKey (ex:Missing) .",
+    )
+    for statement in links:
+        report = run_check(replace(
+            _input(), modules=(_rdf("core.ttl", TBOX + "\n" + statement),),
+        ))
+        assert report.vocabulary.status == "failed", statement
+        assert EX + "Missing" in report.vocabulary.issues, statement
+
+
+def test_owl_individual_enumerations_and_annotation_values_are_not_schema_refs():
+    annotations = (
+        "ex:Person owl:oneOf (ex:UndeclaredIndividual) ;"
+        " rdfs:seeAlso <https://archive.test/source>;"
+        ' rdfs:label "Person" .\n'
+        "ex:Person rdfs:subClassOf [ a owl:Restriction ;"
+        " owl:onProperty ex:friend ; owl:hasValue ex:UndeclaredIndividual ] ."
+    )
+    report = run_check(replace(
+        _input(), modules=(_rdf("core.ttl", TBOX + "\n" + annotations),),
+    ))
+    assert report.vocabulary.status == "passed"
+
+
+def test_accepted_regression_abox_cannot_hide_undeclared_schema_terms():
+    fixture = RegressionFixture(
+        "accepted-unknown", _rdf("accepted-unknown.ttl", ABOX + "\nex:alice ex:invented ex:bob ."),
+        "review:1",
+    )
+    report = run_check(replace(_input(), accepted_examples=(fixture,)))
+    assert report.vocabulary.status == "failed"
+    assert EX + "invented" in report.vocabulary.issues
+    assert report.blocking
+
+
 def test_query_execution_is_killed_at_the_policy_deadline():
     cq = _cq("bounded", f"ASK {{ ?s <{EX}friend> ?o }}", None)
     report = run_check(_input(cq, policy=ValidationPolicy(max_seconds=0.001)))

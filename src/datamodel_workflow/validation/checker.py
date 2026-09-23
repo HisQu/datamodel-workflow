@@ -11,7 +11,7 @@ from .cq import evaluate_cq
 from .derive import derive_shape_suggestions
 from .identity import report_identity, tool_versions
 from .models import RegressionResult, SectionResult, ValidationInput, ValidationReport
-from .rdf import coverage_result, load_graphs, parse_rdf, vocabulary_result
+from .rdf import data_schema_references, coverage_result, load_graphs, parse_rdf, vocabulary_result
 from .shacl import check_shacl
 
 
@@ -207,6 +207,7 @@ def run_check(value: ValidationInput) -> ValidationReport:
                 )
             )
             continue
+        references.update(data_schema_references(fixture_graph))
         _, fixture_shacl = check_shacl(fixture_graph, tbox, shapes, policy)
         fixture_data = (tbox + fixture_graph).serialize(format="nt")
         fixture_results = tuple(
@@ -226,7 +227,7 @@ def run_check(value: ValidationInput) -> ValidationReport:
         report_sha256,
         hashes,
         SectionResult("passed", "pinned RDF inputs parsed within limits"),
-        vocabulary_result(tbox, shapes, references),
+        vocabulary_result(tbox, abox, shapes, references),
         shape_syntax,
         shacl,
         _catalogue(value, coverage),

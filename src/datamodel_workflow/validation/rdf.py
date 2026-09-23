@@ -19,6 +19,17 @@ _SCHEMA_TYPES = {
     RDFS.Datatype,
 }
 _BUILTIN_PREFIXES = tuple(map(str, (RDF, RDFS, OWL, SH, XSD)))
+_SCHEMA_LINKS = (
+    RDFS.subClassOf, RDFS.subPropertyOf, RDFS.domain, RDFS.range,
+    OWL.equivalentClass, OWL.equivalentProperty, OWL.disjointWith,
+    OWL.propertyDisjointWith, OWL.inverseOf, OWL.complementOf,
+    OWL.onProperty, OWL.someValuesFrom, OWL.allValuesFrom,
+    OWL.onClass, OWL.onDataRange, OWL.onDatatype, OWL.datatypeComplementOf,
+)
+_SCHEMA_LIST_LINKS = (
+    OWL.unionOf, OWL.intersectionOf, OWL.disjointUnionOf,
+    OWL.propertyChainAxiom, OWL.hasKey, OWL.onProperties,
+)
 
 
 def parse_rdf(value: RdfInput, max_triples: int) -> Graph:
@@ -102,12 +113,61 @@ def _external_references(
     )
 
 
+def _schema_list_terms(graph: Graph, head: URIRef | BNode) -> set[str]:
+    """Follow only RDF lists attached to known OWL class/property positions."""
+    refs: set[str] = set()
+    seen: set[URIRef | BNode] = set()
+    node: URIRef | BNode = head
+    while node != RDF.nil and node not in seen:
+        seen.add(node)
+        for member in graph.objects(node, RDF.first):
+            if isinstance(member, URIRef):
+                refs.add(str(member))
+        tails = tuple(graph.objects(node, RDF.rest))
+        if len(tails) != 1 or not isinstance(tails[0], (URIRef, BNode)):
+            break
+        node = tails[0]
+    return refs
+
+
+def data_schema_references(graph: Graph) -> set[str]:
+    refs = {str(predicate) for predicate in graph.predicates() if isinstance(predicate, URIRef)}
+    refs.update(
+        str(kind) for kind in graph.objects(None, RDF.type)
+        if isinstance(kind, URIRef)
+    )
+    return refs
+
+
+def schema_references(
+    tbox: Graph, abox: Graph,
+) -> set[str]:
+    """Collect schema positions, leaving individual and annotation values alone.
+
+    This deliberately covers named OWL/RDFS links and schema RDF lists, not all
+    possible OWL constructs (notably oneOf/hasValue individual enumerations).
+    """
+    refs = {str(predicate) for predicate in tbox.predicates() if isinstance(predicate, URIRef)}
+    refs.update(data_schema_references(abox))
+    for predicate in _SCHEMA_LINKS:
+        refs.update(
+            str(obj) for obj in tbox.objects(None, predicate)
+            if isinstance(obj, URIRef)
+        )
+    for predicate in _SCHEMA_LIST_LINKS:
+        for head in tbox.objects(None, predicate):
+            if isinstance(head, (URIRef, BNode)):
+                refs.update(_schema_list_terms(tbox, head))
+    return refs
+
+
 def vocabulary_result(
     tbox: Graph,
+    abox: Graph,
     shapes: Graph | None,
     cq_references: Iterable[str],
 ) -> SectionResult:
-    references = set(cq_references)
+    references = set(cq_references) | schema_references(tbox, abox)
     notes: tuple[str, ...] = ()
     if shapes is not None:
         shape_refs, notes = shape_references(shapes)

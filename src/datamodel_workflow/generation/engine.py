@@ -7,7 +7,6 @@ from collections.abc import Mapping
 from typing import Any
 
 from gta.completion import (
-    CompletionRequest,
     CompletionService,
     Credentials,
     Message,
@@ -15,15 +14,17 @@ from gta.completion import (
 )
 
 from .context import (
+    AnnotationDraft,
     AnnotationInput,
     AnnotationIssue,
-    GenerationTurn,
     PreparedRun,
     PromptSource,
     StageResult,
+    ValidationReport,
 )
 from .examples import Example
-from .prompts import parse_prompt_set, personal_prompt_path, render_messages
+from .execution import run_stage
+from .prompts import prepare_prompt, render_messages
 from .stages.annotate import parse_annotation, validate_annotation
 
 
@@ -134,20 +135,17 @@ def prepare_annotation(
     source: PromptSource,
 ) -> PreparedRun:
     """Preview entrypoint; loads no data and makes no provider call."""
-    prompt_set = parse_prompt_set(prompt_yaml)
+    prompt_set = prepare_prompt(prompt_yaml, source)
     if (
         len(prompt_set.stages) != 1
         or prompt_set.stages[0].id != "annotate"
+        or prompt_set.stages[0].parser != "annotation"
         or prompt_set.stages[0].tools
         or prompt_set.stages[0].depends_on
     ):
         raise ValueError(
             "annotation engine supports one annotate stage without tools or dependencies"
         )
-    if source.scope == "personal" and source.path != personal_prompt_path(
-        source.owner_id or "", prompt_set.id
-    ):
-        raise ValueError("selected personal prompt path differs from its set ID")
     allowed = _headings(inputs.guidelines, "#### Label:")
     if not allowed:
         raise ValueError("annotation guidelines contain no label headings")
@@ -240,80 +238,29 @@ async def run_annotation(
     credentials: Credentials | None = None,
 ) -> StageResult:
     """Use GTA for calls/retries/rate limits; retain every invalid response."""
-    messages = prepared.messages
-    turns: list[GenerationTurn] = []
-    final_draft = None
-    final_report = None
-    for attempt in range(prepared.feedback_limit + 1):
-        estimated = estimate_tokens(messages).tokens
-        if (
-            prepared.request_token_budget is not None
-            and estimated + (prepared.max_output_tokens or 0)
-            > prepared.request_token_budget
-        ):
-            if final_draft is None or final_report is None:
-                raise ValueError(
-                    "prepared request exceeds estimated token budget before its first call"
-                )
-            final_report = final_report.model_copy(
-                update={
-                    "valid": False,
-                    "issues": (
-                        *final_report.issues,
-                        AnnotationIssue(
-                            code="feedback_budget_exceeded",
-                            location="request",
-                            message="estimated feedback request exceeds token budget; estimate is not provider-reported",
-                        ),
-                    ),
-                }
-            )
-            break
-        request = CompletionRequest(
-            provider=prepared.selection.provider,
-            model=prepared.selection.model,
-            messages=messages,
-            connection_mode="mock" if prepared.selection.provider == "test" else "api",
-            max_output_tokens=prepared.max_output_tokens,
-            temperature=prepared.temperature,
-        )
-        response = await service.complete(request, credentials=credentials)
-        raw = response.message.content or ""
+    async def evaluate(raw: str) -> tuple[AnnotationDraft, ValidationReport]:
         draft, parse_issues = parse_annotation(
             raw, subentry_count=len(prepared.subentries)
         )
-        final_draft, final_report = validate_annotation(
+        return validate_annotation(
             draft,
             header_text=prepared.header.text,
             subentry_texts=tuple(section.text for section in prepared.subentries),
             allowed_labels=prepared.allowed_labels,
             parse_issues=parse_issues,
         )
-        turns.append(
-            GenerationTurn(
-                messages=messages,
-                raw_response=raw,
-                usage=response.usage,
-                report=final_report,
-            )
-        )
-        if final_report.valid:
-            break
-        if attempt < prepared.feedback_limit:
-            messages = (
-                *messages,
-                Message(role="assistant", content=raw),
-                Message(role="user", content=_feedback(final_report.issues)),
-            )
-    if final_draft is None or final_report is None:
-        raise RuntimeError("annotation run ended without a provider response")
+
+    result = await run_stage(
+        prepared, evaluate=evaluate, feedback=_feedback,
+        service=service, credentials=credentials,
+    )
     return StageResult(
-        status="valid" if final_report.valid else "needs_review",
-        draft=final_draft,
-        report=final_report,
+        status="valid" if result.report.valid else "needs_review",
+        draft=result.output,
+        report=result.report,
         section_spans=(
             (prepared.header.start, prepared.header.end),
             *((section.start, section.end) for section in prepared.subentries),
         ),
-        turns=tuple(turns),
+        turns=result.turns,
     )

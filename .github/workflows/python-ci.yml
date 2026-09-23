@@ -127,6 +127,8 @@ jobs:
           tests/test_knowledge_loading.py tests/test_generation_source_texts.py
           tests/test_generation_runtime_loading.py tests/test_benchmark_context.py
           tests/test_annotation_engine.py tests/test_generation_prompts.py
+          tests/test_generation_execution.py tests/test_request_tools.py
+          tests/test_modelling_engine.py tests/test_modelling_candidate.py tests/test_modelling_proposals.py
           tests/test_prompt_routes.py tests/test_personal_prompt_selection.py
           tests/test_thread_worker.py tests/test_thread_routes.py
           tests/test_thread_service_boundaries.py tests/test_validation_checker.py

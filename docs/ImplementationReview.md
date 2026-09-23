@@ -322,6 +322,15 @@ Every package repeats the requested design principles so it can be handed to an 
 
 ## Verification performed for this review
 
+**Implementation follow-through, 2026-09-24:** WP9a's saved conversation correction
+and WP11's offline proposal engine are implemented in the same refactor scope.
+See [current automated/browser evidence](ParallelImplementation.md#current-slice-verification)
+and the [WP11 reuse inventory and remaining activation gates](workpackage11/Implementation.md).
+The shared WP10 checker now checks ABox and accepted-fixture schema positions as
+well as selected TBox links, SHACL and CQs; new individual IRIs remain allowed.
+Its version changed to `wp10-checker-2`. Complete Mode A, historical evaluation
+and Core activation remain explicitly unfinished.
+
 **Methodology amendment, 2026-09-24:** documentation only; no application code or
 runtime configuration changed. Two independent reviews checked the Mode A and
 later extraction boundaries, followed by correction review. All 459 local links

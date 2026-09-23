@@ -1,0 +1,113 @@
+"""Compose draft artifacts and reuse the shared offline checker without review authority."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+
+from ..content_hash import utf8_sha256
+from ..validation import CompetencyQuestion, RdfInput, ValidationInput, run_check
+from ..validation.models import ValidationReport as ContractReport
+from .candidate import CandidateArtifacts, candidate_artifacts
+from .context import AnnotationIssue, ValidationReport
+from .stages.modelling import (
+    AssertionRef, ModelProposal, PlanProposal, SourceDocument,
+    validate_evidence, validate_model_links,
+)
+
+
+@dataclass(frozen=True)
+class CandidateCheck:
+    artifacts: CandidateArtifacts | None
+    contracts: ContractReport | None
+    report: ValidationReport
+    evidence_coverage_assessed: bool
+    warnings: tuple[str, ...]
+
+
+def _contract_issues(report: ContractReport) -> tuple[AnnotationIssue, ...]:
+    sections = {
+        name: getattr(report, name)
+        for name in ("syntax", "vocabulary", "shape_syntax", "shacl", "catalogue", "robot")
+    }
+    for cq in report.cqs:
+        sections[f"cq.{cq.cq_id}.execution"] = cq.execution
+        sections[f"cq.{cq.cq_id}.comparison"] = cq.comparison
+    for fixture in report.regressions:
+        sections[f"regression.{fixture.fixture_id}.shacl"] = fixture.shacl
+        for cq in fixture.cqs:
+            sections[f"regression.{fixture.fixture_id}.{cq.cq_id}.execution"] = cq.execution
+            sections[f"regression.{fixture.fixture_id}.{cq.cq_id}.comparison"] = cq.comparison
+    return tuple(
+        AnnotationIssue(
+            code="contract_check_failed", location=name,
+            message="; ".join((section.detail, *section.issues)),
+        )
+        for name, section in sections.items()
+        if section.status in {"failed", "unavailable"}
+    )
+
+
+def check_candidate(
+    plan: PlanProposal,
+    model: ModelProposal,
+    *,
+    base: ValidationInput,
+    sources: tuple[SourceDocument, ...],
+    target_module_path: str,
+    target_module_id: str,
+    owned_namespaces: tuple[str, ...],
+    shape_modules: tuple[RdfInput, ...] = (),
+    target_shapes_path: str | None = None,
+    interpretation_allowed: bool = False,
+    required_assertions: tuple[AssertionRef, ...] | None = None,
+) -> CandidateCheck:
+    """New CQs have no oracle. Reviewed base CQs and regression examples stay intact.
+
+    The preparation boundary verifies the base manifest. Patched bytes are a draft,
+    identified by that base closure plus the checker's exact candidate hashes; they
+    must never be submitted under the unmodified released manifest.
+    """
+    evidence = validate_evidence(model, sources, required_assertions=required_assertions)
+    warnings: tuple[str, ...] = (() if evidence.coverage_assessed else (
+        "Source evidence coverage is unassessed: a reviewer must select which assertions require support.",
+    ))
+    warnings += ("Generated CQ expectations and shape requirements are unreviewed proposals.",)
+    issues = [*validate_model_links(plan, model), *evidence.issues]
+    if not interpretation_allowed and any(
+        item.basis == "interpretation" for item in model.evidence
+    ):
+        issues.append(AnnotationIssue(
+            code="interpretation_disabled", location="evidence",
+            message="this run permits only explicit source evidence",
+        ))
+    try:
+        artifacts = candidate_artifacts(
+            model, base_modules=base.modules, target_module_path=target_module_path,
+            owned_namespaces=owned_namespaces, shape_modules=shape_modules,
+            target_shapes_path=target_shapes_path,
+        )
+    except ValueError as error:
+        issues.append(AnnotationIssue(
+            code="invalid_owned_patch", location="model", message=str(error),
+        ))
+        return CandidateCheck(None, None, ValidationReport(valid=False, issues=tuple(issues)),
+                              evidence.coverage_assessed, warnings)
+    revision = utf8_sha256(plan.model_dump_json() + model.model_dump_json())
+    queries = {item.question_id: item.query for item in model.queries}
+    proposals = tuple(CompetencyQuestion(
+        cq_id=f"proposal:{revision}:{question.id}", question=question.question,
+        origin="user-intent-proposal", revision=revision, module_id=target_module_id,
+        scope=question.scope, query=queries.get(question.id),
+    ) for question in plan.questions)
+    contracts = run_check(replace(
+        base, modules=artifacts.modules,
+        abox=RdfInput("@proposal/abox.ttl", model.abox.encode("utf-8"), utf8_sha256(model.abox)),
+        shapes=artifacts.shapes,
+        cqs=(*base.cqs, *proposals),
+        manifest_json=None, shapes_origin=f"proposal:{revision}", shapes_review_revision=None,
+    ))
+    issues.extend(_contract_issues(contracts))
+    return CandidateCheck(
+        artifacts, contracts, ValidationReport(valid=not issues, issues=tuple(issues)),
+        evidence.coverage_assessed, warnings,
+    )

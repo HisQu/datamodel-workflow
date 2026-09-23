@@ -1,6 +1,9 @@
 # Workpackage11: Modelling stages, scoped request tools and quality evaluation
 
-Status: implementation specification; not implemented. Reviewed 2026-09-22.
+Status: in progress, 2026-09-24. The prepared proposal engine, scoped tools and
+candidate checks are implemented and tested offline. Thread execution, durable
+modelling replies, basic corrections and historian evaluation remain open.
+See the [implementation and remaining gates](workpackage11/Implementation.md).
 Owner: DMW generation owner and domain reviewers.
 Original plan mapping: **remaining WP6**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -29,7 +32,7 @@ Relevant findings: **R9, R10, R11, R14** in the [implementation review](Implemen
 
 ## Code and test entry points
 
-Links identify existing files; proposed modules named below do not exist yet. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
+Links identify existing files. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
 
 - [create_prompt.py](../../OPA/src/opa/create_prompt.py) — Legacy modelling prompt source.
 - [generation_methods.py](../../OPA/src/opa/generation_methods.py) — Legacy stage execution.
@@ -43,6 +46,9 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - [engine.py](../src/datamodel_workflow/generation/engine.py), [prompts.py](../src/datamodel_workflow/generation/prompts.py) — Extend the existing annotation-only implementation and validated prompt schema, not a second executor.
 - [project config](../src/datamodel_workflow/projects/config.py), [runtime](../src/datamodel_workflow/generation_runtime.py) — Existing configuration and explicit preparation boundary.
 - [thread service](../src/datamodel_workflow/threads/service.py), [models](../src/datamodel_workflow/threads/models.py), [ThreadDetail](../frontend/src/components/threads/ThreadDetail.tsx) — Persist/replay conversation and link revisions through existing items.
+- [modelling](../src/datamodel_workflow/generation/modelling.py), [shared execution](../src/datamodel_workflow/generation/execution.py) — Prepared multi-source proposals and bounded execution reused by annotation.
+- [proposal parsing/evidence](../src/datamodel_workflow/generation/stages/modelling.py), [candidate composition](../src/datamodel_workflow/generation/candidate.py), [shared checker adapter](../src/datamodel_workflow/generation/modelling_checks.py) — Typed proposed artifacts, owned file changes and WP10 checks.
+- [request tools](../src/datamodel_workflow/generation/request_tools.py), [versioned prompt](../src/datamodel_workflow/generation/prompt_sets/rg_modelling_v1.yaml) — Fixed scoped operations and the explicit JSON prompt revision.
 
 ## Implementation steps
 
@@ -108,7 +114,13 @@ Links identify existing files; proposed modules named below do not exist yet. Si
   questions/model/example bundle without overwriting the earlier interpretation.
   A missing or mismatched evidence span cannot be presented as verified provenance.
 
-Add proposed tests/test_modelling_engine.py and test_request_tools.py; run a pinned evaluation artifact via proposed scripts/evaluate_generation.py. Human quality sign-off is separate from passing parser tests.
+Implemented tests include [modelling engine](../tests/test_modelling_engine.py),
+[candidate ownership](../tests/test_modelling_candidate.py),
+[proposal evidence](../tests/test_modelling_proposals.py),
+[shared execution](../tests/test_generation_execution.py) and
+[request tools](../tests/test_request_tools.py). The proposed
+`scripts/evaluate_generation.py` and held-out quality comparison remain pending.
+Human quality sign-off is separate from passing parser tests.
 
 ## Scope, cleanup and rollout
 

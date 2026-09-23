@@ -191,6 +191,7 @@ class ValidationReport(FrozenModel):
 class GenerationTurn(FrozenModel):
     messages: tuple[Message, ...]
     raw_response: str
+    assistant_message: Message | None = None
     usage: Usage
     report: ValidationReport
 
