@@ -10,10 +10,10 @@ from gta.model_definitions import (
     KISSKI_API_KEY_ENV,
     KISSKI_BASE_URL_ENV,
     OPENAI_API_KEY_ENV,
-    SUPPORTED_CODEX_MODELS,
     SUPPORTED_GEMINI_MODELS,
     SUPPORTED_KISSKI_MODELS,
     SUPPORTED_OPENAI_MODELS,
+    SUPPORTED_CODEX_MODELS,
     resolve_model_api,
 )
 from .settings import (
@@ -27,16 +27,6 @@ _USE_CASES = {"general", "ontology", "ner"}
 _LEGACY_KISSKI_API_KEY_ENV = "OPENAI_API_KEY_KISSKI"
 _LEGACY_KISSKI_BASE_URL_ENV = "OPENAI_BASE_URL_KISSKI"
 ONTOLOGY_TEST_MODEL_NAME = "test"
-_CODEX_PROVIDER = "codex"
-_CODEX_INTERFACE_PROVIDER = "codex-cli"
-
-
-def _catalog_provider(provider: str) -> str:
-    """Map GTA's interface provider names to the catalog's public names."""
-    if provider == _CODEX_INTERFACE_PROVIDER:
-        return _CODEX_PROVIDER
-    return provider
-
 
 def _build_ontology_test_model_entry() -> dict[str, Any]:
     return {
@@ -84,14 +74,13 @@ def _candidate_input_names() -> list[str]:
         selected.append(model_name)
     return sorted(selected)
 
-
 async def _load_available_models() -> tuple[dict[str, set[str]], dict[str, bool]]:
     _ensure_kisski_env_aliases()
     provider_has_key = {
         "openai": bool(os.getenv(OPENAI_API_KEY_ENV)),
         "google": bool(os.getenv(GOOGLE_API_KEY_ENV)),
         "kisski": bool(os.getenv(KISSKI_API_KEY_ENV)),
-        _CODEX_PROVIDER: True,
+        "codex-cli": True,
     }
     providers = tuple(provider_has_key)
     available_sets: dict[str, set[str]] = {provider: set() for provider in providers}
@@ -99,12 +88,7 @@ async def _load_available_models() -> tuple[dict[str, set[str]], dict[str, bool]
         if not provider_has_key.get(provider, False):
             continue
         try:
-            interface_provider = (
-                _CODEX_INTERFACE_PROVIDER
-                if provider == _CODEX_PROVIDER
-                else provider
-            )
-            available_map = await list_available_models(provider=interface_provider)
+            available_map = await list_available_models(provider=provider)
         except Exception as exc:
             logger.warning(
                 "Failed to load live available %s model IDs from GTA: %s",
@@ -112,10 +96,9 @@ async def _load_available_models() -> tuple[dict[str, set[str]], dict[str, bool]
                 exc,
             )
             continue
-        ids = available_map.get(interface_provider) or []
+        ids = available_map.get(provider) or []
         available_sets[provider] = set(str(model_id) for model_id in ids)
     return available_sets, provider_has_key
-
 
 async def get_model_context_window(
     model_name: str,
@@ -150,15 +133,16 @@ async def build_model_catalog(
         normalized_use_case = "general"
 
     available_sets, provider_has_key = await _load_available_models()
+    print("Available sets:", available_sets, "\n\n\n")
 
     should_exclude_image_models = normalized_use_case in {"ontology", "ner"}
     models: list[dict[str, Any]] = []
     for input_name in _candidate_input_names():
         try:
-            provider_model_id, resolved_provider = resolve_model_api(input_name)
+            provider_model_id, provider = resolve_model_api(input_name)
         except Exception:
             continue
-        provider = _catalog_provider(resolved_provider)
+        if input_name == "codex-harness": print("1")
 
         if should_exclude_image_models and "image" in provider_model_id.lower():
             continue
@@ -171,15 +155,22 @@ async def build_model_catalog(
         except Exception:
             logger.exception("Failed to build capabilities entry for '%s'.", input_name)
             continue
+        if input_name == "codex-harness":
+            print("3, provider_has_key:", provider_has_key.get(provider, False))
+            print("Provider:", provider, "Model ID:", provider_model_id)
 
         is_available: Optional[bool]
         if provider_has_key.get(provider, False):
             is_available = provider_model_id in available_sets.get(provider, set())
+            if input_name == "codex-harness":
+                print("Available sets:", available_sets)
+                print(f"Provider: {provider}, Model ID: {provider_model_id}, Is Available: {is_available}")
         else:
             is_available = None
 
         if is_available is not True:
             continue
+        if input_name == "codex-harness": print("4")
 
         models.append(
             {
