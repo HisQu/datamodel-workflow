@@ -44,6 +44,8 @@ from ontology_merging.similarity import (
 )
 from ontology_merging.workflow import evaluate_workflow
 
+from .services.ontology_viewer import build_ontology_viewer_model_from_graph
+
 
 NON_MERGE_FIELD_PREDICATES = {str(RDF.type)}
 
@@ -112,6 +114,7 @@ def build_merge_review(
     target_ontology_version: str,
     generated_data: dict[str, Any],
     target_context: TargetOntologyContext,
+    branch: str = "",
     top_k: int = 5,
 ) -> dict[str, Any]:
     """
@@ -131,6 +134,12 @@ def build_merge_review(
         snippet_ttl,
         label="generated TBox",
         base_graph=target_context.graph,
+    )
+    snippet_viewer_model = build_ontology_viewer_model_from_graph(
+        graph=snippet_graph,
+        ttl_content=snippet_ttl,
+        branch=branch,
+        version=f"review:{regest_id}:{version}",
     )
     broad_snippet_entities = extract_entities(
         snippet_graph,
@@ -221,6 +230,7 @@ def build_merge_review(
         else generated_data.get("prompt_token_report")
         if isinstance(generated_data.get("prompt_token_report"), dict)
         else {},
+        "snippet_viewer_model": snippet_viewer_model,
         "tbox": snippet_ttl,
         "abox": str(generated_data.get("abox") or ""),
         "rows": rows,

@@ -1,3 +1,5 @@
+import type { OntologyViewerModel } from "../components/ontology/viewer/types";
+
 export type OntologyMergeOperation = "add" | "merge" | "reject";
 export type OntologyMergeSuggestionOperation = OntologyMergeOperation | "review";
 export type OntologyMergeFieldAction = "add" | "replace" | "reject";
@@ -72,6 +74,7 @@ export interface OntologyMergeReviewData {
   explanation: string;
   prompts: { system: string; user: string };
   promptTokenReport?: Record<string, unknown>;
+  snippet_viewer_model?: OntologyViewerModel;
   tbox: string;
   abox: string;
   rows: OntologyMergeReviewRow[];
