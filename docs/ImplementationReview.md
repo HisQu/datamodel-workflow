@@ -180,6 +180,11 @@ The numbers provide a readable topological order. Only listed dependencies block
 
 ### Milestones
 
+The current branch execution split and cross-agent review gates are in
+[ParallelImplementation](ParallelImplementation.md). WP3 and the pure WP4 snapshot
+slice have independent implementations; WP5 and WP10/25 preparation is kept behind
+the specific snapshot/storage contracts each consumes.
+
 - **M0 — Evidence and contracts:** Workpackage1 baseline/inventory; Workpackage2 minimal scope. Reviewed gold data gates retrieval/quality sign-off, not all foundation coding.
 - **M1 — First delivered annotation slice:** Workpackages3–9. A durable thread runs, produces a draft and accepts through reused components with any necessary identity/status integration coordinated with Patrick; no new modelling cut-over yet.
 - **M2 — Complete modelling and reviewed catalogue publishing:** Workpackages10–14, reusing M1. This includes actual necessary frontend integration and provider-session correctness.

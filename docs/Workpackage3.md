@@ -1,7 +1,7 @@
 # Workpackage3: GTA completion contract and deterministic provider
 
-Status: first two upstream implementation slices delivered for review, 2026-09-23;
-production integration and live-provider acceptance remain open. See the
+Status: engineering implementation and coordinated local adoption delivered for review,
+2026-09-23; native live-provider acceptance and protected upstream merges remain open. See the
 [execution record](workpackage3/README.md) and [ownership contract](workpackage3/ProviderOwnership.md).
 Owner: GTA maintainers; DMW consumes a pinned release.
 Original plan mapping: **WP1; GTA-1–7, GTA-10, GTA-11, GTA-13**. Workpackage numbers intentionally differ from the draft's WP numbers.
@@ -21,9 +21,9 @@ Relevant findings: **R7, R10** in the [implementation review](ImplementationRevi
 
 The links below identify existing integration points. The [execution record](workpackage3/README.md#code-ownership-and-delivered-behavior) links the new upstream implementation. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
 
-- [chat_api.py](../../GTA/src/gta/ChatAPI/chat_api.py) — Current ChatAPIClient, environment loading and provider selection.
-- [provider_errors.py](../../GTA/src/gta/provider_errors.py) — Current typed timeout boundary.
-- [capabilities.py](../../GTA/src/gta/capabilities.py) — Capability discovery.
+- [chat_api.py](../../GTA-refactor/src/gta/ChatAPI/chat_api.py) — Current ChatAPIClient, environment loading and provider selection.
+- [provider_errors.py](../../GTA-refactor/src/gta/provider_errors.py) — Current typed timeout boundary.
+- [capabilities.py](../../GTA-refactor/src/gta/capabilities.py) — Capability discovery.
 - [model_catalog.py](../src/datamodel_workflow/model_catalog.py) — DMW model catalogue compatibility.
 - [generation_retry.py](../src/datamodel_workflow/generation_retry.py) — Retry wrapper to retire.
 - [upstream_compat.py](../src/datamodel_workflow/upstream_compat.py) — Patching to retire.
@@ -52,10 +52,12 @@ whether the key belongs to the installation or the user is DMW policy.
    call sites and configuration to explicit provider/raw IDs, finish explicit-key
    catalogue lookup, verify real providers, then change the DMW dependency pin.
 
-Slices 1 and 2 have offline implementation evidence. Slice 3 is not represented as
-complete. GitHub requires approval of the latest GTA PR24 push by someone other than
-its pusher; the normal merge was blocked. WP3 builds on that corrected exact head
-without changing the current local DMW environment's GTA pin. CLI linking belongs
+All three engineering slices now have coordinated implementation evidence. DMW,
+OPA and NER use the same immutable GTA commit in their local feature branches.
+KISSKI text and emulated tools have live evidence; native live and remaining provider
+credential/quota checks are pending. GitHub requires approval of the latest GTA PR24
+push by somebody other than its pusher; normal merge remains blocked. Local adoption
+was authorized on that corrected head without bypassing protection. CLI linking belongs
 to WP18 and guided setup to WP19; API support does not establish subscription access.
 
 ### Full package specification

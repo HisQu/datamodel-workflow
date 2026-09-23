@@ -1,116 +1,108 @@
-# WP3 execution record: provider contract and API adapters
+﻿# WP3 execution record: completion and coordinated provider selection
 
-Implemented for review on 2026-09-23. [Workpackage3](../Workpackage3.md) is not fully
-accepted: this delivers its first two slices, while coordinated DMW adoption and
-live-provider evidence remain open. [ProviderOwnership](ProviderOwnership.md)
-defines the GTA/DMW/local-runner split and the later local subscription route.
+Engineering implementation and coordinated dependency adoption are delivered for
+review on 2026-09-23. Full live-provider acceptance remains conditional: selected
+KISSKI text and emulated tools pass; OpenAI completion was rate-limited, Gemini
+rejected the configured key, and Anthropic has no local credential.
 
-## Reviewable changes
+[Workpackage3](../Workpackage3.md) defines acceptance,
+[ProviderOwnership](ProviderOwnership.md) defines the GTA/DMW/runner split, and
+[LocalTesting](LocalTesting.md) gives the independent local acceptance procedure.
 
-- [GTA #24](https://github.com/HisQu/GTA/pull/24): Patrick's dynamic model discovery,
-  reviewed and corrected at `4a2ee4f`. Fixes scope static metadata by provider,
-  preserve unknown tool support, retain future raw model IDs, close SDK clients,
-  reuse one KISSKI listing and bound Google metadata concurrency. Offline evidence:
-  68 tests and nine subtests. The project marks the breaking explicit-provider API
-  as version 0.3.0; it is not a published release claim.
-- [GTA #25](https://github.com/HisQu/GTA/pull/25): draft completion implementation on
-  `refactor/completion-contract`, based on #24. It is deliberately stacked against
-  `DynamicModelSelection`; retarget to `main` after #24 merges. Version 0.4.0a1 is a
-  review candidate, not the active DMW runtime dependency.
-- DMW `refactor/datamodel-workflow`: ownership/rollout documentation and bounded
-  Core/GitHub cleanup. No provider pin or running generation engine was switched.
+## Reviewable dependency graph
 
-GitHub blocked the normal #24 merge because its protection requires the latest
-push to be approved by somebody other than that pusher. Johannes's account pushed
-the reviewed fixes; the same account's approval cannot satisfy that rule. Automatic
-merge is disabled. No administrative bypass was used. WP3 work uses the corrected
-head in a separate `GTA-refactor` worktree, preserving the original GTA checkout.
+| Repository | Change and exact pinned commit |
+|---|---|
+| [GTA #24](https://github.com/HisQu/GTA/pull/24) | Patrick's corrected dynamic discovery: `4a2ee4f97f675c1cd87de3fd7f7937d94baf57dc`. |
+| [GTA #25](https://github.com/HisQu/GTA/pull/25) | Completion and explicit-key catalogue: `9237311f9f11a4713e8c688fb9d9b640c5183f30`, stacked on #24. |
+| [OPA #78](https://github.com/HisQu/OPA/pull/78) | Explicit provider propagation and metadata cleanup: `c2b0268deb6eb59fcb318d28864dccc8b8dac7e0`. |
+| [NER #70](https://github.com/HisQu/NER/pull/70) | Explicit provider propagation through generation and CLI: `a07b79d4ef1b75fbbd616f3faa7d098a67477fc7`. |
+| [DMW #183](https://github.com/HisQu/datamodel-workflow/pull/183) | Matching [project pins](../../pyproject.toml), [runtime lock](../../uv.lock), [offline requirements](../../tests/requirements.txt) and existing UI/API integration. |
+
+All consumers pin the same GTA commit. Frozen installations were tested without
+editable siblings or PYTHONPATH overrides. Original checkouts remain preserved.
+GTA #24 still requires approval by somebody other than its latest pusher; no branch
+protection bypass was used. This is feature-branch integration, not a production
+release claim.
 
 ## Code ownership and delivered behavior
 
 | Concern | Implementation |
 |---|---|
-| Strict versioned requests, results, tool calls, nullable usage and identity-bound provider state | [models.py](../../../GTA-refactor/src/gta/completion/models.py) |
-| Explicit credentials, one total deadline, typed errors, bounded retries and an explicitly shared per-event-loop provider/model limiter | [service.py](../../../GTA-refactor/src/gta/completion/service.py), [errors.py](../../../GTA-refactor/src/gta/completion/errors.py) |
-| Deterministic fixtures without hidden fallback output | [mock.py](../../../GTA-refactor/src/gta/completion/mock.py) |
-| Tool rendering/parsing and one correction; no tool execution | [tools.py](../../../GTA-refactor/src/gta/completion/tools.py) |
-| Four API adapters, SDK lifecycle and response/error translation | [providers](../../../GTA-refactor/src/gta/completion/providers/__init__.py) |
-| One existing model catalogue, now dynamic and bounded | [capabilities.py](../../../GTA-refactor/src/gta/capabilities.py) |
-| Independent boundary regressions | [review tests](../../../GTA-refactor/tests/test_completion_review.py) |
-| Standalone setup, examples and limitations | [GTA completion guide](../../../GTA-refactor/docs/completion.md) |
+| Versioned requests/results, nullable usage, identity-bound replay state | [GTA models](../../../GTA-refactor/src/gta/completion/models.py) |
+| Explicit credentials, total deadline, bounded retries and per-loop limiter | [service](../../../GTA-refactor/src/gta/completion/service.py), [errors](../../../GTA-refactor/src/gta/completion/errors.py) |
+| Deterministic fixtures, tool normalization and one emulation correction | [mock](../../../GTA-refactor/src/gta/completion/mock.py), [tools](../../../GTA-refactor/src/gta/completion/tools.py) |
+| OpenAI Responses, KISSKI Chat Completions, Gemini and optional Anthropic SDKs | [providers](../../../GTA-refactor/src/gta/completion/providers/__init__.py) |
+| Single provider-scoped catalogue, explicit-key discovery, no-I/O static metadata | [capabilities](../../../GTA-refactor/src/gta/capabilities.py) |
+| Application selection and unknown-capacity policy | [catalogue](../../src/datamodel_workflow/model_catalog.py), [selection](../../src/datamodel_workflow/model_selection.py), [context policy](../../src/datamodel_workflow/ontology_helpers.py) |
+| Provider/model identity through existing controls and single/batch requests | [hook](../../frontend/src/hooks/useModelCatalog.ts), [schemas](../../src/datamodel_workflow/api_models.py), [batch](../../frontend/src/components/batch/batchRun.ts) |
+| Provider-aware prompt identity and retained generation workers | [preview](../../src/datamodel_workflow/services/ontology_preview.py), [workers](../../src/datamodel_workflow/background_workers.py) |
+| Repeatable actual-HTTP and bounded API acceptance | [local verifier](../../scripts/verify_wp3_local.py), [provider verifier](../../scripts/verify_wp3_providers.py) |
 
-OpenAI uses Responses; KISSKI uses its OpenAI-compatible Chat Completions endpoint;
-Google Gemini and Anthropic use their official async SDKs. Anthropic is an optional
-installation dependency. SDK clients are scoped to a call and closed on completion
-or cancellation; provider retries are disabled so GTA owns the retry budget.
+The catalogue preserves raw IDs, including future IDs and identical IDs at different
+providers. Missing defaults fall back to test mode, never an arbitrary billable
+model. Discovery errors leave other providers usable. Listing establishes account
+visibility, not text-generation eligibility or native-tool support for every model.
 
-The new path does not read `.env` or mutate process credentials. API credentials
-are separate from the JSON request. `api`, `local` and `mock` are explicit execution
-modes; API adapters reject local mode. The later device/login path does not turn a
-subscription credential into a server API key.
+The new completion path takes credentials separately from serialized requests and
+never changes process credentials. Full transcripts preserve provider-native replay
+data. Emulation clears native state. API adapters reject local mode; WP18/19 still
+own subscription linking.
 
-OpenAI reasoning output and Gemini thought signatures survive native tool replay
-as opaque, identity-bound message data. DMW will store them with the full transcript;
-GTA interprets them. This is required replay data, distinct from optional provider
-session optimization in WP14. Emulation clears native state and returns the same
-tool-call shape, with at most one correction inside the same overall deadline.
+DMW's OPA/NER generation workflows retain their current Assistant facade. WP3
+migrates their provider selection and dependency compatibility; WP8 introduces the
+new stage consumer. Legacy process workers, retries and the Mongo logging patch
+remain until their callers move in WP8/9/15. They do not wrap the new completion
+service, so this change does not nest its transport retries.
 
-## Review and compactness pass
+## Review and compactness
 
-Three GPT-6 Sol agents handled independent PR review, ownership/provider research,
-and implementation; the orchestrator reviewed and integrated their work. The
-additional pass removed bespoke serialization in favor of strict Pydantic models,
-shared JSON/version validators, an unused duplicate capability schema and a
-single-consumer adapter superclass. No generic plugin framework, CLI launcher,
-connection database or second DMW provider abstraction was introduced.
+GPT-6 Sol agents worked in separate GTA, OPA/NER, frontend/acceptance and WP4 lanes;
+the orchestrator reviewed contracts, dependency integration and live behavior.
+Changes remove DMW's duplicate capability table and alias filtering, and OPA's
+import-time catalogue loading, duplicate cache, alias inference and async-to-sync
+thread bridge. Shared SDK cleanup and validators have real consumers. No provider
+plugin framework, runner process or connection database was introduced.
 
-Adversarial tests exposed and fixed incorrect retry-delay clipping, malformed
-adapter responses, boolean wire versions, unusable session leakage, retries after
-successful but malformed provider responses, timeout misclassification and partial
-usage being presented as a known total. Tests also exercise native state using
-actual SDK data types. Source modules remain below 250 lines at this revision;
-module boundaries follow protocol/policy responsibilities rather than arbitrary
-file-size cuts. Existing legacy clients remain until their actual consumers move.
-
-The DMW cleanup centralizes cached GitHub reads with connect/read timeouts, avoids
-last-modified history lookups when the requested commit is already immutable, and
-does not fetch Core when a historical view is selected. It adds no replacement
-cache: WP4 still owns snapshot resolution and derived caching.
+Regression review covered wrong-provider routing, unknown context limits, preview
+cache collisions, synthetic batch dispatch, constructor failures and cleanup.
+Cleanup cannot mask a primary error or trigger another billable call after success.
+The real HTTP check exposed Pydantic ValueError context in the application's error
+handler; it now uses FastAPI's JSON encoder to preserve the expected 422 response.
+Actual Mongo writes also exposed typed header entities in the batch acceptance
+path; those writes now use the standard encoder, with a real BSON regression test.
+Synthetic annotation generation uses supplied source text rather than one hardcoded
+document ID, so the copied local record supports meaningful edit/accept testing.
 
 ## Verification and remaining gates
 
-Local evidence: 101 GTA tests plus nine subtests, strict mypy across 12 completion
-modules, focused Ruff and a consistent lockfile pass. The DMW suite remains at
-423 backend tests and 33 frontend tests passing; live local Core/corpus checks pass.
-All four [GTA CI jobs](https://github.com/HisQu/GTA/actions/runs/35844250401)
-pass at `12f4a24`: Windows/Linux on Python 3.10/3.12. DMW frontend type checking
-also passes with TypeScript 5.9.3. No paid/live provider calls or local CLI sessions
-were run.
+- GTA: 114 tests and 19 subtests; strict types across 13 modules; Ruff. All four
+  CI jobs pass at `9237311` (Windows/Linux, Python 3.10/3.12).
+- OPA: 105 tests. NER: 13 tests, one intentional live skip. Both ran against frozen
+  installations of the exact GTA pin.
+- DMW: 503 backend tests and 38 frontend tests, TypeScript 5.9.3, focused lint/types,
+  and actual local Core/corpus plus generation/edit/accept/batch checks pass.
+  Details are recorded in [LocalTesting](LocalTesting.md).
+- KISSKI `qwen3-30b-a3b-instruct-2507`: real text and emulated tool request/result
+  roundtrip passed, with one transport attempt and a 60-second bound.
+- KISSKI `meta-llama-3.1-8b-instruct` answered the arithmetic directly instead of
+  requesting a tool; its tool check failed. This is not a certified tool model.
+- OpenAI `gpt-4.1-nano`: discovery succeeded; completion returned a rate-limit
+  error. Gemini: configured key rejected at discovery. Anthropic: no API key.
+  No native live roundtrip is claimed. Sanitized timestamped reports, installed
+  GTA commit and usage are under ignored `.local/wp3/provider-check-*.json`.
 
-| Acceptance | Current evidence / remaining requirement |
+| Acceptance | Evidence / remaining requirement |
 |---|---|
-| W3-AC1 | Strict JSON roundtrips, deterministic mock and provider-neutral results pass. A DMW stage consumer has not switched. |
-| W3-AC2 | Typed auth/request/context/timeout/rate-limit boundaries and nullable usage tested with fake transports. Live provider evidence and monetary-cost reporting remain unclaimed. |
-| W3-AC3 | Concurrent credentials stay isolated; shared limiter and queued/in-flight cancellation tested within one event loop. No cross-process quota coordination is claimed. |
-| W3-AC4 | Native SDK-shaped and emulated tool roundtrips pass offline. The provider/model live smoke matrix remains open. |
+| W3-AC1 | Strict wire roundtrips, deterministic mock and neutral results pass. Stage consumption remains WP8. |
+| W3-AC2 | Typed failures/cancellation, explicit credentials and nullable usage pass offline. Live failures remain classified; monetary cost is not invented. |
+| W3-AC3 | Credentials and limiter/cancellation tested in one event loop. No cross-process quota guarantee. |
+| W3-AC4 | Native SDK-shaped and emulated roundtrips pass offline; selected KISSKI emulation passes live. Native live and remaining credential/quota gates remain open. |
 
-Before changing DMW's dependency pin:
+Johannes still reviews the UI as operator and historian. Synthetic results prove
+routing and persistence, not historical quality. The [WP4 first slice](../workpackage4/README.md)
+is independently reviewable. The [parallel execution map](../ParallelImplementation.md)
+keeps storage and validation behind the contracts they actually consume.
 
-1. Merge #24 after the required independent GitHub approval, then review #25.
-2. Migrate the pinned DMW, OPA and NER consumers together to explicit providers/raw
-   model IDs. Their old aliases, removed `SUPPORTED_*` imports and calls without a
-   provider remain incompatible. Preserve the original work owned by Patrick/Lotta.
-3. Finish explicit-credential model discovery without duplicating the catalogue,
-   and verify model-specific token estimation where hard context guarantees are
-   needed. The current character heuristic is labelled as approximate.
-4. Record live API and tool-mode evidence for selected KISSKI, Google, OpenAI and
-   Anthropic models, including configured deadlines and fallback decisions.
-5. Land a tested immutable GTA pin and matching lock update in DMW with consumer
-   contract tests. Delete legacy retry/patch paths only when their users migrate.
-
-WP14 owns optional resume optimization; WP17 owns encrypted personal connections
-and billing policy; WP18 owns restricted local execution/pairing; WP19 owns guided
-installation and provider-owned sign-in. API batch modes remain a separate slice.
-The existing DMW remote-backend CI credential prerequisite from
-[the baseline audit](../workpackage2/BaselineReview-2026-09-23.md#pull-requests-and-remote-ci)
-also remains open.
+DMW's existing remote backend CI also requires approved access to private Git
+dependencies; see the [baseline audit](../workpackage2/BaselineReview-2026-09-23.md#pull-requests-and-remote-ci).
