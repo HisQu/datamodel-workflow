@@ -51,12 +51,15 @@ class ThreadCreate(ThreadScope):
     thread_id: ReferenceId
     task: ReferenceId
     branch: ReferenceId
-    documents: tuple[DocumentRef, ...] = Field(min_length=1)
+    documents: tuple[DocumentRef, ...] = ()
     initial_message: str = Field(min_length=1)
     lane: Literal["interactive", "batch"] = "interactive"
+    initial_status: Literal["queued", "needs_input"] = "queued"
 
     @model_validator(mode="after")
     def documents_match_project(self) -> ThreadCreate:
+        if self.task != "datamodel" and not self.documents:
+            raise ValueError("annotation thread requires a linked document")
         if any(doc.project_id != self.project_id for doc in self.documents):
             raise ValueError("all documents must belong to the thread project")
         if len(set(self.documents)) != len(self.documents):

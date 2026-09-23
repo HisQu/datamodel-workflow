@@ -1,12 +1,15 @@
 # Workpackage9: Durable worker and the first inbox annotation capability
 
 Status: backend implemented and tested on 2026-09-23. See the
-[worker/API handoff](workpackage9/Implementation.md). Core activation and Patrick's
-frontend integration remain separate rollout gates.
-Owner: DMW backend for worker/services/contracts; Patrick independently owns frontend integration.
+[worker/API handoff](workpackage9/Implementation.md). Core activation and
+frontend integration remain separate rollout gates. The authorized
+[WP9a inbox prototype](Workpackage9a.md) provides a maintained-interface
+baseline that Patrick can evolve; WP13 still owns coordinated consumer migration.
+Owner: DMW backend for worker/services/contracts; Johannes authorized the WP9a
+prototype in the existing frontend, and Patrick may refine and integrate it.
 Original plan mapping: **worker slice of WP8; early WP9**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
-The backend supplies durable annotation threads that survive API restart and store accepted results only after the applicable review or validation gate. Patrick integrates these capabilities into the inbox workflow, reusing useful existing components. The minimum human-review flow has one owner who reviews, edits and accepts their own work. D4's separate opt-in batch path may auto-accept only validated results and remains an existing decision. Backend package completion and the first integrated rollout are separate gates; Johannes and the historians review the delivered experience, which does not make them additional approvers of each thread.
+The backend supplies durable annotation threads that survive API restart and store accepted results only after the applicable review or validation gate. WP9a supplies the first maintained-interface inbox prototype; Patrick can evolve it and coordinate later consumer migration. The minimum human-review flow has one owner who reviews, edits and accepts their own work. D4's separate opt-in batch path may auto-accept only validated results and remains an existing decision. Backend package completion and the first integrated rollout are separate gates; Johannes and the historians review the delivered experience, which does not make them additional approvers of each thread.
 
 Daniel's accepted six-module Core commit is the starting datamodel baseline. The new workflow moves forward from it; compatibility with or migration of pre-refactor ontology history is not required for the first annotation capability. New refactor-era snapshots and audit remain durable, and the original checkout/data are preserved. Assignment to another reviewer, multiple approval levels and simultaneous collaborative editing are proposed cut candidates for later discussion, not established requirements or already approved removals. Keep revision checks and idempotent acceptance for one owner using two tabs or retrying a request.
 
@@ -54,7 +57,7 @@ them to the thread API. They never start both engines for one action.
 4. Keep scheduling/retry metadata minimal. GTA performs transport retries; an exhausted rate limit reschedules with a bounded deadline, preserving the same logical work without a busy loop.
 5. Supply annotation start/status/review/copy/accept/reject/version capabilities through thread services with explicit thread/draft identity for the owner. Retain temporary legacy mappings only for explicitly identified current frontend consumers; ambiguity follows Workpackage5's conflict policy. Record deliberate payload and user-space changes instead of preserving incompatible document/version-only behavior.
 6. Derive polling and terminal events from the same durable state. Coordinate transport changes with Patrick for current frontend consumers; keep only their agreed transition adapters, with explicit retirement conditions. Event acknowledgement changes delivery state, not the workflow outcome.
-7. Deliver mock-provider contracts and acceptance scenarios on two branches, including pending, interrupted, failed and validation-needed states and next actions. Patrick owns the UI implementation and component choices. Review the delivered annotation experience with Johannes and the historians before rollout; this is evaluation of the capability, not a per-thread collaborative review workflow. Backend completion does not require this package to edit the frontend.
+7. Deliver mock-provider contracts and acceptance scenarios on two branches, including pending, interrupted, failed and validation-needed states and next actions. WP9a is an authorized prototype in the maintained frontend; Patrick can refine its component choices. Review the delivered annotation experience with Johannes and the historians before rollout; this is evaluation of the capability, not a per-thread collaborative review workflow. Backend completion is still distinct from frontend delivery.
 
 ## Acceptance and verification
 
@@ -66,7 +69,7 @@ them to the thread API. They never start both engines for one action.
 
 Add proposed tests/test_thread_worker.py and HTTP adapter tests; run existing progress/event/worker-timeout tests. Use a disposable worker/Mongo integration test for restart and claim behavior.
 
-**Backend completion:** W9-AC1–AC5, the capability handoff and selected adapter tests may be completed independently of frontend delivery. **Integrated rollout:** the delivered annotation experience must demonstrate generation, editing, acceptance, rejection, copying and recovery on two branches and be reviewed with Johannes and the historians. Their review judges the delivered capability; it does not add approvals to individual thread acceptance. Patrick's delivery is an external integration dependency, not backend ownership of frontend work.
+**Backend completion:** W9-AC1–AC5, the capability handoff and selected adapter tests may be completed independently of frontend delivery. **Integrated rollout:** the delivered annotation experience must demonstrate generation, editing, acceptance, rejection, copying and recovery on two branches and be reviewed with Johannes and the historians. Their review judges the delivered capability; it does not add approvals to individual thread acceptance. WP9a is an intermediate prototype; Patrick's coordinated integration in WP13 and the rollout review remain separate gates.
 
 ## Scope, cleanup and rollout
 

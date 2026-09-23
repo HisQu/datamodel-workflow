@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime, timedelta, timezone
 
 import pytest
 import pytest_asyncio
@@ -49,6 +50,7 @@ async def http_workflow(disposable_wp5_db):
     repository = ThreadRepository(disposable_wp5_db)
     acceptance = AcceptanceService(disposable_wp5_db)
     service = ThreadService(repository, acceptance, policy=POLICY)
+    service.source_versions = {}
     await acceptance.ensure_indexes()
     prepared_count = []
 
@@ -88,6 +90,15 @@ async def http_workflow(disposable_wp5_db):
     async def service_factory():
         return service
 
+    async def load_documents(document_ids: list[str], scope: ThreadScope):
+        if "missing" in document_ids:
+            raise LookupError("source document not found")
+        return tuple(document_reference(
+            project_id=scope.project_id, corpus_id="rg", document_id=document_id,
+            revision=service.source_versions.get(document_id, "source-v1"),
+            text="😀 Abardus\nRoma" + service.source_versions.get(document_id, ""),
+        ) for document_id in document_ids)
+
     async def authorized(x_test_owner: str = Header(default="alice")):
         return {"_id": x_test_owner}
 
@@ -99,6 +110,14 @@ async def http_workflow(disposable_wp5_db):
             service_factory=service_factory,
             prepare=prepare,
             check_branch=check_branch,
+            load_documents=load_documents,
+            corpus_id="rg",
+            capabilities=lambda: {
+                "can_save_intent": True, "annotation_ready": False,
+                "datamodel_generation_ready": False,
+                "reasons": ["core_snapshot_unconfigured"],
+                "stages": {"intent": True, "annotation": False, "datamodel": False},
+            },
         )
     )
     async with AsyncClient(
@@ -115,6 +134,287 @@ def start_payload(thread_id="t1", branch="main"):
         "intent": "Find the named people and places",
         "selection": {"provider": "test", "model": "test"},
     }
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_save_intent_discover_and_promote_same_thread(http_workflow):
+    client, _, database, prepared_count = http_workflow
+    intent = {key: value for key, value in start_payload("saved").items()
+              if key != "selection"}
+    intent["document_ids"] = [intent.pop("document_id"), "source-2"]
+    capabilities = await client.get("/api/threads/capabilities")
+    assert capabilities.status_code == 200
+    assert capabilities.json()["annotation_ready"] is False
+    saved = await client.post("/api/threads/intents", json=intent)
+    assert saved.status_code == 201, saved.text
+    assert saved.json()["status"] == "needs_input"
+    assert saved.json()["intent_preview"] == intent["intent"]
+    assert "work" not in saved.json()
+    assert prepared_count == []
+    assert (await client.post("/api/threads/intents", json=intent)).status_code == 201
+    assert await database.threads.count_documents({}) == 1
+    assert await database.thread_items.count_documents({}) == 1
+    listing = await client.get("/api/threads", params={
+        "document_id": "source-1", "branch": "main", "status": "needs_input",
+    })
+    assert [row["_id"] for row in listing.json()] == ["saved"]
+    assert (await client.get("/api/threads", params={
+        "document_id": "source-10",
+    })).json() == []
+    assert (await client.get("/api/threads", params={
+        "document_id": "source-1", "branch": "review",
+    })).json() == []
+    assert (await client.get("/api/threads", params={
+        "document_id": "source-1",
+    }, headers={"x-test-owner": "bob"})).json() == []
+    assert (await client.post("/api/threads/intents", json={
+        **intent, "document_ids": ["missing"], "thread_id": "missing",
+    })).status_code == 404
+    assert (await client.post("/api/threads/intents", json={
+        **intent, "branch": "private", "thread_id": "private",
+    })).status_code == 403
+    assert (await client.post("/api/threads/saved/retry", json={
+        "expected_revision": 1,
+    })).status_code == 409
+    note = await client.post("/api/threads/saved/messages", json={
+        "expected_revision": 1, "message_id": "saved-note", "text": "Also check Roma",
+    })
+    assert note.status_code == 200, note.text
+    started = await client.post("/api/threads/saved/run", json={
+        "expected_revision": 2,
+        "target_document_id": "source-1",
+        "selection": {"provider": "test", "model": "test"},
+    })
+    assert started.status_code == 202, started.text
+    assert started.json()["_id"] == "saved"
+    assert started.json()["status"] == "queued"
+    assert await database.threads.count_documents({}) == 1
+    assert await database.thread_items.count_documents({"thread_id": "saved", "type": "user_message"}) == 2
+    attempt = await database.thread_items.find_one({"thread_id": "saved", "type": "attempt"})
+    assert attempt["body"]["intent_item_ids"] == ["saved:initial", "saved-note"]
+    assert "Also check Roma" in attempt["body"]["prepared"]["messages"][1]["content"]
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_many_linked_documents_and_revision_guard(http_workflow):
+    client, service, database, _ = http_workflow
+    first = {"thread_id": "a", "document_ids": ["source-1", "source-2"],
+             "branch": "main", "intent": "Compare both records"}
+    second = {**first, "thread_id": "b", "document_ids": ["source-2"]}
+    assert (await client.post("/api/threads/intents", json=first)).status_code == 201
+    assert (await client.post("/api/threads/intents", json=second)).status_code == 201
+    linked = (await client.get("/api/threads", params={"document_id": "source-2"})).json()
+    assert [row["_id"] for row in linked] == ["b", "a"]
+    assert [row["_id"] for row in (await client.get(
+        "/api/threads", params={"document_id": "source-1"},
+    )).json()] == ["a"]
+    assert (await client.get("/api/threads", params={
+        "document_id": "source-20",
+    })).json() == []
+    stored = await service.repository.get(
+        "a", ThreadScope(project_id="rg", owner_id="alice")
+    )
+    source_one = stored["documents"][0]
+    changed = await client.put("/api/threads/a/documents", json={
+        "expected_revision": 1, "document_ids": ["source-1", "source-3"],
+    })
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["documents"][0] == source_one
+    assert changed.json()["revision"] == 2
+    service.source_versions["source-1"] = "source-v2"
+    replay = await client.post("/api/threads/intents", json=first)
+    assert replay.status_code == 201, replay.text
+    assert replay.json()["revision"] == 2
+    assert replay.json()["documents"][0] == source_one
+    assert (await client.post("/api/threads/intents", json={
+        **first, "document_ids": ["source-1", "source-3"],
+    })).status_code == 409
+    assert (await client.post("/api/threads/intents", json={
+        **first, "intent": "A different initial request",
+    })).status_code == 409
+    assert (await client.post("/api/threads/intents", json=first,
+                              headers={"x-test-owner": "bob"})).status_code == 404
+    assert (await client.put("/api/threads/a/documents", json={
+        "expected_revision": 2, "document_ids": ["source-3"],
+    }, headers={"x-test-owner": "bob"})).status_code == 404
+    assert (await client.put("/api/threads/a/documents", json={
+        "expected_revision": 1, "document_ids": ["source-3"],
+    })).status_code == 409
+    assert (await client.put("/api/threads/a/documents", json={
+        "expected_revision": 2, "document_ids": ["source-3", "source-3"],
+    })).status_code == 422
+    assert (await client.put("/api/threads/a/documents", json={
+        "expected_revision": 2, "document_ids": ["missing"],
+    })).status_code == 404
+    assert await database.thread_items.count_documents({
+        "thread_id": "a", "type": "documents",
+    }) == 1
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_review_draft_keeps_target_while_other_links_change(http_workflow):
+    client, service, database, _ = http_workflow
+    saved = await client.post("/api/threads/intents", json={
+        "thread_id": "review-links", "document_ids": ["source-1", "source-2"],
+        "branch": "main", "intent": "Find people in the first record",
+    })
+    assert saved.status_code == 201
+    started = await client.post("/api/threads/review-links/run", json={
+        "expected_revision": saved.json()["revision"],
+        "target_document_id": "source-1",
+        "selection": {"provider": "test", "model": "test"},
+    })
+    assert started.status_code == 202, started.text
+    await run_worker(service)
+    review = (await client.get("/api/threads/review-links")).json()
+    assert review["status"] == "needs_review"
+    assert (await client.put("/api/threads/review-links/documents", json={
+        "expected_revision": review["revision"], "document_ids": ["source-2"],
+    })).status_code == 409
+    linked = await client.put("/api/threads/review-links/documents", json={
+        "expected_revision": review["revision"],
+        "document_ids": ["source-1", "source-3"],
+    })
+    assert linked.status_code == 200, linked.text
+    assert linked.json()["current_draft"] == review["current_draft"]
+    attempt = await database.thread_items.find_one({
+        "thread_id": "review-links", "type": "attempt",
+    })
+    assert [doc["document_id"] for doc in attempt["body"]["documents"]] == ["source-1"]
+    assert (await client.get("/api/threads", params={
+        "document_id": "source-3",
+    })).json()[0]["_id"] == "review-links"
+    note = await client.post("/api/threads/review-links/messages", json={
+        "expected_revision": linked.json()["revision"],
+        "message_id": "post-draft-note", "text": "Discuss another label",
+    })
+    assert note.status_code == 200, note.text
+    retry = await client.post("/api/threads/review-links/retry", json={
+        "expected_revision": note.json()["revision"],
+    })
+    assert retry.status_code == 202, retry.text
+    assert retry.json()["status"] == "queued"
+    attempts = await database.thread_items.find({
+        "thread_id": "review-links", "type": "attempt",
+    }).sort("sequence", 1).to_list(2)
+    assert attempts[0]["body"]["intent_item_ids"] == ["review-links:initial"]
+    assert attempts[1]["body"]["intent_item_ids"] == ["review-links:initial"]
+    assert (await client.post("/api/threads/review-links/messages", json={
+        "expected_revision": retry.json()["revision"],
+        "message_id": "during-queue", "text": "Do not append during a run",
+    })).status_code == 409
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_datamodel_discussion_and_idempotent_notes(http_workflow):
+    client, _, database, prepared_count = http_workflow
+    created = await client.post("/api/threads/intents", json={
+        "thread_id": "model-talk", "task": "datamodel", "document_ids": [],
+        "branch": "main", "intent": "Discuss the model scope",
+    })
+    assert created.status_code == 201, created.text
+    assert created.json()["documents"] == []
+    assert (await client.post("/api/threads/model-talk/run", json={
+        "expected_revision": 1, "target_document_id": "source-1",
+        "selection": {"provider": "test", "model": "test"},
+    })).status_code == 409
+    assert (await client.post("/api/threads/intents", json={
+        "thread_id": "invalid", "task": "annotation", "document_ids": [],
+        "intent": "Need a source",
+    })).status_code == 422
+    note = {"expected_revision": 1, "message_id": "note-1",
+            "text": "Consider a shared place class"}
+    saved = await client.post("/api/threads/model-talk/messages", json=note)
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["revision"] == 2
+    repeated = await client.post("/api/threads/model-talk/messages", json=note)
+    assert repeated.status_code == 200
+    assert repeated.json()["revision"] == 2
+    assert (await client.post("/api/threads/model-talk/messages", json={
+        **note, "text": "Different text",
+    })).status_code == 409
+    linked = await client.put("/api/threads/model-talk/documents", json={
+        "expected_revision": 2, "document_ids": ["source-1", "source-2"],
+    })
+    assert linked.status_code == 200, linked.text
+    assert len(linked.json()["documents"]) == 2
+    assert (await client.put("/api/threads/model-talk/documents", json={
+        "expected_revision": 3, "document_ids": [],
+    })).status_code == 200
+    assert prepared_count == []
+    assert await database.thread_items.count_documents({
+        "thread_id": "model-talk", "type": "user_message",
+    }) == 2
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_long_saved_discussion_rejects_run_before_preparation(http_workflow):
+    client, _, database, prepared_count = http_workflow
+    saved = await client.post("/api/threads/intents", json={
+        "thread_id": "long-intent", "document_ids": ["source-1"],
+        "intent": "A" * 15990,
+    })
+    assert saved.status_code == 201
+    note = await client.post("/api/threads/long-intent/messages", json={
+        "expected_revision": 1, "message_id": "more", "text": "B" * 20,
+    })
+    assert note.status_code == 200
+    denied = await client.post("/api/threads/long-intent/run", json={
+        "expected_revision": 2, "target_document_id": "source-1",
+        "selection": {"provider": "test", "model": "test"},
+    })
+    assert denied.status_code == 409, denied.text
+    assert "input limit" in denied.json()["detail"]["message"]
+    assert prepared_count == []
+    assert await database.thread_items.count_documents({
+        "thread_id": "long-intent", "type": "attempt",
+    }) == 0
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_list_newest_activity_cursor_ties_and_scope(http_workflow):
+    client, service, database, _ = http_workflow
+    await service.repository.ensure_indexes()
+    for thread_id, documents, branch, owner in (
+        ("a", ["source-1"], "main", "alice"),
+        ("b", ["source-1"], "main", "alice"),
+        ("c", ["source-1"], "main", "alice"),
+        ("other-doc", ["source-2"], "main", "alice"),
+        ("other-branch", ["source-1"], "review", "alice"),
+        ("other-owner", ["source-1"], "main", "bob"),
+    ):
+        created = await client.post("/api/threads/intents", json={
+            "thread_id": thread_id, "document_ids": documents,
+            "branch": branch, "intent": f"Discuss {thread_id}",
+        }, headers={"x-test-owner": owner})
+        assert created.status_code == 201, created.text
+    same = datetime(2026, 9, 23, 12, tzinfo=timezone.utc)
+    await database.threads.update_many({}, {"$set": {"updated_at": same}})
+    await database.threads.update_one({"_id": "b"}, {"$set": {
+        "updated_at": same + timedelta(minutes=1),
+    }})
+    filters = {"branch": "main", "document_id": "source-1", "limit": 2}
+    first = await client.get("/api/threads", params=filters)
+    assert first.status_code == 200, first.text
+    assert [row["_id"] for row in first.json()] == ["b", "c"]
+    second = await client.get("/api/threads", params={
+        **filters, "after": first.json()[-1]["_id"],
+    })
+    assert [row["_id"] for row in second.json()] == ["a"]
+    assert (await client.get("/api/threads", params={
+        **filters, "after": "a",
+    })).json() == []
+    for forbidden_cursor in ("other-doc", "other-branch", "other-owner"):
+        response = await client.get("/api/threads", params={
+            **filters, "after": forbidden_cursor,
+        })
+        assert response.status_code == 404, response.text
 
 
 async def run_worker(service):

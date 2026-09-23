@@ -13,10 +13,32 @@ features to extend. The new baseline's intent/CQ review can be rehearsed with th
 ## New backend review: WP6–10
 
 The separate worker, accepted-example retrieval, shared prompt engine and
-CQ/SHACL checker are implemented. The existing app remains at port 3012;
-Patrick's new inbox interface has not been substituted for it. The new API is
+CQ/SHACL checker are implemented. The existing app remains at port 3012 with the
+authorized [WP9a inbox prototype](Workpackage9a.md) alongside its record tools. The new API is
 documented at [local API docs](http://127.0.0.1:8012/docs). Core activation still
 waits for the concrete [source-contract gaps](workpackage4/CoreActivationDraft.md).
+
+## Inbox prototype: first browser check
+
+Open [Threads](http://127.0.0.1:3012/app?view=threads) or the Threads action on a
+Regest. Save a request, link a second record, add a note and reload. Open either
+linked record: the original work area should remain familiar, with its connected
+threads beside it. A datamodel discussion can also start without a record.
+
+Save, notes and links persist locally without generating anything. Core annotation
+generation remains gated; the AI modelling conversation is WP11. The prototype
+supports first acceptance of a draft; replacing an already accepted result still
+needs an explicit comparison/replacement UI and must conflict rather than overwrite.
+See [WP9a](Workpackage9a.md#local-acceptance-to-perform) for the complete review path.
+
+Verified on 2026-09-23: 626 offline backend tests, 42 disposable Mongo integration
+tests, 57 frontend tests, the TypeScript check and configured Python lint/type
+checks pass locally. Actual browser checks cover multi-record links, reload,
+notes, concurrent edits, an interrupted response without duplicate notes, late
+responses after switching threads, dark/light and 375/768/986/1440px layouts.
+These establish functionality, not historian approval or real Core generation.
+
+## Remaining backend review
 
 For this slice, the meaningful checks are:
 
@@ -57,7 +79,7 @@ remaining rollout gates. Intent-to-CQ generation itself belongs to WP11.
   changing history.
 - WP5 adds isolated drafts, frozen attempts and recoverable acceptance with
   revision checks. WP8/9 now use them through the new backend API; the existing UI
-  keeps its legacy acceptance routes until Patrick integrates that API.
+  keeps its legacy acceptance routes; WP9a consumes the new API separately.
 - Google names omit `models/` in the shared catalogue's display label. API IDs
   retain it. The generation filter and provider selection remain shared.
 - Annotation draft identity and guideline identity are separate. Reviews and

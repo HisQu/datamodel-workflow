@@ -16,6 +16,8 @@ import ConfirmDialog from "./ConfirmDialog";
 import { AppButton } from "./ui";
 import ModalShell from "./ui/ModalShell";
 import { normalizeRegestIdInput } from "../utils/regestIdFormatter";
+import { AppView } from "../navigation/appViews";
+import { classNames } from "./ui/classNames";
 
 interface NavigationDrawerProps {
   regestaList: IRegestaEntry[];
@@ -39,13 +41,9 @@ interface NavigationDrawerProps {
   onApplyFilters: (filters: { type: RegestType; sortBy: "id" | "created_at" | "version" }) => void;
   onLogout?: () => void;
   onDataUpdate?: (context?: DataUpdateContext) => Promise<void>;
-  appView?: "regest" | "ontology" | "split";
-  onAppViewChange?: (nextView: "regest" | "ontology" | "split") => void;
+  appView?: AppView;
+  onAppViewChange?: (nextView: AppView) => void;
   children: React.ReactNode;
-}
-
-function classNames(...classes: string[]) {
-  return classes.filter(Boolean).join(" ");
 }
 
 type DeleteKind = "annotated" | "ontology" | "both";
@@ -574,20 +572,28 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       : deleteDialogBaseMessage;
 
 
+  const showRecordNavigation = appView !== "threads";
+  const drawerVisible = showRecordNavigation && open;
   return (
     <div className="app-shell flex h-screen overflow-hidden">
       <DrawerTopBar
-        open={open}
+        open={drawerVisible}
+        showRecordNavigation={showRecordNavigation}
         onOpenDrawer={() => setOpen(true)}
         appView={appView}
         onAppViewChange={onAppViewChange}
         t={t}
       />
 
-      <div
+      {drawerVisible && <button
+        type="button"
+        className="app-record-sidebar-backdrop"
+        onClick={() => setOpen(false)}
+        aria-label={t("common.close")}
+      />}
+      {drawerVisible && <div
         className={classNames(
-          "app-sidebar fixed inset-y-0 left-0 z-40 flex w-[200px] transform flex-col border-r transition-transform duration-300 ease-in-out",
-          open ? "translate-x-0" : "-translate-x-full"
+          "app-sidebar app-record-sidebar fixed left-0 z-40 flex w-[200px] flex-col border-r"
         )}
       >
       <DrawerSidebarControls
@@ -656,7 +662,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
             t={t}
           />
         </nav>
-      </div>
+      </div>}
 
       <Filter
         isOpen={filterOpen}
@@ -678,10 +684,10 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
 
       <main
         className={classNames(
-          "app-main flex-1 overflow-auto",
+          "app-main app-workspace-main min-w-0 flex-1 overflow-auto",
           "transition-all duration-300 ease-in-out",
-          "px-6 pt-16",
-          open ? "ml-[240px]" : "ml-0"
+          appView === "threads" ? "px-0" : "px-3 sm:px-6",
+          drawerVisible ? "app-workspace-main-with-drawer" : "ml-0"
         )}
       >
         {React.isValidElement(children)

@@ -22,7 +22,9 @@ locally; see [the WP2 execution record](workpackage2/README.md).
 **Execution update (2026-09-23):** backend capabilities through WP10 now have
 implementation records and tests. WP4 still needs the selected Core baseline's
 missing module/import/artifact contracts before activation; WP7 ranked context
-needs reviewed benchmark cases; WP9's interface remains Patrick's integration.
+needs reviewed benchmark cases; the authorized
+[WP9a inbox prototype](Workpackage9a.md) is an intermediate maintained-interface
+baseline that Patrick can evolve for WP13 integration.
 These are distinct from passing backend mechanics. See [local review](RefactorLocalAcceptance.md),
 [worker handoff](workpackage9/Implementation.md) and [validation boundary](workpackage10/Implementation.md).
 
@@ -250,7 +252,7 @@ These are explicit implementation gates, not approvals already obtained. Follow 
 | D18 validation/review/version policy | Supported inference, warning/blocking policy, coverage exemptions, contract reviewers and breaking-release rule | Ontology/domain owners; 10/12/20 |
 | CQ truth conditions | Generate questions from intent; distinguish observed answers from reviewed document/corpus expectations. Missing expectations are unassessed, not passed | Johannes as domain reviewer; 10/11, required release gates in 12/20 |
 | Historical CQ materials | English core questions and the Downloads RG catalogue are candidate inputs. Two Downloads copies differ only in review layout; preserve IDs/UUID provenance. See the [hypothetical regest walkthrough](workpackage4/RegestWalkthrough.md). No bulk import or approval of all questions is implied | Catalogue owner / Johannes; optional slice of 10 |
-| Frontend delivery | Backend supplies capabilities; Patrick owns interface delivery. Reuse components, coordinate intentional inbox/API changes and preserve unfinished work during migration | Patrick + Johannes; annotation slice 9 and full integration 13 |
+| Frontend delivery | WP9a supplies an authorized prototype in the maintained interface. Patrick can evolve it; coordinate intentional inbox/API changes and preserve unfinished work during WP13 migration | Patrick + Johannes; annotation slice 9a and full integration 13 |
 | Upstream releases | Contract tests against pinned GTA/Embedding/Mongo versions; local HEAD is not sufficient | Upstream owners; before each dependent rollout |
 | Personal runner support | Official terms, actual CLI tool restrictions/login API and real OS evidence | Provider/runner owner; 18/19 |
 | C14 automation and quality margin | Reviewed batches first; set numeric sampling/error gate when first extraction project exists | Extraction owner; 21 |
@@ -263,7 +265,7 @@ Every package repeats the requested design principles so it can be handed to an 
 
 - **One owner per concern:** GTA handles providers; Embedding ranks document vectors; MongoDBAPI exposes storage primitives; DMW decides scope, orchestration, acceptance, validation and persistence policy. Reuse existing frontend and ontology-merging routines.
 - **Both user perspectives:** Johannes must be able to direct and configure the workflow; historians must be able to inspect source evidence, correct results and make informed acceptance decisions. Both jointly approve result quality. These perspectives apply to modelling and extraction alike.
-- **Independent frontend:** Patrick owns interface implementation. Backend packages deliver testable capabilities/contracts and intentional migration notes; integrated rollout separately requires delivered user experience. Inbox improvements may change old interactions and payloads without preserving defects.
+- **Frontend integration:** WP9a is an authorized prototype in the maintained frontend that Patrick can refine. Backend packages deliver testable capabilities/contracts and migration notes; integrated rollout separately requires delivered user experience. Inbox improvements may change old interactions and payloads without preserving defects.
 - **Short flow:** route → application service → pure function or I/O adapter. Add interfaces at real dependency boundaries; avoid a layer of pass-through repositories/services around every function.
 - **One authoritative state:** thread status is a projection of the defined transition protocol; immutable artifacts/configuration are referenced by identity. No duplicated accepted flags with independent update paths.
 - **Functional core:** deterministic rendering, normalization, ranking, validation preparation and transitions take explicit inputs and return values. I/O belongs at small injectable boundaries.

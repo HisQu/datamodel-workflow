@@ -1,0 +1,253 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { useAuth } from "../../auth/AuthContext";
+import { createApiClient } from "../../api/client";
+import { useOntologyBranch } from "../../ontologyBranch/OntologyBranchContext";
+import { createThreadApi, currentThreadFromConflict } from "../../threads/api";
+import { Thread, ThreadCapabilities } from "../../threads/types";
+import { useThreadEvents } from "../../threads/useThreadEvents";
+import { useThreadList } from "../../threads/useThreadList";
+import AppButton from "../ui/AppButton";
+import ThreadComposer from "./ThreadComposer";
+import ThreadDetail from "./ThreadDetail";
+import ThreadList from "./ThreadList";
+import "./threads.css";
+
+interface Props {
+  selectedDocumentId: string | null;
+  onOpenDocument: (documentId: string) => void;
+}
+
+function threadId(): string {
+  return `thread_${crypto.randomUUID().replace(/-/g, "")}`;
+}
+
+export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Props) {
+  const { t } = useTranslation();
+  const { fetchJSON } = useAuth();
+  const { activeBranch } = useOntologyBranch();
+  const api = useMemo(() => createApiClient(fetchJSON), [fetchJSON]);
+  const threadApi = useMemo(() => createThreadApi(api), [api]);
+  const [params, setParams] = useSearchParams();
+  const selectedId = params.get("thread");
+  const filterDocumentId = params.get("thread_document") || undefined;
+  const [composing, setComposing] = useState(() => params.get("new_thread") === "1");
+  const [generatingSaved, setGeneratingSaved] = useState(false);
+  const [showMobileList, setShowMobileList] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [conflict, setConflict] = useState(false);
+  const [capabilities, setCapabilities] = useState<ThreadCapabilities | null>(null);
+  const previousBranch = useRef(activeBranch);
+  const previousSelectedId = useRef(selectedId);
+  const pendingCreate = useRef<{ id: string; payload: string } | null>(null);
+  const createInFlight = useRef(false);
+  const acceptOperation = useRef<{ threadId: string; draftItemId: string; operationId: string } | null>(null);
+  const noteOperation = useRef<{ threadId: string; text: string; messageId: string } | null>(null);
+  const operationSerial = useRef(0);
+  const viewContext = useRef("");
+  viewContext.current = JSON.stringify([activeBranch, selectedId, composing]);
+  const isCurrent = (serial: number, context: string) => operationSerial.current === serial && viewContext.current === context;
+  const list = useThreadList(threadApi, filterDocumentId, activeBranch);
+  const events = useThreadEvents(threadApi, selectedId);
+  const selectedCandidate = (events.thread?._id === selectedId ? events.thread : null) ??
+    list.threads.find(thread => thread._id === selectedId) ?? null;
+  const selected = selectedCandidate?.branch === activeBranch ? selectedCandidate : null;
+  const selectedItems = events.thread?._id === selectedId ? events.items : [];
+  const intent = selectedItems.find(item => item.type === "user_message")?.body.text ?? selected?.intent_preview ?? "";
+  const upsertThread = list.upsert;
+  useEffect(() => { if (events.thread) upsertThread(events.thread); }, [events.thread, upsertThread]);
+
+  const setQuery = useCallback((changes: Record<string, string | null>) => {
+    setParams(previous => {
+      const next = new URLSearchParams(previous);
+      Object.entries(changes).forEach(([key, value]) => value === null ? next.delete(key) : next.set(key, value));
+      return next;
+    });
+  }, [setParams]);
+
+  useEffect(() => {
+    if (params.get("new_thread") !== "1") return;
+    operationSerial.current += 1;
+    setBusy(false);
+    setComposing(true);
+    setGeneratingSaved(false);
+    setQuery({ thread: null, new_thread: null });
+  }, [params, setQuery]);
+  useEffect(() => { void threadApi.capabilities().then(setCapabilities).catch(() => setCapabilities(null)); }, [threadApi]);
+  useEffect(() => {
+    if (previousSelectedId.current === selectedId) return;
+    previousSelectedId.current = selectedId;
+    operationSerial.current += 1;
+    setBusy(false);
+  }, [selectedId]);
+  useEffect(() => {
+    if (previousBranch.current === activeBranch) return;
+    previousBranch.current = activeBranch;
+    operationSerial.current += 1;
+    setBusy(false);
+    setQuery({ thread: null });
+    setComposing(false);
+    setGeneratingSaved(false);
+  }, [activeBranch, setQuery]);
+
+  const select = (id: string) => {
+    operationSerial.current += 1;
+    setBusy(false);
+    setShowMobileList(false);
+    setComposing(false);
+    setGeneratingSaved(false);
+    setActionError(null);
+    setConflict(false);
+    setQuery({ thread: id, new_thread: null });
+  };
+  const begin = () => {
+    operationSerial.current += 1;
+    setBusy(false);
+    setShowMobileList(false);
+    pendingCreate.current = null;
+    setComposing(true);
+    setGeneratingSaved(false);
+    setActionError(null);
+    setQuery({ thread: null, new_thread: null });
+  };
+  const saveIntent = async (documentIds: string[], text: string, task: "annotation" | "datamodel") => {
+    if (createInFlight.current) return;
+    createInFlight.current = true;
+    const serial = ++operationSerial.current;
+    const context = viewContext.current;
+    const payload = JSON.stringify([documentIds, text, task, activeBranch]);
+    if (pendingCreate.current?.payload !== payload) pendingCreate.current = { id: threadId(), payload };
+    setBusy(true);
+    setActionError(null);
+    try {
+      const thread = await threadApi.saveIntent({ thread_id: pendingCreate.current.id, document_ids: documentIds, branch: activeBranch, intent: text, task });
+      if (!isCurrent(serial, context)) return;
+      pendingCreate.current = null;
+      list.upsert(thread);
+      await list.reload();
+      if (isCurrent(serial, context)) select(thread._id);
+    } catch (cause) {
+      if (isCurrent(serial, context)) setActionError(cause instanceof Error ? cause.message : t("threads.actionFailed"));
+    } finally { if (isCurrent(serial, context)) setBusy(false); createInFlight.current = false; }
+  };
+  const mutate = async (work: () => Promise<Thread>): Promise<boolean> => {
+    const serial = ++operationSerial.current;
+    const context = viewContext.current;
+    setBusy(true);
+    setActionError(null);
+    setConflict(false);
+    try {
+      const updated = await work();
+      if (!isCurrent(serial, context)) return false;
+      events.adopt(updated);
+      list.upsert(updated);
+      await events.refresh();
+      return isCurrent(serial, context);
+    } catch (cause) {
+      if (!isCurrent(serial, context)) return false;
+      const current = currentThreadFromConflict(cause);
+      if (current) {
+        events.adopt(current);
+        list.upsert(current);
+        setConflict(true);
+        await events.refresh();
+      }
+      setActionError(cause instanceof Error ? cause.message : t("threads.actionFailed"));
+      return false;
+    } finally { if (isCurrent(serial, context)) setBusy(false); }
+  };
+  const generate = async (thread: Thread, targetDocumentId: string, selection: { provider: string; model: string }) => {
+    const success = await mutate(() => threadApi.generate(thread._id, {
+      expected_revision: thread.revision, target_document_id: targetDocumentId, selection,
+    }));
+    if (success) setGeneratingSaved(false);
+  };
+  const replaceDocuments = async (ids: string[]) => {
+    return selected ? mutate(() => threadApi.replaceDocuments(selected._id, selected.revision, ids)) : false;
+  };
+  const addNote = async (text: string): Promise<boolean> => {
+    if (!selected) return false;
+    if (noteOperation.current?.threadId !== selected._id || noteOperation.current?.text !== text) {
+      noteOperation.current = { threadId: selected._id, text, messageId: `message_${crypto.randomUUID().replace(/-/g, "")}` };
+    }
+    const saved = await mutate(() => threadApi.addNote(selected._id, {
+      expected_revision: selected.revision, message_id: noteOperation.current!.messageId, text,
+    }));
+    if (saved) noteOperation.current = null;
+    return saved;
+  };
+  const accept = async () => {
+    if (!selected?.current_draft) return;
+    const serial = ++operationSerial.current;
+    const context = viewContext.current;
+    const draftItemId = selected.current_draft.item_id;
+    if (acceptOperation.current?.threadId !== selected._id || acceptOperation.current?.draftItemId !== draftItemId) {
+      acceptOperation.current = { threadId: selected._id, draftItemId, operationId: crypto.randomUUID().replace(/-/g, "") };
+    }
+    setBusy(true);
+    setActionError(null);
+    try {
+      await threadApi.accept(selected._id, {
+        operation_id: acceptOperation.current.operationId,
+        draft_item_id: draftItemId,
+        draft_revision: selected.current_draft.revision,
+        expected_accepted_revision: 0,
+      });
+      const updated = await threadApi.get(selected._id);
+      if (!isCurrent(serial, context)) return;
+      events.adopt(updated);
+      list.upsert(updated);
+      void events.refresh();
+      acceptOperation.current = null;
+    } catch (cause) {
+      if (isCurrent(serial, context)) {
+        setActionError(cause instanceof Error ? cause.message : t("threads.actionFailed"));
+        void events.refresh();
+      }
+    } finally { if (isCurrent(serial, context)) setBusy(false); }
+  };
+
+  const linkedIds = selected?.documents.map(document => document.document_id) ?? [];
+  return <section className={`threads-page app-main ${showMobileList ? "threads-mobile-show-list" : ""}`} aria-label={t("threads.title")}>
+    <div className="threads-layout">
+      <nav className="threads-records" aria-label={t("threads.linkedRecords")}>
+        <h2>{t("threads.linkedRecords")}</h2>
+        {linkedIds.length ? linkedIds.map(id => <button className="threads-record-button" key={id}
+          onClick={() => onOpenDocument(id)}>{id}</button>) : <p>{t(selected ? "threads.noLinkedRecords" : "threads.noActiveRecord")}</p>}
+      </nav>
+      <div className="threads-workspace">
+        <div className="threads-workspace-header"><h1>{t("threads.title")}</h1>
+          <AppButton size="sm" className="threads-mobile-list-toggle" aria-expanded={showMobileList}
+            aria-controls="threads-inbox-list" onClick={() => setShowMobileList(value => !value)}>{t("threads.listTitle")}</AppButton>
+          {filterDocumentId && <AppButton size="sm" onClick={() => setQuery({ thread_document: null })}>{t("threads.showAll")}</AppButton>}
+        </div>
+        {actionError && <p role="alert" className="threads-error">{actionError}</p>}
+        {composing && <ThreadComposer api={api} documentId={filterDocumentId ?? selectedDocumentId} branch={activeBranch}
+          onSave={saveIntent} onGenerate={generate} busy={busy} generationReady={Boolean(capabilities?.annotation_ready)} />}
+        {!composing && selected && <>
+          <ThreadDetail key={selected._id} thread={selected} items={selectedItems} loading={events.loading} busy={busy} error={events.error}
+            conflict={conflict} onRefresh={() => void events.refresh()} onOpenDocument={onOpenDocument}
+            onUpdateDocuments={replaceDocuments}
+            onAddNote={addNote}
+            onEdit={draft => mutate(() => threadApi.edit(selected._id, selected.revision, draft))}
+            onAccept={accept}
+            onRetry={async () => { await mutate(() => threadApi.retry(selected._id, selected.revision)); }}
+            onStatus={async action => { await mutate(() => threadApi.changeStatus(selected._id, action, selected.revision)); }}
+            onGenerateSaved={() => setGeneratingSaved(true)} />
+          {generatingSaved && <ThreadComposer api={api} documentId={null} branch={selected.branch}
+            savedThread={selected} savedIntent={intent} onSave={saveIntent} onGenerate={generate} busy={busy}
+            generationReady={Boolean(capabilities?.annotation_ready)} />}
+        </>}
+        {!composing && !selected && <div className="threads-welcome"><p>{t("threads.chooseThread")}</p>
+          <AppButton variant="primary" onClick={begin}>{t("threads.newThread")}</AppButton></div>}
+      </div>
+      <div id="threads-inbox-list" className={`threads-list-slot ${showMobileList ? "threads-list-slot-open" : ""}`}>
+        <ThreadList threads={list.threads} activeId={selectedId} documentId={filterDocumentId}
+          loading={list.loading} loadingMore={list.loadingMore} hasMore={list.hasMore} error={list.error}
+          onSelect={select} onNew={begin} onRefresh={() => void list.reload()} onLoadMore={() => void list.loadMore()} />
+      </div>
+    </div>
+  </section>;
+}

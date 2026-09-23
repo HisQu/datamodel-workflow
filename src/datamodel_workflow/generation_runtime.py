@@ -66,12 +66,67 @@ async def check_branch(branch: str) -> None:
     await resolve_branch_context(branch)
 
 
+async def load_thread_document(
+    document_id: str, scope: ThreadScope, settings: ApplicationSettings
+) -> tuple[DocumentRef, tuple[str, ...]]:
+    """Resolve the current RG source once for both inbox intent and preparation."""
+    from MongoDBAPI import RG_raw  # type: ignore[import-untyped]
+
+    if scope.project_id != settings.project.project_id:
+        raise HTTPException(403, "Project access denied")
+    raw = await RG_raw.get_regest_raw_by_regest_id(document_id)
+    if raw is None:
+        raise LookupError("source document not found")
+    texts = (raw.header or "", *(raw.subentries or []))
+    text = "\n".join(texts)
+    if len(text) > settings.workflow.max_source_characters:
+        raise ValueError("source exceeds the configured annotation size limit")
+    return document_reference(
+        project_id=scope.project_id,
+        corpus_id=settings.project.corpus_id,
+        document_id=document_id,
+        revision=utf8_sha256(text),
+        text=text,
+    ), texts
+
+
+async def load_thread_references(
+    document_ids: list[str], scope: ThreadScope, settings: ApplicationSettings
+) -> tuple[DocumentRef, ...]:
+    """Resolve bounded linked documents through the same source path as generation."""
+    if len(document_ids) > 20:
+        raise ValueError("thread supports at most 20 linked documents")
+    found = await asyncio.gather(*(
+        load_thread_document(identifier, scope, settings)
+        for identifier in document_ids
+    ))
+    return tuple(document for document, _ in found)
+
+
+def thread_capabilities(settings: ApplicationSettings) -> dict[str, object]:
+    """Cheap configuration preflight; preparation still verifies pinned source closure."""
+    reasons: list[str] = []
+    if settings.snapshot_catalog is None:
+        reasons.append("core_snapshot_unconfigured")
+    prompt = settings.workflow.prompt_source
+    if prompt is None or prompt.ref_type != "commit":
+        reasons.append("annotation_prompt_unconfigured")
+    if settings.workflow.knowledge is None:
+        reasons.append("knowledge_ownership_unconfigured")
+    ready = not reasons
+    return {
+        "can_save_intent": True,
+        "annotation_ready": ready,
+        "datamodel_generation_ready": False,
+        "reasons": reasons,
+        "stages": {"intent": True, "annotation": ready, "datamodel": False},
+    }
+
+
 async def prepare_request(
     body: StartAnnotation, scope: ThreadScope, settings: ApplicationSettings
 ) -> PreparedRun:
     """Only server-loaded documents, prompt bytes and complete configured snapshots enter a run."""
-    from MongoDBAPI import RG_raw  # type: ignore[import-untyped]
-
     catalog = settings.snapshot_catalog
     prompt = settings.workflow.prompt_source
     if catalog is None:
@@ -87,27 +142,13 @@ async def prepare_request(
         raise HTTPException(
             409, "Configure knowledge module ownership before new annotation work."
         )
-    if scope.project_id != settings.project.project_id:
-        raise HTTPException(403, "Project access denied")
-    raw = await RG_raw.get_regest_raw_by_regest_id(body.document_id)
-    if raw is None:
-        raise LookupError("source document not found")
-    texts = (raw.header or "", *(raw.subentries or []))
+    document, texts = await load_thread_document(body.document_id, scope, settings)
     text = "\n".join(texts)
-    if len(text) > settings.workflow.max_source_characters:
-        raise ValueError("source exceeds the configured annotation size limit")
     sections: list[SourceSection] = []
     offset = 0
     for part in texts:
         sections.append(SourceSection(text=part, start=offset, end=offset + len(part)))
         offset += len(part) + 1
-    document = document_reference(
-        project_id=scope.project_id,
-        corpus_id=settings.project.corpus_id,
-        document_id=body.document_id,
-        revision=utf8_sha256(text),
-        text=text,
-    )
     resolver = SnapshotResolver(get_snapshot_source())
     resolution = await asyncio.to_thread(
         resolver.resolve,

@@ -5,12 +5,15 @@ import LanguageThemeControls from "../ui/LanguageThemeControls";
 import TopbarControl from "../ui/TopbarControl";
 import { classNames } from "../ui/classNames";
 import BranchSelector from "../../ontologyBranch/BranchSelector";
+import { APP_VIEWS, AppView } from "../../navigation/appViews";
+import "./topbar-layout.css";
 
 interface DrawerTopBarProps {
   open: boolean;
   onOpenDrawer: () => void;
-  appView: "regest" | "ontology" | "split";
-  onAppViewChange?: (nextView: "regest" | "ontology" | "split") => void;
+  appView: AppView;
+  onAppViewChange?: (nextView: AppView) => void;
+  showRecordNavigation?: boolean;
   t: (key: string, options?: Record<string, unknown>) => string;
 }
 
@@ -19,6 +22,7 @@ export default function DrawerTopBar({
   onOpenDrawer,
   appView,
   onAppViewChange,
+  showRecordNavigation = true,
   t,
 }: DrawerTopBarProps) {
   const location = useLocation();
@@ -28,52 +32,49 @@ export default function DrawerTopBar({
     search: location.search,
   };
 
-  const renderViewButton = (view: "regest" | "ontology" | "split", label: string) => {
-    const active = appView === view;
-    return (
-      <button
-        type="button"
-        className={classNames(
-          "app-topbar-nav-button app-topbar-view-button",
-          active && "app-topbar-nav-button-active"
-        )}
-        onClick={() => onAppViewChange?.(view)}
-        aria-pressed={active}
-      >
-        {label}
-      </button>
-    );
-  };
-
   return (
     <header
-      className={`
-        fixed top-0 z-50
-        flex h-16 items-center
-        app-topbar
-        transition-all duration-300 ease-in-out
-        right-0 ${open ? "left-[200px]" : "left-0"}
-      `}
+      className={classNames(
+        "app-topbar app-topbar-layout fixed top-0 right-0 z-50",
+        showRecordNavigation && open ? "left-[200px]" : "left-0"
+      )}
     >
-      <button
-        onClick={onOpenDrawer}
-        className={classNames(
-          "app-topbar-action ml-4 p-2",
-          "focus:outline-none focus:ring-2 focus:ring-white",
-          open ? "hidden" : "block"
-        )}
-        aria-label={t("drawer.openAria")}
-      >
-        <MenuIcon className="h-6 w-6" />
-      </button>
-      <h1 className="ml-4 text-xl font-semibold">{t("app.title")}</h1>
-      <div className="ml-auto mr-4 flex items-center gap-2">
-        <div className="app-topbar-view-switch">
-          {renderViewButton("regest", t("app.regestView"))}
-          {renderViewButton("ontology", t("app.ontologyView"))}
-          {renderViewButton("split", t("app.splitView"))}
+      {showRecordNavigation && !open && (
+        <button
+          type="button"
+          onClick={onOpenDrawer}
+          className="app-topbar-action app-topbar-menu p-2 focus:outline-none focus:ring-2 focus:ring-white"
+          aria-label={t("drawer.openAria")}
+        >
+          <MenuIcon className="h-6 w-6" />
+        </button>
+      )}
+      <h1 className="app-topbar-title text-xl font-semibold">{t("app.title")}</h1>
+      <div className="app-topbar-navigation">
+        <div className="app-topbar-view-switch" role="group" aria-label={t("app.title")}>
+          {APP_VIEWS.map(({ view, labelKey }) => (
+            <button
+              key={view}
+              type="button"
+              className={classNames(
+                "app-topbar-nav-button app-topbar-view-button",
+                appView === view && "app-topbar-nav-button-active"
+              )}
+              onClick={() => onAppViewChange?.(view)}
+              aria-pressed={appView === view}
+            >
+              {t(labelKey)}
+            </button>
+          ))}
         </div>
-
+        <select
+          className="app-topbar-select app-topbar-view-select"
+          aria-label={t("app.title")}
+          value={appView}
+          onChange={event => onAppViewChange?.(event.target.value as AppView)}
+        >
+          {APP_VIEWS.map(({ view, labelKey }) => <option value={view} key={view}>{t(labelKey)}</option>)}
+        </select>
         <BranchSelector
           label={t("app.branch")}
           createLabel={t("ontologyBranch.createAction")}
@@ -81,15 +82,15 @@ export default function DrawerTopBar({
         />
       </div>
       <LanguageThemeControls
-        className="mr-2"
-        compact={true}
+        className="app-topbar-language-theme"
+        compact
         showLabels={false}
-        showSymbols={true}
-        slim={true}
+        showSymbols
+        slim
         layout="inline"
         variant="topbar"
       />
-      <TopbarControl as="link" to={profileTarget} className="mr-2">
+      <TopbarControl as="link" to={profileTarget} className="app-topbar-profile">
         {t("app.profile")}
       </TopbarControl>
     </header>

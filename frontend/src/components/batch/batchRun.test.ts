@@ -31,7 +31,7 @@ test("batch sends each selected provider with the unchanged raw model ID", async
     percent: 1,
     result: { success: true },
   });
-  const api: ApiClient = { post, get };
+  const api: ApiClient = { post, get, put: jest.fn() };
   await runBatchE2E({
     api,
     t,

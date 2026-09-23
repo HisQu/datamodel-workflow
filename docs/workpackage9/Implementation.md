@@ -53,7 +53,9 @@ the UI should refresh and preserve the user's unsaved edit for comparison. Inval
 drafts remain in `needs_input`; valid drafts use `needs_review`. Accepted, rejected,
 cancelled and failed are explicit outcomes, not inferred from progress text.
 
-Patrick owns the inbox interface. Existing `ner.py`, progress sessions and legacy
+Johannes authorized the [WP9a inbox prototype](../Workpackage9a.md) in the
+maintained frontend. Patrick can evolve it and coordinate WP13 consumer
+migration. Existing `ner.py`, progress sessions and legacy
 workflow events still serve the existing UI. Retire those annotation adapters
 and their process-pool dispatch only after their consumers move to these routes
 and the two-branch browser acceptance passes. Other legacy generation tasks are
@@ -73,5 +75,7 @@ Real Core generation is intentionally unavailable until the selected baseline ha
 a verified import closure and explicit guideline, prompt and knowledge settings;
 the API returns a named 409 precondition instead of silently using the old model.
 See [Core activation evidence](../workpackage4/CoreActivationDraft.md). This is not
-a request to choose the baseline again. Domain answer review and Patrick's UI
-integration are still required before the integrated capability is approved.
+a request to choose the baseline again. The WP9a prototype can save intent,
+links and user notes while that gate remains; datamodel generation and
+intent-to-CQ execution remain WP11 work. Domain answer review, browser
+acceptance and coordinated UI integration are still required before rollout.

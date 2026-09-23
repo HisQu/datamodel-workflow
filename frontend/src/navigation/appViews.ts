@@ -1,0 +1,34 @@
+export type AppView = "regest" | "ontology" | "split" | "threads";
+
+export const APP_VIEWS: ReadonlyArray<{ view: AppView; labelKey: string }> = [
+  { view: "regest", labelKey: "app.regestView" },
+  { view: "ontology", labelKey: "app.ontologyView" },
+  { view: "split", labelKey: "app.splitView" },
+  { view: "threads", labelKey: "threads.view" },
+];
+
+export function parseAppView(value: string | null): AppView {
+  return APP_VIEWS.find(option => option.view === value)?.view ?? "regest";
+}
+
+export function appViewUpdates(nextView: AppView): Record<string, string | null> {
+  return {
+    view: nextView === "regest" ? null : nextView,
+    dialog: null,
+    ner_version: null,
+    ontology_version: null,
+  };
+}
+
+export function threadViewUpdates(
+  documentId: string | null,
+  threadId: string | null = null,
+  create = false
+): Record<string, string | null> {
+  return {
+    ...appViewUpdates("threads"),
+    thread_document: documentId,
+    thread: threadId,
+    new_thread: create ? "1" : null,
+  };
+}

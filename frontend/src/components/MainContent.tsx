@@ -8,6 +8,7 @@ import OntologyField from "./ontology/OntologyField";
 import CQ from "./CQ";
 import CurationInfo from "./ner/CurrationInfo";
 import { formatRegestId } from "../utils/regestIdFormatter";
+import AppButton from "./ui/AppButton";
 
 interface MainContentProps {
   regestaEntry: IRegestaEntry | null;
@@ -24,6 +25,7 @@ interface MainContentProps {
     payload?: { nerVersion?: string; ontologyVersion?: string }
   ) => void;
   useShortRegestIds?: boolean;
+  onOpenThreads?: (documentId: string) => void;
 }
 
 const MainContent: React.FC<MainContentProps> = ({
@@ -34,6 +36,7 @@ const MainContent: React.FC<MainContentProps> = ({
   ontologyReviewVersionFromUrl,
   onDialogStateChange,
   useShortRegestIds = false,
+  onOpenThreads,
 }) => {
   const { t } = useTranslation();
 
@@ -66,13 +69,16 @@ const MainContent: React.FC<MainContentProps> = ({
 
   return (
     <div className="flex-1 space-y-8 p-4">
-      <div className="px-4 sm:px-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-0">
         <h2 className="text-xl font-bold" style={{ color: "var(--app-text)" }}>
           {t("mainContent.regestTitle", { id: formatRegestId(originalRegestId, useShortRegestIds) })}
           <span className="app-chip ml-2 px-2 py-1 text-sm">
             {getTypeLabel(regestType)}
           </span>
         </h2>
+        {onOpenThreads && <AppButton size="sm" onClick={() => onOpenThreads(originalRegestId)}>
+          {t("threads.view")}
+        </AppButton>}
       </div>
 
       <div>

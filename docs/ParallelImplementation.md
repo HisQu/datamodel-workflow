@@ -10,15 +10,15 @@ and code ownership, not simply different filenames.
 | WP3: provider integration | GTA completion/discovery; explicit provider and raw model IDs through OPA, NER and the existing DMW forms | One GTA catalogue and one exact GTA pin across consumers. Offline contract tests, real provider smoke checks, then local HTTP and human frontend acceptance. [Execution record](workpackage3/README.md), [local tests](workpackage3/LocalTesting.md). |
 | WP4: immutable snapshots | Verified GitHub sources, shared cache, closure resolver and migration of existing read paths | Pure builder remains independent of I/O. Real Core activation waits for approved import pins; staging push delivery is pending. [Execution record](workpackage4/README.md). |
 | WP5: storage and safe acceptance | Scoped threads, frozen attempts, revision checks and recoverable accepted projection | Uses the existing WP4 snapshot reference. Disposable Mongo tests cover crashes and competing reviewers. Legacy routes stay on their current store until WP8/9 adoption. [Storage boundary](workpackage5/StorageAndRecovery.md). |
-| WP10 / optional WP25: validation preparation | Agree CQ expected answers, SHACL policy and small independently reviewed fixtures | After WP4 manifest inputs settle, implement one offline checking entry point in WP10; the optional ODK adapter uses it. Do not create a separate ODK checker, inferred mandatory shapes, or generator-authored-only test oracle. [WP10](Workpackage10.md), [WP25](Workpackage25.md), [intent flow](IntentCQWorkflow.md). |
+| WP6–9: annotation workflow | Retrieval, full-context selection, shared preparation, durable worker and owner review API are implemented | Local HTTP, offline and disposable Mongo checks pass; real Core runs and ranked quality need the remaining source/domain inputs. [Worker/API](workpackage9/Implementation.md). |
+| WP9a: inbox prototype | Existing work area with linked-record discussions, reusable thread list and revisioned notes | Local browser and regression checks pass; Johannes reviews usability, Patrick can refine the baseline. [WP9a](Workpackage9a.md). |
+| WP10 / optional WP25: validation | One offline checker, CLI and draft HTTP entry point are implemented | Reviewed CQ expected answers, SHACL policy and trusted release inputs remain gates. Optional ODK uses the shared boundary. [WP10](Workpackage10.md), [WP25](Workpackage25.md), [intent flow](IntentCQWorkflow.md). |
 
-WP6 can next implement retrieval against the tested exact accepted-document
-reference query; see its [handoff](workpackage6/RetrievalHandoff.md). WP10 can build
-the shared checker against pinned fixture closures in parallel; its
-[handoff](workpackage10/CheckerHandoff.md) keeps generated CQ expectations distinct
-from independently reviewed ones. Real Core acceptance still requires agreed
-imports and fixtures. WP7 ranking waits for retrieval and reviewed evidence;
-WP8/9 joins provider, snapshot, storage and worker contracts. WP11 modelling joins
+WP6 retrieval and WP10 checking are implemented against their tested boundaries.
+WP6 still needs a configured vector producer and reviewed accepted examples;
+WP7 ranking stays inactive until the domain benchmark passes. Real Core acceptance
+requires the exact module/import/artifact contract and reviewed fixtures. WP8/9
+now join provider, snapshot, storage and worker contracts. WP11 modelling joins
 the engine with CQ/shape checks. These preparations do not activate those later
 workflows. WP15 deletion follows proven consumer replacement, not a line-count target.
 
@@ -35,9 +35,9 @@ assignment, co-editing and extra approval stages are not prerequisites.
   generation entry points receive the selected pair explicitly.
 - DMW snapshot code owns deterministic closure identity. Source fetching and cache
   persistence are separate modules; the pure builder never fetches an import.
-- Patrick owns interface design. Current changes carry provider identity through
-  existing controls and preserve their test modes. The future inbox is a coordinated
-  consumer of backend contracts, not an additional orchestration owner.
+- Patrick owns the continuing interface direction. Johannes authorized the WP9a
+  prototype as a baseline, preserving existing work tools. The inbox consumes
+  backend contracts and does not own another orchestration mechanism.
 - A subagent owns a bounded set of files; a separate reviewer examines its behavior
   and tests. The orchestrator reviews integration and commits the dependency graph
   in order. Shared files and lockfiles have one editor at a time.

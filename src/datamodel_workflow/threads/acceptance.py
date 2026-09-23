@@ -381,7 +381,8 @@ class AcceptanceService:
             changed = await self.repository.threads.update_one(
                 {**self.repository._scope(command.thread_id, command),
                  "status": "needs_review", "accept_operation_id": command.operation_id},
-                {"$set": {"status": "accepted", "accept_operation_id": None},
+                {"$set": {"status": "accepted", "accept_operation_id": None,
+                          "updated_at": datetime.now(timezone.utc)},
                  "$inc": {"revision": 1}},
             )
             if not changed.matched_count:

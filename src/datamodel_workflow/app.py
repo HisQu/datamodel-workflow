@@ -50,7 +50,7 @@ from .routes.datamodel_snapshots import create_snapshot_router
 from .routes.threads import create_thread_router
 from .routes.prompts import create_prompt_router
 from .routes.validation import create_validation_router
-from .generation_runtime import check_branch, prepare_request, thread_service
+from .generation_runtime import check_branch, load_thread_references, prepare_request, thread_capabilities, thread_service
 from .routes.issues import create_issue_router
 from .routes.regests import create_regests_router
 
@@ -109,6 +109,11 @@ app.include_router(create_thread_router(
     service_factory=lambda: thread_service(application_settings),
     prepare=lambda body, scope: prepare_request(body, scope, application_settings),
     check_branch=check_branch,
+    load_documents=lambda document_ids, scope: load_thread_references(
+        document_ids, scope, application_settings
+    ),
+    corpus_id=application_settings.project.corpus_id,
+    capabilities=lambda: thread_capabilities(application_settings),
 ))
 app.include_router(create_snapshot_router(
     catalog=application_settings.snapshot_catalog,

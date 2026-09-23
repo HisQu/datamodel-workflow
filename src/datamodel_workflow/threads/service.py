@@ -67,9 +67,15 @@ class ThreadService:
         schedule: bool = True,
     ) -> MongoDocument:
         thread = await self.repository.get(thread_id, scope)
-        if thread["task"] != "annotation" or thread["documents"] != [
-            prepared.document.model_dump(mode="json")
-        ]:
+        if thread.get("work"):
+            pinned = prepared_run(thread["work"]["prepared"])
+            if prepared.model_dump(mode="json") != pinned.model_dump(mode="json"):
+                raise ThreadConflict("retry must use the frozen prepared run", thread)
+        elif prepared.document.model_dump(mode="json") not in thread["documents"]:
+            raise ThreadConflict(
+                "prepared input does not match this annotation thread", thread
+            )
+        if thread["task"] != "annotation":
             raise ThreadConflict(
                 "prepared input does not match this annotation thread", thread
             )
@@ -77,11 +83,24 @@ class ThreadService:
             raise ThreadConflict("this thread cannot start another attempt", thread)
         if thread["status"] == "queued" and thread.get("work"):
             raise ThreadConflict("this thread already has a queued attempt", thread)
-        messages = await self.repository.items_for(thread_id, scope, limit=1000)
-        # The first annotation slice uses one explicit intent; follow-up modelling is WP11.
-        intent_ids = tuple(
-            item["item_id"] for item in messages if item["type"] == "user_message"
-        )
+        if thread.get("work"):
+            previous = await self.repository.items.find_one({
+                "thread_id": thread_id,
+                "item_id": thread["current_attempt_id"],
+                "type": "attempt",
+            })
+            if previous is None:
+                raise ThreadConflict("frozen attempt audit is missing", thread)
+            intent_ids = tuple(previous["body"]["intent_item_ids"])
+        else:
+            messages = await self.repository.items_for(thread_id, scope, limit=1000)
+            if len(messages) == 1000 and await self.repository.items_for(
+                thread_id, scope, after_sequence=messages[-1]["sequence"], limit=1
+            ):
+                raise ThreadConflict("thread exceeds the first-run item limit", thread)
+            intent_ids = tuple(
+                item["item_id"] for item in messages if item["type"] == "user_message"
+            )
         attempt = Attempt(
             attempt_id=uuid4().hex,
             intent_item_ids=intent_ids,

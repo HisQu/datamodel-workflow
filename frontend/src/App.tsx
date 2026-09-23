@@ -2,6 +2,9 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { IRegestaEntry, RegestType } from "./types/regestTypes";
 import { WorkflowDialogState } from "./types/workflowTypes";
 import MainContent from "./components/MainContent";
+import RecordWorkspace from "./components/RecordWorkspace";
+import ThreadsInbox from "./components/threads/ThreadsInbox";
+import { AppView, parseAppView, appViewUpdates, threadViewUpdates } from "./navigation/appViews";
 import NavigationDrawer from "./components/Drawer";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import LoginForm from "./components/auth/LoginForm";
@@ -76,13 +79,8 @@ type DataUpdateContext =
       version: string;
     };
 
-type AppView = "regest" | "ontology" | "split";
-
 const isSortBy = (value: string | null): value is SortBy =>
   value === "id" || value === "created_at" || value === "version";
-
-const parseAppView = (value: string | null): AppView =>
-  value === "ontology" || value === "split" ? value : "regest";
 
 const parseDialogState = (value: string | null): WorkflowDialogState => {
   if (
@@ -112,6 +110,7 @@ interface AppSplitViewProps {
   selectedEntityIriFromUrl: string | null;
   onViewerParamsChange: (updates: Record<string, string | null | undefined>) => void;
   splitStorageKey: string;
+  onOpenThreads: (documentId: string) => void;
   useShortRegestIds?: boolean;
 }
 
@@ -128,6 +127,7 @@ function AppSplitView({
   selectedEntityIriFromUrl,
   onViewerParamsChange,
   splitStorageKey,
+  onOpenThreads,
   useShortRegestIds = false,
 }: AppSplitViewProps) {
   const { t } = useTranslation();
@@ -151,6 +151,7 @@ function AppSplitView({
           ontologyReviewVersionFromUrl={ontologyReviewVersionFromUrl}
           onDialogStateChange={onDialogStateChange}
           useShortRegestIds={useShortRegestIds}
+          onOpenThreads={onOpenThreads}
         />
       }
       right={
@@ -946,38 +947,32 @@ const AppInner: React.FC = () => {
 
   const handleAppViewChange = useCallback(
     (nextView: AppView) => {
-      if (nextView === "regest") {
-        updateUrlParams({
-          view: null,
-          dialog: null,
-        });
-        return;
-      }
-
       updateUrlParams({
-        view: nextView,
-        ontology_viewer_version: searchParams.get("ontology_viewer_version") || null,
-        ontology_display: searchParams.get("ontology_display") || "structured",
-        ontology_entity_type: searchParams.get("ontology_entity_type") || "classes",
-        dialog: null,
-        ner_version: null,
+        ...appViewUpdates(nextView),
+        ...((nextView === "ontology" || nextView === "split") ? {
+          ontology_display: searchParams.get("ontology_display") || "structured",
+          ontology_entity_type: searchParams.get("ontology_entity_type") || "classes",
+        } : {}),
       });
     },
     [searchParams, updateUrlParams]
   );
+
+  const handleOpenThread = (documentId: string, threadId: string | null, create = false) =>
+    updateUrlParams(threadViewUpdates(documentId, threadId, create));
 
   if (!isAuthenticated) {
     return <LoginForm />;
   }
 
 
-  if (loading) {
+  if (loading && appView !== "threads") {
     return <div className="app-main flex h-screen items-center justify-center">
       <div className="app-text-muted text-lg">{t("app.loadingRegests")}</div>
     </div>;
   }
 
-  if (error) {
+  if (error && appView !== "threads") {
     const translatedError =
       error === LOAD_REGESTS_FALLBACK_ERROR ? t("app.loadErrorFallback") : error;
     return <div className="app-main flex h-screen items-center justify-center">
@@ -1012,6 +1007,9 @@ const AppInner: React.FC = () => {
     >
       {showingProfileInApp ? (
         <Profile embedded={true} backPath="/app" />
+      ) : appView === "threads" ? (
+        <ThreadsInbox selectedDocumentId={searchParams.get("rid")}
+          onOpenDocument={documentId => updateUrlParams({ ...appViewUpdates("regest"), rid: documentId })} />
       ) : appView === "split" ? (
         <AppSplitView
           regestaEntry={selectedRegesta}
@@ -1026,6 +1024,7 @@ const AppInner: React.FC = () => {
           selectedEntityIriFromUrl={ontologyViewerEntityIriFromUrl}
           onViewerParamsChange={updateUrlParams}
           splitStorageKey={`appSplit:${activeBranch}`}
+          onOpenThreads={documentId => handleOpenThread(documentId, null)}
         />
       ) : appView === "ontology" ? (
         <OntologyViewerPage
@@ -1036,7 +1035,8 @@ const AppInner: React.FC = () => {
           onViewerParamsChange={updateUrlParams}
         />
       ) : (
-        <MainContent 
+        <RecordWorkspace
+          onOpenThread={handleOpenThread}
           regestaEntry={selectedRegesta}
           onDataUpdate={handleDataUpdate}
           dialogState={dialogStateFromUrl}

@@ -28,6 +28,7 @@ test("selects duplicate raw model IDs by provider and retains unknown limits", a
   const api: ApiClient = {
     get: jest.fn().mockResolvedValue(response),
     post: jest.fn(),
+    put: jest.fn(),
   };
   const { result } = renderHook(() => useModelCatalog({
     api,
@@ -57,7 +58,7 @@ test("does not choose a paid provider when the server default pair is missing", 
     success: true, default_model: "unknown", default_provider: "google",
     models: [paid, testMode],
   });
-  const api: ApiClient = { get, post: jest.fn() };
+  const api: ApiClient = { get, post: jest.fn(), put: jest.fn() };
   const { result } = renderHook(() => useModelCatalog({
     api, useCase: "ner", noModelsError: "No models", loadFailedError: "Load failed",
   }));
@@ -79,6 +80,7 @@ test("shows a sanitized unavailable-provider hint while keeping test mode usable
       provider_status: { google: { status: "unavailable", error: "SecretSdkError" } },
     }),
     post: jest.fn(),
+    put: jest.fn(),
   };
   const { result } = renderHook(() => useModelCatalog({
     api, useCase: "ner", noModelsError: "No models", loadFailedError: "Load failed",
