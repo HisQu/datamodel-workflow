@@ -4,7 +4,9 @@ Status: implementation specification; not implemented. Reviewed 2026-09-22.
 Owner: DMW backend for worker/services/contracts; Patrick independently owns frontend integration.
 Original plan mapping: **worker slice of WP8; early WP9**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
-The backend supplies durable annotation threads that survive API restart and store accepted results only after review. Patrick integrates these capabilities into the inbox workflow, reusing useful existing components. Backend package completion and the first integrated rollout are separate gates; rollout requires a delivered user experience approved by Johannes and the historians.
+The backend supplies durable annotation threads that survive API restart and store accepted results only after the applicable review or validation gate. Patrick integrates these capabilities into the inbox workflow, reusing useful existing components. The minimum human-review flow has one owner who reviews, edits and accepts their own work. D4's separate opt-in batch path may auto-accept only validated results and remains an existing decision. Backend package completion and the first integrated rollout are separate gates; Johannes and the historians review the delivered experience, which does not make them additional approvers of each thread.
+
+Daniel's accepted six-module Core commit is the starting datamodel baseline. The new workflow moves forward from it; compatibility with or migration of pre-refactor ontology history is not required for the first annotation capability. New refactor-era snapshots and audit remain durable, and the original checkout/data are preserved. Assignment to another reviewer, multiple approval levels and simultaneous collaborative editing are proposed cut candidates for later discussion, not established requirements or already approved removals. Keep revision checks and idempotent acceptance for one owner using two tabs or retrying a request.
 
 ## Dependencies and plan references
 
@@ -38,36 +40,36 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 ## Implementation steps
 
 1. Add proposed threads/worker.py and scheduler.py with atomic queue claims, attempt tokens, not-before time and interactive/batch lanes. Use GTA's concurrency control; do not put provider calls inside HTTP handlers.
-2. Deploy exactly one worker process/container initially, with overlapping worker startup prohibited. On restart mark its interrupted attempts failed; explicit user retry creates a new attempt. Do not implement automatic crash resume (C8).
+2. Deploy exactly one worker process/container initially, with overlapping worker startup prohibited. On restart mark interrupted generation attempts failed; explicit user retry creates a new attempt. Do not automatically rerun paid generation after a crash (C8). Separately, replay WP5's persisted acceptance operations to finish interrupted writes without a provider call.
 3. Reject every late completion whose attempt token or expected state no longer matches. Cancellation suppresses persistence even when a provider cannot abort an in-flight request.
 4. Keep scheduling/retry metadata minimal. GTA performs transport retries; an exhausted rate limit reschedules with a bounded deadline, preserving the same logical work without a busy loop.
-5. Supply annotation start/status/review/copy/accept/reject/version capabilities through thread services with explicit thread/draft identity. Retain legacy mappings only where the inventory calls for a transition adapter; ambiguity follows Workpackage5's conflict policy. Record deliberate payload and user-space changes instead of preserving incompatible document/version-only behavior.
-6. Derive polling and terminal events from the same durable state. Coordinate transport migration with Patrick and CLI consumers; keep only the adapters needed for the agreed transition, with explicit retirement conditions. Event acknowledgement changes delivery state, not the workflow outcome.
-7. Deliver mock-provider contracts and acceptance scenarios on two branches, including pending, interrupted, failed and validation-needed states and next actions. Patrick owns the UI implementation and component choices. Verify the delivered annotation experience jointly before rollout; backend completion does not require this package to edit the frontend.
+5. Supply annotation start/status/review/copy/accept/reject/version capabilities through thread services with explicit thread/draft identity for the owner. Retain temporary legacy mappings only for explicitly identified current frontend consumers; ambiguity follows Workpackage5's conflict policy. Record deliberate payload and user-space changes instead of preserving incompatible document/version-only behavior.
+6. Derive polling and terminal events from the same durable state. Coordinate transport changes with Patrick for current frontend consumers; keep only their agreed transition adapters, with explicit retirement conditions. Event acknowledgement changes delivery state, not the workflow outcome.
+7. Deliver mock-provider contracts and acceptance scenarios on two branches, including pending, interrupted, failed and validation-needed states and next actions. Patrick owns the UI implementation and component choices. Review the delivered annotation experience with Johannes and the historians before rollout; this is evaluation of the capability, not a per-thread collaborative review workflow. Backend completion does not require this package to edit the frontend.
 
 ## Acceptance and verification
 
 - **W9-AC1:** Twenty queued mock runs execute with at most four concurrent calls; interactive work gets the next available priority slot and batch work eventually progresses.
-- **W9-AC2:** Restarting the API does not lose queued/running worker work. Restarting the sole worker marks interrupted attempts failed and does not resume them automatically.
+- **W9-AC2:** Restarting the API does not lose queued/running worker work. Restarting the sole worker marks interrupted generation attempts failed and does not rerun them automatically; persisted acceptance writes recover without a new model call.
 - **W9-AC3:** Cancel followed by a late provider success produces no accepted data and cannot overwrite a retry's draft.
-- **W9-AC4:** Backend contracts support generate, edit, accept, reject and copy-draft with branch/draft isolation and defined terminal outcomes. Every retained transition adapter passes its selected contracts; deliberate changes have a documented replacement or retirement disposition.
+- **W9-AC4:** Backend contracts let one owner generate, edit, accept, reject and copy a draft with branch/draft isolation and defined terminal outcomes. Every retained current-frontend transition adapter passes its selected contracts; deliberate changes have a documented replacement or retirement disposition.
 - **W9-AC5:** Polling and event delivery report the same terminal result after reconnect; neither transport creates a second run.
 
 Add proposed tests/test_thread_worker.py and HTTP adapter tests; run existing progress/event/worker-timeout tests. Use a disposable worker/Mongo integration test for restart and claim behavior.
 
-**Backend completion:** W9-AC1–AC5, the capability handoff and selected adapter tests may be completed independently of frontend delivery. **Integrated rollout:** the delivered annotation experience must demonstrate generation, editing, acceptance, rejection, copying and recovery on two branches and receive approval from both Johannes and the historians. Patrick's delivery is an external integration dependency, not backend ownership of frontend work.
+**Backend completion:** W9-AC1–AC5, the capability handoff and selected adapter tests may be completed independently of frontend delivery. **Integrated rollout:** the delivered annotation experience must demonstrate generation, editing, acceptance, rejection, copying and recovery on two branches and be reviewed with Johannes and the historians. Their review judges the delivered capability; it does not add approvals to individual thread acceptance. Patrick's delivery is an external integration dependency, not backend ownership of frontend work.
 
 ## Scope, cleanup and rollout
 
-Delete annotation-specific worker orchestration once its capability replacement and transition boundary are verified. Preserve old ontology/e2e execution until their corresponding migration; no shared helper is removed while they import it.
+Delete annotation-specific worker orchestration once its capability replacement and transition boundary are verified. Retain old ontology/e2e code only where a currently active consumer still imports it; pre-refactor ontology-history support and migration are not prerequisites for the new Core-based flow. This does not authorize deleting the original checkout or data, or dropping new refactor-era snapshot/audit history.
 
-Land bounded backend steps in reviewable PRs. Inbox integration may deliberately break legacy user-space and payloads; coordinate the switch with Patrick and affected CLI users, and document how unfinished work remains readable, recoverable or explicitly migrates. Switch each consumer once and never run both generation engines for one user action. Record replacement, adapter retirement and rollback boundaries. Useful components should be reused; no wholesale frontend redesign is required.
+Keep the backend slice in the existing refactor PR with logical commits. Inbox integration may deliberately change legacy user-space and payloads; coordinate the switch with Patrick for identified current frontend consumers and document how unfinished current work remains readable or recoverable. Do not make migration of pre-refactor ontology history a prerequisite. Switch each consumer once and never run both generation engines for one user action. Record replacement, adapter retirement and rollback boundaries. Useful components should be reused; no wholesale frontend redesign is required.
 
 ## Decisions and external dependencies
 
 C8's lease-free choice is conditional on enforced singleton deployment. A second server worker requires claims with expiry/renewal and distributed capacity control before rollout.
 
-Johannes and the historians jointly judge whether the delivered result is good enough for this first user-facing rollout. A backend test pass or an agreed frontend issue alone does not satisfy that gate.
+Johannes and the historians evaluate whether the delivered result is good enough for this first user-facing rollout. That product review is distinct from the minimum one-owner review and acceptance of an individual thread. A backend test pass or an agreed frontend issue alone does not satisfy the integrated rollout gate.
 
 ## Design requirements for this package
 

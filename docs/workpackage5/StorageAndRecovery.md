@@ -4,7 +4,16 @@
 additive collections for new workflow threads. Existing annotation/ontology
 collections and their uniqueness rules remain in place. This package does not
 switch any legacy route or frontend consumer. WP9 must adapt the new thread
-command/query boundary before rollout; WP23 owns any later neutral migration.
+command/query boundary before rollout. Any later neutral migration belongs to
+WP23 if an active consumer needs it; pre-refactor ontology history is not a prerequisite.
+
+Daniel's accepted six-module Core commit is the starting snapshot baseline for
+new threads. The minimum human-review flow has one owner editing and accepting
+their own thread. D4's separate opt-in path may auto-accept validated batch
+results. Revision checks protect retries and two tabs from that same owner;
+they do not establish shared editing, assignment or multiple approvals. New
+refactor-era snapshots and audit remain durable; the original checkout and its
+data are preserved.
 
 An attempt pins its exact `DocumentRef` text revisions, the existing WP4
 `DatamodelSnapshotRef.closure_sha256`, prompt revision, effective intent message
@@ -37,15 +46,17 @@ multi-document atomicity. Recovery requires the original owner and project.
 Stored item keys include the thread ID; two threads may use the same external
 item ID. Reusing an item ID within one thread is rejected before reserving a
 new sequence or changing the thread.
-`recover_pending` replays only that scope's prepared/finalizing operations. A cancelled or
+`recover_pending` replays only that scope's prepared/finalizing operations. It
+finishes persistence of an already requested acceptance, never a provider call
+or a paid generation rerun. A cancelled or
 edited draft before the claim cannot be accepted; after the claim it cannot
 be changed until acceptance finishes. A late run completion cannot resurrect a
 cancelled thread.
 
 Thread creation can replay the initial item after a crash between its insert
-and item insert. Item reads and recovery use bounded pages/batches; legacy
-selection reads at most two candidates and requires explicit identity if
-more than one is eligible.
+and item insert. Item reads and recovery use bounded pages/batches; a temporary
+adapter for an explicitly retained current frontend consumer reads at most two
+legacy candidates and requires explicit identity if more than one is eligible.
 
 `eligible_document_refs` projects only exact accepted `DocumentRef`s under
 project, branch, task, snapshot and corpus filters. A caller must intersect

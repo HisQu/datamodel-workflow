@@ -233,8 +233,8 @@ These are explicit implementation gates, not approvals already obtained. Follow 
 
 | Decision | Proposed direction / unresolved input | Owner and latest gate |
 |---|---|---|
-| Actual core snapshot and module ownership | Pin exact commit/layout; use no legacy generated examples | Ontology owner; before 4 production fixtures and 7 evaluation |
-| Minimal scope and roles | WP2 binds the legacy adapter to RG and reuses current auth; no live multi-project isolation claim. Agree shared-review/publishing policy before enabling those operations | DMW/product owner; 2 scope, 5/12 operation policy |
+| Actual core snapshot and module ownership | Johannes confirmed Daniel's six-module Core at `ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4` as the start; exact pins for successor runs. Finish import resolution, not another ontology-selection approval | Ontology/backend owners; 4 integration and 7 evaluation |
+| Minimal scope and roles | Owner reviews own draft with existing auth; cross-user review/assignment is not an established requirement. Publication remains a separately authorized action. No new collaboration framework or live multi-project isolation claim | DMW/product owner; 5/9 adoption and 12 publication |
 | Accepted-result consistency | Revision checks and operation IDs; transactions if available, otherwise a small tested recovery protocol | DMW/Mongo owner; 5 |
 | Legacy draft disambiguation | Single eligible draft may adapt; ambiguous calls conflict; new UI carries thread/draft ID | DMW + Patrick; 5/9/13 |
 | Annotation offset convention | Implemented core references: exact UTF-8 text hashes, half-open code-point offsets and explicit UTF-16 conversion. Existing HTTP annotation payloads are unchanged; WP8 uses the new boundary | Backend + frontend; 2 evidence, 8 integration |
@@ -242,7 +242,7 @@ These are explicit implementation gates, not approvals already obtained. Follow 
 | D6 quality targets | Approve rubric and held-out core gold set; default to compact full context until ranking passes | Domain/retrieval reviewers; 7/11 |
 | D18 validation/review/version policy | Supported inference, warning/blocking policy, coverage exemptions, contract reviewers and breaking-release rule | Ontology/domain owners; 10/12/20 |
 | CQ truth conditions | Generate questions from intent; distinguish observed answers from reviewed document/corpus expectations. Missing expectations are unassessed, not passed | Johannes as domain reviewer; 10/11, required release gates in 12/20 |
-| Historical CQ materials | Pinned English core questions are available as candidate input; confirm selected historical/PDF material before optional import. Preserve UUID provenance; missing material does not gate empty-catalogue modelling | Catalogue owner / Johannes; optional slice of 10 |
+| Historical CQ materials | English core questions and the Downloads RG catalogue are candidate inputs. Two Downloads copies differ only in review layout; preserve IDs/UUID provenance. See the [hypothetical regest walkthrough](workpackage4/RegestWalkthrough.md). No bulk import or approval of all questions is implied | Catalogue owner / Johannes; optional slice of 10 |
 | Frontend delivery | Backend supplies capabilities; Patrick owns interface delivery. Reuse components, coordinate intentional inbox/API changes and preserve unfinished work during migration | Patrick + Johannes; annotation slice 9 and full integration 13 |
 | Upstream releases | Contract tests against pinned GTA/Embedding/Mongo versions; local HEAD is not sufficient | Upstream owners; before each dependent rollout |
 | Personal runner support | Official terms, actual CLI tool restrictions/login API and real OS evidence | Provider/runner owner; 18/19 |

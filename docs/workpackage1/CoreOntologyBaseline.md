@@ -1,6 +1,13 @@
-# Candidate Core Ontology baseline
+# Selected Core Ontology starting baseline
 
-Selected by Johannes: the six-module set on `Ontology-Development/core`. Verified against the remote branch on 2026-09-22 using Git, without changing the ontology working tree. Candidate revision: `ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4` (commit subject: `reuse: add Frank`). This pins the observed source, not a completed release or approved gold dataset.
+Selected by Johannes: the six-module set on `Ontology-Development/core`. Verified against the remote branch on 2026-09-22 using Git, without changing the ontology working tree. Starting revision: `ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4` (commit subject: `reuse: add Frank`). This pins the observed source, not a completed release or approved gold dataset.
+
+Confirmed by Johannes on 2026-09-23: this is Daniel's intended starting set and all
+development proceeds from Core. GitHub identifies the unchanged head's author as
+Friedrich Answin Daniel Motz. The six-module selection is approved as a development
+baseline; it does not certify unresolved imports or synthetic/real evaluation
+answers. Later Core revisions are adopted with an exact recorded pin for each run.
+Pre-refactor ontology compatibility is outside the new contract.
 
 Johannes represents both workflow-owner and historian review perspectives. Actual fixture/rubric approval remains pending. Patrick independently owns the ongoing frontend integration reported by Johannes; no frontend delivery or matching frontend revision was verified here.
 
@@ -46,6 +53,9 @@ Each file was parsed separately with RDFLib as Turtle, without resolving remote 
 
 The [candidate manifest](../../tests/fixtures/evaluation/manifest.json) explicitly lists all six files at this commit. Snapshot work in [Workpackage4](../Workpackage4.md) must load and identify that explicit set, then resolve imports through a reviewed mapping; following only `rgo_core` imports would omit part of the selected set. Do not rewrite the upstream ontology or invent dependency versions in this baseline package.
 
-Coordinate with Patrick on the module inventory, ontology IRIs, import resolution, and the snapshot identity his frontend consumes. A later core-branch commit should replace this pin intentionally, with the same checks repeated; the moving branch name is not a reproducible evaluation identity.
+Use the selected inventory and coordinate import resolution and the snapshot
+identity consumed by Patrick's frontend. Do not reopen the ontology-selection
+decision. A later core-branch commit should replace this pin intentionally, with
+the same checks repeated; the moving branch name is not a reproducible run identity.
 
 Still needed: real source-document selection, source revisions/segments, prompt and CQ catalogue pins, agreed grading rubric and expected results, followed by Johannes approving both review perspectives.

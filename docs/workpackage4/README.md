@@ -1,6 +1,7 @@
 # WP4 execution record: immutable sources and shared snapshots
 
-Implemented on the refactor branch, 2026-09-23. Production Core closure activation
+Implemented on the refactor branch, 2026-09-23. Daniel's six-module Core starting
+baseline is confirmed by Johannes. Production Core closure activation
 and an actual staging GitHub webhook delivery remain open; this is not full WP4
 sign-off. WP4, WP5 and the model-label correction belong to the existing refactor
 PR, with one [local acceptance guide](../RefactorLocalAcceptance.md).
@@ -73,9 +74,9 @@ commands and final results are in the [shared guide](../RefactorLocalAcceptance.
 
 Before production activation:
 
-1. Agree module declarations, IRI aliases and immutable external imports with the
-   ontology owner, then configure `snapshot_catalog` and run current/historical
-   acceptance against that real inventory.
+1. Finish explicit module declarations/IRI mappings and fixed external imports for
+   Daniel's selected inventory, then configure `snapshot_catalog` and test current
+   and earlier refactor-era snapshots. Baseline selection is already settled.
 2. Configure a staging webhook secret and verify an actual GitHub push delivery.
    Local HMAC tests do not establish the GitHub App's installed permissions.
 3. Coordinate the closure identity consumed by Patrick's frontend and WP8/9's
@@ -83,3 +84,8 @@ Before production activation:
 
 Rollback uses the preceding application revision and leaves additive cache data
 intact. No historical ontology or annotation record is migrated or rewritten.
+
+Scope confirmation: pre-refactor ontology compatibility is not required. Earlier
+legacy-viewer checks document the current scaffold only; old missing labels and
+old review metadata do not gate the new Core workflow. Keep snapshots and audit
+for newly created work so future Core changes cannot silently reinterpret it.

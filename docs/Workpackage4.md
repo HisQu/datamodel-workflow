@@ -1,7 +1,8 @@
 # Workpackage4: Immutable datamodel snapshots and shared cache
 
-Status: source/cache/resolver and legacy consumer integration implemented on the
-refactor branch, 2026-09-23. Production Core import pins and staging webhook delivery
+Status: source/cache/resolver and current consumer integration implemented on the
+refactor branch, 2026-09-23. Daniel's six-module Core starting set is confirmed by
+Johannes. Complete import resolution and staging webhook delivery
 remain acceptance gates; the full package is not yet signed off.
 See the [execution record](workpackage4/README.md).
 Baseline update 2026-09-23: a bounded read-only six-module preview is delivered;
@@ -40,9 +41,10 @@ Links identify implemented modules and retained compatibility boundaries.
 
 ## Implementation steps
 
-Before implementation, agree module source layout, stable ontology IRIs, owned/imported
-boundaries and exact import pins. This brings forward only original WP13's identity/layout
-decisions; it does not wait for full merge UI work. Use the verified core-set evidence below.
+Use Daniel's selected Core module layout as the baseline. Finish explicit ontology
+IRI/import mappings and fixed external source versions before activating its full
+closure. This brings forward only original WP13's identity/layout work; it does
+not reopen source selection or wait for full merge UI work.
 
 1. Resolve branch/tag names to a commit before loading any files. Build a sorted manifest of module IRIs, import edges, source repository/path/commit/blob hashes, TBox/shapes/CQ hashes and associated guideline/label hashes. Hash canonical manifest bytes; avoid hashing unstable RDF serialization.
 2. Handle repeated/cyclic imports with a visited set and an explicit resolver map. Missing or conflicting pinned imports fail with a named module. Imported vocabularies are fetched only through configured sources, not arbitrary parser network access.
@@ -53,7 +55,7 @@ decisions; it does not wait for full merge UI work. Use the verified core-set ev
 3. Implement one shared cache store for API and worker, choosing Mongo-backed metadata/content or a shared disk store according to deployment. Define atomic population, integrity checks and cache-miss equivalence.
 4. Key derived results by all inputs: closure plus builder/config versions; validation also needs ABox, CQ fixtures and policy; rankings also need query and accepted-example/co-usage revision. For short descriptions include referenced labels/config, not only the term's own triples.
 5. Use conditional ref resolution, authenticated push invalidation and local write invalidation. Pin historical runs even if a tag moves; flag a moved release tag instead of silently changing history.
-6. Move viewer and merge target reads to the resolver. Load annotation labels and guidelines from the selected snapshot, retaining legacy response shapes.
+6. Move viewer and merge target reads to the resolver. Load annotation labels and guidelines from the selected new-baseline snapshot. Retain a response adapter only for an identified current consumer; pre-refactor version compatibility is not required.
 7. Allow clearly marked stale immutable reads when GitHub is unavailable; never publish against an unverified current head.
 
 For the [optional pilot](Workpackage25.md), export the same manifest as local inputs and
@@ -77,11 +79,17 @@ Extend existing GitHub/viewer/ref tests with HTTP fakes, plus proposed tests/tes
 
 Delete each old cache after its consumer switches. Do not remove requests-cache from dependencies until the last importer is gone.
 
+Johannes confirmed a clean contract from Daniel's Core baseline onward. Do not
+repair missing old-version label files, migrate old generated results, or add
+historical compatibility features to finish this package. Already working old
+reads may remain during the local frontend transition, without becoming rollout
+gates. Reproducibility of newly created refactor-era snapshots is still required.
+
 Keep this slice in the existing refactor PR together with WP5 and the catalogue display correction. Use logical commits and a short review order, not a PR per module. Keep existing consumers on their tested path until this package's acceptance checks pass; switch each consumer once, and never run both generation engines for one user action. Additive storage must remain readable if rollout is paused. Record the exact replacement and rollback boundary in the PR.
 
 ## Decisions and external dependencies
 
-Johannes selected the six-file `Ontology-Development/core` set. The candidate pin and
+Johannes confirmed Daniel's six-file `Ontology-Development/core` set. The starting pin and
 verified import gaps are recorded in [CoreOntologyBaseline](workpackage1/CoreOntologyBaseline.md).
 Three files lack ontology/import declarations, FCO's imported and declared IRIs differ,
 and external import versions remain unpinned. Resolve the explicit module inventory,

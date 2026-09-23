@@ -22,6 +22,12 @@ WP8/9 joins provider, snapshot, storage and worker contracts. WP11 modelling joi
 the engine with CQ/shape checks. These preparations do not activate those later
 workflows. WP15 deletion follows proven consumer replacement, not a line-count target.
 
+Johannes's 2026-09-23 clarification fixes Daniel's six-module Core as the starting
+point. Import integration remains; ontology selection does not. Pre-refactor
+version compatibility is outside scope. Preserve provenance for new work. The
+minimum human review path is one owner reviewing their own draft; cross-user
+assignment, co-editing and extra approval stages are not prerequisites.
+
 ## Ownership during implementation
 
 - GTA owns provider SDKs, discovery metadata, completion normalization and bounded

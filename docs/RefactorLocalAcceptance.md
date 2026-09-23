@@ -4,6 +4,12 @@ This is one review guide for the existing DMW refactor PR. Start in
 `C:/Users/Johannes/Documents/MEPHISTO/datamodel-workflow-refactor` on
 `refactor/datamodel-workflow`. The original checkout remains separate.
 
+Scope update, 2026-09-23: Johannes selected Daniel's six-module Core as the new
+baseline. Old-version support is not a refactor acceptance requirement. The legacy
+steps below describe checks already available in the current local scaffold, not
+features to extend. The new baseline's intent/CQ review can be rehearsed with the
+[fictional regest walkthrough](workpackage4/RegestWalkthrough.md).
+
 ## What changed
 
 - GitHub reads pin a commit before loading files. Shared immutable caching replaces
@@ -62,6 +68,9 @@ The editor reports that missing release artifact rather than silently using the
 current label list. Existing annotation types remain visible. Adding a label from
 a verified release list cannot be accepted for this tag until that contract is
 supplied; do not treat the missing list as a provider failure.
+
+This old-version gap is outside the agreed refactor scope. Do not spend acceptance
+time repairing it; new-baseline runs must supply their own explicit label contract.
 
 Browser acceptance asks whether the controls and provenance are clear. Synthetic
 results test persistence, not historical accuracy. Johannes represents both the

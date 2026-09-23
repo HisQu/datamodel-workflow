@@ -14,6 +14,28 @@ its [execution record](workpackage1/README.md), and the
 [interface dispositions](workpackage1/InterfaceInventory.md). The original draft
 below remains the design reference; these clarifications govern its execution.
 
+**Baseline and scope confirmation (2026-09-23).** Johannes confirms Daniel's six
+modules on `HisQu/Ontology-Development/core` as the starting contract. The verified
+head is `ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4`, authored by Daniel Motz; development
+continues from that branch. Record an exact revision per new run/release as Core
+evolves. Selecting this baseline is settled; explicit import resolution remains
+technical integration work, not another request to choose an ontology.
+
+Pre-refactor ontology versions and generated-result migration are outside the new
+contract. They do not gate WP4/5 or rollout. Preserve the original checkout and data;
+this is a scope cut, not deletion authorization. Keep exact source history and
+acceptance audit for work created under the new baseline. Compatibility adapters
+exist only for an identified active frontend/CLI consumer and have a retirement
+condition; do not extend them to support obsolete ontology contracts.
+
+Cross-user shared review is not an established feature requirement. The minimum
+workflow is that a person reviews and accepts their own generated draft; reviewer
+assignment, handoff queues, simultaneous editing, voting and multi-stage approvals
+are deferred unless a concrete need is established. This recommended scope does
+not remove revision checks, access control, interrupted-save recovery or D4's
+already agreed opt-in validated batch acceptance. See [Workpackage5](Workpackage5.md)
+and [Workpackage9](Workpackage9.md).
+
 **ODK/contract amendment (2026-09-22).** Sections 3.3, 3.4, 4.1 and the related
 check/publish wording below now follow the refined execution packages: reviewed shape
 proposals, explicit CQ expected outcomes, and separate source/build identities.
@@ -1317,7 +1339,7 @@ Each row states what would be lost without the part. Decided rows stay as a reco
 |---|---|---|
 | D1 | Datamodel versions: each own module is versioned separately; a full-stack version fixes all modules including imports | 3.3 |
 | D2 | GTA owns everything that talks to a provider, including sessions; DMW owns everything stored and keeps GTA's session state per thread | 5.1 |
-| D3 | Clean start on the core ontology: no migration, old results aren't used as examples, the old ontology is a reference only | 1, C18 |
+| D3 | Clean start on Daniel's six-module Core branch: no migration or compatibility requirement for pre-refactor ontology versions/results; preserve original data separately. Record exact revisions and audit for new work from this baseline onward | 1, C18, 2026-09-23 clarification |
 | D4 | Batch results: a checkbox per batch accepts results automatically; only results that pass all validation are auto-accepted, the rest go to review. Every result can be opened and reviewed individually | 9.3 |
 | D5 | Follow-up in the same thread, compaction (suggested when long), and new threads are all supported | 9.1 |
 | D7 | Request tools: native where supported, text emulation otherwise (GTA), same behaviour for DMW | 5.1, 7.5 |
