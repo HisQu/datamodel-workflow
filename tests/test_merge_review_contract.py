@@ -10,6 +10,7 @@ from ontology_merging.decision_io import load_decisions
 from ontology_merging.model import EntityType
 from ontology_merging.ontology_io import extract_entities
 
+from src.datamodel_workflow.ontology_refs import ttl_sha256
 from src.datamodel_workflow.ontology_merge_review import (
     MergeReviewError,
     TargetOntologyContext,
@@ -101,6 +102,60 @@ def test_unlabeled_entities_and_object_only_references_are_not_rows():
     assert "http://example.org/ExistingUnlabeled" not in operations
     assert "http://example.org/NewUnlabeled" not in operations
     assert review["broad_snippet_entity_count"] == 4
+
+
+def test_build_merge_review_includes_snippet_viewer_model_for_broad_tbox():
+    snippet = (
+        PREFIXES
+        + """
+        :DecisionClass a owl:Class ;
+            rdfs:label "Decision class"@en .
+        :UnlabeledChild a owl:Class ;
+            rdfs:subClassOf :UnlabeledParent .
+        :relatedTo a owl:ObjectProperty ;
+            rdfs:domain :DecisionClass ;
+            rdfs:range :UnlabeledParent .
+        """
+    )
+
+    review = build_merge_review(
+        regest_id="10300057",
+        version="1.0.0",
+        target_ontology_version="1.0.0",
+        generated_data={"tbox": snippet},
+        target_context=_target_context(':Target a owl:Class ; rdfs:label "Target"@en .'),
+        branch="feature_foo",
+    )
+
+    row_iris = {row["source"]["iri"] for row in review["rows"]}
+    assert row_iris == {"http://example.org/DecisionClass"}
+
+    viewer_model = review["snippet_viewer_model"]
+    assert viewer_model["source"] == {
+        "branch": "feature_foo",
+        "version": "review:10300057:1.0.0",
+        "ttlSha256": ttl_sha256(snippet),
+        "classification": "explicit_normalized",
+        "warnings": [],
+    }
+
+    classes = {
+        entity["iri"]: entity
+        for entity in viewer_model["entitiesByType"]["classes"]
+    }
+    object_properties = {
+        entity["iri"]: entity
+        for entity in viewer_model["entitiesByType"]["objectProperties"]
+    }
+    assert "http://example.org/DecisionClass" in classes
+    assert "http://example.org/UnlabeledChild" in classes
+    assert "http://example.org/UnlabeledParent" in classes
+    assert object_properties["http://example.org/relatedTo"]["domain"] == [
+        "http://example.org/DecisionClass"
+    ]
+    assert object_properties["http://example.org/relatedTo"]["range"] == [
+        "http://example.org/UnlabeledParent"
+    ]
 
 
 def test_labeled_subject_uses_entity_type_inferred_by_merging_package():

@@ -1981,6 +1981,7 @@ def create_ontology_router(
                 target_ontology_version=request.target_ontology_version,
                 generated_data=generated_payload.model_dump(),
                 target_context=target_context,
+                branch=branch_context.branch_slug,
             )
             return {"success": True, "data": data}
         except HTTPException:

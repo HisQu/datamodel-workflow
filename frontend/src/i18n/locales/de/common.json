@@ -715,6 +715,7 @@
       "rankedCandidates": "Sortierte Kandidaten ({{count}})",
       "unresolved": "Offen: {{count}}",
       "openDecisions": "Offene Entscheidungen: {{count}}",
+      "openDecisionWarning": "Offene Merge-Entscheidung. Loesen Sie diese Entitaet in der Entscheidungsliste, um die Warnung zu entfernen.",
       "goToNext": "Zur nächsten",
       "jumpToNextUnresolved": "Zur nächsten offenen Entscheidung springen",
       "readOnly": "Nur-Lese-Quelle",

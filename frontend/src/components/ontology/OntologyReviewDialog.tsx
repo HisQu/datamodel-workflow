@@ -76,7 +76,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   const [expandedSections, setExpandedSections] = useState<Record<SectionKey, boolean>>({
     prompts: false,
     explanation: true,
-    tbox: false,
+    tbox: true,
     abox: false,
   });
   const [editingTbox, setEditingTbox] = useState(false);
@@ -615,8 +615,8 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
             }
           />
         }
-        size="6xl"
-        containerClassName="flex flex-col"
+        size="screen"
+        containerClassName="flex h-[92vh] flex-col"
         bodyClassName="flex min-h-0 flex-1 flex-col p-0"
       >
         <OntologyReviewPanel
