@@ -28,6 +28,10 @@ from .ontology_versions import (
     normalize_ontology_version as normalize_ontology_version,
     strip_scoped_tag_name as strip_scoped_tag_name,
 )
+from .snapshot_runtime import get_snapshot_source
+from .datamodel_snapshots.content_cache import SnapshotIntegrityError
+from .datamodel_snapshots.source import SnapshotSourceError
+from .github_errors import MovedReleaseTagError
 
 logger = logging.getLogger(__name__)
 
@@ -193,14 +197,14 @@ def _read_github(url: str, *, params: dict | None = None) -> requests.Response:
 
 
 def _get_file_sha(repo_name: str, file_path: str, branch: str = "main") -> str | None:
-    response = _read_github(
-        f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={branch}",
-    )
-    if response.status_code == 404:
-        logger.debug("File %s does not exist in %s", file_path, branch)
-        return None
-    response.raise_for_status()
-    return response.json()["sha"]
+    try:
+        return _get_file_from_ref(
+            repo_name, file_path, ref_type="branch", ref_name=branch,
+        )[2]
+    except requests.HTTPError as error:
+        if error.response is not None and error.response.status_code == 404:
+            return None
+        raise
 
 
 def _put_github_file(
@@ -226,6 +230,7 @@ def _put_github_file(
             "committer": COMMITTER,
         },
     ).raise_for_status()
+    _invalidate_cache_urls(repo_name, [file_path], branch=target_branch)
 
 
 def _get_github_tags(repo_name: str, branch_slug: str = "main") -> list[dict]:
@@ -261,50 +266,17 @@ def _get_github_tags(repo_name: str, branch_slug: str = "main") -> list[dict]:
 def _get_file_from_branch(
     repo_name: str, file_path: str, branch: str = "main"
 ) -> tuple[str, str]:
-    file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={branch}"
-    file_response = _read_github(file_url)
-    logger.info(
-        "GET %s -> from_cache=%s", file_url, getattr(file_response, "from_cache", False)
+    content, _, blob_sha = _get_file_from_ref(
+        repo_name, file_path, ref_type="branch", ref_name=branch,
     )
-    file_response.raise_for_status()
-    file_content = file_response.json()
-
-    content = base64.b64decode(file_content["content"]).decode("utf-8")
-    commit_sha = file_content["sha"]
-    return content, commit_sha
+    return content, blob_sha
 
 
 def _get_file_from_tag(repo_name: str, file_path: str, tag: str) -> tuple[str, str]:
-    file_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={tag}"
-    file_response = _read_github(file_url)
-    logger.info(
-        "GET %s -> from_cache=%s", file_url, getattr(file_response, "from_cache", False)
+    content, _, blob_sha = _get_file_from_ref(
+        repo_name, file_path, ref_type="tag", ref_name=tag,
     )
-
-    if file_response.status_code == 404:
-        logger.error("File not found at %s in tag %s", file_path, tag)
-        raise requests.RequestException(f"File {file_path} not found in tag {tag}")
-
-    file_response.raise_for_status()
-    file_content = file_response.json()
-
-    content = base64.b64decode(file_content["content"]).decode("utf-8")
-    commit_sha = file_content["sha"]
-    return content, commit_sha
-
-
-def _get_file_commit_sha(repo_name: str, file_path: str, ref: str) -> str | None:
-    response = _read_github(
-        f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/commits",
-        params={"sha": ref, "path": file_path, "per_page": 1},
-    )
-    if response.status_code == 404:
-        return None
-    response.raise_for_status()
-    commits = response.json()
-    if not commits:
-        return None
-    return commits[0].get("sha")
+    return content, blob_sha
 
 
 def _get_file_from_ref(
@@ -313,20 +285,26 @@ def _get_file_from_ref(
     *,
     ref_type: Literal["branch", "tag", "commit"],
     ref_name: str,
-) -> tuple[str, str | None, str]:
+) -> tuple[str, str, str]:
     if ref_type not in {"branch", "tag", "commit"}:
         raise ValueError(f"Unsupported GitHub ref type: {ref_type}")
 
-    content, blob_sha = (
-        _get_file_from_branch(repo_name, file_path, ref_name)
-        if ref_type == "branch"
-        else _get_file_from_tag(repo_name, file_path, ref_name)
-    )
-    commit_sha = (
-        ref_name if ref_type == "commit"
-        else _get_file_commit_sha(repo_name, file_path, ref_name)
-    )
-    return content, commit_sha, blob_sha
+    try:
+        resolved = get_snapshot_source().resolve_file(
+            f"{REPO_OWNER}/{repo_name}", ref_type, ref_name, file_path,
+        )
+        if resolved.ref_moved:
+            raise MovedReleaseTagError(
+                f"Release tag moved: {ref_name}; select its recorded commit."
+            )
+        source = resolved.source
+        if source.expected_blob_sha is None:
+            raise SnapshotIntegrityError("Verified source is missing its Git blob hash.")
+        return source.content.decode("utf-8"), source.commit_sha, source.expected_blob_sha
+    except MovedReleaseTagError:
+        raise
+    except (SnapshotSourceError, SnapshotIntegrityError) as error:
+        raise requests.RequestException(str(error)) from error
 
 
 def _delete_cached_responses_for_urls(urls: set[str]) -> None:
@@ -370,16 +348,18 @@ def _invalidate_cache_urls(
         )
         urls_to_delete.add(head_url)
         _delete_cached_responses_for_urls(urls_to_delete)
+        source = get_snapshot_source()
+        source.invalidate(f"{REPO_OWNER}/{repo_name}", ref_type="branch", ref_name=branch)
+        if tag_name:
+            source.invalidate(f"{REPO_OWNER}/{repo_name}", ref_type="tag", ref_name=tag_name)
     except Exception as exc:
         logger.warning("Could not invalidate cache: %s", exc)
 
 
 def get_head_commit_sha(repo_name: str, branch: str = "main") -> str:
-    response = _read_github(
-        f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/ref/heads/{branch}",
-    )
-    response.raise_for_status()
-    return response.json()["object"]["sha"]
+    return get_snapshot_source().resolve_ref(
+        f"{REPO_OWNER}/{repo_name}", "branch", branch,
+    ).commit_sha
 
 
 def create_branch_ref(
@@ -404,6 +384,7 @@ def delete_branch_ref(repo_name: str, branch_name: str) -> None:
         f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/refs/heads/{branch_name}",
         headers=_get_github_headers(),
     ).raise_for_status()
+    _invalidate_cache_urls(repo_name, [], branch=branch_name)
 
 
 def create_tag_ref(repo_name: str, tag_name: str, commit_sha: str) -> None:
@@ -420,6 +401,7 @@ def delete_tag_ref(repo_name: str, tag_name: str) -> None:
         f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/refs/tags/{tag_name}",
         headers=_get_github_headers(),
     ).raise_for_status()
+    _invalidate_cache_urls(repo_name, [], tag_name=tag_name)
 
 
 def get_processed_ontology_content(

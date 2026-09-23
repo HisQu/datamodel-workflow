@@ -18,6 +18,7 @@ from src.datamodel_workflow.datamodel_snapshots import (
     SnapshotBuildError,
     SnapshotManifest,
     build_snapshot,
+    derived_result_sha256,
 )
 
 
@@ -237,6 +238,29 @@ def test_manifest_roundtrip_is_strict_and_graph_is_caller_owned():
         SnapshotManifest.model_validate({**json.loads(encoded), "schema_version": True})
     with pytest.raises(ValidationError):
         SnapshotManifest.model_validate({**json.loads(encoded), "schema_version": 2})
+
+
+def test_derived_result_key_changes_for_each_declared_input_and_is_order_independent():
+    closure, config, source_hash = ("a" * 64, "b" * 64, "c" * 64)
+    first = derived_result_sha256(
+        closure, builder_version="viewer-v1", config_sha256=config,
+        input_hashes={"labels": source_hash, "query": "d" * 64},
+    )
+    assert first == derived_result_sha256(
+        closure, builder_version="viewer-v1", config_sha256=config,
+        input_hashes={"query": "d" * 64, "labels": source_hash},
+    )
+    assert first != derived_result_sha256(
+        closure, builder_version="viewer-v2", config_sha256=config,
+        input_hashes={"labels": source_hash, "query": "d" * 64},
+    )
+    assert first != derived_result_sha256(
+        closure, builder_version="viewer-v1", config_sha256="e" * 64,
+        input_hashes={"labels": source_hash, "query": "d" * 64},
+    )
+    with pytest.raises(ValueError):
+        derived_result_sha256(closure, builder_version="viewer-v1",
+                              config_sha256=config, input_hashes={"closure": source_hash})
 
 
 def test_snapshot_import_and_build_have_no_io_or_environment_bootstrap():

@@ -136,6 +136,9 @@ def verify_catalogue(session: requests.Session) -> None:
         require(all(entry.get("provider") and entry.get("provider_model_id")
                     and entry.get("input_name") == entry.get("provider_model_id")
                     for entry in entries), f"The {use_case} catalogue lost explicit pairs.")
+        require(all(entry.get("display_name") == entry["provider_model_id"].removeprefix("models/")
+                    for entry in entries if entry["provider"] == "google"),
+                f"The {use_case} Google display labels still contain a resource prefix.")
         require(len({(entry["provider"], entry["provider_model_id"]) for entry in entries})
                 == len(entries), f"The {use_case} catalogue has duplicate provider/model pairs.")
         require(any(entry["provider"] == "test" and entry["provider_model_id"] == "test"

@@ -91,8 +91,30 @@ async def test_provider_failure_does_not_hide_others_or_expose_error_text(monkey
         "status": "unavailable", "error": "AuthenticationError",
     }
     assert [item["provider"] for item in result["models"]] == ["google"]
+    assert result["models"][0]["display_name"] == "new-google"
+    assert result["models"][0]["input_name"] == "models/new-google"
+    assert result["models"][0]["provider_model_id"] == "models/new-google"
     assert "sensitive" not in str(result)
     assert result["default_provider"] is None
+
+
+@pytest.mark.asyncio
+async def test_google_display_prefix_only_keeps_provider_routing_identity(monkeypatch):
+    monkeypatch.setenv("GOOGLE_API_KEY", "configured")
+    monkeypatch.setenv("OPENAI_API_KEY", "configured")
+
+    async def discover(*, credentials_by_provider, **kwargs):
+        provider = next(iter(credentials_by_provider))
+        return [ModelCapabilities("models/gemini-new", provider, None, None, None, "live")]
+
+    monkeypatch.setattr(model_catalog, "list_registered_model_capabilities", discover)
+    result = await model_catalog.build_model_catalog()
+    by_provider = {item["provider"]: item for item in result["models"]}
+    assert by_provider["google"]["display_name"] == "gemini-new"
+    assert by_provider["openai"]["display_name"] == "models/gemini-new"
+    for provider in ("google", "openai"):
+        assert by_provider[provider]["provider_model_id"] == "models/gemini-new"
+        assert by_provider[provider]["input_name"] == "models/gemini-new"
 
 
 @pytest.mark.asyncio

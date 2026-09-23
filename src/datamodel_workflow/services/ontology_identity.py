@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import asyncio
+
 from .. import branch_storage
 from ..github_io import (
     ONTOLOGY_TTL_PROCESSED,
-    _get_processed_ontology_content,
+    ONTOLOGY_REPO_NAME,
+    _get_file_from_ref,
     build_scoped_tag_name,
 )
 from ..ontology_refs import (
@@ -17,6 +20,7 @@ def build_tag_ontology_ref(
     branch_context: branch_storage.BranchContext,
     ontology_version: str,
     ttl_content: str,
+    commit_sha: str | None = None,
 ):
     return build_ontology_ref(
         ref_type="tag",
@@ -24,6 +28,7 @@ def build_tag_ontology_ref(
         ttl_content=ttl_content,
         base_ref_name=branch_context.github_branch,
         file_path=ONTOLOGY_TTL_PROCESSED,
+        commit_sha=commit_sha,
     )
 
 
@@ -55,9 +60,9 @@ async def resolve_tag_ontology_identity(
         raise ValueError(
             "Branch context conflicts with the supplied ontology identity."
         )
-    ttl_content = _get_processed_ontology_content(
-        ontology_identity.version,
-        branch_slug=branch_context.branch_slug,
+    ttl_content, commit_sha, _ = await asyncio.to_thread(
+        _get_file_from_ref, ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_PROCESSED,
+        ref_type="tag", ref_name=ontology_identity.tag_name,
     )
     if not ttl_content.strip():
         raise ValueError(
@@ -70,6 +75,6 @@ async def resolve_tag_ontology_identity(
         github_branch=branch_context.github_branch,
         ttl_content=ttl_content,
         ref=build_tag_ontology_ref(
-            branch_context, ontology_identity.version, ttl_content
+            branch_context, ontology_identity.version, ttl_content, commit_sha
         ),
     )

@@ -80,7 +80,8 @@ async def _provider_catalog(
         return [], {"status": "unavailable", "error": type(error).__name__}
     models = [{
         "input_name": caps.model_name,
-        "display_name": caps.model_name,
+        "display_name": caps.model_name.removeprefix("models/")
+        if caps.provider == "google" else caps.model_name,
         "provider": caps.provider,
         "provider_model_id": caps.model_name,
         "context_window_tokens": caps.context_window_tokens,

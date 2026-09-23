@@ -79,3 +79,9 @@ asyncio_default_fixture_loop_scope = "function"
 markers = [
     "integration: requires explicitly provisioned disposable external services",
 ]
+
+# The pinned ontology-merging dependency ships no py.typed marker or stubs.
+# Keep this exception at that third-party boundary; check our adapters strictly.
+[[tool.mypy.overrides]]
+module = ["ontology_merging.*"]
+ignore_missing_imports = true

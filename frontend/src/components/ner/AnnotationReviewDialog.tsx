@@ -21,12 +21,15 @@ interface SubentryEntity extends Entity {
 }
 
 type ReviewCompletionAction = "accept" | "reject";
+type LabelGuidelineSource = "selected" | "annotation-version" | "document-current" | "unknown";
 
 interface AnnotationReviewDialogProps {
   isOpen: boolean;
   onClose: () => void;
   regestId: string;
-  guideline_version: string;
+  annotationVersion: string;
+  labelGuidelineVersion: string;
+  labelGuidelineSource: LabelGuidelineSource;
   branch: string;
   onRetry?: () => void;
   onSuccess?: (action: ReviewCompletionAction) => void | Promise<void>;
@@ -38,7 +41,9 @@ function createTempEntityId(): string { return `temp-${Date.now()}-${Math.random
 
 interface AnnotationDownloadPayload {
   regest_id: string;
-  guideline_version: string;
+  annotation_version: string;
+  guideline_version: string | null;
+  guideline_version_unverified: boolean;
   header_text?: string;
   subentry_texts?: Record<string, string>;
   header_entities: Array<{ type: string; value: string; start?: number; end?: number }>;
@@ -77,7 +82,9 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
   isOpen,
   onClose,
   regestId,
-  guideline_version,
+  annotationVersion,
+  labelGuidelineVersion,
+  labelGuidelineSource,
   branch,
   onRetry,
   onSuccess,
@@ -87,7 +94,9 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
   const { fetchJSON } = useAuth();
   const { t } = useTranslation();
   const api = useMemo(() => createApiClient(fetchJSON), [fetchJSON]);
-  const { labelOptions, error: labelOptionsError } = useAnnotationLabels({ api });
+  const { labelOptions, error: labelOptionsError } = useAnnotationLabels({
+    api, branch, version: labelGuidelineVersion, enabled: isOpen,
+  });
 
   const [headerEntities, setHeaderEntities] = useState<Array<SpannedAnnotationEntity<Entity>>>([]);
   const [subentryEntities, setSubentryEntities] = useState<
@@ -121,8 +130,8 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
     [subentryEntries]
   );
   const downloadBaseName = useMemo(
-    () => `annotations_${regestId || "unknown"}_${guideline_version || "latest"}`,
-    [guideline_version, regestId]
+    () => `annotations_${regestId || "unknown"}_${annotationVersion || "latest"}`,
+    [annotationVersion, regestId]
   );
 
   const fetchAnnotations = useCallback(async () => {
@@ -153,7 +162,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           regest_id: regestId,
-          version: guideline_version,
+          version: annotationVersion,
           branch,
         }),
       });
@@ -213,7 +222,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [branch, fetchJSON, guideline_version, regestId, t]);
+  }, [annotationVersion, branch, fetchJSON, regestId, t]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -280,13 +289,16 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
 
     return {
       regest_id: regestId,
-      guideline_version,
+      annotation_version: annotationVersion,
+      guideline_version: labelGuidelineVersion || null,
+      guideline_version_unverified: labelGuidelineSource !== "selected",
       header_text: headerText,
       subentry_texts: subentryTexts,
       header_entities: headerForExport,
       subentry_entities: subentryForExport,
     };
-  }, [flattenedSubentryEntities, guideline_version, headerEntities, headerText, regestId, subentryTexts]);
+  }, [annotationVersion, flattenedSubentryEntities, headerEntities, headerText,
+      labelGuidelineSource, labelGuidelineVersion, regestId, subentryTexts]);
 
   const formatDownloadContent = useCallback(
     (format: DownloadFormat): string => {
@@ -307,12 +319,25 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
           t("annotationReview.export.span")
         )}`
       );
+      const versionLines = [
+        `${t("annotationReview.export.annotationVersion")}: ${payload.annotation_version}`,
+        `${t("annotationReview.export.guidelineVersion")}: ${payload.guideline_version || t("annotationReview.export.unknownGuidelineVersion")}`,
+      ];
+      if (labelGuidelineSource === "annotation-version") {
+        versionLines.push(t("annotationReview.legacyGuidelineInferredFromVersion", {
+          version: labelGuidelineVersion,
+        }));
+      } else if (labelGuidelineSource === "document-current") {
+        versionLines.push(t("annotationReview.legacyGuidelineUncertain", {
+          version: labelGuidelineVersion,
+        }));
+      }
 
       if (format === "md") {
         return [
           `# ${t("annotationReview.export.title")}`,
           `- ${t("annotationReview.export.regestId")}: ${payload.regest_id}`,
-          `- ${t("annotationReview.export.guidelineVersion")}: ${payload.guideline_version}`,
+          ...versionLines.map((line) => `- ${line}`),
           "",
           `## ${t("annotationReview.export.headerEntities")}`,
           ...(headerLines.length > 0
@@ -329,7 +354,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
       return [
         t("annotationReview.export.title"),
         `${t("annotationReview.export.regestId")}: ${payload.regest_id}`,
-        `${t("annotationReview.export.guidelineVersion")}: ${payload.guideline_version}`,
+        ...versionLines,
         "",
         t("annotationReview.export.headerEntities"),
         ...(headerLines.length > 0
@@ -342,7 +367,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
           : [`- ${t("annotationReview.export.noSubentryEntities")}`]),
       ].join("\n");
     },
-    [buildDownloadPayload, t]
+    [buildDownloadPayload, labelGuidelineSource, labelGuidelineVersion, t]
   );
 
   const handleDownload = useCallback(
@@ -367,7 +392,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             regest_id: regestId,
-            version: guideline_version,
+            version: annotationVersion,
             branch,
             header_entities: headerEntities.map(serializeEntityForApi),
             subentry_entities: flattenedSubentryEntities,
@@ -402,7 +427,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
     const response = await fetchJSON<{ success?: boolean; error?: string }>(apiUrl("/api/ner/reject"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ regest_id: regestId, version: guideline_version, branch }),
+      body: JSON.stringify({ regest_id: regestId, version: annotationVersion, branch }),
     });
     return response;
   };
@@ -555,6 +580,18 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
             {labelOptionsError ? (
               <StatusMessage tone="warning" className="mb-4">
                 {labelOptionsError}
+              </StatusMessage>
+            ) : null}
+
+            {labelGuidelineSource === "annotation-version" && !labelOptionsError ? (
+              <StatusMessage tone="warning" className="mb-4">
+                {t("annotationReview.legacyGuidelineInferredFromVersion", { version: labelGuidelineVersion })}
+              </StatusMessage>
+            ) : null}
+
+            {labelGuidelineSource === "document-current" && !labelOptionsError ? (
+              <StatusMessage tone="warning" className="mb-4">
+                {t("annotationReview.legacyGuidelineUncertain", { version: labelGuidelineVersion })}
               </StatusMessage>
             ) : null}
 

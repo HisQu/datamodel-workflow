@@ -104,7 +104,8 @@ document ID, so the copied local record supports meaningful edit/accept testing.
 - KISSKI `meta-llama-3.1-8b-instruct` answered the arithmetic directly instead of
   requesting a tool; its tool check failed. This is not a certified tool model.
 - OpenAI `gpt-4.1-nano`: discovery succeeded; completion returned a rate-limit
-  error. Gemini: configured key rejected at discovery. Anthropic: no API key.
+  error. After Johannes updated credentials, Google's generation catalogue returned 30 models
+  (59 in its general inventory) and Anthropic discovery returned 12. Their real completion checks remain pending.
   No native live roundtrip is claimed. Sanitized timestamped reports, installed
   GTA commit and usage are under ignored `.local/wp3/provider-check-*.json`.
 
@@ -114,6 +115,10 @@ document ID, so the copied local record supports meaningful edit/accept testing.
 | W3-AC2 | Typed failures/cancellation, explicit credentials and nullable usage pass offline. Live failures remain classified; monetary cost is not invented. |
 | W3-AC3 | Credentials and limiter/cancellation tested in one event loop. No cross-process quota guarantee. |
 | W3-AC4 | Native SDK-shaped and emulated roundtrips pass offline; selected KISSKI emulation passes live. Native live and remaining credential/quota gates remain open. |
+
+Google display labels now omit the leading `models/` in the shared catalogue;
+`input_name` and `provider_model_id` preserve the exact provider identifier. No
+frontend model-name rewriting or second routing convention was introduced.
 
 Johannes still reviews the UI as operator and historian. Synthetic results prove
 routing and persistence, not historical quality. The [WP4 first slice](../workpackage4/README.md)

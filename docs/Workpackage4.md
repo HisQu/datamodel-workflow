@@ -1,7 +1,8 @@
 # Workpackage4: Immutable datamodel snapshots and shared cache
 
-Status: first pure manifest/import-closure builder implemented locally for review,
-2026-09-23; shared cache, GitHub pin verification and consumer migration remain open.
+Status: source/cache/resolver and legacy consumer integration implemented on the
+refactor branch, 2026-09-23. Production Core import pins and staging webhook delivery
+remain acceptance gates; the full package is not yet signed off.
 See the [execution record](workpackage4/README.md).
 Baseline update 2026-09-23: a bounded read-only six-module preview is delivered;
 it does not implement this package's import-closure/cache contract. See the
@@ -22,14 +23,16 @@ Relevant findings: **R1, R4, R5** in the [implementation review](ImplementationR
 
 ## Code and test entry points
 
-Links identify existing files; proposed modules named below do not exist yet. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
+Links identify implemented modules and retained compatibility boundaries.
 
 - [github_io.py](../src/datamodel_workflow/github_io.py) — File/ref loading and requests_cache.
 - [ontology_refs.py](../src/datamodel_workflow/ontology_refs.py) — Ref metadata and byte hash.
 - [ontology_identity.py](../src/datamodel_workflow/services/ontology_identity.py) — Single-file resolver to evolve.
 - [ontology_viewer.py](../src/datamodel_workflow/services/ontology_viewer.py) — Viewer cache consumer.
-- [ontology_merge_review.py](../src/datamodel_workflow/ontology_merge_review.py#L78) — Target cache currently keyed only by normalized version.
-- [annotation_labels.py](../src/datamodel_workflow/annotation_labels.py) — Labels currently loaded from main.
+- [ontology_merge_review.py](../src/datamodel_workflow/ontology_merge_review.py) — Caller-owned merge graphs; the version-only cache has been removed.
+- [annotation_labels.py](../src/datamodel_workflow/annotation_labels.py) — Labels read from the explicit guideline ref.
+- [source.py](../src/datamodel_workflow/datamodel_snapshots/source.py), [content_cache.py](../src/datamodel_workflow/datamodel_snapshots/content_cache.py), [resolver.py](../src/datamodel_workflow/datamodel_snapshots/resolver.py) — Verified source reads, shared Mongo cache and reproducible closures.
+- [snapshot routes](../src/datamodel_workflow/routes/datamodel_snapshots.py), [push invalidation](../src/datamodel_workflow/routes/github_webhook.py) — Authenticated adapters; source selection stays server-owned.
 - [github_annotation.py](../src/datamodel_workflow/routes/github_annotation.py) — Guideline/label API.
 - [test_github_io_contract.py](../tests/test_github_io_contract.py) — GitHub behavior.
 - [test_viewer_ontology.py](../tests/test_viewer_ontology.py) — Viewer behavior.
@@ -74,7 +77,7 @@ Extend existing GitHub/viewer/ref tests with HTTP fakes, plus proposed tests/tes
 
 Delete each old cache after its consumer switches. Do not remove requests-cache from dependencies until the last importer is gone.
 
-Land the bounded steps in reviewable PRs. Keep existing consumers on their tested path until this package's acceptance checks pass; switch each consumer once, and never run both generation engines for one user action. Additive storage must remain readable if rollout is paused. Record the exact replacement and rollback boundary in the PR.
+Keep this slice in the existing refactor PR together with WP5 and the catalogue display correction. Use logical commits and a short review order, not a PR per module. Keep existing consumers on their tested path until this package's acceptance checks pass; switch each consumer once, and never run both generation engines for one user action. Additive storage must remain readable if rollout is paused. Record the exact replacement and rollback boundary in the PR.
 
 ## Decisions and external dependencies
 
@@ -86,7 +89,7 @@ IRI mapping and external closure with the ontology owner before claiming a repro
 snapshot. Coordinate its consumed snapshot identity with Patrick's independently owned
 frontend integration; the current candidate pin does not establish that integration's delivery.
 
-Confirm the actual ontology layout and tagging contract before the production RG manifest is frozen. The local checkout is not the six-module layout described by the plan.
+Freeze the production inventory only after the [Core release inputs](workpackage4/CoreReleaseInputs.md) are agreed. The configured six-module preview is not a complete imported closure.
 
 ## Design requirements for this package
 

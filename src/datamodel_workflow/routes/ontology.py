@@ -55,6 +55,7 @@ from ..github_io import (
     get_head_commit_sha,
 )
 from ..generation_placeholders import clear_generation_placeholder_fields
+from ..github_errors import MovedReleaseTagError
 from ..generation_dependencies import build_ontology_dependency
 from ..ontology_contracts import (
     OntologyGenerateStartResponse,
@@ -90,6 +91,8 @@ from ..model_catalog import (
 )
 from ..model_selection import GenerationProvider, resolve_generation_selection
 from ..settings import DEFAULT_ONTOLOGY_MODEL_NAME, get_default_provider
+from ..snapshot_runtime import get_snapshot_source
+from ..datamodel_snapshots.source import SnapshotSourceError
 from ..mock_ontology_generation import build_mock_ontology_generated_data
 from ..ontology_merge_review import (
     MergeReviewError,
@@ -387,7 +390,8 @@ async def _build_ontology_viewer_response(
     branch_context = await branch_storage.resolve_branch_context(branch)
     scoped_tag = build_scoped_tag_name(branch_context.branch_slug, tag)
 
-    payload = _build_ontology_files_response(
+    payload = await asyncio.to_thread(
+        _build_ontology_files_response,
         ref_type="tag",
         ref_name=scoped_tag,
         base_ref_name=branch_context.branch_slug,
@@ -400,7 +404,8 @@ async def _build_ontology_viewer_response(
             detail="Processed ontology TTL is not available for this version.",
         )
 
-    model = ontology_viewer.build_ontology_viewer_model(
+    model = await asyncio.to_thread(
+        ontology_viewer.build_ontology_viewer_model,
         ttl_content=processed_ttl_content,
         branch=branch_context.branch_slug,
         version=scoped_tag,
@@ -432,16 +437,23 @@ async def _upload_ontology_files_to_github(
         branch_context
         or await branch_storage.resolve_branch_context(version_identity.branch)
     )
+    source = get_snapshot_source()
+    try:
+        publish_base = await asyncio.to_thread(
+            source.resolve_ref, f"HisQu/{ONTOLOGY_REPO_NAME}", "branch",
+            resolved_branch_context.github_branch,
+        )
+    except (SnapshotSourceError, requests.RequestException) as error:
+        raise HTTPException(409, "The current publication branch could not be verified.") from error
 
     logger.info("  Processing TTL content...")
     processed_ttl_content = process_ttl_content(payload.ttl_content)
 
     logger.info("Generating annotation guidelines from ontology...")
     try:
-        annotation_label_classes_content, _ = _get_file_from_branch(
-            ONTOLOGY_REPO_NAME,
-            "files/raw/annotation_label_classes.md",
-            resolved_branch_context.github_branch,
+        annotation_label_classes_content, _, _ = _get_file_from_ref(
+            ONTOLOGY_REPO_NAME, "files/raw/annotation_label_classes.md",
+            ref_type="commit", ref_name=publish_base.commit_sha,
         )
         guidelines_content = generate_annotation_guidelines(
             processed_ttl_content,
@@ -458,6 +470,10 @@ async def _upload_ontology_files_to_github(
         )
 
     logger.info("Uploading raw file...")
+    try:
+        await asyncio.to_thread(source.require_fresh_for_publish, publish_base)
+    except (SnapshotSourceError, requests.RequestException) as error:
+        raise HTTPException(409, "The publication branch changed or is unavailable; review again.") from error
     _put_github_file(
         ONTOLOGY_REPO_NAME,
         ONTOLOGY_TTL_RAW,
@@ -912,6 +928,11 @@ def create_ontology_router(
             raise HTTPException(
                 status_code=422, detail=exc.errors(include_url=False, include_context=False),
             ) from exc
+        except MovedReleaseTagError as error:
+            raise HTTPException(
+                status_code=409,
+                detail="Release tag moved; select its recorded commit.",
+            ) from error
         except requests.RequestException as e:
             logger.error(f"Error fetching ontology files from GitHub: {e}")
             raise HTTPException(
@@ -932,6 +953,11 @@ def create_ontology_router(
 
         except HTTPException:
             raise
+        except MovedReleaseTagError as error:
+            raise HTTPException(
+                status_code=409,
+                detail="Release tag moved; select its recorded commit.",
+            ) from error
         except requests.RequestException as e:
             logger.error(f"Error fetching ontology viewer data from GitHub: {e}")
             raise HTTPException(
@@ -958,14 +984,17 @@ def create_ontology_router(
             tag = build_scoped_tag_name(branch_context.branch_slug, tag)
 
             try:
-                changelog_entry = get_changelog_entry_for_tag(ONTOLOGY_REPO_NAME, tag)
+                changelog_entry = await asyncio.to_thread(
+                    get_changelog_entry_for_tag, ONTOLOGY_REPO_NAME, tag
+                )
             except Exception as exc:
                 logger.warning(
                     "Warning: Could not fetch changelog for %s: %s", tag, exc
                 )
                 changelog_entry = ""
 
-            payload = _build_ontology_files_response(
+            payload = await asyncio.to_thread(
+                _build_ontology_files_response,
                 ref_type="tag",
                 ref_name=tag,
                 base_ref_name=branch_context.branch_slug,
@@ -977,6 +1006,11 @@ def create_ontology_router(
                 "changelog_entry": changelog_entry,
             }
 
+        except MovedReleaseTagError as error:
+            raise HTTPException(
+                status_code=409,
+                detail="Release tag moved; select its recorded commit.",
+            ) from error
         except requests.RequestException as e:
             logger.error(f"Error fetching ontology files from GitHub: {e}")
             raise HTTPException(

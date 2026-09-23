@@ -109,6 +109,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
 
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
   const [generatedVersion, setGeneratedVersion] = useState<string>("");
+  const [reviewGuidelineVersion, setReviewGuidelineVersion] = useState("");
   const isWorkflowStateControlled = typeof onWorkflowStateChange === "function";
 
   const [progress, setProgress] = useState(0);
@@ -258,6 +259,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     if (!isOpen) {
       setReviewDialogOpen(false);
       setGeneratedVersion("");
+      setReviewGuidelineVersion("");
       setResult(null);
       setProgress(0);
       setProgressStep("");
@@ -287,6 +289,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   useEffect(() => {
     setReviewDialogOpen(false);
     setGeneratedVersion("");
+    setReviewGuidelineVersion("");
     setResult(null);
     setProgress(0);
     setProgressStep("");
@@ -305,6 +308,25 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   const shouldShowReviewDialog =
     reviewDialogOpen &&
     (!isWorkflowStateControlled || workflowState === "ner-review");
+  const matchingReviewTag = tags.find(
+    (tag) => normalizeTagVersion(tag.name) === normalizeTagVersion(reviewVersionFromUrl)
+  );
+  const labelGuidelineSource = reviewGuidelineVersion
+    ? "selected"
+    : reviewVersionFromUrl
+      ? matchingReviewTag
+        ? "annotation-version"
+        : currentGuidelineVersion
+          ? "document-current"
+          : "unknown"
+      : "unknown";
+  const labelGuidelineVersion = reviewGuidelineVersion || (
+    reviewVersionFromUrl
+      ? matchingReviewTag
+        ? normalizeTagVersion(matchingReviewTag.name)
+        : normalizeTagVersion(currentGuidelineVersion || "")
+      : ""
+  );
 
   useEffect(() => {
     if (
@@ -402,6 +424,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       setProgressStep(t("ner.progress.starting"));
 
       const versionNumber = normalizeTagVersion(selectedGuidelineVersion);
+      setReviewGuidelineVersion(versionNumber);
 
       const requestBody = {
         model: selectedEntry.provider_model_id,
@@ -550,6 +573,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
       setResult(null);
 
       const versionNumber = normalizeTagVersion(selectedGuidelineVersion);
+      setReviewGuidelineVersion(versionNumber);
       const response = await api.post<{
         success?: boolean;
         message?: string;
@@ -592,6 +616,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
   const handleReviewDialogClose = () => {
     setReviewDialogOpen(false);
     setGeneratedVersion("");
+    setReviewGuidelineVersion("");
     setResult(null);
     onWorkflowStateChange?.("ner-generate");
   };
@@ -600,6 +625,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     setResult(null);
     setReviewDialogOpen(false);
     setGeneratedVersion("");
+    setReviewGuidelineVersion("");
     setIsGenerating(false);
     onWorkflowStateChange?.("ner-generate");
   };
@@ -608,6 +634,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     const acceptedVersion = generatedVersion || reviewVersionFromUrl;
     setReviewDialogOpen(false);
     setGeneratedVersion("");
+    setReviewGuidelineVersion("");
     setResult(null);
     onWorkflowStateChange?.("none");
     onClose();
@@ -634,6 +661,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     setResult(null);
     setReviewDialogOpen(false);
     setGeneratedVersion("");
+    setReviewGuidelineVersion("");
     setIsMinVersionDirty(false);
     setIsCopying(false);
     setCreationMode("generate");
@@ -766,7 +794,9 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
         isOpen={shouldShowReviewDialog}
         onClose={handleReviewDialogClose}
         regestId={normalizedRegestId || regestId}
-        guideline_version={generatedVersion}
+        annotationVersion={generatedVersion}
+        labelGuidelineVersion={labelGuidelineVersion}
+        labelGuidelineSource={labelGuidelineSource}
         branch={activeBranch}
         onRetry={handleReviewDialogRetry}
         onSuccess={handleReviewDialogSuccess}

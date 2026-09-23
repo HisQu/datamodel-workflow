@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from src.datamodel_workflow.auth import get_authorized_user, get_current_user
 from src.datamodel_workflow.github_io import ONTOLOGY_TTL_PROCESSED, ONTOLOGY_TTL_RAW
+from src.datamodel_workflow.github_errors import MovedReleaseTagError
 from src.datamodel_workflow.ontology_refs import ttl_sha256
 from src.datamodel_workflow.routes import ontology as ontology_routes
 from src.datamodel_workflow.routes.ontology import create_ontology_router
@@ -88,10 +89,10 @@ def test_scoped_source_route_uses_only_its_injected_settings(monkeypatch):
 def test_get_ontology_files_by_ref_returns_explicit_ref_payload(monkeypatch):
     def _fake_get_file_from_ref(repo_name, file_path, *, ref_type, ref_name):
         assert repo_name == ontology_routes.ONTOLOGY_REPO_NAME
-        assert ref_type == "branch"
-        assert ref_name == "feature/foo"
+        assert ref_type == ("branch" if file_path == ONTOLOGY_TTL_RAW else "commit")
+        assert ref_name == ("feature/foo" if file_path == ONTOLOGY_TTL_RAW else "a" * 40)
         content = "RAW_TTL" if file_path == ONTOLOGY_TTL_RAW else "PROCESSED_TTL"
-        return content, f"commit-{file_path}", f"blob-{file_path}"
+        return content, "a" * 40, f"blob-{file_path}"
 
     monkeypatch.setattr(
         ontology_routes, "_get_file_from_ref", _fake_get_file_from_ref
@@ -122,7 +123,7 @@ def test_get_ontology_files_by_ref_returns_explicit_ref_payload(monkeypatch):
         "ref_type": "branch",
         "ref_name": "feature/foo",
         "base_ref_name": "main",
-        "commit_sha": f"commit-{ONTOLOGY_TTL_PROCESSED}",
+        "commit_sha": "a" * 40,
         "file_path": ONTOLOGY_TTL_PROCESSED,
         "ttl_sha256": ttl_sha256("PROCESSED_TTL"),
         "ontology_family_id": "HisQu/Ontology-Development",
@@ -136,10 +137,10 @@ def test_get_ontology_files_legacy_tag_route_uses_ref_payload(monkeypatch):
 
     def _fake_get_file_from_ref(repo_name, file_path, *, ref_type, ref_name):
         assert repo_name == ontology_routes.ONTOLOGY_REPO_NAME
-        assert ref_type == "tag"
-        assert ref_name == "feature_foo_v1.2.3"
+        assert ref_type == ("tag" if file_path == ONTOLOGY_TTL_RAW else "commit")
+        assert ref_name == ("feature_foo_v1.2.3" if file_path == ONTOLOGY_TTL_RAW else "a" * 40)
         content = "RAW_TTL" if file_path == ONTOLOGY_TTL_RAW else "PROCESSED_TTL"
-        return content, f"commit-{file_path}", f"blob-{file_path}"
+        return content, "a" * 40, f"blob-{file_path}"
 
     monkeypatch.setattr(
         ontology_routes.branch_storage,
@@ -173,6 +174,65 @@ def test_get_ontology_files_legacy_tag_route_uses_ref_payload(monkeypatch):
     )
     assert payload["ontology_ref"]["ref_name"] == "feature_foo_v1.2.3"
     assert payload["ontology_ref"]["ttl_sha256"] == ttl_sha256("PROCESSED_TTL")
+
+
+@pytest.mark.parametrize("path,params", [
+    ("/api/github_ontology/files/by-ref", {"ref_type": "tag", "ref_name": "main_v1.2.3"}),
+    ("/api/github_ontology/viewer/v1.2.3", {}),
+    ("/api/github_ontology/files/v1.2.3", {}),
+])
+def test_moved_release_tag_returns_explicit_conflict(monkeypatch, path, params):
+    async def branch_context(branch):
+        return SimpleNamespace(branch_slug="main")
+
+    def moved(*args, **kwargs):
+        raise MovedReleaseTagError("Release tag moved; select its recorded commit.")
+
+    monkeypatch.setattr(ontology_routes.branch_storage, "resolve_branch_context", branch_context)
+    monkeypatch.setattr(ontology_routes, "_get_file_from_ref", moved)
+    monkeypatch.setattr(ontology_routes, "get_changelog_entry_for_tag", lambda *args: "")
+    response = _build_test_client().get(path, params=params)
+    assert response.status_code == 409
+    assert "recorded commit" in response.json()["detail"]
+
+
+def test_legacy_tag_route_fetches_changelog_and_files_off_event_loop(monkeypatch):
+    async def branch_context(branch):
+        return SimpleNamespace(branch_slug="main")
+
+    def off_loop() -> None:
+        with pytest.raises(RuntimeError, match="no running event loop"):
+            asyncio.get_running_loop()
+
+    def changelog(*args):
+        off_loop()
+        return "release notes"
+
+    def files(**kwargs):
+        off_loop()
+        return {"success": True, "files": {}}
+
+    monkeypatch.setattr(ontology_routes.branch_storage, "resolve_branch_context", branch_context)
+    monkeypatch.setattr(ontology_routes, "get_changelog_entry_for_tag", changelog)
+    monkeypatch.setattr(ontology_routes, "_build_ontology_files_response", files)
+    response = _build_test_client().get("/api/github_ontology/files/v1.2.3")
+    assert response.status_code == 200
+    assert response.json()["changelog_entry"] == "release notes"
+
+
+def test_by_ref_route_fetches_files_off_event_loop(monkeypatch):
+    def fetch(repo_name, file_path, *, ref_type, ref_name):
+        with pytest.raises(RuntimeError, match="no running event loop"):
+            asyncio.get_running_loop()
+        return "TTL", "a" * 40, "b" * 40
+
+    monkeypatch.setattr(ontology_routes, "_get_file_from_ref", fetch)
+    response = _build_test_client().get(
+        "/api/github_ontology/files/by-ref",
+        params={"ref_type": "branch", "ref_name": "main"},
+    )
+    assert response.status_code == 200
+    assert response.json()["files"]["ttl_raw"]["content"] == "TTL"
 
 
 def test_prompt_preview_passes_scoped_ontology_ref(monkeypatch):
@@ -212,8 +272,8 @@ def test_prompt_preview_passes_scoped_ontology_ref(monkeypatch):
     )
     monkeypatch.setattr(
         ontology_identity,
-        "_get_processed_ontology_content",
-        lambda version, *, branch_slug: "RAG_TTL",
+        "_get_file_from_ref",
+        lambda *args, **kwargs: ("RAG_TTL", "a" * 40, "b" * 40),
     )
     monkeypatch.setattr(
         nlp_ont_pipeline,
@@ -249,7 +309,7 @@ def test_prompt_preview_passes_scoped_ontology_ref(monkeypatch):
         "ref_type": "tag",
         "ref_name": "feature_foo_v1.2.3",
         "base_ref_name": "feature/foo",
-        "commit_sha": None,
+        "commit_sha": "a" * 40,
         "file_path": ONTOLOGY_TTL_PROCESSED,
         "ttl_sha256": ttl_sha256("RAG_TTL"),
         "ontology_family_id": "HisQu/Ontology-Development",
@@ -295,8 +355,8 @@ def test_workspace_diagnostics_returns_branch_scoped_haiu_paths(monkeypatch):
     )
     monkeypatch.setattr(
         ontology_identity,
-        "_get_processed_ontology_content",
-        lambda version, *, branch_slug: "RAG_TTL",
+        "_get_file_from_ref",
+        lambda *args, **kwargs: ("RAG_TTL", "a" * 40, "b" * 40),
     )
     monkeypatch.setattr(
         opa_ontology_context,
@@ -405,8 +465,8 @@ def test_prompt_preview_keeps_sequential_branch_identities_separate(monkeypatch)
     )
     monkeypatch.setattr(
         ontology_identity,
-        "_get_processed_ontology_content",
-        lambda version, *, branch_slug: f"TTL::{branch_slug}::{version}",
+        "_get_file_from_ref",
+        lambda *args, ref_name, **kwargs: ("TTL::" + "::".join(ref_name.rsplit("_v", 1)), "a" * 40, "b" * 40),
     )
     monkeypatch.setattr(
         nlp_ont_pipeline,
@@ -475,8 +535,8 @@ def test_prompt_preview_handles_concurrent_branch_requests(monkeypatch):
     )
     monkeypatch.setattr(
         ontology_identity,
-        "_get_processed_ontology_content",
-        lambda version, *, branch_slug: f"TTL::{branch_slug}::{version}",
+        "_get_file_from_ref",
+        lambda *args, ref_name, **kwargs: ("TTL::" + "::".join(ref_name.rsplit("_v", 1)), "a" * 40, "b" * 40),
     )
     monkeypatch.setattr(
         nlp_ont_pipeline,

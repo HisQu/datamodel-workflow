@@ -7,6 +7,7 @@ from typing import Any, Protocol
 
 from requests import RequestException
 
+from ..github_errors import MovedReleaseTagError
 from ..ontology_refs import build_ontology_ref, ttl_sha256
 from ..content_hash import utf8_sha256
 from ..application_settings import ApplicationSettings
@@ -80,6 +81,7 @@ def build_ontology_files_response(
     scope belong at their service boundaries, not in this formatting routine.
     """
     files: dict[str, dict[str, Any] | None] = {}
+    pinned_commit: str | None = None
     for file_key, file_path in (
         ("ttl_raw", source.raw_path),
         ("ttl_processed", source.processed_path),
@@ -88,13 +90,18 @@ def build_ontology_files_response(
             content, commit_sha, blob_sha = fetch_file(
                 source.repository,
                 file_path,
-                ref_type=selector.ref_type,
-                ref_name=selector.ref_name,
+                ref_type="commit" if pinned_commit else selector.ref_type,
+                ref_name=pinned_commit or selector.ref_name,
             )
+        except MovedReleaseTagError:
+            raise
         except RequestException as exc:
             logger.warning("Could not fetch %s: %s", file_path, exc)
             files[file_key] = None
             continue
+        if pinned_commit is not None and commit_sha != pinned_commit:
+            raise ValueError("Ontology source files resolved to different commits.")
+        pinned_commit = commit_sha
         files[file_key] = {
             "content": content,
             "path": file_path,

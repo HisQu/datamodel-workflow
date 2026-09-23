@@ -1,0 +1,251 @@
+"""Verify GitHub refs and bytes before supplying the pure snapshot builder."""
+
+from __future__ import annotations
+
+import base64
+import binascii
+import re
+from dataclasses import dataclass
+from typing import Any, Callable, Literal, Mapping, Protocol
+from urllib.parse import quote
+
+import requests
+
+from .content_cache import MongoSnapshotCache, SnapshotIntegrityError
+from .models import PinnedSource, git_blob_sha
+
+RefType = Literal["branch", "tag", "commit"]
+Freshness = Literal["verified", "stale"]
+
+
+class ResponseLike(Protocol):
+    @property
+    def status_code(self) -> int: ...
+
+    @property
+    def headers(self) -> Mapping[str, str]: ...
+
+    def json(self) -> Any: ...
+    def raise_for_status(self) -> None: ...
+
+
+GetRequest = Callable[[str, Mapping[str, str]], ResponseLike]
+
+
+class SnapshotSourceError(ValueError):
+    """A ref or file cannot be verified against GitHub."""
+
+
+class StaleSnapshotError(SnapshotSourceError):
+    """Current head was not verified for an operation requiring freshness."""
+
+
+class MovedTagError(StaleSnapshotError):
+    """A release tag no longer points at its first observed commit."""
+
+
+@dataclass(frozen=True)
+class ResolvedRef:
+    repository: str
+    ref_type: RefType
+    ref_name: str
+    commit_sha: str
+    freshness: Freshness
+    ref_moved: bool = False
+
+
+@dataclass(frozen=True)
+class ResolvedFile:
+    source: PinnedSource
+    ref: ResolvedRef
+
+    @property
+    def freshness(self) -> Freshness:
+        return self.ref.freshness
+
+    @property
+    def ref_moved(self) -> bool:
+        return self.ref.ref_moved
+
+
+def _sha(value: object, context: str) -> str:
+    if not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{40}", value) is None:
+        raise SnapshotSourceError(f"Invalid Git commit/blob SHA in {context}")
+    return value
+
+
+def _url(repository: str, endpoint: str) -> str:
+    if (not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository)
+            or any(part in {".", ".."} for part in repository.split("/"))):
+        raise SnapshotSourceError("repository must be owner/repo")
+    return f"https://api.github.com/repos/{repository}/{endpoint}"
+
+
+def _git_object(payload: object, context: str) -> tuple[str, str]:
+    if not isinstance(payload, Mapping) or not isinstance(payload.get("object"), Mapping):
+        raise SnapshotSourceError(f"Missing Git object in {context}")
+    obj = payload["object"]
+    object_type = obj.get("type")
+    if not isinstance(object_type, str):
+        raise SnapshotSourceError(f"Missing Git object type in {context}")
+    return _sha(obj.get("sha"), context), object_type
+
+
+class SnapshotSource:
+    """Injected, uncached authenticated GET plus shared immutable Mongo storage.
+
+    The request callback is the application's existing GitHub read-auth boundary.
+    It must not use requests-cache for mutable ref lookups.
+    """
+
+    def __init__(self, cache: MongoSnapshotCache, request: GetRequest) -> None:
+        self.cache = cache
+        self.request = request
+
+    def _get(self, url: str, *, etag: str | None = None) -> ResponseLike:
+        headers = {"Accept": "application/vnd.github+json"}
+        if etag:
+            headers["If-None-Match"] = etag
+        return self.request(url, headers)
+
+    def _tag_commit(self, repository: str, object_sha: str, object_type: str) -> str:
+        seen: set[str] = set()
+        while object_type == "tag":
+            if object_sha in seen or len(seen) >= 16:
+                raise SnapshotSourceError("Cyclic or excessive annotated tag chain")
+            seen.add(object_sha)
+            response = self._get(_url(repository, f"git/tags/{object_sha}"))
+            response.raise_for_status()
+            object_sha, object_type = _git_object(response.json(), "annotated tag")
+        if object_type != "commit":
+            raise SnapshotSourceError(f"Git ref points to {object_type}, not a commit")
+        return object_sha
+
+    def resolve_ref(
+        self, repository: str, ref_type: RefType, ref_name: str, *,
+        allow_stale: bool = False,
+    ) -> ResolvedRef:
+        if ref_type not in {"branch", "tag", "commit"} or not ref_name or ref_name != ref_name.strip():
+            raise SnapshotSourceError("Invalid Git ref selector")
+        if ref_type == "commit":
+            _sha(ref_name, "commit selector")
+            immutable = self.cache.get_ref(repository, ref_type, ref_name)
+            if immutable and immutable.get("commit_sha") == ref_name:
+                return ResolvedRef(repository, ref_type, ref_name, ref_name, "verified")
+        endpoint = (
+            f"git/commits/{ref_name}" if ref_type == "commit" else
+            f"git/ref/{'heads' if ref_type == 'branch' else 'tags'}/{quote(ref_name, safe='/')}"
+        )
+        url = _url(repository, endpoint)
+        for _ in range(4):
+            prior = self.cache.ensure_ref(repository, ref_type, ref_name)
+            generation = int(prior["generation"])
+            etag = prior.get("etag") if prior and not prior.get("invalidated") else None
+            try:
+                response = self._get(url, etag=etag)
+            except (requests.RequestException, OSError, TimeoutError) as error:
+                if allow_stale and prior.get("commit_sha"):
+                    return ResolvedRef(
+                        repository, ref_type, ref_name, prior["commit_sha"], "stale",
+                        ref_type == "tag" and prior["commit_sha"] != prior["first_commit_sha"],
+                    )
+                raise StaleSnapshotError(f"Cannot verify current {ref_type} {repository}:{ref_name}") from error
+            if response.status_code == 304:
+                if not etag:
+                    raise SnapshotSourceError("Unexpected 304 without a valid ref ETag")
+                commit_sha = _sha(prior["commit_sha"], "cached ref")
+                response_etag = etag
+            else:
+                if (response.status_code == 429 or response.status_code >= 500) and allow_stale and prior.get("commit_sha"):
+                    return ResolvedRef(
+                        repository, ref_type, ref_name, prior["commit_sha"], "stale",
+                        ref_type == "tag" and prior["commit_sha"] != prior["first_commit_sha"],
+                    )
+                response.raise_for_status()
+                payload = response.json()
+                if ref_type == "commit":
+                    if not isinstance(payload, Mapping):
+                        raise SnapshotSourceError("Invalid Git commit response")
+                    commit_sha = _sha(payload.get("sha"), "Git commit")
+                    if commit_sha != ref_name:
+                        raise SnapshotSourceError("Git commit response differs from requested SHA")
+                else:
+                    object_sha, object_type = _git_object(payload, "Git ref")
+                    commit_sha = self._tag_commit(
+                        repository, object_sha, object_type
+                    )
+                response_etag = response.headers.get("ETag")
+            if self.cache.put_ref(
+                repository, ref_type, ref_name, commit_sha=commit_sha,
+                etag=response_etag, generation=generation,
+            ):
+                current = self.cache.get_ref(repository, ref_type, ref_name)
+                if current is None:
+                    raise SnapshotSourceError("Stored Git ref disappeared")
+                return ResolvedRef(
+                    repository, ref_type, ref_name, commit_sha, "verified",
+                    ref_type == "tag" and commit_sha != current["first_commit_sha"],
+                )
+        raise SnapshotSourceError(f"Ref {repository}:{ref_name} changed during resolution")
+
+    def read_pinned_file(self, repository: str, commit_sha: str, path: str) -> PinnedSource:
+        _sha(commit_sha, "pinned file")
+        # Validate the repository and path before either cache access or URL creation.
+        PinnedSource(repository=repository, commit_sha=commit_sha, path=path, content=b"")
+        cached = self.cache.get_source(repository, commit_sha, path)
+        if cached is not None:
+            return cached
+        # GitHub's contents response supplies the tree's blob SHA at the exact
+        # full commit. Verify it against the decoded bytes before caching.
+        response = self._get(_url(repository, f"contents/{quote(path, safe='/')}?ref={commit_sha}"))
+        response.raise_for_status()
+        payload = response.json()
+        if not isinstance(payload, Mapping):
+            raise SnapshotSourceError(f"Invalid GitHub contents response for {path}")
+        if payload.get("type") != "file" or payload.get("encoding") != "base64":
+            raise SnapshotSourceError(f"Unsupported GitHub contents response for {path}")
+        try:
+            encoded = payload["content"]
+            if not isinstance(encoded, str):
+                raise ValueError("content must be a string")
+            content = base64.b64decode(encoded.replace("\n", "").replace("\r", ""), validate=True)
+        except (KeyError, ValueError, binascii.Error) as error:
+            raise SnapshotSourceError(f"Invalid base64 file response for {path}") from error
+        blob_sha = _sha(payload.get("sha"), f"file {path}")
+        if git_blob_sha(content) != blob_sha:
+            raise SnapshotIntegrityError(f"Git blob hash mismatch for {path}")
+        source = PinnedSource(
+            repository=repository, commit_sha=commit_sha, path=path,
+            content=content, expected_blob_sha=blob_sha,
+        )
+        self.cache.put_source(source)
+        return source
+
+    def resolve_file(
+        self, repository: str, ref_type: RefType, ref_name: str, path: str, *,
+        allow_stale: bool = False,
+    ) -> ResolvedFile:
+        ref = self.resolve_ref(repository, ref_type, ref_name, allow_stale=allow_stale)
+        try:
+            source = self.read_pinned_file(repository, ref.commit_sha, path)
+        except (requests.RequestException, OSError, TimeoutError) as error:
+            if ref.freshness == "stale":
+                raise StaleSnapshotError(f"Pinned bytes unavailable for stale {repository}:{ref_name}") from error
+            raise
+        return ResolvedFile(source=source, ref=ref)
+
+    def require_fresh_for_publish(self, resolved: ResolvedRef | ResolvedFile) -> None:
+        original = resolved.ref if isinstance(resolved, ResolvedFile) else resolved
+        if original.freshness != "verified":
+            raise StaleSnapshotError("Publishing requires a verified current head")
+        current = self.resolve_ref(original.repository, original.ref_type, original.ref_name)
+        if current.ref_moved and current.ref_type == "tag":
+            raise MovedTagError(f"Release tag moved: {current.repository}:{current.ref_name}")
+        if current.commit_sha != original.commit_sha:
+            raise StaleSnapshotError("Git ref moved since snapshot resolution")
+
+    def invalidate(
+        self, repository: str, *, ref_type: RefType | None = None,
+        ref_name: str | None = None,
+    ) -> None:
+        self.cache.invalidate(repository, ref_type=ref_type, ref_name=ref_name)

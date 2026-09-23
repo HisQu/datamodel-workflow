@@ -1,54 +1,85 @@
-# WP4 execution record: pure pinned snapshot builder
+# WP4 execution record: immutable sources and shared snapshots
 
-Status: first pure manifest/import-closure slice implemented locally for review on
-2026-09-23. Workpackage4 as a whole is not complete.
+Implemented on the refactor branch, 2026-09-23. Production Core closure activation
+and an actual staging GitHub webhook delivery remain open; this is not full WP4
+sign-off. WP4, WP5 and the model-label correction belong to the existing refactor
+PR, with one [local acceptance guide](../RefactorLocalAcceptance.md).
 
-The [snapshot package](../../src/datamodel_workflow/datamodel_snapshots/__init__.py)
-accepts caller-supplied module bytes at explicit repository, commit and source paths.
-It parses Turtle modules separately, resolves only configured `owl:imports`,
-terminates cycles, and returns a sorted manifest plus a caller-owned combined graph.
-The manifest hashes exact source bytes, Git blob bytes and associated shape, CQ,
-fixture, guideline and label artifacts. Its `closure_sha256` hashes canonical JSON
-of the sorted manifest; it does not depend on RDF serialization or blank-node IDs.
+## One path from source to snapshot
 
-Inputs are immutable data models. The builder verifies an expected Git blob SHA
-when the caller supplies it and detects conflicting bytes for one repository,
-commit and path. The caller must establish that supplied bytes really came from
-the named commit. This offline builder does not resolve branch/tag names, fetch
-GitHub content, verify a Git tree, or persist blobs. A configured ontology IRI
-may lack an `owl:Ontology` declaration; the manifest records that fact without
-claiming the module is release-ready.
+1. [Source reader](../../src/datamodel_workflow/datamodel_snapshots/source.py)
+   resolves a branch or tag to a full commit before loading any file. Conditional
+   requests revalidate mutable refs; pinned contents verify their Git blob hash.
+2. [Shared Mongo cache](../../src/datamodel_workflow/datamodel_snapshots/content_cache.py)
+   separates ref metadata from immutable content and manifests. Generation checks
+   prevent an in-flight fetch from undoing invalidation. API and worker processes
+   use the same store through the lazy [runtime adapter](../../src/datamodel_workflow/snapshot_runtime.py).
+3. [Resolver](../../src/datamodel_workflow/datamodel_snapshots/resolver.py)
+   passes verified bytes to the [pure builder](../../src/datamodel_workflow/datamodel_snapshots/builder.py).
+   Each Turtle module has separate blank-node scope. Only configured imports are
+   followed; cycles terminate and missing imports fail by name. No RDF parser
+   fetches an arbitrary import URL.
+4. The canonical manifest hashes source, shape, CQ, fixture, guideline and label
+   bytes. `closure_sha256` identifies sources. Derived-result keys additionally
+   require builder, configuration and relevant input hashes. ODK can consume this
+   boundary later without becoming a second configuration authority.
 
-The builder reuses WP2's `StableId`, `SourcePath` and `TextSha256` types. It also
-rejects an `owl:imports` predicate on another subject, so incidental RDF triples
-cannot silently expand the closure. No separate RDF import loader or generated
-combined-file format was introduced.
+[Authenticated endpoints](../../src/datamodel_workflow/routes/datamodel_snapshots.py)
+serve the server-configured current closure or a recorded closure by hash.
+Historical reads rebuild from cached bytes without consulting a moved branch.
+An explicit stale-read option is marked in the response; it cannot authorize
+publishing. The default catalog stays unset until the
+[Core release inputs](CoreReleaseInputs.md) are agreed.
 
-## Verification
+Historical access is bounded by the current configured root/module inventory,
+IRIs, source paths and import mapping. This is a content allowlist, not a separate
+project-to-snapshot ownership ledger. Projects with the same authorized source
+inventory may address the same content hash. A future requirement for revoking
+individual historical closures needs an explicit access receipt.
 
-- `.venv_test/Scripts/python.exe -m pytest -q tests/test_datamodel_snapshots.py`: 22 passed.
-- `.venv_test/Scripts/python.exe -m mypy --strict --follow-imports=silent src/datamodel_workflow/datamodel_snapshots`: passed for
-  three modules.
-- `.venv_test/Scripts/python.exe -m ruff check src/datamodel_workflow/datamodel_snapshots tests/test_datamodel_snapshots.py`:
-  passed.
+## Reuse and deletion
 
-Tests cover ordering independence, exact-byte changes for every artifact role,
-cycles, aliases, missing/conflicting imports, Git blob mismatch, blank-node
-separation, named class/property preservation and no network/environment startup.
-These tests do not establish the WP4 shared-cache or viewer/merge acceptance gates.
+- Existing GitHub file helpers delegate to the verified source reader. The old
+  file-last-modified lookup and its file/ref race are removed. Successful writes
+  and signed allowlisted push events invalidate ref metadata.
+- Raw and processed legacy viewer files share one resolved commit. Merge review
+  no longer caches mutable graphs under a version-only key. It uses caller-owned
+  graphs over shared immutable bytes; branch A and B cannot share the wrong graph.
+- Merge decision parsing, models and serialization moved into focused
+  [ontology_merge modules](../../src/datamodel_workflow/ontology_merge/).
+  The compatibility facade keeps existing callers without duplicate algorithms.
+- Labels and guidelines accept an explicit release/ref. Draft version and
+  guideline version are separate. Older drafts lacking their own guideline pin
+  show a notice when using the document's legacy metadata; an unknown guideline
+  does not silently read `main`.
+- Publishing rechecks the resolved current head immediately before the first
+  write. Multi-file atomic publication remains WP12; this guard does not claim
+  to make a sequence of GitHub file writes atomic.
+- `requests-cache` remains only for metadata consumers that have not moved.
+  It is not an authority for the new immutable source reader.
 
-## Remaining WP4 gates
+## Evidence and remaining gates
 
-1. Agree the production six-module inventory, ontology IRI/alias map, ownership
-   boundaries and external import pins with the ontology owner. The candidate
-   core pin still has the gaps in
-   [CoreOntologyBaseline](../workpackage1/CoreOntologyBaseline.md).
-2. Add the GitHub ref-to-commit reader and verify supplied bytes against that
-   immutable commit. Implement one shared atomic cache for API and worker, with
-   integrity checks, conditional reads, invalidation and historical pin behavior.
-3. Key derived results by their complete inputs and migrate viewer, merge target,
-   labels and guidelines one consumer at a time. Demonstrate branch collision,
-   warm/cold equivalence and stale-read/publish behavior before claiming WP4
-   acceptance.
-4. Export this same manifest for the optional WP25 offline checker, if selected;
-   its tool/policy receipt must remain a separate derived identity.
+Tests cover conditional 304 reads, moved tags, invalidation races, exact byte/blob
+hashes, import cycles, namespace preservation, cold/warm equivalence, offline
+historical loads, derived-key changes and publish refusal. A disposable real Mongo
+test checks cross-instance cache behavior and conflicts. Signed webhook tests
+cover signature failure, repository scope and duplicate delivery.
+
+The existing local Core/corpus and synthetic generation/edit/accept/batch HTTP
+checks pass on the updated application. They establish compatibility; the six-file
+Core view remains a preview until its imported closure is approved. Full test
+commands and final results are in the [shared guide](../RefactorLocalAcceptance.md).
+
+Before production activation:
+
+1. Agree module declarations, IRI aliases and immutable external imports with the
+   ontology owner, then configure `snapshot_catalog` and run current/historical
+   acceptance against that real inventory.
+2. Configure a staging webhook secret and verify an actual GitHub push delivery.
+   Local HMAC tests do not establish the GitHub App's installed permissions.
+3. Coordinate the closure identity consumed by Patrick's frontend and WP8/9's
+   attempts. Existing legacy payloads retain their historical shape.
+
+Rollback uses the preceding application revision and leaves additive cache data
+intact. No historical ontology or annotation record is migrated or rewritten.

@@ -3,15 +3,12 @@ from __future__ import annotations
 import json
 import os
 import re
-import threading
 import uuid
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
-from rdflib import BNode, Graph, Literal, URIRef
+from rdflib import Graph
 from rdflib.namespace import OWL, RDF, RDFS, SKOS, XSD
-from rdflib.term import Node
 
 from ontology_merging import transform_abox
 from ontology_merging.apply import apply_patch, write_graph
@@ -19,25 +16,13 @@ from ontology_merging.decision_policy import DecisionPolicy
 from ontology_merging.matching import (
     CandidateMatcher,
     CandidateMatcherConfig,
-    are_compatible_types,
 )
 from ontology_merging.model import (
-    EntityRecord,
-    MergeSuggestion,
     OntologyEntitySet,
-    SimilarityScore,
 )
 from ontology_merging.normalization import TextNormalizer
 from ontology_merging.ontology_io import extract_entities
-from ontology_merging.operations import (
-    AddEntityOperation,
-    MergeEntityOperation,
-    MergeFieldAction,
-    MergeFieldDecision,
-    RejectEntityOperation,
-    UserDecision,
-)
-from ontology_merging.patch import MergeFieldComparison, PatchPlanner
+from ontology_merging.patch import PatchPlanner
 from ontology_merging.similarity import (
     CompositeSimilarity,
     JaroWinklerLexicalSimilarity,
@@ -46,35 +31,18 @@ from ontology_merging.workflow import evaluate_workflow
 
 from .services.ontology_viewer import build_ontology_viewer_model_from_graph
 
-
-NON_MERGE_FIELD_PREDICATES = {str(RDF.type)}
-
-
-class MergeReviewError(ValueError):
-    pass
-
-
-@dataclass(frozen=True, slots=True)
-class TargetOntologyContext:
-    version: str
-    graph: Graph
-    entities: OntologyEntitySet
-
-
-@dataclass(frozen=True, slots=True)
-class MergeApplyResult:
-    response: dict[str, Any]
-    edited_snippet_turtle: str | None = None
-    edited_abox_turtle: str | None = None
-
-
-_target_cache: dict[str, TargetOntologyContext] = {}
-_target_cache_lock = threading.Lock()
-
-
-def clear_target_ontology_cache() -> None:
-    with _target_cache_lock:
-        _target_cache.clear()
+from .ontology_merge.models import (
+    MergeReviewError as MergeReviewError, TargetOntologyContext as TargetOntologyContext,
+    MergeApplyResult as MergeApplyResult,
+)
+from .ontology_merge.decisions import (
+    parse_and_validate_decisions as parse_and_validate_decisions, _review_entities,
+)
+from .ontology_merge.serialization import (
+    _entity_to_json, _serialize_graph, _patch_summary_to_json, _conflict_to_json,
+    _merge_field_comparison_to_json, _suggestion_to_json,
+    _score_to_json,
+)
 
 
 def get_target_ontology_context(
@@ -82,30 +50,22 @@ def get_target_ontology_context(
     *,
     content_loader: Callable[[str], str],
 ) -> TargetOntologyContext:
-    """
-    Load and parse target ontology for the given version, using caching to optimize repeated access.
-    Returns a TargetOntologyContext containing the version, RDFLib graph, and extracted entities.
+    """Build a caller-owned graph from the selected source reader.
+
+    Immutable bytes are cached by the reader. A version-only graph cache would
+    mix branches and expose mutable RDF graphs to unrelated merge operations.
     """
     normalized_version = version.strip().lstrip("v")
     if not normalized_version:
         raise MergeReviewError("target_ontology_version is required.")
 
-    with _target_cache_lock:
-        cached = _target_cache.get(normalized_version)
-    if cached is not None:
-        return cached
-
     ttl_content = content_loader(normalized_version)
     graph = _parse_turtle(ttl_content, label=f"target ontology v{normalized_version}")
-    context = TargetOntologyContext(
+    return TargetOntologyContext(
         version=normalized_version,
         graph=graph,
         entities=extract_entities(graph, source_path=f"ontology:v{normalized_version}"),
     )
-
-    with _target_cache_lock:
-        return _target_cache.setdefault(normalized_version, context)
-
 
 def build_merge_review(
     *,
@@ -384,118 +344,6 @@ def evaluate_and_apply_merge(
     )
 
 
-def parse_and_validate_decisions(
-    *,
-    decisions: Iterable[dict[str, Any]],
-    snippet_graph: Graph,
-    target_context: TargetOntologyContext,
-) -> tuple[tuple[UserDecision, ...], list[dict[str, Any]]]:
-    """
-    Parse and validate user decisions for merge review, ensuring each
-    decision is well-formed and corresponds to expected review entities.
-
-    Returns a tuple of parsed UserDecision objects and a list of normalized decision dicts for debugging.
-    """
-    snippet_entities = extract_entities(snippet_graph)
-    source_by_iri = snippet_entities.by_iri()
-    expected_sources = _review_source_iris(snippet_graph)
-    target_by_iri = target_context.entities.by_iri()
-
-    decision_list = list(decisions)
-    seen_sources: set[str] = set()
-    parsed: list[UserDecision] = []
-    normalized: list[dict[str, Any]] = []
-    planner = PatchPlanner(
-        target_graph=target_context.graph,
-        snippet_graph=snippet_graph,
-    )
-
-    for raw_decision in decision_list:
-        source_iri = str(raw_decision.get("source_iri") or "").strip()
-        # every labeled review entity has exactly one decision
-        if source_iri in seen_sources:
-            raise MergeReviewError(
-                f"Duplicate primary decision for source IRI {source_iri!r}."
-            )
-        if source_iri not in expected_sources or source_iri not in source_by_iri:
-            raise MergeReviewError(f"Unknown review source IRI: {source_iri}")
-        seen_sources.add(source_iri)
-
-        operation_name = str(raw_decision.get("operation") or "")
-        note = str(raw_decision.get("note") or "")
-        # on add we only need source_iri and operation
-        if operation_name == "add":
-            operation = AddEntityOperation(source_iri=source_iri)
-            decision_json = {"operation": "add", "source_iri": source_iri}
-
-        # same on reject
-        elif operation_name == "reject":
-            operation = RejectEntityOperation(source_iri=source_iri)
-            decision_json = {"operation": "reject", "source_iri": source_iri}
-
-        # merge also requires an existing target entity that is type-compatible with source
-        elif operation_name == "merge":
-            target_iri = str(raw_decision.get("target_iri") or "").strip()
-            target = target_by_iri.get(target_iri)
-            if target is None:
-                raise MergeReviewError(f"Unknown merge target IRI: {target_iri}")
-            source = source_by_iri[source_iri]
-            if not are_compatible_types(source.entity_type, target.entity_type):
-                raise MergeReviewError(
-                    f"Incompatible merge entity types: {source.entity_type.value} -> "
-                    f"{target.entity_type.value}."
-                )
-            # validate fields and create a decision for this operation
-            raw_fields = raw_decision.get("fields", {})
-            if not isinstance(raw_fields, dict):
-                raise MergeReviewError("Merge decisions require a fields object.")
-            comparison = planner.compare_merge_fields(
-                source_iri=source_iri,
-                target_iri=target_iri,
-            )
-            field_actions = _parse_merge_field_decisions(
-                raw_fields,
-                same_fields=comparison.same_fields,
-                different_fields=comparison.different_fields,
-            )
-            try:
-                operation = MergeEntityOperation(
-                    source_iri=source_iri,
-                    target_iri=target_iri,
-                    field_actions=field_actions,
-                )
-            except ValueError as exc:
-                raise MergeReviewError(str(exc)) from exc
-            decision_json = {
-                "operation": "merge",
-                "source_iri": source_iri,
-                "target_iri": target_iri,
-                "fields": {
-                    field.predicate_iri: field.action.value for field in field_actions
-                },
-            }
-        else:
-            raise MergeReviewError(
-                f"Unsupported operation {operation_name!r}; expected add, merge, or reject."
-            )
-
-        parsed.append(UserDecision(operation=operation, note=note))
-        if note:
-            decision_json["note"] = note
-        normalized.append(decision_json)
-
-    missing_decisions = expected_sources - seen_sources
-    if missing_decisions or len(seen_sources) != len(expected_sources):
-        raise MergeReviewError(
-            "A primary decision is required for every review entity. Missing: "
-            + ", ".join(sorted(missing_decisions))
-        )
-
-    normalized.sort(key=lambda item: item["source_iri"])
-    parsed.sort(key=lambda decision: decision.operation.source_iri)
-    return tuple(parsed), normalized
-
-
 def _write_decision_json(
     *,
     regest_id: str,
@@ -605,252 +453,6 @@ def _transform_generated_abox(
         sorted(abox_result.dropped_subjects),
         False,
     )
-
-
-def _review_entities(
-    graph: Graph,
-    entities: OntologyEntitySet,
-) -> tuple[EntityRecord, ...]:
-    """Filter entities to those that occur as URI subjects in the graph and have labels, as these are relevant for review."""
-    subject_iris = {
-        str(subject)
-        for subject in graph.subjects(unique=True)
-        if isinstance(subject, URIRef)
-    }
-    return tuple(
-        entity
-        for entity in entities.entities
-        if entity.iri in subject_iris and entity.labels
-    )
-
-
-def _review_source_iris(graph: Graph) -> set[str]:
-    return {entity.iri for entity in _review_entities(graph, extract_entities(graph))}
-
-
-def _parse_merge_field_decisions(
-    fields: dict[str, Any],
-    *,
-    same_fields: Iterable[str],
-    different_fields: Iterable[str],
-) -> tuple[MergeFieldDecision, ...]:
-    """Parse and validate merge field decisions from the raw input,
-    ensuring predicates are valid and actions are recognized."""
-    same_predicates = set(same_fields)
-    available_predicates = same_predicates | set(different_fields)
-    decisions_by_predicate: dict[str, MergeFieldDecision] = {}
-
-    for predicate_iri, raw_action in fields.items():
-        predicate = str(predicate_iri).strip()
-        if not predicate:
-            raise MergeReviewError(
-                "Merge field predicate IRIs must be non-empty strings."
-            )
-
-        # restrict rdf:type so that users cannot change the type of an entity through a merge
-        # the target has already been checked for compatible entity types beforehand
-        if predicate in NON_MERGE_FIELD_PREDICATES:
-            raise MergeReviewError(f"Predicate {predicate!r} is not mergeable.")
-        if predicate not in available_predicates:
-            raise MergeReviewError(
-                f"Predicate {predicate!r} is not a merge field on the source entity."
-            )
-        try:
-            action = MergeFieldAction(str(raw_action))
-        except ValueError as exc:
-            raise MergeReviewError(
-                "Merge field actions must be add, replace, or reject."
-            ) from exc
-        if predicate in same_predicates and action != MergeFieldAction.REJECT:
-            raise MergeReviewError(
-                f"Identical merge field {predicate!r} must use the reject action."
-            )
-        decisions_by_predicate[predicate] = MergeFieldDecision(
-            predicate_iri=predicate,
-            action=action,
-        )
-
-    # any merge fields with identical values that were not explicitly included in the
-    # decisions are rejected. Functinally this is identical to use accept/replace here
-    # but this is more explicit
-    for predicate in same_predicates:
-        decisions_by_predicate[predicate] = MergeFieldDecision(
-            predicate_iri=predicate,
-            action=MergeFieldAction.REJECT,
-        )
-
-    return tuple(
-        sorted(decisions_by_predicate.values(), key=lambda item: item.predicate_iri)
-    )
-
-
-def _entity_to_json(entity: EntityRecord, graph: Graph) -> dict[str, Any]:
-    subject = URIRef(entity.iri)
-    direct_triples = sorted(
-        graph.triples((subject, None, None)),
-        key=lambda triple: tuple(str(part) for part in triple),
-    )
-    merge_fields = [
-        {
-            "predicate_iri": predicate_iri,
-            "predicate_label": _to_local_name(predicate_iri),
-            "action": MergeFieldAction.ADD.value,
-            "configured": False,
-            "source_value_count": len(
-                list(graph.objects(subject, URIRef(predicate_iri)))
-            ),
-        }
-        for predicate_iri in PatchPlanner.available_merge_field_predicates(
-            graph,
-            entity.iri,
-        )
-    ]
-    return {
-        "iri": entity.iri,
-        "label": entity.display_name(),
-        "entity_type": entity.entity_type.value,
-        "labels": list(entity.labels),
-        "alt_labels": list(entity.alt_labels),
-        "definitions": list(entity.definitions),
-        "superclasses": list(entity.superclasses),
-        "subproperties": list(entity.subproperties),
-        "domains": list(entity.domains),
-        "ranges": list(entity.ranges),
-        "merge_fields": merge_fields,
-        "triples": [_triple_to_json(triple) for triple in direct_triples],
-        "turtle": _serialize_entity(graph, direct_triples),
-    }
-
-
-def _serialize_entity(graph: Graph, triples: list[tuple[Node, Node, Node]]) -> str:
-    entity_graph = Graph()
-    for prefix, namespace in graph.namespaces():
-        entity_graph.bind(prefix, namespace)
-    for triple in triples:
-        entity_graph.add(triple)
-    return _serialize_graph(entity_graph)
-
-
-def _serialize_graph(graph: Graph) -> str:
-    return str(graph.serialize(format="turtle")).strip()
-
-
-def _triple_to_json(triple: tuple[Node, Node, Node]) -> dict[str, Any]:
-    subject, predicate, obj = triple
-    return {
-        "subject": _term_to_json(subject),
-        "predicate": _term_to_json(predicate),
-        "object": _term_to_json(obj),
-    }
-
-
-def _plain_triple_to_json(triple: tuple[Node, Node, Node]) -> dict[str, str]:
-    subject, predicate, obj = triple
-    return {
-        "subject": str(subject),
-        "predicate": str(predicate),
-        "object": str(obj),
-    }
-
-
-def _patch_summary_to_json(patch_plan: Any) -> dict[str, Any]:
-    """
-    Convenience function to generate a json-summary including changes,
-    decisions and mappings for debugging
-    """
-    return {
-        "applied_decision_count": patch_plan.applied_decision_count,
-        "entity_mappings": dict(sorted(patch_plan.entity_mappings.items())),
-        "added_entities": sorted(patch_plan.added_entities),
-        "rejected_entities": sorted(patch_plan.rejected_entities),
-        "staged_additions_count": len(patch_plan.staged_additions),
-        "staged_removals_count": len(patch_plan.staged_removals),
-        "staged_additions": [
-            _plain_triple_to_json(triple)
-            for triple in sorted(
-                patch_plan.staged_additions,
-                key=lambda item: tuple(str(part) for part in item),
-            )
-        ],
-        "staged_removals": [
-            _plain_triple_to_json(triple)
-            for triple in sorted(
-                patch_plan.staged_removals,
-                key=lambda item: tuple(str(part) for part in item),
-            )
-        ],
-    }
-
-
-def _conflict_to_json(conflict: Any) -> dict[str, Any]:
-    """Convenience function to generate a json-summary of a conflict for debugging."""
-    return {
-        "conflict_id": conflict.conflict_id,
-        "kind": conflict.kind.value,
-        "blocking": conflict.blocking,
-        "message": conflict.message,
-        "unresolved_iri": conflict.unresolved_iri,
-        "affected_triples": [
-            _plain_triple_to_json(triple) for triple in conflict.affected_triples
-        ],
-        "resolution_options": list(conflict.resolution_options),
-    }
-
-
-def _term_to_json(term: Node) -> dict[str, Any]:
-    if isinstance(term, Literal):
-        return {
-            "kind": "literal",
-            "value": str(term),
-            "language": term.language,
-            "datatype_iri": str(term.datatype) if term.datatype else None,
-        }
-    if isinstance(term, URIRef):
-        return {"kind": "iri", "value": str(term)}
-    if isinstance(term, BNode):
-        return {"kind": "blank_node", "value": str(term)}
-    return {"kind": "unknown", "value": str(term)}
-
-
-def _score_to_json(score: SimilarityScore) -> dict[str, Any]:
-    return {
-        "total": score.total,
-        "lexical": score.lexical,
-        "synonym": score.synonym,
-        "structural": score.structural,
-        "explanation": score.explanation,
-    }
-
-
-def _merge_field_comparison_to_json(
-    comparison: MergeFieldComparison,
-) -> dict[str, list[str]]:
-    """Return a summary of merge predicates with identical values (same_fields) and different values (different_fields) for debugging."""
-    return {
-        "same_fields": list(comparison.same_fields),
-        "different_fields": list(comparison.different_fields),
-    }
-
-
-def _suggestion_to_json(suggestion: MergeSuggestion) -> dict[str, Any]:
-    return {
-        "operation": suggestion.operation.value,
-        "target_iri": (
-            suggestion.target_entity.iri
-            if suggestion.target_entity is not None
-            else None
-        ),
-        "confidence": _score_to_json(suggestion.confidence),
-        "rationale": suggestion.rationale,
-    }
-
-
-def _to_local_name(iri: str) -> str:
-    if "#" in iri:
-        return iri.rsplit("#", maxsplit=1)[-1]
-    if "/" in iri:
-        return iri.rsplit("/", maxsplit=1)[-1]
-    return iri
 
 
 def _safe_filename_part(value: str) -> str:

@@ -1,4 +1,5 @@
 import pytest
+from types import SimpleNamespace
 
 import src.datamodel_workflow.github_io as github_io
 
@@ -13,6 +14,10 @@ def _fake_github_auth(monkeypatch):
             }
 
     monkeypatch.setattr(github_io, "_github_auth", _Auth())
+    monkeypatch.setattr(
+        github_io, "get_snapshot_source",
+        lambda: SimpleNamespace(invalidate=lambda *args, **kwargs: None),
+    )
 
 
 def test_build_scoped_tag_name_formats_branch_version():
@@ -125,12 +130,13 @@ def test_get_github_tags_paginates_before_filtering(monkeypatch):
 def test_get_file_from_ref_returns_content_commit_and_blob(monkeypatch):
     captured = {}
 
-    def _fake_get_file_from_branch(repo_name: str, file_path: str, branch: str):
-        captured["branch"] = branch
-        return "ttl", "blob-sha"
+    def resolve(repository, kind, name, path):
+        captured.update(repository=repository, kind=kind, name=name, path=path)
+        return SimpleNamespace(ref_moved=False, source=SimpleNamespace(
+            content=b"ttl", commit_sha="a" * 40, expected_blob_sha="b" * 40,
+        ))
 
-    monkeypatch.setattr(github_io, "_get_file_from_branch", _fake_get_file_from_branch)
-    monkeypatch.setattr(github_io, "_get_file_commit_sha", lambda *_args: "commit-sha")
+    monkeypatch.setattr(github_io, "get_snapshot_source", lambda: SimpleNamespace(resolve_file=resolve))
 
     content, commit_sha, blob_sha = github_io._get_file_from_ref(
         github_io.ONTOLOGY_REPO_NAME,
@@ -140,9 +146,24 @@ def test_get_file_from_ref_returns_content_commit_and_blob(monkeypatch):
     )
 
     assert content == "ttl"
-    assert commit_sha == "commit-sha"
-    assert blob_sha == "blob-sha"
-    assert captured["branch"] == "feature/foo"
+    assert commit_sha == "a" * 40
+    assert blob_sha == "b" * 40
+    assert captured == {
+        "repository": "HisQu/" + github_io.ONTOLOGY_REPO_NAME,
+        "kind": "branch", "name": "feature/foo", "path": github_io.ONTOLOGY_TTL_PROCESSED,
+    }
+
+
+def test_moved_release_tag_keeps_typed_error(monkeypatch):
+    def resolve(repository, kind, name, path):
+        return SimpleNamespace(ref_moved=True)
+
+    monkeypatch.setattr(github_io, "get_snapshot_source", lambda: SimpleNamespace(resolve_file=resolve))
+    with pytest.raises(github_io.MovedReleaseTagError, match="recorded commit"):
+        github_io._get_file_from_ref(
+            github_io.ONTOLOGY_REPO_NAME, github_io.ONTOLOGY_TTL_RAW,
+            ref_type="tag", ref_name="main_v1.0.0",
+        )
 
 
 def test_build_scoped_tag_name_rejects_version_from_another_branch():
@@ -156,26 +177,25 @@ def test_put_github_file_requires_explicit_branch():
 
 
 def test_commit_source_keeps_requested_revision_without_redundant_history_lookup(monkeypatch):
-    monkeypatch.setattr(
-        github_io,
-        "_get_file_from_tag",
-        lambda *_args: ("ttl", "blob-sha"),
-    )
-    def unexpected_history_lookup(*_args):
-        pytest.fail("An immutable commit read must not query last-modified history")
+    def resolve(repository, kind, name, path):
+        assert kind == "commit"
+        assert name == "c" * 40
+        return SimpleNamespace(ref_moved=False, source=SimpleNamespace(
+            content=b"ttl", commit_sha=name, expected_blob_sha="b" * 40,
+        ))
 
-    monkeypatch.setattr(github_io, "_get_file_commit_sha", unexpected_history_lookup)
+    monkeypatch.setattr(github_io, "get_snapshot_source", lambda: SimpleNamespace(resolve_file=resolve))
 
     content, commit_sha, blob_sha = github_io._get_file_from_ref(
         github_io.ONTOLOGY_REPO_NAME,
         github_io.ONTOLOGY_TTL_PROCESSED,
         ref_type="commit",
-        ref_name="abc123",
+        ref_name="c" * 40,
     )
 
     assert content == "ttl"
-    assert commit_sha == "abc123"
-    assert blob_sha == "blob-sha"
+    assert commit_sha == "c" * 40
+    assert blob_sha == "b" * 40
 
 
 def test_create_branch_ref_posts_head_ref(monkeypatch):

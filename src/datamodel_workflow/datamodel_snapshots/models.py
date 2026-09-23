@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Mapping
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -32,6 +32,31 @@ def _iri(value: str) -> str:
 
 class SnapshotModel(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+
+def git_blob_sha(content: bytes) -> str:
+    """Git's SHA-1 identity for exact blob bytes."""
+    return hashlib.sha1(f"blob {len(content)}\0".encode("ascii") + content).hexdigest()
+
+
+def derived_result_sha256(
+    closure_sha256: str, *, builder_version: str, config_sha256: str,
+    input_hashes: Mapping[str, str],
+) -> str:
+    """Address a derived result by its complete caller-declared input hashes."""
+    hashes = {"closure": closure_sha256, "config": config_sha256, **input_hashes}
+    if not builder_version or builder_version != builder_version.strip():
+        raise ValueError("builder_version must be nonempty and trimmed")
+    if any(not key or key in {"closure", "config", "builder_version"} for key in input_hashes):
+        raise ValueError("input_hashes contains a missing or reserved name")
+    if any(not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None
+           for value in hashes.values()):
+        raise ValueError("all derived result input hashes must be lowercase SHA-256")
+    payload = json.dumps(
+        {"builder_version": builder_version, "input_hashes": hashes},
+        ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+    ).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
 
 
 class PinnedSource(SnapshotModel):

@@ -1,6 +1,5 @@
 """Explicit read access never authorizes a GitHub mutation."""
 
-import base64
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -9,6 +8,7 @@ import requests
 from urllib3.response import HTTPResponse
 
 from src.datamodel_workflow import github_io
+from src.datamodel_workflow.snapshot_runtime import _github_request
 
 
 @pytest.fixture
@@ -28,20 +28,16 @@ def test_public_reads_are_disabled_by_default(unconfigured_auth):
     assert github_io.GITHUB_PUBLIC_READS is False
     assert github_io.GITHUB_READ_TOKEN == ""
     with pytest.raises(RuntimeError, match="INSTALLATION_ID is not configured"):
-        github_io._get_file_from_branch("Ontology-Development", "ontology.ttl")
+        github_io._get_github_read_headers()
 
 
 @pytest.mark.parametrize(
     "read",
     [
-        lambda: github_io._get_file_sha("repo", "ontology.ttl"),
-        lambda: github_io._get_github_tags("repo"),
-        lambda: github_io._get_file_from_branch("repo", "ontology.ttl"),
-        lambda: github_io._get_file_from_tag("repo", "ontology.ttl", "main_v1.0.0"),
-        lambda: github_io._get_file_commit_sha("repo", "ontology.ttl", "main"),
-        lambda: github_io.get_head_commit_sha("repo"),
+        lambda: github_io._read_github("https://api.github.com/repos/HisQu/repo/tags"),
+        lambda: _github_request("https://api.github.com/repos/HisQu/repo/git/ref/heads/main", {}),
     ],
-    ids=["file-sha", "tags", "branch-file", "tag-file", "file-commit", "head"],
+    ids=["cached-metadata", "uncached-snapshot"],
 )
 @pytest.mark.parametrize("access", ["public", "token"])
 def test_explicit_read_access_does_not_request_app_credentials(
@@ -58,21 +54,12 @@ def test_explicit_read_access_does_not_request_app_credentials(
             expected_headers["Authorization"] = "Bearer test-read-token"
         assert kwargs["headers"] == expected_headers
         assert kwargs["timeout"] == (5, 30)
-        payload = {
-            "sha": "blob-sha",
-            "content": base64.b64encode(b"ontology content").decode("ascii"),
-            "object": {"sha": "head-sha"},
-        }
-        if url.endswith("/tags"):
-            payload = [{"name": "main_v1.0.0", "commit": {"sha": "tag-sha"}}]
-        elif url.endswith("/commits"):
-            payload = [{"sha": "commit-sha"}]
         response = Mock(status_code=200)
-        response.json.return_value = payload
         return response
 
     fetch_mock = Mock(side_effect=fetch)
     monkeypatch.setattr(github_io.session, "get", fetch_mock)
+    monkeypatch.setattr(github_io.requests, "get", fetch_mock)
     assert read() is not None
     fetch_mock.assert_called_once()
     authenticate.assert_not_called()

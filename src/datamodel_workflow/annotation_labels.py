@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from typing import Literal
+
 from .github_io import (
     ANNOTATION_RELEVANT_LABELS_PATH,
     ONTOLOGY_REPO_NAME,
     REPO_OWNER,
-    _get_file_from_branch,
+    _get_file_from_ref,
 )
 
 ANNOTATION_LABELS_BRANCH = "main"
@@ -29,16 +31,16 @@ def parse_relevant_annotation_labels(content: str) -> list[str]:
     return labels
 
 
-def get_relevant_annotation_labels_from_github() -> dict:
-    """Fetch current annotation labels from GitHub.
-
-    TODO: Fetch this from the selected annotation/ontology tag once label lists are versioned with annotation guideline releases.
-    """
-
-    content, blob_sha = _get_file_from_branch(
+def get_relevant_annotation_labels_from_github(
+    *, ref_type: Literal["branch", "tag", "commit"] = "branch",
+    ref_name: str = ANNOTATION_LABELS_BRANCH,
+) -> dict[str, object]:
+    """Load labels from the same selected source revision as the guidelines."""
+    content, commit_sha, blob_sha = _get_file_from_ref(
         ONTOLOGY_REPO_NAME,
         ANNOTATION_RELEVANT_LABELS_PATH,
-        ANNOTATION_LABELS_BRANCH,
+        ref_type=ref_type,
+        ref_name=ref_name,
     )
     labels = parse_relevant_annotation_labels(content)
     if not labels:
@@ -49,7 +51,10 @@ def get_relevant_annotation_labels_from_github() -> dict:
         "source": {
             "repo": f"{REPO_OWNER}/{ONTOLOGY_REPO_NAME}",
             "path": ANNOTATION_RELEVANT_LABELS_PATH,
-            "ref": ANNOTATION_LABELS_BRANCH,
+            "ref": ref_name,
+            "ref_type": ref_type,
+            "commit_sha": commit_sha,
+            "blob_sha": blob_sha,
             "sha": blob_sha,
         },
     }

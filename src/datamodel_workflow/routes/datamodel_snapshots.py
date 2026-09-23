@@ -1,0 +1,97 @@
+"""Authenticated reads of configured current and historical import closures."""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Callable
+from typing import Annotated, Any
+
+import requests
+from fastapi import APIRouter, Depends, HTTPException, Path
+from pymongo.errors import PyMongoError
+
+from ..auth import get_current_user
+from ..datamodel_snapshots.builder import SnapshotBuildError
+from ..datamodel_snapshots.config import SnapshotCatalog
+from ..datamodel_snapshots.content_cache import SnapshotIntegrityError
+from ..datamodel_snapshots.source import SnapshotSource, SnapshotSourceError
+from ..datamodel_snapshots.resolver import SnapshotResolver
+
+
+def create_snapshot_router(
+    *, catalog: SnapshotCatalog | None, project_id: str,
+    source_factory: Callable[[], SnapshotSource],
+) -> APIRouter:
+    router = APIRouter()
+
+    def checked_catalog(requested_project: str | None, user: dict[str, Any]) -> SnapshotCatalog:
+        if not user.get("_id"):
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        if requested_project is not None and requested_project != project_id:
+            raise HTTPException(status_code=403, detail="Project access denied.")
+        if catalog is None:
+            raise HTTPException(status_code=409, detail="Snapshot catalog is not configured.")
+        return catalog
+
+    @router.get("/api/datamodel/snapshots/current")
+    async def current_snapshot(
+        project_id: str | None = None,
+        allow_stale: bool = False,
+        current_user: dict[str, Any] = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        selected = checked_catalog(project_id, current_user)
+        try:
+            result = await asyncio.to_thread(
+                SnapshotResolver(source_factory()).resolve,
+                root_module_ids=selected.root_module_ids,
+                modules=selected.modules,
+                import_map=selected.import_map,
+                allow_stale=allow_stale,
+            )
+        except SnapshotBuildError as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
+        except (SnapshotSourceError, SnapshotIntegrityError, requests.RequestException) as error:
+            raise HTTPException(status_code=502, detail=str(error)) from error
+        except (PyMongoError, RuntimeError) as error:
+            raise HTTPException(status_code=503, detail="Snapshot source unavailable.") from error
+        warnings: list[str] = []
+        if result.freshness == "stale":
+            warnings.append("GitHub was unavailable; this is a stale immutable read.")
+        if any(ref.ref_moved for ref in result.refs):
+            warnings.append("A configured release tag moved from its first observed commit.")
+        return {
+            "closure_sha256": result.closure_sha256,
+            "manifest": result.build.manifest.model_dump(mode="json"),
+            "freshness": result.freshness,
+            "warnings": warnings,
+        }
+
+    @router.get("/api/datamodel/snapshots/{closure_sha256}")
+    async def historical_snapshot(
+        closure_sha256: Annotated[str, Path(pattern=r"^[0-9a-f]{64}$")],
+        project_id: str | None = None,
+        current_user: dict[str, Any] = Depends(get_current_user),
+    ) -> dict[str, Any]:
+        selected = checked_catalog(project_id, current_user)
+        try:
+            resolver = SnapshotResolver(source_factory())
+            manifest = await asyncio.to_thread(resolver.cache.get_manifest, closure_sha256)
+            if manifest is None or not selected.allows_manifest(manifest):
+                raise HTTPException(status_code=404, detail="Snapshot not found for project.")
+            build = await asyncio.to_thread(resolver.load, closure_sha256)
+        except HTTPException:
+            raise
+        except (SnapshotBuildError, SnapshotIntegrityError, ValueError) as error:
+            raise HTTPException(status_code=502, detail=str(error)) from error
+        except (PyMongoError, RuntimeError) as error:
+            raise HTTPException(status_code=503, detail="Snapshot cache unavailable.") from error
+        if build is None:
+            raise HTTPException(status_code=404, detail="Snapshot not found for project.")
+        return {
+            "closure_sha256": build.closure_sha256,
+            "manifest": build.manifest.model_dump(mode="json"),
+            "freshness": "historical",
+            "warnings": ["This pinned snapshot does not verify the current Git ref."],
+        }
+
+    return router

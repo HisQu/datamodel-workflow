@@ -15,8 +15,8 @@ async def test_resolve_tag_ontology_identity_rejects_empty_ttl(monkeypatch):
     )
     monkeypatch.setattr(
         ontology_identity,
-        "_get_processed_ontology_content",
-        lambda version, *, branch_slug: "   ",
+        "_get_file_from_ref",
+        lambda *args, **kwargs: ("   ", "a" * 40, "b" * 40),
     )
 
     with pytest.raises(ValueError, match="Resolved ontology content is empty"):
@@ -34,8 +34,8 @@ async def test_resolve_tag_ontology_identity_builds_scoped_ref(monkeypatch):
     )
     monkeypatch.setattr(
         ontology_identity,
-        "_get_processed_ontology_content",
-        lambda version, *, branch_slug: "TTL",
+        "_get_file_from_ref",
+        lambda *args, **kwargs: ("TTL", "a" * 40, "b" * 40),
     )
 
     identity = await ontology_identity.resolve_tag_ontology_identity(
@@ -48,3 +48,4 @@ async def test_resolve_tag_ontology_identity_builds_scoped_ref(monkeypatch):
     assert identity.ttl_content == "TTL"
     assert identity.ref.ref_name == "feature_foo_v1.2.3"
     assert identity.ref.base_ref_name == "feature/foo"
+    assert identity.ref.commit_sha == "a" * 40

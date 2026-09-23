@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiClient } from "../api/client";
 import {
   AnnotationLabelOption,
@@ -13,6 +13,16 @@ interface AnnotationLabelsResponse {
 
 interface UseAnnotationLabelsOptions {
   api: ApiClient;
+  branch: string;
+  version: string;
+  enabled?: boolean;
+}
+
+interface LabelState {
+  path: string;
+  options: AnnotationLabelOption[];
+  loading: boolean;
+  error: string | null;
 }
 
 interface UseAnnotationLabelsResult {
@@ -22,91 +32,64 @@ interface UseAnnotationLabelsResult {
   reload: () => Promise<void>;
 }
 
-let cachedLabelOptions: AnnotationLabelOption[] | null = null;
-let labelOptionsRequest: Promise<AnnotationLabelOption[]> | null = null;
-
-async function fetchAnnotationLabelOptions(api: ApiClient): Promise<AnnotationLabelOption[]> {
-  if (cachedLabelOptions) {
-    return cachedLabelOptions;
-  }
-
-  if (!labelOptionsRequest) {
-    labelOptionsRequest = api
-      .get<AnnotationLabelsResponse>("/api/github_annotation/labels")
-      .then((response) => {
-        if (!response?.success || !Array.isArray(response.labels)) {
-          throw new Error(response?.message || "Failed to load annotation labels.");
-        }
-        cachedLabelOptions = createAnnotationLabelOptions(response.labels);
-        return cachedLabelOptions;
-      })
-      .finally(() => {
-        labelOptionsRequest = null;
-      });
-  }
-
-  return labelOptionsRequest;
+function labelPath(branch: string, version: string): string {
+  const params = new URLSearchParams({ branch, version });
+  return `/api/github_annotation/labels?${params.toString()}`;
 }
 
 export function useAnnotationLabels({
   api,
+  branch,
+  version,
+  enabled = true,
 }: UseAnnotationLabelsOptions): UseAnnotationLabelsResult {
-  const [labelOptions, setLabelOptions] = useState<AnnotationLabelOption[]>(
-    cachedLabelOptions || []
+  const path = useMemo(
+    () => enabled && version ? labelPath(branch, version) : "",
+    [branch, enabled, version]
   );
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const requestId = useRef(0);
+  const [state, setState] = useState<LabelState>({
+    path: "", options: [], loading: false, error: null,
+  });
 
-  const reload = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      cachedLabelOptions = null;
-      labelOptionsRequest = null;
-      const options = await fetchAnnotationLabelOptions(api);
-      setLabelOptions(options);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load annotation labels.");
-    } finally {
-      setLoading(false);
-    }
-  }, [api]);
-
-  useEffect(() => {
-    if (cachedLabelOptions) {
-      setLabelOptions(cachedLabelOptions);
+  const reload = useCallback(async (): Promise<void> => {
+    const currentRequest = ++requestId.current;
+    if (!path) {
+      setState({
+        path, options: [], loading: false,
+        error: enabled ? "Guideline version is unavailable for this review." : null,
+      });
       return;
     }
 
-    let active = true;
-    setLoading(true);
-    setError(null);
-    fetchAnnotationLabelOptions(api)
-      .then((options) => {
-        if (active) {
-          setLabelOptions(options);
-        }
-      })
-      .catch((err) => {
-        if (active) {
-          setError(err instanceof Error ? err.message : "Failed to load annotation labels.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
+    setState({ path, options: [], loading: true, error: null });
+    try {
+      const response = await api.get<AnnotationLabelsResponse>(path);
+      if (!response?.success || !Array.isArray(response.labels)) {
+        throw new Error(response?.message || "Failed to load annotation labels.");
+      }
+      if (requestId.current === currentRequest) {
+        setState({
+          path, options: createAnnotationLabelOptions(response.labels),
+          loading: false, error: null,
+        });
+      }
+    } catch (err) {
+      if (requestId.current === currentRequest) {
+        setState({
+          path, options: [], loading: false,
+          error: err instanceof Error ? err.message : "Failed to load annotation labels.",
+        });
+      }
+    }
+  }, [api, enabled, path]);
 
-    return () => {
-      active = false;
-    };
-  }, [api]);
+  useEffect(() => {
+    void reload();
+    return () => { requestId.current += 1; };
+  }, [reload]);
 
-  return {
-    labelOptions,
-    loading,
-    error,
-    reload,
-  };
+  return state.path === path
+    ? { labelOptions: state.options, loading: state.loading, error: state.error, reload }
+    : { labelOptions: [], loading: false, error: null, reload };
 }

@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import pytest
 from rdflib import Graph
 
-from src.datamodel_workflow.github_io import ONTOLOGY_TTL_PROCESSED, ONTOLOGY_TTL_RAW
+from src.datamodel_workflow.github_io import ONTOLOGY_TTL_RAW
 from src.datamodel_workflow.ontology_refs import ttl_sha256
 from src.datamodel_workflow.routes import ontology as ontology_routes
 from src.datamodel_workflow.routes.ontology import create_ontology_router
@@ -241,10 +241,10 @@ async def test_build_ontology_viewer_response_returns_scoped_tag_model_and_raw_t
 
     def _fake_get_file_from_ref(repo_name, file_path, *, ref_type, ref_name):
         assert repo_name == ontology_routes.ONTOLOGY_REPO_NAME
-        assert ref_type == "tag"
-        assert ref_name == "feature_foo_v1.2.3"
+        assert ref_type == ("tag" if file_path == ONTOLOGY_TTL_RAW else "commit")
+        assert ref_name == ("feature_foo_v1.2.3" if file_path == ONTOLOGY_TTL_RAW else "a" * 40)
         content = "RAW_TTL" if file_path == ONTOLOGY_TTL_RAW else processed_ttl
-        return content, f"commit-{file_path}", f"blob-{file_path}"
+        return content, "a" * 40, f"blob-{file_path}"
 
     monkeypatch.setattr(
         ontology_routes.branch_storage,
@@ -276,3 +276,30 @@ async def test_build_ontology_viewer_response_returns_scoped_tag_model_and_raw_t
     assert "http://example.org/Person" in _entities_by_iri(
         payload["model"], "classes"
     )
+
+
+@pytest.mark.asyncio
+async def test_viewer_fetch_and_graph_build_run_off_event_loop(monkeypatch):
+    import asyncio
+
+    async def branch_context(branch):
+        return SimpleNamespace(branch_slug="main")
+
+    def off_loop() -> None:
+        with pytest.raises(RuntimeError, match="no running event loop"):
+            asyncio.get_running_loop()
+
+    def files(**kwargs):
+        off_loop()
+        return {"files": {"ttl_processed": {"content": "<urn:a> <urn:b> <urn:c> ."}},
+                "ontology_ref": None}
+
+    def model(**kwargs):
+        off_loop()
+        return {"source": {"warnings": []}}
+
+    monkeypatch.setattr(ontology_routes.branch_storage, "resolve_branch_context", branch_context)
+    monkeypatch.setattr(ontology_routes, "_build_ontology_files_response", files)
+    monkeypatch.setattr(ontology_routes.ontology_viewer, "build_ontology_viewer_model", model)
+    result = await ontology_routes._build_ontology_viewer_response(tag="v1.2.3", branch="main")
+    assert result["model"] == {"source": {"warnings": []}}

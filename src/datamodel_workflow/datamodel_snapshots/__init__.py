@@ -10,6 +10,7 @@ from .models import (
     ModuleSource,
     PinnedSource,
     SnapshotManifest,
+    derived_result_sha256,
 )
 
 __all__ = [
@@ -24,4 +25,5 @@ __all__ = [
     "SnapshotBuildError",
     "SnapshotManifest",
     "build_snapshot",
+    "derived_result_sha256",
 ]

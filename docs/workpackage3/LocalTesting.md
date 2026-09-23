@@ -122,14 +122,14 @@ the original checkout's credential source, so replacing a key also affects other
 processes that load that file on their next start. A separate absolute env-file
 path can be configured in the profile if isolation is needed.
 
-- Google currently returns `AuthenticationError`. Replace `GOOGLE_API_KEY` with a
+- Google discovery now succeeds after the key update. To replace it later, set `GOOGLE_API_KEY` to a
   valid Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey).
   It takes precedence over `GEMINI_API_KEY`; adding the latter while leaving an
   invalid `GOOGLE_API_KEY` will not fix this setup. Google documents a September
   2026 migration from standard keys to authorization keys; that is a possible
   cause, not a diagnosis of this particular key. See
   [Google's key guide](https://ai.google.dev/gemini-api/docs/api-key).
-- Anthropic has no configured key. Create a workspace-scoped API key in Claude
+- Anthropic discovery now succeeds with the configured key. To replace it later, create a workspace-scoped API key in Claude
   Console (Settings → API keys) and add `ANTHROPIC_API_KEY` to the same local env
   file. API usage requires Console access and billing; a Claude subscription does
   not supply API credit. See
@@ -184,8 +184,10 @@ text, and credentials. Each report records the DMW revision and dirty-worktree
 flag, the installed GTA version and pinned commit, usage, and bounded call limits.
 These checks are separate from the isolated WP2 workflow. The bounded live run on
 2026-09-23 passed for KISSKI `qwen3-30b-a3b-instruct-2507`, including emulated tools.
-OpenAI `gpt-4.1-nano` was rate-limited; Gemini's configured key was rejected during
-discovery; Anthropic has no configured key. These remain pending, not passed.
+OpenAI `gpt-4.1-nano` was rate-limited. The updated Google and Anthropic credentials
+now pass discovery (Google: 59 inventory models, 30 generation candidates;
+Anthropic: 12 inventory models); real completion/tool checks
+remain pending. Discovery is not billed-generation acceptance.
 Use the verified KISSKI pair to repeat that check:
 
 ```powershell

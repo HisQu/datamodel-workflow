@@ -18,6 +18,7 @@ from .models import (
     PinnedSource,
     SnapshotManifest,
     _iri,
+    git_blob_sha,
 )
 
 
@@ -36,9 +37,7 @@ class SnapshotBuild:
 
 
 def _source_manifest(source: PinnedSource) -> ManifestSource:
-    blob = hashlib.sha1(
-        f"blob {len(source.content)}\0".encode("ascii") + source.content
-    ).hexdigest()
+    blob = git_blob_sha(source.content)
     if source.expected_blob_sha is not None and blob != source.expected_blob_sha:
         raise SnapshotBuildError(
             f"Git blob hash mismatch for {source.repository}@{source.commit_sha}:{source.path}"

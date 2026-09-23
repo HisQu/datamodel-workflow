@@ -1,6 +1,8 @@
 # Workpackage5: Thread storage, draft identity and safe acceptance
 
-Status: implementation specification; not implemented. Reviewed 2026-09-22.
+Status: thread repository and recoverable acceptance implemented on the refactor
+branch, 2026-09-23; tested against disposable local Mongo. Workflow/UI adoption
+remains WP8/9. See [storage and recovery](workpackage5/StorageAndRecovery.md).
 Owner: DMW backend; MongoDBAPI for repository primitives.
 Original plan mapping: **storage/acceptance slice of WP8; early acceptance contract for WP3**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -18,7 +20,10 @@ Relevant findings: **R3, R6, R8** in the [implementation review](ImplementationR
 
 ## Code and test entry points
 
-Links identify existing files; proposed modules named below do not exist yet. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
+Links identify implemented contracts and retained legacy consumers. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
+
+- [thread models](../src/datamodel_workflow/threads/models.py), [repository](../src/datamodel_workflow/threads/repository.py), [acceptance](../src/datamodel_workflow/threads/acceptance.py) — The new scoped storage and recovery boundary.
+- [thread tests](../tests/test_thread_repository.py), [acceptance tests](../tests/test_acceptance.py) — Lifecycle, concurrency, fault injection and exact accepted-example selection.
 
 - [branch_storage.py](../src/datamodel_workflow/branch_storage.py) — Existing domain repositories and branch import.
 - [collection_scopes.py](../../MongoDBAPI/src/MongoDBAPI/collection_scopes.py#L232) — Unique document/version indexes.
@@ -40,7 +45,7 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 2. Implement the plan's status transitions in one pure transition function. Cancellation should be an explicit terminal outcome/reason; do not let a late completion resurrect it. Separate stage review from final task acceptance.
 3. Use atomic compare-and-set for state/revision updates and a unique (thread_id, sequence) index. Persist append-only audit items with an ordering/recovery protocol; never rely on two unrelated writes being atomic.
 4. Implement an idempotent acceptance command keyed by draft revision and operation ID. Require the expected prior accepted revision before replacement; return a conflict and diff when stale.
-5. Choose and test transactions on a supported Mongo deployment, or a small persisted acceptance operation with deterministic recovery. Domain writes, annotation/ontology links and acceptance audit must recover together. No new distributed workflow framework.
+5. Use a small persisted acceptance operation with deterministic recovery, tested on standalone Mongo. The new accepted projection and audit recover together. WP9 must connect the retained annotation/ontology consumers to this projection before enabling new thread acceptance in the UI; do not add a second uncoordinated domain write. No new distributed workflow framework.
 6. Provide accepted-only queries scoped by project, branch, task, snapshot and text revision. Historical generated results are excluded under D3; user-authored CQ text remains available.
 7. Specify the compatibility selection rule now: legacy document/version review may resolve a single eligible draft, but multiple matches return an actionable conflict. Never choose the newest draft silently.
 
@@ -57,11 +62,11 @@ Use proposed tests/test_thread_repository.py and tests/test_acceptance.py with d
 
 Keep old domain uniqueness constraints until neutral storage is implemented. Delete placeholder writes only for switched routes; do not migrate old generated results.
 
-Land the bounded steps in reviewable PRs. Keep existing consumers on their tested path until this package's acceptance checks pass; switch each consumer once, and never run both generation engines for one user action. Additive storage must remain readable if rollout is paused. Record the exact replacement and rollback boundary in the PR.
+Keep this slice with WP4 in the existing refactor PR, using logical commits and one shared acceptance guide. Keep existing consumers on their tested path until this package's acceptance checks pass; switch each consumer once, and never run both generation engines for one user action. Additive storage must remain readable if rollout is paused. Record the exact replacement and rollback boundary in the PR.
 
 ## Decisions and external dependencies
 
-Record Mongo topology and acceptance recovery choice. New contracts are first tested with fixtures; production mutations are enabled only through the workflow slices.
+The local verification uses standalone Mongo at port 27027 and an isolated generated database for each integration run. It drops only that generated test database. Recovery uses Mongo compare-and-set and a persisted operation, without requiring replica-set transactions. New contracts remain backend-only; production mutations are enabled through the workflow slices.
 
 ## Design requirements for this package
 

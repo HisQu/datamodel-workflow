@@ -24,6 +24,7 @@ from pydantic_settings import (
 )
 
 from .projects.config import ProjectConfig
+from .datamodel_snapshots.config import SnapshotCatalog
 
 
 class ApplicationSettings(BaseSettings):
@@ -38,6 +39,7 @@ class ApplicationSettings(BaseSettings):
     )
 
     project: ProjectConfig = Field(default_factory=ProjectConfig)
+    snapshot_catalog: SnapshotCatalog | None = None
 
     @classmethod
     def settings_customise_sources(
@@ -101,7 +103,9 @@ def load_application_settings(
             and name[4:].split("__", 1)[0] not in ApplicationSettings.model_fields
         ):
             raise SettingsError(
-                f"Unknown setting {name.upper()}; expected DMW_PROJECT or DMW_PROJECT__<field>"
+                f"Unknown setting {name.upper()}; expected "
+                + ", ".join(f"DMW_{field.upper()}" for field in ApplicationSettings.model_fields)
+                + " (nested fields use __)"
             )
     files = tuple(_read_config(path) for path in reversed(paths))
 

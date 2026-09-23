@@ -30,6 +30,7 @@ from . import branch_storage
 from .progress_sessions import ensure_progress_indexes, update_progress
 from .workflow_events import ensure_workflow_event_indexes
 from .github_io import is_github_auth_configured
+from .snapshot_runtime import close_snapshot_source, get_snapshot_source
 from .i18n import tr as _tr
 from .ontology_helpers import OPA_FULL_ONTOLOGY_MAX_CHARS
 from .request_logging import (
@@ -43,6 +44,8 @@ from .routes.core_preview import create_core_preview_router
 from .routes.events import create_workflow_events_router
 from .routes.e2e import create_e2e_router
 from .routes.github_annotation import create_github_annotation_router
+from .routes.github_webhook import create_github_webhook_router
+from .routes.datamodel_snapshots import create_snapshot_router
 from .routes.issues import create_issue_router
 from .routes.regests import create_regests_router
 
@@ -71,6 +74,7 @@ async def _app_lifespan(_app: FastAPI):
         yield
     finally:
         await asyncio.to_thread(shutdown_background_workers)
+        close_snapshot_source()
 
 
 app = FastAPI(lifespan=_app_lifespan)
@@ -83,6 +87,33 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(auth.router, prefix="/auth", tags=["auth"])
+app.include_router(create_snapshot_router(
+    catalog=application_settings.snapshot_catalog,
+    project_id=application_settings.project.project_id,
+    source_factory=get_snapshot_source,
+))
+
+
+def _configured_snapshot_repositories() -> frozenset[str]:
+    repositories = {f"HisQu/{application_settings.project.datamodel_source.repository}"}
+    preview = application_settings.project.core_preview
+    if preview is not None:
+        repositories.add(f"HisQu/{preview.repository}")
+    catalog = application_settings.snapshot_catalog
+    if catalog is not None:
+        for module in catalog.modules:
+            sources = (module.tbox, *(artifact.source for artifact in module.artifacts))
+            repositories.update(
+                source.repository for source in sources if source.ref_type in {"branch", "tag"}
+            )
+    return frozenset(repositories)
+
+
+app.include_router(create_github_webhook_router(
+    secret=os.environ.get("GITHUB_WEBHOOK_SECRET", ""),
+    repositories=_configured_snapshot_repositories(),
+    source_factory=get_snapshot_source,
+))
 
 
 async def handle_request_validation_error(

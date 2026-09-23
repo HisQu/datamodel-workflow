@@ -15,7 +15,6 @@ from src.datamodel_workflow.ontology_merge_review import (
     MergeReviewError,
     TargetOntologyContext,
     build_merge_review,
-    clear_target_ontology_cache,
     evaluate_and_apply_merge,
     get_target_ontology_context,
     validate_generated_abox,
@@ -310,8 +309,7 @@ def test_generated_abox_validation_accepts_valid_turtle_and_rejects_invalid():
         validate_generated_abox("@prefix : <http://example.org/> . :instance a :Source")
 
 
-def test_target_context_is_cached_and_loader_errors_propagate():
-    clear_target_ontology_cache()
+def test_target_context_uses_selected_source_and_owns_its_graph():
     calls = []
 
     def loader(version: str) -> str:
@@ -320,11 +318,19 @@ def test_target_context_is_cached_and_loader_errors_propagate():
 
     first = get_target_ontology_context("v2.0.0", content_loader=loader)
     second = get_target_ontology_context("2.0.0", content_loader=loader)
-    assert first is second
-    assert calls == ["2.0.0"]
+    assert first is not second
+    assert set(first.graph) == set(second.graph)
+    first.graph.remove((None, None, None))
+    assert len(second.graph) > 0
+    assert calls == ["2.0.0", "2.0.0"]
 
-    clear_target_ontology_cache()
+    other_branch = get_target_ontology_context(
+        "2.0.0", content_loader=lambda _: PREFIXES + ":OtherBranch a owl:Class ."
+    )
+    assert set(other_branch.graph) != set(second.graph)
 
+
+def test_target_context_loader_errors_propagate():
     def failing_loader(_version: str) -> str:
         raise RuntimeError("fetch failed")
 

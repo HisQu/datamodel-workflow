@@ -88,6 +88,26 @@ jobs:
           python -m mypy --strict --follow-imports=silent
           src/datamodel_workflow/services/core_preview.py src/datamodel_workflow/routes/core_preview.py
 
+      - name: Snapshot integration and thread storage lint
+        run: >-
+          python -m ruff check
+          src/datamodel_workflow/snapshot_runtime.py src/datamodel_workflow/github_errors.py
+          src/datamodel_workflow/routes/datamodel_snapshots.py src/datamodel_workflow/routes/github_webhook.py
+          src/datamodel_workflow/annotation_labels.py src/datamodel_workflow/routes/github_annotation.py
+          src/datamodel_workflow/ontology_merge src/datamodel_workflow/threads
+          tests/test_snapshot_source.py tests/test_content_cache.py tests/test_snapshot_resolver.py
+          tests/test_snapshot_endpoint.py tests/test_snapshot_webhook.py tests/test_snapshot_publish_guard.py
+          tests/test_snapshot_mongo_integration.py tests/test_thread_repository.py tests/test_acceptance.py
+          tests/wp5_fixtures.py tests/test_annotation_labels.py
+
+      - name: Snapshot integration and thread storage types
+        run: >-
+          python -m mypy --strict --follow-imports=silent
+          src/datamodel_workflow/snapshot_runtime.py src/datamodel_workflow/github_errors.py
+          src/datamodel_workflow/routes/datamodel_snapshots.py src/datamodel_workflow/routes/github_webhook.py
+          src/datamodel_workflow/annotation_labels.py src/datamodel_workflow/routes/github_annotation.py
+          src/datamodel_workflow/ontology_merge src/datamodel_workflow/threads
+
       - name: Offline behavioral tests
         run: python scripts/run_tests.py -q
 
