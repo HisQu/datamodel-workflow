@@ -113,6 +113,53 @@ generation request returned 422 without creating a placeholder. The repeated
 WP3 local Core/review/persistence checks also passed. Reload the page and reopen
 the dialog to discard an already-loaded catalogue.
 
+## Update local provider credentials
+
+The active `.local/wp2/provider-source.json` points to
+`C:/Users/Johannes/Documents/MEPHISTO/datamodel-workflow/.env`. Edit the existing
+values there; the launcher reads only its allowlisted provider settings. This is
+the original checkout's credential source, so replacing a key also affects other
+processes that load that file on their next start. A separate absolute env-file
+path can be configured in the profile if isolation is needed.
+
+- Google currently returns `AuthenticationError`. Replace `GOOGLE_API_KEY` with a
+  valid Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey).
+  It takes precedence over `GEMINI_API_KEY`; adding the latter while leaving an
+  invalid `GOOGLE_API_KEY` will not fix this setup. Google documents a September
+  2026 migration from standard keys to authorization keys; that is a possible
+  cause, not a diagnosis of this particular key. See
+  [Google's key guide](https://ai.google.dev/gemini-api/docs/api-key).
+- Anthropic has no configured key. Create a workspace-scoped API key in Claude
+  Console (Settings → API keys) and add `ANTHROPIC_API_KEY` to the same local env
+  file. API usage requires Console access and billing; a Claude subscription does
+  not supply API credit. See
+  [Anthropic authentication](https://platform.claude.com/docs/en/manage-claude/authentication)
+  and [subscription/API billing](https://support.claude.com/en/articles/9876003-i-have-a-paid-claude-subscription-pro-max-team-or-enterprise-plans-why-do-i-have-to-pay-separately-to-use-the-claude-api-and-console).
+- KISSKI is configured and its selected text/tool check passed. OpenAI discovery
+  works, but the previous completion check was rate-limited; generation acceptance
+  still needs a successful bounded check with available quota.
+
+DMW installs the pinned `gta[anthropic]` extra, reusing GTA's SDK constraint. This
+prepares general discovery and the standalone completion verifier. Existing
+annotation/ontology consumers still exclude Anthropic until their engine
+migration in [WP8](../Workpackage8.md). Local subscription/CLI connections remain
+[WP18](../Workpackage18.md)/[WP19](../Workpackage19.md).
+
+From the refactor checkout, after editing the local credential file:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\local_wp2.py stop
+uv sync --frozen --group local
+.\.venv\Scripts\python.exe scripts\local_wp2.py start
+.\.venv\Scripts\python.exe scripts\verify_wp3_providers.py --env-file "C:/Users/Johannes/Documents/MEPHISTO/datamodel-workflow/.env"
+```
+
+The last command performs discovery only. Reopen the browser dialog after restart;
+successful Google discovery removes its warning. Anthropic can appear in the
+general catalogue after configuration, but not in the retained generation dialogs.
+Use the separate bounded completion check below to verify an exact Anthropic model
+before calling its API integration accepted.
+
 ## Optional live provider check
 
 The separate GTA completion verifier reads an explicitly named env file. With no
