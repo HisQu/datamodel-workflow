@@ -136,3 +136,24 @@ Running the sample importer again produced zero inserts and left all 100 raw,
 
 Browser automation was unavailable. Component rendering and HTTP checks passed;
 Johannes's final visual/usability review follows [LocalTesting.md](LocalTesting.md).
+
+### Pull requests and remote CI
+
+The integrated refactor is pushed as draft [DMW #183](https://github.com/HisQu/datamodel-workflow/pull/183),
+targeting `dev`. Review the smaller [authentication guide #181](https://github.com/HisQu/datamodel-workflow/pull/181)
+and [Patrick viewer integration #182](https://github.com/HisQu/datamodel-workflow/pull/182)
+first. All three remain open; none has been merged into `dev`.
+
+Remote static checks pass for #181 and #182. The #183 frontend job, including
+behavioral tests and TypeScript checking, also passes. Its Windows and Linux
+backend jobs stop during dependency installation: the runners cannot authenticate
+to private HisQu repositories, beginning with GTA. The repository currently has no
+configured Actions secrets. Backend tests therefore have local passing evidence,
+but no remote passing result yet. See the [initial CI run](https://github.com/HisQu/datamodel-workflow/actions/runs/35838961348).
+
+Before merging #183, provision repository-approved, read-only CI access to the four
+pinned Git dependencies in [tests/requirements.txt](../../tests/requirements.txt)
+(GTA, MongoDBAPI, Ontology-Development and ontology-merging), wire that credential
+into the dependency-install step, and rerun both backend jobs. Keep credentials in
+Actions secrets; the local developer login is not copied into CI. Do not remove
+these real dependencies or weaken the offline test boundary to make CI green.
