@@ -1,6 +1,8 @@
 # Workpackage4: Immutable datamodel snapshots and shared cache
 
-Status: implementation specification; not implemented. Reviewed 2026-09-22.
+Status: first pure manifest/import-closure builder implemented locally for review,
+2026-09-23; shared cache, GitHub pin verification and consumer migration remain open.
+See the [execution record](workpackage4/README.md).
 Baseline update 2026-09-23: a bounded read-only six-module preview is delivered;
 it does not implement this package's import-closure/cache contract. See the
 [integration review](workpackage2/BaselineReview-2026-09-23.md).
