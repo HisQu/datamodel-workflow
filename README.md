@@ -44,6 +44,20 @@ npm i
 just sync
 ```
 
+If `uv sync` cannot authenticate while fetching a private GitHub dependency,
+install [GitHub CLI](https://github.com/cli/cli#installation) for your operating
+system, then run these commands in PowerShell or your usual terminal:
+
+```text
+gh auth login --hostname github.com --git-protocol https --web
+gh auth setup-git --hostname github.com
+```
+
+Sign in with an account that has access to the required HisQu repositories, then
+retry `uv sync` from the repository root. `gh auth setup-git` configures Git to
+use your GitHub CLI login for HTTPS access. This fixes dependency installation;
+the application's GitHub App settings are configured separately in step 2.
+
 
 ### 2) Populate local environment files
 Environment configuration is split into two layers:
