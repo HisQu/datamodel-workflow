@@ -85,6 +85,7 @@ jobs:
           src/datamodel_workflow/model_selection.py src/datamodel_workflow/model_catalog.py
           src/datamodel_workflow/datamodel_snapshots
           tests/test_model_selection.py tests/test_model_catalog.py tests/test_datamodel_snapshots.py
+          tests/test_snapshot_declarations.py tests/test_core_catalog_assets.py
           scripts/verify_wp3_local.py tests/test_verify_wp3_local.py
           scripts/verify_wp3_providers.py tests/test_verify_wp3_providers.py
           tests/test_request_validation_handler.py
@@ -142,6 +143,7 @@ jobs:
           tests/test_knowledge_loading.py tests/test_generation_source_texts.py
           tests/test_generation_runtime_loading.py tests/test_benchmark_context.py
           tests/test_annotation_engine.py tests/test_generation_prompts.py
+          tests/test_generation_pipelines.py
           tests/test_generation_execution.py tests/test_request_tools.py
           tests/test_modelling_engine.py tests/test_modelling_candidate.py tests/test_modelling_proposals.py
           tests/test_modelling_runtime.py tests/test_thread_modelling_routes.py

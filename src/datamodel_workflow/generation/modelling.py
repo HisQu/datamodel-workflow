@@ -36,8 +36,9 @@ from .context import (
 from .examples import Example
 from .execution import StageExecution, run_stage
 from .modelling_checks import CandidateCheck, check_candidate
-from .prompts import PromptSet, placeholders, prepare_prompt, render_messages
-from .request_tools import RequestToolContext, tool_definitions
+from .pipelines import resolve_installed_pipeline
+from .prompts import prepare_prompt, render_messages
+from .request_tools import RequestToolContext
 from .stages.annotate import parse_annotation, validate_annotation
 from .stages.modelling import (
     AssertionRef,
@@ -227,51 +228,12 @@ def _rate_limited_stage(
     )
 
 
-def _installed_stages(prompt_set: PromptSet) -> None:
-    stages = prompt_set.stages
-    annotation = stages[0] if stages[0].parser == "annotation" else None
-    remaining = stages[1:] if annotation else stages
-    if not 2 <= len(remaining) <= 4:
-        raise ValueError("modelling needs one plan and one to three model stages")
-    first, *models = remaining
-    if first.parser != "plan" or first.depends_on != ((annotation.id,) if annotation else ()):
-        raise ValueError("plan dependencies must match the configured annotation stage")
-    if annotation:
-        if annotation.depends_on or annotation.tools:
-            raise ValueError("annotation stage cannot use dependencies or request tools")
-        references = {
-            source for message in first.messages for source, _ in placeholders(message.template)
-        }
-        if f"stage.{annotation.id}.output" not in references:
-            raise ValueError("plan stage must consume configured source annotations")
-    for stage in models:
-        if stage.parser != "model" or first.id not in stage.depends_on:
-            raise ValueError("every model stage must depend on the proposed plan")
-        references = {
-            source for message in stage.messages
-            for source, _ in placeholders(message.template)
-        }
-        if f"stage.{first.id}.output" not in references:
-            raise ValueError("model stages must consume their proposed questions")
-    for stage in prompt_set.stages:
-        tool_definitions(tuple(stage.tools))
-        markers = {source for message in stage.messages for source, _ in placeholders(message.template)}
-        if stage.parser == "annotation":
-            if not {"intent", "allowed_labels", "guidelines", "document.header",
-                    "document.subentries"} <= markers:
-                raise ValueError("annotation prompt lacks source sections or allowed labels")
-            continue
-        if not {"intent", "sources", "guidelines", "datamodel.relevant",
-                "interpretation_policy", "proposal_schema"} <= markers:
-            raise ValueError("modelling prompts must include intent, sources, model, guidelines, policy and output schema")
-
-
 def prepare_modelling(
     inputs: ModellingInput, *, prompt_yaml: str, source: PromptSource,
 ) -> PreparedModellingRun:
     """Freeze exact source/prompt/base bytes before a caller persists and runs them."""
     prompt_set = prepare_prompt(prompt_yaml, source)
-    _installed_stages(prompt_set)
+    resolve_installed_pipeline(prompt_set, "datamodel")
     if any(stage.tools for stage in prompt_set.stages) and inputs.knowledge_config is None:
         raise ValueError("configured request tools require frozen knowledge configuration")
     if (prompt_set.stages[0].parser == "annotation") != bool(inputs.annotation_sources):
@@ -345,7 +307,7 @@ async def run_modelling(
     # Recheck persisted boundaries before spending tokens.
     ModellingInput.model_validate_json(inputs.model_dump_json())
     prompt_set = prepare_prompt(prepared.prompt_yaml, prepared.prompt_source)
-    _installed_stages(prompt_set)
+    stages = resolve_installed_pipeline(prompt_set, "datamodel")
     if (prompt_set.stages[0].parser == "annotation") != bool(inputs.annotation_sources):
         raise ValueError("configured annotation differs from prepared source sections")
     if tool_context is not None and (
@@ -364,7 +326,7 @@ async def run_modelling(
     run_budget = RunBudget(inputs.max_total_provider_calls, inputs.max_total_estimated_tokens)
     results: list[ModellingStageResult] = []
     plan: PlanProposal | None = None
-    for stage in prompt_set.stages:
+    for stage in stages:
         if stage.parser == "annotation":
             annotations: list[dict[str, object]] = []
             for source in inputs.sources:

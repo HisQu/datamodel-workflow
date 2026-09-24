@@ -21,7 +21,7 @@ DMW is a research workbench: import/prepare material, compose a pipeline and pro
 
 ## Forward execution order
 
-1. Finish and review WP12-14 engineering; perform safe WP15 deletions independently. Core activation, real publication rehearsal and historian approval remain explicit gates.
+1. Finish and review WP12-14 engineering; perform safe WP15 deletions independently. Core is active locally for exploratory Mode A; official release review, real publication rehearsal and historian approval remain explicit gates.
 2. In parallel, agree the minimal WP16/26 source/permission contract and WP29 pipeline/tool-grant contract. No generic engine rewrite before the two concrete recipes establish the required differences.
 3. Build the versioned correction slice, then staff file upload and a first read-only API/database connector equally as WP27 lanes. Both share one import/revision contract and a typed import handler on the existing worker scheduling infrastructure.
 4. Deliver the pipeline/prompt/skill editor with scoped material selection and two recipes. Integrate deterministic mapping plus ambiguous-case review in WP28, reusing WP20/21 release/extraction and WP22 export.

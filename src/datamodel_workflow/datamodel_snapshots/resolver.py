@@ -32,6 +32,7 @@ class ModuleRequest:
     ontology_iri: str
     tbox: SourceRequest
     artifacts: tuple[ArtifactRequest, ...] = ()
+    ontology_declarations: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -75,6 +76,7 @@ class SnapshotResolver:
             ModuleSource(
                 module_id=module.module_id,
                 ontology_iri=module.ontology_iri,
+                ontology_declarations=module.ontology_declarations,
                 tbox=load(module.tbox),
                 artifacts=tuple(
                     ArtifactSource(role=artifact.role, source=load(artifact.source))
@@ -113,6 +115,7 @@ class SnapshotResolver:
             ModuleSource(
                 module_id=module.module_id,
                 ontology_iri=module.ontology_iri,
+                ontology_declarations=module.ontology_declarations,
                 tbox=source(
                     module.tbox.repository, module.tbox.commit_sha, module.tbox.path,
                     module.tbox.sha256, module.tbox.blob_sha,

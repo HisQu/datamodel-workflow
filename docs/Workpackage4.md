@@ -1,9 +1,9 @@
 # Workpackage4: Immutable datamodel snapshots and shared cache
 
-Status: source/cache/resolver and current consumer integration implemented on the
-refactor branch, 2026-09-23. Daniel's six-module Core starting set is confirmed by
-Johannes. Complete import resolution and staging webhook delivery
-remain acceptance gates; the full package is not yet signed off.
+Status: source/cache/resolver implemented; the approved six-module Core plus nine
+external modules now resolves and is active for local exploratory Mode A, 2026-09-24.
+Official identity/semantic release review and staging webhook delivery remain
+acceptance gates; the full package is not yet signed off.
 See the [execution record](workpackage4/README.md).
 Baseline update 2026-09-23: a bounded read-only six-module preview is delivered;
 it does not implement this package's import-closure/cache contract. See the
@@ -91,13 +91,15 @@ Keep this slice in the existing refactor PR together with WP5 and the catalogue 
 
 Johannes confirmed Daniel's six-file `Ontology-Development/core` set. The starting pin and
 verified import gaps are recorded in [CoreOntologyBaseline](workpackage1/CoreOntologyBaseline.md).
-Three files lack ontology/import declarations, FCO's imported and declared IRIs differ,
-and external import versions remain unpinned. Resolve the explicit module inventory,
-IRI mapping and external closure with the ontology owner before claiming a reproducible
-snapshot. Coordinate its consumed snapshot identity with Patrick's independently owned
+Three files lack ontology/import declarations, so their manifest identities are
+explicit provisional file identifiers. The FCO import alias and exact external
+Git pins are recorded in the [active local catalogue](workpackage4/core-catalog.json).
+The shared resolver verifies this closure and replays it offline. Review official
+identities and semantics before authoritative release. Coordinate the recorded
+snapshot identity with Patrick's independently owned
 frontend integration; the current candidate pin does not establish that integration's delivery.
 
-Freeze the production inventory only after the [Core release inputs](workpackage4/CoreReleaseInputs.md) are agreed. The configured six-module preview is not a complete imported closure.
+Freeze the production inventory only after the [Core release inputs](workpackage4/CoreReleaseInputs.md) are reviewed. The six-module preview remains distinct from the complete, now-configured imported closure.
 
 ## Architecture alignment (2026-09-24)
 

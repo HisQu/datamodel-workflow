@@ -1,0 +1,183 @@
+{
+  "root_module_ids": [
+    "fco",
+    "fco_extraction",
+    "rgo_core",
+    "rgo_bibliography",
+    "rgo_events",
+    "rgo_geo"
+  ],
+  "modules": [
+    {
+      "module_id": "fco",
+      "ontology_iri": "https://hisqu.de/fco",
+      "tbox": {
+        "repository": "HisQu/Ontology-Development",
+        "ref_type": "commit",
+        "ref_name": "ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4",
+        "path": "src/ontology/fco.ttl"
+      }
+    },
+    {
+      "module_id": "fco_extraction",
+      "ontology_iri": "https://hisqu.de/fcx",
+      "tbox": {
+        "repository": "HisQu/Ontology-Development",
+        "ref_type": "commit",
+        "ref_name": "ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4",
+        "path": "src/ontology/fco_extraction.ttl"
+      }
+    },
+    {
+      "module_id": "rgo_core",
+      "ontology_iri": "https://hisqu.de/rgo",
+      "tbox": {
+        "repository": "HisQu/Ontology-Development",
+        "ref_type": "commit",
+        "ref_name": "ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4",
+        "path": "src/ontology/rgo_core.ttl"
+      }
+    },
+    {
+      "module_id": "rgo_bibliography",
+      "ontology_iri": "https://github.com/HisQu/Ontology-Development/blob/core/src/ontology/rgo_bibliography.ttl",
+      "tbox": {
+        "repository": "HisQu/Ontology-Development",
+        "ref_type": "commit",
+        "ref_name": "ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4",
+        "path": "src/ontology/rgo_bibliography.ttl"
+      }
+    },
+    {
+      "module_id": "rgo_events",
+      "ontology_iri": "https://github.com/HisQu/Ontology-Development/blob/core/src/ontology/rgo_events.ttl",
+      "tbox": {
+        "repository": "HisQu/Ontology-Development",
+        "ref_type": "commit",
+        "ref_name": "ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4",
+        "path": "src/ontology/rgo_events.ttl"
+      }
+    },
+    {
+      "module_id": "rgo_geo",
+      "ontology_iri": "https://github.com/HisQu/Ontology-Development/blob/core/src/ontology/rgo_geo.ttl",
+      "tbox": {
+        "repository": "HisQu/Ontology-Development",
+        "ref_type": "commit",
+        "ref_name": "ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4",
+        "path": "src/ontology/rgo_geo.ttl"
+      }
+    },
+    {
+      "module_id": "prov_o",
+      "ontology_iri": "http://www.w3.org/ns/prov#",
+      "tbox": {
+        "repository": "w3c/ns",
+        "ref_type": "commit",
+        "ref_name": "e84893550fcca20593527f41b8ec4e130fd91b39",
+        "path": "prov-o-20130430.ttl"
+      },
+      "ontology_declarations": [
+        "http://www.w3.org/ns/prov#",
+        "http://www.w3.org/ns/prov-o#"
+      ]
+    },
+    {
+      "module_id": "web_annotation",
+      "ontology_iri": "http://www.w3.org/ns/oa#",
+      "tbox": {
+        "repository": "w3c/ns",
+        "ref_type": "commit",
+        "ref_name": "e84893550fcca20593527f41b8ec4e130fd91b39",
+        "path": "oa.ttl"
+      }
+    },
+    {
+      "module_id": "hico",
+      "ontology_iri": "http://purl.org/emmedi/hico",
+      "tbox": {
+        "repository": "HisQu/datamodel-workflow",
+        "ref_type": "commit",
+        "ref_name": "35454141b422431d34b2064ed60455729eba7243",
+        "path": "resources/ontology/external/hico-2020-03-31.ttl"
+      },
+      "artifacts": [
+        {
+          "role": "build_provenance",
+          "source": {
+            "repository": "HisQu/datamodel-workflow",
+            "ref_type": "commit",
+            "ref_name": "35454141b422431d34b2064ed60455729eba7243",
+            "path": "resources/ontology/external/hico-2020-03-31.provenance.json"
+          }
+        }
+      ]
+    },
+    {
+      "module_id": "viewsari",
+      "ontology_iri": "https://viewsari.ise.fiz-karlsruhe.de/ontology/",
+      "tbox": {
+        "repository": "ISE-FIZKarlsruhe/viewsari",
+        "ref_type": "commit",
+        "ref_name": "e715c09b659735c1933084aa8a1bd01f3423f8a9",
+        "path": "data/ontology/viewsari_ontology_docs/doc/ontology.ttl"
+      }
+    },
+    {
+      "module_id": "doco",
+      "ontology_iri": "http://purl.org/spar/doco",
+      "tbox": {
+        "repository": "sparontologies/doco",
+        "ref_type": "commit",
+        "ref_name": "4c4109a64148c207f80d48a611a79a2d996a44b4",
+        "path": "docs/2015-07-03/doco.ttl"
+      }
+    },
+    {
+      "module_id": "fabio",
+      "ontology_iri": "http://purl.org/spar/fabio",
+      "tbox": {
+        "repository": "sparontologies/fabio",
+        "ref_type": "commit",
+        "ref_name": "ea5b2cd49a7a8f4dc695d633c76bb05608c085db",
+        "path": "docs/2019-02-19/fabio.ttl"
+      }
+    },
+    {
+      "module_id": "deo",
+      "ontology_iri": "http://purl.org/spar/deo",
+      "tbox": {
+        "repository": "sparontologies/deo",
+        "ref_type": "commit",
+        "ref_name": "dfaa0904b1b7905cd8293dc2f1b9992c2871d0d4",
+        "path": "docs/2015-07-03/deo.ttl"
+      }
+    },
+    {
+      "module_id": "po",
+      "ontology_iri": "http://purl.org/spar/po",
+      "tbox": {
+        "repository": "sparontologies/po",
+        "ref_type": "commit",
+        "ref_name": "9350e48de0afee23bd74835757403d67a108d00b",
+        "path": "docs/2013-07-16/po.ttl"
+      }
+    },
+    {
+      "module_id": "frbr",
+      "ontology_iri": "http://purl.org/spar/frbr",
+      "tbox": {
+        "repository": "sparontologies/frbr",
+        "ref_type": "commit",
+        "ref_name": "0ac67d402e9d66e1475ec18fb4f6e05f00ea2e6d",
+        "path": "docs/2018-03-29/frbr.ttl"
+      }
+    }
+  ],
+  "import_map": {
+    "https://hisqu.de/fco#": "https://hisqu.de/fco",
+    "http://purl.org/spar/doco/2015-07-03": "http://purl.org/spar/doco",
+    "http://purl.org/spar/fabio/2019-02-19": "http://purl.org/spar/fabio",
+    "http://www.w3.org/ns/prov-o-20130430": "http://www.w3.org/ns/prov#"
+  }
+}

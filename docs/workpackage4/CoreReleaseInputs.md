@@ -3,24 +3,46 @@
 The remote `HisQu/Ontology-Development` `core` head was rechecked on 2026-09-24:
 `ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4`, authored by Daniel Motz. Johannes has
 confirmed this six-module set as the starting baseline, with development continuing
-on Core. No further ontology-selection approval is needed. It is not yet a fully
-resolved imported closure. See the detailed
+on Core. No further ontology-selection approval is needed. The isolated local
+runtime now has a verified exploratory import closure. See the detailed
 [baseline evidence](../workpackage1/CoreOntologyBaseline.md).
-The [activation evidence and configuration draft](CoreActivationDraft.md) records
-candidate external byte pins and the exact unresolved ontology identities.
+The [activation record](CoreActivationDraft.md) records immutable external byte
+pins and the provisional ontology identities.
 
 | Input | Current state | Engineering path for an initial exploratory Mode A run |
 |---|---|---|
 | Six owned modules | Selected by Johannes: `fco`, `fco_extraction`, `rgo_core`, `rgo_bibliography`, `rgo_events`, `rgo_geo` in `src/ontology/` | Selection is settled. Keep this inventory and record exact successor commits as development proceeds. |
-| Three undeclared modules | Bibliography, events and geo have no `owl:Ontology` declaration or `owl:imports`; they share a term namespace. | Configure distinct, stable per-file identifiers for this manifest and keep `declaration_present=false`. Include all six as explicit roots. Record that these identifiers are provisional, not official ontology IRIs or new source declarations. |
-| FCO identity | `fco_extraction` and `rgo_core` import `https://hisqu.de/fco#`, while FCO declares `https://hisqu.de/fco`. | Configure the resolver's explicit `fco#` to `fco` alias and record it in the closure; do not change source bytes silently. |
-| External imports | PROV-O, Web Annotation, HiCO and Viewsari, including Viewsari's transitive imports, do not yet have an immutable configured closure. | DMW researches and pins exact source and converted bytes, maps declared identities and transitive imports, and verifies the resulting closure. Record the chosen HiCO and Viewsari variants as provisional for review. |
-| Runtime wiring | The isolated local configuration exposes the six files as a preview but has no `snapshot_catalog`, module ownership or pinned modelling prompt. | DMW implementers configure and verify these against the pinned closure and an explicit provisional writable target. This is technical implementation work, not a request for the user to edit settings. |
+| Three undeclared modules | Bibliography, events and geo have no `owl:Ontology` declaration or `owl:imports`; they share a term namespace. | Distinct, stable per-file identifiers are configured with `declaration_present=false`; all six modules are explicit roots. These identifiers remain provisional, not official ontology IRIs or new source declarations. |
+| FCO identity | `fco_extraction` and `rgo_core` import `https://hisqu.de/fco#`, while FCO declares `https://hisqu.de/fco`. | The resolver's explicit `fco#` to `fco` alias is recorded in the closure; source bytes are unchanged. |
+| External imports | Exact Git source pins and hashes are recorded for PROV-O, Web Annotation, Viewsari, DoCO, FaBiO, DEO, PO and FRBR. The HiCO 2.0 Turtle conversion and provenance artifact are pinned to DMW commit `35454141b422431d34b2064ed60455729eba7243`. | The [catalog candidate](core-catalog.json) resolved through the existing Git reader locally. Keep the selected HiCO and Viewsari variants provisional for release review. |
+| Runtime wiring | The isolated local configuration now has the pinned `snapshot_catalog`, all six knowledge owners, `rgo_core` as provisional writable target and a commit-pinned modelling prompt. | Keep these pins and the closure hash attached to attempts; replace them deliberately when Core advances. This is technical local activation, not semantic release approval. |
 | Frontend consumption | Patrick's six-module interface remains separately owned; the current preview is independent of generation. | Expose the resolved manifest and closure identity through the existing backend contract so the viewer and generation can use the same recorded baseline. Preserve the distinction between a preview and a resolved closure. |
 
-On 2026-09-24, the authenticated local API returned 409, `Snapshot catalog is not configured`, for `/api/datamodel/snapshots/current`. `/api/threads/capabilities` reported that intent can be saved and datamodel generation is unavailable because Core snapshot, knowledge ownership and modelling configuration are unset. The separate annotation stage also lacks its pinned prompt. These are current local runtime facts, not evidence that the selected six-module baseline has changed.
+On 2026-09-24, after the DMW HiCO asset commit
+`35454141b422431d34b2064ed60455729eba7243`, the isolated local
+`SnapshotResolver` verified all Git source pins using the shared Mongo cache and
+replayed the historical manifest. Authenticated current and historical snapshot
+API reads returned 200 for closure
+`23efb5579913fc4712aeee4cca3574b67bde5a1ce25ea7168c13be7d3c47b7b3`:
+15 modules, 15 import edges and 7,805 RDF triples. A real local record
+(`10100081`) passed `prepare_modelling_request` without a provider call. Thread
+capabilities now report datamodel generation ready; annotation and publication
+remain unavailable because their separate inputs are unset. These checks show
+technical readiness of this local configuration, not a paid generation run or
+semantic acceptance.
 
-An initial Mode A modelling run needs a resolved, pinned TBox import closure, matching module ownership, a writable target, and a commit-pinned modelling prompt. The existing `rg_modelling_v1` prompt starts by proposing CQs from the user's intent. It can prepare with no pinned CQ catalogue, SHACL shapes, expected answers or annotation guidelines. DMW can prepare and test a provisional configuration under the already approved six-file baseline; a paid generation attempt still requires an explicit run action. The current local runtime is not configured or active.
+The authenticated local browser also opened
+`/app?view=threads&thread=thread_core_activation_review` for a datamodel
+intent linked to `10100081`. The Core-unavailable warning was absent; the
+model picker loaded and no generation request was sent. See the ignored local
+browser evidence named in the [activation record](CoreActivationDraft.md).
+
+The local Mode A preparation path now has a resolved, pinned TBox import closure,
+matching module ownership, `rgo_core` as provisional writable target and a
+commit-pinned `rg_modelling_v1` prompt. That prompt starts by proposing CQs from
+the user's intent and can prepare without a reviewed CQ catalogue, SHACL shapes,
+expected answers or annotation guidelines. A paid generation attempt still
+requires an explicit run action.
 
 For semantic release and historical acceptance, Johannes can review both operator
 and historian perspectives. Review should cover five intent-derived competency
@@ -41,7 +63,19 @@ generated results are not acceptance gates. Snapshot history starts with new wor
 under this baseline and remains necessary as Core changes. Existing old records
 stay in the preserved original setup; no destructive cleanup is implied.
 
-No upstream ontology was rewritten to bypass these decisions. The server's
-`snapshot_catalog` remains unset, so the preview remains distinct from a resolved
-closure. WP27 import and WP29 pipeline/editor engineering can continue while the
-Core closure and later semantic release evidence are prepared.
+No upstream ontology was rewritten to bypass these decisions. The local
+`snapshot_catalog` is active with a verified closure; the six-file viewer preview
+is still a distinct read path. The [activation record](CoreActivationDraft.md)
+lists every external pin, import mapping and HiCO transformation. WP27 import
+and WP29 pipeline/editor engineering can continue while semantic release
+evidence is prepared.
+
+For a local technical recheck, start the backend and worker with the approved
+nonsecret local project configuration, then request authenticated
+`GET /api/datamodel/snapshots/current` and
+`GET /api/datamodel/snapshots/{closure_sha256}`. Both should return the closure
+above; check its 15 modules and 15 import edges. Request
+`GET /api/threads/capabilities` and confirm datamodel readiness. Finally,
+prepare a datamodel request for a permitted record such as `10100081` and stop
+before the generation action. This exercises source, ownership and prompt pins
+without a provider call.

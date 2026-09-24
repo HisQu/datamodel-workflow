@@ -1,15 +1,17 @@
 # Workpackage29: In-app research pipelines, prompt sections and scoped skills
 
-Status: implementation-ready scope amendment, 2026-09-24; not implemented.
+Status: shared installed-recipe validation foundation implemented and tested, 2026-09-24; WP29 remains open.
 Owner: DMW workflow configuration and tool authorization; GTA owns provider execution; Patrick owns the integrated UI.
 Plan mapping: [configurable research pipelines](refactor_plan.md#37-configurable-research-pipelines-and-scoped-skills), sections 3.2, 6.1-6.3 and 7.5.
 Dependencies: WP8/9/11 engine and prompt contracts, WP16 generic project/corpus boundary. WP26/27 supply source preparation and connector capabilities when a pipeline selects them. Do not wait for all connector types or provider installers to prove composition.
 
 Researchers assemble and revise workflows inside DMW instead of asking developers to encode a new pipeline for each corpus or research question. RG is one configured use case. This is not yet delivered by the current fixed annotate/plan/model composition.
 
+Current boundary: the existing [PromptSet](../src/datamodel_workflow/generation/prompts.py) remains the only ordered stage definition. A [shared installed-recipe resolver](../src/datamodel_workflow/generation/pipelines.py) validates the supported annotation and datamodel stage bindings before preparation; modelling revalidates its frozen prompt before execution. Both paths retain their existing prompt and input hashes and use the same bounded stage executor. This validates the recipes that current consumers run; user-composed pipelines, an in-app prompt editor, new stage types and scoped skill grants remain pending.
+
 ## Implementation steps
 
-1. Extend the existing task configuration into one versioned `PipelineDefinition`: named stages from the installed registry, typed input/output artifact bindings, dependencies, prompt-section references, validator policy, allowed tools and resource budgets. Start with an ordered dependency graph supporting reuse and branching where an actual workflow needs it. Reject cycles, missing inputs and incompatible types before save/run; do not invent a programming language or another scheduler.
+1. Evolve the existing `PromptSet` into the versioned pipeline contract: named stages from the installed registry, typed input/output artifact bindings, dependencies, prompt-section references, validator policy, allowed tools and resource budgets. Keep one authority for stage order rather than adding a parallel `PipelineDefinition`. Extend its ordered dependencies to support reuse and branching where an actual workflow needs it. Reject cycles, missing inputs and incompatible types before save/run; do not invent a programming language or another scheduler.
 2. Implement one resolver that turns project defaults, chosen pipeline revision and explicit user overrides into a frozen run contract. Record the effective pipeline/prompt/tool-permission hashes in the existing prepared run and attempt. Edits affect new attempts only. Existing annotation/modelling recipes become built-in configurations over these primitives as their replacements pass tests; never execute both recipes for one user action.
 3. Offer in-app stage selection, ordering, input binding and configuration using existing forms and review components. A compact list/step editor is sufficient initially; a node canvas is not required. Users can inspect the resolved pipeline and run one stage or a small sample before a larger batch.
 4. Reuse the prompt service to edit/rewrite named prompt sections with preview, immutable revisions and rollback. Make composition/override order explicit; show the exact effective prompt with source references before a run. User text cannot override code-enforced permissions or budgets. Do not duplicate prompt storage for each stage/provider.
@@ -30,6 +32,8 @@ Researchers assemble and revise workflows inside DMW instead of asking developer
 - A historian can express intent, choose material/skills, adapt the recipe, inspect CQs and proposal evidence, correct it, and continue to the same checked extraction contract. Pipeline validity alone does not establish historical quality.
 
 ## Code and ownership boundaries
+
+The prompt service owns stage order and immutable prompt content; the installed-recipe resolver owns executable stage-shape checks for both [annotation](../src/datamodel_workflow/generation/engine.py) and [modelling](../src/datamodel_workflow/generation/modelling.py). The [stage executor](../src/datamodel_workflow/generation/execution.py) continues to own provider calls and budgets. No separate pipeline store, scheduler or prompt order was added.
 
 - [project configuration](../src/datamodel_workflow/projects/config.py), [workflow configuration](../src/datamodel_workflow/threads/config.py) and [WP16](Workpackage16.md): extend existing schemas rather than introduce competing configuration authorities.
 - [prompts](../src/datamodel_workflow/generation/prompts.py) and [prompt routes](../src/datamodel_workflow/routes/prompts.py): versioned prompt selection and edits.

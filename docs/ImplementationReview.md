@@ -42,6 +42,15 @@ permission and historical acceptance remain open. Local steps are in the
 
 ## Scope and evidence
 
+**Core activation update (2026-09-24):** the selected six files now resolve with
+nine exact external module pins through the existing snapshot source/cache.
+Current and historical local HTTP reads pass, and a Mode A request for `10100081`
+prepares without a provider call. Three undeclared files retain explicit provisional
+manifest identities; official identity and semantic release review remain open.
+See [CoreReleaseInputs](workpackage4/CoreReleaseInputs.md). WP29's first slice now
+shares installed recipe validation across the two existing engines; user-composed
+pipelines, an editor and scoped skills are still pending.
+
 The supplied Harness path contains no repository or plan in this environment. The matching files were found at `C:\Users\Johannes\Documents\MEPHISTO\datamodel-workflow`; these documents sit beside that plan.
 
 Inspected DMW commit: `847dbd441a6069c07f92094bbb9c0ef95d6d9f77`. The original plan and `docs/references/` were already untracked. They were preserved in the original checkout; dated amendments and implementation specifications now live in the separate `datamodel-workflow-refactor` worktree. Code was reviewed through generation/preview, annotation/review, branch storage, workers/progress/events, GitHub/cache/publishing, frontend callers, tests and dependency declarations. This is a source review and focused baseline, not a production audit or proof of all external integrations.

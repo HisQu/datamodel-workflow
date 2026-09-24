@@ -79,7 +79,7 @@ def test_permutations_of_roots_catalogue_artifacts_and_imports_have_one_identity
     assert first.manifest.model_dump() == second.manifest.model_dump()
 
 
-@pytest.mark.parametrize("role", ["shapes", "cqs", "cq_fixtures", "guidelines", "labels"])
+@pytest.mark.parametrize("role", ["shapes", "cqs", "cq_fixtures", "guidelines", "labels", "build_provenance"])
 def test_each_associated_contract_changes_closure_identity(role: str):
     original = module("a", "https://example.org/a", artifacts=(
         ArtifactSource(role=role, source=source(f"contracts/{role}.txt", b"first")),
@@ -238,6 +238,50 @@ def test_manifest_roundtrip_is_strict_and_graph_is_caller_owned():
         SnapshotManifest.model_validate({**json.loads(encoded), "schema_version": True})
     with pytest.raises(ValidationError):
         SnapshotManifest.model_validate({**json.loads(encoded), "schema_version": 2})
+
+
+def test_explicit_declarations_preserve_headers_and_follow_all_their_imports():
+    iri, second, imported = (f"https://example.org/{name}" for name in ("a", "header", "b"))
+    original = module("a", iri, (
+        f"<{second}> a owl:Ontology; owl:imports <{imported}> .\n"
+    ).encode())
+    with pytest.raises(SnapshotBuildError, match="declares ontology"):
+        build(original, module("b", imported))
+    configured = ModuleSource.model_validate({
+        **original.model_dump(), "ontology_declarations": (second, iri),
+    })
+    result = build(configured, module("b", imported))
+    assert result.manifest.modules[0].ontology_declarations == tuple(sorted((iri, second)))
+    assert (URIRef(second), RDF.type, OWL.Ontology) in result.graph
+    assert result.manifest.import_edges[0].target_module_id == "b"
+    assert configured.tbox.content == original.tbox.content
+    with pytest.raises(SnapshotBuildError, match="no configured"):
+        build(configured)
+    unexpected = configured.model_copy(update={"tbox": source("src/ontology/a.ttl",
+        configured.tbox.content + b"<https://example.org/third> a owl:Ontology .")})
+    with pytest.raises(SnapshotBuildError, match="declares ontology"):
+        build(unexpected, module("b", imported))
+
+
+@pytest.mark.parametrize("declarations", [(), ("https://example.org/other",),
+    ("https://example.org/a", "https://example.org/a"), ("https://example.org/a", "urn:extra")])
+def test_explicit_declarations_reject_empty_duplicate_or_wrong_identity(declarations):
+    with pytest.raises(ValueError):
+        ModuleSource.model_validate({
+            **module("a", "https://example.org/a").model_dump(),
+            "ontology_declarations": declarations,
+        })
+
+
+def test_omitted_declaration_policy_preserves_existing_manifest_identity():
+    snapshot = build(module("a", "https://example.org/a"))
+    old_payload = snapshot.manifest.model_dump(mode="json")
+    for item in old_payload["modules"]:
+        item.pop("ontology_declarations")
+    old_hash = hashlib.sha256(json.dumps(old_payload, ensure_ascii=False,
+        sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    restored = SnapshotManifest.model_validate_json(json.dumps(old_payload))
+    assert restored.closure_sha256 == snapshot.closure_sha256 == old_hash
 
 
 def test_derived_result_key_changes_for_each_declared_input_and_is_order_independent():

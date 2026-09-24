@@ -24,6 +24,7 @@ from .context import (
 )
 from .examples import Example
 from .execution import run_stage
+from .pipelines import resolve_installed_pipeline
 from .prompts import prepare_prompt, render_messages
 from .stages.annotate import parse_annotation, validate_annotation
 
@@ -144,16 +145,7 @@ def prepare_annotation(
 ) -> PreparedRun:
     """Preview entrypoint; loads no data and makes no provider call."""
     prompt_set = prepare_prompt(prompt_yaml, source)
-    if (
-        len(prompt_set.stages) != 1
-        or prompt_set.stages[0].id != "annotate"
-        or prompt_set.stages[0].parser != "annotation"
-        or prompt_set.stages[0].tools
-        or prompt_set.stages[0].depends_on
-    ):
-        raise ValueError(
-            "annotation engine supports one annotate stage without tools or dependencies"
-        )
+    resolve_installed_pipeline(prompt_set, "annotation")
     allowed, categories = parse_annotation_guidelines(inputs.guidelines)
     target_subentries = (
         "\n".join(

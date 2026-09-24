@@ -5,16 +5,16 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from typing import Annotated, Literal, Mapping
+from typing import Annotated, Literal, Mapping, Self
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from ..projects.config import SourcePath, StableId
 from ..text_references import TextSha256
 
 Sha1 = Annotated[str, Field(pattern=r"^[0-9a-f]{40}$", strict=True)]
-ArtifactRole = Literal["shapes", "cqs", "cq_fixtures", "guidelines", "labels"]
+ArtifactRole = Literal["shapes", "cqs", "cq_fixtures", "guidelines", "labels", "build_provenance"]
 
 
 def _iri(value: str) -> str:
@@ -32,6 +32,21 @@ def _iri(value: str) -> str:
 
 class SnapshotModel(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+
+def validate_ontology_declarations(
+    ontology_iri: str, declarations: tuple[str, ...] | None,
+) -> tuple[str, ...] | None:
+    """Explicit file headers, not aliases or an assertion of ontology equivalence."""
+    if declarations is None:
+        return None
+    if not declarations or len(set(declarations)) != len(declarations):
+        raise ValueError("ontology declarations must be nonempty and distinct")
+    if ontology_iri not in declarations:
+        raise ValueError("ontology declarations must include the configured ontology IRI")
+    for declaration in declarations:
+        _iri(declaration)
+    return tuple(sorted(declarations))
 
 
 def git_blob_sha(content: bytes) -> str:
@@ -88,11 +103,17 @@ class ModuleSource(SnapshotModel):
     ontology_iri: str
     tbox: PinnedSource
     artifacts: tuple[ArtifactSource, ...] = ()
+    ontology_declarations: tuple[str, ...] | None = None
 
     @field_validator("ontology_iri")
     @classmethod
     def absolute_iri(cls, value: str) -> str:
         return _iri(value)
+
+    @model_validator(mode="after")
+    def declared_identities(self) -> Self:
+        validate_ontology_declarations(self.ontology_iri, self.ontology_declarations)
+        return self
 
 
 class ManifestSource(SnapshotModel):
@@ -114,6 +135,7 @@ class ManifestModule(SnapshotModel):
     declaration_present: bool
     tbox: ManifestSource
     artifacts: tuple[ManifestArtifact, ...]
+    ontology_declarations: tuple[str, ...] | None = None
 
 
 class ImportEdge(SnapshotModel):
@@ -139,7 +161,8 @@ class SnapshotManifest(SnapshotModel):
     @property
     def closure_sha256(self) -> str:
         payload = json.dumps(
-            self.model_dump(mode="json"),
+            # Omitted declaration policy preserves existing schema-1 identities.
+            self.model_dump(mode="json", exclude_none=True),
             ensure_ascii=False,
             sort_keys=True,
             separators=(",", ":"),

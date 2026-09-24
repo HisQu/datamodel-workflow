@@ -153,3 +153,35 @@ Second-pass validation:
   ontology fixture and mocked authentication, with no page errors. This checks
   the rendered interaction, not live Core activation or real ontology semantics.
   No paid generation, remote source writes or ontology publication occurred.
+
+## CI setup resolved and next implementation slice
+
+Johannes configured the existing App credentials and repository access. Authentication
+and dependency installation succeeded. The first full remote run then found a real
+Windows cross-drive path failure in merge-review artifacts; one shared path helper
+now preserves relative paths on the same drive and usable absolute paths across
+drives. [All four jobs passed at 48103e2](https://github.com/HisQu/datamodel-workflow/actions/runs/36013429362).
+No workflow check was removed or weakened. Linux and Windows behavioral tests,
+disposable Mongo transactions, and frontend checks retain distinct purposes.
+
+The next slice preserves exact Core dependency bytes through the existing snapshot
+resolver. An explicitly configured ontology-declaration set handles PROV-O's two
+headers; unexpected declarations, ambiguous cross-module ownership and unresolved
+imports still fail. The policy is preserved in historical manifests; omitted policy
+keeps prior closure identities unchanged. HiCO's pinned Turtle conversion and build
+provenance use the same Git source/cache. ROBOT is preparation tooling only.
+The [Core evidence](workpackage4/CoreReleaseInputs.md) records actual local activation,
+historical replay and preparation for source `10100081`, without provider execution.
+
+WP29 now uses one installed-pipeline validation owner for existing annotation and
+modelling consumers. Prompt YAML remains the sole stage order and both paths reuse
+the executor. An editor, new compositions and corpus skill grants remain pending.
+WP27 review found that looping the current bounded activation transaction would
+expose partial whole-source imports; its visibility contract must be designed before
+background paging, instead of adding downstream retries or fake modelling threads.
+
+Validation for this slice: the complete 772-test offline backend suite and all 94
+disposable Mongo tests passed, followed by the additional committed-asset integrity
+test (773 offline tests in total). Pinned Ruff 0.15.21 and strict mypy passed for
+touched snapshot/generation modules. The local development environment has a newer
+Ruff; verification uses `.venv_test`, matching CI's locked tool versions.

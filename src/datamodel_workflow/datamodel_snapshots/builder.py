@@ -19,6 +19,7 @@ from .models import (
     SnapshotManifest,
     _iri,
     git_blob_sha,
+    validate_ontology_declarations,
 )
 
 
@@ -93,17 +94,19 @@ def _parse_module(module: ModuleSource) -> tuple[Graph, bool, tuple[str, ...]]:
         ) from error
 
     declared = set(graph.subjects(RDF.type, OWL.Ontology))
-    if declared and declared != {URIRef(module.ontology_iri)}:
+    configured = validate_ontology_declarations(module.ontology_iri, module.ontology_declarations)
+    expected = {URIRef(iri) for iri in configured or (module.ontology_iri,)}
+    if (declared or configured is not None) and declared != expected:
         raise SnapshotBuildError(
             f"Module '{module.module_id}' declares ontology {sorted(map(str, declared))}; "
-            f"expected {module.ontology_iri}"
+            f"expected {sorted(map(str, expected))}"
         )
     imports: set[str] = set()
     for subject, imported in graph.subject_objects(OWL.imports):
-        if subject != URIRef(module.ontology_iri):
+        if subject not in expected:
             raise SnapshotBuildError(
                 f"Module '{module.module_id}' has owl:imports on {subject!s}; "
-                f"expected ontology {module.ontology_iri}"
+                f"expected ontology declarations {sorted(map(str, expected))}"
             )
         if not isinstance(imported, URIRef):
             raise SnapshotBuildError(
@@ -134,6 +137,9 @@ def _manifest_module(module: ModuleSource, declaration_present: bool) -> Manifes
         declaration_present=declaration_present,
         tbox=_source_manifest(module.tbox),
         artifacts=artifacts,
+        ontology_declarations=validate_ontology_declarations(
+            module.ontology_iri, module.ontology_declarations,
+        ),
     )
 
 
@@ -160,11 +166,22 @@ def build_snapshot(
 
     by_id: dict[str, ModuleSource] = {}
     by_iri: dict[str, ModuleSource] = {}
+    declaration_owners: dict[str, str] = {}
     for module in modules:
         if module.module_id in by_id:
             raise SnapshotBuildError(f"Duplicate module ID '{module.module_id}'")
         if module.ontology_iri in by_iri:
             raise SnapshotBuildError(f"Duplicate ontology IRI '{module.ontology_iri}'")
+        declarations = validate_ontology_declarations(
+            module.ontology_iri, module.ontology_declarations,
+        ) or (module.ontology_iri,)
+        for declaration in declarations:
+            prior = declaration_owners.setdefault(declaration, module.module_id)
+            if prior != module.module_id:
+                raise SnapshotBuildError(
+                    f"Ontology declaration '{declaration}' belongs to both '{prior}' "
+                    f"and '{module.module_id}'"
+                )
         by_id[module.module_id] = module
         by_iri[module.ontology_iri] = module
     _check_sources(modules)

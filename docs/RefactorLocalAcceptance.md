@@ -80,16 +80,20 @@ and 375 px without overflow or JavaScript errors. Historian review remains open.
   correction history behind scoped read/edit policy. The Regest entry hosts a neutral
   correction panel; linked sources can be refreshed explicitly for the next attempt.
   Legacy generation still uses original `RG_raw`, as the UI notes. Named lemma and
-  segmentation versions, original upload bytes/provenance and import activation remain
-  open with WP27. WP29 tool grants and in-app pipeline composition remain open.
+  segmentation versions remain open. WP27 now preserves upload bytes/provenance and
+  supports reviewed bounded activation; durable whole-source refresh remains open.
+  WP29 tool grants and in-app pipeline composition remain open.
 - WP16 unifies current source reads for preparation, linked records and accepted
-  examples, with a configured versioned non-RG store. A real second-domain run and
-  upload/connector UI are still pending. Selected sources do not grant corpus search.
+  examples, with a configured versioned non-RG store. The upload/connector sample UI
+  is available; a real second-domain run remains pending. Selected sources do not
+  grant corpus search.
 
 Daniel's six-module Core at commit `ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4` is the
-chosen starting baseline. Activation still needs the concrete
-[module/import/artifact contract](workpackage4/CoreActivationDraft.md); no new ontology
-selection is required. Old-version compatibility is not a refactor acceptance goal.
+chosen starting baseline. Its [pinned 15-module closure](workpackage4/CoreActivationDraft.md)
+is now active locally for exploratory modelling. The current/historical snapshot APIs
+and preparation against record `10100081` passed without a provider call. Initial
+CQs still come from intent. Annotation on this baseline awaits its guidelines; real
+publication remains disabled. Old-version compatibility is not a refactor acceptance goal.
 The read-only [Core preview](http://127.0.0.1:3012/app?view=ontology&ontology_source=core)
 remains available. A blocked real run does not silently substitute a mock.
 
@@ -127,7 +131,7 @@ browser checks, source counts and their limits. The browser exercise uses synthe
 records and no paid completion. Publisher tests use fake Git boundaries plus real
 disposable Mongo; actual staging GitHub publication/recovery is still pending.
 
-Before a real release: activate the selected Core closure, review CQ expected answers
+Before a real release: review the exploratory Core identities/pins, CQ expected answers
 and mandatory data requirements with the ontology owner, rehearse publication in a
 disposable staging repository, verify viewer/generation consumption and preserve
 unfinished work during cutover. WP20/21 extraction release is a separate gate.
@@ -139,5 +143,6 @@ the existing local App credentials; Actions reserves names starting with `GITHUB
 The shared install action requests Contents read access only for repositories in
 `tests/requirements.txt`. The App installation must include all those repositories.
 No separate `DEPENDENCY_READ_TOKEN` is needed. Local credentials are not copied to
-GitHub automatically. See the [cleanup audit](CleanupAudit-2026-09-24.md) for the
-verified access gap and remaining setup. A local pass is not a remote CI pass.
+GitHub automatically. Setup is now verified: [all four CI jobs passed](https://github.com/HisQu/datamodel-workflow/actions/runs/36013429362)
+at `48103e2`, after correcting a cross-drive Windows artifact path bug. See the
+[cleanup audit](CleanupAudit-2026-09-24.md) for the evidence and subsequent changes.

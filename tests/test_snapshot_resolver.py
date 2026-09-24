@@ -11,6 +11,7 @@ from src.datamodel_workflow.datamodel_snapshots.content_cache import (
     MongoSnapshotCache,
     SnapshotIntegrityError,
 )
+from src.datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
 from src.datamodel_workflow.datamodel_snapshots.models import git_blob_sha
 from src.datamodel_workflow.datamodel_snapshots.resolver import (
     ArtifactRequest,
@@ -65,3 +66,32 @@ def test_pinned_closure_and_artifact_survive_branch_movement_offline():
     store.blobs.data.pop(f"{REPO}@{A}:a.ttl")
     with pytest.raises(SnapshotIntegrityError, match="missing"):
         resolver.load(first.closure_sha256)
+
+
+def test_explicit_declaration_policy_survives_offline_replay_and_remains_scoped():
+    secondary = "https://example.org/second-header"
+    content = TTL + f" <{secondary}> a owl:Ontology .".encode()
+    store = MongoSnapshotCache(refs=Collection(), blobs=Collection(), manifests=Collection())
+
+    def request(url: str, headers: Mapping[str, str]) -> Response:
+        if "/git/ref/" in url:
+            return Response({"object": {"sha": A, "type": "commit"}})
+        return Response({"type": "file", "encoding": "base64",
+                         "content": base64.b64encode(content).decode(),
+                         "sha": git_blob_sha(content)})
+
+    resolver = SnapshotResolver(SnapshotSource(store, request))
+    ref = SourceRequest(REPO, "branch", "main", "a.ttl")
+    module = ModuleRequest("a", IRI, ref, ontology_declarations=(secondary, IRI))
+    catalog = SnapshotCatalog(root_module_ids=("a",), modules=(module,))
+    result = resolver.resolve(root_module_ids=catalog.root_module_ids, modules=catalog.modules)
+    assert catalog.allows_manifest(result.build.manifest)
+    legacy_catalog = SnapshotCatalog(root_module_ids=("a",), modules=(ModuleRequest("a", IRI, ref),))
+    assert not legacy_catalog.allows_manifest(result.build.manifest)
+
+    def offline(url: str, headers: Mapping[str, str]) -> Response:
+        pytest.fail("historical snapshot must not read the network")
+
+    historical = SnapshotResolver(SnapshotSource(store, offline)).load(result.closure_sha256)
+    assert historical is not None
+    assert historical.manifest == result.build.manifest
