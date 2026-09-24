@@ -66,6 +66,20 @@ type MetadataItem = {
   generation_placeholder?: boolean;
 };
 
+type SearchResult = {
+  id: string;
+  type: RegestType;
+  score: number;
+};
+
+type SearchResponse = {
+  success: boolean;
+  page: number;
+  page_size: number;
+  total: number;
+  results: SearchResult[];
+};
+
 type MetadataResponse = {
   items: MetadataItem[];
 };
@@ -317,91 +331,123 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     }
 
     const normalizedRegestId = normalizeRegestIdInput(trimmedQuery);
+
     if (!normalizedRegestId) {
-      setSearchError(t("drawer.invalidRegestId"));
-      return;
-    }
 
-    setSearchLoading(true);
-    setSearchError(null);
-    try {
-      const data = await fetchJSON<any>(
-        apiUrl(withBranchQuery(`/api/regest/${normalizedRegestId}`, activeBranch))
-      );
-      if (!data?.success || !data?.data) {
-        setSearchError(t("drawer.searchFailed"));
-        return;
-      }
+      try {
 
-      const resolvedType: RegestType =
-        data.type === "raw" || data.type === "annotated" || data.type === "ontology"
-          ? data.type
-          : "raw";
-      const resolvedVersion =
-        resolvedType === "ontology"
-          ? data.data.ontology?.version
-          : resolvedType === "annotated"
-            ? data.data.annotation_guideline_delta?.version
-            : undefined;
-      const selectedSearchResultId = resolvedVersion
-        ? `${normalizedRegestId}_v${resolvedVersion}`
-        : normalizedRegestId;
+        const searchResponse = await fetchJSON<SearchResponse>(apiUrl(withBranchQuery(`/api/regests/fulltext/${trimmedQuery}`, activeBranch)));
 
-      const searchResult: IRegestaEntry = {
-        id: selectedSearchResultId,
-        type: resolvedType,
-        regesta: {
-          ...data.data,
-          regest_type: resolvedType,
-          competency_questions: data.data.competency_questions || [],
-        },
-        hasConflicts: false,
-      };
-
-      // Then fetch metadata for all regests with the same ID to find all versions
-      const metadataResponse = await fetchJSON<MetadataResponse>(
-        apiUrl(
-          withBranchQuery(
-            `/api/regests/metadata?regest_type=${encodeURIComponent(
-              resolvedType
-            )}&sort_by=version&page=1&page_size=200&regest_id=${encodeURIComponent(normalizedRegestId)}`,
-            activeBranch
-          )
-        )
-      );
-
-      let nextSearchResultEntries =
-        metadataResponse.items
-          ?.filter((item) => item.id === normalizedRegestId && item.type === resolvedType)
-          .map((item) => metadataItemToEntry(item, loadingLabel)) || [];
-
-      if (nextSearchResultEntries.length === 0) {
-        nextSearchResultEntries = [searchResult];
-      } else if (!nextSearchResultEntries.some((entry) => entry.id === searchResult.id)) {
-        nextSearchResultEntries = [searchResult, ...nextSearchResultEntries];
-      } else {
-        nextSearchResultEntries = nextSearchResultEntries.map((entry) =>
-          entry.id === searchResult.id ? searchResult : entry
-        );
-      }
-
-      setSearchResultEntries(nextSearchResultEntries);
-      setSearchResultType(resolvedType);
-      setSearchRestoreFilter((previous) => previous ?? { type: activeType, sortBy: activeSortBy });
-      setExpandedRegests((previous) => {
-        const next = new Set(previous);
-        if (nextSearchResultEntries.length > 1) {
-          next.add(normalizedRegestId);
+        if (!searchResponse?.success || !searchResponse?.results) {
+          setSearchError(t("drawer.searchFailed"));
+          return;
         }
-        return next;
-      });
-      setSelectedId(searchResult.id);
-      onSelectRegesta(searchResult, true);
-      setSearchQuery("");
-    } catch {
-      setSearchError(t("drawer.searchFailed"));
-    } finally {
-      setSearchLoading(false);
+
+        console.log("search response", searchResponse);
+        console.log("first result", searchResponse.results?.[0]);
+
+        //show all results
+        let nextSearchResultEntries = searchResponse.results?.map((item) => metadataItemToEntry(item, loadingLabel))
+
+        setSearchResultEntries(nextSearchResultEntries);
+
+        console.log(nextSearchResultEntries);
+        console.log(groupedRegests);
+
+        setSelectedId(searchResponse.results[0].id);
+
+        setSearchQuery("");
+
+      } catch {
+        setSearchError(t("drawer.searchFailed"));
+      } finally {
+        setSearchLoading(false);
+      }
+    } else {
+
+      setSearchLoading(true);
+      setSearchError(null);
+      try {
+        const data = await fetchJSON<any>(
+          apiUrl(withBranchQuery(`/api/regest/${normalizedRegestId}`, activeBranch))
+        );
+        if (!data?.success || !data?.data) {
+          setSearchError(t("drawer.searchFailed"));
+          return;
+        }
+
+        const resolvedType: RegestType =
+          data.type === "raw" || data.type === "annotated" || data.type === "ontology"
+            ? data.type
+            : "raw";
+        const resolvedVersion =
+          resolvedType === "ontology"
+            ? data.data.ontology?.version
+            : resolvedType === "annotated"
+              ? data.data.annotation_guideline_delta?.version
+              : undefined;
+        const selectedSearchResultId = resolvedVersion
+          ? `${normalizedRegestId}_v${resolvedVersion}`
+          : normalizedRegestId;
+
+        const searchResult: IRegestaEntry = {
+          id: selectedSearchResultId,
+          type: resolvedType,
+          regesta: {
+            ...data.data,
+            regest_type: resolvedType,
+            competency_questions: data.data.competency_questions || [],
+          },
+          hasConflicts: false,
+        };
+
+        // Then fetch metadata for all regests with the same ID to find all versions
+        const metadataResponse = await fetchJSON<MetadataResponse>(
+          apiUrl(
+            withBranchQuery(
+              `/api/regests/metadata?regest_type=${encodeURIComponent(
+                resolvedType
+              )}&sort_by=version&page=1&page_size=200&regest_id=${encodeURIComponent(normalizedRegestId)}`,
+              activeBranch
+            )
+          )
+        );
+
+        let nextSearchResultEntries =
+          metadataResponse.items
+            ?.filter((item) => item.id === normalizedRegestId && item.type === resolvedType)
+            .map((item) => metadataItemToEntry(item, loadingLabel)) || [];
+
+        if (nextSearchResultEntries.length === 0) {
+          nextSearchResultEntries = [searchResult];
+        } else if (!nextSearchResultEntries.some((entry) => entry.id === searchResult.id)) {
+          nextSearchResultEntries = [searchResult, ...nextSearchResultEntries];
+        } else {
+          nextSearchResultEntries = nextSearchResultEntries.map((entry) =>
+            entry.id === searchResult.id ? searchResult : entry
+          );
+        }
+
+        console.log(nextSearchResultEntries);
+
+        setSearchResultEntries(nextSearchResultEntries);
+        setSearchResultType(resolvedType);
+        setSearchRestoreFilter((previous) => previous ?? { type: activeType, sortBy: activeSortBy });
+        setExpandedRegests((previous) => {
+          const next = new Set(previous);
+          if (nextSearchResultEntries.length > 1) {
+            next.add(normalizedRegestId);
+          }
+          return next;
+        });
+        setSelectedId(searchResult.id);
+        onSelectRegesta(searchResult, true);
+        setSearchQuery("");
+      } catch {
+        setSearchError(t("drawer.searchFailed"));
+      } finally {
+        setSearchLoading(false);
+      }
     }
   };
 

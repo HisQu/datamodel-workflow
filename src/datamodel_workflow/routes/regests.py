@@ -12,6 +12,8 @@ from pydantic import BaseModel, field_validator
 from MongoDBAPI import RG_raw as rg_raw
 from MongoDBAPI.database_connector import get_collection
 
+from .. import regest_search_parser
+
 from .. import branch_storage
 from ..annotation_entities import (
     normalize_subentry_entities as _normalize_subentry_entities,
@@ -99,6 +101,51 @@ def create_regests_router(
     ontology_collection_name: str,
 ) -> APIRouter:
     router = APIRouter()
+
+    @router.get("/api/regests/fulltext/{query}")
+    async def get_fulltext_regests(
+        query: str,
+        http_request: Request,
+        version: Optional[str] = None,
+        ontology_version: Optional[str] = None,
+        annotation_version: Optional[str] = None,
+        regest_type: Optional[str] = None,
+        branch: str = branch_storage.MAIN_BRANCH,
+        current_user=Depends(get_current_user),
+    ):
+        try: 
+
+            formated_query = regest_search_parser.parse_regest_search_query(query)
+
+            logger.info("New Fulltext Request %s", formated_query)
+
+            data = await rg_raw.get_regests_by_fulltext(formated_query)
+
+            logger.info("New Fulltext Answer: %s", data)
+
+            return {
+                "success": True,
+                "page": 0,
+                "page_size": len(data),
+                "total": len(data),
+                "results": [
+                    {
+                        "id": item["id"],
+                        "type": "raw",
+                        "score": item.get("score")
+                    }
+                    for item in data
+                ]
+            }
+
+        except HTTPException:
+            raise
+        except Exception as exc:
+            logger.error("Error fetching regest %s: %s", query, exc)
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            )
 
     @router.get("/api/regest/{regest_id}")
     @router.get("/api/regest/{regest_id}/{version}")

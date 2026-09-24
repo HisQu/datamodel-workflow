@@ -8,6 +8,9 @@ resolution-markers = [
     "python_full_version < '3.13'",
 ]
 
+[manifest]
+overrides = [{ name = "mongodbapi", git = "https://github.com/HisQu/MongoDBAPI.git?rev=feature%2Fregest_search" }]
+
 [[package]]
 name = "aiofiles"
 version = "25.1.0"
@@ -891,7 +894,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.100.0" },
     { name = "flake8", marker = "extra == 'dev'" },
     { name = "gta", git = "https://github.com/HisQu/GTA.git?rev=9c37a35531df3339e32492ff8b0593613f982376" },
-    { name = "mongodbapi", git = "https://github.com/HisQu/MongoDBAPI.git?rev=3965728478b4164140350b1998fdd6218e0b9f2a" },
+    { name = "mongodbapi", git = "https://github.com/HisQu/MongoDBAPI.git?rev=feature%2Fregest_search" },
     { name = "mypy", marker = "extra == 'dev'" },
     { name = "ner", git = "https://github.com/HisQu/NER.git?rev=f465114b0d61844ee8d68372d2a1f5e12c58c563" },
     { name = "ontology-merging", git = "https://github.com/HisQu/ontology-merging.git?rev=d9893887a11f269b5c4b7e323c2e5fad98ba5661" },
@@ -2293,7 +2296,7 @@ wheels = [
 [[package]]
 name = "mongodbapi"
 version = "1.0.0"
-source = { git = "https://github.com/HisQu/MongoDBAPI.git?rev=3965728478b4164140350b1998fdd6218e0b9f2a#3965728478b4164140350b1998fdd6218e0b9f2a" }
+source = { git = "https://github.com/HisQu/MongoDBAPI.git?rev=feature%2Fregest_search#7f09c5dffee73c1ba8866458653ad8d6c5febf09" }
 dependencies = [
     { name = "asyncio" },
     { name = "black" },
