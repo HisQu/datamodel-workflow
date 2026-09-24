@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Thread } from "../../threads/types";
+import { hasCurrentModelReview, Thread, ThreadItem } from "../../threads/types";
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS } from "../ui/formStyles";
 
 interface Props {
   thread: Thread | null;
+  items?: ThreadItem[];
   busy: boolean;
   onOpenDocument: (documentId: string) => void;
   onUpdateDocuments: (documentIds: string[], refreshDocumentIds?: string[]) => Promise<boolean>;
@@ -13,7 +14,7 @@ interface Props {
 
 const briefRevision = (revision: string) => revision.length > 12 ? `…${revision.slice(-8)}` : revision;
 
-export default function LinkedRecordsPanel({ thread, busy, onOpenDocument, onUpdateDocuments }: Props) {
+export default function LinkedRecordsPanel({ thread, items = [], busy, onOpenDocument, onUpdateDocuments }: Props) {
   const { t } = useTranslation();
   const [input, setInput] = useState("");
   useEffect(() => setInput(""), [thread?._id]);
@@ -21,6 +22,7 @@ export default function LinkedRecordsPanel({ thread, busy, onOpenDocument, onUpd
   const referenceFor = (id: string) => thread?.documents.find(document => document.document_id === id);
   const target = input.trim();
   const canEdit = thread?.status === "needs_input" || thread?.status === "needs_review" || thread?.status === "failed";
+  const canRefresh = !thread?.current_draft || (thread.status === "needs_input" && hasCurrentModelReview(thread, items));
   const add = async () => {
     if (!target || ids.includes(target) || ids.length >= 20) return;
     if (await onUpdateDocuments([...ids, target])) setInput("");
@@ -42,7 +44,7 @@ export default function LinkedRecordsPanel({ thread, busy, onOpenDocument, onUpd
           if (event.key === "Enter") { event.preventDefault(); void add(); }
         }} />
       <AppButton size="sm" disabled={busy || !target || ids.includes(target) || ids.length >= 20} onClick={add}>{t("threads.addRecord")}</AppButton>
-      <AppButton size="sm" disabled={busy || Boolean(thread.current_draft) || ids.length === 0}
+      <AppButton size="sm" disabled={busy || !canRefresh || ids.length === 0}
         title={t("threads.refreshSourcesHelp")}
         onClick={() => void onUpdateDocuments(ids, ids)}>{t("threads.refreshSources")}</AppButton>
     </details>}

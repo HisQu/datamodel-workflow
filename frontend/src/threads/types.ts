@@ -101,6 +101,12 @@ export interface ThreadItem {
   };
 }
 
+export function hasCurrentModelReview(thread: Thread, items: readonly ThreadItem[]): boolean {
+  return Boolean(thread.task === "datamodel" && thread.current_draft && items.some(item =>
+    item.type === "model_review" && item.body.draft_item_id === thread.current_draft?.item_id &&
+    item.body.draft_revision === thread.current_draft?.revision));
+}
+
 export function sourceDocumentsForDraft(draft: ThreadItem, attemptsById: ReadonlyMap<string, ThreadItem>): Record<string, string> {
   const attempt = draft.body.attempt_id ? attemptsById.get(draft.body.attempt_id) : undefined;
   return Object.fromEntries((attempt?.body.prepared?.inputs?.sources ?? [])

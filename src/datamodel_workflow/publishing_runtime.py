@@ -12,7 +12,7 @@ from typing import Any
 from rdflib import Graph
 
 from .datamodel_snapshots.models import ArtifactRole, SnapshotManifest
-from .generation.candidate import canonical_rdf_input
+from .validation.rdf import canonical_rdf_input
 from .generation.modelling import PreparedModellingRun
 from .generation.modelling_output import (
     DurableCandidate,

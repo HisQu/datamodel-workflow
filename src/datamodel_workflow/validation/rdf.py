@@ -2,15 +2,29 @@
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Iterable
 from multiprocessing.connection import Connection
+from typing import Literal
 
 from rdflib import BNode, Graph, URIRef
-from rdflib.compare import isomorphic
+from rdflib.compare import isomorphic, to_canonical_graph
 from rdflib.namespace import OWL, RDF, RDFS, SH, XSD
 
 from .bounded import disable_network, run_bounded
 from .models import RdfInput, SectionResult, ValidationInput
+
+
+def canonical_rdf_input(
+    path: str, graph: Graph, *, format: Literal["turtle", "nt"] = "turtle"
+) -> RdfInput:
+    """Stable N-Triples bytes, also valid as Turtle when requested."""
+    serialized = to_canonical_graph(graph).serialize(format="nt")
+    if not isinstance(serialized, str):
+        raise ValueError("RDF serializer did not return text")
+    content = "".join(sorted(serialized.splitlines(keepends=True))).encode("utf-8")
+    return RdfInput(path, content, hashlib.sha256(content).hexdigest(), format)
+
 
 _SCHEMA_TYPES = {
     OWL.Class,

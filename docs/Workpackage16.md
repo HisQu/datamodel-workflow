@@ -1,6 +1,6 @@
 # Workpackage16: Complete project configuration and prove a second domain
 
-Status: source-read and versioned-store adapter slices implemented 2026-09-24; complete configuration, real second corpus and end-to-end second-domain proof remain pending.
+Status: source-read, versioned-store adapter and bounded non-RG modelling/review integration slices implemented 2026-09-24; complete configuration, real second corpus, checked publication and historian acceptance remain pending. See the [integration proof and explicit refresh behavior](workpackage16/Implementation.md).
 Owner: DMW project owner with the second-domain reviewer.
 Original plan mapping: **remaining WP12**. Workpackage numbers intentionally differ from the draft's WP numbers.
 

@@ -13,13 +13,13 @@ from typing import Literal
 
 from ontology_merging.patch import PatchPlan
 from rdflib import BNode, Graph, URIRef
-from rdflib.compare import isomorphic, to_canonical_graph
+from rdflib.compare import isomorphic
 from rdflib.namespace import OWL, RDF
 from rdflib.term import Node
 
 from ..validation.identity import verify_file
 from ..validation.models import RdfInput
-from ..validation.rdf import parse_rdf
+from ..validation.rdf import canonical_rdf_input, parse_rdf
 from .stages.modelling import ModelProposal
 
 _MAX_TRIPLES = 100_000
@@ -201,31 +201,11 @@ def _plan(
     )
 
 
-def canonical_rdf_input(
-    path: str, graph: Graph, *, format: Literal["turtle", "nt"] = "turtle"
-) -> RdfInput:
-    # Canonical blank-node labels and sorted N-Triples make identical retries
-    # byte-identical. N-Triples syntax is also valid Turtle source content.
-    serialized = to_canonical_graph(graph).serialize(format="nt")
-    if not isinstance(serialized, str):
-        raise ValueError("RDF serializer did not return text")  # noqa: TRY004
-    content = "".join(sorted(serialized.splitlines(keepends=True))).encode("utf-8")
-    return RdfInput(
-        path=path,
-        content=content,
-        sha256=hashlib.sha256(content).hexdigest(),
-        format=format,
-    )
-
-
 def _patch_nt(triples: set[Triple]) -> str:
     graph = Graph()
     for triple in triples:
         graph.add(triple)
-    serialized = to_canonical_graph(graph).serialize(format="nt")
-    if not isinstance(serialized, str):
-        raise ValueError("RDF patch serializer did not return text")  # noqa: TRY004
-    return "".join(sorted(serialized.splitlines(keepends=True)))
+    return canonical_rdf_input("@candidate/patch.nt", graph, format="nt").content.decode("utf-8")
 
 
 def _combined_shapes(sources: tuple[RdfInput, ...]) -> RdfInput | None:

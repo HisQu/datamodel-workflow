@@ -7,6 +7,8 @@ small fictional RDF example is intentionally independent of the Core baseline.
 from __future__ import annotations
 
 import hashlib
+import sys
+from pathlib import Path
 from typing import Any
 
 import requests
@@ -14,6 +16,15 @@ import requests
 from local_wp2 import API
 from verify_wp2_local import request, require
 from verify_wp3_local import login
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from datamodel_workflow.text_references import document_reference  # noqa: E402
+from datamodel_workflow.validation.datasets import (  # noqa: E402
+    DatasetMember,
+    dataset_manifest_sha256,
+)
+from datamodel_workflow.validation.models import RdfInput  # noqa: E402
 
 
 def rdf(path: str, content: str) -> dict[str, str]:
@@ -59,6 +70,82 @@ def candidate() -> dict[str, Any]:
             }
         ],
     }
+
+
+def integration_example() -> dict[str, Any]:
+    """Two fictional source records disagree under an explicit single-name shape."""
+    members: list[DatasetMember] = []
+    payloads: list[dict[str, Any]] = []
+    for member_id, name in (("report/a", "Anna"), ("report/b", "Anne")):
+        text = f"The recorded name is {name}."
+        source = document_reference(
+            project_id="synthetic", corpus_id="reports", document_id=member_id,
+            revision="source:1", text=text,
+        )
+        graph = rdf(member_id + ".ttl", '<https://example.test/anna> a '
+                    f'<https://example.test/Person> ; <https://example.test/name> "{name}" .')
+        member = DatasetMember(member_id, "artifact:1", source,
+                               RdfInput(graph["path"], graph["content"].encode(), graph["sha256"]))
+        members.append(member)
+        payloads.append({"member_id": member_id, "revision": member.revision,
+                         "source": source.model_dump(mode="json"), "rdf": graph})
+    contract = candidate()
+    del contract["abox"]
+    contract["cqs"] = []
+    contract["policy"] = {"scope": "corpus", "require_shapes": True}
+    contract["shapes"] = rdf("shapes.ttl", contract["shapes"]["content"].replace(
+        "sh:minCount 1", "sh:minCount 1 ; sh:maxCount 1",
+    ))
+    return {
+        "project_id": "synthetic", "corpus_id": "reports", "contract": contract,
+        "snapshot": {"revision": "local-example:1",
+                     "manifest_sha256": dataset_manifest_sha256(members[:1]),
+                     "members": payloads[:1]},
+        "changes": [{"kind": "add", "member_id": members[1].member_id,
+                     "member": payloads[1]}],
+    }
+
+
+def verify_integration(session: requests.Session) -> None:
+    value = integration_example()
+    first = value["snapshot"]["members"][0]
+    second = value["changes"][0]["member"]
+    for member in (first, second):
+        individual = request(session, "POST", "/api/validation/check",
+                             json={**value["contract"], "abox": member["rdf"]})
+        require(individual["report"]["shacl"]["status"] == "passed",
+                "Each fictional record should pass its own SHACL check.")
+
+    def check() -> dict[str, Any]:
+        result: dict[str, Any] = request(
+            session, "POST", "/api/validation/integration/check", json=value,
+        )
+        require(result["release_eligible"] is False
+                and result["source_trust"] == "client_supplied_unverified",
+                "Draft integration must not confer publication authority.")
+        return result
+
+    combined = check()
+    require(combined["report"]["shacl"]["status"] == "failed",
+            "Together the two conflicting names must fail the single-name shape.")
+    require(check()["check_sha256"] == combined["check_sha256"],
+            "Identical integration checks must have the same identity.")
+    print("PASS: individually valid records fail the combined SHACL check; replay is stable")
+
+    # Removing a member from the supplied reference dataset is a preview only.
+    value["snapshot"] = {
+        "revision": "local-example:2", "manifest_sha256": combined["composition"]["manifest_sha256"],
+        "members": [first, second],
+    }
+    expected = next(member["member_sha256"] for member in combined["composition"]["members"]
+                    if member["member_id"] == "report/b")
+    value["changes"] = [{"kind": "remove", "member_id": "report/b",
+                         "expected_member_sha256": expected}]
+    require(check()["report"]["shacl"]["status"] == "passed",
+            "Previewing removal of the conflicting member should pass.")
+    value["changes"][0]["expected_member_sha256"] = "0" * 64
+    request(session, "POST", "/api/validation/integration/check", expected=422, json=value)
+    print("PASS: removal preview resolves conflict; stale member fingerprint is rejected")
 
 
 def verify(session: requests.Session) -> None:
@@ -151,6 +238,7 @@ def verify(session: requests.Session) -> None:
         "Unsupported required inference must not silently pass.",
     )
     print("PASS: unsupported required SHACL inference is rejected")
+    verify_integration(session)
     print(
         "Local backend checks passed. No model call, publication or historical approval occurred."
     )

@@ -118,3 +118,10 @@ Do not add extraction batches or another evidence store before that contract wor
 
 No remote ontology publication, original-Mongo mutation, personal-prompt write,
 automatic CQ approval or historian approval occurred in this exercise.
+
+Johannes is reviewing the vocabulary issue separately. Independent engineering
+continues through [WP16's second-project/source-refresh proof](../workpackage16/Implementation.md)
+and [WP21/WP28's combined-data checker](../workpackage21/Implementation.md), using
+synthetic fixtures and the existing worker/checker. Invalid model drafts now
+expose the existing **Request changes** action; this does not approve or rewrite
+the saved Core draft or its original report. The real release gates above remain.

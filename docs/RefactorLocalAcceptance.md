@@ -44,6 +44,29 @@ Focus feedback on whether evidence, pending instructions and review decisions ar
 clear, and whether continuation preserves what matters. No immediate domain sign-off
 is needed to continue engineering. The real-source comparison remains a release gate.
 
+## Independent checks while Core vocabulary review is pending
+
+An invalid model draft now offers **Request changes**. It cannot be marked reviewed.
+After that decision, **Manage linked records → Use current source versions** can
+refresh the same thread for its next attempt. A reviewed draft can likewise be
+continued and then refreshed. Earlier attempts still cite their original source
+revisions. Try this on a synthetic thread; keep the saved real Core example intact
+until its interpretation is reviewed.
+
+The second-project automated proof uses a non-RG corpus with nonnumeric IDs and
+the existing worker/review path; see [WP16](workpackage16/Implementation.md).
+For the new combined-data check, run from the refactor repository:
+
+```powershell
+.venv/Scripts/python.exe scripts/verify_workflow_local.py
+```
+
+The script sends fictional records through the local API: individually they pass,
+together they fail a declared SHACL rule, and a removal preview resolves the
+conflict. It also checks replay and stale member identities. No provider calls,
+data writes or approvals occur. This is an API prerequisite, not the finished
+extraction UI; [WP21's record](workpackage21/Implementation.md) states the limits.
+
 ## Edit and validate a modelling recipe
 
 Open the [Core review thread](http://127.0.0.1:3012/app?view=threads&thread=thread_core_activation_review),

@@ -377,9 +377,19 @@ class ThreadRepository:
         if thread.get("current_draft") and thread.get("work"):
             targets = await self._attempt_documents(thread, scope)
             if any(doc not in serialized for doc in targets):
-                raise ThreadConflict(
-                    "resolve the current draft before unlinking its target", thread
+                resolved_modelling = (
+                    thread["task"] == "datamodel"
+                    and thread["status"] == "needs_input"
+                    and await self.items.find_one({
+                        "thread_id": thread_id, "type": "model_review",
+                        "body.draft_item_id": thread["current_draft"]["item_id"],
+                        "body.draft_revision": thread["current_draft"]["revision"],
+                    }) is not None
                 )
+                if not resolved_modelling:
+                    raise ThreadConflict(
+                        "resolve the current draft before changing its source references", thread
+                    )
         await self._record(
             thread_id, scope, item_id=str(uuid4()), kind="documents",
             body={"documents": serialized}, expected_revision=expected_revision,

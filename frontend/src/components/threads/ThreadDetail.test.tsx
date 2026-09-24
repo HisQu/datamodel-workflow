@@ -138,6 +138,27 @@ test("source links require the draft's exact attempt identity", () => {
   expect(sourceDocumentsForDraft(draft, new Map([[attempt.item_id, attempt]]))).toEqual({});
 });
 
+test("an invalid model can request changes without approval or duplicate review", () => {
+  const modelThread = { ...thread("A", "invalid-draft"), task: "datamodel" as const,
+    status: "needs_input" as const };
+  const history: ThreadItem[] = [{ item_id: "invalid-draft", sequence: 2,
+    type: "draft", created_at: "", body: { content: { kind: "datamodel", schema_version: 1,
+      status: "needs_review", input_sha256: "a", prompt_sha256: "b",
+      report: { valid: false, issues: [] }, stages: [] } } }];
+  const onReviewModel = jest.fn(async () => {});
+  const view = render(<ThreadDetail {...actions} thread={modelThread} items={history}
+    onReviewModel={onReviewModel} />);
+  expect(screen.queryByRole("button", { name: "threads.markReviewed" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "threads.requestChanges" }));
+  expect(onReviewModel).toHaveBeenCalledWith("changes_requested");
+  const receipt: ThreadItem = { item_id: "review", sequence: 3, type: "model_review", created_at: "",
+    body: { draft_item_id: "invalid-draft", draft_revision: 1, decision: "changes_requested" } };
+  view.rerender(<ThreadDetail {...actions} thread={modelThread} items={[...history, receipt]}
+    onReviewModel={onReviewModel} />);
+  expect(screen.queryByRole("button", { name: "threads.requestChanges" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "threads.markReviewed" })).toBeNull();
+});
+
 test("an accepted modelling thread offers an explicit continuation before another message", () => {
   const accepted = { ...thread("A", "model-draft"), task: "datamodel" as const, status: "accepted" as const };
   const onContinueModel = jest.fn(async () => {});

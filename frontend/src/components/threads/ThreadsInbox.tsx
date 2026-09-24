@@ -230,7 +230,7 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
 
   return <section className={`threads-page app-main ${showMobileList ? "threads-mobile-show-list" : ""}`} aria-label={t("threads.title")}>
     <div className="threads-layout">
-      <LinkedRecordsPanel thread={selected} busy={busy} onOpenDocument={onOpenDocument} onUpdateDocuments={replaceDocuments} />
+      <LinkedRecordsPanel thread={selected} items={selectedItems} busy={busy} onOpenDocument={onOpenDocument} onUpdateDocuments={replaceDocuments} />
       <div className="threads-workspace">
         <div className="threads-workspace-header">
           <AppButton size="sm" className="threads-mobile-list-toggle" aria-expanded={showMobileList}

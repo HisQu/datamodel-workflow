@@ -11,6 +11,12 @@ and code ownership, not simply different filenames.
 candidate and bounded extraction pilot. The first real Core proposal and correction
 are saved but invalid; no domain acceptance is implied by earlier suite totals.
 
+While Johannes reviews the inherited vocabulary issue, the independent slices are
+the [WP16 second-project/source-refresh proof](workpackage16/Implementation.md)
+and [WP21/WP28 prospective dataset checker](workpackage21/Implementation.md).
+They reuse existing runtime and checking contracts with synthetic fixtures; they
+neither resolve the Core policy nor authorize real publication or extraction.
+
 | Lane | Work that makes sense now | Shared boundary and completion evidence |
 |---|---|---|
 | WP3: provider integration | GTA completion/discovery; explicit provider and raw model IDs through OPA, NER and the existing DMW forms | One GTA catalogue and one exact GTA pin across consumers. Offline contract tests, real provider smoke checks, then local HTTP and human frontend acceptance. [Execution record](workpackage3/README.md), [local tests](workpackage3/LocalTesting.md). |

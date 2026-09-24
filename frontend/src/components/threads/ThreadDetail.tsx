@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AnnotationDraft, AnnotationEntity, ContinuationPreview, DatamodelDraft, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
+import { AnnotationDraft, AnnotationEntity, ContinuationPreview, DatamodelDraft, hasCurrentModelReview, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
 import AppButton from "../ui/AppButton";
 import ThreadConversation from "./ThreadConversation";
 import ThreadDraftEditor from "./ThreadDraftEditor";
@@ -56,6 +56,7 @@ export default function ThreadDetail({ thread, items, ownerId, loading, busy, er
   const savedDraft = thread.task === "annotation" ? draftItem?.body.content?.draft : undefined;
   const modelDraft = thread.task === "datamodel" && draftItem?.body.content?.kind === "datamodel" ?
     draftItem.body.content as DatamodelDraft : null;
+  const modelReviewRecorded = hasCurrentModelReview(thread, items);
   const modelStage = [...(modelDraft?.stages ?? [])].reverse().find(stage => stage.proposal_kind === "model");
   const shapeReviewText = (modelStage?.candidate?.shape_modules ?? []).map(file =>
     `${file.path}\n${file.content}`).join("\n\n") || modelStage?.proposal?.shapes || "";
@@ -121,8 +122,8 @@ export default function ThreadDetail({ thread, items, ownerId, loading, busy, er
       onOpenDocument={onOpenDocument}>
     {modelDraft && <><ModelDraftReview content={modelDraft} revision={thread.current_draft?.revision}
       sourceDocuments={sourceDocuments} onOpenDocument={onOpenDocument} />
-      {thread.status === "needs_review" && <div className="threads-actions">
-        <AppButton variant="primary" onClick={() => onReviewModel?.("reviewed")} disabled={busy || !onReviewModel || !modelDraft.report?.valid}>{t("threads.markReviewed")}</AppButton>
+      {!modelReviewRecorded && ["needs_review", "needs_input"].includes(thread.status) && <div className="threads-actions">
+        {thread.status === "needs_review" && <AppButton variant="primary" onClick={() => onReviewModel?.("reviewed")} disabled={busy || !onReviewModel || !modelDraft.report?.valid}>{t("threads.markReviewed")}</AppButton>}
         <AppButton onClick={() => onReviewModel?.("changes_requested")} disabled={busy || !onReviewModel}>{t("threads.requestChanges")}</AppButton>
         <span className="threads-hint">{t("threads.reviewDoesNotPublish")}</span>
       </div>}

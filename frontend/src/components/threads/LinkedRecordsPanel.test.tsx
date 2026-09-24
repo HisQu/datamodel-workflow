@@ -1,7 +1,7 @@
 import React from "react";
 import "@testing-library/jest-dom";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { Thread } from "../../threads/types";
+import { Thread, ThreadItem } from "../../threads/types";
 import LinkedRecordsPanel from "./LinkedRecordsPanel";
 
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, vars?: Record<string, unknown>) =>
@@ -30,5 +30,26 @@ test("refresh is unavailable during work or while a draft exists", () => {
   fireEvent.click(screen.getByText("threads.manageRecords"));
   expect(screen.getByText("threads.refreshSources")).toBeDisabled();
   rendered.rerender(<LinkedRecordsPanel {...props} thread={{ ...thread, current_draft: { item_id: "d1", revision: 1 } }} busy={false} />);
+  expect(screen.getByText("threads.refreshSources")).toBeDisabled();
+});
+
+test("only the exact reviewed modelling draft permits explicit refresh", async () => {
+  const update = jest.fn().mockResolvedValue(true);
+  const draft = { item_id: "d1", revision: 2 };
+  const reviewed: Thread = { ...thread, current_draft: draft };
+  const receipt = (revision: number): ThreadItem => ({
+    item_id: `review-${revision}`, sequence: 4, type: "model_review", created_at: "",
+    body: { draft_item_id: draft.item_id, draft_revision: revision, decision: "changes_requested" },
+  });
+  const props = { busy: false, onOpenDocument: jest.fn(), onUpdateDocuments: update };
+  const view = render(<LinkedRecordsPanel {...props} thread={reviewed} items={[receipt(1)]} />);
+  fireEvent.click(screen.getByText("threads.manageRecords"));
+  expect(screen.getByText("threads.refreshSources")).toBeDisabled();
+
+  view.rerender(<LinkedRecordsPanel {...props} thread={reviewed} items={[receipt(2)]} />);
+  fireEvent.click(screen.getByText("threads.refreshSources"));
+  await waitFor(() => expect(update).toHaveBeenCalledWith(["A", "B"], ["A", "B"]));
+
+  view.rerender(<LinkedRecordsPanel {...props} thread={{ ...reviewed, task: "annotation" }} items={[receipt(2)]} />);
   expect(screen.getByText("threads.refreshSources")).toBeDisabled();
 });
