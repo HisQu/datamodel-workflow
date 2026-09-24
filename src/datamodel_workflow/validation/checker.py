@@ -5,15 +5,13 @@ from __future__ import annotations
 import json
 from dataclasses import asdict, replace
 
-from rdflib import Graph
-from rdflib.compare import isomorphic
-
 from ..datamodel_snapshots.models import SnapshotManifest
 from .cq import evaluate_cq
 from .derive import derive_shape_suggestions
 from .identity import report_identity, tool_versions
 from .models import RegressionResult, SectionResult, ValidationInput, ValidationReport
 from .rdf import (
+    check_shape_union,
     coverage_result,
     data_schema_references,
     load_graphs,
@@ -170,6 +168,14 @@ def run_check(value: ValidationInput) -> ValidationReport:
         if policy.require_robot
         else "optional ROBOT adapter not configured",
     )
+    shape_union = check_shape_union(value)
+    if shape_union is not None and shape_union.status != "passed":
+        skipped = SectionResult("skipped", "candidate SHACL source union failed")
+        return ValidationReport(
+            report_sha256, hashes,
+            skipped, skipped, shape_union, skipped, skipped,
+            (), robot, tool_versions=versions,
+        )
     try:
         tbox, abox, shapes = load_graphs(value)
     except ValueError as exc:
@@ -187,22 +193,6 @@ def run_check(value: ValidationInput) -> ValidationReport:
             robot,
             tool_versions=versions,
         )
-
-    if value.candidate_shape_modules:
-        try:
-            source_shapes = Graph()
-            for source in value.candidate_shape_modules:
-                source_shapes += parse_rdf(source, policy.max_triples)
-            if shapes is None or not isomorphic(source_shapes, shapes):
-                raise ValueError("combined SHACL differs from pinned shape source modules")
-        except ValueError as exc:
-            skipped = SectionResult("skipped", "SHACL source union differs")
-            return ValidationReport(
-                report_sha256, hashes,
-                SectionResult("passed", "pinned RDF inputs parsed within limits"),
-                skipped, SectionResult("failed", str(exc)), skipped, skipped,
-                (), robot, tool_versions=versions,
-            )
 
     shape_syntax, shacl = check_shacl(abox, tbox, shapes, policy)
     suggestions, unsupported = derive_shape_suggestions(tbox)

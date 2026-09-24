@@ -1,0 +1,36 @@
+name: Install Python test dependencies
+description: Reuse the configured GitHub App with read-only access to locked dependencies.
+inputs:
+  app-id:
+    description: Existing GITHUB_APP_ID value, configured as the APP_ID Actions variable.
+    required: true
+  private-key:
+    description: Existing App PEM from the APP_PRIVATE_KEY Actions secret.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Resolve dependency repository scope
+      id: dependencies
+      shell: bash
+      env:
+        DEPENDENCY_OWNER: ${{ github.repository_owner }}
+      run: python scripts/test_dependencies.py --github-owner "$DEPENDENCY_OWNER" >> "$GITHUB_OUTPUT"
+    - name: Create temporary read-only dependency token
+      id: auth
+      # v3; app-id preserves the existing application's configuration contract.
+      uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1
+      with:
+        app-id: ${{ inputs.app-id }}
+        private-key: ${{ inputs.private-key }}
+        owner: ${{ github.repository_owner }}
+        repositories: ${{ steps.dependencies.outputs.repositories }}
+        permission-contents: read
+    - name: Install pinned offline dependencies
+      shell: bash
+      env:
+        GH_TOKEN: ${{ steps.auth.outputs.token }}
+      run: |
+        gh auth setup-git --hostname github.com
+        python -m pip install uv==0.9.17
+        uv pip sync --system tests/requirements.txt

@@ -197,6 +197,7 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({ isOpen, onClose, onData
     setSelectedModel: setAnnotationModel,
     loading: annotationModelsLoading,
     error: annotationModelsError,
+    unavailableProviders: annotationUnavailableProviders,
     reload: reloadAnnotationModels,
   } = useModelCatalog({
     api,
@@ -212,6 +213,7 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({ isOpen, onClose, onData
     setSelectedModel: setOntologyModel,
     loading: ontologyModelsLoading,
     error: ontologyModelsError,
+    unavailableProviders: ontologyUnavailableProviders,
     reload: reloadOntologyModels,
   } = useModelCatalog({
     api,
@@ -662,6 +664,7 @@ const BatchE2EDialog: React.FC<BatchE2EDialogProps> = ({ isOpen, onClose, onData
         availableAnnotationVersions={availableAnnotationVersions}
         availableOntologyVersions={availableOntologyVersions}
         optionsError={optionsError}
+        unavailableModelProviders={Array.from(new Set([...annotationUnavailableProviders, ...ontologyUnavailableProviders]))}
         runError={runError}
         isRunning={isRunning}
         isLoadingOptions={isLoadingOptions}

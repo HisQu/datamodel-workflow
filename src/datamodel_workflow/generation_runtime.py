@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import os
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from typing import Any
 
 from fastapi import HTTPException
+from gta.capabilities import ProviderType
 from gta.completion import (
     CompletionLimiter,
     CompletionResponse,
@@ -46,6 +47,7 @@ from .generation.modelling import PreparedModellingRun, run_modelling
 from .generation.modelling_output import encode_modelling_result
 from .generation.prompts import personal_prompt_path, read_pinned_prompt
 from .knowledge.loading import full_context_from_snapshot
+from .model_catalog import installation_credentials
 from .modelling_runtime import rebuild_modelling_tool_context
 from .projects.context import DatamodelSnapshotRef
 from .projects.corpus_sources import (
@@ -402,8 +404,14 @@ async def prepare_request(
 class WorkflowExecutor:
     """One limiter shared by all worker tasks. GTA owns provider SDKs and transport retries."""
 
-    def __init__(self, concurrency: int) -> None:
+    def __init__(
+        self,
+        concurrency: int,
+        *,
+        credentials_provider: Callable[[], Mapping[ProviderType, Credentials]] | None = None,
+    ) -> None:
         self.limiter = CompletionLimiter(concurrency)
+        self.credentials_provider = credentials_provider or (lambda: installation_credentials())
 
     async def __call__(self, payload: MongoDocument) -> tuple[MongoDocument, bool]:
         prepared = prepared_run(payload)
@@ -437,31 +445,9 @@ class WorkflowExecutor:
                  for _ in range(responses)]
             )
         else:
-            key_names = {
-                "openai": ("OPENAI_API_KEY",),
-                "google": ("GOOGLE_API_KEY", "GEMINI_API_KEY"),
-                "kisski": ("KISSKI_API_KEY", "OPENAI_API_KEY_KISSKI"),
-                "anthropic": ("ANTHROPIC_API_KEY",),
-            }
-            key = next(
-                (
-                    os.environ[name]
-                    for name in key_names[provider]
-                    if os.environ.get(name)
-                ),
-                None,
-            )
-            if not key:
+            credentials = self.credentials_provider().get(provider)
+            if credentials is None:
                 raise ValueError("provider_credentials_missing")
-            credentials = Credentials(
-                api_key=key,
-                base_url=(
-                    os.environ.get("KISSKI_BASE_URL")
-                    or os.environ.get("OPENAI_BASE_URL_KISSKI")
-                )
-                if provider == "kisski"
-                else None,
-            )
             adapter = factories[provider]()
         async with CompletionService(
             adapter, limiter=self.limiter, policy=RetryPolicy()

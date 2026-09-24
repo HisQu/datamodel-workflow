@@ -72,6 +72,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
     setSelectedModel,
     loading: modelsLoading,
     error: modelsError,
+    unavailableProviders: unavailableModelProviders,
     reload: reloadModels,
   } = useModelCatalog({
     api,
@@ -754,6 +755,7 @@ const NERGenerationDialog: React.FC<NERGenerationDialogProps> = ({
           }
           modelsLoading={modelsLoading}
           modelsError={modelsError}
+          unavailableModelProviders={unavailableModelProviders}
           selectedGuidelineVersion={selectedGuidelineVersion}
           onGuidelineVersionChange={setSelectedGuidelineVersion}
           tags={availableTags}

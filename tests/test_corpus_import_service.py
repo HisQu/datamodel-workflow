@@ -7,7 +7,11 @@ import json
 import pytest
 from pymongo.errors import PyMongoError
 
-from src.datamodel_workflow.corpus.import_inputs import ImportLimits, ImportRecipe, parse_import_bytes
+from src.datamodel_workflow.corpus.import_inputs import (
+    ImportLimits,
+    ImportRecipe,
+    parse_import_bytes,
+)
 from src.datamodel_workflow.corpus.import_service import ImportService
 from src.datamodel_workflow.corpus.models import CorpusScope, SourceConflict
 from src.datamodel_workflow.corpus.repository import CorpusRepository
@@ -143,6 +147,79 @@ async def test_stale_review_and_unrelated_manual_id_do_not_activate(disposable_w
         await service.activate(scope, "owner", staged["import_id"],
                                staged["preview_sha256"])
     assert (await repository.current(scope, "b")).text == "local"
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_identical_original_adopts_source_lineage_before_changed_page(disposable_wp5_db):
+    hello = await disposable_wp5_db.command("hello")
+    if not hello.get("setName"):
+        pytest.skip("local Mongo integration fixture is not a replica set")
+    repository = CorpusRepository(disposable_wp5_db)
+    service = ImportService(repository)
+    await service.ensure_indexes()
+    scope = CorpusScope("project", "corpus")
+    original = await repository.bootstrap(scope, SourceRecord("a", "rg-original", ("Petcr",)))
+
+    identical = await _stage(service, scope, "adopt", [{"id": "a", "text": "Petcr"}])
+    assert identical["counts"]["unchanged"] == 1
+    await service.activate(scope, "owner", identical["import_id"], identical["preview_sha256"])
+    head = (await repository.read_heads(scope, ("a",)))["a"]
+    assert head["upstream_revision"] == original.document.revision
+    assert head["upstream_source_key"]
+    assert (await repository.current(scope, "a")).document == original.document
+
+    identical_again = await _stage(service, scope, "same-after-adopt", [{"id": "a", "text": "Petcr"}])
+    assert identical_again["counts"]["unchanged"] == 1
+    await service.activate(scope, "owner", identical_again["import_id"],
+                           identical_again["preview_sha256"])
+    repeated_head = (await repository.read_heads(scope, ("a",)))["a"]
+    assert repeated_head["current_revision"] == original.document.revision
+    assert repeated_head["upstream_revision"] == original.document.revision
+    assert repeated_head["sequence"] == head["sequence"]
+
+    changed = await _stage(service, scope, "changed-after-adopt", [{"id": "a", "text": "Petro"}])
+    assert changed["counts"]["changed"] == 1
+    await service.activate(scope, "owner", changed["import_id"], changed["preview_sha256"])
+    assert (await repository.current(scope, "a")).text == "Petro"
+    assert (await repository.original(scope, "a")) == original.document
+    assert (await repository.read_revision(scope, "a", original.document.revision)).text == "Petcr"
+
+    current = (await repository.current(scope, "a")).document.revision
+    await repository.save(scope, "a", sections=("Peter",), expected_revision=current,
+                          operation_id="local-correction", author_id="editor", reason="OCR")
+    upstream = await _stage(service, scope, "changed-with-correction", [{"id": "a", "text": "Petrus"}])
+    assert upstream["counts"]["conflict"] == 1
+    with pytest.raises(SourceConflict):
+        await service.activate(scope, "owner", upstream["import_id"], upstream["preview_sha256"])
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_identical_other_source_does_not_take_lineage(disposable_wp5_db):
+    hello = await disposable_wp5_db.command("hello")
+    if not hello.get("setName"):
+        pytest.skip("local Mongo integration fixture is not a replica set")
+    repository = CorpusRepository(disposable_wp5_db)
+    service = ImportService(repository)
+    await service.ensure_indexes()
+    scope = CorpusScope("project", "corpus")
+    first = await _stage(service, scope, "first", [{"id": "a", "text": "Same"}])
+    await service.activate(scope, "owner", first["import_id"], first["preview_sha256"])
+    head_before = (await repository.read_heads(scope, ("a",)))["a"]
+    raw, recipe, parsed = _input([{"id": "a", "text": "Same"}])
+    second = await service.stage(
+        scope=scope, owner_id="owner", operation_id="other-source",
+        source={"kind": "upload", "connection_id": "upload-2", "locator": "other.json"},
+        raw=raw, recipe=recipe, parsed=parsed,
+    )
+    assert second["counts"]["conflict"] == 1
+    with pytest.raises(SourceConflict):
+        await service.activate(scope, "owner", second["import_id"], second["preview_sha256"])
+    head_after = (await repository.read_heads(scope, ("a",)))["a"]
+    assert head_after["upstream_source_key"] == head_before["upstream_source_key"]
+    assert head_after["upstream_revision"] == head_before["upstream_revision"]
+    assert (await repository.current(scope, "a")).document.revision == head_before["current_revision"]
 
 
 @pytest.mark.integration

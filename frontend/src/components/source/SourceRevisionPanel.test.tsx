@@ -140,6 +140,50 @@ test("current correction shows the original for comparison", async () => {
   expect(screen.getByText("sourceRevisions.correctionNotice")).toBeInTheDocument();
 });
 
+test("original comparison read failure is visible and retry preserves the edit", async () => {
+  let originalReads = 0;
+  mockFetchJSON.mockImplementation(async (url: string) => {
+    if (url.includes("revision=r1")) {
+      if (++originalReads === 1) throw new Error("comparison offline");
+      return view("r1", ["Petcr"]);
+    }
+    if (url.includes("/api/corpus/source?")) return view("r2", ["Peter"], { current: "r2" });
+    if (url.includes("/api/corpus/history?")) return { items: [], next_before: null };
+    throw new Error(url);
+  });
+  render(<SourceRevisionPanel documentId="a/b" initiallyOpen />);
+  expect(await screen.findByRole("alert")).toHaveTextContent("comparison offline");
+  fireEvent.change(screen.getByLabelText("sourceRevisions.section 1"), { target: { value: "Petr" } });
+  fireEvent.click(screen.getByText("sourceRevisions.retry"));
+  fireEvent.click(await screen.findByText("sourceRevisions.compareOriginal"));
+  expect(screen.getByText("Petcr")).toBeInTheDocument();
+  expect((screen.getByLabelText("sourceRevisions.section 1") as HTMLTextAreaElement).value).toBe("Petr");
+});
+
+test("latest conflict read failure has its own retry without clearing the draft", async () => {
+  let currentReads = 0;
+  mockFetchJSON.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (url.includes("/api/corpus/source?")) {
+      if (++currentReads === 2) throw new Error("latest offline");
+      return currentReads > 1 ? view("r2", ["Petra"], { current: "r2" }) : view("r1", ["Petcr"]);
+    }
+    if (url.includes("/api/corpus/history?")) return { items: [], next_before: null };
+    if (url.includes("/api/corpus/preview"))
+      throw new ApiError("conflict", 409, JSON.stringify({ detail: { message: "conflict", current: ref("r2"), candidate: null } }), "application/json");
+    throw new Error(`${url} ${init?.method}`);
+  });
+  render(<SourceRevisionPanel documentId="a/b" initiallyOpen />);
+  const edit = await screen.findByLabelText("sourceRevisions.section 1") as HTMLTextAreaElement;
+  fireEvent.change(edit, { target: { value: "Peter" } });
+  fireEvent.change(screen.getByLabelText("sourceRevisions.reason"), { target: { value: "Fix OCR" } });
+  fireEvent.click(screen.getByText("sourceRevisions.preview"));
+  expect(await screen.findByText("latest offline")).toHaveAttribute("role", "alert");
+  fireEvent.click(screen.getByText("sourceRevisions.retry"));
+  fireEvent.click(await screen.findByText("sourceRevisions.latestText"));
+  expect(screen.getByText("Petra")).toBeInTheDocument();
+  expect(edit.value).toBe("Peter");
+});
+
 test("a late response for a previous document does not replace the new document", async () => {
   let finishOld!: (view: SourceView) => void;
   mockFetchJSON.mockImplementation(async (url: string) => {

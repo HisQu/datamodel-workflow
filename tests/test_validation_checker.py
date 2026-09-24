@@ -8,6 +8,7 @@ import sys
 from dataclasses import asdict, replace
 from pathlib import Path
 
+import pytest
 from pyshacl.errors import ValidationFailure
 from rdflib import Graph
 
@@ -24,6 +25,7 @@ from src.datamodel_workflow.validation import (
     checker,
     derive_shape_suggestions,
     identity,
+    rdf,
     run_check,
     shacl,
 )
@@ -86,6 +88,56 @@ def _input(
     )
 
 
+def test_candidate_shape_union_is_checked_once_before_other_graphs() -> None:
+    value = replace(
+        _input(), candidate_shape_modules=(_rdf("source-shapes.ttl", SHAPES),)
+    )
+    assert run_check(value).shape_syntax.status == "passed"
+    different = replace(value, shapes=_rdf("shapes.ttl", SHAPES + "\n<https://example.test/extra> a <https://example.test/Extra> ."))
+    report = run_check(different)
+    assert report.shape_syntax.status == "failed"
+    assert "combined SHACL differs" in report.shape_syntax.detail
+    assert report.blocking
+    absent = run_check(replace(value, shapes=None))
+    assert absent.shape_syntax.status == "failed"
+    assert "absent" in absent.shape_syntax.detail
+    assert absent.blocking
+
+
+def test_candidate_shape_union_obeys_triple_limit_and_actual_timeout() -> None:
+    value = replace(
+        _input(), candidate_shape_modules=(_rdf("source-shapes.ttl", SHAPES),)
+    )
+    limited = run_check(replace(
+        value, policy=ValidationPolicy(max_triples=1),
+    ))
+    assert limited.shape_syntax.status == "failed"
+    assert "exceeds 1 triples" in limited.shape_syntax.detail
+    timed_out = run_check(replace(
+        value, policy=ValidationPolicy(max_seconds=0.001),
+    ))
+    assert timed_out.shape_syntax.status == "failed"
+    assert "exceeded 0.001 seconds" in timed_out.shape_syntax.detail
+
+
+def test_candidate_shape_union_timeout_fails_closed_before_graph_loading(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    value = replace(
+        _input(), candidate_shape_modules=(_rdf("source-shapes.ttl", SHAPES),)
+    )
+
+    def timeout(*_args: object, **_kwargs: object) -> object:
+        raise TimeoutError("candidate SHACL source union exceeded 30 seconds")
+
+    monkeypatch.setattr(rdf, "run_bounded", timeout)
+    monkeypatch.setattr(checker, "load_graphs", lambda _value: pytest.fail("loaded graphs before bounded proof"))
+    report = run_check(value)
+    assert report.shape_syntax.status == "failed"
+    assert "exceeded 30 seconds" in report.shape_syntax.detail
+    assert report.blocking
+
+
 def test_ask_false_and_explicit_empty_select_pass_without_invented_domain_requirement():
     ask = _cq(
         "ask-false",
@@ -145,7 +197,7 @@ def test_forbidden_query_and_dangling_schema_reference_fail():
 def test_abox_schema_positions_are_checked_but_new_individuals_are_allowed():
     valid = run_check(_input(abox=ABOX + f'\n<https://people.test/new> <{EX}friend> <https://people.test/other> .'))
     assert valid.vocabulary.status == "passed"
-    assert valid.tool_versions["checker"] == "wp10-checker-4"
+    assert valid.tool_versions["checker"] == "wp10-checker-5"
 
     unknown_predicate = run_check(_input(abox=ABOX + '\nex:alice ex:invented <https://people.test/new> .'))
     assert unknown_predicate.vocabulary.status == "failed"

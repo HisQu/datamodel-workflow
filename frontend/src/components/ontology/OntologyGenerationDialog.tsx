@@ -50,6 +50,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
     setSelectedModel,
     loading: modelsLoading,
     error: modelsError,
+    unavailableProviders: unavailableModelProviders,
     reload: reloadModels,
   } = useModelCatalog({
     api,
@@ -687,6 +688,7 @@ const OntologyGenerationDialog: React.FC<OntologyGenerationDialogProps> = ({
         modelOptions={modelOptions}
         modelsLoading={modelsLoading}
         modelsError={modelsError}
+        unavailableModelProviders={unavailableModelProviders}
         isGenerating={isGenerating}
         result={result}
         contextMode={contextMode}

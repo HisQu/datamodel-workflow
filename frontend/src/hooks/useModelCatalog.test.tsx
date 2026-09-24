@@ -87,5 +87,22 @@ test("shows a sanitized unavailable-provider hint while keeping test mode usable
   }));
   await act(async () => { await result.current.reload(); });
   expect(result.current.selectedEntry).toEqual(testMode);
-  expect(result.current.error).toBe("Load failed (google)");
+  expect(result.current.error).toBeNull();
+  expect(result.current.unavailableProviders).toEqual(["google"]);
+});
+
+test("catalog request failure remains an error and clears an earlier provider warning", async () => {
+  const testMode = { ...entry("test"), input_name: "test", provider_model_id: "test" };
+  const get = jest.fn().mockResolvedValueOnce({ success: true, default_model: "test", default_provider: "test",
+    models: [testMode], provider_status: { google: { status: "unavailable", error: "secret" } } })
+    .mockRejectedValueOnce(new Error("catalog offline"));
+  const api: ApiClient = { get, post: jest.fn(), put: jest.fn() };
+  const { result } = renderHook(() => useModelCatalog({
+    api, useCase: "ner", noModelsError: "No models", loadFailedError: "Load failed",
+  }));
+  await act(async () => { await result.current.reload(); });
+  expect(result.current.unavailableProviders).toEqual(["google"]);
+  await act(async () => { await result.current.reload(); });
+  expect(result.current.error).toBe("catalog offline");
+  expect(result.current.unavailableProviders).toEqual([]);
 });

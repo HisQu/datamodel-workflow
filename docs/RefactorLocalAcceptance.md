@@ -133,6 +133,11 @@ disposable staging repository, verify viewer/generation consumption and preserve
 unfinished work during cutover. WP20/21 extraction release is a separate gate.
 Optional ODK remains optional; the same shared checker owns validation.
 
-Remote Python CI also needs `DEPENDENCY_READ_TOKEN` with read-only access to pinned
-private repositories and their transitive dependencies. Local credentials are not
-copied to GitHub. A local pass is not a remote CI pass.
+Remote Python CI reuses the existing GitHub App through Actions variable
+`APP_ID` and secret `APP_PRIVATE_KEY` (PEM contents, not a local path). These map to
+the existing local App credentials; Actions reserves names starting with `GITHUB_`.
+The shared install action requests Contents read access only for repositories in
+`tests/requirements.txt`. The App installation must include all those repositories.
+No separate `DEPENDENCY_READ_TOKEN` is needed. Local credentials are not copied to
+GitHub automatically. See the [cleanup audit](CleanupAudit-2026-09-24.md) for the
+verified access gap and remaining setup. A local pass is not a remote CI pass.

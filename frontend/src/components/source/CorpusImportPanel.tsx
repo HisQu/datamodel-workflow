@@ -18,6 +18,7 @@ export default function CorpusImportPanel({ onActivated }: Props) {
   const api = useMemo(() => corpusImportApi(fetchJSON), [fetchJSON]);
   const [capabilities, setCapabilities] = useState<ImportCapabilities | null>(null);
   const [recent, setRecent] = useState<RecentImport[]>([]);
+  const [recentError, setRecentError] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [format, setFormat] = useState<ImportRecipe["format"]>("csv");
   const [idField, setIdField] = useState("id");
@@ -38,7 +39,13 @@ export default function CorpusImportPanel({ onActivated }: Props) {
   const recentSerial = useRef(0);
   const refreshRecent = useCallback(() => {
     const serial = ++recentSerial.current;
-    void api.recent().then(value => { if (serial === recentSerial.current) setRecent(value.items); }).catch(() => undefined);
+    setRecentError("");
+    void api.recent().then(value => {
+      if (serial === recentSerial.current) setRecent(value.items);
+    }).catch(cause => {
+      if (serial === recentSerial.current)
+        setRecentError(cause instanceof Error ? cause.message : tRef.current("corpus.loadFailed"));
+    });
   }, [api]);
 
   useEffect(() => {
@@ -159,6 +166,10 @@ export default function CorpusImportPanel({ onActivated }: Props) {
           </> : <p className="app-help-text">{t("corpus.noConnections")}</p>}
         </div>
       </div>
+      {recentError && <StatusMessage tone="error" title={t("corpus.recentImports")}>
+        <p role="alert">{recentError}</p>
+        <AppButton size="sm" onClick={refreshRecent}>{t("corpus.retry")}</AppButton>
+      </StatusMessage>}
       {recent.length > 0 && <details className="app-divider-top pt-4">
         <summary className="app-title cursor-pointer font-semibold">{t("corpus.recentImports")} ({recent.length})</summary>
         <div className="mt-2 space-y-2">{recent.map(item => <button type="button" key={item.import_id} disabled={busy}

@@ -56,7 +56,10 @@ export default function SourceRevisionPanel({ documentId, onRevisionState, initi
   const [preview, setPreview] = useState<{ identity: string; result: SourcePreview } | null>(null);
   const [conflict, setConflict] = useState<SourceConflictDetail | null>(null);
   const [comparisonView, setComparisonView] = useState<SourceView | null>(null);
+  const [comparisonError, setComparisonError] = useState("");
+  const [comparisonRetry, setComparisonRetry] = useState(0);
   const [latestView, setLatestView] = useState<SourceView | null>(null);
+  const [latestError, setLatestError] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -112,7 +115,7 @@ export default function SourceRevisionPanel({ documentId, onRevisionState, initi
     const operations = operationSerial;
     const scoped = scope;
     setCurrentView(null); setShownView(null); setHistory([]); setNextBefore(null); setHistoryBusy(false); setSections([]);
-    setComparisonView(null); setLatestView(null); setPreview(null); setConflict(null);
+    setComparisonView(null); setComparisonError(""); setLatestView(null); setLatestError(""); setPreview(null); setConflict(null);
     setReason(""); setError(""); setNotice(""); setBusy(false); setCurrentBusy(false);
     pendingSave.current = null;
     void loadCurrent(true);
@@ -186,13 +189,23 @@ export default function SourceRevisionPanel({ documentId, onRevisionState, initi
     const original = currentView.original.revision;
     const generation = scope.current.generation;
     let active = true;
-    void api.revision(original).then(view => { if (active && scope.current.generation === generation && scope.current.documentId === documentId) setComparisonView(view); }).catch(() => undefined);
+    setComparisonError("");
+    void api.revision(original).then(view => {
+      if (active && scope.current.generation === generation && scope.current.documentId === documentId) setComparisonView(view);
+    }).catch(cause => {
+      if (active && scope.current.generation === generation && scope.current.documentId === documentId)
+        setComparisonError(cause instanceof Error ? cause.message : tRef.current("sourceRevisions.loadFailed"));
+    });
     return () => { active = false; };
-  }, [api, currentView, documentId, open]);
+  }, [api, currentView, documentId, open, comparisonRetry]);
   const readLatestForConflict = (generation: number, operation: number) => {
+    setLatestError("");
     void api.current().then(view => {
       if (active(generation) && operation === operationSerial.current) setLatestView(view);
-    }).catch(() => undefined);
+    }).catch(cause => {
+      if (active(generation) && operation === operationSerial.current)
+        setLatestError(cause instanceof Error ? cause.message : tRef.current("sourceRevisions.loadFailed"));
+    });
   };
   const requestPreview = async () => {
     if (!shownView || !editable || !changed || !reason.trim()) return;
@@ -292,6 +305,9 @@ export default function SourceRevisionPanel({ documentId, onRevisionState, initi
           {latestView && <details><summary>{t("sourceRevisions.latestText")}</summary>
             {latestView.revision.sections.map((text, index) => <pre key={index}>{text}</pre>)}
           </details>}
+          {latestError && <><p role="alert">{latestError}</p>
+            <AppButton size="sm" onClick={() => readLatestForConflict(scope.current.generation, operationSerial.current)}>
+              {t("sourceRevisions.retry")}</AppButton></>}
           <AppButton size="sm" onClick={() => void loadCurrent(true)}>{t("sourceRevisions.loadLatest")}</AppButton>
         </StatusMessage>}
         {error && <p role="alert" className="app-error-text">{error}</p>}
@@ -316,6 +332,10 @@ export default function SourceRevisionPanel({ documentId, onRevisionState, initi
             <h4>{t("sourceRevisions.section", { number: index + 1 })}</h4><pre>{text}</pre>
           </div>)}
         </details>}
+        {comparisonError && <StatusMessage tone="error" title={t("sourceRevisions.compareOriginal")}>
+          <p role="alert">{comparisonError}</p>
+          <AppButton size="sm" onClick={() => setComparisonRetry(value => value + 1)}>{t("sourceRevisions.retry")}</AppButton>
+        </StatusMessage>}
         {editable && <div className="source-revisions-edit">
           <label className={FORM_LABEL_CLASS} htmlFor="source-reason">{t("sourceRevisions.reason")}</label>
           <input id="source-reason" className={FORM_CONTROL_CLASS} value={reason} disabled={busy}

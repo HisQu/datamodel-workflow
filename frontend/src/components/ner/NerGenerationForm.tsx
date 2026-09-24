@@ -4,6 +4,7 @@ import AppButton from "../ui/AppButton";
 import LoadingIndicator from "../ui/LoadingIndicator";
 import ProgressBar from "../ui/ProgressBar";
 import StatusMessage from "../ui/StatusMessage";
+import ModelProviderNotice from "../ui/ModelProviderNotice";
 import {
   FORM_CONTROL_CLASS,
   FORM_ERROR_TEXT_CLASS,
@@ -37,6 +38,7 @@ interface NerGenerationFormProps {
   modelSelectDisabled: boolean;
   modelsLoading: boolean;
   modelsError: string | null;
+  unavailableModelProviders: string[];
   selectedGuidelineVersion: string;
   onGuidelineVersionChange: (value: string) => void;
   tags: TagOption[];
@@ -73,6 +75,7 @@ export default function NerGenerationForm({
   modelSelectDisabled,
   modelsLoading,
   modelsError,
+  unavailableModelProviders,
   selectedGuidelineVersion,
   onGuidelineVersionChange,
   tags,
@@ -180,6 +183,7 @@ export default function NerGenerationForm({
             </div>
             {modelsLoading ? <p className={FORM_HELP_TEXT_CLASS}>{t("ner.loadingModels")}</p> : null}
             {!modelsLoading && modelsError ? <p className={FORM_ERROR_TEXT_CLASS}>{modelsError}</p> : null}
+            <ModelProviderNotice providers={unavailableModelProviders} />
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

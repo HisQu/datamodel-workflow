@@ -73,7 +73,8 @@ tests, 64 disposable Mongo integration tests and 95 frontend tests pass locally*
 checks, TypeScript and the production build pass. Actual local HTTP and browser
 checks cover seven CQ/SHACL cases, source-free intent, ordered multi-source links,
 reload/unlink/relink, saved conversations, context snapshots, continuation and
-return to the previous thread. The shared checker is `wp10-checker-4`.
+return to the previous thread. The shared checker is `wp10-checker-5`; it also
+owns the bounded candidate SHACL source-union proof (see the [reuse audit](CleanupAudit-2026-09-24.md)).
 
 The [execution review](workpackage15/ExecutionReview.md) records review-driven fixes,
 source/dependency counts and remaining gates; the [local guide](RefactorLocalAcceptance.md)

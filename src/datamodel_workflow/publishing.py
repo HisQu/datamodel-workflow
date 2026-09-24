@@ -6,14 +6,9 @@ import asyncio
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass
-from multiprocessing.connection import Connection
 from typing import Protocol
 
-from rdflib import Graph
-from rdflib.compare import isomorphic
-
 from .validation import ValidationInput, run_check
-from .validation.bounded import disable_network, run_bounded
 from .validation.identity import digest
 from .validation.models import ValidationReport
 
@@ -47,22 +42,6 @@ class PublicationEvidence:
     report: ValidationReport
     file_hashes: Mapping[str, str]
     receipt: bytes
-
-
-def _shape_union_worker(connection: Connection, value: ValidationInput) -> None:
-    disable_network()
-    try:
-        combined = Graph()
-        for source in value.candidate_shape_modules:
-            combined.parse(data=source.content, format=source.format)
-        checked = Graph()
-        assert value.shapes is not None
-        checked.parse(data=value.shapes.content, format=value.shapes.format)
-        connection.send(isomorphic(combined, checked))
-    except Exception as error:  # noqa: BLE001 - isolate RDF parser errors
-        connection.send(str(error))
-    finally:
-        connection.close()
 
 
 def check_candidate(candidate: PublicationCandidate) -> PublicationEvidence:
@@ -99,11 +78,6 @@ def check_candidate(candidate: PublicationCandidate) -> PublicationEvidence:
     source_hash = identity({path: digest(content) for path, content in sorted(files.items())})
     if candidate.validation.candidate_tree_sha256 != source_hash:
         raise ValueError("checked source-tree identity differs from publication")
-    if candidate.validation.shapes is not None and candidate.validation.candidate_shape_modules:
-        same_shapes = run_bounded(_shape_union_worker, (candidate.validation,),
-                                  seconds=30.0, label="publication shape union")
-        if same_shapes is not True:
-            raise ValueError(f"checked combined shapes differ from source shapes: {same_shapes}")
     if not candidate.validation.policy.require_reviewed or not candidate.validation.policy.require_shapes:
         raise ValueError("publication requires reviewed CQ and shape checks")
     report = run_check(candidate.validation)

@@ -4,6 +4,7 @@ import { ApiClient } from "../../api/client";
 import { ModelUseCase, useModelCatalog } from "../../hooks/useModelCatalog";
 import { modelOptionKey } from "../../types/modelCatalog";
 import AppButton from "../ui/AppButton";
+import ModelProviderNotice from "../ui/ModelProviderNotice";
 import { FORM_LABEL_CLASS, FORM_SELECT_CLASS } from "../ui/formStyles";
 
 interface Props {
@@ -32,6 +33,7 @@ export default function GenerationModelPicker({ api, useCase, selectId, buttonLa
       </option>)}
     </select>
     {catalog.error && <p role="alert" className="threads-error">{catalog.error}</p>}
+    <ModelProviderNotice providers={catalog.unavailableProviders} />
     <AppButton variant="primary" disabled={busy || disabled || !catalog.selectedEntry}
       onClick={() => catalog.selectedEntry && onGenerate({ provider: catalog.selectedEntry.provider,
         model: catalog.selectedEntry.provider_model_id })}>{buttonLabel}</AppButton>

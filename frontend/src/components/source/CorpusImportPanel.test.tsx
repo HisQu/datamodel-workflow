@@ -69,6 +69,20 @@ test("failed recent-import switch clears the previous activation choice", async 
   expect(mockApi.activate).not.toHaveBeenCalled();
 });
 
+test("failed recent-import read can be retried to recover a staged import", async () => {
+  const recent = { import_id: "import-2", source: { kind: "upload", locator: "other.csv" },
+    source_sha256: "other", created_at: "2026-09-24T00:00:00Z", state: "staged" };
+  mockApi.recent.mockRejectedValueOnce(new Error("recent offline"))
+    .mockResolvedValueOnce({ items: [recent] });
+  mockApi.import.mockResolvedValue({ ...staged, import_id: "import-2" });
+  render(<CorpusImportPanel onActivated={jest.fn()} />);
+  expect(await screen.findByRole("alert")).toHaveTextContent("recent offline");
+  fireEvent.click(screen.getByText("corpus.retry"));
+  fireEvent.click(await screen.findByText(/other.csv/));
+  expect(await screen.findByText("corpus.reviewTitle")).toBeInTheDocument();
+  expect(screen.queryByText("recent offline")).not.toBeInTheDocument();
+});
+
 test("a completed import permits a fresh operation for the same file", async () => {
   const operation = jest.fn().mockReturnValueOnce("operation-1").mockReturnValueOnce("operation-2");
   Object.defineProperty(global, "crypto", { configurable: true, value: { randomUUID: operation } });

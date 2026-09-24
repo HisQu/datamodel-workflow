@@ -21,7 +21,14 @@ from ..text_references import document_reference
 from .import_config import MAX_IMPORT_BYTES, MAX_IMPORT_RECORDS
 from .import_inputs import ImportRecipe, ParsedImport
 from .models import CorpusScope, SourceConflict, utc_timestamp, valid_id
-from .repository import CorpusRepository, _as_revision, _digest, _head_key, _now, _revision_key
+from .repository import (
+    CorpusRepository,
+    _as_revision,
+    _digest,
+    _head_key,
+    _now,
+    _revision_key,
+)
 
 Row = dict[str, Any]
 MAX_MANIFEST_BSON = 12_000_000
@@ -261,11 +268,14 @@ class ImportService:
             elif head is None:
                 status = "added"
             elif source_key != manifest["source_key"]:
-                # Equal text is a duplicate, but it is never silently adopted.
+                # An unclaimed original may acquire upstream lineage after review.
+                # A locally revised or differently sourced head keeps its owner.
                 current_row = compared.get(_revision_key(scope, item["document_id"], current))
                 proposed = compared.get(_revision_key(scope, item["document_id"], item["revision"]))
                 status = ("unchanged" if current_row and proposed and
-                          current_row.sections == proposed.sections else "conflict")
+                          current_row.sections == proposed.sections and
+                          source_key is None and current == head["original_revision"]
+                          else "conflict")
             elif item["revision"] == upstream:
                 status = "unchanged"  # Preserve any local correction.
             elif current != upstream:
@@ -396,8 +406,14 @@ class ImportService:
                     if head:
                         # Validate read-only rows at commit, too. Snapshot reads alone
                         # do not conflict with a concurrent manual edit.
+                        fields = {"last_reviewed_import_id": import_id}
+                        if head.get("upstream_source_key") is None:
+                            # Review proved exact equality with the unmodified
+                            # original. Record its base without changing evidence.
+                            fields.update(upstream_source_key=manifest["source_key"],
+                                          upstream_revision=head["current_revision"])
                         head_ops.append(UpdateOne(selector, {
-                            "$set": {"last_reviewed_import_id": import_id},
+                            "$set": fields,
                         }))
                         existing_count += 1
                     continue
@@ -461,13 +477,15 @@ class ImportService:
             }, session=session)
 
         try:
-            async with asyncio.timeout(30):
-                async with self.corpus.heads.database.client.start_session() as session:
-                    async with await session.start_transaction(
-                        read_concern=ReadConcern("snapshot"),
-                        write_concern=WriteConcern("majority"), max_commit_time_ms=10_000,
-                    ):
-                        await commit(session)
+            async with (
+                asyncio.timeout(30),
+                self.corpus.heads.database.client.start_session() as session,
+                await session.start_transaction(
+                    read_concern=ReadConcern("snapshot"),
+                    write_concern=WriteConcern("majority"), max_commit_time_ms=10_000,
+                ),
+            ):
+                await commit(session)
         except (PyMongoError, TimeoutError):
             # An unknown commit result may mean success. The receipt is in the
             # same transaction and remains authoritative after later edits.

@@ -35,6 +35,7 @@ seed/import regression; affected source/import tests were rerun after final revi
 Configured Ruff/strict mypy, TypeScript and the production frontend build passed.
 Tests cover the 500-record ceiling, atomic rollback, permission boundaries, stale
 previews, unchanged local corrections, section identity and retry receipts. Remote
-Python CI still requires the repository's private-dependency credential.
+Python CI reuses the existing GitHub App; its Actions configuration and installation
+access to dependency repositories remain pending. See the [cleanup audit](../CleanupAudit-2026-09-24.md).
 
 The [parser](../../src/datamodel_workflow/corpus/import_inputs.py), [Mongo reader](../../src/datamodel_workflow/corpus/mongo_source.py), [import service](../../src/datamodel_workflow/corpus/import_service.py), [corpus repository](../../src/datamodel_workflow/corpus/repository.py) and [HTTP routes](../../src/datamodel_workflow/routes/corpus_imports.py) share one source-revision authority. Local integration tests cover staging privacy, exact sections, stale review, local correction conflicts, transaction rollback, concurrent edits, snapshot reads and lost-response replay. Full durable worker paging/resume, complete refresh/removal reconciliation, connector administration permission, read-only production credentials and historian review remain open.

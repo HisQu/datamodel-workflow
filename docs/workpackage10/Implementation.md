@@ -36,7 +36,10 @@ release without candidate mode. `source_commit_sha` on an individual CQ is an
 optional historical origin, not the containing catalogue's release commit;
 requiring the latter inside the CQ file would make its commit identity circular.
 The manifest's exact catalogue artifact pin is the release source authority.
-This is checker version `wp10-checker-4`.
+Checker version `wp10-checker-5` additionally owns the bounded candidate SHACL
+source-union proof previously duplicated in publication. Its process is network
+disabled, follows the configured deadline up to 30 seconds, and fails closed.
+See the [reuse audit](../CleanupAudit-2026-09-24.md).
 
 The report separates RDF syntax, vocabulary references, shape syntax, pySHACL
 conformance, catalogue/coverage checks, CQ execution, reviewed-answer comparison,

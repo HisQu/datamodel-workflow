@@ -2,6 +2,7 @@ import React from "react";
 import { ModelCatalogEntry, modelOptionKey } from "../../types/modelCatalog";
 import OntologyUserInputField from "../ui/OntologyUserInputField";
 import StatusMessage from "../ui/StatusMessage";
+import ModelProviderNotice from "../ui/ModelProviderNotice";
 import {
   FORM_CARD_SECTION_CLASS,
   FORM_CARD_TIGHT_CLASS,
@@ -73,6 +74,7 @@ interface BatchE2EFormProps {
   availableAnnotationVersions: string[];
   availableOntologyVersions: string[];
   optionsError: string | null;
+  unavailableModelProviders: string[];
   runError: string | null;
   isRunning: boolean;
   isLoadingOptions: boolean;
@@ -131,6 +133,7 @@ export default function BatchE2EForm({
   availableAnnotationVersions,
   availableOntologyVersions,
   optionsError,
+  unavailableModelProviders,
   runError,
   isRunning,
   isLoadingOptions,
@@ -428,6 +431,7 @@ export default function BatchE2EForm({
         />
       </section>
 
+      <ModelProviderNotice providers={unavailableModelProviders} />
       {optionsError || runError ? (
         <StatusMessage tone="error" className="mt-6">
           {optionsError || runError}

@@ -7,6 +7,9 @@ on:
     branches: [dev, main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   offline-baseline:
     name: Offline baseline (${{ matrix.os }})
@@ -26,12 +29,10 @@ jobs:
           python-version: "3.12.10"
 
       - name: Install pinned offline dependencies
-        env:
-          GH_TOKEN: ${{ secrets.DEPENDENCY_READ_TOKEN }}
-        run: |
-          gh auth setup-git --hostname github.com
-          python -m pip install uv==0.9.17
-          uv pip sync --system tests/requirements.txt
+        uses: ./.github/actions/install-test-dependencies
+        with:
+          app-id: ${{ vars.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
 
       - name: Undefined name guard (F821)
         run: python -m ruff check src tests scripts --select F821
@@ -190,12 +191,10 @@ jobs:
         with:
           python-version: "3.12.10"
       - name: Install pinned offline dependencies
-        env:
-          GH_TOKEN: ${{ secrets.DEPENDENCY_READ_TOKEN }}
-        run: |
-          gh auth setup-git --hostname github.com
-          python -m pip install uv==0.9.17
-          uv pip sync --system tests/requirements.txt
+        uses: ./.github/actions/install-test-dependencies
+        with:
+          app-id: ${{ vars.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
       - name: Snapshot, acceptance and worker persistence
         run: python -m pytest -q -m integration --allow-hosts=127.0.0.1,::1
 

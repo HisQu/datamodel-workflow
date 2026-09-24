@@ -359,7 +359,14 @@ def test_real_checker_accepts_exact_owned_candidate_and_preserved_imports(
     assert evidence.report.cqs[0].comparison.status == "passed"
     assert not run_check(final_check).blocking
     empty = b""
-    with pytest.raises(ValueError, match="combined shapes differ"):
+    with pytest.raises(ValueError, match="shape_syntax"):
         check_candidate(replace(proposed, validation=replace(
             proposed.validation, shapes=RdfInput("@publication/combined_shapes.ttl",
                                                 empty, digest(empty)))))
+    with pytest.raises(ValueError, match="shape_syntax"):
+        check_candidate(replace(proposed, validation=replace(
+            proposed.validation, shapes=None)))
+    with pytest.raises(ValueError, match="shape_syntax"):
+        check_candidate(replace(proposed, validation=replace(
+            proposed.validation,
+            policy=replace(proposed.validation.policy, max_seconds=0.001))))

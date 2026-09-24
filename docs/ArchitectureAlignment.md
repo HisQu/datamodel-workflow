@@ -29,4 +29,8 @@ DMW is a research workbench: import/prepare material, compose a pipeline and pro
 
 ## Completion rule
 
+The [2026-09-24 reuse audit](CleanupAudit-2026-09-24.md) records corrected duplicate
+ownership and deliberately retained boundaries. Subsequent changes must name the
+existing owner/callers before introducing another service, credential or check.
+
 Each touched package needs a named current consumer, an explicitly owned contract and a behavior test. No RG-specific conditionals in generic stages, no competing source/prompt/pipeline stores, no user-defined executable plugins, no permission escalation through prompt text, and no duplicate provider loops. A file-size or line-count reduction alone is not acceptance. This audit records deferred refactoring honestly rather than claiming configuration agnosticism from renamed types.

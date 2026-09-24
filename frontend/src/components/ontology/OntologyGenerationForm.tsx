@@ -6,6 +6,7 @@ import LoadingIndicator from "../ui/LoadingIndicator";
 import OntologyUserInputField from "../ui/OntologyUserInputField";
 import ProgressBar from "../ui/ProgressBar";
 import StatusMessage from "../ui/StatusMessage";
+import ModelProviderNotice from "../ui/ModelProviderNotice";
 import ContextFallbackDetails, { getContextFallbackReport } from "./ContextFallbackDetails";
 import {
   FORM_CONTROL_CLASS,
@@ -44,6 +45,7 @@ interface OntologyGenerationFormProps {
   modelOptions: ModelCatalogEntry[];
   modelsLoading: boolean;
   modelsError: string | null;
+  unavailableModelProviders: string[];
   isGenerating: boolean;
   result: { success: boolean; message: string } | null;
   contextMode: "rag" | "full_ontology";
@@ -80,6 +82,7 @@ export default function OntologyGenerationForm({
   modelOptions,
   modelsLoading,
   modelsError,
+  unavailableModelProviders,
   isGenerating,
   result,
   contextMode,
@@ -140,6 +143,7 @@ export default function OntologyGenerationForm({
         </select>
         {modelsLoading ? <p className={FORM_HELP_TEXT_CLASS}>{t("ontologyGen.loadingModels")}</p> : null}
         {!modelsLoading && modelsError ? <p className={FORM_ERROR_TEXT_CLASS}>{modelsError}</p> : null}
+        <ModelProviderNotice providers={unavailableModelProviders} />
       </div>
 
       <div className="app-card-muted p-3">

@@ -9,7 +9,7 @@ jest.mock("../../hooks/useModelCatalog", () => {
   const reload = jest.fn(async () => {});
   return { useModelCatalog: () => ({ models: [{ provider: "test", provider_model_id: "test", display_name: "Test" }],
     selectedModel: "test:test", selectedEntry: { provider: "test", provider_model_id: "test" },
-    setSelectedModel: jest.fn(), loading: false, error: null, reload }) };
+    setSelectedModel: jest.fn(), loading: false, error: null, unavailableProviders: [], reload }) };
 });
 
 const thread = {

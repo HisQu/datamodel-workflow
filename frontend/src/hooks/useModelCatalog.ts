@@ -21,6 +21,7 @@ interface UseModelCatalogResult {
   defaultModel: string;
   loading: boolean;
   error: string | null;
+  unavailableProviders: string[];
   reload: () => Promise<void>;
 }
 
@@ -36,6 +37,7 @@ export function useModelCatalog({
   const [defaultModel, setDefaultModel] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unavailableProviders, setUnavailableProviders] = useState<string[]>([]);
   const noModelsErrorRef = useRef(noModelsError);
   const loadFailedErrorRef = useRef(loadFailedError);
 
@@ -51,6 +53,7 @@ export function useModelCatalog({
     try {
       setLoading(true);
       setError(null);
+      setUnavailableProviders([]);
 
       const response = await api.get<ModelCatalogResponse>(
         `/api/models/catalog?use_case=${encodeURIComponent(useCase)}`
@@ -69,12 +72,9 @@ export function useModelCatalog({
         return;
       }
 
-      const unavailableProviders = Object.entries(response?.provider_status ?? {})
+      setUnavailableProviders(Object.entries(response?.provider_status ?? {})
         .filter(([, state]) => state?.status === "unavailable")
-        .map(([provider]) => provider);
-      if (unavailableProviders.length > 0) {
-        setError(`${loadFailedErrorRef.current} (${unavailableProviders.join(", ")})`);
-      }
+        .map(([provider]) => provider));
 
       setSelectedModel((previousValue) => {
         if (nextModels.some((item) => modelOptionKey(item) === previousValue)) {
@@ -107,6 +107,7 @@ export function useModelCatalog({
     defaultModel,
     loading,
     error,
+    unavailableProviders,
     reload,
   };
 }
