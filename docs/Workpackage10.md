@@ -84,6 +84,23 @@ links below refer to the local workspace layout and need a dependency pin.
     the selected release policy. Bind the report to all inputs/profile/tool hashes as
     specified in [ODKIntegration](ODKIntegration.md#one-checking-contract).
 
+## Linked Data and corpus evidence amendment (2026-09-24)
+
+Use WP4's resolved, frozen dependencies for exact vocabulary checks. Check references
+in selected root modules, explicitly owned candidate modules and the supplied
+data/shapes/CQs against all frozen definitions. Unused read-only dependency metadata
+is not a project modification or a demand to repair third-party ontologies. An unresolved
+fetch or unsupported representation is a dependency diagnostic, not proof that a
+standard's term does not exist. Finding a term definition does not authorize SWRL
+execution or expand the supported inference profile.
+
+Data CQs use the candidate/fixture ABox plus explicit named `rdfs:subClassOf` links,
+matching the shared SHACL graph policy. Ontology-side instance assertions, examples
+and controlled values cannot supply missing corpus evidence. Hierarchy triples
+are schema facts, so a wildcard query is not a test of historical evidence. Actual
+reference data must enter explicitly as versioned data inputs. Keep the user's
+intent, proposed questions and reviewed expected outcomes distinct.
+
 ## Acceptance and verification
 
 Implemented mechanics cover W10-AC1–5 and AC7, the CLI/shared-callable and optional

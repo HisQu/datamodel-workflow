@@ -11,7 +11,8 @@ and code ownership, not simply different filenames.
 candidate and bounded extraction pilot. The first real Core proposal and correction
 are saved but invalid; no domain acceptance is implied by earlier suite totals.
 
-While Johannes reviews the inherited vocabulary issue, the independent slices are
+The Git-only dependency gap is corrected in WP4/WP10; remaining endpoint diagnostics
+are engineering evidence, while Johannes reviews model meaning. Independent slices are
 the [WP16 second-project/source-refresh proof](workpackage16/Implementation.md)
 and [WP21/WP28 prospective dataset checker](workpackage21/Implementation.md).
 They reuse existing runtime and checking contracts with synthetic fixtures; they
@@ -20,7 +21,7 @@ neither resolve the Core policy nor authorize real publication or extraction.
 | Lane | Work that makes sense now | Shared boundary and completion evidence |
 |---|---|---|
 | WP3: provider integration | GTA completion/discovery; explicit provider and raw model IDs through OPA, NER and the existing DMW forms | One GTA catalogue and one exact GTA pin across consumers. Offline contract tests, real provider smoke checks, then local HTTP and human frontend acceptance. [Execution record](workpackage3/README.md), [local tests](workpackage3/LocalTesting.md). |
-| WP4: immutable snapshots | Verified GitHub sources, shared cache, closure resolver and migration of existing read paths | Pure builder remains independent of I/O. Pinned Core is active locally for exploratory modelling; inherited vocabulary and semantic release review remain open. [Execution record](workpackage4/README.md). |
+| WP4: immutable snapshots | Verified GitHub sources, shared cache, closure resolver and migration of existing read paths | Pure builder remains independent of I/O. Pinned Core is active locally for exploratory modelling; external retrieval diagnostics and semantic release review remain open. [Execution record](workpackage4/README.md). |
 | WP5: storage and safe acceptance | Scoped threads, frozen attempts, revision checks and recoverable accepted projection | Uses the existing WP4 snapshot reference. Disposable Mongo tests cover crashes and competing reviewers. Legacy routes stay on their current store until WP8/9 adoption. [Storage boundary](workpackage5/StorageAndRecovery.md). |
 | WP6–9: annotation workflow | Retrieval, full-context selection, shared preparation, durable worker and owner review API are implemented | Local HTTP, offline and disposable Mongo checks pass; real Core runs and ranked quality need the remaining source/domain inputs. [Worker/API](workpackage9/Implementation.md). |
 | WP9a: inbox prototype | Conversation-first saved history, scoped message search, previews, source links and preserved unsent drafts | Automated and browser checks pass. WP11 now supplies actual modelling replies; historian approval remains separate. [WP9a](Workpackage9a.md). |
@@ -147,3 +148,12 @@ in their existing repository PRs.
 Acceptance remains explicit: verified source/cache code is not an approved Core
 release; WP5 storage tests do not exercise a new inbox UI. API completion support
 is not local subscription authentication; WP18/19 retain that ownership.
+
+## Current resolver correction lane (2026-09-24)
+
+Before asking Johannes/Daniel to resolve the earlier vocabulary findings, repair
+WP4 dependency discovery and WP10 instance-evidence isolation. Split HTTP retrieval,
+snapshot/cache integration and CQ tests by file ownership; the orchestrator owns
+runtime integration and reviews read-only ownership enforcement. These are fixes
+to the existing packages and refactor PR, not additional workflow engines. Only
+confirmed Core source defects go into `coreApplied` -> `core` after the re-audit.

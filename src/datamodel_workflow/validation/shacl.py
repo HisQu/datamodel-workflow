@@ -5,10 +5,11 @@ from __future__ import annotations
 from multiprocessing.connection import Connection
 from typing import cast
 
-from rdflib import Graph, URIRef
-from rdflib.namespace import RDFS, SH
+from rdflib import Graph
+from rdflib.namespace import SH
 
 from .bounded import disable_network, run_bounded
+from .graph_policy import named_subclass_links
 from .models import SectionResult, ValidationPolicy
 
 
@@ -77,10 +78,7 @@ def check_shacl(
     # pySHACL inoculates its data graph from ont_graph even with inference="none".
     # Project only explicit named-class links so targetClass and sh:class retain
     # subclass matching without importing ontology-side instance assertions.
-    subclasses = Graph()
-    for child, parent in tbox.subject_objects(RDFS.subClassOf):
-        if isinstance(child, URIRef) and isinstance(parent, URIRef):
-            subclasses.add((child, RDFS.subClassOf, parent))
+    subclasses = named_subclass_links(tbox)
     try:
         status, outcome, detail = cast(
             tuple[str, bool | str, str],

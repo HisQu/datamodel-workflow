@@ -357,6 +357,15 @@ modular. The plan consumes the result:
   changes derived evidence without changing the meaning of source-closure identity.
   Optional ODK/ROBOT integration consumes this contract; it does not own publishing.
 
+**Linked Data resolution and ownership (2026-09-24).** One bounded resolver
+retrieves exact external vocabulary/import definitions and freezes their bytes and
+resolution provenance in the snapshot. These dependencies are read-only; DMW may
+reference them and extend explicitly owned modules, never rewrite the resolved
+external definitions. Prefixes are not imports, retrieval redirects are not term
+aliases, and missing dependency coverage is not an upstream ontology defect.
+[Workpackage4](Workpackage4.md#linked-data-resolution-and-ownership-amendment-2026-09-24)
+owns the shared source/cache contract; no per-vocabulary code or second resolver.
+
 ### 3.4 Datamodel contracts: competency questions and shapes
 
 Every module the project develops has three parts that change together:

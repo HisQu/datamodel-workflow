@@ -89,3 +89,28 @@ Scope confirmation: pre-refactor ontology compatibility is not required. Earlier
 legacy-viewer checks document the current scaffold only; old missing labels and
 old review metadata do not gate the new Core workflow. Keep snapshots and audit
 for newly created work so future Core changes cannot silently reinterpret it.
+
+## Linked Data correction and Core review candidate (2026-09-24)
+
+The Git-only implementation has been extended through the same resolver/cache,
+with external schema documents frozen as read-only dependencies. The unchanged
+Core re-audit resolved genuine standard definitions before preparing the one-line
+`coreApplied` correction. Current pins, live evidence and the remaining DOAP
+endpoint diagnostic are recorded in [CoreReleaseInputs](CoreReleaseInputs.md).
+The schema-1 evidence above remains historical; do not rewrite its old receipts.
+[Core PR #68](https://github.com/HisQu/Ontology-Development/pull/68) contains the one-line fix. The local workflow stays on `coreApplied` until it is merged.
+
+Verification for this correction: 821 offline backend tests and 113 disposable-Mongo
+integration tests passed. Ruff and strict mypy passed across the changed Python
+boundaries; 21 focused consumer/runtime tests also passed after the final typing
+cleanup. The live local runtime prepared regest `10100081` without a provider call,
+replayed the new closure from cached bytes, and retained access to its schema-1
+predecessor. DOAP's TLS retrieval failure remains visible; this is not a release
+sign-off or a reason to invent a Core declaration.
+
+The cleanup shares one verified snapshot reader and frozen-input loader across
+modelling, generation and knowledge retrieval, one candidate-tree identity helper
+across draft checking and publication, and one named-class hierarchy projection
+across SHACL and CQ evaluation. External definitions remain available for lookup
+but outside editable module ownership. Ontology instance examples cannot supply
+the corpus answers used to assess a draft.

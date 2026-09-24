@@ -9,12 +9,14 @@ from collections.abc import Mapping
 from dataclasses import asdict
 from importlib.metadata import version
 
+from pydantic import TypeAdapter
 from rdflib import __version__ as rdflib_version
 
 from ..datamodel_snapshots.models import SnapshotManifest, derived_result_sha256
+from ..projects.config import SourcePath
 from .models import ContentInput, RdfInput, ValidationInput
 
-CHECKER_VERSION = "wp10-checker-6"
+CHECKER_VERSION = "wp10-checker-7"
 
 
 def tool_versions() -> dict[str, str]:
@@ -28,6 +30,14 @@ def tool_versions() -> dict[str, str]:
 
 def digest(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
+
+
+def candidate_tree_identity(source_hashes: Mapping[str, str]) -> str:
+    """Address the exact candidate source tree used by draft and publisher checks."""
+    return digest(json.dumps(
+        dict(sorted(source_hashes.items())), sort_keys=True,
+        separators=(",", ":"), ensure_ascii=False,
+    ).encode("utf-8"))
 
 
 def verify_file(value: RdfInput | ContentInput) -> None:
@@ -75,9 +85,7 @@ def report_identity(
         manifest = SnapshotManifest.model_validate_json(value.manifest_json)
         if manifest.closure_sha256 != value.closure_sha256:
             raise ValueError("supplied closure hash differs from snapshot manifest")
-        expected_modules = {
-            (item.tbox.path, item.tbox.sha256) for item in manifest.modules
-        }
+        expected_modules = set(manifest.ontology_source_hashes.items())
         actual_modules = {(item.path, item.sha256) for item in value.modules}
         if value.candidate_tree_sha256 is None and expected_modules != actual_modules:
             raise ValueError("ontology module bytes differ from snapshot manifest")
@@ -115,15 +123,35 @@ def report_identity(
         manifest = SnapshotManifest.model_validate_json(value.manifest_json)
         if len(set(value.candidate_owned_paths)) != len(value.candidate_owned_paths):
             raise ValueError("candidate owned paths must be unique")
-        base_hashes = {module.tbox.path: module.tbox.sha256 for module in manifest.modules}
+        base_hashes = dict(manifest.ontology_source_hashes)
+        editable_paths = {module.tbox.path for module in manifest.modules}
+        editable_paths.update(artifact.source.path
+                              for module in manifest.modules for artifact in module.artifacts
+                              if artifact.role in {"shapes", "cqs"})
         base_hashes.update({artifact.source.path: artifact.source.sha256
                             for module in manifest.modules for artifact in module.artifacts
                             if artifact.role in {"shapes", "cqs"}})
-        if not set(value.candidate_owned_paths) <= base_hashes.keys():
-            raise ValueError("candidate owned paths are absent from pinned base")
-        candidate_hash = digest(json.dumps(
-            dict(sorted(value.candidate_source_hashes.items())), sort_keys=True,
-            separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+        pinned_paths = set(base_hashes) | {
+            artifact.source.path for module in manifest.modules
+            for artifact in module.artifacts
+        }
+        shape_paths = {
+            artifact.source.path for module in manifest.modules
+            for artifact in module.artifacts if artifact.role == "shapes"
+        }
+        new_shape_paths = {item.path for item in value.candidate_shape_modules} - shape_paths
+        if not new_shape_paths <= set(value.candidate_owned_paths):
+            raise ValueError("new candidate shape paths must be explicitly owned")
+        for path in new_shape_paths:
+            if path in pinned_paths or path.startswith("@"):
+                raise ValueError("new candidate shape path conflicts with pinned or reserved source")
+            try:
+                TypeAdapter(SourcePath).validate_python(path)
+            except ValueError as exc:
+                raise ValueError("new candidate shape path must be repository-relative") from exc
+        if not set(value.candidate_owned_paths) <= editable_paths | new_shape_paths:
+            raise ValueError("candidate owned paths must be editable Git sources or new shape files")
+        candidate_hash = candidate_tree_identity(value.candidate_source_hashes)
         if candidate_hash != value.candidate_tree_sha256:
             raise ValueError("candidate source hashes differ from source-tree identity")
         actual_hashes = {item.path: item.sha256 for item in value.modules}
@@ -131,12 +159,10 @@ def report_identity(
         actual_hashes.update({item.path: item.sha256 for item in value.candidate_shape_modules})
         if value.shapes is not None and value.shapes.path in value.candidate_source_hashes:
             actual_hashes[value.shapes.path] = value.shapes.sha256
-        module_paths = {module.tbox.path for module in manifest.modules}
+        module_paths = set(manifest.ontology_source_hashes)
         if {item.path for item in value.modules} != module_paths:
             raise ValueError("candidate module paths differ from pinned base")
-        shape_paths = {artifact.source.path for module in manifest.modules
-                       for artifact in module.artifacts if artifact.role == "shapes"}
-        if {item.path for item in value.candidate_shape_modules} != shape_paths:
+        if {item.path for item in value.candidate_shape_modules} != shape_paths | new_shape_paths:
             raise ValueError("candidate shape source paths differ from pinned base")
         for module in manifest.modules:
             cq_paths = {artifact.source.path for artifact in module.artifacts
@@ -145,8 +171,7 @@ def report_identity(
             if cq_paths and (candidate_catalogue is None
                              or candidate_catalogue.path not in cq_paths):
                 raise ValueError(f"candidate CQ path differs from pinned base: {module.module_id}")
-        if not all(value.candidate_source_hashes.get(path) == sha
-                   for path, sha in actual_hashes.items()):
+        if dict(value.candidate_source_hashes) != actual_hashes:
             raise ValueError("checked source bytes differ from candidate source tree")
         for path, expected in base_hashes.items():
             if path not in value.candidate_source_hashes:

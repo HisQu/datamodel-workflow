@@ -5,9 +5,12 @@ from __future__ import annotations
 import json
 from dataclasses import asdict, replace
 
+from rdflib import Graph
+
 from ..datamodel_snapshots.models import SnapshotManifest
 from .cq import evaluate_cq
 from .derive import derive_shape_suggestions
+from .graph_policy import named_subclass_links
 from .identity import report_identity, tool_versions
 from .models import RegressionResult, SectionResult, ValidationInput, ValidationReport
 from .rdf import (
@@ -19,6 +22,14 @@ from .rdf import (
     vocabulary_result,
 )
 from .shacl import check_shacl
+
+
+def _reference_module_ids(manifest: SnapshotManifest, value: ValidationInput) -> set[str]:
+    """Entrypoint modules plus explicitly edited candidate TBoxes."""
+    return set(manifest.root_module_ids) | {
+        module.module_id for module in manifest.modules
+        if module.tbox.path in value.candidate_owned_paths
+    }
 
 
 def _catalogue(value: ValidationInput, coverage: SectionResult) -> SectionResult:
@@ -78,8 +89,10 @@ def _catalogue(value: ValidationInput, coverage: SectionResult) -> SectionResult
     if value.manifest_json is not None:
         manifest = SnapshotManifest.model_validate_json(value.manifest_json)
         module_by_id = {module.module_id: module for module in manifest.modules}
+        reference_ids = _reference_module_ids(manifest, value)
         for module in manifest.modules:
-            if value.policy.require_reviewed:
+            source = value.cq_catalogues.get(module.module_id)
+            if value.policy.require_reviewed and module.module_id in reference_ids:
                 roles = {artifact.role for artifact in module.artifacts}
                 for required_role in ("shapes", "cqs"):
                     if required_role not in roles:
@@ -90,38 +103,32 @@ def _catalogue(value: ValidationInput, coverage: SectionResult) -> SectionResult
                     issues.append(
                         f"{module.module_id}: exactly one pinned CQ catalogue is required"
                     )
-                source = value.cq_catalogues.get(module.module_id)
                 if source is None:
                     issues.append(
                         f"{module.module_id}: exact pinned CQ catalogue bytes absent"
                     )
-                else:
-                    try:
-                        raw = json.loads(source.content.decode("utf-8"))
-                        expected = json.loads(
-                            json.dumps(
-                                [
-                                    asdict(cq)
-                                    for cq in value.cqs
-                                    if cq.module_id == module.module_id
-                                ]
-                            )
-                        )
-                        if (
-                            not isinstance(raw, dict)
-                            or set(raw) != {"schema_version", "module_id", "cqs"}
-                            or type(raw["schema_version"]) is not int
-                            or raw["schema_version"] != 1
-                            or raw["module_id"] != module.module_id
-                            or raw["cqs"] != expected
-                        ):
-                            issues.append(
-                                f"{module.module_id}: submitted CQs differ from pinned catalogue"
-                            )
-                    except (UnicodeError, ValueError, TypeError):
+            if source is not None and value.policy.require_reviewed:
+                try:
+                    raw = json.loads(source.content.decode("utf-8"))
+                    expected = json.loads(json.dumps([
+                        asdict(cq) for cq in value.cqs
+                        if cq.module_id == module.module_id
+                    ]))
+                    if (
+                        not isinstance(raw, dict)
+                        or set(raw) != {"schema_version", "module_id", "cqs"}
+                        or type(raw["schema_version"]) is not int
+                        or raw["schema_version"] != 1
+                        or raw["module_id"] != module.module_id
+                        or raw["cqs"] != expected
+                    ):
                         issues.append(
-                            f"{module.module_id}: pinned CQ catalogue is not valid JSON"
+                            f"{module.module_id}: submitted CQs differ from pinned catalogue"
                         )
+                except (UnicodeError, ValueError, TypeError):
+                    issues.append(
+                        f"{module.module_id}: pinned CQ catalogue is not valid JSON"
+                    )
             for artifact in module.artifacts:
                 if artifact.role in {"shapes", "cqs"} and (
                     artifact.source.commit_sha != module.tbox.commit_sha
@@ -196,7 +203,10 @@ def run_check(value: ValidationInput) -> ValidationReport:
 
     shape_syntax, shacl = check_shacl(abox, tbox, shapes, policy)
     suggestions, unsupported = derive_shape_suggestions(tbox)
-    data = (tbox + abox).serialize(format="nt")
+    # CQs may use the explicit named-class hierarchy, but ontology examples
+    # must never supply instance assertions or candidate evidence.
+    schema_links = named_subclass_links(tbox)
+    data = (abox + schema_links).serialize(format="nt")
     cq_results = []
     references: set[str] = set()
     for cq in value.cqs:
@@ -218,7 +228,7 @@ def run_check(value: ValidationInput) -> ValidationReport:
             continue
         references.update(data_schema_references(fixture_graph))
         _, fixture_shacl = check_shacl(fixture_graph, tbox, shapes, policy)
-        fixture_data = (tbox + fixture_graph).serialize(format="nt")
+        fixture_data = (fixture_graph + schema_links).serialize(format="nt")
         fixture_results = tuple(
             evaluate_cq(
                 replace(cq, expected=fixture.expected_by_cq.get(cq.cq_id)),
@@ -232,11 +242,39 @@ def run_check(value: ValidationInput) -> ValidationReport:
             RegressionResult(fixture.fixture_id, fixture_shacl, fixture_results)
         )
     coverage = coverage_result(value, tbox, shapes)
+    reference_tbox: Graph | None = None
+    if value.manifest_json is not None:
+        manifest = SnapshotManifest.model_validate_json(value.manifest_json)
+        reference_ids = _reference_module_ids(manifest, value)
+        root_paths = {
+            module.tbox.path for module in manifest.modules
+            if module.module_id in reference_ids
+        }
+        reference_tbox = Graph()
+        for module in value.modules:
+            if module.path in root_paths:
+                reference_tbox += parse_rdf(module, policy.max_triples)
+    vocabulary = vocabulary_result(
+        tbox, abox, shapes, references, reference_tbox=reference_tbox,
+    )
+    if value.manifest_json is not None and vocabulary.status == "failed":
+        manifest = SnapshotManifest.model_validate_json(value.manifest_json)
+        if manifest.linked_data is not None:
+            missing = set(vocabulary.issues)
+            diagnostics = tuple(
+                f"{item.iri}: Linked Data {item.status}: {item.detail}"
+                for item in manifest.linked_data.resolutions
+                if item.kind == "term" and item.status != "resolved" and item.iri in missing
+            )
+            vocabulary = SectionResult(
+                "failed", "schema definitions absent from frozen closure",
+                vocabulary.issues + diagnostics,
+            )
     return ValidationReport(
         report_sha256,
         hashes,
         SectionResult("passed", "pinned RDF inputs parsed within limits"),
-        vocabulary_result(tbox, abox, shapes, references),
+        vocabulary,
         shape_syntax,
         shacl,
         _catalogue(value, coverage),

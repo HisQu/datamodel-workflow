@@ -17,6 +17,7 @@ dependencies = [
     "uvicorn>=0.22.0",
     "PyYAML>=5.0",
     "requests>=2.0",
+    "urllib3>=2,<3",
     "python-dotenv",
     "python-multipart==0.0.32",
     "pydantic[email]",

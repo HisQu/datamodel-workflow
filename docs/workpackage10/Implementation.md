@@ -16,7 +16,8 @@ dataset and conditionally writing it remain separate responsibilities.
 their SHA-256s, CQ contracts, optional accepted regression examples and an explicit
 policy. When a WP4 `SnapshotManifest` JSON is supplied, the checker recomputes its
 closure identity and verifies module, shape and supplied CQ catalogue paths/hashes.
-Strict policy requires a schema-versioned JSON CQ catalogue per module with
+Strict policy requires a schema-versioned JSON CQ catalogue per selected root or
+explicitly edited module with
 `{"schema_version":1,"module_id":"...","cqs":[...]}`. The CQ records must exactly
 match the executable records supplied to the checker, including reviewed answers;
 substitution with the same claimed commit fails. A server adapter must
@@ -36,7 +37,7 @@ release without candidate mode. `source_commit_sha` on an individual CQ is an
 optional historical origin, not the containing catalogue's release commit;
 requiring the latter inside the CQ file would make its commit identity circular.
 The manifest's exact catalogue artifact pin is the release source authority.
-Checker version `wp10-checker-6` preserves the bounded candidate SHACL
+Checker version `wp10-checker-7` preserves the bounded candidate SHACL
 source-union proof previously duplicated in publication. Its process is network
 disabled, follows the configured deadline up to 30 seconds, and fails closed.
 See the [reuse audit](../CleanupAudit-2026-09-24.md).
@@ -56,11 +57,13 @@ The checker version changes the evidence identity; old reports are not rewritten
 Blank-node fixture matching is deliberately unsupported and fails explicitly.
 
 The supported inference profile is **asserted instance data with explicit named-class
-subclass matching** (`none`). The proposed ABox alone supplies instance triples
-to SHACL; only pinned TBox `rdfs:subClassOf` links between named classes are
-projected into its data graph so `sh:targetClass` and `sh:class` respect the
-declared hierarchy. In particular, ontology-side `owl:NamedIndividual` and
-property-value triples cannot create SHACL targets or satisfy required values.
+subclass matching** (`none`). The proposed ABox (or explicit regression fixture) alone supplies instance triples
+to SHACL and CQs; only pinned TBox `rdfs:subClassOf` links between named classes are
+projected into their data graphs. SHACL class checks respect the declared hierarchy;
+CQs can explicitly join those links without inventing inferred instance types. In particular, ontology-side `owl:NamedIndividual` and
+property-value triples cannot create SHACL targets, satisfy required values or
+answer corpus CQs. A wildcard CQ can observe schema hierarchy links, so source
+questions must use source-specific patterns.
 This projection does not add domain/range types, property values or inferred
 triples. A declared `sh:entailment` is rejected because this profile cannot
 honor it. Turtle and N-Triples are the only allowed input formats; no imports
@@ -78,12 +81,21 @@ adds its hints to the checked SHACL graph. Schema references in basic/complex pa
 patterns are checked against the candidate closure, while RDF built-ins and
 instance IRIs are not treated as missing schema terms. Custom terms declared as
 `rdfs:Datatype` count as schema declarations.
+With a verified snapshot manifest, the full frozen ontology closure supplies
+definitions, but vocabulary reference checks inspect schema use in the selected
+root modules and explicitly edited candidate TBoxes. ABox, SHACL, CQ and fixture
+references are always inspected. Unused metadata inside read-only dependencies
+does not become a candidate repair obligation; its discovery status remains in
+the pinned manifest. Strict shape/CQ artefact requirements apply to the same
+root and edited module roles; any supplied dependency CQ catalogue is still
+checked against its pinned bytes. Without a manifest, all supplied TBox inputs
+are inspected.
 
 The current contract checks side-by-side commit metadata when a WP4 manifest is
 supplied, declared schema references, caller-supplied owned-term coverage or
 reasoned exemptions, accepted example regressions, CQ origin/revision and shape
 review metadata under strict policy. That policy requires actual pinned shape and
-CQ bytes for every module, a CQ catalogue review revision, and a reviewed expected
+CQ bytes for each selected root or explicitly edited module, a CQ catalogue review revision, and a reviewed expected
 outcome for every applicable CQ in each supplied accepted example. The checker
 cannot establish that the supplied owned-term inventory or accepted-example set
 is complete, or that old failing expectations were not rewritten: this needs a
@@ -107,3 +119,14 @@ Focused synthetic tests cover negative and empty answers, an unreviewed proposal
 scope exclusion, unsupported query operations, missing schema terms, shape errors,
 timeouts, accepted-example receipts, manifest mismatch, CLI parity and the HTTP
 draft boundary. They test checker mechanics, not historian-approved gold answers.
+
+## Read-only Linked Data inputs (2026-09-24)
+
+Version 2 snapshot manifests also pin resolved external schema documents. The same
+input identity verifier includes their canonical bytes in the closure/candidate
+source tree and rejects changing, omitting or claiming these URLs as owned paths.
+Git modules remain the only possible edit targets. Runtime preparation and knowledge
+loading use the same verified inputs; no parallel checker or dependency cache exists.
+The report keeps exact missing IRIs and adds the recorded retrieval/definition
+diagnostic when available. A failed HTTP fetch is not a claim that the term does not
+exist. Only the WP4 source boundary fetches; report replay stays offline.

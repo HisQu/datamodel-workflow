@@ -86,6 +86,8 @@ jobs:
           src/datamodel_workflow/datamodel_snapshots
           tests/test_model_selection.py tests/test_model_catalog.py tests/test_datamodel_snapshots.py
           tests/test_snapshot_declarations.py tests/test_core_catalog_assets.py
+          tests/test_linked_data.py tests/test_linked_data_http.py
+          tests/test_snapshot_linked_data.py tests/test_linked_data_consumers.py
           scripts/verify_wp3_local.py tests/test_verify_wp3_local.py
           scripts/verify_wp3_providers.py tests/test_verify_wp3_providers.py
           tests/test_request_validation_handler.py

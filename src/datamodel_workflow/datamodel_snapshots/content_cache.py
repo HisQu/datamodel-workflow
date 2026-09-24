@@ -135,6 +135,39 @@ class MongoSnapshotCache:
             content=content, expected_blob_sha=document["blob_sha"],
         )
 
+    def put_linked_blob(self, content: bytes) -> str:
+        """Store an immutable HTTP RDF representation in the existing blob collection."""
+        sha256 = hashlib.sha256(content).hexdigest()
+        key = f"linked-data:{sha256}"
+        try:
+            self.blobs.insert_one({"_id": key, "content": content, "sha256": sha256})
+        except DuplicateKeyError:
+            if self.get_linked_blob(sha256) != content:
+                raise SnapshotIntegrityError("Conflicting linked-data bytes") from None
+        return sha256
+
+    def get_linked_blob(self, sha256: str) -> bytes | None:
+        document = self.blobs.find_one({"_id": f"linked-data:{sha256}"})
+        if document is None:
+            return None
+        content = document.get("content")
+        if (not isinstance(content, bytes) or document.get("sha256") != sha256
+                or hashlib.sha256(content).hexdigest() != sha256):
+            raise SnapshotIntegrityError("Stored linked-data hash mismatch")
+        return content
+
+    def get_recent_discovery(self, key: str) -> str | None:
+        """Return an immutable current-time-bucket pointer, if populated."""
+        document = self.refs.find_one({"_id": f"linked-discovery:{key}"})
+        return document["closure_sha256"] if document is not None else None
+
+    def put_recent_discovery(self, key: str, closure_sha256: str) -> None:
+        try:
+            self.refs.insert_one({"_id": f"linked-discovery:{key}",
+                                  "closure_sha256": closure_sha256})
+        except DuplicateKeyError:
+            pass
+
     def put_manifest(self, manifest: SnapshotManifest) -> None:
         """Publish manifest only after every referenced source was stored."""
         for module in manifest.modules:
@@ -142,6 +175,11 @@ class MongoSnapshotCache:
                 stored = self.get_source(item.repository, item.commit_sha, item.path)
                 if stored is None or hashlib.sha256(stored.content).hexdigest() != item.sha256 or stored.expected_blob_sha != item.blob_sha:
                     raise SnapshotIntegrityError(f"Missing or invalid manifest source: {item.path}")
+        if manifest.linked_data is not None:
+            for document in manifest.linked_data.documents:
+                for sha256 in (document.raw_sha256, document.canonical_sha256):
+                    if self.get_linked_blob(sha256) is None:
+                        raise SnapshotIntegrityError(f"Missing linked-data blob: {document.final_url}")
         payload = manifest.model_dump_json()
         try:
             self.manifests.insert_one({"_id": manifest.closure_sha256, "manifest": payload})

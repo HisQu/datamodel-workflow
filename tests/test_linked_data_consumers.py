@@ -1,0 +1,464 @@
+"""Linked vocabulary bytes remain reference data across checker and editing paths."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import replace
+
+import pytest
+
+from src.datamodel_workflow.datamodel_snapshots.builder import build_snapshot
+from src.datamodel_workflow.datamodel_snapshots.models import (
+    ArtifactSource,
+    ManifestLinkedData,
+    ManifestLinkedDocument,
+    ManifestLinkedResolution,
+    ModuleSource,
+    PinnedSource,
+    SnapshotManifest,
+    git_blob_sha,
+)
+from src.datamodel_workflow.generation.candidate import candidate_artifacts
+from src.datamodel_workflow.generation.modelling_checks import check_candidate
+from src.datamodel_workflow.generation.stages.modelling import (
+    ModelProposal,
+    PlanProposal,
+    ProposedQuery,
+    ProposedQuestion,
+)
+from src.datamodel_workflow.knowledge import KnowledgeConfig, ModuleOwnership
+from src.datamodel_workflow.knowledge.loading import knowledge_from_frozen_inputs
+from src.datamodel_workflow.validation import (
+    CompetencyQuestion,
+    ContentInput,
+    RdfInput,
+    RegressionFixture,
+    ValidationInput,
+    ValidationPolicy,
+    run_check,
+)
+from src.datamodel_workflow.validation.identity import digest, report_identity
+
+OWN = "https://example.test/own#"
+EXT = "https://vocabulary.test/terms#"
+DOCUMENT = "https://vocabulary.test/terms"
+UNDECLARED = EXT + "undocumented"
+EMPTY_CATALOGUE = b'{"schema_version":1,"module_id":"core","cqs":[]}'
+OWN_TURTLE = (
+    f"@prefix own: <{OWN}> . "
+    "@prefix owl: <http://www.w3.org/2002/07/owl#> . "
+    "own:Person a owl:Class ."
+)
+LINKED_TURTLE = (
+    f"@prefix ext: <{EXT}> . "
+    "@prefix owl: <http://www.w3.org/2002/07/owl#> . "
+    "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . "
+    'ext:External a owl:Class ; rdfs:label "External" ; '
+    'ext:undocumented "Linked-only metadata" .'
+)
+
+
+def _rdf(path: str, text: str) -> RdfInput:
+    content = text.encode("utf-8")
+    return RdfInput(path, content, digest(content))
+
+
+def _inputs(
+    own_turtle: str = OWN_TURTLE,
+    *,
+    with_catalogue: bool = False,
+) -> tuple[SnapshotManifest, RdfInput, RdfInput, KnowledgeConfig]:
+    own = _rdf("core.ttl", own_turtle)
+    linked = _rdf(DOCUMENT, LINKED_TURTLE)
+    source = PinnedSource(
+        repository="owner/model", commit_sha="a" * 40, path=own.path,
+        content=own.content, expected_blob_sha=git_blob_sha(own.content),
+    )
+    base = build_snapshot(
+        root_module_ids=("core",),
+        modules=(ModuleSource(
+            module_id="core", ontology_iri=OWN, tbox=source,
+            artifacts=(ArtifactSource(
+                role="cqs", source=PinnedSource(
+                    repository="owner/model", commit_sha="a" * 40,
+                    path="core-cqs.json", content=EMPTY_CATALOGUE,
+                    expected_blob_sha=git_blob_sha(EMPTY_CATALOGUE),
+                ),
+            ),) if with_catalogue else (),
+        ),),
+    ).manifest
+    manifest = SnapshotManifest.model_validate({
+        **base.model_dump(mode="python"),
+        "schema_version": 2,
+        "linked_data": ManifestLinkedData(
+            policy={"enabled": True},
+            discovery_version="test-v1", canonicalizer="test-v1",
+            documents=(ManifestLinkedDocument(
+                requested_url=EXT + "External", final_url=DOCUMENT,
+                media_type="text/turtle", rdf_format="turtle",
+                raw_sha256=linked.sha256, canonical_sha256=linked.sha256,
+                ontology_iris=(),
+            ),),
+            resolutions=(ManifestLinkedResolution(
+                iri=EXT + "External", kind="term", status="resolved",
+                document_sha256=linked.sha256, detail="exact IRI declared",
+            ),),
+        ),
+    })
+    config = KnowledgeConfig(modules=(ModuleOwnership(
+        module_id="core", ontology_iri=OWN, repository="owner/model",
+        path=own.path, owned_namespaces=(OWN,),
+    ),))
+    return manifest, own, linked, config
+
+
+def _check_input(manifest: SnapshotManifest, *modules: RdfInput) -> ValidationInput:
+    return ValidationInput(
+        closure_sha256=manifest.closure_sha256,
+        modules=modules,
+        abox=_rdf("source.ttl", f"<https://source.test/item> a <{EXT}External> ."),
+        manifest_json=manifest.model_dump_json().encode("utf-8"),
+    )
+
+
+def _tree_hash(hashes: dict[str, str]) -> str:
+    return hashlib.sha256(json.dumps(
+        dict(sorted(hashes.items())), sort_keys=True,
+        separators=(",", ":"), ensure_ascii=False,
+    ).encode("utf-8")).hexdigest()
+
+
+def test_linked_term_is_retrievable_and_unowned_and_valid_candidate_reference():
+    manifest, own, linked, config = _inputs()
+    loaded = knowledge_from_frozen_inputs(
+        manifest, (own, linked), config, token_budget=5_000,
+    )
+    term = loaded.index.terms[EXT + "External"]
+    assert term.label == "External"
+    assert term.owned is False
+    assert term.source_path is None
+
+    checked = run_check(_check_input(manifest, own, linked))
+    assert checked.vocabulary.status == "passed"
+    unrelated_failure = SnapshotManifest.model_validate({
+        **manifest.model_dump(mode="python"),
+        "linked_data": manifest.linked_data.model_copy(update={
+            "resolutions": (*manifest.linked_data.resolutions, ManifestLinkedResolution(
+                iri="https://vocabulary.test/unrelated#Term", kind="term",
+                status="retrieval_failed", document_sha256=None,
+                detail="HTTP status 503",
+            )),
+        }),
+    })
+    assert run_check(_check_input(unrelated_failure, own, linked)).vocabulary.status == "passed"
+
+    proposal = ModelProposal(
+        summary="Reference the linked class.",
+        tbox=(
+            f"@prefix own: <{OWN}> . "
+            "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . "
+            f"own:Person rdfs:subClassOf <{EXT}External> ."
+        ),
+        abox=f"<https://source.test/item> a <{EXT}External> .",
+        shapes="",
+    )
+    candidate = candidate_artifacts(
+        proposal, base_modules=(own, linked),
+        target_module_path=own.path, owned_namespaces=(OWN,),
+    )
+    assert candidate.modules[1] is linked
+    assert candidate.tbox_patch.has_changes()
+
+    with pytest.raises(ValueError, match="non-target module term changed"):
+        candidate_artifacts(
+            proposal.model_copy(update={"tbox": (
+                f"<{EXT}External> "
+                '<http://www.w3.org/2000/01/rdf-schema#label> "Changed" .'
+            )}),
+            base_modules=(own, linked), target_module_path=own.path,
+            owned_namespaces=(OWN,),
+        )
+    with pytest.raises(ValueError, match="removal is absent from or not owned"):
+        candidate_artifacts(
+            proposal.model_copy(update={
+                "tbox_removals_nt": (
+                    f"<{EXT}External> "
+                    '<http://www.w3.org/2000/01/rdf-schema#label> "External" .'
+                ),
+            }),
+            base_modules=(own, linked), target_module_path=own.path,
+            owned_namespaces=(OWN,),
+        )
+
+
+def test_dependency_metadata_is_lookup_context_but_active_references_fail():
+    manifest, own, linked, _ = _inputs()
+    base = _check_input(manifest, own, linked)
+    assert run_check(base).vocabulary.status == "passed"
+
+    root_manifest, changed_root, same_linked, _ = _inputs(
+        OWN_TURTLE + f' <{OWN}Person> <{UNDECLARED}> "own use" .'
+    )
+    root_report = run_check(_check_input(root_manifest, changed_root, same_linked))
+    assert root_report.vocabulary.status == "failed"
+    assert UNDECLARED in root_report.vocabulary.issues
+
+    abox = _rdf("source.ttl", (
+        f"<https://source.test/item> a <{EXT}External> ; "
+        f'<{UNDECLARED}> "source use" .'
+    ))
+    shape = _rdf("shapes.ttl", (
+        "@prefix sh: <http://www.w3.org/ns/shacl#> . "
+        f"<https://shape.test/S> a sh:NodeShape ; sh:path <{UNDECLARED}> ."
+    ))
+    cq = CompetencyQuestion(
+        "unresolved", "Source metadata", "test:1", "draft:1", "core",
+        "document", f"ASK {{ ?s <{UNDECLARED}> ?o }}",
+    )
+    fixture = RegressionFixture(
+        "reviewed", _rdf("fixture.ttl", f"<https://source.test/other> <{UNDECLARED}> <https://source.test/value> ."),
+        "review:1",
+    )
+    for changed in (
+        replace(base, abox=abox),
+        replace(base, shapes=shape),
+        replace(base, cqs=(cq,)),
+        replace(base, accepted_examples=(fixture,)),
+    ):
+        result = run_check(changed)
+        assert result.vocabulary.status == "failed"
+        assert UNDECLARED in result.vocabulary.issues
+
+
+def test_nonroot_git_dependency_becomes_reference_scope_when_edited():
+    root_text = (
+        f"@prefix own: <{OWN}> . "
+        "@prefix owl: <http://www.w3.org/2002/07/owl#> . "
+        "own: a owl:Ontology ; owl:imports <https://example.test/dependency> . "
+        "own:Person a owl:Class ."
+    )
+    dependent_text = (
+        "@prefix owl: <http://www.w3.org/2002/07/owl#> . "
+        "<https://example.test/dependency> a owl:Ontology . "
+        f"<{EXT}External> a owl:Class ; <{UNDECLARED}> \"dependency metadata\" ."
+    )
+    root = _rdf("root.ttl", root_text)
+    dependent = _rdf("dependency.ttl", dependent_text)
+    def pinned(source: RdfInput) -> PinnedSource:
+        return PinnedSource(
+            repository="owner/model", commit_sha="a" * 40,
+            path=source.path, content=source.content,
+            expected_blob_sha=git_blob_sha(source.content),
+        )
+    manifest = build_snapshot(
+        root_module_ids=("root",),
+        modules=(
+            ModuleSource(module_id="root", ontology_iri=OWN, tbox=pinned(root)),
+            ModuleSource(
+                module_id="dependency", ontology_iri="https://example.test/dependency",
+                tbox=pinned(dependent),
+            ),
+        ),
+    ).manifest
+    base = ValidationInput(
+        manifest.closure_sha256, (root, dependent), _rdf("source.ttl", ""),
+        manifest_json=manifest.model_dump_json().encode("utf-8"),
+    )
+    assert run_check(base).vocabulary.status == "passed"
+    hashes = {root.path: root.sha256, dependent.path: dependent.sha256}
+    edited = replace(
+        base, candidate_owned_paths=(dependent.path,),
+        candidate_source_hashes=hashes,
+        candidate_tree_sha256=_tree_hash(hashes),
+    )
+    report = run_check(edited)
+    assert report.vocabulary.status == "failed"
+    assert UNDECLARED in report.vocabulary.issues
+
+
+def test_strict_root_catalogue_does_not_require_readonly_git_dependency_artifacts():
+    root = _rdf("root.ttl", (
+        f"@prefix own: <{OWN}> . "
+        "@prefix owl: <http://www.w3.org/2002/07/owl#> . "
+        "own: a owl:Ontology ; owl:imports <https://example.test/dependency> . "
+        "own:Person a owl:Class ."
+    ))
+    dependent = _rdf("dependency.ttl", (
+        "@prefix owl: <http://www.w3.org/2002/07/owl#> . "
+        "<https://example.test/dependency> a owl:Ontology . "
+        f"<{EXT}External> a owl:Class ; <{UNDECLARED}> \"read-only metadata\" ."
+    ))
+    shapes = _rdf("root-shapes.ttl", (
+        f"@prefix own: <{OWN}> . "
+        "@prefix sh: <http://www.w3.org/ns/shacl#> . "
+        "own:Shape a sh:NodeShape ; sh:targetClass own:Person ."
+    ))
+    catalogue_bytes = b'{"schema_version":1,"module_id":"root","cqs":[]}'
+    catalogue = ContentInput("root-cqs.json", catalogue_bytes, digest(catalogue_bytes))
+    bad_bytes = b'{"schema_version":1,"module_id":"dependency","cqs":[{}]}'
+    bad_catalogue = ContentInput("dependency-cqs.json", bad_bytes, digest(bad_bytes))
+    def pinned(path: str, content: bytes) -> PinnedSource:
+        return PinnedSource(
+            repository="owner/model", commit_sha="a" * 40, path=path,
+            content=content, expected_blob_sha=git_blob_sha(content),
+        )
+    manifest = build_snapshot(
+        root_module_ids=("root",),
+        modules=(
+            ModuleSource(
+                module_id="root", ontology_iri=OWN,
+                tbox=pinned(root.path, root.content),
+                artifacts=(
+                    ArtifactSource(role="shapes", source=pinned(shapes.path, shapes.content)),
+                    ArtifactSource(role="cqs", source=pinned(catalogue.path, catalogue.content)),
+                ),
+            ),
+            ModuleSource(
+                module_id="dependency", ontology_iri="https://example.test/dependency",
+                tbox=pinned(dependent.path, dependent.content),
+                artifacts=(ArtifactSource(
+                    role="cqs", source=pinned(bad_catalogue.path, bad_catalogue.content),
+                ),),
+            ),
+        ),
+    ).manifest
+    checked = ValidationInput(
+        manifest.closure_sha256, (root, dependent), _rdf("source.ttl", ""),
+        shapes=shapes, policy=ValidationPolicy(require_reviewed=True),
+        owned_terms=(OWN + "Person",),
+        shapes_origin="root", shapes_review_revision="review:1",
+        manifest_json=manifest.model_dump_json().encode("utf-8"),
+        cq_catalogues={"root": catalogue},
+    )
+    report = run_check(checked)
+    assert report.vocabulary.status == "passed"
+    assert report.catalogue.status == "passed"
+    assert not report.blocking
+
+    with_supplied_dependency_catalogue = replace(
+        checked, cq_catalogues={"root": catalogue, "dependency": bad_catalogue},
+    )
+    supplied_report = run_check(with_supplied_dependency_catalogue)
+    assert supplied_report.catalogue.status == "failed"
+    assert any("dependency: submitted CQs differ" in issue
+               for issue in supplied_report.catalogue.issues)
+
+
+def test_live_draft_keeps_v2_manifest_identity_and_can_add_new_shape_file():
+    manifest, own, linked, _ = _inputs(with_catalogue=True)
+    catalogue = ContentInput("core-cqs.json", EMPTY_CATALOGUE, digest(EMPTY_CATALOGUE))
+    base = replace(_check_input(manifest, own, linked), cq_catalogues={"core": catalogue})
+    plan = PlanProposal(
+        summary="Check one external class reference.",
+        questions=(ProposedQuestion(
+            id="q1", question="Is the source item external?",
+            rationale="The draft uses the public class.",
+        ),),
+    )
+    model = ModelProposal(
+        summary="Reference the public class in an owned subclass proposal.",
+        tbox=(
+            f"@prefix own: <{OWN}> . "
+            "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . "
+            f"own:Person rdfs:subClassOf <{EXT}External> ."
+        ),
+        abox=f"<https://source.test/item> a <{EXT}External> .",
+        shapes=(
+            f"@prefix own: <{OWN}> . "
+            "@prefix sh: <http://www.w3.org/ns/shacl#> . "
+            f"own:Shape a sh:NodeShape ; sh:targetClass <{EXT}External> ."
+        ),
+        queries=(ProposedQuery(
+            question_id="q1", query=f"ASK {{ ?s a <{EXT}External> }}",
+        ),),
+    )
+    result = check_candidate(
+        plan, model, base=base, sources=(),
+        target_module_path=own.path, target_module_id="core",
+        owned_namespaces=(OWN,), target_shapes_path="owned-shapes.ttl",
+    )
+    assert result.artifacts is not None
+    assert result.contracts is not None
+    assert result.contracts.vocabulary.status == "passed"
+    assert result.contracts.catalogue.status != "failed"
+    assert "@manifest" in result.contracts.input_hashes
+    assert "@candidate_tree" in result.contracts.input_hashes
+    assert result.artifacts.shape_modules[0].path == "owned-shapes.ttl"
+
+
+@pytest.mark.parametrize("path", ("https://other.test/shape.ttl", "@proposal/shape.ttl", "../shape.ttl"))
+def test_new_shape_path_must_be_explicit_owned_repository_source(path: str):
+    manifest, own, linked, _ = _inputs()
+    base = _check_input(manifest, own, linked)
+    shape = _rdf(path, "")
+    hashes = {own.path: own.sha256, linked.path: linked.sha256, shape.path: shape.sha256}
+    candidate = replace(
+        base, candidate_shape_modules=(shape,),
+        candidate_owned_paths=(own.path, shape.path),
+        candidate_source_hashes=hashes,
+        candidate_tree_sha256=_tree_hash(hashes),
+    )
+    with pytest.raises(ValueError, match="new candidate shape path"):
+        report_identity(candidate)
+
+
+def test_linked_bytes_and_url_cannot_be_omitted_changed_or_claimed_owned():
+    manifest, own, linked, _ = _inputs()
+    base = _check_input(manifest, own, linked)
+    report_identity(base)
+    with pytest.raises(ValueError, match="ontology module bytes differ"):
+        report_identity(replace(base, modules=(own,)))
+    altered = _rdf(DOCUMENT, LINKED_TURTLE + "\n# altered")
+    with pytest.raises(ValueError, match="ontology module bytes differ"):
+        report_identity(replace(base, modules=(own, altered)))
+
+    hashes = {own.path: own.sha256, linked.path: linked.sha256}
+    candidate = replace(
+        base, candidate_source_hashes=hashes,
+        candidate_tree_sha256=_tree_hash(hashes),
+        candidate_owned_paths=(own.path,),
+    )
+    report_identity(candidate)
+    with pytest.raises(ValueError, match="editable Git sources"):
+        report_identity(replace(candidate, candidate_owned_paths=(linked.path,)))
+
+    changed_hashes = {own.path: own.sha256, altered.path: altered.sha256}
+    with pytest.raises(ValueError, match="non-owned source changed"):
+        report_identity(replace(
+            candidate, modules=(own, altered),
+            candidate_source_hashes=changed_hashes,
+            candidate_tree_sha256=_tree_hash(changed_hashes),
+        ))
+
+
+@pytest.mark.parametrize(
+    ("status", "detail"),
+    (
+        ("retrieval_failed", "HTTP status 503"),
+        ("unresolved", "exact IRI not declared in retrieved RDF"),
+    ),
+)
+def test_missing_public_definition_reports_exact_iri_and_discovery_reason(
+    status: str, detail: str,
+):
+    manifest, own, _, _ = _inputs()
+    missing = SnapshotManifest.model_validate({
+        **manifest.model_dump(mode="python"),
+        "linked_data": ManifestLinkedData(
+            policy={"enabled": True}, documents=(),
+            discovery_version="test-v1", canonicalizer="test-v1",
+            resolutions=(ManifestLinkedResolution(
+                iri=EXT + "External", kind="term", status=status,
+                document_sha256=None, detail=detail,
+            ),),
+        ),
+    })
+    report = run_check(_check_input(missing, own))
+    assert report.vocabulary.status == "failed"
+    assert "frozen closure" in report.vocabulary.detail
+    assert EXT + "External" in report.vocabulary.issues
+    assert any(
+        status in issue and detail in issue
+        for issue in report.vocabulary.issues
+    )

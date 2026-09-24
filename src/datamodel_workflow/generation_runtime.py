@@ -153,6 +153,7 @@ async def prepare_request(
         root_module_ids=catalog.root_module_ids,
         modules=catalog.modules,
         import_map=catalog.import_map,
+        linked_data_policy=catalog.linked_data,
     )
     build = resolution.build
     guidelines: list[str] = []
@@ -160,13 +161,8 @@ async def prepare_request(
         for artifact in module.artifacts:
             if artifact.role == "guidelines":
                 source = artifact.source
-                pinned = await asyncio.to_thread(
-                    resolver.source.read_pinned_file,
-                    source.repository,
-                    source.commit_sha,
-                    source.path,
-                )
-                guidelines.append(pinned.content.decode("utf-8"))
+                content = await asyncio.to_thread(resolver.read_manifest_source, source)
+                guidelines.append(content.decode("utf-8"))
     if not guidelines:
         raise HTTPException(
             409,

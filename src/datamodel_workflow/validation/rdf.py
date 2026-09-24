@@ -21,7 +21,7 @@ def canonical_rdf_input(
     """Stable N-Triples bytes, also valid as Turtle when requested."""
     serialized = to_canonical_graph(graph).serialize(format="nt")
     if not isinstance(serialized, str):
-        raise ValueError("RDF serializer did not return text")
+        raise ValueError("RDF serializer did not return text")  # noqa: TRY004
     content = "".join(sorted(serialized.splitlines(keepends=True))).encode("utf-8")
     return RdfInput(path, content, hashlib.sha256(content).hexdigest(), format)
 
@@ -226,8 +226,14 @@ def vocabulary_result(
     abox: Graph,
     shapes: Graph | None,
     cq_references: Iterable[str],
+    *,
+    reference_tbox: Graph | None = None,
 ) -> SectionResult:
-    references = set(cq_references) | schema_references(tbox, abox)
+    # The full closure supplies definitions, while a selected entrypoint graph
+    # determines which schema references this validation claims to assess.
+    references = set(cq_references) | schema_references(
+        tbox if reference_tbox is None else reference_tbox, abox,
+    )
     notes: tuple[str, ...] = ()
     if shapes is not None:
         shape_refs, notes = shape_references(shapes)

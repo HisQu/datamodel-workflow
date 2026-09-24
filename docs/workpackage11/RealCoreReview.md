@@ -125,3 +125,16 @@ and [WP21/WP28's combined-data checker](../workpackage21/Implementation.md), usi
 synthetic fixtures and the existing worker/checker. Invalid model drafts now
 expose the existing **Request changes** action; this does not approve or rewrite
 the saved Core draft or its original report. The real release gates above remain.
+
+## Interpretation correction before upstream changes (2026-09-24)
+
+The recorded failure is historical evidence from a Git-only closure. Of the 23
+baseline terms flagged, 22 were external vocabulary references absent from its
+15 files; this did not establish that those terms lack public definitions. In
+particular, SKOS defines `definition` and `editorialNote`. The remaining owned
+`rgo#Benefice` reference appears to differ from the declared `ontology#Benefice`;
+recheck against the corrected resolver before proposing a minimal source edit.
+Generated undeclared FCO/RGO names are model-output defects, not requests to invent
+matching Core declarations. Ontology examples must not satisfy corpus CQs.
+See the WP4/WP10 amendments. Preserve this original receipt and produce new checks
+under a new closure/checker identity rather than relabelling previous evidence.

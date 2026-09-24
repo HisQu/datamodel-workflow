@@ -46,6 +46,7 @@ def create_snapshot_router(
                 root_module_ids=selected.root_module_ids,
                 modules=selected.modules,
                 import_map=selected.import_map,
+                linked_data_policy=selected.linked_data,
                 allow_stale=allow_stale,
             )
         except SnapshotBuildError as error:
@@ -57,6 +58,11 @@ def create_snapshot_router(
         warnings: list[str] = []
         if result.freshness == "stale":
             warnings.append("GitHub was unavailable; this is a stale immutable read.")
+        linked = result.build.manifest.linked_data
+        if linked is not None:
+            missing = sum(item.status != "resolved" for item in linked.resolutions)
+            if missing:
+                warnings.append(f"{missing} external references remain unresolved; see manifest resolution details.")
         if any(ref.ref_moved for ref in result.refs):
             warnings.append("A configured release tag moved from its first observed commit.")
         return {

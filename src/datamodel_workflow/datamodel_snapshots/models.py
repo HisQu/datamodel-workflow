@@ -145,18 +145,75 @@ class ImportEdge(SnapshotModel):
     target_ontology_iri: str
 
 
+class ManifestLinkedDocument(SnapshotModel):
+    requested_url: str
+    final_url: str
+    media_type: str
+    rdf_format: str
+    raw_sha256: TextSha256
+    canonical_sha256: TextSha256
+    ontology_iris: tuple[str, ...]
+
+
+class ManifestLinkedResolution(SnapshotModel):
+    iri: str
+    kind: Literal["term", "import"]
+    status: Literal["resolved", "unresolved", "retrieval_failed", "unsupported"]
+    document_sha256: TextSha256 | None
+    target_ontology_iri: str | None = None
+    detail: str
+
+
+class ManifestLinkedGitEdge(SnapshotModel):
+    source_final_url: str
+    imported_iri: str
+    target_module_id: StableId
+    target_ontology_iri: str
+
+
+class ManifestLinkedData(SnapshotModel):
+    policy: dict[str, bool | int | float]
+    discovery_version: str
+    canonicalizer: str
+    documents: tuple[ManifestLinkedDocument, ...]
+    resolutions: tuple[ManifestLinkedResolution, ...]
+    git_import_edges: tuple[ManifestLinkedGitEdge, ...] = ()
+
+
 class SnapshotManifest(SnapshotModel):
-    schema_version: Literal[1] = 1
+    schema_version: Literal[1, 2] = 1
     root_module_ids: tuple[str, ...]
     modules: tuple[ManifestModule, ...]
     import_edges: tuple[ImportEdge, ...]
+    linked_data: ManifestLinkedData | None = None
 
     @field_validator("schema_version", mode="before")
     @classmethod
     def integer_version(cls, value: object) -> object:
         if type(value) is not int:
-            raise ValueError("schema_version must be the integer 1")
+            raise ValueError("schema_version must be an integer")
         return value
+
+    @model_validator(mode="after")
+    def linked_data_version(self) -> Self:
+        if (self.linked_data is None) != (self.schema_version == 1):
+            raise ValueError("schema_version 2 requires linked_data; version 1 excludes it")
+        return self
+
+    @property
+    def ontology_source_hashes(self) -> dict[str, str]:
+        """TBox source identities; linked URLs are read-only, not owned paths."""
+        sources: dict[str, str] = {}
+        def add(path: str, sha256: str) -> None:
+            prior = sources.setdefault(path, sha256)
+            if prior != sha256:
+                raise ValueError(f"Conflicting ontology source identity: {path}")
+        for module in self.modules:
+            add(module.tbox.path, module.tbox.sha256)
+        if self.linked_data is not None:
+            for item in self.linked_data.documents:
+                add(item.final_url, item.canonical_sha256)
+        return sources
 
     @property
     def closure_sha256(self) -> str:

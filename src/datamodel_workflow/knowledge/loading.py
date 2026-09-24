@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 from dataclasses import dataclass
 
 from gta.completion import Message, estimate_tokens
@@ -32,38 +31,13 @@ def knowledge_from_snapshot(
     token_budget: int,
 ) -> LoadedKnowledge:
     """Render every owned term or fail before generation; no unapproved cutoff."""
-    modules = {module.module_id: module for module in build.manifest.modules}
-    owners = {module.module_id: module for module in config.modules}
-    if not set(owners) <= set(modules):
-        raise ValueError("knowledge ownership references a missing snapshot module")
-    source_graphs: dict[str, Graph] = {}
-    for module in build.manifest.modules:
-        source = module.tbox
-        owner = owners.get(module.module_id)
-        if owner is not None and (owner.ontology_iri, owner.repository, owner.path) != (
-            module.ontology_iri,
-            source.repository,
-            source.path,
-        ):
-            raise ValueError(
-                f"knowledge source differs from pinned module {owner.module_id}"
-            )
-        pinned = resolver.source.read_pinned_file(
-            source.repository,
-            source.commit_sha,
-            source.path,
-        )
-        if (
-            pinned.expected_blob_sha != source.blob_sha
-            or hashlib.sha256(pinned.content).hexdigest() != source.sha256
-        ):
-            raise ValueError(f"knowledge source content differs for {module.module_id}")
-        source_graphs[module.module_id] = Graph().parse(
-            data=pinned.content.decode("utf-8"),
-            format="turtle",
-            publicID=module.ontology_iri,
-        )
-    return _from_graphs(source_graphs, config, build.closure_sha256, token_budget)
+    sources = tuple(
+        RdfInput(module.tbox.path, resolver.read_manifest_source(module.tbox), module.tbox.sha256)
+        for module in build.manifest.modules
+    ) + tuple(RdfInput(*item) for item in resolver.dependency_inputs(build.manifest))
+    return knowledge_from_frozen_inputs(
+        build.manifest, sources, config, token_budget=token_budget,
+    )
 
 
 def knowledge_from_frozen_inputs(
@@ -95,6 +69,14 @@ def knowledge_from_frozen_inputs(
             data=source.content.decode("utf-8"), format="turtle",
             publicID=module.ontology_iri,
         )
+    if manifest.linked_data is not None:
+        for document in manifest.linked_data.documents:
+            source = by_path.get(document.final_url)
+            if source is None or source.sha256 != document.canonical_sha256:
+                raise ValueError("frozen linked ontology differs from pinned manifest")
+            verify_file(source)
+            # This key cannot collide with a configured, editable module ID.
+            graphs[document.final_url] = Graph().parse(data=source.content, format="turtle")
     if len(graphs) != len(modules):
         raise ValueError("frozen ontology module set differs from pinned manifest")
     return _from_graphs(graphs, config, manifest.closure_sha256, token_budget)

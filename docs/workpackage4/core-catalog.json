@@ -14,7 +14,7 @@
       "tbox": {
         "repository": "HisQu/Ontology-Development",
         "ref_type": "commit",
-        "ref_name": "ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4",
+        "ref_name": "0147610afa1aa88aba2f2d1293f38295a796650a",
         "path": "src/ontology/fco.ttl"
       }
     },
@@ -24,7 +24,7 @@
       "tbox": {
         "repository": "HisQu/Ontology-Development",
         "ref_type": "commit",
-        "ref_name": "ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4",
+        "ref_name": "0147610afa1aa88aba2f2d1293f38295a796650a",
         "path": "src/ontology/fco_extraction.ttl"
       }
     },
@@ -34,7 +34,7 @@
       "tbox": {
         "repository": "HisQu/Ontology-Development",
         "ref_type": "commit",
-        "ref_name": "ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4",
+        "ref_name": "0147610afa1aa88aba2f2d1293f38295a796650a",
         "path": "src/ontology/rgo_core.ttl"
       }
     },
@@ -44,7 +44,7 @@
       "tbox": {
         "repository": "HisQu/Ontology-Development",
         "ref_type": "commit",
-        "ref_name": "ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4",
+        "ref_name": "0147610afa1aa88aba2f2d1293f38295a796650a",
         "path": "src/ontology/rgo_bibliography.ttl"
       }
     },
@@ -54,7 +54,7 @@
       "tbox": {
         "repository": "HisQu/Ontology-Development",
         "ref_type": "commit",
-        "ref_name": "ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4",
+        "ref_name": "0147610afa1aa88aba2f2d1293f38295a796650a",
         "path": "src/ontology/rgo_events.ttl"
       }
     },
@@ -64,7 +64,7 @@
       "tbox": {
         "repository": "HisQu/Ontology-Development",
         "ref_type": "commit",
-        "ref_name": "ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4",
+        "ref_name": "0147610afa1aa88aba2f2d1293f38295a796650a",
         "path": "src/ontology/rgo_geo.ttl"
       }
     },
@@ -179,5 +179,8 @@
     "http://purl.org/spar/doco/2015-07-03": "http://purl.org/spar/doco",
     "http://purl.org/spar/fabio/2019-02-19": "http://purl.org/spar/fabio",
     "http://www.w3.org/ns/prov-o-20130430": "http://www.w3.org/ns/prov#"
+  },
+  "linked_data": {
+    "enabled": true
   }
 }

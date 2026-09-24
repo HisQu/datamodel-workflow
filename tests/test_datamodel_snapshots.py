@@ -276,6 +276,7 @@ def test_explicit_declarations_reject_empty_duplicate_or_wrong_identity(declarat
 def test_omitted_declaration_policy_preserves_existing_manifest_identity():
     snapshot = build(module("a", "https://example.org/a"))
     old_payload = snapshot.manifest.model_dump(mode="json")
+    old_payload.pop("linked_data")
     for item in old_payload["modules"]:
         item.pop("ontology_declarations")
     old_hash = hashlib.sha256(json.dumps(old_payload, ensure_ascii=False,

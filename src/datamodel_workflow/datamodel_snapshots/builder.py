@@ -3,15 +3,23 @@
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from collections.abc import Collection
 from typing import Mapping
 
+import rdflib
 from rdflib import Graph, URIRef
 from rdflib.namespace import OWL, RDF
+
+from ..validation.rdf import declared_terms
 
 from .models import (
     ImportEdge,
     ManifestArtifact,
+    ManifestLinkedData,
+    ManifestLinkedDocument,
+    ManifestLinkedGitEdge,
+    ManifestLinkedResolution,
     ManifestModule,
     ManifestSource,
     ModuleSource,
@@ -21,10 +29,48 @@ from .models import (
     git_blob_sha,
     validate_ontology_declarations,
 )
+from .linked_data import LinkedDataDiscovery, LinkedDataPolicy
 
 
 class SnapshotBuildError(ValueError):
     """A supplied pin, ontology identity, or import resolution is invalid."""
+
+
+DISCOVERY_VERSION = "linked-data-snapshot-2"
+
+
+def reachable_git_modules(
+    root_module_ids: tuple[str, ...], modules: tuple[ModuleSource, ...],
+    import_map: Mapping[str, str] | None,
+    external_imports: Collection[str] = (),
+) -> tuple[tuple[ModuleSource, Graph, bool, tuple[str, ...]], ...]:
+    """Parse each reachable Git module once; leave external imports to the caller."""
+    by_id = {module.module_id: module for module in modules}
+    by_iri = {module.ontology_iri: module for module in modules}
+    if len(by_id) != len(modules) or len(by_iri) != len(modules):
+        raise SnapshotBuildError("Duplicate module ID or ontology IRI")
+    selected = []
+    seen: set[str] = set()
+    pending = list(reversed(root_module_ids))
+    for imported in sorted(external_imports):
+        target = by_iri.get((import_map or {}).get(imported, imported))
+        if target is not None:
+            pending.append(target.module_id)
+    while pending:
+        module_id = pending.pop()
+        if module_id in seen:
+            continue
+        if module_id not in by_id:
+            raise SnapshotBuildError(f"Unknown root module '{module_id}'")
+        seen.add(module_id)
+        module = by_id[module_id]
+        graph, declared, imports = _parse_module(module)
+        selected.append((module, graph, declared, imports))
+        for imported in imports:
+            target = by_iri.get((import_map or {}).get(imported, imported))
+            if target is not None and target.module_id not in seen:
+                pending.append(target.module_id)
+    return tuple(selected)
 
 
 @dataclass(frozen=True)
@@ -148,8 +194,12 @@ def build_snapshot(
     root_module_ids: tuple[str, ...],
     modules: tuple[ModuleSource, ...],
     import_map: Mapping[str, str] | None = None,
+    linked_data: LinkedDataDiscovery | None = None,
+    linked_data_policy: LinkedDataPolicy | None = None,
+    linked_data_canonicalizer: str | None = None,
+    linked_data_discovery_version: str | None = None,
 ) -> SnapshotBuild:
-    """Resolve only configured imports, producing a sorted content-addressed manifest.
+    """Resolve pinned Git and optional read-only RDF dependencies.
 
     No source is fetched and RDFLib's Turtle parser does not dereference owl:imports.
     """
@@ -163,6 +213,69 @@ def build_snapshot(
         raise SnapshotBuildError("root_module_ids must contain strings")
     if len(root_module_ids) != len(set(root_module_ids)):
         raise SnapshotBuildError("root_module_ids contains duplicates")
+
+    linked_manifest: ManifestLinkedData | None = None
+    linked_graphs: list[tuple[ManifestLinkedDocument, Graph]] = []
+    linked_imports: dict[str, str] = {}
+    if linked_data is not None:
+        documents: list[ManifestLinkedDocument] = []
+        by_canonical: dict[str, list[tuple[ManifestLinkedDocument, Graph]]] = {}
+        for document in linked_data.documents:
+            if hashlib.sha256(document.raw).hexdigest() != document.raw_sha256:
+                raise SnapshotBuildError(f"Linked-data raw hash mismatch: {document.final_url}")
+            if hashlib.sha256(document.canonical_turtle).hexdigest() != document.canonical_sha256:
+                raise SnapshotBuildError(f"Linked-data canonical hash mismatch: {document.final_url}")
+            try:
+                graph = Graph().parse(data=document.canonical_turtle, format="nt",
+                                      publicID=document.final_url)
+            except Exception as error:
+                raise SnapshotBuildError(f"Invalid linked-data RDF: {document.final_url}") from error
+            item = ManifestLinkedDocument(
+                requested_url=document.requested_url, final_url=document.final_url,
+                media_type=document.media_type, rdf_format=document.rdf_format,
+                raw_sha256=document.raw_sha256,
+                canonical_sha256=document.canonical_sha256,
+                ontology_iris=tuple(sorted(document.ontology_iris)),
+            )
+            declared_ontologies = tuple(sorted(str(s) for s in graph.subjects(RDF.type, OWL.Ontology)
+                                               if isinstance(s, URIRef)))
+            if declared_ontologies != item.ontology_iris:
+                raise SnapshotBuildError(f"Linked-data ontology identity mismatch: {item.final_url}")
+            by_canonical.setdefault(item.canonical_sha256, []).append((item, graph))
+            linked_graphs.append((item, graph))
+            documents.append(item)
+        resolutions = tuple(sorted((ManifestLinkedResolution(
+            iri=item.iri, kind=item.kind, status=item.status,
+            document_sha256=item.document_sha256,
+            target_ontology_iri=(import_map or {}).get(item.iri, item.iri)
+            if item.kind == "import" else None,
+            detail=item.detail,
+        ) for item in linked_data.resolutions), key=lambda item: (
+            item.kind, item.iri, item.status, item.document_sha256 or "", item.detail,
+        )))
+        for resolution in resolutions:
+            if resolution.status == "resolved":
+                candidates = by_canonical.get(resolution.document_sha256 or "", ())
+                if not candidates:
+                    raise SnapshotBuildError(f"Linked-data resolution lacks document: {resolution.iri}")
+                declared_iri = (resolution.target_ontology_iri
+                                if resolution.kind == "import" else resolution.iri)
+                if not any(declared_iri in (document.ontology_iris if resolution.kind == "import"
+                                            else declared_terms(graph))
+                           for document, graph in candidates):
+                    raise SnapshotBuildError(f"Linked-data resolution lacks exact declaration: {resolution.iri}")
+            if resolution.kind == "import" and resolution.status == "resolved":
+                prior = linked_imports.setdefault(resolution.iri, resolution.document_sha256 or "")
+                if prior != resolution.document_sha256:
+                    raise SnapshotBuildError(f"Conflicting linked-data import: {resolution.iri}")
+        linked_manifest = ManifestLinkedData(
+            policy=asdict(linked_data_policy or LinkedDataPolicy(enabled=True)),
+            discovery_version=linked_data_discovery_version or DISCOVERY_VERSION,
+            canonicalizer=linked_data_canonicalizer or f"rdflib/{rdflib.__version__}:canonical-nt-v1",
+            documents=tuple(sorted(documents, key=lambda item: (
+                item.final_url, item.requested_url, item.raw_sha256))),
+            resolutions=resolutions,
+        )
 
     by_id: dict[str, ModuleSource] = {}
     by_iri: dict[str, ModuleSource] = {}
@@ -209,22 +322,23 @@ def build_snapshot(
             raise SnapshotBuildError(f"Unknown root module '{root_id}'")
 
     combined = Graph()
-    visited: set[str] = set()
-    pending = list(reversed(root_module_ids))
     manifest_modules: list[ManifestModule] = []
     edges: list[ImportEdge] = []
-    while pending:
-        module_id = pending.pop()
-        if module_id in visited:
-            continue
-        visited.add(module_id)
-        module = by_id[module_id]
-        graph, declared, imports = _parse_module(module)
+    external_imports = {
+        str(imported) for _, graph in linked_graphs
+        for imported in graph.objects(None, OWL.imports) if isinstance(imported, URIRef)
+    }
+    for module, graph, declared, imports in reachable_git_modules(
+        root_module_ids, modules, aliases, external_imports,
+    ):
+        module_id = module.module_id
         combined += graph
         manifest_modules.append(_manifest_module(module, declared))
         for imported in imports:
             canonical = aliases.get(imported, imported)
             target = by_iri.get(canonical)
+            if target is None and imported in linked_imports:
+                continue
             if target is None:
                 raise SnapshotBuildError(
                     f"Module '{module_id}' import '{imported}' has no configured "
@@ -238,10 +352,34 @@ def build_snapshot(
                     target_ontology_iri=target.ontology_iri,
                 )
             )
-            if target.module_id not in visited:
-                pending.append(target.module_id)
+
+    git_import_edges: list[ManifestLinkedGitEdge] = []
+    for linked_document, graph in linked_graphs:
+        for imported_node in graph.objects(None, OWL.imports):
+            if not isinstance(imported_node, URIRef):
+                raise SnapshotBuildError("Linked-data document has non-IRI owl:imports")
+            imported_iri = str(imported_node)
+            target = by_iri.get(aliases.get(imported_iri, imported_iri))
+            if target is not None:
+                git_import_edges.append(ManifestLinkedGitEdge(
+                    source_final_url=linked_document.final_url,
+                    imported_iri=imported_iri,
+                    target_module_id=target.module_id,
+                    target_ontology_iri=target.ontology_iri,
+                ))
+            elif imported_iri not in linked_imports:
+                raise SnapshotBuildError(f"Linked-data import unresolved: {imported_iri}")
+        combined += graph
+
+    if linked_manifest is not None:
+        linked_manifest = linked_manifest.model_copy(update={
+            "git_import_edges": tuple(sorted(git_import_edges, key=lambda edge: (
+                edge.source_final_url, edge.imported_iri, edge.target_module_id,
+            ))),
+        })
 
     manifest = SnapshotManifest(
+        schema_version=2 if linked_manifest is not None else 1,
         root_module_ids=tuple(sorted(root_module_ids)),
         modules=tuple(sorted(manifest_modules, key=lambda item: item.module_id)),
         import_edges=tuple(
@@ -250,5 +388,6 @@ def build_snapshot(
                 key=lambda edge: (edge.module_id, edge.imported_iri, edge.target_module_id),
             )
         ),
+        linked_data=linked_manifest,
     )
     return SnapshotBuild(manifest=manifest, graph=combined)

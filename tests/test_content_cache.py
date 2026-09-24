@@ -50,6 +50,21 @@ def cache() -> MongoSnapshotCache:
     return MongoSnapshotCache(refs=Collection(), blobs=Collection(), manifests=Collection())
 
 
+def cached_resolver(sources):
+    """Production offline reader with the shared in-memory Mongo contract fake."""
+    from src.datamodel_workflow.datamodel_snapshots.resolver import SnapshotResolver
+    from src.datamodel_workflow.datamodel_snapshots.source import SnapshotSource
+
+    store = cache()
+    for source in sources:
+        store.put_source(source)
+
+    def no_network(*args, **kwargs):
+        raise AssertionError("frozen source reads must not fetch")
+
+    return SnapshotResolver(SnapshotSource(store, no_network))
+
+
 def pinned(content: bytes = b"hello") -> PinnedSource:
     return PinnedSource(repository="HisQu/Repo", commit_sha="a" * 40,
                         path="core/a.ttl", content=content)

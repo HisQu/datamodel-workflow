@@ -10,6 +10,7 @@ from typing import Self
 from pydantic import BaseModel, ConfigDict, Field, field_serializer, model_validator
 
 from .models import PinnedSource, SnapshotManifest, _iri, validate_ontology_declarations
+from .linked_data import LinkedDataPolicy
 from .resolver import ModuleRequest, SourceRequest
 
 
@@ -21,6 +22,7 @@ class SnapshotCatalog(BaseModel):
     root_module_ids: tuple[str, ...] = Field(min_length=1)
     modules: tuple[ModuleRequest, ...] = Field(min_length=1)
     import_map: Mapping[str, str] = Field(default_factory=dict)
+    linked_data: LinkedDataPolicy = Field(default_factory=LinkedDataPolicy)
 
     @model_validator(mode="after")
     def validate_inventory(self) -> Self:
@@ -44,8 +46,6 @@ class SnapshotCatalog(BaseModel):
         for requested, target in self.import_map.items():
             _iri(requested)
             _iri(target)
-            if target not in {module.ontology_iri for module in self.modules}:
-                raise ValueError(f"import alias '{requested}' targets unknown ontology '{target}'")
         object.__setattr__(self, "import_map", MappingProxyType(dict(self.import_map)))
         return self
 
@@ -67,6 +67,14 @@ class SnapshotCatalog(BaseModel):
 
     def allows_manifest(self, manifest: SnapshotManifest) -> bool:
         """Authorize a historical manifest against this project's inventory."""
+        if manifest.linked_data is not None and not self.linked_data.enabled:
+            return False
+        if manifest.linked_data is not None:
+            documents = manifest.linked_data.documents
+            if any(not item.final_url.startswith(("http://", "https://"))
+                   or not item.requested_url.startswith(("http://", "https://"))
+                   for item in documents):
+                return False
         if manifest.root_module_ids != tuple(sorted(self.root_module_ids)):
             return False
         allowed = {module.module_id: module for module in self.modules}
@@ -96,4 +104,9 @@ class SnapshotCatalog(BaseModel):
         for edge in manifest.import_edges:
             if self.import_map.get(edge.imported_iri, edge.imported_iri) != edge.target_ontology_iri:
                 return False
+        if manifest.linked_data is not None:
+            for resolution in manifest.linked_data.resolutions:
+                if (resolution.kind == "import" and resolution.target_ontology_iri
+                        != self.import_map.get(resolution.iri, resolution.iri)):
+                    return False
         return True

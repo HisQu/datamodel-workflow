@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import pytest
 
+from tests.test_content_cache import cached_resolver
+
 from src.datamodel_workflow.datamodel_snapshots.builder import build_snapshot
 from src.datamodel_workflow.datamodel_snapshots.models import (
     ModuleSource,
@@ -15,21 +17,6 @@ from src.datamodel_workflow.knowledge.loading import full_context_from_snapshot
 
 COMMIT = "a" * 40
 IRI = "https://example.test/model#"
-
-
-class Source:
-    def __init__(self, pinned):
-        self.pinned = pinned
-        self.calls = []
-
-    def read_pinned_file(self, repository, commit_sha, path):
-        self.calls.append((repository, commit_sha, path))
-        return self.pinned
-
-
-class Resolver:
-    def __init__(self, source):
-        self.source = source
 
 
 def _setup():
@@ -68,7 +55,7 @@ def _setup():
             ),
         )
     )
-    return Resolver(Source(pinned)), build, config
+    return cached_resolver((pinned,)), build, config
 
 
 def test_uses_verified_source_bytes_and_all_own_terms() -> None:
@@ -78,7 +65,6 @@ def test_uses_verified_source_bytes_and_all_own_terms() -> None:
     assert {term.term.iri for term in context.terms} == {IRI + "Event"}
     assert context.mode == "full"
     assert context.identity_sha256 != build.closure_sha256
-    assert resolver.source.calls == [("owner/model", COMMIT, "core.ttl")]
 
 
 def test_fails_on_missing_ownership_or_unapproved_truncation() -> None:

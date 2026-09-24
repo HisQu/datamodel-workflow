@@ -1,0 +1,57 @@
+"""Transport tests never contact public hosts."""
+
+from __future__ import annotations
+
+import socket
+
+import pytest
+
+from src.datamodel_workflow.datamodel_snapshots import http_rdf
+from src.datamodel_workflow.datamodel_snapshots.linked_data import LinkedDataPolicy
+
+
+def test_private_or_mixed_dns_results_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    def addresses(*_args: object, **_kwargs: object):
+        return [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.215.14", 443)),
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", 443)),
+        ]
+    monkeypatch.setattr(http_rdf.socket, "getaddrinfo", addresses)
+    with pytest.raises(http_rdf.LinkedDataRetrievalError, match="outside the public"):
+        http_rdf._public_address("https://public.example/doc")
+    with pytest.raises(http_rdf.LinkedDataRetrievalError, match="anonymous"):
+        http_rdf._public_address("https://user:secret@public.example/doc")
+
+
+def test_redirect_fragment_removed_and_html_typed_anchor_followed(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[str] = []
+    def get(url: str, **_kwargs: object):
+        calls.append(url)
+        if len(calls) == 1:
+            return 302, {"location": "/landing#Term"}, b""
+        if len(calls) == 2:
+            return 200, {"content-type": "text/html"}, (
+                b'<a href="/vocab.rdf" type="application/rdf+xml">RDF</a>'
+            )
+        return 200, {"content-type": "application/rdf+xml"}, b"<rdf:RDF/>"
+    monkeypatch.setattr(http_rdf, "_get", get)
+    result = http_rdf.fetch_http_rdf("https://public.example/term", LinkedDataPolicy(enabled=True))
+    assert calls == ["https://public.example/term", "https://public.example/landing",
+                     "https://public.example/vocab.rdf"]
+    assert result.requested_url == "https://public.example/term"
+    assert result.rdf_format == "xml"
+
+
+def test_redirect_to_private_host_is_checked_on_next_request(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = 0
+    def get(url: str, **_kwargs: object):
+        nonlocal calls
+        calls += 1
+        if url.endswith("/start"):
+            return 302, {"location": "http://127.0.0.1/private"}, b""
+        http_rdf._public_address(url)
+        raise AssertionError("private destination must fail before connection")
+    monkeypatch.setattr(http_rdf, "_get", get)
+    with pytest.raises(http_rdf.LinkedDataRetrievalError):
+        http_rdf.fetch_http_rdf("https://public.example/start", LinkedDataPolicy(enabled=True))
+    assert calls == 2

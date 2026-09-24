@@ -2,7 +2,7 @@
 project:
   core_preview:
     repository: Ontology-Development
-    commit_sha: ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4
+    commit_sha: 0147610afa1aa88aba2f2d1293f38295a796650a
     modules:
       - id: fco
         path: src/ontology/fco.ttl

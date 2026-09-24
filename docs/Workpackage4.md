@@ -1,7 +1,7 @@
 # Workpackage4: Immutable datamodel snapshots and shared cache
 
-Status: source/cache/resolver implemented; the approved six-module Core plus nine
-external modules now resolves and is active for local exploratory Mode A, 2026-09-24.
+Status: shared Git/Linked Data source, cache and resolver implemented; the six-module
+Core review candidate is active locally with read-only resolved dependencies, 2026-09-24.
 Official identity/semantic release review and staging webhook delivery remain
 acceptance gates; the full package is not yet signed off.
 See the [execution record](workpackage4/README.md).
@@ -33,6 +33,8 @@ Links identify implemented modules and retained compatibility boundaries.
 - [ontology_merge_review.py](../src/datamodel_workflow/ontology_merge_review.py) — Caller-owned merge graphs; the version-only cache has been removed.
 - [annotation_labels.py](../src/datamodel_workflow/annotation_labels.py) — Labels read from the explicit guideline ref.
 - [source.py](../src/datamodel_workflow/datamodel_snapshots/source.py), [content_cache.py](../src/datamodel_workflow/datamodel_snapshots/content_cache.py), [resolver.py](../src/datamodel_workflow/datamodel_snapshots/resolver.py) — Verified source reads, shared Mongo cache and reproducible closures.
+- [linked_data.py](../src/datamodel_workflow/datamodel_snapshots/linked_data.py), [http_rdf.py](../src/datamodel_workflow/datamodel_snapshots/http_rdf.py) ? Bounded discovery, exact IRI definitions and anonymous public RDF retrieval.
+- [test_snapshot_linked_data.py](../tests/test_snapshot_linked_data.py), [test_linked_data_consumers.py](../tests/test_linked_data_consumers.py) ? Transitive replay and enforced read-only dependencies.
 - [snapshot routes](../src/datamodel_workflow/routes/datamodel_snapshots.py), [push invalidation](../src/datamodel_workflow/routes/github_webhook.py) — Authenticated adapters; source selection stays server-owned.
 - [github_annotation.py](../src/datamodel_workflow/routes/github_annotation.py) — Guideline/label API.
 - [test_github_io_contract.py](../tests/test_github_io_contract.py) — GitHub behavior.
@@ -47,7 +49,7 @@ closure. This brings forward only original WP13's identity/layout work; it does
 not reopen source selection or wait for full merge UI work.
 
 1. Resolve branch/tag names to a commit before loading any files. Build a sorted manifest of module IRIs, import edges, source repository/path/commit/blob hashes, TBox/shapes/CQ hashes and associated guideline/label hashes. Hash canonical manifest bytes; avoid hashing unstable RDF serialization.
-2. Handle repeated/cyclic imports with a visited set and an explicit resolver map. Missing or conflicting pinned imports fail with a named module. Imported vocabularies are fetched only through configured sources, not arbitrary parser network access.
+2. Handle repeated/cyclic imports with a visited set. Resolve external import and schema-term IRIs through the bounded Linked Data source boundary below; explicit source mappings remain available for non-dereferenceable sources. RDF parsers never perform network access.
    Parse module documents separately, including distinct blank-node scope, and
    test that processing preserves class/property IRIs. The reviewed Lotta example
    in the integration review parses before and after while changing every class
@@ -62,6 +64,36 @@ For the [optional pilot](Workpackage25.md), export the same manifest as local in
 a generated ROBOT catalog. Do not add an independent ODK import resolver or configuration
 authority. Source `closure_sha256` stays separate from the derived receipt's tool/image,
 reasoner, recipe and policy hashes. Snapshot consumers work without ODK.
+
+## Linked Data resolution and ownership amendment (2026-09-24)
+
+The initial Git-only implementation did not retrieve definitions for referenced
+vocabularies. An absent definition in that closure is not evidence that the public
+term is invalid. Repair the resolver before proposing upstream ontology changes.
+
+- Keep editable Git modules and resolved external schema documents as distinct
+  source roles in the same manifest/cache. External definitions are **read-only**:
+  they can be referenced, but cannot become generation or publication targets.
+  Extensions belong in explicitly owned modules and namespaces.
+- Resolve exact term/import IRIs with HTTP content negotiation, bounded redirects
+  and publisher-provided RDF links. Separate term identity, ontology identity and
+  retrieval URL. A transport redirect does not rename a term; a namespace prefix
+  does not assert `owl:imports`. Do not use a vocabulary or term allowlist.
+- Freeze original bytes, canonical RDF, hashes, provenance and resolution results
+  before checking. Replay recorded snapshots offline. Keep Git source pins and
+  existing snapshot identities intact; refreshing dependencies creates new evidence.
+- Apply configurable request/document/size/time limits at the source boundary.
+  Distinguish unavailable or unsupported representations from an exact term absent
+  in a retrieved vocabulary. No parser fetches, Git credentials on public requests,
+  or access to private network endpoints through discovered links.
+- The checker, retrieval tools and optional ODK adapter consume this same closure.
+  Automatically discovered definitions never grant edit authority or supply corpus
+  instance evidence. See [WP10](Workpackage10.md) for CQ/SHACL data scope.
+
+Proof required: arbitrary new vocabulary without a code/config vocabulary entry;
+exact-term resolution via redirects/alternates; bounded cycles; offline replay;
+byte/hash tamper rejection; unchanged historical identities; external definitions
+usable in context but impossible to modify through candidate ownership claims.
 
 ## Acceptance and verification
 

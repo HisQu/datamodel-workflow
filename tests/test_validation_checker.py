@@ -29,8 +29,8 @@ from src.datamodel_workflow.validation import (
     run_check,
     shacl,
 )
-from src.datamodel_workflow.validation.identity import digest
 from src.datamodel_workflow.validation.cq import compare_answer
+from src.datamodel_workflow.validation.identity import digest
 
 EX = "https://example.test/"
 TBOX = f"""
@@ -222,7 +222,7 @@ def test_forbidden_query_and_dangling_schema_reference_fail():
 def test_abox_schema_positions_are_checked_but_new_individuals_are_allowed():
     valid = run_check(_input(abox=ABOX + f'\n<https://people.test/new> <{EX}friend> <https://people.test/other> .'))
     assert valid.vocabulary.status == "passed"
-    assert valid.tool_versions["checker"] == "wp10-checker-6"
+    assert valid.tool_versions["checker"] == "wp10-checker-7"
 
     unknown_predicate = run_check(_input(abox=ABOX + '\nex:alice ex:invented <https://people.test/new> .'))
     assert unknown_predicate.vocabulary.status == "failed"
@@ -315,6 +315,65 @@ def test_shacl_cannot_use_ontology_only_instance_values_or_targets():
 
     ontology_only = replace(candidate, abox=_rdf("example.ttl", ""))
     assert run_check(ontology_only).shacl.status == "passed"
+
+
+def test_cqs_exclude_ontology_examples_from_candidate_and_regression_data():
+    ontology = (
+        TBOX
+        + "ex:bob a owl:NamedIndividual, ex:Person ; ex:friend ex:alice ; "
+        'ex:name "Ontology example" .\n'
+        + "ex:Child a owl:Class ; rdfs:subClassOf ex:Person .\n"
+    )
+    friend = _cq(
+        "friend", f"ASK {{ ?s <{EX}friend> ?o }}",
+        ExpectedAnswer("review:1", ask=False),
+    )
+    person = _cq(
+        "person", f"ASK {{ ?s a <{EX}Person> }}",
+        ExpectedAnswer("review:1", ask=False),
+    )
+    fixture = RegressionFixture(
+        "empty", _rdf("empty.ttl", ""), "review:1",
+        {
+            "friend": ExpectedAnswer("review:1", ask=False),
+            "person": ExpectedAnswer("review:1", ask=False),
+        },
+    )
+    value = replace(
+        _input(friend, person, abox=""),
+        modules=(_rdf("core.ttl", ontology),),
+        accepted_examples=(fixture,),
+    )
+    report = run_check(value)
+    assert [item.observed_ask for item in report.cqs] == [False, False]
+    assert [item.comparison.status for item in report.cqs] == ["passed", "passed"]
+    assert [item.observed_ask for item in report.regressions[0].cqs] == [False, False]
+    assert all(item.comparison.status == "passed" for item in report.regressions[0].cqs)
+
+    source = replace(value, abox=_rdf("example.ttl", (
+        f"@prefix ex: <{EX}> . ex:alice a ex:Person ; ex:friend ex:bob ; "
+        'ex:name "Source" .'
+    )))
+    source_report = run_check(source)
+    assert [item.observed_ask for item in source_report.cqs] == [True, True]
+
+
+def test_cq_retains_explicit_named_subclass_link_without_importing_examples():
+    ontology = TBOX + "ex:Child a owl:Class ; rdfs:subClassOf ex:Person .\n"
+    query = (
+        f"ASK {{ ?s a <{EX}Child> . "
+        f"<{EX}Child> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <{EX}Person> }}"
+    )
+    cq = _cq("hierarchy", query, ExpectedAnswer("review:1", ask=True))
+    candidate = replace(
+        _input(cq, abox=(
+            f"@prefix ex: <{EX}> . ex:alice a ex:Child ; ex:name \"Alice\" ."
+        )),
+        modules=(_rdf("core.ttl", ontology),),
+    )
+    report = run_check(candidate)
+    assert report.cqs[0].observed_ask is True
+    assert report.cqs[0].comparison.status == "passed"
 
 
 def test_shacl_uses_only_explicit_named_subclasses_for_class_matching():

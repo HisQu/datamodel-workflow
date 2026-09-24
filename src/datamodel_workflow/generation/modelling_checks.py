@@ -8,12 +8,17 @@ from multiprocessing.connection import Connection
 from ..content_hash import utf8_sha256
 from ..validation import CompetencyQuestion, RdfInput, ValidationInput, run_check
 from ..validation.bounded import disable_network, run_bounded
+from ..validation.identity import candidate_tree_identity
 from ..validation.models import ValidationReport as ContractReport
 from .candidate import CandidateArtifacts, candidate_artifacts
 from .context import AnnotationIssue, ValidationReport
 from .stages.modelling import (
-    AssertionRef, ModelProposal, PlanProposal, SourceDocument,
-    validate_evidence, validate_model_links,
+    AssertionRef,
+    ModelProposal,
+    PlanProposal,
+    SourceDocument,
+    validate_evidence,
+    validate_model_links,
 )
 
 
@@ -141,12 +146,30 @@ def check_candidate(
         origin="user-intent-proposal", revision=revision, module_id=target_module_id,
         scope=question.scope, query=queries.get(question.id),
     ) for question in plan.questions)
+    candidate_base = base
+    if base.manifest_json is not None:
+        source_hashes = {
+            item.path: item.sha256
+            for item in (*artifacts.modules, *artifacts.shape_modules)
+        }
+        source_hashes.update({item.path: item.sha256 for item in base.cq_catalogues.values()})
+        owned_paths = [target_module_path]
+        if target_shapes_path is not None and any(
+            item.path == target_shapes_path for item in artifacts.shape_modules
+        ):
+            owned_paths.append(target_shapes_path)
+        candidate_base = replace(
+            base, candidate_tree_sha256=candidate_tree_identity(source_hashes),
+            candidate_source_hashes=source_hashes,
+            candidate_owned_paths=tuple(owned_paths),
+            candidate_shape_modules=artifacts.shape_modules,
+        )
     contracts = run_check(replace(
-        base, modules=artifacts.modules,
+        candidate_base, modules=artifacts.modules,
         abox=RdfInput("@proposal/abox.ttl", model.abox.encode("utf-8"), utf8_sha256(model.abox)),
         shapes=artifacts.shapes,
         cqs=(*base.cqs, *proposals),
-        manifest_json=None, shapes_origin=f"proposal:{revision}", shapes_review_revision=None,
+        shapes_origin=f"proposal:{revision}", shapes_review_revision=None,
     ))
     issues.extend(_contract_issues(contracts))
     return CandidateCheck(

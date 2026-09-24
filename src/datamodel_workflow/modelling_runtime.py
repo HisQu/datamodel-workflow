@@ -14,7 +14,6 @@ from rdflib import Graph, URIRef
 from .application_settings import ApplicationSettings
 from .content_hash import utf8_sha256
 from .datamodel_snapshots.builder import SnapshotBuild
-from .datamodel_snapshots.models import ManifestSource
 from .datamodel_snapshots.resolver import SnapshotResolver
 from .generation.context import CompletionSelection, SourceSection
 from .generation.engine import parse_annotation_guidelines
@@ -55,16 +54,6 @@ class _ArtifactInputs:
     guidelines: str
 
 
-def _read_exact(resolver: SnapshotResolver, source: ManifestSource) -> bytes:
-    pinned = resolver.source.read_pinned_file(
-        source.repository, source.commit_sha, source.path,
-    )
-    if (pinned.expected_blob_sha != source.blob_sha
-            or hashlib.sha256(pinned.content).hexdigest() != source.sha256):
-        raise ValueError(f"pinned source differs from verified closure: {source.path}")
-    return pinned.content
-
-
 def _catalogue(content: bytes, module_id: str) -> tuple[CompetencyQuestion, ...]:
     try:
         payload = json.loads(content.decode("utf-8"))
@@ -89,13 +78,13 @@ def _artifact_inputs(resolver: SnapshotResolver, build: SnapshotBuild) -> _Artif
     cqs: list[CompetencyQuestion] = []
     guidelines: list[str] = []
     for module in build.manifest.modules:
-        content = _read_exact(resolver, module.tbox)
+        content = resolver.read_manifest_source(module.tbox)
         modules.append(RdfInput(
             module.tbox.path, content, module.tbox.sha256,
         ))
         for artifact in module.artifacts:
             source = artifact.source
-            content = _read_exact(resolver, source)
+            content = resolver.read_manifest_source(source)
             if artifact.role == "shapes":
                 shapes.append(RdfInput(source.path, content, source.sha256))
             elif artifact.role == "cqs":
@@ -107,6 +96,7 @@ def _artifact_inputs(resolver: SnapshotResolver, build: SnapshotBuild) -> _Artif
                 cqs.extend(_catalogue(content, module.module_id))
             elif artifact.role == "guidelines":
                 guidelines.append(content.decode("utf-8"))
+    modules.extend(RdfInput(*item) for item in resolver.dependency_inputs(build.manifest))
     base = ValidationInput(
         closure_sha256=build.closure_sha256,
         modules=tuple(modules),
@@ -199,6 +189,7 @@ async def prepare_modelling_request(
         root_module_ids=catalog.root_module_ids,
         modules=catalog.modules,
         import_map=catalog.import_map,
+        linked_data_policy=catalog.linked_data,
     )
     build = resolution.build
     target = next(

@@ -1,0 +1,134 @@
+"""Offline contract checks for external schema discovery."""
+
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+
+import pytest
+
+from rdflib import Graph
+
+from src.datamodel_workflow.datamodel_snapshots.http_rdf import HttpRdfResponse, LinkedDataRetrievalError
+from src.datamodel_workflow.datamodel_snapshots.linked_data import (
+    LinkedDataPolicy, canonicalize_linked_document, discover_linked_data,
+)
+
+
+ROOT = """@prefix ex: <https://example.org/core#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+<https://example.org/core> a owl:Ontology ; owl:imports <https://example.org/external> .
+ex:Book a owl:Class ; rdfs:subClassOf <https://example.org/vocab#Work> .
+<https://example.org/vocab#Work> rdfs:isDefinedBy <https://example.org/vocab.ttl> .
+"""
+
+
+def _reader(documents: dict[str, bytes], calls: list[str]):
+    def read(url: str, _policy: LinkedDataPolicy) -> HttpRdfResponse:
+        calls.append(url)
+        if url not in documents:
+            raise LinkedDataRetrievalError("fixture unavailable")
+        return HttpRdfResponse(url, url, "text/turtle", "turtle", documents[url])
+    return read
+
+
+def test_exact_import_and_term_definition_are_separate_read_only_documents() -> None:
+    calls: list[str] = []
+    documents = {
+        "https://example.org/external": b"<https://example.org/external> a <http://www.w3.org/2002/07/owl#Ontology> .",
+        "https://example.org/vocab.ttl": b"<https://example.org/vocab#Work> a <http://www.w3.org/2000/01/rdf-schema#Class> .",
+    }
+    result = discover_linked_data(
+        Graph().parse(data=ROOT, format="turtle"),
+        owned_ontology_iris={"https://example.org/core"}, import_map={},
+        policy=LinkedDataPolicy(enabled=True), reader=_reader(documents, calls),
+    )
+    assert calls == ["https://example.org/external", "https://example.org/vocab.ttl"]
+    assert [(item.kind, item.iri, item.status) for item in result.resolutions] == [
+        ("import", "https://example.org/external", "resolved"),
+        ("term", "https://example.org/vocab#Work", "resolved"),
+    ]
+    assert len(result.documents) == 2
+    for doc in result.documents:
+        assert doc.raw_sha256 == hashlib.sha256(doc.raw).hexdigest()
+        assert doc.canonical_sha256 == hashlib.sha256(doc.canonical_turtle).hexdigest()
+        assert len(Graph().parse(data=doc.canonical_turtle, format="turtle")) == 1
+
+
+def test_retrieved_rdf_without_exact_declaration_does_not_resolve_term() -> None:
+    graph = Graph().parse(data=ROOT, format="turtle")
+    docs = {"https://example.org/external": b"<https://example.org/external> a <http://www.w3.org/2002/07/owl#Ontology> .",
+            "https://example.org/vocab.ttl": b"<https://example.org/vocab#Other> a <http://www.w3.org/2000/01/rdf-schema#Class> ."}
+    result = discover_linked_data(
+        graph, owned_ontology_iris={"https://example.org/core"}, import_map={},
+        policy=LinkedDataPolicy(enabled=True), reader=_reader(docs, []),
+    )
+    term = next(item for item in result.resolutions if item.kind == "term")
+    assert term.status == "retrieval_failed"  # The fallback document is unavailable.
+    assert term.document_sha256 is None
+
+
+def test_import_map_to_owned_module_requires_no_http_fetch() -> None:
+    graph = Graph().parse(data=ROOT, format="turtle")
+    calls: list[str] = []
+    result = discover_linked_data(
+        graph, owned_ontology_iris={"https://example.org/core", "https://example.org/canonical"},
+        import_map={"https://example.org/external": "https://example.org/canonical"},
+        policy=LinkedDataPolicy(enabled=True), reader=_reader({}, calls),
+    )
+    assert "https://example.org/external" not in calls
+    assert not any(item.kind == "import" for item in result.resolutions)
+
+
+def test_byte_limit_fails_as_retrieval_diagnostic() -> None:
+    graph = Graph().parse(data=ROOT, format="turtle")
+    result = discover_linked_data(
+        graph, owned_ontology_iris={"https://example.org/core"}, import_map={},
+        policy=LinkedDataPolicy(enabled=True, max_document_bytes=10),
+        reader=_reader({"https://example.org/external": b"x" * 11}, []),
+    )
+    assert next(item for item in result.resolutions if item.kind == "import").status == "retrieval_failed"
+
+
+def test_same_raw_relative_rdf_at_two_base_urls_has_distinct_canonical_identity() -> None:
+    root = Graph().parse(data="""@prefix owl: <http://www.w3.org/2002/07/owl#> .
+        <https://example.org/core> a owl:Ontology ; owl:imports
+        <https://example.org/one>, <https://example.org/two> .""", format="turtle")
+    raw = b"<> a <http://www.w3.org/2002/07/owl#Ontology> ."
+    result = discover_linked_data(
+        root, owned_ontology_iris={"https://example.org/core"}, import_map={},
+        policy=LinkedDataPolicy(enabled=True),
+        reader=_reader({"https://example.org/one": raw, "https://example.org/two": raw}, []),
+    )
+    assert len(result.documents) == 2
+    assert len({doc.raw_sha256 for doc in result.documents}) == 1
+    assert len({doc.canonical_sha256 for doc in result.documents}) == 2
+    assert all(item.status == "resolved" for item in result.resolutions)
+
+
+def test_jsonld_remote_context_rejected_before_parse() -> None:
+    response = HttpRdfResponse("https://example.org/x", "https://example.org/x",
+                               "application/ld+json", "json-ld",
+                               b'{"@context":"file:///private/context.json","@id":"https://example.org/x"}')
+    with pytest.raises(LinkedDataRetrievalError, match="contexts"):
+        canonicalize_linked_document(response, LinkedDataPolicy(enabled=True))
+
+
+def test_rdfxml_external_file_entity_cannot_supply_triples(tmp_path: Path) -> None:
+    secret = tmp_path / "secret.txt"
+    secret.write_text("FILE_ENTITY_MARKER", encoding="utf-8")
+    raw = f'''<!DOCTYPE rdf:RDF [<!ENTITY secret SYSTEM "{secret.as_uri()}">]>
+      <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+               xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#">
+        <rdf:Description rdf:about="https://example.org/x">
+          <rdfs:label>&secret;</rdfs:label>
+        </rdf:Description>
+      </rdf:RDF>'''.encode()
+    response = HttpRdfResponse("https://example.org/x", "https://example.org/x",
+                               "application/rdf+xml", "xml", raw)
+    try:
+        document = canonicalize_linked_document(response, LinkedDataPolicy(enabled=True))
+    except LinkedDataRetrievalError:
+        return  # Rejecting the entity is also safe.
+    assert b"FILE_ENTITY_MARKER" not in document.canonical_turtle

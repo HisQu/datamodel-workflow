@@ -7,6 +7,8 @@ from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
+
+from tests.test_content_cache import cached_resolver
 import yaml
 from fastapi import HTTPException
 
@@ -98,14 +100,8 @@ def _fixture(monkeypatch: pytest.MonkeyPatch, *, prompt_tools: bool = False,
         personal = _pinned("prompts/personal/colleague/rg_modelling_v1.yaml", personal_prompt)
         files[personal.path] = personal
 
-    class Source:
-        def read_pinned_file(self, repository: str, commit_sha: str, path: str) -> PinnedSource:
-            assert repository == "owner/model" and commit_sha == COMMIT
-            return files[path]
-
-    resolver = SimpleNamespace(
-        source=Source(), resolve=lambda **kwargs: SimpleNamespace(build=build),
-    )
+    resolver = cached_resolver(files.values())
+    monkeypatch.setattr(resolver, "resolve", lambda **kwargs: SimpleNamespace(build=build))
     monkeypatch.setattr(runtime, "SnapshotResolver", lambda source: resolver)
     monkeypatch.setattr(runtime, "get_snapshot_source", lambda: None)
 

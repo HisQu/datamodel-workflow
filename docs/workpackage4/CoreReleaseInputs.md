@@ -1,5 +1,30 @@
 # Selected Core baseline and remaining integration inputs
 
+## Current local review candidate (2026-09-24)
+
+The local catalogue/preview now pins `coreApplied` commit
+`0147610afa1aa88aba2f2d1293f38295a796650a`, based on Daniel's unchanged `core`
+commit `ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4`. It changes exactly one domain
+reference: `rgo:attachedToInstitution` now refers to the existing
+`https://hisqu.de/ontology#Benefice` declaration. Johannes approved the one-line correction for [Core PR #68](https://github.com/HisQu/Ontology-Development/pull/68); merge remains with the ontology owner. [Review the branch diff](https://github.com/HisQu/Ontology-Development/compare/core...coreApplied).
+
+The corrected resolver fetched external schema definitions without a vocabulary
+allowlist. The local schema-2 snapshot is
+`e5f4af4f4d211724b559f05056da995bb5afed7c6fe02cddb1bf39c52cbf56ae`:
+15 Git modules plus 8 read-only Linked Data documents. Current/historical HTTP
+reads, offline replay, and preparation for record `10100081` passed without a
+provider call. The original schema-1 snapshot below remains readable.
+
+SKOS, DCMI, BIBO and OWL-Time terms were resolved; they were not invalid Core
+terms. The selected Core reference `doap:repository` still has an unavailable
+public RDF endpoint (TLS verification failure). This is recorded as a dependency
+retrieval diagnostic, not corrected by changing Core or disabling TLS. Other
+unused dependency metadata diagnostics remain visible in the manifest. Vocabulary
+checking scopes project references separately from read-only dependency definitions;
+see [WP10](../Workpackage10.md). This is an exploratory baseline, not release acceptance.
+
+## Original activation record
+
 The remote `HisQu/Ontology-Development` `core` head was rechecked on 2026-09-24:
 `ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4`, authored by Daniel Motz. Johannes has
 confirmed this six-module set as the starting baseline, with development continuing
@@ -79,8 +104,8 @@ evidence is prepared.
 For a local technical recheck, start the backend and worker with the approved
 nonsecret local project configuration, then request authenticated
 `GET /api/datamodel/snapshots/current` and
-`GET /api/datamodel/snapshots/{closure_sha256}`. Both should return the closure
-above; check its 15 modules and 15 import edges. Request
+`GET /api/datamodel/snapshots/{closure_sha256}`. The historical endpoint can replay the original closure above. Current reads
+return the local review candidate recorded at the top of this document. Request
 `GET /api/threads/capabilities` and confirm datamodel readiness. Finally,
 prepare a datamodel request for a permitted record such as `10100081` and stop
 before the generation action. This exercises source, ownership and prompt pins

@@ -12,7 +12,6 @@ from typing import Any
 from rdflib import Graph
 
 from .datamodel_snapshots.models import ArtifactRole, SnapshotManifest
-from .validation.rdf import canonical_rdf_input
 from .generation.modelling import PreparedModellingRun
 from .generation.modelling_output import (
     DurableCandidate,
@@ -21,12 +20,12 @@ from .generation.modelling_output import (
 )
 from .generation.stages.modelling import ModelProposal, PlanProposal
 from .publishing import PublicationCandidate, identity
-from .validation.identity import digest
 from .threads.models import ThreadScope
 from .threads.prepared import prepared_run
 from .threads.repository import ThreadConflict
 from .threads.service import ThreadService
 from .validation.bounded import disable_network, run_bounded
+from .validation.identity import candidate_tree_identity, digest
 from .validation.models import (
     CompetencyQuestion,
     ContentInput,
@@ -34,7 +33,7 @@ from .validation.models import (
     RdfInput,
     ValidationInput,
 )
-from .validation.rdf import declared_terms
+from .validation.rdf import canonical_rdf_input, declared_terms
 
 
 def _rdf(item: DurableRdfFile) -> RdfInput:
@@ -155,7 +154,7 @@ def build_publication_candidate(
         if cq_source.path != target_catalogue.path:
             imported[cq_source.path] = cq_source.sha256
     owned = (target_module, target_shape, target_catalogue.path)
-    source_hash = identity({path: digest(content) for path, content in sorted(sources.items())})
+    source_hash = candidate_tree_identity({path: digest(content) for path, content in sources.items()})
     combined_shapes = Graph()
     for shape_source in shape_modules:
         combined_shapes.parse(data=shape_source.content, format=shape_source.format)

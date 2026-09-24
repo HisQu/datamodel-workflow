@@ -37,3 +37,12 @@ Annotation, modelling and thread-link preparation now consume the same
 runtime imports the other to obtain source or example loading.
 
 Each touched package needs a named current consumer, an explicitly owned contract and a behavior test. No RG-specific conditionals in generic stages, no competing source/prompt/pipeline stores, no user-defined executable plugins, no permission escalation through prompt text, and no duplicate provider loops. A file-size or line-count reduction alone is not acceptance. This audit records deferred refactoring honestly rather than claiming configuration agnosticism from renamed types.
+
+## Resolver correction (2026-09-24)
+
+The earlier Core audit confused missing dependency coverage with invalid terms.
+WP4 now owns [bounded Linked Data resolution](Workpackage4.md#linked-data-resolution-and-ownership-amendment-2026-09-24)
+and immutable read-only schema dependencies. WP10 owns offline checking and corpus
+instance isolation. Runtime consumers reuse that manifest; they must never grant
+external documents target-module ownership. Reaudit unchanged Core after these
+software corrections, then propose only demonstrated source defects upstream.

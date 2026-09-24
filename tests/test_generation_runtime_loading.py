@@ -5,6 +5,8 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
+
+from tests.test_content_cache import cached_resolver
 from embedding.document_index import write_index
 from fastapi import HTTPException
 
@@ -196,13 +198,8 @@ def _fixture(tmp_path, monkeypatch, *, guidelines=True, knowledge_path="core.ttl
     )
     files = {"core.ttl": tbox, "labels.md": guideline}
 
-    class Source:
-        def read_pinned_file(self, repository, commit_sha, path):
-            return files[path]
-
-    resolver = SimpleNamespace(
-        source=Source(), resolve=lambda **kwargs: SimpleNamespace(build=build)
-    )
+    resolver = cached_resolver(files.values())
+    monkeypatch.setattr(resolver, "resolve", lambda **kwargs: SimpleNamespace(build=build))
     monkeypatch.setattr(runtime, "SnapshotResolver", lambda source: resolver)
     monkeypatch.setattr(runtime, "get_snapshot_source", lambda: None)
     monkeypatch.setattr(
