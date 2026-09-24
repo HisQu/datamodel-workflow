@@ -210,7 +210,16 @@ def _fixture(tmp_path, monkeypatch, *, guidelines=True, knowledge_path="core.ttl
     from MongoDBAPI import database_connector
 
     async def database(name):
-        return {"RG_raw": collection}
+        return {"RG_raw": collection, "corpus_heads": None, "corpus_revisions": None}
+
+    # These preparation tests inject source persistence; actual first-read
+    # capture and managed revisions are verified against Mongo in corpus tests.
+    from src.datamodel_workflow.corpus.service import CorpusService
+
+    async def fixture_sources(service, identifiers):
+        return await service.fallback.read_current_many(identifiers)
+
+    monkeypatch.setattr(CorpusService, "read_current_many", fixture_sources)
 
     monkeypatch.setattr(database_connector, "get_db", database)
     collection = Collection([
@@ -324,3 +333,19 @@ async def test_rg_collection_cannot_be_relabelled_as_another_corpus(tmp_path, mo
     scope = ThreadScope(project_id="finance", owner_id="one")
     with pytest.raises(HTTPException, match="not installed"):
         await runtime.load_thread_documents(("target",), scope, other)
+
+
+@pytest.mark.asyncio
+async def test_corpus_read_grant_is_checked_before_source_io(tmp_path, monkeypatch):
+    from src.datamodel_workflow.corpus.config import CorpusPolicy
+
+    settings, _, scope, _, collection = _fixture(tmp_path, monkeypatch)
+    settings = settings.model_copy(update={
+        "project": settings.project.model_copy(update={
+            "corpus_policy": CorpusPolicy(read_user_ids=("another-user",)),
+        }),
+    })
+    with pytest.raises(HTTPException) as denied:
+        await runtime.load_thread_documents(("target",), scope, settings)
+    assert denied.value.status_code == 403
+    assert collection.calls == 0

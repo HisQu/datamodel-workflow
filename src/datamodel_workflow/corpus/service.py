@@ -1,0 +1,100 @@
+"""Source reads and corrections over one revision authority and optional seed adapter."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from difflib import unified_diff
+
+from ..projects.corpus_sources import CorpusSource, SourceRecord, load_current_documents
+from .models import CorpusScope, SourceConflict, SourceRevision
+from .repository import CorpusRepository
+
+
+class CorpusService:
+    def __init__(
+        self, repository: CorpusRepository, scope: CorpusScope,
+        fallback: CorpusSource | None = None,
+    ) -> None:
+        self.repository, self.scope, self.fallback = repository, scope, fallback
+
+    async def read_current_many(
+        self, document_ids: Sequence[str],
+    ) -> dict[str, SourceRecord]:
+        """Managed revisions win; never refresh them implicitly from upstream."""
+        stored = await self.repository.current_many(self.scope, document_ids)
+        records = {
+            identifier: SourceRecord(identifier, row.document.revision, row.sections)
+            for identifier, row in stored.items()
+        }
+        missing = [identifier for identifier in document_ids if identifier not in records]
+        if missing and self.fallback is not None:
+            found = await load_current_documents(
+                self.fallback, missing, project_id=self.scope.project_id,
+                corpus_id=self.scope.corpus_id,
+                max_characters=self.repository.max_characters,
+            )
+            for identifier, (reference, sections) in found.items():
+                stored_revision = await self.repository.bootstrap(
+                    self.scope, SourceRecord(identifier, reference.revision, sections),
+                )
+                records[identifier] = SourceRecord(
+                    identifier, stored_revision.document.revision, stored_revision.sections,
+                )
+        return records
+
+    async def current(self, document_id: str) -> SourceRevision:
+        current = await self.repository.current(self.scope, document_id)
+        if current is not None:
+            return current
+        found = await self.read_current_many((document_id,))
+        if document_id in found:
+            current = await self.repository.current(self.scope, document_id)
+            if current is not None:
+                return current
+        raise LookupError("source document not found")
+
+    async def preview(
+        self, document_id: str, expected_revision: str | None, sections: Sequence[str],
+    ) -> tuple[SourceRevision | None, str]:
+        parts = self.repository.validate_sections(sections)
+        try:
+            current = await self.current(document_id)
+        except LookupError:
+            current = None
+        if (current.document.revision if current else None) != expected_revision:
+            raise SourceConflict("source changed since editing began",
+                                 current.document if current else None)
+        old_sections = current.sections if current else ()
+        old_lines = "\n".join(old_sections).splitlines(keepends=True)
+        new_lines = "\n".join(parts).splitlines(keepends=True)
+        # Bound diff comparison on unusually line-dense inputs by falling back
+        # to the already bounded sections. Saved source bytes remain exact.
+        if len(old_lines) + len(new_lines) > 4000:
+            old_lines = [part + "\n" for part in old_sections]
+            new_lines = [part + "\n" for part in parts]
+        # Preview has no persistence authority; save repeats the revision check.
+        lines = unified_diff(
+            old_lines, new_lines,
+            fromfile="current source", tofile="proposed source",
+        )
+        # Without a terminal LF, difflib otherwise concatenates removed and
+        # added text. The marker is display-only; revisions retain exact bytes.
+        diff = "".join(line if line.endswith("\n") else
+                       line + "\n\\ No newline at end of source\n" for line in lines)
+        return current, diff
+
+    async def save(
+        self, document_id: str, *, sections: Sequence[str], expected_revision: str | None,
+        operation_id: str, author_id: str, reason: str,
+    ) -> SourceRevision:
+        # Preserve the exact seed before first correction. Explicit new records
+        # also check an existing upstream ID instead of shadowing it silently.
+        try:
+            await self.current(document_id)
+        except LookupError:
+            pass
+        return await self.repository.save(
+            self.scope, document_id, sections=sections,
+            expected_revision=expected_revision, operation_id=operation_id,
+            author_id=author_id, reason=reason,
+        )

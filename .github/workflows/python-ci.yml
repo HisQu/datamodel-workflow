@@ -46,6 +46,8 @@ jobs:
         run: >-
           python -m ruff check
           src/datamodel_workflow/application_settings.py src/datamodel_workflow/projects
+          src/datamodel_workflow/corpus src/datamodel_workflow/routes/corpus.py
+          tests/test_corpus_repository.py tests/test_corpus_routes.py scripts/verify_corpus_local.py
           src/datamodel_workflow/content_hash.py src/datamodel_workflow/text_references.py
           src/datamodel_workflow/ontology_defaults.py src/datamodel_workflow/ontology_versions.py
           src/datamodel_workflow/ontology_refs.py src/datamodel_workflow/services/ontology_files.py
@@ -62,6 +64,7 @@ jobs:
         run: >-
           python -m mypy --strict --follow-imports=silent
           src/datamodel_workflow/application_settings.py src/datamodel_workflow/projects
+          src/datamodel_workflow/corpus src/datamodel_workflow/routes/corpus.py
           src/datamodel_workflow/content_hash.py src/datamodel_workflow/text_references.py
           src/datamodel_workflow/ontology_defaults.py src/datamodel_workflow/ontology_versions.py
           src/datamodel_workflow/ontology_refs.py src/datamodel_workflow/services/ontology_files.py
@@ -139,6 +142,7 @@ jobs:
           tests/test_thread_continuations.py tests/test_thread_batches.py tests/test_publish_atomicity.py tests/test_publish_cli.py tests/test_publish_route.py tests/test_publish_operations_mongo.py
           tests/test_prompt_routes.py tests/test_personal_prompt_selection.py
           tests/test_thread_worker.py tests/test_thread_worker_runtime.py tests/test_thread_routes.py
+          tests/test_thread_corpus_scope.py
           tests/test_thread_service_boundaries.py tests/test_validation_checker.py
           tests/test_validation_route.py
 

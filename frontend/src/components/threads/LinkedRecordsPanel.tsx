@@ -8,14 +8,17 @@ interface Props {
   thread: Thread | null;
   busy: boolean;
   onOpenDocument: (documentId: string) => void;
-  onUpdateDocuments: (documentIds: string[]) => Promise<boolean>;
+  onUpdateDocuments: (documentIds: string[], refreshDocumentIds?: string[]) => Promise<boolean>;
 }
+
+const briefRevision = (revision: string) => revision.length > 12 ? `…${revision.slice(-8)}` : revision;
 
 export default function LinkedRecordsPanel({ thread, busy, onOpenDocument, onUpdateDocuments }: Props) {
   const { t } = useTranslation();
   const [input, setInput] = useState("");
   useEffect(() => setInput(""), [thread?._id]);
   const ids = thread?.documents.map(document => document.document_id) ?? [];
+  const referenceFor = (id: string) => thread?.documents.find(document => document.document_id === id);
   const target = input.trim();
   const canEdit = thread?.status === "needs_input" || thread?.status === "needs_review" || thread?.status === "failed";
   const add = async () => {
@@ -28,7 +31,7 @@ export default function LinkedRecordsPanel({ thread, busy, onOpenDocument, onUpd
       <p className="threads-empty">{t(thread ? "threads.noLinkedRecords" : "threads.noActiveRecord")}</p>}
     {thread && canEdit && <details className="threads-link-editor">
       <summary>{t("threads.manageRecords")}</summary>
-      <ul>{ids.map(id => <li key={id}><span>{id}</span>
+      <ul>{ids.map(id => <li key={id}><span title={JSON.stringify(referenceFor(id))}>{id} · {t("threads.sourceRevision", { revision: briefRevision(referenceFor(id)?.revision ?? "") })}</span>
         {ids.length > (thread.task === "annotation" ? 1 : 0) && <AppButton size="xs" variant="ghost" disabled={busy}
           aria-label={t("threads.removeRecord", { id })}
           onClick={() => onUpdateDocuments(ids.filter(value => value !== id))}>×</AppButton>}
@@ -39,6 +42,9 @@ export default function LinkedRecordsPanel({ thread, busy, onOpenDocument, onUpd
           if (event.key === "Enter") { event.preventDefault(); void add(); }
         }} />
       <AppButton size="sm" disabled={busy || !target || ids.includes(target) || ids.length >= 20} onClick={add}>{t("threads.addRecord")}</AppButton>
+      <AppButton size="sm" disabled={busy || Boolean(thread.current_draft) || ids.length === 0}
+        title={t("threads.refreshSourcesHelp")}
+        onClick={() => void onUpdateDocuments(ids, ids)}>{t("threads.refreshSources")}</AppButton>
     </details>}
   </nav>;
 }

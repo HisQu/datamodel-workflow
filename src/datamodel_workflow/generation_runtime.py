@@ -105,6 +105,8 @@ async def load_thread_documents(
         raise ValueError("select one to twenty distinct source documents")
     if scope.project_id != settings.project.project_id:
         raise HTTPException(403, "Project access denied")
+    if not settings.project.corpus_policy.allows_read(scope.owner_id):
+        raise HTTPException(403, "Corpus read access denied")
     from MongoDBAPI.database_connector import get_db
 
     database = await get_db(os.environ.get("MONGO_DB", "UserData"))
@@ -150,6 +152,8 @@ async def load_workflow_examples(
                 or document.corpus_id != settings.project.corpus_id):
             raise HTTPException(403, "Example query is outside the project corpus")
         require_document_text(document, text)
+    if not settings.project.corpus_policy.allows_read(scope.owner_id):
+        raise HTTPException(403, "Corpus read access denied")
     index_path, index_revision = settings.workflow.index_path, settings.workflow.index_revision
     if (index_path is None) != (index_revision is None):
         raise HTTPException(409, "Configure both example index path and revision.")

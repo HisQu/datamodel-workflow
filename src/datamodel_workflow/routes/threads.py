@@ -1,28 +1,39 @@
 """Explicit thread API for the separately owned inbox frontend and local Swagger checks."""
+# ruff: noqa: B008, PLC0414 -- FastAPI Depends defaults and compatibility re-export.
 
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
-from typing import Any, Literal
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from ..auth import get_authorized_user
+from ..corpus.config import CorpusPolicy
 from ..generation.context import PreparedRun
+from ..generation.modelling import PreparedModellingRun
 from ..text_references import DocumentRef
 from ..threads.models import AcceptCommand, Status, ThreadCreate, ThreadScope
+from ..threads.prepared import prepared_run
 from ..threads.repository import MongoDocument, ThreadConflict
 from ..threads.service import ThreadService
-from ..threads.prepared import prepared_run
-
-
+from .thread_continuation import create_continuation_router
 from .thread_contracts import (
-    AcceptDraft, AddMessage, CopyDraft, EditDraft, ReplaceDocuments, RevisionRequest,
-    RunAnnotation, StartAnnotation as StartAnnotation, StartIntent, public_thread, thread_errors,
+    AcceptDraft,
+    AddMessage,
+    CopyDraft,
+    EditDraft,
+    ReplaceDocuments,
+    RevisionRequest,
+    RunAnnotation,
+    StartIntent,
+    public_thread,
+    thread_errors,
+    thread_scope_dependency,
+)
+from .thread_contracts import (
+    StartAnnotation as StartAnnotation,
 )
 from .thread_modelling import PrepareModel, create_modelling_router
-from .thread_continuation import create_continuation_router
-from ..generation.modelling import PreparedModellingRun
 
 
 def create_thread_router(
@@ -36,13 +47,10 @@ def create_thread_router(
     capabilities: Callable[[], dict[str, object]] | None = None,
     prepare_model: PrepareModel | None = None,
     publication_repository: str | None = None,
+    corpus_policy: CorpusPolicy | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/threads", tags=["reviewed annotation workflow"])
-
-    def scope(user: dict[str, Any] = Depends(get_authorized_user)) -> ThreadScope:
-        if not user.get("_id"):
-            raise HTTPException(401, "Authentication required")
-        return ThreadScope(project_id=project_id, owner_id=str(user["_id"]))
+    scope = thread_scope_dependency(project_id=project_id, corpus_policy=corpus_policy)
 
     router.include_router(create_modelling_router(
         scope=scope, service_factory=service_factory,
@@ -172,7 +180,11 @@ def create_thread_router(
                 raise HTTPException(503, "Source document loader unavailable")
             old = {doc["document_id"]: DocumentRef.model_validate(doc)
                    for doc in thread["documents"]}
-            new_ids = [identifier for identifier in body.document_ids if identifier not in old]
+            refreshed = set(body.refresh_document_ids)
+            if not refreshed.issubset(old):
+                raise ValueError("only linked sources can be refreshed")
+            new_ids = [identifier for identifier in body.document_ids
+                       if identifier not in old or identifier in refreshed]
             loaded = await load_documents(new_ids, owner) if new_ids else ()
             new = {doc.document_id: doc for doc in loaded}
             documents = tuple((old | new)[identifier] for identifier in body.document_ids)

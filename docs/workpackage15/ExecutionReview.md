@@ -18,11 +18,13 @@ This records engineering evidence, not historical acceptance or production cutov
 - **Planning:** retrospective refactoring assigned in
   [ArchitectureAlignment](../ArchitectureAlignment.md), existing WPs corrected,
   and WP26-29 specify corpus revisions, imports, mapping and user-composed pipelines.
-  These new corpus/pipeline capabilities are not yet implemented.
+  A bounded WP26 correction slice is now implemented; imports, mapping and
+  user-composed pipelines remain open.
 - **WP16 source-read slice:** selected records, linked sources and accepted
   examples now use one batched corpus boundary. The duplicate RG reader is
-  removed. Different upstream revisions and non-RG IDs are covered by a fixture;
-  production still has only the RG adapter, without persistent correction history.
+  removed. WP26 adds a managed RG baseline, persistent correction history and a
+  configured versioned non-RG store. Full import/onboarding and second-domain
+  acceptance remain open; see [WP26](../Workpackage26.md#current-implementation-boundary).
 
 ## Oversight and regressions caught
 
@@ -67,14 +69,28 @@ and batch recovery, with cross-review before integration. It caught:
 
 | Check | Result |
 |---|---|
-| Full offline backend suite | 721 passed |
-| Disposable Mongo integration suite | 64 passed |
-| Full frontend suite | 95 passed across 31 suites |
+| Full offline backend suite | 726 passed |
+| Disposable Mongo integration suite | 73 passed |
+| Full frontend suite | 114 passed across 34 suites |
 | Configured Python CI Ruff, strict mypy and compile checks | Passed |
 | TypeScript 5.9.3 and frontend production build (`CI=true`) | Passed |
 | Actual local HTTP CQ/SHACL checks after API/worker restart | Seven cases passed |
 | Actual local HTTP source-free intent, link/reload/unlink/relink | Passed |
 | Actual browser against local persistence | Passed at 1440, 986 and 375 px |
+
+The combined suites include the WP16/26 correction slice. Its local browser
+correction, original comparison, reload and explicit thread refresh passed at
+all three widths without overflow or JavaScript errors. Initial source-read
+failure is visible even with the panel closed. The repeatable
+[corpus API check](../../scripts/verify_corpus_local.py) passed with exact
+CRLF/original text, idempotent save, pinned thread evidence, refresh and history.
+No model call was made. Independent review also caught broad edits normalizing
+mixed line endings, late responses crossing document switches, and thread audit
+reads bypassing the new corpus policy. The editor fails closed on ambiguous
+mixed-line-ending replacements; one shared guard now protects thread/batch HTTP
+routes. See [WP26's policy limits](../Workpackage26.md#current-implementation-boundary)
+for queued work and retained legacy routes. These checks do not establish historian
+approval or production cutover.
 
 Browser checks cover saved replies, context preview, compaction, new-thread
 continuation, reload, previous-conversation navigation and layout without overflow
@@ -83,7 +99,7 @@ remote ontology mutation or production cutover was performed.
 
 The frontend maintainability scripts completed but report existing oversized
 legacy components and six repeated UI patterns; that is not a clean bill of
-health for the whole old UI. New production files in this slice are 44-257 lines.
+health for the whole old UI. New corpus and editor production modules remain below 500 lines each.
 The existing repository module reaches 507 lines and remains cohesive. The known
 Starlette/httpx test-client deprecation warning remains. Remote Python CI still
 needs access to private dependency repositories; these results are local evidence.
@@ -98,9 +114,9 @@ packages count distinct names, not platform wheel entries.
 
 | Area | Files before / after | Lines before / after |
 |---|---|---|
-| `src` | 126 / 136 | 25,396 / 27,450 |
-| `frontend/src` | 186 / 196 | 25,622 / 26,666 |
-| `tests` | 86 / 92 | 16,198 / 18,085 |
+| `src` | 126 / 142 | 25,396 / 28,254 |
+| `frontend/src` | 186 / 204 | 25,622 / 27,464 |
+| `tests` | 86 / 95 | 16,198 / 18,690 |
 
 Direct runtime dependencies: **24 to 23**. Locked package names: **239 to 236**;
 `requests-cache`, `cattrs` and `url-normalize` are removed. This slice adds behavior
@@ -119,8 +135,9 @@ caller-verified operation; line reduction is not substituted for correctness.
 5. Provider-native session reuse awaits functioning GTA adapter support. Personal
    keys/local subscription runners remain WP17-19. Extraction release is WP20/21.
 
-For the new architecture, next agree WP16/26 source identity/access and WP29 pipeline
-contracts; implement source correction and composition in parallel. WP27 upload and
+The WP16/26 source identity/access contract and bounded correction flow now exist.
+Next finish the remaining representation/import work and agree WP29 pipeline
+contracts. WP27 upload and
 the first read-only API/database connector are equally urgent consumers of one
 import/revision service. WP28 mapping uses the same pipeline and review machinery.
 

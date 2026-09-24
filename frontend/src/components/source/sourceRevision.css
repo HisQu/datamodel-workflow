@@ -1,0 +1,21 @@
+.source-revisions { margin: 0 0 1.5rem; color: var(--app-text); }
+.source-revisions > details { border: 1px solid var(--app-border); border-radius: var(--app-radius-md); background: var(--app-surface); }
+.source-revisions > details > summary { cursor: pointer; padding: .8rem 1rem; font-weight: 600; }
+.source-revisions-current { margin-left: .75rem; font-size: .8rem; font-weight: 400; color: var(--app-text-muted); overflow-wrap: anywhere; }
+.source-revisions-unavailable { margin-left: .75rem; font-size: .8rem; font-weight: 500; color: var(--app-danger); }
+.source-revisions-body { padding: 0 1rem 1rem; }
+.source-revisions-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: .7rem 0; }
+.source-revisions-actions select { flex: 1 1 15rem; min-width: 0; }
+.source-revisions-meta { color: var(--app-text-muted); font-size: .8rem; overflow-wrap: anywhere; margin: .35rem 0; }
+.source-revisions-details { color: var(--app-text-muted); font-size: .8rem; margin: .5rem 0; }
+.source-revisions-details summary { cursor: pointer; color: var(--app-accent); }
+.source-revisions-details p { overflow-wrap: anywhere; margin: .35rem 0; }
+.source-revisions-section { margin-top: 1rem; }
+.source-revisions-section textarea { display: block; min-height: 7rem; resize: vertical; font-family: inherit; white-space: pre-wrap; }
+.source-revisions-section pre, .source-revisions-diff pre, .source-revisions-comparison pre, .source-revisions .app-status pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 20rem; overflow-y: auto; }
+.source-revisions-edit { margin-top: 1rem; }
+.source-revisions-diff { border-top: 1px solid var(--app-border); margin-top: 1rem; padding-top: .8rem; }
+.source-revisions-diff pre { background: var(--app-bg); padding: .7rem; }
+.source-revisions-comparison { margin-top: 1rem; border-top: 1px solid var(--app-border); padding-top: .7rem; }
+.source-revisions-comparison summary { cursor: pointer; color: var(--app-accent); }
+.source-revisions-notice { margin: .5rem .25rem 0; font-size: .85rem; color: var(--app-text-muted); }

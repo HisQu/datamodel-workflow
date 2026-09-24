@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { IRegestaEntry, RegestType } from "../types/regestTypes";
 import { WorkflowDialogState } from "../types/workflowTypes";
@@ -9,6 +9,7 @@ import CQ from "./CQ";
 import CurationInfo from "./ner/CurrationInfo";
 import { formatRegestId } from "../utils/regestIdFormatter";
 import AppButton from "./ui/AppButton";
+import SourceRevisionPanel from "./source/SourceRevisionPanel";
 
 interface MainContentProps {
   regestaEntry: IRegestaEntry | null;
@@ -39,6 +40,7 @@ const MainContent: React.FC<MainContentProps> = ({
   onOpenThreads,
 }) => {
   const { t } = useTranslation();
+  const [sourceState, setSourceState] = useState<{ id: string; changed: boolean } | null>(null);
 
   if (!regestaEntry) {
     return (
@@ -66,6 +68,7 @@ const MainContent: React.FC<MainContentProps> = ({
   };
 
   const originalRegestId = regestId.split("_")[0];
+  const correctedSource = sourceState?.id === originalRegestId && sourceState.changed;
 
   return (
     <div className="flex-1 space-y-8 p-4">
@@ -82,6 +85,9 @@ const MainContent: React.FC<MainContentProps> = ({
       </div>
 
       <div>
+        <SourceRevisionPanel key={originalRegestId} documentId={originalRegestId}
+          onRevisionState={changed => setSourceState({ id: originalRegestId, changed })} />
+        {correctedSource && <h3 className="app-title text-base font-semibold px-4 sm:px-0 mt-6">{t("sourceRevisions.existingResults")}</h3>}
         <TextField text={regesta.full_text || t("mainContent.noFullText")} />
       </div>
 

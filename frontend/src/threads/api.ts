@@ -48,8 +48,11 @@ export function createThreadApi(api: ApiClient) {
       api.post<{ commit_sha: string; tag: string; candidate_sha256: string }>(`${base}/${segment(id)}/publish`, body),
     reviewModel: (id: string, body: { expected_revision: number; draft_item_id: string; draft_revision: number; decision: "reviewed" | "changes_requested" }) =>
       api.post<Thread>(`${base}/${segment(id)}/review`, body),
-    replaceDocuments: (id: string, expected_revision: number, document_ids: string[]) =>
-      api.put<Thread>(`${base}/${segment(id)}/documents`, { expected_revision, document_ids }),
+    replaceDocuments: (id: string, expected_revision: number, document_ids: string[], refresh_document_ids: string[] = []) =>
+      api.put<Thread>(`${base}/${segment(id)}/documents`, {
+        expected_revision, document_ids,
+        ...(refresh_document_ids.length ? { refresh_document_ids } : {}),
+      }),
     events: (id: string, afterSequence = 0) =>
       api.get<ThreadEvents>(`${base}/${segment(id)}/events?after_sequence=${afterSequence}&limit=200`),
     get: (id: string) => api.get<Thread>(`${base}/${segment(id)}`),

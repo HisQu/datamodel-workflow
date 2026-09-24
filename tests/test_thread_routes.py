@@ -315,6 +315,45 @@ async def test_search_cursor_and_pending_message_preview(http_workflow):
 
 @pytest.mark.integration
 @pytest.mark.asyncio
+async def test_source_refresh_is_explicit_scoped_and_keeps_previous_audit(http_workflow):
+    client, service, database, _ = http_workflow
+    created = await client.post("/api/threads/intents", json={
+        "thread_id": "refresh-source", "document_ids": ["source-1", "source-2"],
+        "branch": "main", "intent": "Compare sources", "task": "datamodel",
+    })
+    before = created.json()
+    assert created.status_code == 201
+    service.source_versions["source-1"] = "source-v2"
+    path = "/api/threads/refresh-source/documents"
+    unchanged = await client.put(path, json={
+        "expected_revision": before["revision"], "document_ids": ["source-1", "source-2"],
+    })
+    assert unchanged.status_code == 200
+    assert unchanged.json()["documents"] == before["documents"]
+    command = {
+        "expected_revision": unchanged.json()["revision"],
+        "document_ids": ["source-1", "source-2"], "refresh_document_ids": ["source-1"],
+    }
+    assert (await client.put(path, json=command,
+                             headers={"x-test-owner": "bob"})).status_code == 404
+    assert (await client.put(path, json={**command,
+        "refresh_document_ids": ["unlinked"],
+    })).status_code == 422
+    refreshed = await client.put(path, json=command)
+    assert refreshed.status_code == 200
+    after = refreshed.json()
+    assert after["documents"][0]["revision"] == "source-v2"
+    assert after["documents"][1] == before["documents"][1]
+    assert (await client.put(path, json=command)).status_code == 409
+    earlier = await database.thread_items.find_one({
+        "thread_id": "refresh-source", "type": "documents",
+    }, sort=[("sequence", 1)])
+    assert earlier["body"]["documents"] == before["documents"]
+    assert (await client.get("/api/threads/refresh-source")).json()["documents"] == after["documents"]
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
 async def test_save_intent_discover_and_promote_same_thread(http_workflow):
     client, _, database, prepared_count = http_workflow
     intent = {key: value for key, value in start_payload("saved").items()

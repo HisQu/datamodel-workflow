@@ -3,18 +3,37 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from fastapi import HTTPException
+from fastapi import Depends, HTTPException
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from ..auth import get_authorized_user
+from ..corpus.config import CorpusPolicy
 from ..generation.context import AnnotationDraft, CompletionSelection
 from ..generation.prompts import PersonalPromptChoice
 from ..text_references import ReferenceId
+from ..threads.models import ThreadScope
 from ..threads.repository import MongoDocument, ThreadConflict
+
+
+def thread_scope_dependency(
+    *, project_id: str, corpus_policy: CorpusPolicy | None = None,
+) -> Callable[..., ThreadScope]:
+    """Authorize the whole thread HTTP boundary before any route source I/O."""
+
+    def scope(user: Annotated[dict[str, Any], Depends(get_authorized_user)]) -> ThreadScope:
+        if not user.get("_id"):
+            raise HTTPException(401, "Authentication required")
+        owner_id = str(user["_id"])
+        if corpus_policy is not None and not corpus_policy.allows_read(owner_id):
+            raise HTTPException(403, "Corpus read access denied")
+        return ThreadScope(project_id=project_id, owner_id=owner_id)
+
+    return scope
 
 
 class RequestModel(BaseModel):
@@ -58,13 +77,20 @@ class RevisionRequest(RequestModel):
 
 class ReplaceDocuments(RevisionRequest):
     document_ids: list[ReferenceId] = Field(max_length=20)
+    refresh_document_ids: list[ReferenceId] = Field(default_factory=list, max_length=20)
 
-    @field_validator("document_ids")
+    @field_validator("document_ids", "refresh_document_ids")
     @classmethod
     def unique_documents(cls, value: list[str]) -> list[str]:
         if len(set(value)) != len(value):
             raise ValueError("duplicate document ID")
         return value
+
+    @model_validator(mode="after")
+    def refreshed_documents_are_selected(self) -> ReplaceDocuments:
+        if not set(self.refresh_document_ids).issubset(self.document_ids):
+            raise ValueError("refreshed documents must remain linked")
+        return self
 
 
 class RunAnnotation(RevisionRequest):

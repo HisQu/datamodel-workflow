@@ -36,9 +36,10 @@ from .ontology_helpers import OPA_FULL_ONTOLOGY_MAX_CHARS
 from .request_logging import (
     sanitize_request_body_for_logging,
     should_omit_request_body_logging,
+    validation_errors_for_logging,
 )
 from .background_workers import shutdown_background_workers
-from MongoDBAPI.database_connector import close_mongo_client
+from MongoDBAPI.database_connector import close_mongo_client, get_db
 from .routes.ner import create_ner_router
 from .routes.ontology import create_ontology_router
 from .routes.core_preview import create_core_preview_router
@@ -56,6 +57,9 @@ from .routes.validation import create_validation_router
 from .generation_runtime import check_branch, load_thread_references, prepare_request, thread_capabilities, thread_service
 from .routes.issues import create_issue_router
 from .routes.regests import create_regests_router
+from .routes.corpus import create_corpus_router
+from .corpus.service import CorpusService
+from .projects.corpus_sources import installed_corpus_source
 
 DB_NAME = os.getenv("MONGO_DB", "UserData")
 RAW_COLLECTION_NAME = os.getenv("RG_RAW_COLLECTION", "RG_raw")
@@ -78,6 +82,7 @@ async def _app_lifespan(_app: FastAPI):
     await branch_storage.ensure_main_branch()
     await ensure_progress_indexes()
     await ensure_workflow_event_indexes()
+    await (await _corpus_service()).repository.ensure_indexes()
     try:
         yield
     finally:
@@ -99,6 +104,15 @@ app.add_middleware(
 )
 app.include_router(auth.router, prefix="/auth", tags=["auth"])
 app.include_router(create_validation_router())
+
+
+async def _corpus_service() -> CorpusService:
+    return installed_corpus_source(application_settings.project, await get_db(DB_NAME))
+
+
+app.include_router(create_corpus_router(
+    service_factory=_corpus_service, policy=application_settings.project.corpus_policy,
+))
 configured_prompt = application_settings.workflow.prompt_source
 app.include_router(create_prompt_router(
     repository=configured_prompt.repository if configured_prompt else None,
@@ -109,6 +123,7 @@ app.include_router(create_prompt_router(
 ))
 app.include_router(create_thread_router(
     project_id=application_settings.project.project_id,
+    corpus_policy=application_settings.project.corpus_policy,
     service_factory=lambda: thread_service(application_settings),
     prepare=lambda body, scope: prepare_request(body, scope, application_settings),
     check_branch=check_branch,
@@ -122,6 +137,7 @@ app.include_router(create_thread_router(
 ))
 app.include_router(create_batch_router(
     project_id=application_settings.project.project_id,
+    corpus_policy=application_settings.project.corpus_policy,
     service_factory=lambda: thread_service(application_settings),
     prepare=lambda body, scope: prepare_request(body, scope, application_settings),
     check_branch=check_branch,
@@ -174,7 +190,7 @@ async def handle_request_validation_error(
         "Request validation failed for %s %s: errors=%s body=%s",
         request.method,
         request.url.path,
-        exc.errors(),
+        validation_errors_for_logging(exc.errors(), request.url.path),
         sanitized_body,
     )
     return JSONResponse(

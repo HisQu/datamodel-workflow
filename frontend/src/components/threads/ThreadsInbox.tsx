@@ -180,8 +180,8 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
     }));
     if (success) setGeneratingSaved(false);
   };
-  const replaceDocuments = async (ids: string[]) => {
-    return selected ? mutate(() => threadApi.replaceDocuments(selected._id, selected.revision, ids)) : false;
+  const replaceDocuments = async (ids: string[], refreshIds: string[] = []) => {
+    return selected ? mutate(() => threadApi.replaceDocuments(selected._id, selected.revision, ids, refreshIds)) : false;
   };
   const addNote = async (text: string): Promise<boolean> => {
     if (!selected) return false;

@@ -3,16 +3,21 @@
 from collections.abc import Awaitable, Callable
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import Field, field_validator
 
-from ..auth import get_authorized_user
+from ..corpus.config import CorpusPolicy
 from ..generation.context import CompletionSelection, PreparedRun
 from ..generation.prompts import PersonalPromptChoice
 from ..threads.batches import BatchService
 from ..threads.models import ThreadScope
 from ..threads.service import ThreadService
-from .thread_contracts import RequestModel, StartAnnotation, thread_errors
+from .thread_contracts import (
+    RequestModel,
+    StartAnnotation,
+    thread_errors,
+    thread_scope_dependency,
+)
 
 
 class StartBatch(RequestModel):
@@ -38,13 +43,10 @@ def create_batch_router(
     *, project_id: str, service_factory: Callable[[], Awaitable[ThreadService]],
     prepare: Callable[[StartAnnotation, ThreadScope], Awaitable[PreparedRun]],
     check_branch: Callable[[str], Awaitable[None]],
+    corpus_policy: CorpusPolicy | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/thread-batches", tags=["thread batches"])
-
-    def scope(user: Annotated[dict[str, Any], Depends(get_authorized_user)]) -> ThreadScope:
-        if not user.get("_id"):
-            raise HTTPException(401, "Authentication required")
-        return ThreadScope(project_id=project_id, owner_id=str(user["_id"]))
+    scope = thread_scope_dependency(project_id=project_id, corpus_policy=corpus_policy)
 
     async def batch_service() -> BatchService:
         return BatchService(await service_factory())

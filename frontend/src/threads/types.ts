@@ -1,12 +1,7 @@
-export type ThreadStatus = "queued" | "running" | "needs_review" | "needs_input" | "failed" | "accepted" | "discarded" | "cancelled";
+import { DocumentRef } from "../types/documentRef";
+export type { DocumentRef } from "../types/documentRef";
 
-export interface DocumentRef {
-  project_id: string;
-  corpus_id: string;
-  document_id: string;
-  revision: string;
-  text_sha256: string;
-}
+export type ThreadStatus = "queued" | "running" | "needs_review" | "needs_input" | "failed" | "accepted" | "discarded" | "cancelled";
 
 export interface Thread {
   _id: string;

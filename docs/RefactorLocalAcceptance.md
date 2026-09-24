@@ -33,6 +33,25 @@ Focus feedback on whether evidence, pending instructions and review decisions ar
 clear, and whether continuation preserves what matters. No immediate domain sign-off
 is needed to continue engineering. The real-source comparison remains a release gate.
 
+## Source correction review on the seeded synthetic record
+
+At [local app port 3012](http://127.0.0.1:3012/app), sign in as `wp3-reviewer`
+and open Regest `99992601` in the existing record viewer. The new **Source
+revisions** panel shows its captured original and current revision. The synthetic
+`Petcr` → `Peter` correction is already saved. Compare those versions first; for
+your own save, choose another obvious fictional typo, enter a reason and preview
+the diff before saving.
+Reload and compare the current text with the original revision: both exact texts
+and their references should remain available. Open the
+[synthetic source-review thread](http://127.0.0.1:3012/app?view=threads&thread=thread_wp26_browser_review),
+use **Use current source versions** for its next attempt and check that older
+results still cite the old source. The existing Regest results below the panel
+remain on original `RG_raw` and can change through the legacy path; the managed
+revision history is the stable correction record. A text correction does not run
+generation or require SHACL approval. Automated local browser checks passed
+correction, original comparison, reload and explicit thread refresh at 1440, 986
+and 375 px without overflow or JavaScript errors. Historian review remains open.
+
 ## What is implemented and what is still gated
 
 - The shared provider catalogue, immutable ontology snapshots, owner-scoped threads,
@@ -51,13 +70,15 @@ is needed to continue engineering. The real-source comparison remains a release 
 - WP15 removes the duplicate HTTP cache and blocks legacy release bypasses when the
   new project contract is enabled. OPA/NER/haiu dependencies still serve active old
   consumers, so full deletion and production cutover are not complete.
-- Versioned source correction, external corpus imports, reviewed mapping and in-app
-  pipeline/prompt/skill composition are specified in WP26-29, **not implemented yet**.
-  [ArchitectureAlignment](ArchitectureAlignment.md) assigns the necessary retrospective
-  refactoring. Current selected-source tools do not imply arbitrary corpus search access.
-- WP16 now unifies current source reads for generation, linked records and accepted
-  examples behind one corpus adapter. RG remains the only installed production
-  adapter; this is groundwork for other corpora, not a working upload/connector UI.
+- WP26 now persists exact source-section revisions, first-read RG baselines and
+  correction history behind scoped read/edit policy. The Regest entry hosts a neutral
+  correction panel; linked sources can be refreshed explicitly for the next attempt.
+  Legacy generation still uses original `RG_raw`, as the UI notes. Named lemma and
+  segmentation versions, original upload bytes/provenance and import activation remain
+  open with WP27. WP29 tool grants and in-app pipeline composition remain open.
+- WP16 unifies current source reads for preparation, linked records and accepted
+  examples, with a configured versioned non-RG store. A real second-domain run and
+  upload/connector UI are still pending. Selected sources do not grant corpus search.
 
 Daniel's six-module Core at commit `ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4` is the
 chosen starting baseline. Activation still needs the concrete
@@ -72,6 +93,7 @@ remains available. A blocked real run does not silently substitute a mock.
 .\.venv\Scripts\python.exe scripts/local_wp2.py start
 .\.venv\Scripts\python.exe scripts/local_wp2.py status
 .\.venv\Scripts\python.exe scripts/verify_workflow_local.py
+.\.venv\Scripts\python.exe scripts/verify_corpus_local.py
 .\.venv_test\Scripts\python.exe scripts/run_tests.py -q
 .\.venv_test\Scripts\python.exe -m pytest -q -m integration --allow-hosts=127.0.0.1,::1
 ```
@@ -82,6 +104,9 @@ ontology example facts cannot fill missing data, subclass constraints apply, and
 unsupported inference fails explicitly. It creates no thread,
 makes no model call and publishes nothing. Integration tests use uniquely named
 disposable databases and delete only those databases, never the application database.
+`verify_corpus_local.py` uses separate synthetic record `99992602` and a pinned
+thread to check exact CRLF text, original comparison, save replay, explicit refresh
+and history. It passed twice against the local API without model calls.
 `local_wp2.py stop` also stops local Mongo; do not run it during integration tests.
 
 Provider credentials remain in the private local configuration; see

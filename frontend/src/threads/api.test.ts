@@ -25,6 +25,17 @@ test("linked-record discovery sends branch and exact document ID as query parame
   expect(get).toHaveBeenCalledWith("/api/threads?branch=review&document_id=RG+1%2F2&limit=50");
 });
 
+test("linked-source refresh uses the documents update with an explicit refresh subset", async () => {
+  const put = jest.fn().mockResolvedValue({ _id: "thread-1" });
+  const api = createThreadApi({ get: jest.fn(), post: jest.fn(), put } as unknown as ApiClient);
+  await api.replaceDocuments("thread-1", 7, ["A", "B"]);
+  await api.replaceDocuments("thread-1", 8, ["A", "B"], ["B"]);
+  expect(put).toHaveBeenNthCalledWith(1, "/api/threads/thread-1/documents",
+    { expected_revision: 7, document_ids: ["A", "B"] });
+  expect(put).toHaveBeenNthCalledWith(2, "/api/threads/thread-1/documents",
+    { expected_revision: 8, document_ids: ["A", "B"], refresh_document_ids: ["B"] });
+});
+
 test("batch API uses server scheduling and scoped reload endpoints", async () => {
   const get = jest.fn().mockResolvedValue([]);
   const post = jest.fn().mockResolvedValue({ batch_id: "batch_1" });

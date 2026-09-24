@@ -1,0 +1,115 @@
+"""The thread and batch HTTP boundary rejects revoked corpus readers first."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+from fastapi import FastAPI, Header
+from httpx import ASGITransport, AsyncClient
+
+from src.datamodel_workflow.auth import get_authorized_user
+from src.datamodel_workflow.corpus.config import CorpusPolicy
+from src.datamodel_workflow.routes.thread_batches import create_batch_router
+from src.datamodel_workflow.routes.threads import create_thread_router
+from src.datamodel_workflow.threads.models import ThreadScope
+
+
+@pytest.mark.asyncio
+async def test_revoked_reader_cannot_replay_thread_or_batch_before_service_io():
+    calls: list[str] = []
+
+    async def service_factory() -> Any:
+        calls.append("service")
+        raise AssertionError("denied requests must not reach the service")
+
+    async def prepare(*_args: Any) -> Any:
+        calls.append("prepare")
+        raise AssertionError("denied requests must not prepare work")
+
+    async def check_branch(_branch: str) -> None:
+        calls.append("branch")
+        raise AssertionError("denied requests must not inspect branches")
+
+    async def identity(x_owner: str = Header("revoked")) -> dict[str, Any]:
+        return {"_id": x_owner}
+
+    policy = CorpusPolicy(read_user_ids=("allowed",), edit_user_ids=("allowed",))
+    app = FastAPI()
+    app.dependency_overrides[get_authorized_user] = identity
+    app.include_router(create_thread_router(
+        project_id="rg", service_factory=service_factory, prepare=prepare,
+        check_branch=check_branch, corpus_policy=policy,
+    ))
+    app.include_router(create_batch_router(
+        project_id="rg", service_factory=service_factory, prepare=prepare,
+        check_branch=check_branch, corpus_policy=policy,
+    ))
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        requests = (
+            ("get", "/api/threads", None),
+            ("get", "/api/threads/t/items", None),
+            ("get", "/api/threads/t/events", None),
+            ("get", "/api/threads/t/continuation-preview", None),
+            ("post", "/api/threads/t/retry", {"expected_revision": 1}),
+            ("get", "/api/thread-batches?branch=main", None),
+            ("get", "/api/thread-batches/b", None),
+            ("post", "/api/thread-batches/b/retry-scheduling", None),
+        )
+        for method, path, body in requests:
+            response = await client.request(method, path, json=body)
+            assert response.status_code == 403, (path, response.text)
+        assert calls == []
+        unauthenticated = await client.get("/api/threads/t/items", headers={"x-owner": ""})
+        assert unauthenticated.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_granted_owner_reaches_thread_service_and_default_policy_preserves_access():
+    seen: list[ThreadScope] = []
+
+    class Repository:
+        async def items_for(self, _thread_id: str, owner: ThreadScope, *,
+                            after_sequence: int, limit: int) -> list[dict[str, Any]]:
+            assert after_sequence == 0 and limit == 100
+            seen.append(owner)
+            return []
+
+    class Service:
+        repository = Repository()
+
+    async def service_factory() -> Any:
+        return Service()
+
+    async def prepare(*_args: Any) -> Any:
+        raise AssertionError("not used")
+
+    async def check_branch(_branch: str) -> None:
+        raise AssertionError("not used")
+
+    async def identity(x_owner: str = Header("allowed")) -> dict[str, Any]:
+        return {"_id": x_owner}
+
+    app = FastAPI()
+    app.dependency_overrides[get_authorized_user] = identity
+    app.include_router(create_thread_router(
+        project_id="rg", service_factory=service_factory, prepare=prepare,
+        check_branch=check_branch,
+        corpus_policy=CorpusPolicy(read_user_ids=("allowed",)),
+    ))
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.get("/api/threads/t/items")
+        assert response.status_code == 200 and response.json() == []
+        assert seen == [ThreadScope(project_id="rg", owner_id="allowed")]
+
+    app_without_policy = FastAPI()
+    app_without_policy.dependency_overrides[get_authorized_user] = identity
+    app_without_policy.include_router(create_thread_router(
+        project_id="rg", service_factory=service_factory, prepare=prepare,
+        check_branch=check_branch,
+    ))
+    async with AsyncClient(transport=ASGITransport(app=app_without_policy),
+                           base_url="http://test") as client:
+        response = await client.get("/api/threads/t/items", headers={"x-owner": "other"})
+        assert response.status_code == 200
+        assert seen[-1] == ThreadScope(project_id="rg", owner_id="other")

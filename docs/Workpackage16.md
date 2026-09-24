@@ -1,6 +1,6 @@
 # Workpackage16: Complete project configuration and prove a second domain
 
-Status: source-read boundary slice implemented 2026-09-24; complete configuration, real second corpus and end-to-end second-domain proof remain pending.
+Status: source-read and versioned-store adapter slices implemented 2026-09-24; complete configuration, real second corpus and end-to-end second-domain proof remain pending.
 Owner: DMW project owner with the second-domain reviewer.
 Original plan mapping: **remaining WP12**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -46,8 +46,10 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 supply ordered text sections and an immutable revision independent of the text hash.
 Preparation, linked records and accepted-example eligibility use one batched read
 boundary. RG field layout stays in its adapter. A non-RG in-memory fixture proves
-the shared contract with different IDs/revisions and Unicode/CRLF text; it is not a
-production corpus adapter, correction history store or authorization implementation.
+the shared contract with different IDs/revisions and Unicode/CRLF text. WP26 now
+adds a persistent versioned adapter, correction history and installation-owned
+read/edit policy for a configured non-RG project. This is not the second-domain
+end-to-end proof or WP27 upload/onboarding flow.
 See [runtime tests](../tests/test_generation_runtime_loading.py) and
 [source contract tests](../tests/test_generation_source_texts.py).
 

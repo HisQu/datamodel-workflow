@@ -189,24 +189,26 @@ is the single methodological acceptance reference. The remaining-package audit i
 | Packages | Alignment and correction |
 |---|---|
 | 11–14 | Intent → CQ → design remains sound. Bring readable replies, source evidence, minimal task configuration and basic correction into first Mode A delivery; keep publishing and optimization distinct. |
-| 15–16 | Cleanup follows actual Mode A acceptance. The shared corpus-read boundary is implemented; broader project configuration and second-domain proof remain open. Fixed engine recipes are not yet user-composed pipelines (WP29). This must not postpone RG extraction. |
+| 15–16 | Cleanup follows actual Mode A acceptance. The shared corpus-read boundary and [WP26 managed correction slice](Workpackage26.md#current-implementation-boundary) are implemented; broader project configuration, import onboarding and second-domain proof remain open. Fixed engine recipes are not yet user-composed pipelines (WP29). This must not postpone RG extraction. |
 | 17–19 | Personal credentials/runners remain useful independent access features, not the methodological milestone or a prerequisite to instance-key work. |
 | 20–22 | Provenance/release/export remain aligned. Break the pilot/release acceptance cycle and require an explicit evidence-linked return from extraction to design. Mock batch capacity does not establish historical quality. |
 | 23–24 | Neutral naming and real project integration remain bounded; release/personal-key dependencies apply only to the capabilities actually consumed. |
 | 25 | ODK remains optional ontology checking/build evidence; it does not interpret sources, define historical truth or authorize release. |
 
-Review performed against the overall plan, all remaining WP11–25 specifications,
-the current inbox/engine boundaries and two independent agent audits. This is a
-documentation correction; source-led modelling and assistant replies are still
-unimplemented. The [next slices](ParallelImplementation.md#next-methodological-slices)
-define the new execution priority.
+Review performed against the overall plan, the then-remaining WP11–25 specifications,
+the inbox/engine boundaries and two independent agent audits. This paragraph records
+the historical planning audit; source-led modelling and assistant replies have since
+been implemented in the bounded WP11–14 slice. See the [execution record](workpackage15/ExecutionReview.md)
+for current evidence and remaining gates. The [next slices](ParallelImplementation.md#next-methodological-slices)
+retain their planning context.
 
 ## Corpus scope correction (2026-09-24)
 
 Source data is no longer assumed immutable outside DMW. Users need source/OCR correction,
 new records, external inputs and their own corpora. Existing exact-text references are a
-useful foundation, but the current RG loader is not a general corpus revision store.
-WP16's generic boundary moves forward; WP26-28 implement preparation/import/mapping.
+useful foundation; the old RG adapter alone was not a general revision store. WP16's
+generic boundary and the bounded WP26 correction slice now exist. WP26–28 still have
+representation, import and mapping work.
 This does not justify three new engines: use one corpus authority and the existing thread,
 generation, checker and export services. WP12-15 must preserve exact source revisions and
 must not remove the RG adapter before this boundary has a tested replacement.

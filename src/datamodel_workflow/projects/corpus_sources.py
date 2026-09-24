@@ -1,18 +1,21 @@
 """Current corpus reads shared by preparation and accepted-example eligibility.
 
-Adapters supply source revisions and ordered text sections. This boundary does
-not store revisions or grant access; its caller checks project/corpus permission.
+Adapters supply source revisions and ordered text sections. The installed service
+owns persistence; callers check project/corpus permission before reading.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 from ..content_hash import utf8_sha256
 from ..text_references import DocumentRef, document_reference
 from .config import ProjectConfig
+
+if TYPE_CHECKING:
+    from ..corpus.service import CorpusService
 
 
 @dataclass(frozen=True)
@@ -98,7 +101,7 @@ async def accepted_current_texts(
 
 
 class RgCorpusSource:
-    """Installed RG_raw adapter; no other corpus is installed yet."""
+    """Seed adapter for reconstructed RG_raw text, kept outside the managed store."""
 
     def __init__(self, collection: Any) -> None:
         self.collection = collection
@@ -135,11 +138,22 @@ class RgCorpusSource:
         return records
 
 
-def installed_corpus_source(config: ProjectConfig, database: Any) -> CorpusSource:
-    """Resolve the sole deployed adapter without relabelling RG_raw as another corpus."""
-    if (config.corpus_adapter != "rg" or config.project_id != "rg"
-            or config.corpus_id != "rg"):
-        raise ValueError("corpus adapter is not installed for runtime reads")
+def installed_corpus_source(config: ProjectConfig, database: Any) -> CorpusService:
+    """Compose managed revisions with an explicitly installed seed adapter."""
     import os
+    from ..corpus.models import CorpusScope
+    from ..corpus.repository import CorpusRepository
+    from ..corpus.service import CorpusService
 
-    return RgCorpusSource(database[os.environ.get("RG_RAW_COLLECTION", "RG_raw")])
+    fallback = None
+    if config.corpus_adapter == "rg":
+        if config.project_id != "rg" or config.corpus_id != "rg":
+            raise ValueError("corpus adapter is not installed for runtime reads")
+        fallback = RgCorpusSource(database[os.environ.get("RG_RAW_COLLECTION", "RG_raw")])
+    elif config.corpus_adapter != "versioned":
+        raise ValueError("corpus adapter is not installed for runtime reads")
+    return CorpusService(
+        CorpusRepository(database, max_characters=config.corpus_policy.max_characters,
+                         max_sections=config.corpus_policy.max_sections),
+        CorpusScope(config.project_id, config.corpus_id), fallback,
+    )

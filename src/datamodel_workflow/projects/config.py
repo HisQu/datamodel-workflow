@@ -16,6 +16,7 @@ from ..ontology_defaults import (
     ONTOLOGY_TTL_PROCESSED,
     ONTOLOGY_TTL_RAW,
 )
+from ..corpus.config import CorpusPolicy
 
 StableId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9_-]*$")]
 
@@ -73,7 +74,7 @@ class CorePreviewConfig(BaseModel):
 
 # Installed code, not import paths supplied by configuration. Future adapters must
 # be installed and explicitly added here before a project can select them.
-INSTALLED_CORPUS_ADAPTERS = frozenset({"rg"})
+INSTALLED_CORPUS_ADAPTERS = frozenset({"rg", "versioned"})
 
 
 class DatamodelSourceConfig(BaseModel):
@@ -121,13 +122,14 @@ class DatamodelSourceConfig(BaseModel):
 
 
 class ProjectConfig(BaseModel):
-    """Minimal RG configuration; selecting an ID never grants data access."""
+    """Installed project configuration; selecting an ID never grants data access."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", validate_default=True)
 
     project_id: StableId = "rg"
     corpus_id: StableId = "rg"
     corpus_adapter: str = "rg"
+    corpus_policy: CorpusPolicy = Field(default_factory=CorpusPolicy)
     datamodel_source: DatamodelSourceConfig = Field(
         default_factory=DatamodelSourceConfig
     )
