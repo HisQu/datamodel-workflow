@@ -1,0 +1,155 @@
+@prefix rg:   <https://hisqu.de/ontology#> .
+@prefix rgi:  <https://hisqu.de/data/rg-A/> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@base <https://hisqu.de/data/rg-A/> .
+
+#################################################################
+#  Regesta (source text):
+#  "Colinus Voginelet et uxor Margarita Meten. dioc. rem. plen.
+#   17 nov. 1379  A 223 91."
+#
+#  Interpretation: Colinus Voginelet and his wife Margarita, of the
+#  diocese of Metz (Meten. = Metensis), receive a plenary remission
+#  (rem. plen. = remissio plenaria), dated 17 Nov. 1379.
+#  Archival source: A 223, fol. 91.
+#
+#  Modelling pattern (per ontology):
+#    Regesta -hasAssertion-> Factoid -assertsEvent-> Event
+#                          | Factoid -assertsState-> State
+#    Event/State -hasParticipation-> Participation -participatingActor-> Actor
+#                                                  -inRole-> ActorRole
+#    Regesta -hasLocationInArchive-> CurialUnitOfTransmission
+#################################################################
+
+#################################################################
+#  Structural element
+#################################################################
+
+rgi:Regesta_1_377 rdf:type rg:Regesta ;
+    rdfs:label "Colinus Voginelet et uxor Margarita Meten. dioc. rem. plen. 17 nov. 1379 A 223 91."@la ;
+    rg:hasAssertion rgi:Factoid_Event_1_377 ,
+                    rgi:Factoid_DiocAffil_1_377 ;
+    rg:hasLocationInArchive rgi:Source_A_223_91 .
+
+#################################################################
+#  Factoid 1: plenary remission (source-near claim)
+#################################################################
+
+rgi:Factoid_Event_1_377 rdf:type rg:Factoid ;
+    rdfs:label "Faktoid: rem. plen. für Colinus Voginelet und Ehefrau Margarita, 17 nov. 1379"@de ,
+               "Factoid: plenary remission for Colinus Voginelet and wife Margarita, 17 Nov. 1379"@en ;
+    rg:assertsEvent rgi:Event_RemPlen_1_377 ;
+    rg:hasSource rgi:Regesta_1_377 ;
+    # source-near dating of the claim (verbatim: "17 nov. 1379")
+    rdfs:comment "Quellennahe Datierung: 17 nov. 1379"@de .
+
+#################################################################
+#  Factoid 2: diocesan affiliation ("Meten. dioc.")
+#################################################################
+
+rgi:Factoid_DiocAffil_1_377 rdf:type rg:Factoid ;
+    rdfs:label "Faktoid: Zugehörigkeit zur Diözese Metz (Meten. dioc.)"@de ,
+               "Factoid: diocesan affiliation — diocese of Metz (Meten. dioc.)"@en ;
+    rg:assertsState rgi:State_DiocAffil_1_377 ;
+    rg:hasSource rgi:Regesta_1_377 .
+
+#################################################################
+#  State: diocesan membership ("Meten. dioc.")
+#################################################################
+
+rgi:State_DiocAffil_1_377 rdf:type rg:State ;
+    rdfs:label "Zugehörigkeit zur Diözese Metz (Colinus Voginelet und Margarita)"@de ,
+               "membership in the diocese of Metz (Colinus Voginelet and Margarita)"@en ;
+    rdfs:comment "The source abbreviation 'Meten. dioc.' (Metensis diocesis) asserts that both petitioners belong to the diocese of Metz. No start or end date for this state is transmitted."@en ;
+    rg:hasParticipation rgi:Partic_Colinus_Dioc ,
+                        rgi:Partic_Margarita_Dioc .
+
+rgi:Partic_Colinus_Dioc rdf:type rg:Participation ;
+    rdfs:label "Zugehörigkeit des Colinus Voginelet zur Diözese Metz"@de ,
+               "membership of Colinus Voginelet in the diocese of Metz"@en ;
+    rg:participatingActor rgi:Person_Colinus_Voginelet ;
+    rg:inRole rgi:Role_Diocesanus .
+
+rgi:Partic_Margarita_Dioc rdf:type rg:Participation ;
+    rdfs:label "Zugehörigkeit der Margarita zur Diözese Metz"@de ,
+               "membership of Margarita in the diocese of Metz"@en ;
+    rg:participatingActor rgi:Person_Margarita ;
+    rg:inRole rgi:Role_Diocesana .
+
+#################################################################
+#  Event: granting of plenary remission ("rem. plen.")
+#################################################################
+
+rgi:Event_RemPlen_1_377 rdf:type rg:Event ;
+    rdfs:label "rem. plen. (17 nov. 1379)"@la ,
+               "Gewährung der remissio plenaria"@de ,
+               "grant of plenary remission"@en ;
+    rg:hasParticipation rgi:Partic_Colinus ,
+                        rgi:Partic_Margarita .
+#################################################################
+#  Participations (two recipients, one event)
+#################################################################
+
+rgi:Partic_Colinus rdf:type rg:Participation ;
+    rdfs:label "Beteiligung des Colinus Voginelet als Empfänger"@de ,
+               "participation of Colinus Voginelet as recipient"@en ;
+    rg:participatingActor rgi:Person_Colinus_Voginelet ;
+    rg:inRole rgi:Role_Recipient .
+
+rgi:Partic_Margarita rdf:type rg:Participation ;
+    rdfs:label "Beteiligung der Margarita als Empfängerin"@de ,
+               "participation of Margarita as recipient"@en ;
+    rg:participatingActor rgi:Person_Margarita ;
+    rg:inRole rgi:Role_Recipient .
+
+#################################################################
+#  Actors (persons)
+#################################################################
+
+rgi:Person_Colinus_Voginelet rdf:type rg:Person ;
+    rdfs:label "Colinus Voginelet"@la ;
+    rg:preferredNameForThePerson "Colinus Voginelet" .
+
+rgi:Person_Margarita rdf:type rg:Person ;
+    rdfs:label "Margarita, uxor Colini Voginelet"@la ;
+    rg:preferredNameForThePerson "Margarita" ;
+    # "et uxor" = wife of Colinus Voginelet
+    rdfs:comment "uxor (Ehefrau) des Colinus Voginelet"@de .
+
+#################################################################
+#  Roles
+#################################################################
+
+rgi:Role_Recipient rdf:type rg:ActorRole ;
+    rdfs:label "Empfänger"@de ,
+               "recipient"@en .
+
+rgi:Role_Diocesanus rdf:type rg:ActorRole ;
+    rdfs:label "Diözesaner (männlich)"@de ,
+               "diocesan (male)"@en .
+
+rgi:Role_Diocesana rdf:type rg:ActorRole ;
+    rdfs:label "Diözesanerin (weiblich)"@de ,
+               "diocesan (female)"@en .
+
+#################################################################
+#  Diocesis
+#################################################################
+
+rgi:Diocesis_Metz rdf:type rg:Diocesis ;
+    rdfs:label "Diözese Metz"@de ,
+               "Diocese of Metz"@en ,
+               "Metensis diocesis"@la ;
+    rdfs:comment "Source abbreviation in the entry: 'Meten. dioc.' (= Metensis diocesis)."@en .
+
+#################################################################
+#  Source reference / archival location: "A 223 91" = A 223, fol. 91
+#################################################################
+
+rgi:Source_A_223_91 rdf:type rg:CurialUnitOfTransmission ;
+    rdfs:label "A 223, fol. 91"@la ,
+               "A 223 91"@la ;
+    rdfs:comment "Archivsignatur des Eintrags: Band/Reihe A 223, fol. 91"@de .
