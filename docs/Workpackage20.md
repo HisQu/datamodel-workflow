@@ -1,6 +1,8 @@
 # Workpackage20: Provenance and an explicit extraction release
 
-Status: implementation specification; not implemented. Reviewed 2026-09-22.
+Status: immutable draft candidate and local one-record executor preview implemented
+2026-09-24. Provenance RDF mapping, queued pilot integration and release approval
+remain open. See the [implementation and local preview](workpackage20/Implementation.md).
 Owner: DMW contracts/export owner and ontology team.
 Original plan mapping: **release/provenance portion of WP14**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -23,6 +25,16 @@ Relevant findings: **R1, R11, R12** in the [implementation review](Implementatio
 - [14.2 Open](refactor_plan.md#142-open)
 
 ## Code and test entry points
+
+- [Extraction candidate](../src/datamodel_workflow/extraction/candidate.py) freezes exact
+  prompt, snapshot, SHACL, CQ catalogue and checking policy without granting release authority.
+- [Extraction executor](../src/datamodel_workflow/extraction/engine.py) uses the existing
+  provider stage loop, exact source-evidence rules and offline checker.
+- [Local preview](../scripts/preview_extraction.py) replays a supplied reply through that
+  executor with a mock provider; it performs no writes or paid calls.
+- [Candidate tests](../tests/test_extraction_candidate.py),
+  [executor tests](../tests/test_extraction_engine.py) and
+  [CLI tests](../tests/test_extraction_cli.py) cover fixed inputs, source proof and draft authority.
 
 Links identify existing files; proposed modules named below do not exist yet. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
 
@@ -104,7 +116,9 @@ See [ODKIntegration](ODKIntegration.md#one-checking-contract).
   matching pilot evidence; changed prompts, policy, sources or contracts require
   renewed checks/review. No second extraction executor is introduced for testing.
 
-Add proposed tests/test_provenance.py and test_extraction_release.py with RDF and source-text fixtures, plus a reviewer-approved release example.
+Provenance RDF serialization and extraction release approval still need their own
+behavioral tests and a reviewer-approved release example; the preview tests above
+do not establish those contracts.
 
 ## Scope, cleanup and rollout
 

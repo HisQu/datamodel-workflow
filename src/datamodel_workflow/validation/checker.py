@@ -12,7 +12,14 @@ from .cq import evaluate_cq
 from .derive import derive_shape_suggestions
 from .graph_policy import named_subclass_links
 from .identity import report_identity, tool_versions
-from .models import RegressionResult, SectionResult, ValidationInput, ValidationReport
+from .models import (
+    CompetencyQuestion,
+    ContentInput,
+    RegressionResult,
+    SectionResult,
+    ValidationInput,
+    ValidationReport,
+)
 from .rdf import (
     check_shape_union,
     coverage_result,
@@ -30,6 +37,29 @@ def _reference_module_ids(manifest: SnapshotManifest, value: ValidationInput) ->
         module.module_id for module in manifest.modules
         if module.tbox.path in value.candidate_owned_paths
     }
+
+
+def pinned_cq_catalogue_issue(
+    module_id: str, source: ContentInput, cqs: tuple[CompetencyQuestion, ...],
+) -> str | None:
+    """Compare submitted CQ records with exact pinned module catalogue bytes."""
+    try:
+        raw = json.loads(source.content.decode("utf-8"))
+        expected = json.loads(json.dumps([
+            asdict(cq) for cq in cqs if cq.module_id == module_id
+        ]))
+    except (UnicodeError, ValueError, TypeError):
+        return f"{module_id}: pinned CQ catalogue is not valid JSON"
+    if (
+        not isinstance(raw, dict)
+        or set(raw) != {"schema_version", "module_id", "cqs"}
+        or type(raw["schema_version"]) is not int
+        or raw["schema_version"] != 1
+        or raw["module_id"] != module_id
+        or raw["cqs"] != expected
+    ):
+        return f"{module_id}: submitted CQs differ from pinned catalogue"
+    return None
 
 
 def _catalogue(value: ValidationInput, coverage: SectionResult) -> SectionResult:
@@ -108,27 +138,9 @@ def _catalogue(value: ValidationInput, coverage: SectionResult) -> SectionResult
                         f"{module.module_id}: exact pinned CQ catalogue bytes absent"
                     )
             if source is not None and value.policy.require_reviewed:
-                try:
-                    raw = json.loads(source.content.decode("utf-8"))
-                    expected = json.loads(json.dumps([
-                        asdict(cq) for cq in value.cqs
-                        if cq.module_id == module.module_id
-                    ]))
-                    if (
-                        not isinstance(raw, dict)
-                        or set(raw) != {"schema_version", "module_id", "cqs"}
-                        or type(raw["schema_version"]) is not int
-                        or raw["schema_version"] != 1
-                        or raw["module_id"] != module.module_id
-                        or raw["cqs"] != expected
-                    ):
-                        issues.append(
-                            f"{module.module_id}: submitted CQs differ from pinned catalogue"
-                        )
-                except (UnicodeError, ValueError, TypeError):
-                    issues.append(
-                        f"{module.module_id}: pinned CQ catalogue is not valid JSON"
-                    )
+                issue = pinned_cq_catalogue_issue(module.module_id, source, value.cqs)
+                if issue is not None:
+                    issues.append(issue)
             for artifact in module.artifacts:
                 if artifact.role in {"shapes", "cqs"} and (
                     artifact.source.commit_sha != module.tbox.commit_sha

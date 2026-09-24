@@ -27,10 +27,21 @@ def _require_annotation_sources(stage: PromptStage) -> None:
 
 
 def resolve_installed_pipeline(
-    prompt_set: PromptSet, task: Literal["annotation", "datamodel"],
+    prompt_set: PromptSet, task: Literal["annotation", "datamodel", "extraction"],
 ) -> tuple[PromptStage, ...]:
     """Validate executable bindings and return the prompt's original stage order."""
     stages = prompt_set.stages
+    if task == "extraction":
+        if (
+            len(stages) != 1 or stages[0].id != "extract"
+            or stages[0].parser != "extract" or stages[0].tools
+            or stages[0].depends_on
+        ):
+            raise ValueError("extraction needs one extract stage without tools or dependencies")
+        if not {"intent", "sources", "datamodel.relevant", "frozen_constraints",
+                "proposal_schema"} <= _markers(stages[0]):
+            raise ValueError("extraction prompt lacks source, frozen contract or output schema")
+        return stages
     if task == "annotation":
         if (
             len(stages) != 1 or stages[0].id != "annotate"

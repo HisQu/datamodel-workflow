@@ -11,6 +11,12 @@ and code ownership, not simply different filenames.
 candidate and bounded extraction pilot. The first real Core proposal and correction
 are saved but invalid; no domain acceptance is implied by earlier suite totals.
 
+The [WP20/21 local extraction preview](workpackage20/Implementation.md) now supplies
+an immutable draft candidate and one-record executor proof while real-source
+review remains open. It shares the existing provider loop/checker; durable queue,
+frontend pilot review and release approval are the next integration boundary.
+Do not start another extraction engine or treat this local fixture as a real pilot.
+
 The Git-only dependency gap is corrected in WP4/WP10; remaining endpoint diagnostics
 are engineering evidence, while Johannes reviews model meaning. Independent slices are
 the [WP16 second-project/source-refresh proof](workpackage16/Implementation.md)
@@ -157,3 +163,9 @@ snapshot/cache integration and CQ tests by file ownership; the orchestrator owns
 runtime integration and reviews read-only ownership enforcement. These are fixes
 to the existing packages and refactor PR, not additional workflow engines. Only
 confirmed Core source defects go into `coreApplied` -> `core` after the re-audit.
+
+Follow-up review caught and corrected publication's HTTP dependency/file-role
+confusion: frozen external bytes stay in checking identity, while Git commits and
+receipt file lists contain only repository files. The Linux offline failure at
+`11059c6` exposed private literal IPs reaching DNS; retrieval now rejects them
+before DNS on every platform. These are upstream fixes in the same WP4/12 owners.

@@ -11,6 +11,7 @@ from ..validation.bounded import disable_network, run_bounded
 from ..validation.identity import candidate_tree_identity
 from ..validation.models import ValidationReport as ContractReport
 from .candidate import CandidateArtifacts, candidate_artifacts
+from .checks import contract_issues
 from .context import AnnotationIssue, ValidationReport
 from .stages.modelling import (
     AssertionRef,
@@ -68,29 +69,6 @@ def _bounded_candidate_artifacts(
     if success is not True or not isinstance(value, CandidateArtifacts):
         raise ValueError(str(value))
     return value
-
-
-def _contract_issues(report: ContractReport) -> tuple[AnnotationIssue, ...]:
-    sections = {
-        name: getattr(report, name)
-        for name in ("syntax", "vocabulary", "shape_syntax", "shacl", "catalogue", "robot")
-    }
-    for cq in report.cqs:
-        sections[f"cq.{cq.cq_id}.execution"] = cq.execution
-        sections[f"cq.{cq.cq_id}.comparison"] = cq.comparison
-    for fixture in report.regressions:
-        sections[f"regression.{fixture.fixture_id}.shacl"] = fixture.shacl
-        for cq in fixture.cqs:
-            sections[f"regression.{fixture.fixture_id}.{cq.cq_id}.execution"] = cq.execution
-            sections[f"regression.{fixture.fixture_id}.{cq.cq_id}.comparison"] = cq.comparison
-    return tuple(
-        AnnotationIssue(
-            code="contract_check_failed", location=name,
-            message="; ".join((section.detail, *section.issues)),
-        )
-        for name, section in sections.items()
-        if section.status in {"failed", "unavailable"}
-    )
 
 
 def check_candidate(
@@ -171,7 +149,7 @@ def check_candidate(
         cqs=(*base.cqs, *proposals),
         shapes_origin=f"proposal:{revision}", shapes_review_revision=None,
     ))
-    issues.extend(_contract_issues(contracts))
+    issues.extend(contract_issues(contracts))
     return CandidateCheck(
         artifacts, contracts, ValidationReport(valid=not issues, issues=tuple(issues)),
         evidence.coverage_assessed, warnings,

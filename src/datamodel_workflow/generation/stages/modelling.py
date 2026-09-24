@@ -7,9 +7,9 @@ the caller assigns CQ origin/revision and runs the shared WP10 contract checker.
 from __future__ import annotations
 
 import json
-from typing import Literal, Self
+from typing import Literal, Self, TypeVar
 
-from pydantic import Field, ValidationError, model_validator
+from pydantic import BaseModel, Field, ValidationError, model_validator
 from rdflib import Graph, URIRef
 from rdflib import Literal as RdfLiteral
 
@@ -27,6 +27,7 @@ from ..context import AnnotationIssue, FrozenModel
 
 _MAX_JSON_BYTES = 256_000
 _MAX_RDF_TRIPLES = 100_000
+Proposal = TypeVar("Proposal", bound=BaseModel)
 
 
 class ProposedQuestion(FrozenModel):
@@ -184,26 +185,27 @@ def _parse_error(stage: str, error: ValidationError) -> tuple[AnnotationIssue, .
     )
 
 
-def parse_plan(raw: str) -> tuple[PlanProposal | None, tuple[AnnotationIssue, ...]]:
-    """Parse a strict JSON plan; malformed model output becomes feedback issues."""
-    _, issues = _load(raw, "plan")
+def parse_proposal(
+    raw: str, stage: str, schema: type[Proposal],
+) -> tuple[Proposal | None, tuple[AnnotationIssue, ...]]:
+    """Bounded duplicate-free JSON for one frozen proposal schema."""
+    _, issues = _load(raw, stage)
     if issues:
         return None, issues
     try:
-        return PlanProposal.model_validate_json(raw), ()
+        return schema.model_validate_json(raw), ()
     except ValidationError as error:
-        return None, _parse_error("plan", error)
+        return None, _parse_error(stage, error)
+
+
+def parse_plan(raw: str) -> tuple[PlanProposal | None, tuple[AnnotationIssue, ...]]:
+    """Parse a strict JSON plan; malformed model output becomes feedback issues."""
+    return parse_proposal(raw, "plan", PlanProposal)
 
 
 def parse_model(raw: str) -> tuple[ModelProposal | None, tuple[AnnotationIssue, ...]]:
     """Parse a strict JSON design bundle; it has no approval flags or oracle."""
-    _, issues = _load(raw, "model")
-    if issues:
-        return None, issues
-    try:
-        return ModelProposal.model_validate_json(raw), ()
-    except ValidationError as error:
-        return None, _parse_error("model", error)
+    return parse_proposal(raw, "model", ModelProposal)
 
 
 def validate_model_links(
@@ -245,11 +247,11 @@ def _matches_object(term: RdfTerm, actual: object) -> bool:
     return comparable_rdf_term(term) == comparable_rdf_term(parsed)
 
 
-def _abox_graph(model: ModelProposal) -> Graph:
-    content = model.abox.encode("utf-8")
+def _abox_graph(abox: str) -> Graph:
+    content = abox.encode("utf-8")
     return parse_rdf(
         RdfInput(
-            path="proposed-abox.ttl", content=content, sha256=utf8_sha256(model.abox)
+            path="proposed-abox.ttl", content=content, sha256=utf8_sha256(abox)
         ),
         _MAX_RDF_TRIPLES,
     )
@@ -257,6 +259,19 @@ def _abox_graph(model: ModelProposal) -> Graph:
 
 def validate_evidence(
     model: ModelProposal,
+    sources: tuple[SourceDocument, ...],
+    *,
+    required_assertions: tuple[AssertionRef, ...] | None = None,
+) -> EvidenceCheck:
+    """Retain the modelling contract while sharing its ABox/source proof checker."""
+    return validate_assertion_evidence(
+        model.abox, model.evidence, sources, required_assertions=required_assertions,
+    )
+
+
+def validate_assertion_evidence(
+    abox_text: str,
+    evidence: tuple[AssertionEvidence, ...],
     sources: tuple[SourceDocument, ...],
     *,
     required_assertions: tuple[AssertionRef, ...] | None = None,
@@ -277,7 +292,7 @@ def validate_evidence(
             )
         )
     try:
-        abox = _abox_graph(model)
+        abox = _abox_graph(abox_text)
     except ValueError as error:
         return EvidenceCheck(
             issues=(
@@ -289,7 +304,7 @@ def validate_evidence(
             coverage_assessed=required_assertions is not None,
         )
     valid_claims: set[tuple[str, str, RdfTerm]] = set()
-    for index, claim in enumerate(model.evidence):
+    for index, claim in enumerate(evidence):
         location = f"evidence.{index}"
         source = by_id.get(claim.source_id)
         if source is None:

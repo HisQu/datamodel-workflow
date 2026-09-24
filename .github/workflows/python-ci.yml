@@ -140,7 +140,9 @@ jobs:
           src/datamodel_workflow/publishing_github.py src/datamodel_workflow/publishing_operations.py
           src/datamodel_workflow/routes/validation.py src/datamodel_workflow/routes/prompts.py
           scripts/benchmark_context.py scripts/inspect_core_context.py
-          scripts/check_datamodel.py scripts/verify_workflow_local.py
+          scripts/check_datamodel.py scripts/verify_workflow_local.py scripts/preview_extraction.py
+          src/datamodel_workflow/extraction
+          tests/test_extraction_candidate.py tests/test_extraction_engine.py tests/test_extraction_cli.py
           tests/test_example_retrieval.py tests/test_knowledge_index.py
           tests/test_knowledge_loading.py tests/test_generation_source_texts.py
           tests/test_generation_runtime_loading.py tests/test_benchmark_context.py
@@ -160,7 +162,7 @@ jobs:
       - name: Retrieval, engine, worker and contract checker types
         run: >-
           python -m mypy --strict --follow-imports=silent
-          src/datamodel_workflow/generation src/datamodel_workflow/knowledge
+          src/datamodel_workflow/generation src/datamodel_workflow/knowledge src/datamodel_workflow/extraction
           src/datamodel_workflow/validation src/datamodel_workflow/generation_runtime.py src/datamodel_workflow/workflow_inputs.py
           src/datamodel_workflow/worker.py src/datamodel_workflow/routes/threads.py
           src/datamodel_workflow/modelling_runtime.py src/datamodel_workflow/routes/thread_modelling.py
@@ -177,7 +179,7 @@ jobs:
         run: >-
           python -m mypy --strict --follow-imports=silent
           scripts/benchmark_context.py scripts/inspect_core_context.py
-          scripts/check_datamodel.py scripts/verify_workflow_local.py
+          scripts/check_datamodel.py scripts/verify_workflow_local.py scripts/preview_extraction.py
 
       - name: Evaluation candidate structure
         run: python scripts/evaluation_baseline.py validate tests/fixtures/evaluation/manifest.json

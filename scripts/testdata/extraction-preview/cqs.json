@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "module_id": "demo",
+  "cqs": [
+    {
+      "cq_id": "named-person",
+      "question": "Does this fictional source name Anna?",
+      "origin": "synthetic-mechanics-fixture",
+      "revision": "1",
+      "module_id": "demo",
+      "scope": "document",
+      "query": "ASK { ?person a <https://example.test/Person> ; <https://example.test/name> \"Anna\" }",
+      "ordered": false,
+      "expected": {
+        "reviewed_revision": "synthetic-oracle-not-historian-approval",
+        "ask": true,
+        "rows": null
+      },
+      "not_applicable_reason": null,
+      "applicability_review_revision": null,
+      "source_commit_sha": null,
+      "reviewed_revision": null
+    }
+  ]
+}

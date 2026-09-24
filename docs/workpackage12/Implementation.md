@@ -72,6 +72,14 @@ authority.
 
 ## Verification and open gates
 
+Linked Data follow-up: HTTP dependencies remain part of the checked candidate
+identity but never become Git files, editable paths or receipt `file_hashes`.
+The snapshot manifest supplies one dependency-role map and the shared checker
+verifies their bytes; publication does not repeat a separate dependency validator.
+The receipt records `linked_dependency_hashes` separately. The real route test
+now exercises prepare/check/publish with a frozen HTTP dependency through fake Git,
+including rejection of changed or missing bytes before any write.
+
 Offline tests inject failures after commit recording, branch advancement, tag
 creation, tag recording and latest-version update; retry yields the same commit
 and tag. Tests also cover concurrent branch movement, conflicting tag,

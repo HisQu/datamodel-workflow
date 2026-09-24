@@ -1,0 +1,5 @@
+@prefix ex: <https://example.test/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+ex:model a owl:Ontology .
+ex:Person a owl:Class .
+ex:name a owl:DatatypeProperty .

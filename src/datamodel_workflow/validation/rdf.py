@@ -26,15 +26,11 @@ def canonical_rdf_input(
     return RdfInput(path, content, hashlib.sha256(content).hexdigest(), format)
 
 
-_SCHEMA_TYPES = {
-    OWL.Class,
-    RDFS.Class,
-    RDF.Property,
-    OWL.ObjectProperty,
-    OWL.DatatypeProperty,
-    OWL.AnnotationProperty,
-    RDFS.Datatype,
+_CLASS_TYPES = {OWL.Class, RDFS.Class}
+_PROPERTY_TYPES = {
+    RDF.Property, OWL.ObjectProperty, OWL.DatatypeProperty, OWL.AnnotationProperty,
 }
+_SCHEMA_TYPES = _CLASS_TYPES | _PROPERTY_TYPES | {RDFS.Datatype}
 _BUILTIN_PREFIXES = tuple(map(str, (RDF, RDFS, OWL, SH, XSD)))
 _SCHEMA_LINKS = (
     RDFS.subClassOf, RDFS.subPropertyOf, RDFS.domain, RDFS.range,
@@ -47,6 +43,36 @@ _SCHEMA_LIST_LINKS = (
     OWL.unionOf, OWL.intersectionOf, OWL.disjointUnionOf,
     OWL.propertyChainAxiom, OWL.hasKey, OWL.onProperties,
 )
+
+
+def instance_vocabulary(tbox: Graph) -> tuple[set[URIRef], set[URIRef], set[URIRef]]:
+    """Classes, usable properties and protected schema subjects in a fixed closure."""
+    classes: set[URIRef] = set()
+    properties: set[URIRef] = set()
+    schema_subjects: set[URIRef] = set()
+    for subject, kind in tbox.subject_objects(RDF.type):
+        if not isinstance(subject, URIRef):
+            continue
+        if kind in _SCHEMA_TYPES:
+            schema_subjects.add(subject)
+        if kind in _CLASS_TYPES:
+            classes.add(subject)
+        if kind in _PROPERTY_TYPES:
+            properties.add(subject)
+    return classes, properties, schema_subjects
+
+
+def is_schema_declaration_kind(term: URIRef) -> bool:
+    return term in _SCHEMA_TYPES
+
+
+def is_schema_axiom_predicate(predicate: URIRef) -> bool:
+    """Block ontology/shape edges even when a provider places them in an ABox."""
+    return (
+        predicate in _SCHEMA_LINKS or predicate in _SCHEMA_LIST_LINKS
+        or predicate in {RDF.first, RDF.rest, OWL.imports, OWL.versionIRI}
+        or str(predicate).startswith(str(SH))
+    )
 
 
 def parse_rdf(value: RdfInput, max_triples: int) -> Graph:

@@ -10,6 +10,7 @@ from pathlib import Path
 
 from datamodel_workflow.validation import run_check
 from datamodel_workflow.validation.identity import digest
+from datamodel_workflow.validation.local_inputs import load_validation_job
 from datamodel_workflow.validation.models import ContentInput, RdfInput, ValidationInput
 from tests.test_publish_atomicity import real_release_bundle
 
@@ -83,6 +84,25 @@ def test_cli_rejects_tampered_combined_shape_and_escape_path(tmp_path: Path) -> 
     assert json.loads(tampered.stdout)["shape_syntax"]["status"] == "failed"
 
     job["candidate_source_hashes"]["../outside.ttl"] = "a" * 64
+    (tmp_path / "job.json").write_text(json.dumps(job), encoding="utf-8")
+    escaped = _run(tmp_path)
+    assert escaped.returncode == 2
+    assert "must be relative" in escaped.stderr
+
+
+def test_local_loader_separates_dependency_identity_from_file_path(tmp_path: Path) -> None:
+    _, released = real_release_bundle()
+    job = _job(tmp_path, released)
+    entry = job["modules"][0]
+    original = entry["path"]
+    entry["source_id"] = "https://example.test/read-only-ontology"
+    (tmp_path / "job.json").write_text(json.dumps(job), encoding="utf-8")
+    loaded = load_validation_job(tmp_path / "job.json")
+    assert loaded.modules[0].path == entry["source_id"]
+    assert loaded.modules[0].content == (tmp_path / original).read_bytes()
+
+    # The alias grants no path escape or hash override.
+    entry["path"] = "../outside.ttl"
     (tmp_path / "job.json").write_text(json.dumps(job), encoding="utf-8")
     escaped = _run(tmp_path)
     assert escaped.returncode == 2

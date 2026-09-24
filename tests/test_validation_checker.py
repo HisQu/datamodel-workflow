@@ -222,7 +222,7 @@ def test_forbidden_query_and_dangling_schema_reference_fail():
 def test_abox_schema_positions_are_checked_but_new_individuals_are_allowed():
     valid = run_check(_input(abox=ABOX + f'\n<https://people.test/new> <{EX}friend> <https://people.test/other> .'))
     assert valid.vocabulary.status == "passed"
-    assert valid.tool_versions["checker"] == "wp10-checker-7"
+    assert valid.tool_versions["checker"] == "wp10-checker-8"
 
     unknown_predicate = run_check(_input(abox=ABOX + '\nex:alice ex:invented <https://people.test/new> .'))
     assert unknown_predicate.vocabulary.status == "failed"

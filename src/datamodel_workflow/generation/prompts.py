@@ -28,6 +28,7 @@ _SOURCES = frozenset(
         "sources",
         "interpretation_policy",
         "proposal_schema",
+        "frozen_constraints",
     }
 )
 _OWNER = re.compile(r"[A-Za-z0-9_-]{1,120}\Z")
@@ -145,8 +146,8 @@ class PromptStage(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     id: str = Field(pattern=r"^[a-z][a-z0-9_-]*$")
-    parser: Literal["annotation", "plan", "model"]
-    validator: Literal["annotation", "plan", "model"]
+    parser: Literal["annotation", "plan", "model", "extract"]
+    validator: Literal["annotation", "plan", "model", "extract"]
     depends_on: tuple[str, ...] = ()
     tools: tuple[Literal[
         "term_lookup", "accepted_examples", "term_details", "term_neighbors",

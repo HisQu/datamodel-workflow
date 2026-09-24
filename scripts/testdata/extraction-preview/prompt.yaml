@@ -1,0 +1,11 @@
+schema_version: 1
+id: extraction_demo
+stages:
+  - id: extract
+    parser: extract
+    validator: extract
+    messages:
+      - role: system
+        template: 'Extract only source-supported instance assertions under this fixed contract. Ontology: {datamodel.relevant}. Constraints: {frozen_constraints}. Return JSON matching {proposal_schema}.'
+      - role: user
+        template: 'Research request: {intent}. Exact source and offsets: {sources}'

@@ -1,0 +1,85 @@
+{
+  "intent": "Identify the person and recorded name in this fictional source.",
+  "source": {
+    "source_id": "record-1",
+    "document": {
+      "project_id": "synthetic",
+      "corpus_id": "demo",
+      "document_id": "record-1",
+      "revision": "fixture-1",
+      "text_sha256": "8bfae07e3abd19c2a27b50418487b7fa55ded2393d2bdd6ff336b9b5db67d36e"
+    },
+    "text": "Anna is a person.",
+    "segments": [
+      {
+        "document": {
+          "project_id": "synthetic",
+          "corpus_id": "demo",
+          "document_id": "record-1",
+          "revision": "fixture-1",
+          "text_sha256": "8bfae07e3abd19c2a27b50418487b7fa55ded2393d2bdd6ff336b9b5db67d36e"
+        },
+        "segment_id": "body",
+        "start": 0,
+        "end": 17
+      }
+    ]
+  },
+  "prompt": {
+    "path": "prompt.yaml",
+    "source": {
+      "repository": "example/synthetic-fixture",
+      "commit_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "path": "prompt.yaml",
+      "scope": "default"
+    }
+  },
+  "contract": {
+    "closure_sha256": "7401538800257b1bdd63ccd2af9fab54997adfd398946508d142958e34dc1c15",
+    "modules": [
+      {
+        "path": "model.ttl",
+        "sha256": "baa8039b106c70cff4da9ff92a34332b91a74fe5de430a49e80df566b077619c"
+      }
+    ],
+    "abox": {
+      "path": "empty.nt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "shapes": {
+      "path": "shapes.ttl",
+      "sha256": "b67dfc74f2f87cda7ddb4110b6d83d627e022065fe235ff9736d1ffe5809e972"
+    },
+    "cqs": [
+      {
+        "cq_id": "named-person",
+        "question": "Does this fictional source name Anna?",
+        "origin": "synthetic-mechanics-fixture",
+        "revision": "1",
+        "module_id": "demo",
+        "scope": "document",
+        "query": "ASK { ?person a <https://example.test/Person> ; <https://example.test/name> \"Anna\" }",
+        "ordered": false,
+        "expected": {
+          "reviewed_revision": "synthetic-oracle-not-historian-approval",
+          "ask": true,
+          "rows": null
+        },
+        "not_applicable_reason": null,
+        "applicability_review_revision": null,
+        "source_commit_sha": null,
+        "reviewed_revision": null
+      }
+    ],
+    "cq_catalogues": {
+      "demo": {
+        "path": "cqs.json",
+        "sha256": "19ada1049adbdc165444ea04f3e91fce9c1c1cbb7dfa1c8dbcb029b659e9f203"
+      }
+    },
+    "manifest_path": "manifest.json",
+    "policy": {
+      "require_shapes": true
+    }
+  }
+}

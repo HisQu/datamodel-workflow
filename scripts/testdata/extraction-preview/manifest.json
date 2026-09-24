@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "root_module_ids": [
+    "demo"
+  ],
+  "modules": [
+    {
+      "module_id": "demo",
+      "ontology_iri": "https://example.test/model",
+      "declaration_present": true,
+      "tbox": {
+        "repository": "example/synthetic-fixture",
+        "commit_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "model.ttl",
+        "sha256": "baa8039b106c70cff4da9ff92a34332b91a74fe5de430a49e80df566b077619c",
+        "blob_sha": "fded6f5110b9f753ce6a6410a549dd8289629bf9"
+      },
+      "artifacts": [
+        {
+          "role": "cqs",
+          "source": {
+            "repository": "example/synthetic-fixture",
+            "commit_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "path": "cqs.json",
+            "sha256": "19ada1049adbdc165444ea04f3e91fce9c1c1cbb7dfa1c8dbcb029b659e9f203",
+            "blob_sha": "bb64099377b285d502b19d4095b0dc0a5f60c919"
+          }
+        },
+        {
+          "role": "shapes",
+          "source": {
+            "repository": "example/synthetic-fixture",
+            "commit_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "path": "shapes.ttl",
+            "sha256": "b67dfc74f2f87cda7ddb4110b6d83d627e022065fe235ff9736d1ffe5809e972",
+            "blob_sha": "4e294e19a6541bef71c532323711b14cbc747714"
+          }
+        }
+      ],
+      "ontology_declarations": null
+    }
+  ],
+  "import_edges": [],
+  "linked_data": null
+}

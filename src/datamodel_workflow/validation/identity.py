@@ -12,11 +12,12 @@ from importlib.metadata import version
 from pydantic import TypeAdapter
 from rdflib import __version__ as rdflib_version
 
+from ..content_hash import json_sha256
 from ..datamodel_snapshots.models import SnapshotManifest, derived_result_sha256
 from ..projects.config import SourcePath
 from .models import ContentInput, RdfInput, ValidationInput
 
-CHECKER_VERSION = "wp10-checker-7"
+CHECKER_VERSION = "wp10-checker-8"
 
 
 def tool_versions() -> dict[str, str]:
@@ -34,10 +35,7 @@ def digest(content: bytes) -> str:
 
 def candidate_tree_identity(source_hashes: Mapping[str, str]) -> str:
     """Address the exact candidate source tree used by draft and publisher checks."""
-    return digest(json.dumps(
-        dict(sorted(source_hashes.items())), sort_keys=True,
-        separators=(",", ":"), ensure_ascii=False,
-    ).encode("utf-8"))
+    return json_sha256(dict(source_hashes))
 
 
 def verify_file(value: RdfInput | ContentInput) -> None:
@@ -89,19 +87,28 @@ def report_identity(
         actual_modules = {(item.path, item.sha256) for item in value.modules}
         if value.candidate_tree_sha256 is None and expected_modules != actual_modules:
             raise ValueError("ontology module bytes differ from snapshot manifest")
-        if value.shapes is not None:
-            expected_shapes = {
-                (artifact.source.path, artifact.source.sha256)
-                for item in manifest.modules
-                for artifact in item.artifacts
-                if artifact.role == "shapes"
-            }
-            combined_sources = {(item.path, item.sha256)
-                                for item in value.candidate_shape_modules}
-            if (value.candidate_tree_sha256 is None
-                    and (value.shapes.path, value.shapes.sha256) not in expected_shapes
-                    and combined_sources != expected_shapes):
-                raise ValueError("SHACL bytes differ from snapshot manifest")
+        expected_shapes = {
+            (artifact.source.path, artifact.source.sha256)
+            for item in manifest.modules
+            for artifact in item.artifacts
+            if artifact.role == "shapes"
+        }
+        combined_sources = {
+            (item.path, item.sha256) for item in value.candidate_shape_modules
+        }
+        if (
+            value.candidate_tree_sha256 is None
+            and value.candidate_shape_modules
+            and combined_sources != expected_shapes
+        ):
+            raise ValueError("SHACL source members differ from snapshot manifest")
+        if (
+            value.shapes is not None
+            and value.candidate_tree_sha256 is None
+            and (value.shapes.path, value.shapes.sha256) not in expected_shapes
+            and combined_sources != expected_shapes
+        ):
+            raise ValueError("SHACL bytes differ from snapshot manifest")
         for module_id, catalogue in value.cq_catalogues.items():
             pinned = {
                 (artifact.source.path, artifact.source.sha256)

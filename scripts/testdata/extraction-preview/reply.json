@@ -1,0 +1,34 @@
+{
+  "summary": "The fictional source names Anna as a person.",
+  "abox": "<urn:example:anna> a <https://example.test/Person> ; <https://example.test/name> \"Anna\" .",
+  "evidence": [
+    {
+      "subject_iri": "urn:example:anna",
+      "predicate_iri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+      "object": {
+        "kind": "uri",
+        "value": "https://example.test/Person"
+      },
+      "source_id": "record-1",
+      "segment_id": "body",
+      "start": 0,
+      "end": 17,
+      "quote": "Anna is a person.",
+      "basis": "explicit"
+    },
+    {
+      "subject_iri": "urn:example:anna",
+      "predicate_iri": "https://example.test/name",
+      "object": {
+        "kind": "literal",
+        "value": "Anna"
+      },
+      "source_id": "record-1",
+      "segment_id": "body",
+      "start": 0,
+      "end": 4,
+      "quote": "Anna",
+      "basis": "explicit"
+    }
+  ]
+}

@@ -26,3 +26,10 @@ records the newer full local verification and the draft-only API/browser checks.
 At this handoff, local verification covered **778 offline backend tests, 112 disposable-Mongo tests and 139 frontend tests** (Mongo: full 111-test suite plus the final added case), plus pinned Python lint/strict typing, TypeScript 5.9.3 and the production frontend build. CI for `1eabb7b` is green. The [cleanup audit](CleanupAudit-2026-09-24.md#shared-corpus-visibility-and-stale-page-recovery) and [WP27](workpackage27/LocalAcceptance.md) / [WP29](workpackage29/LocalAcceptance.md) local guides retain the detailed browser/API evidence and limits. These checks do not establish historian acceptance, model-output quality, production connector access or remote prompt writes. Subsequent bounded real-provider work belongs to the [WP11 execution note](workpackage11/RealCoreReview.md), not another import or prompt implementation.
 
 The main path is the [methodological delivery order](ParallelImplementation.md#next-methodological-slices): finish **WP11/12 real source-to-model design acceptance**, including a historian-corrected interpretation, exact evidence and reviewed publication of the model/shape/CQ bundle. Then prepare the **WP20 immutable extraction candidate** and run the **WP21 bounded draft-only pilot**, review it and approve release. Extend WP27 whole-source imports or WP29 general composition only when that path needs them; neither is the default next slice. WP28 semantic mapping follows the pinned source and reviewed datamodel release contract. Do not mark WP26–29 complete from their bounded slices.
+
+
+The [WP20/21 candidate and local preview](workpackage20/Implementation.md) now
+implements the first extraction boundary through the shared executor/checker.
+This is a supplied-reply fixture with no paid calls, store writes or release
+approval. Its next consumer is the existing durable workflow and review UI;
+WP26-29 must reuse it rather than implement another mapping/extraction loop.

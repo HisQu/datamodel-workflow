@@ -1,6 +1,9 @@
 # Workpackage21: Mode B batches, acceptance policy and measurable quality
 
-Status: prospective dataset checking prerequisite implemented, 2026-09-24; extraction pilot, batches and acceptance remain open. See the [bounded implementation record](workpackage21/Implementation.md).
+Status: prospective dataset checking and the local one-record draft executor preview
+implemented, 2026-09-24; queued real-source pilot, batches and acceptance remain open.
+See the [dataset checking record](workpackage21/Implementation.md) and
+[WP20 candidate/executor preview](workpackage20/Implementation.md).
 Owner: DMW worker owner and first extraction project's reviewers.
 Original plan mapping: **remaining WP14; C14**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
