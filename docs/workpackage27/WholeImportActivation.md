@@ -1,6 +1,8 @@
 # WP27 whole-import activation contract
 
-Status: shared visibility-version prerequisite implemented, 2026-09-24; generation switching remains a design for the next coherent slice. The current 4 MiB / 500-record transaction remains the only implemented import activation path. A full-source worker is not implemented yet. An installed Mongo scan is not a point-in-time upstream snapshot.
+Current status and sequencing: [WP26–29 continuation handoff](../Workpackage26-29-Continuation.md). The shared visibility fence is implemented; the generation switch and worker paging described below are pending.
+
+Status: shared visibility-version prerequisite implemented, 2026-09-24; generation switching remains a design for a future coherent full-import slice. The current 4 MiB / 500-record transaction remains the only implemented import activation path. A full-source worker is not implemented yet. An installed Mongo scan is not a point-in-time upstream snapshot.
 
 ## Delivered prerequisite
 

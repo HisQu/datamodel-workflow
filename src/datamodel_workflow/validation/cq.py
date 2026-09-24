@@ -24,6 +24,7 @@ from .models import (
     RdfTerm,
     SectionResult,
     ValidationPolicy,
+    comparable_rdf_term,
 )
 
 
@@ -140,7 +141,7 @@ def execute_query(
 
 
 def _row_key(row: Mapping[str, RdfTerm]) -> tuple[tuple[str, RdfTerm], ...]:
-    return tuple(sorted(row.items()))
+    return tuple(sorted((key, comparable_rdf_term(term)) for key, term in row.items()))
 
 
 def compare_answer(

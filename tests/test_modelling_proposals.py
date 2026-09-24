@@ -142,3 +142,72 @@ def test_source_id_binds_full_revision_not_ambiguous_document_id() -> None:
     )
     checked = validate_evidence(_proposal(evidence=[_evidence()]), (source,))
     assert [issue.code for issue in checked.issues] == ["unknown_source"]
+
+
+def test_evidence_matches_plain_and_explicit_xsd_string_without_weakening_spans() -> None:
+    name = "Peter \U0001F600"
+    predicate = "https://example.org/own#name"
+    assertion = {
+        "subject_iri": _ASSERTION["subject_iri"],
+        "predicate_iri": predicate,
+        "object": {"kind": "literal", "value": name,
+                   "datatype": "http://www.w3.org/2001/XMLSchema#string"},
+    }
+    model = _proposal(
+        abox=f'<{_ASSERTION["subject_iri"]}> <{predicate}> "{name}" .',
+        evidence=[{**_evidence(), **assertion}],
+    )
+    plain = AssertionRef(
+        subject_iri=_ASSERTION["subject_iri"],  # type: ignore[arg-type]
+        predicate_iri=predicate,
+        object=RdfTerm("literal", name),
+    )
+    assert validate_evidence(model, (_source(),), required_assertions=(plain,)).issues == ()
+    assert model.evidence[0].object.datatype == "http://www.w3.org/2001/XMLSchema#string"
+
+    wrong_span = _proposal(abox=model.abox, evidence=[{**_evidence(quote="Peter"), **assertion}])
+    assert [issue.code for issue in validate_evidence(
+        wrong_span, (_source(),), required_assertions=(plain,),
+    ).issues] == ["invalid_source_span", "evidence_missing"]
+
+    for other in (
+        RdfTerm("literal", name, language="en"),
+        RdfTerm("literal", name, datatype="http://www.w3.org/2001/XMLSchema#token"),
+        RdfTerm("literal", "Peter"),
+    ):
+        required = plain.model_copy(update={"object": other})
+        assert [issue.code for issue in validate_evidence(
+            model, (_source(),), required_assertions=(required,),
+        ).issues] == ["evidence_missing"]
+
+
+def test_string_evidence_matches_bare_and_typed_abox_in_both_directions() -> None:
+    source = _source("Peter bittet.")
+    subject = "https://example.org/own#item1"
+    predicate = "https://example.org/own#name"
+    xsd_string = "http://www.w3.org/2001/XMLSchema#string"
+    for abox_typed in (False, True):
+        suffix = f"^^<{xsd_string}>" if abox_typed else ""
+        abox = f'<{subject}> <{predicate}> "Peter"{suffix} .'
+        for evidence_typed in (False, True):
+            object_term = {"kind": "literal", "value": "Peter"}
+            if evidence_typed:
+                object_term["datatype"] = xsd_string
+            claim = {
+                **_evidence(quote="Peter", end=5),
+                "subject_iri": subject, "predicate_iri": predicate,
+                "object": object_term,
+            }
+            model = _proposal(abox=abox, evidence=[claim])
+            required = AssertionRef(
+                subject_iri=subject, predicate_iri=predicate,
+                object=RdfTerm("literal", "Peter",
+                               datatype=xsd_string if not evidence_typed else None),
+            )
+            assert validate_evidence(model, (source,), required_assertions=(required,)).issues == ()
+            assert model.evidence[0].object.datatype == (xsd_string if evidence_typed else None)
+
+            invalid_span = _proposal(abox=abox, evidence=[{**claim, "quote": "Pete"}])
+            assert [issue.code for issue in validate_evidence(
+                invalid_span, (source,), required_assertions=(required,),
+            ).issues] == ["invalid_source_span", "evidence_missing"]

@@ -36,7 +36,7 @@ release without candidate mode. `source_commit_sha` on an individual CQ is an
 optional historical origin, not the containing catalogue's release commit;
 requiring the latter inside the CQ file would make its commit identity circular.
 The manifest's exact catalogue artifact pin is the release source authority.
-Checker version `wp10-checker-5` additionally owns the bounded candidate SHACL
+Checker version `wp10-checker-6` preserves the bounded candidate SHACL
 source-union proof previously duplicated in publication. Its process is network
 disabled, follows the configured deadline up to 30 seconds, and fails closed.
 See the [reuse audit](../CleanupAudit-2026-09-24.md).
@@ -49,6 +49,10 @@ its observed ASK/SELECT value but has a skipped, **unassessed** comparison; a
 release policy requiring review makes it blocking. Explicit `false` ASK and empty
 SELECT expectations can pass. SELECT comparison uses RDF term kind, datatype and
 language, preserves multiplicity and ignores order unless the CQ requests order.
+Version 6 treats bare strings and explicit `xsd:string` as the same RDF 1.1 term
+in reviewed CQ rows and modelling evidence through one shared comparator. Original
+terms stay in reports; other datatype, language and lexical distinctions remain.
+The checker version changes the evidence identity; old reports are not rewritten.
 Blank-node fixture matching is deliberately unsupported and fails explicitly.
 
 The supported inference profile is **asserted instance data with explicit named-class

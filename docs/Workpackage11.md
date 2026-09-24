@@ -2,8 +2,10 @@
 
 Status: implemented modelling conversation slice, 2026-09-24; **full acceptance pending**.
 Preparation, shared worker execution, durable replies, model review and basic
-corrections are connected and regression-tested. Real Core activation and the
-held-out historian quality comparison remain open.
+corrections are connected and regression-tested. The pinned Core now supports
+local exploratory runs; the first real-source attempt and correction are saved
+with invalid checks and remain unapproved. Held-out historian quality comparison
+and full acceptance remain open. See the [real Core review](workpackage11/RealCoreReview.md).
 See the [implementation and remaining gates](workpackage11/Implementation.md).
 Owner: DMW generation owner and domain reviewers.
 Original plan mapping: **remaining WP6**. Workpackage numbers intentionally differ from the draft's WP numbers.

@@ -12,6 +12,16 @@ explicit Git destinations; both remain unset locally.
 
 ## Three useful checks for Johannes
 
+The first **real-source** conversation is now available in the
+[Core/RG review thread](http://127.0.0.1:3012/app?view=threads&thread=thread_core_rg_mainpath_20260924).
+It contains two model-generated CQ proposals, the first failed response and a saved
+correction with a populated draft. It still has validation errors and cannot be
+marked reviewed. Read the request, questions and the linked original record; assess
+whether the questions fit the research intent and whether abbreviations/uncertainty
+are treated appropriately. Do not use this draft as an accepted historical model.
+The [execution note](workpackage11/RealCoreReview.md) separates model errors, checker
+findings and remaining acceptance work. Opening/reloading it makes no model call.
+
 Sign in as `wp3-reviewer` with the local password in `.local/wp3/login.json`.
 The `wp2-reader` account remains read-only. Johannes represents both operator and
 historian; machinery tests do not approve historical meaning.

@@ -1,5 +1,7 @@
 # Local recipe review
 
+Current combined verification, ownership and next priority: [WP26–29 continuation handoff](../Workpackage26-29-Continuation.md).
+
 This WP29 slice uses the existing generation panels, Git prompt revisions and
 worker. It adds no provider or prompt store. Core is ready locally for model
 design; annotation remains unavailable until its separate guidelines and prompt

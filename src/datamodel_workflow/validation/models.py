@@ -34,6 +34,20 @@ class RdfTerm:
     language: str | None = None
 
 
+_XSD_STRING = "http://www.w3.org/2001/XMLSchema#string"
+
+
+def comparable_rdf_term(term: RdfTerm) -> RdfTerm:
+    """Treat bare strings and explicit xsd:string as one RDF 1.1 term.
+
+    Preserve the original term in reports and drafts. Other datatype, lexical,
+    and language distinctions remain exact.
+    """
+    if term.kind == "literal" and term.datatype == _XSD_STRING and term.language is None:
+        return RdfTerm("literal", term.value)
+    return term
+
+
 @dataclass(frozen=True)
 class ExpectedAnswer:
     """An oracle exists only with an explicit review revision."""

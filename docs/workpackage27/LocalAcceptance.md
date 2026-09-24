@@ -1,5 +1,7 @@
 # WP27 bounded import: local acceptance
 
+Current combined verification and remaining scope: [WP26–29 continuation handoff](../Workpackage26-29-Continuation.md). The counts below retain their original slice context.
+
 This note covers the 4 MiB / 500-record upload and installed-Mongo sample. It is a review guide, not a WP27 completion certificate. Source activation stores reviewed evidence in the WP26 corpus; it does not map RDF or pass SHACL.
 
 ## Try the user path
@@ -39,7 +41,8 @@ seed/import regression; affected source/import tests were rerun after final revi
 Configured Ruff/strict mypy, TypeScript and the production frontend build passed.
 Tests cover the 500-record ceiling, atomic rollback, permission boundaries, stale
 previews, unchanged local corrections, section identity and retry receipts. Remote
-Python CI reuses the existing GitHub App; its Actions configuration and installation
-access to dependency repositories remain pending. See the [cleanup audit](../CleanupAudit-2026-09-24.md).
+Python CI reuses the existing GitHub App; Actions configuration and installation
+access to dependency repositories were resolved after this initial slice. See the
+[cleanup audit](../CleanupAudit-2026-09-24.md) for the later verification.
 
 The [parser](../../src/datamodel_workflow/corpus/import_inputs.py), [Mongo reader](../../src/datamodel_workflow/corpus/mongo_source.py), [import service](../../src/datamodel_workflow/corpus/import_service.py), [corpus repository](../../src/datamodel_workflow/corpus/repository.py) and [HTTP routes](../../src/datamodel_workflow/routes/corpus_imports.py) share one source-revision authority. Local integration tests cover staging privacy, exact sections, stale review, local correction conflicts, transaction rollback, concurrent edits, snapshot reads and lost-response replay. Full durable worker paging/resume, complete refresh/removal reconciliation, connector administration permission, read-only production credentials and historian review remain open.

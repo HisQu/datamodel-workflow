@@ -1,6 +1,7 @@
 # Workpackage27: External sources and bring-your-own corpus
 
 Status: bounded upload and installed-Mongo import slice implemented and locally tested, 2026-09-24; WP27 remains open.
+Continuation: [current ownership, evidence and next main-path priority](Workpackage26-29-Continuation.md); [whole-import activation design](workpackage27/WholeImportActivation.md) for the pending full-source slice.
 Owner: DMW corpus/connectors; source owners define access and refresh permissions.
 Plan mapping: [source preparation and integration](refactor_plan.md#36-source-preparation-and-integration), section 3.2 project configuration.
 Dependencies: [WP16](Workpackage16.md) minimal generic corpus selection and [WP26](Workpackage26.md) revision/import contract. File-import work need not wait for provider installers or ResearchSpace export.

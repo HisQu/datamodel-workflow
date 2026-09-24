@@ -2,7 +2,9 @@
 
 2026-09-24; part of the existing `refactor/datamodel-workflow` branch and draft
 PR183. The modelling engine is now connected to the existing thread API, worker
-and review interface. **Full WP11 acceptance and real Core activation remain open.**
+and review interface. **Full WP11 acceptance remains open.** The selected Core
+closure is active for local exploratory modelling. The [real-source review](RealCoreReview.md)
+records the first provider run and correction, including failed checks and limits.
 The [package](../Workpackage11.md) and
 [methodological acceptance](../refactor_plan.md#methodological-purpose-and-acceptance)
 remain authoritative.
@@ -107,10 +109,11 @@ cutting source context silently.
 
 ## Remaining work before full WP11 acceptance
 
-1. Resolve the [selected Core import/artifact contract](../workpackage4/CoreActivationDraft.md).
-   Daniel's six-module baseline is already selected; no repeat ontology-selection
-   approval is requested. The local runtime still reports generation unavailable
-   until the real closure and modelling configuration can be verified.
+1. Finish semantic release review of the [selected Core import/artifact contract](../workpackage4/CoreActivationDraft.md).
+   Daniel's six-module baseline and pinned external closure now run locally; no repeat
+   ontology-selection approval is requested. Provisional identities, inherited
+   vocabulary gaps and the proposed owned shape destination remain explicit. The
+   first real draft/correction is technically invalid, not a release candidate.
 2. Run the held-out model/quality comparison with frozen model, prompt and snapshot
    revisions. The planned evaluation runner and reviewed grading are still pending;
    contract tests and synthetic browser examples do not establish historical quality.
@@ -155,7 +158,9 @@ The new offline tests cover two exact source inputs, fresh stage contexts, an
 empty initial CQ catalogue contract, new owned schema proposals, imported edits,
 preserved reviewed checks, source mismatch, invalid output retention, deterministic
 patches, native/emulated tools, scope errors and total budgets. All use mocks and
-local RDF checks; no paid provider call or real Core activation was performed.
+local RDF checks. Those original tests made no provider calls. Subsequent real Core
+activation and two bounded KISSKI attempts are recorded in [RealCoreReview](RealCoreReview.md);
+they do not establish historical quality or replace the held-out evaluation.
 
 Run the repository suites and strict checks as described in
 [ImplementationReview](../ImplementationReview.md#shared-completion-gate).

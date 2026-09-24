@@ -2,8 +2,9 @@
 
 2026-09-24, on `refactor/datamodel-workflow` in draft PR183. The implementation
 prepares and publishes a reviewed Mode A candidate through one checked Git commit.
-It is **not** an authorization to publish a production ontology. Real Core
-activation, historian acceptance, and staging GitHub verification are pending.
+It is **not** an authorization to publish a production ontology. The real Core
+closure is active for exploratory WP11 runs. Semantic release review, historian
+acceptance, and staging GitHub verification are pending.
 
 ## HTTP and review contract
 
@@ -89,9 +90,10 @@ call was made. The Git database sequence follows the official
 and [non-force reference update contract](https://docs.github.com/en/rest/git/refs).
 
 Remaining release gates: run a disposable staging GitHub repository test for
-the exact authenticated API sequence; activate the selected real Core closure
-and module layout; complete the contract review interface and historian review
-of real CQ outcomes, shapes and accepted fixtures; wire the shared checker CLI into
+the exact authenticated API sequence; resolve semantic release issues in the selected
+Core closure and confirm the shape destination; complete historian review through
+the implemented contract review interface of real CQ outcomes, shapes and accepted fixtures;
+wire the shared checker CLI into
 the ontology repository's developer PR checks and select an optional ODK build profile, if needed; and
 verify viewer/generation consumption of a separate own-module version. Legacy
 upload/merge publishers must remain disabled or enter this gate until those

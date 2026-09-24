@@ -5,15 +5,21 @@ This is the execution split for the current refactor branches, reviewed on
 remains the full dependency list. Package independence means separate contracts
 and code ownership, not simply different filenames.
 
+**Current priority:** retain the delivered contracts in the
+[WP26–29 continuation handoff](Workpackage26-29-Continuation.md), finish the
+[real-source WP11/12 path](workpackage11/RealCoreReview.md), then implement WP20/21's
+candidate and bounded extraction pilot. The first real Core proposal and correction
+are saved but invalid; no domain acceptance is implied by earlier suite totals.
+
 | Lane | Work that makes sense now | Shared boundary and completion evidence |
 |---|---|---|
 | WP3: provider integration | GTA completion/discovery; explicit provider and raw model IDs through OPA, NER and the existing DMW forms | One GTA catalogue and one exact GTA pin across consumers. Offline contract tests, real provider smoke checks, then local HTTP and human frontend acceptance. [Execution record](workpackage3/README.md), [local tests](workpackage3/LocalTesting.md). |
-| WP4: immutable snapshots | Verified GitHub sources, shared cache, closure resolver and migration of existing read paths | Pure builder remains independent of I/O. Real Core activation waits for approved import pins; staging push delivery is pending. [Execution record](workpackage4/README.md). |
+| WP4: immutable snapshots | Verified GitHub sources, shared cache, closure resolver and migration of existing read paths | Pure builder remains independent of I/O. Pinned Core is active locally for exploratory modelling; inherited vocabulary and semantic release review remain open. [Execution record](workpackage4/README.md). |
 | WP5: storage and safe acceptance | Scoped threads, frozen attempts, revision checks and recoverable accepted projection | Uses the existing WP4 snapshot reference. Disposable Mongo tests cover crashes and competing reviewers. Legacy routes stay on their current store until WP8/9 adoption. [Storage boundary](workpackage5/StorageAndRecovery.md). |
 | WP6–9: annotation workflow | Retrieval, full-context selection, shared preparation, durable worker and owner review API are implemented | Local HTTP, offline and disposable Mongo checks pass; real Core runs and ranked quality need the remaining source/domain inputs. [Worker/API](workpackage9/Implementation.md). |
 | WP9a: inbox prototype | Conversation-first saved history, scoped message search, previews, source links and preserved unsent drafts | Automated and browser checks pass. WP11 now supplies actual modelling replies; historian approval remains separate. [WP9a](Workpackage9a.md). |
 | WP10 / optional WP25: validation | One offline checker, CLI and draft HTTP entry point are implemented | Reviewed CQ expected answers, SHACL policy and trusted release inputs remain gates. Optional ODK uses the shared boundary. [WP10](Workpackage10.md), [WP25](Workpackage25.md), [intent flow](IntentCQWorkflow.md). |
-| WP11 + minimum WP13 | Multi-source proposals, scoped tools, shared worker, durable replies, review and corrections | Engine/API/Mongo/UI integration implemented; real Core activation and held-out historical evaluation remain open. [Implementation](workpackage11/Implementation.md). |
+| WP11 + minimum WP13 | Multi-source proposals, scoped tools, shared worker, durable replies, review and corrections | Engine/API/Mongo/UI integration implemented; real Core proposal/correction exercised with failed checks. Held-out historical evaluation remains open. [Implementation](workpackage11/Implementation.md). |
 
 WP6 retrieval and WP10 checking are implemented against their tested boundaries.
 WP6 still needs a configured vector producer and reviewed accepted examples;
@@ -39,7 +45,7 @@ foundations; their automated results do not establish the complete research meth
    messages in one timeline, useful thread previews/search, compact activity and
    one composer. No fake agent replies. Backend search and frontend rendering
    have been implemented against one agreed contract, with separate regression review.
-2. **First complete design iteration (WP11 + minimum WP13):** resolve Core inputs;
+2. **First complete design iteration (WP11 + minimum WP13):** resolve Core vocabulary/release gates;
    from two sources and an ordinary request, propose CQs and a model/shape/example
    bundle, let the historian correct an interpretation and create a new revision.
    Include exact source evidence, real persisted replies and basic follow-ups now.

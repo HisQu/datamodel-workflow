@@ -9,6 +9,12 @@ runtime now has a verified exploratory import closure. See the detailed
 The [activation record](CoreActivationDraft.md) records immutable external byte
 pins and the provisional ontology identities.
 
+**Subsequent real-run evidence:** the [WP11 proposal and correction](../workpackage11/RealCoreReview.md)
+now exercise this exact closure with KISSKI. The shared vocabulary check exposes
+23 unresolved references already in the unchanged baseline, separately from 12
+new unsupported terms in that draft. These are semantic release/check-policy
+issues; successful snapshot resolution alone does not establish a valid model.
+
 | Input | Current state | Engineering path for an initial exploratory Mode A run |
 |---|---|---|
 | Six owned modules | Selected by Johannes: `fco`, `fco_extraction`, `rgo_core`, `rgo_bibliography`, `rgo_events`, `rgo_geo` in `src/ontology/` | Selection is settled. Keep this inventory and record exact successor commits as development proceeds. |

@@ -1,6 +1,7 @@
 # Workpackage28: Reviewed cleaning and mapping into the datamodel
 
 Status: implementation-ready scope amendment, 2026-09-24; not implemented.
+Continuation: [current ownership and next main-path priority](Workpackage26-29-Continuation.md). Raw-source import activation does not satisfy this package's semantic integration gate.
 Owner: DMW preparation/mapping boundary and shared generation/checking engine; users review source meaning.
 Plan mapping: [source preparation and integration](refactor_plan.md#36-source-preparation-and-integration), [two operating modes](refactor_plan.md#4-two-operating-modes).
 Dependencies: [WP26](Workpackage26.md), an input slice from [WP27](Workpackage27.md), [WP10](Workpackage10.md), and the [WP20](Workpackage20.md) candidate/release contract. Mapping design may begin before the extraction release is approved; normal production integration requires the approved release.

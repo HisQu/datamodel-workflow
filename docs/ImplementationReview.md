@@ -42,6 +42,14 @@ permission and historical acceptance remain open. Local steps are in the
 
 ## Scope and evidence
 
+**Main-path continuation (2026-09-24):** the [WP26–29 handoff](Workpackage26-29-Continuation.md)
+records delivered owners/contracts and remaining work so later slices reuse them.
+The priority is WP11/12 real-source modelling and reviewed publication, then WP20/21
+candidate and extraction pilot. [RealCoreReview](workpackage11/RealCoreReview.md)
+records a real KISSKI proposal/correction on RG `10100081`; both attempts remain
+unapproved and fail technical checks. This supersedes earlier Core-unavailable
+status, not the pending semantic/quality/release gates.
+
 **Recipe and import slice (2026-09-24):** [WP29](Workpackage29.md) now exposes
 supported stage/prompt editing and structural preview in the existing generation
 panels. The task-aware prompt service and both runtimes share exact personal Git
@@ -64,8 +72,8 @@ Current and historical local HTTP reads pass, and a Mode A request for `10100081
 prepares without a provider call. Three undeclared files retain explicit provisional
 manifest identities; official identity and semantic release review remain open.
 See [CoreReleaseInputs](workpackage4/CoreReleaseInputs.md). WP29's first slice now
-shares installed recipe validation across the two existing engines; user-composed
-pipelines, an editor and scoped skills are still pending.
+shares installed recipe validation across the two existing engines; the supported
+stage/prompt editor is delivered. General composition and scoped skills remain pending.
 
 The supplied Harness path contains no repository or plan in this environment. The matching files were found at `C:\Users\Johannes\Documents\MEPHISTO\datamodel-workflow`; these documents sit beside that plan.
 

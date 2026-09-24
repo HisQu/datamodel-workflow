@@ -21,7 +21,7 @@ from ...text_references import (
     segment_text,
     validate_text_span,
 )
-from ...validation.models import RdfInput, RdfTerm
+from ...validation.models import RdfInput, RdfTerm, comparable_rdf_term
 from ...validation.rdf import parse_rdf
 from ..context import AnnotationIssue, FrozenModel
 
@@ -231,16 +231,18 @@ def validate_model_links(
     return tuple(issues)
 
 
-def _rdf_term(term: RdfTerm) -> URIRef | RdfLiteral | None:
+def _matches_object(term: RdfTerm, actual: object) -> bool:
     if term.kind == "uri":
-        return URIRef(term.value)
-    if term.kind == "literal" and not (term.datatype and term.language):
-        return RdfLiteral(
-            term.value,
-            datatype=URIRef(term.datatype) if term.datatype else None,
-            lang=term.language,
-        )
-    return None
+        return isinstance(actual, URIRef) and str(actual) == term.value
+    if (term.kind != "literal" or (term.datatype and term.language)
+            or not isinstance(actual, RdfLiteral)):
+        return False
+    parsed = RdfTerm(
+        "literal", str(actual),
+        str(actual.datatype) if actual.datatype else None,
+        actual.language,
+    )
+    return comparable_rdf_term(term) == comparable_rdf_term(parsed)
 
 
 def _abox_graph(model: ModelProposal) -> Graph:
@@ -323,10 +325,10 @@ def validate_evidence(
                 )
             )
             continue
-        obj = _rdf_term(claim.object)
-        if obj is None or (
-            URIRef(claim.subject_iri), URIRef(claim.predicate_iri), obj
-        ) not in abox:
+        if not any(
+            _matches_object(claim.object, actual)
+            for actual in abox.objects(URIRef(claim.subject_iri), URIRef(claim.predicate_iri))
+        ):
             issues.append(
                 AnnotationIssue(
                     code="unmatched_assertion", location=location,
@@ -336,11 +338,12 @@ def validate_evidence(
             continue
         if claim.basis != "unresolved":
             valid_claims.add(
-                (claim.subject_iri, claim.predicate_iri, claim.object)
+                (claim.subject_iri, claim.predicate_iri, comparable_rdf_term(claim.object))
             )
     if required_assertions is not None:
         for assertion in required_assertions:
-            key = (assertion.subject_iri, assertion.predicate_iri, assertion.object)
+            key = (assertion.subject_iri, assertion.predicate_iri,
+                   comparable_rdf_term(assertion.object))
             if key not in valid_claims:
                 issues.append(
                     AnnotationIssue(

@@ -1,6 +1,7 @@
 # Workpackage29: In-app research pipelines, prompt sections and scoped skills
 
 Status: installed-recipe validation and the first in-app recipe editing/selection slice implemented, 2026-09-24; WP29 remains open.
+Continuation: [current ownership, evidence and next main-path priority](Workpackage26-29-Continuation.md); [local recipe review](workpackage29/LocalAcceptance.md) for the supported slice.
 Owner: DMW workflow configuration and tool authorization; GTA owns provider execution; Patrick owns the integrated UI.
 Plan mapping: [configurable research pipelines](refactor_plan.md#37-configurable-research-pipelines-and-scoped-skills), sections 3.2, 6.1-6.3 and 7.5.
 Dependencies: WP8/9/11 engine and prompt contracts, WP16 generic project/corpus boundary. WP26/27 supply source preparation and connector capabilities when a pipeline selects them. Do not wait for all connector types or provider installers to prove composition.

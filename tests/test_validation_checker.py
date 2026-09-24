@@ -30,6 +30,7 @@ from src.datamodel_workflow.validation import (
     shacl,
 )
 from src.datamodel_workflow.validation.identity import digest
+from src.datamodel_workflow.validation.cq import compare_answer
 
 EX = "https://example.test/"
 TBOX = f"""
@@ -171,6 +172,30 @@ def test_wrong_nonempty_answer_fails_and_unreviewed_is_unassessed():
     ).blocking
 
 
+def test_reviewed_string_answer_accepts_explicit_xsd_string_only():
+    query = f"SELECT ?name WHERE {{ ?s <{EX}name> ?name }}"
+    typed = RdfTerm("literal", "Alice", datatype="http://www.w3.org/2001/XMLSchema#string")
+    expected = _cq("name", query, ExpectedAnswer("review:1", rows=({"name": typed},)))
+    report = run_check(_input(expected))
+    assert report.cqs[0].comparison.status == "passed"
+    assert report.cqs[0].observed_rows == ({"name": RdfTerm("literal", "Alice")},)
+    assert expected.expected.rows == ({"name": typed},)
+    plain_expected = replace(expected, expected=ExpectedAnswer(
+        "review:1", rows=({"name": RdfTerm("literal", "Alice")},),
+    ))
+    assert compare_answer(plain_expected, None, ({"name": typed},)).status == "passed"
+
+    for distinct in (
+        RdfTerm("literal", "Alice", language="en"),
+        RdfTerm("literal", "Alice", datatype="http://www.w3.org/2001/XMLSchema#token"),
+        RdfTerm("literal", "alice"),
+    ):
+        changed = replace(expected, expected=ExpectedAnswer(
+            "review:1", rows=({"name": distinct},),
+        ))
+        assert run_check(_input(changed)).cqs[0].comparison.status == "failed"
+
+
 def test_document_does_not_execute_corpus_cq_or_claim_a_negative():
     corpus = replace(_cq("corpus", "ASK { ?s ?p ?o }", None), scope="corpus")
     report = run_check(_input(corpus))
@@ -197,7 +222,7 @@ def test_forbidden_query_and_dangling_schema_reference_fail():
 def test_abox_schema_positions_are_checked_but_new_individuals_are_allowed():
     valid = run_check(_input(abox=ABOX + f'\n<https://people.test/new> <{EX}friend> <https://people.test/other> .'))
     assert valid.vocabulary.status == "passed"
-    assert valid.tool_versions["checker"] == "wp10-checker-5"
+    assert valid.tool_versions["checker"] == "wp10-checker-6"
 
     unknown_predicate = run_check(_input(abox=ABOX + '\nex:alice ex:invented <https://people.test/new> .'))
     assert unknown_predicate.vocabulary.status == "failed"
