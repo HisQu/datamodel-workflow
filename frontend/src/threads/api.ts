@@ -1,5 +1,6 @@
 import { ApiClient } from "../api/client";
 import { ApiError } from "../utils/apiError";
+import { PersonalRecipeChoice } from "./recipes";
 import { AcceptanceReceipt, AnnotationDraft, ContinuationPreview, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, Thread, ThreadBatch, ThreadCapabilities, ThreadEvents } from "./types";
 
 const base = "/api/threads";
@@ -28,9 +29,11 @@ export function createThreadApi(api: ApiClient) {
       api.post<Thread>(`${base}/intents`, body),
     addNote: (id: string, body: { expected_revision: number; message_id: string; text: string }) =>
       api.post<Thread>(`${base}/${segment(id)}/messages`, body),
-    generate: (id: string, body: { expected_revision: number; target_document_id: string; selection: { provider: string; model: string } }) =>
+    generate: (id: string, body: { expected_revision: number; target_document_id: string; selection: { provider: string; model: string };
+      personal_prompt?: PersonalRecipeChoice }) =>
       api.post<Thread>(`${base}/${segment(id)}/run`, body),
-    generateModel: (id: string, body: { expected_revision: number; selection: { provider: string; model: string }; document_ids: string[]; intent_item_id: string; prior_draft_item_id?: string }) =>
+    generateModel: (id: string, body: { expected_revision: number; selection: { provider: string; model: string }; document_ids: string[];
+      intent_item_id: string; prior_draft_item_id?: string; personal_prompt?: PersonalRecipeChoice }) =>
       api.post<Thread>(`${base}/${segment(id)}/model`, body),
     continueModel: (id: string, expected_revision: number) =>
       api.post<Thread>(`${base}/${segment(id)}/continue`, { expected_revision }),

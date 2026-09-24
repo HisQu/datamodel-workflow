@@ -1,13 +1,17 @@
 # Workpackage29: In-app research pipelines, prompt sections and scoped skills
 
-Status: shared installed-recipe validation foundation implemented and tested, 2026-09-24; WP29 remains open.
+Status: installed-recipe validation and the first in-app recipe editing/selection slice implemented, 2026-09-24; WP29 remains open.
 Owner: DMW workflow configuration and tool authorization; GTA owns provider execution; Patrick owns the integrated UI.
 Plan mapping: [configurable research pipelines](refactor_plan.md#37-configurable-research-pipelines-and-scoped-skills), sections 3.2, 6.1-6.3 and 7.5.
 Dependencies: WP8/9/11 engine and prompt contracts, WP16 generic project/corpus boundary. WP26/27 supply source preparation and connector capabilities when a pipeline selects them. Do not wait for all connector types or provider installers to prove composition.
 
 Researchers assemble and revise workflows inside DMW instead of asking developers to encode a new pipeline for each corpus or research question. RG is one configured use case. This is not yet delivered by the current fixed annotate/plan/model composition.
 
-Current boundary: the existing [PromptSet](../src/datamodel_workflow/generation/prompts.py) remains the only ordered stage definition. A [shared installed-recipe resolver](../src/datamodel_workflow/generation/pipelines.py) validates the supported annotation and datamodel stage bindings before preparation; modelling revalidates its frozen prompt before execution. Both paths retain their existing prompt and input hashes and use the same bounded stage executor. This validates the recipes that current consumers run; user-composed pipelines, an in-app prompt editor, new stage types and scoped skill grants remain pending.
+Current boundary: the existing [PromptSet](../src/datamodel_workflow/generation/prompts.py) remains the only ordered stage definition. A [shared installed-recipe resolver](../src/datamodel_workflow/generation/pipelines.py) validates annotation and datamodel bindings before preparation; modelling revalidates its frozen prompt before execution. The shared [recipe control](../frontend/src/components/threads/RecipeControl.tsx) now inspects and edits stage message sections inside the existing generation panels. It supports the currently executable plan/model composition, including up to three model stages and explicit dependencies. Validation checks templates and stage bindings, not source-rendered messages or historical meaning.
+
+Task-aware [prompt routes](../src/datamodel_workflow/routes/prompts.py) reuse the configured Git repository and personal namespace. Saving validates the executable recipe and uses the existing blob compare-and-swap; both runtimes select an exact personal commit through one resolver. Prepared attempts retain their original prompt bytes, source and hashes. Unsaved or loading selections block generation; choosing the installed recipe discards the draft. The local setup supports inspection, editing and validation; personal Git writes require the existing explicit `workflow.prompt_write_branch` setting. No remote write branch was enabled by this slice. See [local review steps](workpackage29/LocalAcceptance.md).
+
+New deterministic stage types, general graph composition, scoped skill/corpus grants, source-specific rendered preview, and a browsable shared recipe catalogue remain pending. Existing annotation/modelling recipes still use the same bounded executor and worker; this is not completion of the full configurable pipeline workpackage.
 
 ## Implementation steps
 

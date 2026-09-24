@@ -21,6 +21,8 @@ The slice is capped at 4 MiB and 500 records per staged operation. Upload and in
 
 **Unresolved implementation design for full-source imports:** the current activation transaction publishes one bounded manifest by changing document heads and the source's active-manifest pointer together. Several pages staged against the same source pointer cannot be activated by repeatedly calling that operation: the first page advances the pointer, later pages fail its compare-and-swap check, and publishing pages one at a time would expose an incomplete corpus. Durable paging therefore needs a reviewed whole-import visibility/activation contract before a worker page loop is added. This is an engineering dependency, not a request for new source access or a change to the existing atomic review contract.
 
+The [whole-import activation contract](workpackage27/WholeImportActivation.md) records the proposed repository generation switch, edit fence and upstream capture limits. It is design only; the bounded activation path remains in force.
+
 ## Implementation steps
 
 1. Deliver two equally urgent vertical slices in parallel after agreeing the shared revision/import contract: file upload (CSV/JSON/text) with field/ID/encoding preview, and one representative read-only API or database connector selected with Johannes. Neither is a prerequisite for starting the other. Avoid an open-ended connector marketplace or one bespoke pipeline per source.
@@ -51,7 +53,7 @@ The slice is capped at 4 MiB and 500 records per staged operation. Upload and in
 
 ## Review and limits
 
-Johannes confirmed uploads and external connections are equally urgent (2026-09-24). The original application's Mongo `UserData.RG_raw` is the first concrete source; its access and refresh rights still require review. Daniel's remote six-module Core commit `ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4` is the chosen ontology starting point, independent of this corpus connection. `core2duo` is a different, unapproved selection. Exact external ontology pins, import closure and Core activation remain WP4 work. Source synchronization is opt-in; automatic public/third-party export is a separate decision. A general PDF/OCR engine and arbitrary remote code execution are outside this package.
+Johannes confirmed uploads and external connections are equally urgent (2026-09-24). The original application's Mongo `UserData.RG_raw` is the first concrete source; its access and refresh rights still require review. Daniel's remote six-module Core commit `ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4` is the chosen ontology starting point, independent of this corpus connection. `core2duo` is a different, unapproved selection. Exact external pins and an exploratory local Core closure are recorded under WP4; official ontology identities and semantic release review remain open. Source synchronization is opt-in; automatic public/third-party export is a separate decision. A general PDF/OCR engine and arbitrary remote code execution are outside this package.
 
 ## Design requirements
 

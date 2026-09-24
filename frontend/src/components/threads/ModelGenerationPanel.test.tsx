@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import ModelGenerationPanel from "./ModelGenerationPanel";
 import { ApiClient } from "../../api/client";
 import { Thread, ThreadItem } from "../../threads/types";
@@ -57,4 +57,26 @@ test("a failed attempt without a current draft does not reuse an older draft as 
     items={failedItems} ready reasons={[]} busy={false} onRun={onRun} />);
   fireEvent.click(screen.getByRole("button", { name: "threads.generateModel" }));
   expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "test" }, ["RG-1", "RG-2"], "new-message", undefined);
+});
+
+test("a selected saved recipe passes its exact revision to a new model attempt", async () => {
+  const onRun = jest.fn(async () => {});
+  const saved = { source: { scope: "personal", commit_sha: "c".repeat(40) }, blob_sha: "d".repeat(40),
+    prompt_set: { schema_version: 1, id: "my_recipe", stages: [
+      { id: "plan", parser: "plan", validator: "plan", messages: [{ role: "user", template: "{intent}" }] },
+      { id: "model", parser: "model", validator: "model", depends_on: ["plan"],
+        messages: [{ role: "user", template: "{stage.plan.output}" }] },
+    ] } };
+  const api = { get: jest.fn((path: string) => Promise.resolve(path.includes("/personal/") ? saved :
+    { ...saved, source: { scope: "default", commit_sha: "a".repeat(40) }, can_write: true })), post: jest.fn(), put: jest.fn() } as unknown as ApiClient;
+  render(<ModelGenerationPanel api={api} ownerId="owner" thread={{ ...thread, status: "needs_input", current_draft: null }}
+    items={items.slice(0, 1)} ready reasons={[]} busy={false} onRun={onRun} />);
+  fireEvent.click(screen.getByRole("button", { name: "threads.recipeTitle" }));
+  await screen.findByText("1. plan");
+  fireEvent.change(screen.getByLabelText("threads.recipeSavedId"), { target: { value: "my_recipe" } });
+  fireEvent.click(screen.getByRole("button", { name: "threads.recipeLoad" }));
+  await waitFor(() => expect((screen.getByRole("button", { name: "threads.generateModel" }) as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "threads.generateModel" }));
+  expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "test" }, ["RG-1", "RG-2"], "request", undefined,
+    { owner_id: "owner", set_id: "my_recipe", commit_sha: "c".repeat(40) });
 });

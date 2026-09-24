@@ -16,7 +16,7 @@ from .content_hash import utf8_sha256
 from .datamodel_snapshots.builder import SnapshotBuild
 from .datamodel_snapshots.models import ManifestSource
 from .datamodel_snapshots.resolver import SnapshotResolver
-from .generation.context import CompletionSelection, PromptSource, SourceSection
+from .generation.context import CompletionSelection, SourceSection
 from .generation.engine import parse_annotation_guidelines
 from .generation.examples import Example
 from .generation.modelling import (
@@ -25,7 +25,7 @@ from .generation.modelling import (
     PreparedModellingRun,
     prepare_modelling,
 )
-from .generation.prompts import prepare_prompt
+from .generation.prompts import PersonalPromptChoice, prepare_prompt, selected_prompt_source
 from .generation.request_tools import RequestToolContext
 from .generation.stages.modelling import SourceDocument
 from .knowledge.loading import knowledge_from_frozen_inputs
@@ -171,6 +171,7 @@ async def prepare_modelling_request(
     selection: CompletionSelection,
     scope: ThreadScope,
     settings: ApplicationSettings,
+    personal_prompt: PersonalPromptChoice | None = None,
 ) -> PreparedModellingRun:
     """Authorize sources and freeze exact Core, prompt, and knowledge inputs."""
     if scope.project_id != settings.project.project_id:
@@ -231,13 +232,10 @@ async def prepare_modelling_request(
                 or any(module_id != target.module_id or role != "shapes"
                        for module_id, role in existing)):
             raise HTTPException(409, "Writable shape path conflicts with pinned Core artifacts.")
-    source = PromptSource(
-        repository=prompt.repository, commit_sha=prompt.ref_name,
-        path=prompt.path, scope="default",
-    )
+    source = selected_prompt_source(prompt, personal_prompt)
     prompt_bytes = await asyncio.to_thread(
         resolver.source.read_pinned_file,
-        prompt.repository, prompt.ref_name, prompt.path,
+        source.repository, source.commit_sha, source.path,
     )
     prompt_yaml = prompt_bytes.content.decode("utf-8")
     prompt_set = prepare_prompt(prompt_yaml, source)

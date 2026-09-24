@@ -16,6 +16,7 @@ import LinkedRecordsPanel from "./LinkedRecordsPanel";
 import ModelGenerationPanel from "./ModelGenerationPanel";
 import ThreadBatchPanel from "./ThreadBatchPanel";
 import { setThreadWorkspaceOwner } from "../../threads/workspaceMemory";
+import { PersonalRecipeChoice } from "../../threads/recipes";
 import "./threads.css";
 
 interface Props {
@@ -165,18 +166,20 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
       return false;
     } finally { if (isCurrent(serial, context)) setBusy(false); }
   };
-  const generate = async (thread: Thread, targetDocumentId: string, selection: { provider: string; model: string }) => {
+  const generate = async (thread: Thread, targetDocumentId: string, selection: { provider: string; model: string }, recipe: PersonalRecipeChoice | null) => {
     const success = await mutate(() => threadApi.generate(thread._id, {
       expected_revision: thread.revision, target_document_id: targetDocumentId, selection,
+      ...(recipe ? { personal_prompt: recipe } : {}),
     }));
     if (success) setGeneratingSaved(false);
   };
   const generateModel = async (selection: { provider: string; model: string }, documentIds: string[],
-    intentItemId: string, priorDraftItemId?: string) => {
+    intentItemId: string, priorDraftItemId?: string, recipe?: PersonalRecipeChoice | null) => {
     if (!selected) return;
     const success = await mutate(() => threadApi.generateModel(selected._id, {
       expected_revision: selected.revision, selection, document_ids: documentIds,
       intent_item_id: intentItemId, ...(priorDraftItemId ? { prior_draft_item_id: priorDraftItemId } : {}),
+      ...(recipe ? { personal_prompt: recipe } : {}),
     }));
     if (success) setGeneratingSaved(false);
   };
@@ -236,7 +239,7 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
         </div>
         <ThreadBatchPanel api={api} branch={activeBranch} ready={Boolean(capabilities?.annotation_ready)} onOpenThread={select} />
         {actionError && <p role="alert" className="threads-error">{actionError}</p>}
-        {composing && <ThreadComposer api={api} documentId={filterDocumentId ?? selectedDocumentId}
+        {composing && <ThreadComposer api={api} ownerId={userId} documentId={filterDocumentId ?? selectedDocumentId}
           onSave={saveIntent} onGenerate={generate} busy={busy} generationReady={Boolean(capabilities?.annotation_ready)} />}
         {!composing && selected && <>
           <ThreadDetail key={`${userId ?? ""}:${selected._id}`} thread={selected} items={selectedItems} ownerId={selected.owner_id || userId || ""}
@@ -290,10 +293,10 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
             onGenerateSaved={() => setGeneratingSaved(true)}
             generationPanel={generatingSaved && (selected.task === "annotation" || ["needs_input", "needs_review", "failed"].includes(selected.status)) &&
               (selected.task === "datamodel" ?
-              <ModelGenerationPanel api={api} thread={selected} items={selectedItems}
+              <ModelGenerationPanel key={`${selected._id}:datamodel`} api={api} ownerId={userId} thread={selected} items={selectedItems}
                 ready={Boolean(capabilities?.datamodel_generation_ready)} reasons={capabilities?.datamodel_reasons ?? []}
                 busy={busy} onRun={generateModel} /> :
-              <ThreadComposer api={api} documentId={null} savedThread={selected} onSave={saveIntent}
+              <ThreadComposer key={`${selected._id}:annotation`} api={api} ownerId={userId} documentId={null} savedThread={selected} onSave={saveIntent}
                 onGenerate={generate} busy={busy} generationReady={Boolean(capabilities?.annotation_ready)} />)} />
         </>}
         {!composing && !selected && <div className="threads-welcome"><p>{t("threads.chooseThread")}</p>

@@ -17,7 +17,9 @@ from src.datamodel_workflow.generation.modelling import (
     ModellingInput, PreparedModellingRun, prepare_modelling, run_modelling,
 )
 from src.datamodel_workflow.generation.modelling_output import encode_modelling_result
-from src.datamodel_workflow.generation.prompts import bundled_modelling_prompt
+from src.datamodel_workflow.generation.prompts import (
+    PersonalPromptChoice, bundled_modelling_prompt,
+)
 from src.datamodel_workflow.routes.threads import StartAnnotation, create_thread_router
 from src.datamodel_workflow.threads.acceptance import AcceptanceService
 from src.datamodel_workflow.threads.models import ThreadScope
@@ -42,7 +44,7 @@ async def model_http(disposable_wp5_db) -> AsyncIterator[tuple[AsyncClient, Thre
     state: dict[str, object] = {
         "sources": {"s1": _source("s1", "Alice petitioned."),
                     "s2": _source("s2", "Bob petitioned.")},
-        "fixtures": [], "calls": [], "preparations": [],
+        "fixtures": [], "calls": [], "preparations": [], "choices": [],
         "allowed_branches": {"proposal"},
     }
 
@@ -66,17 +68,32 @@ async def model_http(disposable_wp5_db) -> AsyncIterator[tuple[AsyncClient, Thre
     async def prepare_model(
         *, document_ids: tuple[str, ...], intent: str, branch: str,
         selection: CompletionSelection, scope: ThreadScope,
+        personal_prompt: PersonalPromptChoice | None,
     ) -> PreparedModellingRun:
         preparations = state["preparations"]
         assert isinstance(preparations, list)
         preparations.append((document_ids, intent, branch, scope.owner_id))
+        choices = state["choices"]
+        assert isinstance(choices, list)
+        choices.append(personal_prompt)
         sources = state["sources"]
         assert isinstance(sources, dict)
         inputs: ModellingInput = _inputs(
             intent=intent, branch=branch, selection=selection,
             sources=tuple(sources[item] for item in document_ids),
         )
-        return prepare_modelling(inputs, prompt_yaml=bundled_modelling_prompt(), source=SOURCE)
+        source = SOURCE
+        prompt_yaml = bundled_modelling_prompt()
+        if personal_prompt is not None:
+            source = SOURCE.model_copy(update={
+                "scope": "personal", "owner_id": personal_prompt.owner_id,
+                "path": f"prompts/personal/{personal_prompt.owner_id}/{personal_prompt.set_id}.yaml",
+                "commit_sha": personal_prompt.commit_sha,
+            })
+            prompt_yaml = prompt_yaml.replace(
+                "Help a historian develop a model", "Help a researcher develop a model",
+            )
+        return prepare_modelling(inputs, prompt_yaml=prompt_yaml, source=source)
 
     async def factory() -> ThreadService:
         return service
@@ -136,6 +153,27 @@ async def _start(client: AsyncClient, thread_id: str) -> dict[str, object]:
     })
     assert response.status_code == 201, response.text
     return response.json()
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_model_route_freezes_selected_personal_recipe(model_http) -> None:
+    client, _, database, state = model_http
+    thread = await _start(client, "personal-recipe")
+    choice = {"owner_id": "colleague", "set_id": "rg_modelling_v1", "commit_sha": "e" * 40}
+    response = await client.post(
+        "/api/threads/personal-recipe/model",
+        json={**_model_run_body(thread["revision"], message_id="personal-recipe:initial"),
+              "personal_prompt": choice},
+    )
+    assert response.status_code == 202, response.text
+    assert state["choices"] == [PersonalPromptChoice.model_validate(choice)]
+    stored = await database.threads.find_one({"_id": "personal-recipe"})
+    prepared = stored["work"]["prepared"]
+    assert prepared["prompt_source"]["scope"] == "personal"
+    assert prepared["prompt_source"]["path"] == "prompts/personal/colleague/rg_modelling_v1.yaml"
+    assert prepared["prompt_source"]["commit_sha"] == "e" * 40
+    assert "Help a researcher develop a model" in prepared["prompt_yaml"]
 
 
 @pytest.mark.integration

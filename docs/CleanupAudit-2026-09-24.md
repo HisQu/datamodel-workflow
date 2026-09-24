@@ -185,3 +185,38 @@ disposable Mongo tests passed, followed by the additional committed-asset integr
 test (773 offline tests in total). Pinned Ruff 0.15.21 and strict mypy passed for
 touched snapshot/generation modules. The local development environment has a newer
 Ruff; verification uses `.venv_test`, matching CI's locked tool versions.
+
+## Recipe editing and whole-import ownership slice
+
+WP29 reuses the existing Git prompt namespace, compare-and-swap writer, PromptSet,
+stage validator and prepared-attempt storage. Annotation and modelling share one
+exact-source selector; the prompt routes use their respective configured sources.
+The UI edits stage message sections and supported model dependencies in one shared,
+collapsed control. Preview returns one prompt representation. Missing configuration
+stays explicit; no unpinned bundled default or new remote write destination was added.
+
+Review rejected an automatic failed-read retry loop and overlapping editor operation
+flags. The final control uses one operation phase and request generation guard;
+late responses cannot restore a discarded selection. Unsaved/loading/saving choices
+block generation, and a Git save cannot be locally discarded while in progress.
+Repeated help text was removed after desktop/mobile browser review.
+
+WP27 keeps one module-local head-expectation predicate for preview and transactional
+activation. Its source-pointer and sequence checks remain in place. A new integration
+case changes provenance without changing text after review and proves that the entire
+activation aborts. No unused paging service or second source store was introduced.
+The [whole-import design](workpackage27/WholeImportActivation.md) names all readers,
+manual-edit races, publication receipts and upstream capture limits to address first.
+
+Validation: **778 offline backend tests, 96 disposable Mongo tests and 137 frontend
+tests passed**. Pinned Python lint/strict typing, CI's TypeScript 5.9.3 check and the
+frontend production build passed. The ordinary local TypeScript 4 command cannot
+parse the already-pinned react-i18next declarations; CI's existing isolated checker
+is used, without changing package versions. The maintainability scan reports existing
+large legacy dialogs and repeated CSS classes; this slice adds no component near the
+500-line guideline and does not claim those legacy areas have been refactored.
+
+Actual local browser checks passed default inspection, dirty-run blocking, valid and
+invalid template checks, a three-stage recipe, reset to the installed selection and
+mobile width. Evidence is ignored under `.local/wp29/`. No paid generation, remote
+Git prompt write, original-source mutation or ontology publication was performed.

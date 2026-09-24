@@ -4,20 +4,26 @@ import { ApiClient } from "../../api/client";
 import { Thread, ThreadItem } from "../../threads/types";
 import { FORM_CONTROL_CLASS } from "../ui/formStyles";
 import GenerationModelPicker from "./GenerationModelPicker";
+import RecipeControl from "./RecipeControl";
+import { PersonalRecipeChoice } from "../../threads/recipes";
 
 interface Props {
   api: ApiClient;
+  ownerId?: string | null;
   thread: Thread;
   items: ThreadItem[];
   ready: boolean;
   reasons: string[];
   busy: boolean;
-  onRun: (selection: { provider: string; model: string }, documentIds: string[], intentItemId: string, priorDraftItemId?: string) => Promise<void>;
+  onRun: (selection: { provider: string; model: string }, documentIds: string[], intentItemId: string,
+    priorDraftItemId?: string, recipe?: PersonalRecipeChoice | null) => Promise<void>;
 }
 
-export default function ModelGenerationPanel({ api, thread, items, ready, reasons, busy, onRun }: Props) {
+export default function ModelGenerationPanel({ api, ownerId = null, thread, items, ready, reasons, busy, onRun }: Props) {
   const { t } = useTranslation();
   const [selectedIds, setSelectedIds] = useState<string[]>(() => thread.documents.map(document => document.document_id));
+  const [recipe, setRecipe] = useState<PersonalRecipeChoice | null>(null);
+  const [recipePending, setRecipePending] = useState(false);
   const linkedIds = useMemo(() => thread.documents.map(document => document.document_id), [thread.documents]);
   useEffect(() => setSelectedIds(ids => ids.filter(id => linkedIds.includes(id))), [linkedIds]);
   const ordered = useMemo(() => [...items].sort((a, b) => a.sequence - b.sequence), [items]);
@@ -42,10 +48,14 @@ export default function ModelGenerationPanel({ api, thread, items, ready, reason
     {!ready ? <div className="threads-notice"><p>{t("threads.modellingUnavailable")}</p>
       {reasons.length > 0 && <ul>{reasons.map(reason => <li key={reason}>
         {t(`threads.modelReason.${reason}`, { defaultValue: reason })}</li>)}</ul>}</div> : <>
+      <RecipeControl api={api} task="datamodel" ownerId={ownerId} busy={busy}
+        onChoiceChange={setRecipe} onPendingChange={setRecipePending} />
       <GenerationModelPicker api={api} useCase="ontology" selectId="threads-model-design" busy={busy}
         buttonLabel={priorDraftId ? t("threads.reviseModel") : t("threads.generateModel")}
-        disabled={needsCorrection || !latestMessage || !selectedIds.length}
-        onGenerate={selection => latestMessage ? onRun(selection, selectedIds, latestMessage.item_id, priorDraftId) : Promise.resolve()} />
+        disabled={recipePending || needsCorrection || !latestMessage || !selectedIds.length}
+        onGenerate={selection => latestMessage ? recipe ?
+          onRun(selection, selectedIds, latestMessage.item_id, priorDraftId, recipe) :
+          onRun(selection, selectedIds, latestMessage.item_id, priorDraftId) : Promise.resolve()} />
     </>}
   </section>;
 }

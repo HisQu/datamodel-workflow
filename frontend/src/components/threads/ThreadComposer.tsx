@@ -5,24 +5,29 @@ import { Thread } from "../../threads/types";
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS, FORM_SELECT_CLASS } from "../ui/formStyles";
 import GenerationModelPicker from "./GenerationModelPicker";
+import RecipeControl from "./RecipeControl";
+import { PersonalRecipeChoice } from "../../threads/recipes";
 
 interface Props {
   api: ApiClient;
+  ownerId?: string | null;
   documentId: string | null;
   onSave: (documentIds: string[], intent: string, task: "annotation" | "datamodel") => Promise<void>;
-  onGenerate: (thread: Thread, targetDocumentId: string, selection: { provider: string; model: string }) => Promise<void>;
+  onGenerate: (thread: Thread, targetDocumentId: string, selection: { provider: string; model: string }, recipe: PersonalRecipeChoice | null) => Promise<void>;
   savedThread?: Thread | null;
   busy: boolean;
   generationReady: boolean;
 }
 
-export default function ThreadComposer({ api, documentId, onSave, onGenerate, savedThread, busy, generationReady }: Props) {
+export default function ThreadComposer({ api, ownerId = null, documentId, onSave, onGenerate, savedThread, busy, generationReady }: Props) {
   const { t } = useTranslation();
   const [documentIds, setDocumentIds] = useState<string[]>(documentId ? [documentId] : []);
   const [enteredDocumentId, setEnteredDocumentId] = useState("");
   const [intent, setIntent] = useState("");
   const [task, setTask] = useState<"annotation" | "datamodel">(documentId ? "annotation" : "datamodel");
   const [targetDocumentId, setTargetDocumentId] = useState("");
+  const [recipe, setRecipe] = useState<PersonalRecipeChoice | null>(null);
+  const [recipePending, setRecipePending] = useState(false);
   useEffect(() => { if (documentId) setDocumentIds(ids => ids.includes(documentId) ? ids : [...ids, documentId]); }, [documentId]);
   const target = useMemo(() => enteredDocumentId.trim(), [enteredDocumentId]);
   const savedIds = useMemo(() => savedThread?.documents.map(document => document.document_id) ?? [], [savedThread?.documents]);
@@ -59,9 +64,11 @@ export default function ThreadComposer({ api, documentId, onSave, onGenerate, sa
         {savedIds.map(id => <option key={id} value={id}>{id}</option>)}
       </select>
       {!generationReady && <p className="threads-notice">{t("threads.generationUnavailable")}</p>}
+      <RecipeControl api={api} task="annotation" ownerId={ownerId} busy={busy}
+        onChoiceChange={setRecipe} onPendingChange={setRecipePending} />
       {generationReady && <GenerationModelPicker api={api} useCase="ner" selectId="threads-model"
-        buttonLabel={t("threads.generateNow")} busy={busy}
-        onGenerate={selection => onGenerate(savedThread!, targetDocumentId, selection)} />}
+        buttonLabel={t("threads.generateNow")} busy={busy} disabled={recipePending}
+        onGenerate={selection => onGenerate(savedThread!, targetDocumentId, selection, recipe)} />}
     </div>}
   </section>;
 }

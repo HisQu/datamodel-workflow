@@ -6,8 +6,9 @@ Updated 2026-09-24 for the existing refactor PR. Use
 
 UI: [localhost:3012](http://127.0.0.1:3012/app?view=threads).
 API: [localhost:8012/docs](http://127.0.0.1:8012/docs).
-Mongo: `127.0.0.1:27027/dmw_refactor_wp2`. Writes stay in this isolated local database;
-ontology publication is a separate, explicitly configured GitHub action.
+Mongo: `127.0.0.1:27027/dmw_refactor_wp2`. Corpus and thread writes use this isolated
+local database. Ontology publication and personal-prompt saving have separate,
+explicit Git destinations; both remain unset locally.
 
 ## Three useful checks for Johannes
 
@@ -32,6 +33,15 @@ historian; machinery tests do not approve historical meaning.
 Focus feedback on whether evidence, pending instructions and review decisions are
 clear, and whether continuation preserves what matters. No immediate domain sign-off
 is needed to continue engineering. The real-source comparison remains a release gate.
+
+## Edit and validate a modelling recipe
+
+Open the [Core review thread](http://127.0.0.1:3012/app?view=threads&thread=thread_core_activation_review),
+then **Generate datamodel proposal → Recipe and prompts → Customize copy**.
+Edit a prompt section or add a supported model stage, then **Validate recipe**.
+Unsaved changes block generation. **Use installed recipe** restores the configured
+selection. Validation is free of model calls; personal saving needs an explicit
+Git write branch and is disabled locally. See [the short WP29 guide](workpackage29/LocalAcceptance.md).
 
 ## Source correction review on the seeded synthetic record
 
@@ -61,7 +71,7 @@ and 375 px without overflow or JavaScript errors. Historian review remains open.
 ## What is implemented and what is still gated
 
 - The shared provider catalogue, immutable ontology snapshots, owner-scoped threads,
-  durable worker, fixed annotation/modelling recipes and CQ/SHACL checker are implemented.
+  durable worker, supported annotation/modelling recipes and CQ/SHACL checker are implemented.
 - WP12 adds exact-candidate preparation and recoverable Git commit/tag publication.
   Independently reviewed CQ answers and shape requirements are required; an earlier
   **Mark reviewed** action does not publish. The publication UI is available only
@@ -82,7 +92,8 @@ and 375 px without overflow or JavaScript errors. Historian review remains open.
   Legacy generation still uses original `RG_raw`, as the UI notes. Named lemma and
   segmentation versions remain open. WP27 now preserves upload bytes/provenance and
   supports reviewed bounded activation; durable whole-source refresh remains open.
-  WP29 tool grants and in-app pipeline composition remain open.
+  WP29 now edits and validates supported recipes in-app; broader pipeline
+  composition, new stage types and corpus tool grants remain open.
 - WP16 unifies current source reads for preparation, linked records and accepted
   examples, with a configured versioned non-RG store. The upload/connector sample UI
   is available; a real second-domain run remains pending. Selected sources do not

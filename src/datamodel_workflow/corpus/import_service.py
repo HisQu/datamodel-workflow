@@ -51,6 +51,18 @@ def _import_key(scope: CorpusScope, owner_id: str, operation_id: str) -> str:
     return _digest((scope.project_id, scope.corpus_id, owner_id, operation_id))
 
 
+def _head_matches_staged_base(item: Row, head: Row | None, *, settled: bool = False) -> bool:
+    """Match the reviewed head identity; activation also needs a settled journal."""
+    if head is None:
+        return all(item[key] is None for key in (
+            "expected_current_revision", "expected_upstream_revision", "expected_source_key",
+        ))
+    return (head["current_revision"] == item["expected_current_revision"]
+            and head.get("upstream_revision") == item["expected_upstream_revision"]
+            and head.get("upstream_source_key") == item["expected_source_key"]
+            and (not settled or not head.get("pending_revision")))
+
+
 class ImportService:
     """One import journal around the WP26 corpus store, not another record store."""
 
@@ -261,16 +273,16 @@ class ImportService:
             current = head["current_revision"] if head else None
             upstream = head.get("upstream_revision") if head else None
             source_key = head.get("upstream_source_key") if head else None
-            if (current != item["expected_current_revision"]
-                    or upstream != item["expected_upstream_revision"]
-                    or source_key != item["expected_source_key"] or source_changed):
+            if not _head_matches_staged_base(item, head) or source_changed:
                 status = "conflict"
             elif head is None:
                 status = "added"
             elif source_key != manifest["source_key"]:
                 # An unclaimed original may acquire upstream lineage after review.
                 # A locally revised or differently sourced head keeps its owner.
-                current_row = compared.get(_revision_key(scope, item["document_id"], current))
+                current_row = compared.get(_revision_key(
+                    scope, item["document_id"], head["current_revision"],
+                ))
                 proposed = compared.get(_revision_key(scope, item["document_id"], item["revision"]))
                 status = ("unchanged" if current_row and proposed and
                           current_row.sections == proposed.sections and
@@ -393,13 +405,8 @@ class ImportService:
                 status = by_id[item["document_id"]]["status"]
                 head_key = _head_key(scope, item["document_id"])
                 head = current_heads.get(head_key)
-                if (head and (head["current_revision"] != item["expected_current_revision"]
-                              or head.get("upstream_revision") != item["expected_upstream_revision"]
-                              or head.get("upstream_source_key") != item["expected_source_key"]
-                              or head.get("pending_revision"))):
+                if not _head_matches_staged_base(item, head, settled=True):
                     raise SourceConflict("source changed during import activation", None)
-                if not head and item["expected_current_revision"] is not None:
-                    raise SourceConflict("source disappeared during import activation", None)
                 selector = {"_id": head_key, "current_revision": item["expected_current_revision"],
                             "pending_revision": None, "sequence": head["sequence"]} if head else {}
                 if status == "unchanged":

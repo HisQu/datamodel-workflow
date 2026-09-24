@@ -4,14 +4,17 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
-from typing import Any
+from typing import Any, Literal
 
 import requests
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..auth import get_authorized_user
+from ..content_hash import utf8_sha256
+from ..datamodel_snapshots.resolver import SourceRequest
 from ..generation.context import PromptSource
+from ..generation.pipelines import resolve_installed_pipeline
 from ..generation.prompts import (
     BranchPrompt,
     parse_prompt_set,
@@ -20,6 +23,7 @@ from ..generation.prompts import (
     PromptWriteReceipt,
     read_pinned_prompt,
     save_personal_prompt,
+    selected_prompt_source,
     write_personal_branch,
 )
 
@@ -34,27 +38,38 @@ class PersonalPromptWrite(BaseModel):
     expected_blob_sha: str | None = Field(default=None, pattern=r"^[0-9a-f]{40}$")
 
 
+PromptTask = Literal["annotation", "datamodel"]
+
+
+class PromptPreview(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    task: PromptTask
+    content: str = Field(min_length=1, max_length=128000)
+
+
 def create_prompt_router(
     *,
-    repository: str | None,
-    default_commit_sha: str | None,
-    default_path: str | None,
+    default_source: SourceRequest | None,
+    modelling_source: SourceRequest | None,
     write_branch: str | None,
     reader: BranchReader = read_personal_branch,
     writer: BranchWriter = write_personal_branch,
 ) -> APIRouter:
     """Keep Git I/O injected; authenticated route chooses all paths and refs."""
-    if default_path and default_path.startswith("prompts/personal/"):
+    if any(source and source.path.startswith("prompts/personal/")
+           for source in (default_source, modelling_source)):
         raise ValueError("configured default prompt cannot use the personal namespace")
-    router = APIRouter(prefix="/api/prompt-sets", tags=["annotation prompt sets"])
+    router = APIRouter(prefix="/api/prompt-sets", tags=["prompt sets"])
 
-    def configured() -> str:
-        if not repository:
-            raise HTTPException(409, "Configure a shared prompt repository.")
-        return repository
+    def configured(task: PromptTask) -> SourceRequest:
+        selected = default_source if task == "annotation" else modelling_source
+        if selected is None:
+            raise HTTPException(409, f"Configure a {task} prompt repository.")
+        return selected
 
-    def writable() -> tuple[str, str]:
-        repo = configured()
+    def writable(task: PromptTask) -> tuple[str, str]:
+        repo = configured(task).repository
         if not write_branch:
             raise HTTPException(
                 409, "Configure an explicit personal-prompt write branch."
@@ -68,34 +83,34 @@ def create_prompt_router(
         return identifier
 
     @router.get("/default")
-    async def default_prompt(_: str = Depends(actor)) -> dict[str, Any]:
-        repo = configured()
-        if not default_commit_sha or not default_path:
-            raise HTTPException(
-                409, "Configure a default prompt at an exact Git commit."
-            )
-        source = PromptSource(
-            repository=repo,
-            commit_sha=default_commit_sha,
-            path=default_path,
-            scope="default",
-        )
+    async def default_prompt(
+        task: PromptTask = "annotation", _: str = Depends(actor),
+    ) -> dict[str, Any]:
+        request = configured(task)
+        try:
+            source = selected_prompt_source(request)
+        except ValueError as error:
+            raise HTTPException(409, str(error)) from error
         content = await asyncio.to_thread(read_pinned_prompt, source)
         try:
             prompt_set = parse_prompt_set(content)
+            resolve_installed_pipeline(prompt_set, task)
         except ValueError as error:
             raise HTTPException(409, "configured default prompt is invalid") from error
         return {
             "source": source.model_dump(mode="json"),
             "content": content,
             "prompt_set": prompt_set.model_dump(mode="json"),
+            "can_write": bool(write_branch),
+            "write_reason": None if write_branch else "Configure a personal-prompt write branch.",
         }
 
     @router.get("/personal/{owner_id}/{set_id}")
     async def personal_prompt(
-        owner_id: str, set_id: str, _: str = Depends(actor)
+        owner_id: str, set_id: str, task: PromptTask = "annotation",
+        actor_id: str = Depends(actor),
     ) -> dict[str, Any]:
-        repo, branch = writable()
+        repo, branch = writable(task)
         try:
             path = personal_prompt_path(owner_id, set_id)
         except ValueError as error:
@@ -112,6 +127,7 @@ def create_prompt_router(
         )
         try:
             prompt_set = parse_prompt_set(current.content)
+            resolve_installed_pipeline(prompt_set, task)
         except ValueError as error:
             raise HTTPException(409, "stored personal prompt is invalid") from error
         if prompt_set.id != set_id:
@@ -121,13 +137,17 @@ def create_prompt_router(
             "content": current.content,
             "blob_sha": current.blob_sha,
             "prompt_set": prompt_set.model_dump(mode="json"),
+            "can_write": actor_id == owner_id,
+            "can_create_copy": True,
+            "write_reason": None if actor_id == owner_id else "Only the owner can edit this recipe; save a copy under your name.",
         }
 
     @router.put("/personal/{set_id}")
     async def put_personal_prompt(
-        set_id: str, body: PersonalPromptWrite, owner_id: str = Depends(actor)
+        set_id: str, body: PersonalPromptWrite, task: PromptTask = "annotation",
+        owner_id: str = Depends(actor),
     ) -> dict[str, Any]:
-        repo, branch = writable()
+        repo, branch = writable(task)
         try:
             path = personal_prompt_path(owner_id, set_id)
         except ValueError as error:
@@ -146,6 +166,10 @@ def create_prompt_router(
             scope="personal",
             owner_id=owner_id,
         )
+        try:
+            resolve_installed_pipeline(parse_prompt_set(body.content), task)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
 
         receipt: PromptWriteReceipt | None = None
 
@@ -186,6 +210,21 @@ def create_prompt_router(
             "saved": True,
             "source": saved_source.model_dump(mode="json"),
             "blob_sha": receipt.blob_sha,
+        }
+
+    @router.post("/preview")
+    async def preview_prompt(
+        body: PromptPreview, _: str = Depends(actor),
+    ) -> dict[str, Any]:
+        try:
+            prompt_set = parse_prompt_set(body.content)
+            resolve_installed_pipeline(prompt_set, body.task)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
+        return {
+            "task": body.task,
+            "prompt_sha256": utf8_sha256(body.content),
+            "prompt_set": prompt_set.model_dump(mode="json"),
         }
 
     return router

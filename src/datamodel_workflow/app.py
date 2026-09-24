@@ -117,11 +117,13 @@ app.include_router(create_corpus_router(
     imports=application_settings.project.corpus_imports,
 ))
 configured_prompt = application_settings.workflow.prompt_source
+configured_modelling_prompt = (
+    application_settings.workflow.modelling.prompt_source
+    if application_settings.workflow.modelling else None
+)
 app.include_router(create_prompt_router(
-    repository=configured_prompt.repository if configured_prompt else None,
-    default_commit_sha=(configured_prompt.ref_name if configured_prompt
-                        and configured_prompt.ref_type == "commit" else None),
-    default_path=configured_prompt.path if configured_prompt else None,
+    default_source=configured_prompt,
+    modelling_source=configured_modelling_prompt,
     write_branch=application_settings.workflow.prompt_write_branch,
 ))
 app.include_router(create_thread_router(

@@ -42,6 +42,15 @@ permission and historical acceptance remain open. Local steps are in the
 
 ## Scope and evidence
 
+**Recipe and import slice (2026-09-24):** [WP29](Workpackage29.md) now exposes
+supported stage/prompt editing and structural preview in the existing generation
+panels. The task-aware prompt service and both runtimes share exact personal Git
+selection; prepared attempts retain frozen bytes. No prompt store or executor was
+added. [WP27's whole-import contract](workpackage27/WholeImportActivation.md) records
+the repository visibility migration required before background paging. Current
+bounded imports share one stale-head check for review and activation; a provenance
+race with unchanged text is covered by a real Mongo regression.
+
 **Core activation update (2026-09-24):** the selected six files now resolve with
 nine exact external module pins through the existing snapshot source/cache.
 Current and historical local HTTP reads pass, and a Mode A request for `10100081`

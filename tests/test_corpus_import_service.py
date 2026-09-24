@@ -151,6 +151,35 @@ async def test_stale_review_and_unrelated_manual_id_do_not_activate(disposable_w
 
 @pytest.mark.integration
 @pytest.mark.asyncio
+async def test_changed_source_lineage_stales_review_without_text_change(disposable_wp5_db):
+    repository = CorpusRepository(disposable_wp5_db)
+    service = ImportService(repository)
+    await service.ensure_indexes()
+    scope = CorpusScope("project", "corpus")
+    first = await _stage(service, scope, "first", [
+        {"id": "a", "text": "A"}, {"id": "b", "text": "B"},
+    ])
+    await service.activate(scope, "owner", first["import_id"], first["preview_sha256"])
+    repeated = await _stage(service, scope, "repeat", [
+        {"id": "a", "text": "A"}, {"id": "b", "text": "B"},
+    ])
+    assert repeated["counts"]["unchanged"] == 2
+    before = await repository.read_heads(scope, ("a", "b"))
+    await repository.heads.update_one(
+        {"_id": before["b"]["_id"]},
+        {"$set": {"upstream_source_key": "different-source"}},
+    )
+    with pytest.raises(SourceConflict, match="stale"):
+        await service.activate(scope, "owner", repeated["import_id"],
+                               repeated["preview_sha256"])
+    assert await service.receipts.find_one({"_id": repeated["import_id"]}) is None
+    assert (await repository.current(scope, "a")).text == "A"
+    assert (await repository.current(scope, "b")).text == "B"
+    assert (await repository.read_heads(scope, ("a",)))["a"] == before["a"]
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
 async def test_identical_original_adopts_source_lineage_before_changed_page(disposable_wp5_db):
     hello = await disposable_wp5_db.command("hello")
     if not hello.get("setName"):

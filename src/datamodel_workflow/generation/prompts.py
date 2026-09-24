@@ -12,6 +12,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .context import PromptSource
+from ..datamodel_snapshots.resolver import SourceRequest
 
 _TOKEN = re.compile(r"\{(?P<source>[a-z][a-z0-9_.]*)(?::(?P<count>\d+))?\}")
 _SOURCES = frozenset(
@@ -61,6 +62,24 @@ class PersonalPromptChoice(BaseModel):
     commit_sha: str = Field(pattern=r"^[0-9a-f]{40}$")
 
 
+def selected_prompt_source(
+    default: SourceRequest, choice: PersonalPromptChoice | None = None,
+) -> PromptSource:
+    """Resolve a configured default or an exact personal revision in its repository."""
+    if default.ref_type != "commit":
+        raise ValueError("configure the prompt at an exact Git commit")
+    if choice is None:
+        return PromptSource(
+            repository=default.repository, commit_sha=default.ref_name,
+            path=default.path, scope="default",
+        )
+    return PromptSource(
+        repository=default.repository, commit_sha=choice.commit_sha,
+        path=personal_prompt_path(choice.owner_id, choice.set_id),
+        scope="personal", owner_id=choice.owner_id,
+    )
+
+
 def read_personal_branch(repository: str, branch: str, path: str) -> BranchPrompt:
     """Read a verified branch head and its exact file, or the absent file at that head."""
     import requests
@@ -96,7 +115,7 @@ def write_personal_branch(
         repo_name,
         path,
         content,
-        "Update personal annotation prompt",
+        "Update personal workflow prompt",
         branch=branch,
         sha=expected_blob_sha,
     )

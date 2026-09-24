@@ -30,6 +30,7 @@ from src.datamodel_workflow.datamodel_snapshots.resolver import (
 from src.datamodel_workflow.generation.context import CompletionSelection
 from src.datamodel_workflow.generation.examples import Example, ExampleSelection
 from src.datamodel_workflow.generation.prompts import (
+    PersonalPromptChoice,
     bundled_annotation_prompt,
     bundled_modelling_prompt,
 )
@@ -53,7 +54,8 @@ def _pinned(path: str, text: str) -> PinnedSource:
 
 def _fixture(monkeypatch: pytest.MonkeyPatch, *, prompt_tools: bool = False,
              similar_examples: bool = False,
-             annotate: bool = False, target_shapes_path: str = "shapes.ttl"):
+             annotate: bool = False, target_shapes_path: str = "shapes.ttl",
+             personal_prompt: str | None = None):
     tbox = _pinned("core.ttl", (
         f"@prefix m: <{IRI}> . "
         "@prefix owl: <http://www.w3.org/2002/07/owl#> . "
@@ -92,6 +94,9 @@ def _fixture(monkeypatch: pytest.MonkeyPatch, *, prompt_tools: bool = False,
         prompt = yaml.safe_dump(parsed)
     prompt_file = _pinned("modelling.yaml", prompt)
     files = {item.path: item for item in (tbox, shapes, cqs, guidelines, prompt_file)}
+    if personal_prompt is not None:
+        personal = _pinned("prompts/personal/colleague/rg_modelling_v1.yaml", personal_prompt)
+        files[personal.path] = personal
 
     class Source:
         def read_pinned_file(self, repository: str, commit_sha: str, path: str) -> PinnedSource:
@@ -141,6 +146,29 @@ def _fixture(monkeypatch: pytest.MonkeyPatch, *, prompt_tools: bool = False,
         ),
     )
     return settings, build
+
+
+@pytest.mark.asyncio
+async def test_personal_modelling_recipe_is_frozen_at_selected_revision(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    content = bundled_modelling_prompt().replace(
+        "Help a historian develop a model", "Help a researcher develop a model",
+    )
+    settings, _ = _fixture(monkeypatch, personal_prompt=content)
+    prepared = await runtime.prepare_modelling_request(
+        document_ids=("first",), intent="Model the people.", branch="main",
+        selection=CompletionSelection(provider="test", model="test"),
+        scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
+        personal_prompt=PersonalPromptChoice(
+            owner_id="colleague", set_id="rg_modelling_v1", commit_sha=COMMIT,
+        ),
+    )
+    assert prepared.prompt_source.scope == "personal"
+    assert prepared.prompt_source.owner_id == "colleague"
+    assert prepared.prompt_source.path == "prompts/personal/colleague/rg_modelling_v1.yaml"
+    assert prepared.prompt_yaml == content
+    assert prepared.prompt_sha256 == utf8_sha256(content)
 
 
 @pytest.mark.asyncio

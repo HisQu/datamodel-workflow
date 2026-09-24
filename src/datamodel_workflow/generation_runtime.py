@@ -31,13 +31,12 @@ from .datamodel_snapshots.resolver import SnapshotResolver
 from .generation.context import (
     AnnotationInput,
     PreparedRun,
-    PromptSource,
     SourceSection,
 )
 from .generation.engine import prepare_annotation, run_annotation
 from .generation.modelling import PreparedModellingRun, run_modelling
 from .generation.modelling_output import encode_modelling_result
-from .generation.prompts import personal_prompt_path, read_pinned_prompt
+from .generation.prompts import read_pinned_prompt, selected_prompt_source
 from .knowledge.loading import full_context_from_snapshot
 from .model_catalog import installation_credentials
 from .modelling_runtime import rebuild_modelling_tool_context
@@ -173,22 +172,7 @@ async def prepare_request(
             409,
             "The selected snapshot needs annotation guidelines with explicit labels.",
         )
-    if body.personal_prompt is None:
-        prompt_source = PromptSource(
-            repository=prompt.repository,
-            commit_sha=prompt.ref_name,
-            path=prompt.path,
-            scope="default",
-        )
-    else:
-        choice = body.personal_prompt
-        prompt_source = PromptSource(
-            repository=prompt.repository,
-            commit_sha=choice.commit_sha,
-            path=personal_prompt_path(choice.owner_id, choice.set_id),
-            scope="personal",
-            owner_id=choice.owner_id,
-        )
+    prompt_source = selected_prompt_source(prompt, body.personal_prompt)
     prompt_yaml = await asyncio.to_thread(read_pinned_prompt, prompt_source)
     root = next(
         module

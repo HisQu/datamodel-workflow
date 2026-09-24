@@ -10,6 +10,7 @@ from pydantic import Field, field_validator
 
 from ..generation.context import CompletionSelection
 from ..generation.modelling import PreparedModellingRun
+from ..generation.prompts import PersonalPromptChoice
 from ..text_references import ReferenceId
 from ..threads.models import ThreadScope
 from ..threads.modelling import (
@@ -24,6 +25,7 @@ class PrepareModel(Protocol):
     async def __call__(
         self, *, document_ids: tuple[str, ...], intent: str, branch: str,
         selection: CompletionSelection, scope: ThreadScope,
+        personal_prompt: PersonalPromptChoice | None,
     ) -> PreparedModellingRun: ...
 
 
@@ -32,6 +34,7 @@ class RunModel(RevisionRequest):
     document_ids: list[ReferenceId] = Field(min_length=1, max_length=20)
     intent_item_id: str = Field(min_length=1, max_length=120)
     prior_draft_item_id: str | None = Field(default=None, min_length=1, max_length=120)
+    personal_prompt: PersonalPromptChoice | None = None
 
     @field_validator("document_ids")
     @classmethod
@@ -71,7 +74,7 @@ def create_modelling_router(
                 raise HTTPException(503, "Modelling snapshot and prompt are not configured")
             prepared = await prepare(
                 document_ids=tuple(body.document_ids), intent=intent, branch=thread["branch"],
-                selection=body.selection, scope=owner,
+                selection=body.selection, scope=owner, personal_prompt=body.personal_prompt,
             )
             return public_thread(await enqueue_modelling(
                 service, thread_id, owner, prepared=prepared,
