@@ -1,8 +1,9 @@
 # Workpackage11: Modelling stages, scoped request tools and quality evaluation
 
-Status: in progress, 2026-09-24. The prepared proposal engine, scoped tools and
-candidate checks are implemented and tested offline. Thread execution, durable
-modelling replies, basic corrections and historian evaluation remain open.
+Status: implemented modelling conversation slice, 2026-09-24; **full acceptance pending**.
+Preparation, shared worker execution, durable replies, model review and basic
+corrections are connected and regression-tested. Real Core activation and the
+held-out historian quality comparison remain open.
 See the [implementation and remaining gates](workpackage11/Implementation.md).
 Owner: DMW generation owner and domain reviewers.
 Original plan mapping: **remaining WP6**. Workpackage numbers intentionally differ from the draft's WP numbers.
@@ -49,6 +50,11 @@ Links identify existing files. Sibling-repository links refer to the local works
 - [modelling](../src/datamodel_workflow/generation/modelling.py), [shared execution](../src/datamodel_workflow/generation/execution.py) — Prepared multi-source proposals and bounded execution reused by annotation.
 - [proposal parsing/evidence](../src/datamodel_workflow/generation/stages/modelling.py), [candidate composition](../src/datamodel_workflow/generation/candidate.py), [shared checker adapter](../src/datamodel_workflow/generation/modelling_checks.py) — Typed proposed artifacts, owned file changes and WP10 checks.
 - [request tools](../src/datamodel_workflow/generation/request_tools.py), [versioned prompt](../src/datamodel_workflow/generation/prompt_sets/rg_modelling_v1.yaml) — Fixed scoped operations and the explicit JSON prompt revision.
+
+- [modelling runtime](../src/datamodel_workflow/modelling_runtime.py), [durable output](../src/datamodel_workflow/generation/modelling_output.py) — Freeze authorized sources and persist bounded, replayable proposals.
+- [modelling commands](../src/datamodel_workflow/threads/modelling.py), [HTTP routes](../src/datamodel_workflow/routes/thread_modelling.py) — Explicit generation, correction, continuation and immutable review receipts.
+- [model review](../frontend/src/components/threads/ModelDraftReview.tsx), [conversation](../frontend/src/components/threads/ThreadConversation.tsx) — Actual model summaries, questions and navigable cited source records.
+- [thread modelling integration tests](../tests/test_thread_modelling_routes.py), [runtime tests](../tests/test_modelling_runtime.py) — Two-source correction/review with disposable Mongo and frozen input preparation.
 
 ## Implementation steps
 

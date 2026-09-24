@@ -157,6 +157,13 @@ The [current CI](../.github/workflows/python-ci.yml) checks undefined names and 
 
 ### R15 — The inbox and sequencing underrepresent the research method
 
+**Implementation update, 2026-09-24:** the historical finding below led to WP9a's
+saved conversation and WP11/minimum WP13's multi-source generation, real replies,
+corrections and owner review receipts. These now share the existing queue/executor
+and have API/Mongo/browser tests. Historical acceptance and Core activation
+remain open; see [WP11 evidence](workpackage11/Implementation.md).
+
+
 **High; observed and sequencing gap, 2026-09-24.** The overall plan specifies
 intent-led model design alongside source material, followed by extraction into a
 reviewed contract. [ThreadDetail](../frontend/src/components/threads/ThreadDetail.tsx)

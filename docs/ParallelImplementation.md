@@ -11,9 +11,9 @@ and code ownership, not simply different filenames.
 | WP4: immutable snapshots | Verified GitHub sources, shared cache, closure resolver and migration of existing read paths | Pure builder remains independent of I/O. Real Core activation waits for approved import pins; staging push delivery is pending. [Execution record](workpackage4/README.md). |
 | WP5: storage and safe acceptance | Scoped threads, frozen attempts, revision checks and recoverable accepted projection | Uses the existing WP4 snapshot reference. Disposable Mongo tests cover crashes and competing reviewers. Legacy routes stay on their current store until WP8/9 adoption. [Storage boundary](workpackage5/StorageAndRecovery.md). |
 | WP6–9: annotation workflow | Retrieval, full-context selection, shared preparation, durable worker and owner review API are implemented | Local HTTP, offline and disposable Mongo checks pass; real Core runs and ranked quality need the remaining source/domain inputs. [Worker/API](workpackage9/Implementation.md). |
-| WP9a: inbox prototype | Conversation-first saved history, scoped message search, previews, source links and preserved unsent drafts | Automated and browser checks pass. Real assistant replies and historian approval remain separate. [WP9a](Workpackage9a.md). |
+| WP9a: inbox prototype | Conversation-first saved history, scoped message search, previews, source links and preserved unsent drafts | Automated and browser checks pass. WP11 now supplies actual modelling replies; historian approval remains separate. [WP9a](Workpackage9a.md). |
 | WP10 / optional WP25: validation | One offline checker, CLI and draft HTTP entry point are implemented | Reviewed CQ expected answers, SHACL policy and trusted release inputs remain gates. Optional ODK uses the shared boundary. [WP10](Workpackage10.md), [WP25](Workpackage25.md), [intent flow](IntentCQWorkflow.md). |
-| WP11: modelling engine slice | Prepared multi-source plan/model proposals, file-aware patches, scoped request tools and shared checking | Offline engine works; worker/persistence/replies/corrections and historical evaluation remain open. [Implementation](workpackage11/Implementation.md). |
+| WP11 + minimum WP13 | Multi-source proposals, scoped tools, shared worker, durable replies, review and corrections | Engine/API/Mongo/UI integration implemented; real Core activation and held-out historical evaluation remain open. [Implementation](workpackage11/Implementation.md). |
 
 WP6 retrieval and WP10 checking are implemented against their tested boundaries.
 WP6 still needs a configured vector producer and reviewed accepted examples;
@@ -68,25 +68,33 @@ with bounded logical commits and shared interfaces rather than a PR per componen
 
 ## Current slice verification
 
-2026-09-24: **664 offline backend tests, 44 disposable Mongo integration tests and
-72 frontend tests pass locally.** Configured Python lint/strict typing and the
-frontend production build pass; existing Starlette deprecation and ontology hook
-warnings remain. Browser checks on the actual local API passed at 1440, 986 and
-375 pixels: saved history survives reload, later-message search finds the thread,
-and unsent text survives opening a linked source and returning to Threads. No
-horizontal page overflow was observed. Unsent memory intentionally does not
-survive a full browser reload and is cleared on logout/account change.
-The refreshed local API also passes the correct-CQ, wrong-CQ, missing required
-SHACL value and invented example-property checks in
-[verify_workflow_local.py](../scripts/verify_workflow_local.py). All 228 local
-links and anchors in the changed implementation documents resolve.
+2026-09-24, WP11 conversation integration: **685 offline backend tests, 48
+Mongo integration tests and 81 frontend tests pass locally** (814 total).
+Configured Python lint/strict typing and TypeScript 5.9.3 pass. The frontend
+production build also passes with `CI=true`; three obsolete hook dependencies in
+the existing ontology dialog were removed, eliminating its build warnings. The
+existing Starlette/httpx test-client deprecation warning remains.
 
-Independent GPT-6 Sol reviews led to fixes for preview loss, stale authentication,
-deterministic blank-node output, module/shape pin validation, total run budgets
-and undeclared schema references in example data. The shared checker is now
-`wp10-checker-2`, so earlier report identities are not reused under changed checks.
-These results do not establish historical correctness or activate real Core
-modelling. No paid completion or publication was performed.
+Live browser checks on the local API pass at 1440, 986 and 375 pixels: saved model
+summaries survive reload, cited source links open the existing viewer, a review
+receipt survives continuation, and a correction remains an explicit next input.
+The demonstration uses two invented records and mock replies, visibly labelled
+synthetic. It is available in the [local acceptance guide](RefactorLocalAcceptance.md).
+The refreshed local API also passes correct/wrong CQ, missing required SHACL value
+and invented schema checks. All 285 local links/anchors in the changed documents
+resolve. No paid completion or ontology publication was performed.
+
+Regression tests cover source changes and reordered source selection, stale and
+cross-owner access, revoked branch access on retry, duplicate draft reviews,
+frozen examples, rate-limited partial results, cancellation, late completion,
+corrections after an invalid response, and search of actual assistant summaries.
+They caught and drove fixes for runtime imports leaking into storage, old-draft
+source-link guessing and repeated review of an already reviewed draft.
+
+Previous annotation, snapshot, checking and inbox tests remain in the same suite.
+These results establish the implemented machinery, not historical correctness.
+Real Core activation, the held-out comparison and Johannes's domain review remain
+explicit gates. The shared checker remains `wp10-checker-2`.
 
 ## Ownership during implementation
 

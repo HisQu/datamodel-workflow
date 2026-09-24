@@ -1,7 +1,8 @@
 # WP11 implementation and remaining gates
 
 2026-09-24; part of the existing `refactor/datamodel-workflow` branch and draft
-PR183. This is a tested engine slice, **not completed WP11 or activated Core**.
+PR183. The modelling engine is now connected to the existing thread API, worker
+and review interface. **Full WP11 acceptance and real Core activation remain open.**
 The [package](../Workpackage11.md) and
 [methodological acceptance](../refactor_plan.md#methodological-purpose-and-acceptance)
 remain authoritative.
@@ -14,7 +15,9 @@ It checks the destination module against that manifest and requires every pinned
 shape artifact. A modified prepared input fails before a provider call.
 
 `run_modelling` uses the same executor as annotation. The installed configuration
-is plan → model; an additional model refinement stage is also tested. Each stage
+supports plan -> model, plan -> model -> refinement and optional annotation -> plan
+-> model. Annotation runs separately for each selected source through the
+existing annotation parser and validator. Each stage
 starts a fresh provider context with explicit earlier artifacts. The plan proposes
 plain-language CQs from ordinary intent; the model proposes Turtle, shapes, example
 data, queries and source-span evidence. Existing reviewed CQ expectations and
@@ -56,22 +59,64 @@ billing guarantee. Every response's provider-reported usage is retained, includi
 tool-only responses; native assistant state and tool IDs survive replay. GTA's
 transport retries remain separate from these completion-call counts.
 
-## Remaining work before activating Mode A
+## Saved conversation and review
+
+[Preparation](../../src/datamodel_workflow/modelling_runtime.py) freezes exact source
+revisions, the verified import closure, module ownership, prompt and knowledge
+configuration. Retries rebuild tools from these bytes, without fetching a newer
+configuration. Stable source aliases bind to exact document revisions, so changing
+the source selection order cannot attach old evidence to another record.
+
+When a configured stage enables similar examples, an explicit
+`workflow.modelling.example_task: annotation` selects already reviewed annotations
+through the same accepted-only retrieval service used by annotation. One request
+loads the index and eligible records once, deduplicates across selected sources,
+and caps the final example set. These are annotation examples, not automatically
+approved models. Frozen examples, task/reason and exact references survive retry.
+No configured index or no eligible examples produces an explicit absence reason.
+Source lookup supports exact prepared source IDs and the selected record IDs;
+it cannot fetch arbitrary unlinked or external references. The shared [worker](../../src/datamodel_workflow/threads/worker.py)
+uses the same GTA limiter and connection factory for annotation and modelling.
+
+[Modelling commands](../../src/datamodel_workflow/threads/modelling.py) add no queue
+or conversation store. Each draft audit item contains one transcript per stage,
+provider usage, proposal summaries, exact checked RDF, patches and reports.
+The interface displays the model's actual summary, with raw responses retained
+in the audit; it does not invent an assistant acknowledgement.
+
+A new run explicitly selects linked documents and a saved user message. A revision
+selects the current draft and a later saved correction. The original request remains
+identified; prior proposals are comparison material, not active instructions.
+CQ additions, revisions and removals are visible. Thread search includes saved
+user messages and actual model summaries, excluding internal prompts. Closed modelling threads need
+an explicit Continue command before a new message. Continue itself makes no call.
+Failed attempts without a draft, and drafts without a parsed plan, support a newly
+saved correction. Retry retains the exact earlier prepared inputs.
+
+Mark reviewed creates an immutable owner review receipt tied to the draft/attempt
+and prepared input/prompt hashes. It does **not** publish a release, create an
+annotation training example or approve generated CQ expected answers. Stale drafts,
+invalid technical checks, duplicate draft reviews and cross-owner references fail.
+Generation and retry recheck branch access. Existing receipts survive
+continuation; an older accepted interpretation is never edited in place.
+
+Prepared work has a shared 7 MiB preflight budget; output has an 8 MB budget. The
+repository also checks the actual BSON reservation, including work and pending
+items, before reaching Mongo's document limit. Limits fail explicitly instead of
+cutting source context silently.
+
+## Remaining work before full WP11 acceptance
 
 1. Resolve the [selected Core import/artifact contract](../workpackage4/CoreActivationDraft.md).
    Daniel's six-module baseline is already selected; no repeat ontology-selection
-   approval is requested. The local runtime still reports modelling unavailable.
-2. Extend the existing server preparation/worker with a durable modelling draft
-   representation: explicit patch triples/artifact references, reports and real
-   assistant messages. Raw `PatchPlan` objects are not a Mongo payload. Authorize
-   and persist the prepared run before spending tokens. Do not add another queue.
-3. Connect the existing review workspace and implement explicit continuation after
-   a completed thread. A correction creates a new attempt and retains earlier
-   decisions, drafts and acceptance receipts. Posting a note alone never starts work.
-4. Add and test the optional annotation → plan → model composition. Current tests
-   prove plan → model and plan → model → refine, not the full AC8 composition.
-5. Evaluate the held-out set and the two-source correction scenario with Johannes
-   as operator and historian. Mock replies establish contracts, not historical quality.
+   approval is requested. The local runtime still reports generation unavailable
+   until the real closure and modelling configuration can be verified.
+2. Run the held-out model/quality comparison with frozen model, prompt and snapshot
+   revisions. The planned evaluation runner and reviewed grading are still pending;
+   contract tests and synthetic browser examples do not establish historical quality.
+3. Review the real two-source correction scenario with Johannes as operator and
+   historian. Confirm the intended CQ meaning, evidence interpretation and data
+   requirements before publication or extraction.
 
 Evidence-span checks verify exact quotes and assertion identity, not the truth of
 an interpretation. Without a configured assertion coverage policy, coverage stays
@@ -80,10 +125,29 @@ requirements remain unreviewed. A technically conforming result is still a propo
 
 Anonymous SHACL restrictions cannot be deleted by guessing blank-node identity.
 New editable shape/property nodes should use stable owned IRIs; changes to existing
-anonymous constraints need an explicit mapped review path. Canonicalizing unusually
-dense blank-node graphs may be costly within the triple bound. The optional shared
-deadline bounds provider waits, not the full parser/validator/canonicalization work;
-complete cancellation and run-deadline handling remain part of worker activation.
+anonymous constraints need an explicit mapped review path. RDF candidate building
+and canonical patch serialization share a 30-second, network-disabled process
+boundary. SHACL and CQ work reuse WP10's individual subprocess time limits.
+Cancellation stops pending provider awaits and rejects late completion. Already
+started offline checks may finish within their individual limits after cancellation;
+this is not a claim of instantaneous termination of every CPU operation.
+
+Rate limits after a response preserve available partial output, transcript and
+usage. Completed modelling stages are not automatically replayed. Retrying is an
+explicit user action and may consume additional provider tokens.
+
+## Reuse and removal inventory
+
+- One GTA connection/limiter and one stage executor serve both installed tasks.
+- One preparation envelope and attempt projection supply shared queue metadata.
+- The model picker is shared by annotation and modelling. Plan/model summaries
+  appear once in the conversation; the review card concentrates on questions,
+  changes, source evidence and expandable technical detail.
+- Knowledge loading reuses the same verified parsing/index path. Storage reads
+  pinned references from the attempt audit and does not import provider runtime.
+- Legacy `routes/ner.py`, `routes/ontology.py` and `routes/e2e.py` still call
+  `background_workers.py`. Their consumers must migrate before WP15 deletes the
+  old retry/progress/placeholder paths. No action invokes both engines.
 
 ## Verification
 

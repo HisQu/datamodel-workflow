@@ -1,6 +1,8 @@
 # Workpackage13: Inbox capability contracts and coordinated frontend integration
 
-Status: implementation specification; not implemented. Reviewed 2026-09-22.
+Status: minimum modelling conversation/review integration implemented alongside WP11,
+2026-09-24. Contract publication, batch integration and remaining consumer migration
+are not implemented. Patrick retains ownership of the final interface direction.
 Owner: DMW API owner for backend capabilities/contracts; Patrick independently owns frontend delivery, coordinated with the document-search owner.
 Original plan mapping: **WP9; remaining WP8 API integration**. Workpackage numbers intentionally differ from the draft's WP numbers.
 

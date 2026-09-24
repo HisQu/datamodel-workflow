@@ -8,6 +8,13 @@ Non-technical users can install, pair, sign in, test and recover their personal 
 
 The guided setup follows the approved provider modes in [ProviderOwnership](workpackage3/ProviderOwnership.md) and the WP18 release gate. Show provider-specific login only for a verified, enabled local CLI; do not imply a subscription login is interchangeable with an API key. Keep Claude subscription setup absent while its third-party routing path is unresolved. Keep installer and GUI work in this package, after the transport and capability boundary is proven.
 
+The target is a short guided flow, not a promise that every OS and provider can
+be installed silently. The profile presents four distinct actions: **Install
+DMW Connect**, **Sign in** to an enabled provider through its own CLI, **Update**
+DMW Connect or an installed provider CLI, and **Recheck** the detected state.
+Each action names the affected component and the local machine. Pairing a runner,
+signing in to a CLI and entering an API key are separate operations.
+
 ## Dependencies and plan references
 
 Prerequisites: [Workpackage18](Workpackage18.md).
@@ -30,11 +37,11 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 ## Implementation steps
 
 1. Create proposed runner packaging and release jobs for Windows and macOS with code signing and macOS notarization as applicable. Keep release/signing secrets out of repository artifacts.
-2. Implement install, start-at-login, upgrade and uninstall using OS-standard packaging. Define supported architectures/OS versions and verify provider prerequisites using official distribution mechanisms.
+2. Implement install, start-at-login, upgrade and uninstall using OS-standard packaging. Define supported architectures/OS versions. For a missing approved provider CLI, offer its verified official package channel for that OS and record the channel selected during installation. For an existing CLI, detect its executable, version, authentication status and original installation channel before offering an automatic update. Use that channel's official updater and an exact supported version; when ownership cannot be proved, show the version gap and the provider's manual instructions instead of running a guessed package-manager command. A DMW Connect update uses DMW's signed release channel and never updates the provider CLI as a side effect.
 3. Exchange the one-time account pairing token during setup without embedding long-lived credentials in installers, URLs, screenshots or logs.
-4. Add an OS-appropriate download and live setup checklist to the profile, reusing connection status APIs. Open provider-owned login; show a test request and actionable failure recovery.
-5. Provide short illustrated help for installation, sign-in expiry, offline state, reboot, revoke and uninstall. Never instruct users to disable OS protections.
-6. Implement signed update verification and an explicit release/rollback policy. Describe unavoidable OS prompts honestly: a signature does not guarantee every installation is warning-free.
+4. Add an OS-appropriate download and live setup checklist to the profile, reusing connection status APIs. Use one visible state per component: absent, installing, installed but signed out, ready, update available, updating, recheck needed, or blocked with a reason. Show progress for download, verification, install, restart and reconnect. Open provider-owned login only for an approved local mode; run a bounded capability/auth test after sign-in. Recheck refreshes observed versions and status without reinstalling or spending a model request unless the user explicitly starts the test.
+5. Provide short illustrated help for installation, sign-in expiry, offline state, reboot, revoke and uninstall. On failure, retain the completed steps and show the failed component, safe retry, original installer, and a copyable diagnostic code with secrets removed. Distinguish offline/download failure, signature failure, OS permission prompt, wrong machine, missing executable, unsupported version, expired pairing, signed-out CLI and provider test failure. Never instruct users to disable OS protections.
+6. Implement signed update verification and an explicit release/rollback policy. Defer restart while a modelling run is active, explain possible interruption, and report either the verified new version or rollback/recovery after restart. Describe unavoidable OS prompts honestly: a signature does not guarantee every installation is warning-free.
 7. Run observed usability sessions with two or three representative non-technical users, covering both supported OS families.
 
 ## Acceptance and verification
@@ -43,6 +50,8 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - **W19-AC2:** Tampered/unsigned updates fail verification; expired pairing links provide a renewal path.
 - **W19-AC3:** Users complete connection and one thread without terminal commands or facilitator intervention; record completion rate, errors and help needed.
 - **W19-AC4:** Network failure and expired provider login produce useful recovery guidance without losing queued work.
+- **W19-AC5:** Install, Sign in, Update and Recheck each act on the named component. An unknown CLI installation channel stays manual; a detected channel uses its original official updater. A DMW Connect update cannot silently change a provider CLI or local login.
+- **W19-AC6:** Failed download, verification, install, restart or reconnect remains visible with a bounded retry/recovery action. A recheck reports observed state without claiming that a sign-in or model request succeeded.
 
 Use signed staging artifacts, OS smoke checklists and observed usability records. Mock browser tests cover checklist transitions, but cannot replace real installer verification.
 
@@ -55,6 +64,8 @@ Land the bounded steps in reviewable PRs. Keep existing consumers on their teste
 ## Decisions and external dependencies
 
 Signing identities, supported OS matrix and release responsibility are external prerequisites. Usability evidence is required before claiming the plan's one-click setup goal.
+
+The interaction pattern draws on T3 Code's [installation and provider setup guide](https://github.com/pingdotgg/t3code/blob/main/docs/user/install.md), its [updating guide](https://github.com/pingdotgg/t3code/blob/main/docs/user/updating.md) and the [provider installer ownership rule](https://github.com/pingdotgg/t3code/blob/main/docs/internals/providers.md#provider-updates-run-only-through-the-owning-installer). These are design references, not proof that DMW supports the same installers or providers. DMW must verify its own supported OS/channel matrix and WP18 provider permissions before enabling a button.
 
 ## Design requirements for this package
 

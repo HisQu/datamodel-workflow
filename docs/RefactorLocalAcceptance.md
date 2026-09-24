@@ -1,4 +1,4 @@
-# Local review: refactor capabilities through WP10
+# Local review: refactor capabilities through the WP11 conversation slice
 
 This is one review guide for the existing DMW refactor PR. Start in
 `C:/Users/Johannes/Documents/MEPHISTO/datamodel-workflow-refactor` on
@@ -26,7 +26,8 @@ linked record: the original work area should remain familiar, with its connected
 threads beside it. A datamodel discussion can also start without a record.
 
 Save, notes and links persist locally without generating anything. Core annotation
-generation remains gated; the AI modelling conversation is WP11. The prototype
+generation remains gated by real Core inputs; the WP11 modelling conversation is
+implemented and has a synthetic local demonstration. The prototype
 supports first acceptance of a draft; replacing an already accepted result still
 needs an explicit comparison/replacement UI and must conflict rather than overwrite.
 See [WP9a](Workpackage9a.md#local-acceptance-to-perform) for the complete review path.
@@ -37,6 +38,27 @@ checks pass locally. Actual browser checks cover multi-record links, reload,
 notes, concurrent edits, an interrupted response without duplicate notes, late
 responses after switching threads, dark/light and 375/768/986/1440px layouts.
 These establish functionality, not historian approval or real Core generation.
+
+## WP11 modelling conversation: quick review
+
+Open the explicitly **synthetic** [two-source demonstration](http://127.0.0.1:3012/app?view=threads&thread=thread_wp11_synthetic_review_20260924).
+It uses two invented sentences and recorded mock outputs, not historical evidence
+or a live provider. Browser verification has already marked its first proposal
+reviewed, continued the thread and saved a correction.
+
+1. Read the two assistant replies and the proposed question. Reload: both the
+   conversation and the earlier review decision must remain.
+2. Open the quoted source from the proposal: it must use the existing record viewer.
+3. Read the saved correction and open Revise proposal. It uses the latest saved
+   instruction and selected linked records. Real generation remains unavailable
+   until Core/prompt configuration is resolved; no click silently substitutes a mock.
+4. Later, with real Core enabled, repeat this with your own two records: correct an
+   interpretation, compare changed questions and evidence, then mark the new draft
+   reviewed. Review must not publish or overwrite the earlier draft.
+
+No immediate historian sign-off is required to continue implementation. The actual
+quality comparison remains a completion gate before activating the research workflow.
+See [WP11 implementation and remaining work](workpackage11/Implementation.md).
 
 ## Remaining backend review
 
@@ -70,7 +92,8 @@ expected empty answer, invalid data against SHACL and substituted CQ catalogue
 bytes. Passing confirms the machinery distinguishes these cases; it does not
 approve historical meaning. [WP9's handoff](workpackage9/Implementation.md) and
 [WP10's checker contract](workpackage10/Implementation.md) explain the API and
-remaining rollout gates. Intent-to-CQ generation itself belongs to WP11.
+remaining rollout gates. Intent-to-CQ generation is now connected through WP11; real-data quality is still
+a separate review gate.
 
 ## What changed
 

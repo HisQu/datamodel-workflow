@@ -52,6 +52,17 @@ questions, executable queries and reviewed regression expectations are distinct.
 foundation is now implemented in the refactor branch; see its
 [execution record](workpackage2/README.md). This does not implement the modelling stages.
 
+**Delivery alignment (2026-09-24).** [WP11](Workpackage11.md) and the minimum
+[WP13](Workpackage13.md) now connect prepared multi-source modelling, actual saved
+assistant replies, source evidence, explicit corrections and immutable review
+receipts through the existing worker and inbox. This implements the conversation
+boundary; it does not establish historian quality or activate the unresolved Core
+closure. The next slice is exact contract publication (WP12 with remaining WP13),
+then conversation efficiency (WP14) and verified legacy deletion (WP15). Personal
+provider setup stays in WP17-19, with explicit Install / Sign in / Update / Recheck
+states; it is not a dependency of the source-led modelling/extraction method.
+See [delivery evidence and reuse inventory](workpackage11/Implementation.md).
+
 **How to read this plan.** It fixes goals, ownership, the order of work, and what has to be
 decided. Prompt wording, ranking parameters, schemas and endpoint shapes are decided inside the
 work packages, with the material in view. The plan only names what those decisions must consider.

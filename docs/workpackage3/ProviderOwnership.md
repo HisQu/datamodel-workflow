@@ -25,6 +25,32 @@ Usage and provenance are nullable facts with source and time, not inferred zeros
 3. WP17: add user-owned API connections, encryption, owner-only usage and explicit fallback/billing policy. Keep secret material separate from connection metadata and run history.
 4. WP18: implement a narrow local transport and GTA CLI adapters only after each CLI's supported login, process control, capability restrictions, terms and failure behavior are verified on the target OS/version. Local sign-in is not an API credential and is not a server-side provider path. No general command execution or unrestricted local tools. WP19 owns installer and guided GUI setup.
 
+## Local CLI lifecycle for WP19
+
+For an absent, approved CLI, WP19 may offer installation through a verified
+official provider package channel for that OS and record the chosen channel.
+The runner reports an observed provider CLI executable, version, supported
+capabilities, authentication state, and detected installation channel. GTA owns
+the provider-specific probes; DMW owns the enabled mode, displayed state and
+user action. A configured binary path or successful version command alone does
+not prove the installer that owns the executable. An automatic CLI **Update**
+requires verified ownership and uses that original provider package channel.
+If ownership or compatibility is unknown, show manual official-provider guidance
+and **Recheck** after the user updates it. Do not substitute a different package
+manager or silently install a second CLI beside the first.
+
+**Install DMW Connect** and its signed **Update** concern the runner package;
+they do not sign in or update any provider CLI. **Sign in** invokes the enabled
+provider-owned local flow on that machine, and its state is probed again after
+completion. A server API connection instead uses WP17's secret flow. **Recheck**
+refreshes observed runner/CLI/auth status, with an explicit test request only
+when separately chosen. Show download, verification, install, restart and
+reconnect progress for runner updates, and name the failed step and recovery
+action. Keep stored work and opaque local sessions through recoverable failures;
+never report a lost connection as proof that a billable call stopped.
+
+This status/action split follows T3 Code's [provider setup guide](https://github.com/pingdotgg/t3code/blob/main/docs/user/install.md), [update progress and recovery guide](https://github.com/pingdotgg/t3code/blob/main/docs/user/updating.md), and [installer ownership rule](https://github.com/pingdotgg/t3code/blob/main/docs/internals/providers.md#provider-updates-run-only-through-the-owning-installer). It is a design input, not an enabled DMW feature or a blanket unattended-install guarantee. WP18 capability, legal and OS-version gates still decide which provider buttons exist.
+
 Do not prebuild a runner or a generic provider framework in WP3. The first useful abstraction is the single contract consumed by current generation flows. Keep any future local execution fields optional and inert until WP18. For each rollout, document the replaced call path, credential isolation, provider/model evidence, rollback boundary and unknown metadata behavior.
 
 ## Evidence and limitations (checked 2026-09-23)
