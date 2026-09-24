@@ -1,7 +1,8 @@
 """Contract tests for ontology matching review and decision serialization."""
 
 import json
-from pathlib import Path
+import ntpath
+from pathlib import Path, PureWindowsPath
 
 import pytest
 from rdflib import Graph
@@ -11,6 +12,7 @@ from ontology_merging.model import EntityType
 from ontology_merging.ontology_io import extract_entities
 
 from src.datamodel_workflow.ontology_refs import ttl_sha256
+from src.datamodel_workflow import ontology_merge_review
 from src.datamodel_workflow.ontology_merge_review import (
     MergeReviewError,
     TargetOntologyContext,
@@ -30,6 +32,31 @@ PREFIXES = """
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 """
+
+
+def test_artifact_paths_across_windows_drives(monkeypatch):
+    monkeypatch.setattr(ontology_merge_review, "getcwd", lambda: r"D:\checkout")
+    monkeypatch.setattr(
+        ontology_merge_review,
+        "relpath",
+        lambda path: ntpath.relpath(str(path), r"D:\checkout"),
+    )
+
+    assert ontology_merge_review._artifact_path(
+        PureWindowsPath(r"D:\checkout\debug_output\decisions.json")
+    ) == r"debug_output\decisions.json"
+    assert ontology_merge_review._artifact_path(
+        PureWindowsPath(r"C:\temp\decisions.json")
+    ) == r"C:\temp\decisions.json"
+
+    def invalid_relpath(path):
+        raise ValueError("unrelated path error")
+
+    monkeypatch.setattr(ontology_merge_review, "relpath", invalid_relpath)
+    with pytest.raises(ValueError, match="unrelated path error"):
+        ontology_merge_review._artifact_path(
+            PureWindowsPath(r"D:\checkout\debug_output\decisions.json")
+        )
 
 
 def _target_context(ttl: str, version: str = "1.0.0") -> TargetOntologyContext:

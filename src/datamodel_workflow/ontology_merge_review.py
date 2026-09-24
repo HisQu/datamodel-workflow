@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import json
-import os
+import ntpath
 import re
 import uuid
-from pathlib import Path
+from os import getcwd
+from os.path import relpath
+from pathlib import Path, PurePath
 from typing import Any, Callable, Iterable
 
 from rdflib import Graph
@@ -199,6 +201,22 @@ def build_merge_review(
     }
 
 
+def _artifact_path(path: PurePath) -> str:
+    """Keep relative paths on the current drive and usable paths across drives."""
+    try:
+        return relpath(path)
+    except ValueError:
+        path_drive = ntpath.splitdrive(str(path))[0]
+        cwd_drive = ntpath.splitdrive(getcwd())[0]
+        if (
+            ntpath.isabs(str(path))
+            and path_drive
+            and path_drive.casefold() != cwd_drive.casefold()
+        ):
+            return str(path)
+        raise
+
+
 def validate_and_write_debug_decisions(
     *,
     regest_id: str,
@@ -220,7 +238,7 @@ def validate_and_write_debug_decisions(
         normalized_decisions=normalized,
         output_dir=output_dir,
     )
-    return os.path.relpath(output_path), normalized
+    return _artifact_path(output_path), normalized
 
 
 def validate_generated_tbox(tbox: str) -> None:
@@ -328,8 +346,8 @@ def evaluate_and_apply_merge(
             "can_apply": True,
             "patch": patch_summary,
             "conflicts": [],
-            "decisions_path": os.path.relpath(decision_path),
-            "merged_ontology_path": os.path.relpath(merged_path),
+            "decisions_path": _artifact_path(decision_path),
+            "merged_ontology_path": _artifact_path(merged_path),
             "merged_ontology_ttl": _serialize_graph(application_result.graph),
             "additions_applied": application_result.additions_applied,
             "removals_applied": application_result.removals_applied,
