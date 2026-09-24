@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from multiprocessing.connection import Connection
 
 from rdflib import Graph
 from rdflib.compare import isomorphic
 
-from ..bounded_execution import disable_network, run_bounded
+from ..bounded_execution import run_bounded
 from ..rdf import (
     RdfInput,
     declared_terms,
@@ -31,23 +30,17 @@ def load_graphs(value: ValidationInput) -> tuple[Graph, Graph, Graph | None]:
     return tbox, abox, shapes
 
 
-def _shape_union_worker(
-    connection: Connection, modules: tuple[RdfInput, ...], shapes: RdfInput,
+def _shape_union_matches(
+    modules: tuple[RdfInput, ...], shapes: RdfInput,
     max_triples: int,
-) -> None:
+) -> bool:
     """Parse candidate shape sources in isolation before ordinary graph loading."""
-    disable_network()
-    try:
-        combined = Graph()
-        for source in modules:
-            combined += parse_rdf(source, max_triples)
-            if len(combined) > max_triples:
-                raise ValueError("combined SHACL source modules exceed triple limit")
-        connection.send(isomorphic(combined, parse_rdf(shapes, max_triples)))
-    except Exception as error:  # noqa: BLE001 - fail closed across the process boundary
-        connection.send(str(error)[:10_000])
-    finally:
-        connection.close()
+    combined = Graph()
+    for source in modules:
+        combined += parse_rdf(source, max_triples)
+        if len(combined) > max_triples:
+            raise ValueError("combined SHACL source modules exceed triple limit")
+    return isomorphic(combined, parse_rdf(shapes, max_triples))
 
 
 def check_shape_union(value: ValidationInput) -> SectionResult | None:
@@ -58,18 +51,16 @@ def check_shape_union(value: ValidationInput) -> SectionResult | None:
         return SectionResult("failed", "combined SHACL is absent")
     try:
         proof = run_bounded(
-            _shape_union_worker,
+            _shape_union_matches,
             (value.candidate_shape_modules, value.shapes, value.policy.max_triples),
-            seconds=min(30.0, value.policy.max_seconds),
+            seconds=value.policy.max_seconds,
             label="candidate SHACL source union",
         )
     except (TimeoutError, ValueError) as error:
         return SectionResult("failed", str(error))
-    if proof is True:
+    if proof:
         return SectionResult("passed", "combined SHACL matches candidate source modules")
-    if proof is False:
-        return SectionResult("failed", "combined SHACL differs from pinned shape source modules")
-    return SectionResult("failed", str(proof)[:10_000])
+    return SectionResult("failed", "combined SHACL differs from pinned shape source modules")
 
 
 def vocabulary_result(

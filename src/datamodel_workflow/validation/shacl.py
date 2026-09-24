@@ -2,64 +2,41 @@
 
 from __future__ import annotations
 
-from multiprocessing.connection import Connection
-from typing import cast
-
 from rdflib import Graph
 from rdflib.namespace import SH
 
-from ..bounded_execution import disable_network, run_bounded
+from ..bounded_execution import run_bounded
 from .graph_policy import named_subclass_links
 from .models import SectionResult, ValidationPolicy
 
 
-def _worker(connection: Connection, data: str, subclasses: str, shapes: str) -> None:
-    try:
-        disable_network()
-        from pyshacl import validate
-        from pyshacl.errors import ValidationFailure
+def _validate_shacl_graphs(data: str, subclasses: str, shapes: str) -> tuple[bool, str]:
+    from pyshacl import validate
+    from pyshacl.errors import ValidationFailure
 
-        shape_graph = Graph().parse(data=shapes, format="nt")
-        if any(shape_graph.triples((None, SH.entailment, None))):
-            raise ValueError(
-                "sh:entailment is unsupported by the asserted-data profile"
-            )
-        if any(
-            any(shape_graph.triples((None, predicate, None)))
-            for predicate in (
-                SH.sparql,
-                SH["select"],
-                SH["ask"],
-                SH["construct"],
-                SH.js,
-            )
-        ):
-            raise ValueError("SHACL-SPARQL and SHACL-JS are not supported offline")
-        if any(
-            any(shape_graph.triples((None, predicate, None)))
-            for predicate in (SH.target, SH.rule, SH.expression)
-        ):
-            raise ValueError("SHACL-AF targets, rules and expressions are unsupported")
+    shape_graph = Graph().parse(data=shapes, format="nt")
+    if any(shape_graph.triples((None, SH.entailment, None))):
+        raise ValueError("sh:entailment is unsupported by the asserted-data profile")
+    if any(
+        any(shape_graph.triples((None, predicate, None)))
+        for predicate in (SH.sparql, SH["select"], SH["ask"], SH["construct"], SH.js)
+    ):
+        raise ValueError("SHACL-SPARQL and SHACL-JS are not supported offline")
+    if any(
+        any(shape_graph.triples((None, predicate, None)))
+        for predicate in (SH.target, SH.rule, SH.expression)
+    ):
+        raise ValueError("SHACL-AF targets, rules and expressions are unsupported")
 
-        data_graph = Graph().parse(data=data, format="nt")
-        data_graph += Graph().parse(data=subclasses, format="nt")
-        conforms, result, report = validate(
-            data_graph,
-            shacl_graph=shape_graph,
-            inference="none",
-            advanced=False,
-            do_owl_imports=False,
-            meta_shacl=True,
-            abort_on_first=False,
-        )
-        if isinstance(result, ValidationFailure):
-            connection.send(("error", "ValidationFailure", str(result)[:10_000]))
-            return
-        connection.send(("ok", bool(conforms), str(report)[:10_000]))
-    except Exception as exc:  # noqa: BLE001 - return worker errors as typed results
-        connection.send(("error", type(exc).__name__, str(exc)[:10_000]))
-    finally:
-        connection.close()
+    data_graph = Graph().parse(data=data, format="nt")
+    data_graph += Graph().parse(data=subclasses, format="nt")
+    conforms, result, report = validate(
+        data_graph, shacl_graph=shape_graph, inference="none", advanced=False,
+        do_owl_imports=False, meta_shacl=True, abort_on_first=False,
+    )
+    if isinstance(result, ValidationFailure):
+        raise ValueError(f"ValidationFailure: {str(result)[:10_000]}")
+    return bool(conforms), str(report)[:10_000]
 
 
 def check_shacl(
@@ -80,24 +57,18 @@ def check_shacl(
     # subclass matching without importing ontology-side instance assertions.
     subclasses = named_subclass_links(tbox)
     try:
-        status, outcome, detail = cast(
-            tuple[str, bool | str, str],
-            run_bounded(
-                _worker,
-                (
-                    abox.serialize(format="nt"),
-                    subclasses.serialize(format="nt"),
-                    shapes.serialize(format="nt"),
-                ),
-                seconds=policy.max_seconds,
-                label="SHACL",
-            ),
+        outcome, detail = run_bounded(
+            _validate_shacl_graphs,
+            (abox.serialize(format="nt"), subclasses.serialize(format="nt"),
+             shapes.serialize(format="nt")),
+            seconds=policy.max_seconds,
+            label="SHACL",
         )
-    except (TimeoutError, ValueError, OSError) as exc:
+    except (TimeoutError, OSError) as exc:
         failed = SectionResult("failed", str(exc))
         return failed, SectionResult("skipped", "SHACL syntax check did not complete")
-    if status == "error":
-        failed = SectionResult("failed", f"{outcome}: {detail}")
+    except ValueError as exc:
+        failed = SectionResult("failed", str(exc))
         return failed, SectionResult("skipped", "SHACL validation did not complete")
     return SectionResult(
         "passed", "SHACL graph parsed and meta-validated"

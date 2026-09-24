@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from copy import deepcopy
 from typing import Literal, Self
 
 from pydantic import Field, model_validator
@@ -71,11 +72,11 @@ def prepare_extraction(
     deadline_seconds: float = 120.0,
 ) -> PreparedExtractionRun:
     """Freeze the validated candidate and run limits in one serializable envelope."""
-    return PreparedExtractionRun.model_validate_json(PreparedExtractionRun(
+    return deepcopy(PreparedExtractionRun(
         candidate=candidate, source=source, intent=intent, selection=selection,
         feedback_limit=feedback_limit, max_output_tokens=max_output_tokens,
         request_token_budget=request_token_budget,
         max_total_provider_calls=max_total_provider_calls,
         max_total_estimated_tokens=max_total_estimated_tokens,
         deadline_seconds=deadline_seconds,
-    ).model_dump_json())
+    ))

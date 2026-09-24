@@ -1,4 +1,4 @@
-import { APP_VIEWS, appViewUpdates, linkedDocumentViewUpdates, parseAppView, sourceThreadViewUpdates, threadViewUpdates } from "./appViews";
+import { APP_VIEWS, appViewUpdates, annotationBatchViewUpdates, linkedDocumentViewUpdates, parseAppView, sourceThreadViewUpdates, threadViewUpdates } from "./appViews";
 
 test("recognizes every view and falls back to the Regest viewer for unknown links", () => {
   expect(APP_VIEWS.map(option => option.view)).toEqual(["regest", "ontology", "split", "threads", "sources"]);
@@ -29,6 +29,14 @@ test("record entry scopes the inbox and explicit thread selection is addressable
     view: "threads", thread_document: null, thread: "thread-2", new_thread: null,
   });
   expect(appViewUpdates("threads")).not.toHaveProperty("thread_document");
+});
+
+test("annotation batch entry opens only the batch controls in the threads view", () => {
+  expect(annotationBatchViewUpdates()).toMatchObject({
+    view: "threads", batch: "1", thread: null, thread_document: null, new_thread: null,
+  });
+  expect(appViewUpdates("threads").batch).toBeNull();
+  expect(threadViewUpdates(null, "thread-2").batch).toBeNull();
 });
 
 test("source threads preserve opaque IDs and return to Sources explicitly", () => {

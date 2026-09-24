@@ -1,10 +1,10 @@
 # Datamodel Workflow
 
-Datamodel Workflow is a web app for historical regests: annotate entities (NER), generate/review ontology snippets (explanation, TBox, ABox), and export curated results. The frontend provides the reviewer workflow UI, while the FastAPI backend runs generation, acceptance, batch orchestration, and streaming workflow events. MongoDB stores users, regests, annotations, ontologies, progress, and event outbox data.
+Datamodel Workflow develops and reviews a datamodel alongside source material, with RG as its first corpus. The React workspace uses the FastAPI backend for source revisions, research threads, generation and checked review. Durable annotation batches share the thread worker. Individual legacy generation screens and synchronous ontology batch diagnostics remain during migration; see [module ownership and current limits](docs/ArchitectureAlignment.md).
 
 ## What This Repository Contains
 - A React + TypeScript frontend (`frontend/`) for reviewer workflows.
-- A FastAPI backend (`src/datamodel_workflow/`) with domain routes (`ner`, `ontology`, `e2e`, `regests`, `events`).
+- A FastAPI backend (`src/datamodel_workflow/`) with corpus, thread, validation and publication contracts plus retained legacy routes.
 - Process-isolated background execution for long-running generation.
 - Shared EN/DE localization (frontend locale files are also used by backend i18n).
 - Centralized theme system (light, dark, retro, neon) and reusable UI primitives.
@@ -139,8 +139,6 @@ just run          # update + test + build, then start backend and frontend
 | `DEFAULT_MODEL_NAME` | `gpt-oss-120b` | Generic fallback model selection | `src/datamodel_workflow/settings.py` |
 | `DEFAULT_ANNOTATION_MODEL_NAME` | `gpt-oss-120b` | Default NER/annotation model selection | `src/datamodel_workflow/settings.py` |
 | `DEFAULT_ONTOLOGY_MODEL_NAME` | `gpt-oss-120b` | Default ontology generation model selection | `src/datamodel_workflow/settings.py` |
-| `BATCH_WARNING_REGEST_THRESHOLD` | `15` | Batch warning threshold | `src/datamodel_workflow/settings.py` |
-| `BATCH_ESTIMATED_MINUTES_PER_REGEST` | `5.0` | Batch runtime estimate | `src/datamodel_workflow/settings.py` |
 | `WORKFLOW_PROGRESS_COLLECTION` | `workflow_progress` | Progress storage collection | `src/datamodel_workflow/progress_sessions.py` |
 | `WORKFLOW_PROGRESS_TTL_SECONDS` | `21600` | Progress TTL | `src/datamodel_workflow/progress_sessions.py` |
 | `WORKFLOW_EVENTS_COLLECTION` | `workflow_events` | SSE outbox collection | `src/datamodel_workflow/workflow_events.py` |
@@ -192,7 +190,8 @@ Deprecated local path variables that should not be used for the current flow:
 - New read/export/filter behavior for regests: `src/datamodel_workflow/routes/regests.py`
 - NER persistence/acceptance behavior: `src/datamodel_workflow/routes/ner.py`
 - Ontology persistence/acceptance behavior: `src/datamodel_workflow/routes/ontology.py`
-- Batch E2E orchestration behavior: `src/datamodel_workflow/routes/e2e.py`
+- Durable annotation batches: `src/datamodel_workflow/threads/batches.py`, `routes/thread_batches.py`
+- Retained synchronous ontology/annotation CLI diagnostics: `src/datamodel_workflow/routes/e2e.py`
 
 ### 2) Theme system (switch, configure, add your own)
 
@@ -222,7 +221,6 @@ Deprecated local path variables that should not be used for the current flow:
 **Backend usage**
 - `src/datamodel_workflow/i18n.py` reads the same frontend locale JSON files.
 - Backend routes/auth use `tr(...)` / `t(...)` so backend messages resolve from the same key set.
-- `frontend/src/i18n/backendMessages.ts` maps specific backend free-text batch messages to stable i18n keys when needed.
 
 ## Project Map (Where to Start Contributing)
 
@@ -231,7 +229,8 @@ Deprecated local path variables that should not be used for the current flow:
 - Auth routes/logic: `src/datamodel_workflow/auth.py`
 - NER domain: `src/datamodel_workflow/routes/ner.py`
 - Ontology domain: `src/datamodel_workflow/routes/ontology.py`
-- Batch E2E domain: `src/datamodel_workflow/routes/e2e.py`
+- Durable annotation batches: `src/datamodel_workflow/threads/batches.py`, `routes/thread_batches.py`
+- Synchronous ontology/annotation CLI diagnostics: `src/datamodel_workflow/routes/e2e.py`
 - Regest list/get/export endpoints: `src/datamodel_workflow/routes/regests.py`
 - Workflow event stream + ACK: `src/datamodel_workflow/routes/events.py`
 - Shared API models/contracts: `src/datamodel_workflow/api_models.py`, `ontology_contracts.py`
@@ -243,7 +242,7 @@ Deprecated local path variables that should not be used for the current flow:
 - Main workspace shell: `frontend/src/components/Drawer.tsx`, `MainContent.tsx`
 - NER UI flow: `frontend/src/components/AnnotationField.tsx`, `NerDialog.tsx`, `AnnotationReviewDialog.tsx`
 - Ontology UI flow: `frontend/src/components/OntologyField.tsx`, `OntologyGenerationDialog.tsx`, `OntologyReviewDialog.tsx`
-- Batch + export UI: `frontend/src/components/BatchE2EDialog.tsx`, `RegestExportDialog.tsx`
+- Annotation batch + export UI: `frontend/src/components/threads/ThreadBatchPanel.tsx`, `RegestExportDialog.tsx`
 - API adapter layer: `frontend/src/config/api.ts`, `frontend/src/api/client.ts`
 - Shared hooks: `frontend/src/hooks/*`
 - Reusable UI primitives: `frontend/src/components/ui/*`

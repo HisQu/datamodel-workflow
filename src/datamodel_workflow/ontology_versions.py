@@ -16,6 +16,17 @@ class BranchValidationError(ValueError):
     """The branch cannot be used by the installed RG storage adapter."""
 
 
+def version_sort_key(version: str) -> tuple[int, ...]:
+    """Numeric order for stored dotted versions, including a leading v."""
+    normalized = str(version or "").strip().removeprefix("v")
+    try:
+        return tuple(int(part) for part in normalized.split("."))
+    except ValueError as exc:
+        raise BranchValidationError(
+            f"Version '{version}' is not a valid semantic version."
+        ) from exc
+
+
 def normalize_branch_slug(branch: str | None) -> str:
     if branch is not None and not isinstance(branch, str):
         raise BranchValidationError("Branch slug must be a string.")

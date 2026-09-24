@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol
 
 from ..content_hash import utf8_sha256
+from ..corpus.models import valid_id
 from ..text_references import DocumentRef, document_reference
 from .config import ProjectConfig
 
@@ -35,11 +36,11 @@ def _resolved(
     record: SourceRecord, *, project_id: str, corpus_id: str,
     max_characters: int | None,
 ) -> tuple[DocumentRef, tuple[str, ...]]:
-    if (not isinstance(record.document_id, str)
-            or not record.document_id or record.document_id != record.document_id.strip()
-            or not isinstance(record.revision, str)
-            or not record.revision or record.revision != record.revision.strip()
-            or not record.sections
+    try:
+        valid_id(record.revision, "revision")
+    except ValueError as error:
+        raise ValueError("corpus returned an invalid source record") from error
+    if (not record.sections
             or any(not isinstance(part, str) for part in record.sections)):
         raise ValueError("corpus returned an invalid source record")
     text = "\n".join(record.sections)
@@ -56,10 +57,14 @@ async def load_current_documents(
     project_id: str, corpus_id: str, max_characters: int | None,
 ) -> dict[str, tuple[DocumentRef, tuple[str, ...]]]:
     """Read bounded current records once; never silently accept extra source IDs."""
-    if (not 1 <= len(document_ids) <= 10000
-            or any(not isinstance(item, str) or not item or item != item.strip()
-                   for item in document_ids)
-            or len(set(document_ids)) != len(document_ids)):
+    if not 1 <= len(document_ids) <= 10000:
+        raise ValueError("select one to 10000 distinct source documents")
+    try:
+        for identifier in document_ids:
+            valid_id(identifier, "document ID")
+    except ValueError as error:
+        raise ValueError("select one to 10000 distinct source documents") from error
+    if len(set(document_ids)) != len(document_ids):
         raise ValueError("select one to 10000 distinct source documents")
     records = await source.read_current_many(document_ids)
     if set(records) - set(document_ids):

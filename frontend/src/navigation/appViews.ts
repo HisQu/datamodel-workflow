@@ -18,7 +18,13 @@ export function appViewUpdates(nextView: AppView): Record<string, string | null>
     dialog: null,
     ner_version: null,
     ontology_version: null,
+    batch: null,
   };
+}
+
+export function annotationBatchViewUpdates(): Record<string, string | null> {
+  return { ...appViewUpdates("threads"), thread_document: null,
+    thread: null, new_thread: null, batch: "1" };
 }
 
 export function threadViewUpdates(

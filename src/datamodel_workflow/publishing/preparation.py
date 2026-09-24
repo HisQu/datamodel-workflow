@@ -6,12 +6,10 @@ import asyncio
 import json
 from collections.abc import Mapping
 from dataclasses import replace
-from multiprocessing.connection import Connection
-from typing import Any
 
 from rdflib import Graph
 
-from ..bounded_execution import disable_network, run_bounded
+from ..bounded_execution import run_bounded
 from ..datamodel_snapshots.models import ArtifactRole, SnapshotManifest
 from ..generation.modelling import PreparedModellingRun
 from ..generation.modelling_output import (
@@ -85,10 +83,10 @@ def build_publication_candidate(
     known_fixtures = {item.fixture_id for item in inputs.base.accepted_examples}
     if not set(fixture_decisions) <= known_fixtures:
         raise ValueError("reviewed fixture decision references an unknown accepted example")
+    required = {question.id for question in plan.questions
+                if question.scope == inputs.base.policy.scope}
     for fixture in inputs.base.accepted_examples:
         decisions = fixture_decisions.get(fixture.fixture_id, {})
-        required = {question.id for question in plan.questions
-                    if question.scope == inputs.base.policy.scope}
         if set(decisions) != required:
             raise ValueError(f"{fixture.fixture_id}: every applicable new CQ needs a reviewed fixture outcome")
         fixtures.append(replace(fixture, expected_by_cq={
@@ -115,12 +113,12 @@ def build_publication_candidate(
             or own.tbox.repository != repository
             or own.tbox.commit_sha != expected_head):
         raise ValueError("target module is not owned by expected repository/head")
-    target_base_catalogue = base.cq_catalogues.get(inputs.target_module_id)
-    if target_base_catalogue is None:
+    target_catalogue = base.cq_catalogues.get(inputs.target_module_id)
+    if target_catalogue is None:
         raise ValueError("target module has no pinned CQ catalogue")
     owned_artifacts = {artifact.role: artifact.source for artifact in own.artifacts}
     required_artifacts: tuple[tuple[ArtifactRole, str | None], ...] = (
-        ("shapes", target_shape), ("cqs", target_base_catalogue.path))
+        ("shapes", target_shape), ("cqs", target_catalogue.path))
     for role, path in required_artifacts:
         source = owned_artifacts.get(role)
         if (source is None or source.path != path or source.repository != repository
@@ -138,9 +136,6 @@ def build_publication_candidate(
         if path not in sources or digest(sources[path]) != expected:
             raise ValueError(f"imported source differs from frozen snapshot: {path}")
     catalogues = dict(base.cq_catalogues)
-    target_catalogue = catalogues.get(inputs.target_module_id)
-    if target_catalogue is None:
-        raise ValueError("target module has no pinned CQ catalogue")
     catalogues[inputs.target_module_id] = encode_cq_catalogue(
         inputs.target_module_id, (*base.cqs, *new_cqs), target_catalogue.path)
     for cq_source in catalogues.values():
@@ -185,27 +180,6 @@ def build_publication_candidate(
                                 check_input, shapes_review_revision)
 
 
-def _candidate_worker(connection: Connection, kwargs: dict[str, Any]) -> None:
-    disable_network()
-    try:
-        connection.send((True, build_publication_candidate(**kwargs)))
-    except Exception as error:  # noqa: BLE001 - preserve parser failure from isolated worker
-        connection.send((False, str(error)))
-    finally:
-        connection.close()
-
-
-def _bounded_candidate(kwargs: dict[str, Any]) -> PublicationCandidate:
-    response = run_bounded(_candidate_worker, (kwargs,), seconds=30.0,
-                           label="publication candidate build")
-    if not isinstance(response, tuple) or len(response) != 2:
-        raise ValueError("publication candidate worker returned an invalid result")
-    success, result = response
-    if success is not True or not isinstance(result, PublicationCandidate):
-        raise ValueError(str(result))
-    return result
-
-
 async def reviewed_thread_candidate(
     service: ThreadService, thread_id: str, scope: ThreadScope, *,
     expected_revision: int, draft_item_id: str, draft_revision: int,
@@ -242,7 +216,9 @@ async def reviewed_thread_candidate(
                     if stage.proposal_kind == "model" and stage.candidate), None)
     if durable is None:
         raise ValueError("reviewed draft has no checked candidate")
-    return await asyncio.to_thread(_bounded_candidate, {
+    return await asyncio.to_thread(run_bounded, build_publication_candidate, (),
+                                   seconds=prepared.inputs.base.policy.max_seconds,
+                                   label="publication candidate build", kwargs={
         "prepared": prepared, "output": output, "durable": durable,
         "repository": repository, "branch": thread["branch"],
         "expected_head": expected_head, "thread_id": thread_id,

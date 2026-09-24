@@ -4,44 +4,84 @@ from __future__ import annotations
 
 import multiprocessing
 import socket
-from collections.abc import Callable
-from multiprocessing.connection import wait
+from collections.abc import Callable, Mapping
+from multiprocessing.connection import Connection, wait
+from multiprocessing.process import BaseProcess
+from typing import TypeVar, cast
+
+T = TypeVar("T")
 
 
 def _reject_network(*_args: object, **_kwargs: object) -> None:
     raise RuntimeError("network access is disabled for validation")
 
 
-def disable_network() -> None:
+def _disable_network() -> None:
     """Called inside a spawned child, after multiprocessing established its pipe."""
     setattr(socket, "socket", _reject_network)  # noqa: B010 - replace constructor in child
     setattr(socket, "create_connection", _reject_network)  # noqa: B010
 
 
+def _execute(connection: Connection, function: Callable[..., object],
+             args: tuple[object, ...], kwargs: Mapping[str, object]) -> None:
+    """Run one socket-free call and report its value or bounded failure."""
+    try:
+        _disable_network()
+        connection.send((True, function(*args, **kwargs)))
+    except Exception as error:  # noqa: BLE001 - process boundary returns failures
+        connection.send((False, type(error).__name__, str(error)[:10_000]))
+    finally:
+        connection.close()
+
+
+def _stop_process(process: BaseProcess | None) -> None:
+    """Reap a started child and release its process handle."""
+    if process is None:
+        return
+    if process.pid is not None:
+        if process.is_alive():
+            process.terminate()
+        process.join(timeout=1)
+        if process.is_alive():
+            process.kill()
+            process.join()
+    process.close()
+
+
 def run_bounded(
-    worker: Callable[..., None],
+    function: Callable[..., T],
     args: tuple[object, ...],
     *,
     seconds: float,
     label: str,
-) -> object:
+    kwargs: Mapping[str, object] | None = None,
+) -> T:
     context = multiprocessing.get_context("spawn")
     parent, child = context.Pipe(duplex=False)
-    process = context.Process(target=worker, args=(child, *args), daemon=True)
-    process.start()
-    child.close()
+    process = None
     try:
+        process = context.Process(target=_execute, args=(child, function, args, kwargs or {}), daemon=True)
+        process.start()
+        child.close()
         ready = wait([parent, process.sentinel], timeout=seconds)
         if not ready:
             raise TimeoutError(f"{label} exceeded {seconds:g} seconds")
         if parent not in ready and not parent.poll(0):
             raise ValueError(f"{label} worker exited without a result")
         try:
-            return parent.recv()
+            result = parent.recv()
         except EOFError as exc:
             raise ValueError(f"{label} worker exited without a result") from exc
+        if not isinstance(result, tuple) or not result:
+            raise ValueError(f"{label} worker returned an invalid result")
+        if result[0] is True and len(result) == 2:
+            return cast(T, result[1])
+        if result[0] is False and len(result) == 3:
+            raise ValueError(f"{result[1]}: {result[2]}")
+        raise ValueError(f"{label} worker returned an invalid result")
     finally:
-        if process.is_alive():
-            process.terminate()
-        process.join(timeout=1)
-        parent.close()
+        child.close()
+        try:
+            _stop_process(process)
+        finally:
+            parent.close()

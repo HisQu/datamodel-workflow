@@ -43,17 +43,3 @@ def test_workflow_model_defaults_use_specific_env(monkeypatch):
 
     assert reloaded.DEFAULT_ANNOTATION_MODEL_NAME == "glm-4.7"
     assert reloaded.DEFAULT_ONTOLOGY_MODEL_NAME == "qwen3.6-27b"
-
-
-def test_batch_warning_threshold_uses_default_for_invalid_env(monkeypatch):
-    monkeypatch.setenv("BATCH_WARNING_REGEST_THRESHOLD", "0")
-    reloaded = importlib.reload(settings_module)
-
-    assert reloaded.BATCH_WARNING_REGEST_THRESHOLD == 15
-
-
-def test_batch_estimated_minutes_uses_env(monkeypatch):
-    monkeypatch.setenv("BATCH_ESTIMATED_MINUTES_PER_REGEST", "7.5")
-    reloaded = importlib.reload(settings_module)
-
-    assert reloaded.BATCH_ESTIMATED_MINUTES_PER_REGEST == 7.5

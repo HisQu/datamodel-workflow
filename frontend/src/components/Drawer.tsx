@@ -1,7 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import { IRegestaEntry, RegestType } from "../types/regestTypes";
 import Filter, { FilterSettings } from "./Filter";
-import BatchE2EDialog from "./BatchE2EDialog";
 import RegestExportDialog from "./RegestExportDialog";
 import { useAuth } from "../auth/AuthContext";
 import { compareVersionLikeDesc } from "../utils/versionSort";
@@ -43,6 +42,7 @@ interface NavigationDrawerProps {
   onDataUpdate?: (context?: DataUpdateContext) => Promise<void>;
   appView?: AppView;
   onAppViewChange?: (nextView: AppView) => void;
+  onOpenAnnotationBatch: () => void;
   children: React.ReactNode;
 }
 
@@ -138,6 +138,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   onDataUpdate,
   appView = "regest",
   onAppViewChange,
+  onOpenAnnotationBatch,
   children,
 }) => {
   const { fetchJSON, permissionLevel } = useAuth();
@@ -170,7 +171,6 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   const lastHandledDataUpdateSequenceRef = useRef(0);
   const [randomLoading, setRandomLoading] = useState(false);
   const [randomError, setRandomError] = useState<string | null>(null);
-  const [batchDialogOpen, setBatchDialogOpen] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
@@ -613,7 +613,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           useShortRegestIds={useShortRegestIds}
           onToggleShortRegestIds={setUseShortRegestIds}
           onCloseDrawer={() => setOpen(false)}
-          onOpenBatchDialog={() => setBatchDialogOpen(true)}
+          onOpenAnnotationBatch={onOpenAnnotationBatch}
           onOpenExportDialog={() => setExportDialogOpen(true)}
           onOpenFilterDialog={() => setFilterOpen(true)}
           onSearchQueryChange={setSearchQuery}
@@ -675,11 +675,6 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
         }}
       />
 
-      <BatchE2EDialog
-        isOpen={batchDialogOpen}
-        onClose={() => setBatchDialogOpen(false)}
-        onDataUpdate={onDataUpdate}
-      />
       <RegestExportDialog isOpen={exportDialogOpen} onClose={() => setExportDialogOpen(false)} />
 
       <main

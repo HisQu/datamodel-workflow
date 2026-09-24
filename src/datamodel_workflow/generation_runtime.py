@@ -28,7 +28,6 @@ from gta.completion.service import CompletionAdapter
 from .application_settings import ApplicationSettings
 from .content_hash import utf8_sha256
 from .datamodel_snapshots.resolver import SnapshotResolver
-from .extraction.candidate import verify_candidate
 from .extraction.engine import run_extraction
 from .extraction.output import encode_extraction_result
 from .extraction.prepared import PreparedExtractionRun
@@ -234,8 +233,6 @@ class WorkflowExecutor:
 
     async def __call__(self, payload: MongoDocument) -> tuple[MongoDocument, bool]:
         prepared = prepared_run(payload)
-        if isinstance(prepared, PreparedExtractionRun):
-            verify_candidate(prepared.candidate)
         selection = (prepared.inputs.selection
                      if isinstance(prepared, PreparedModellingRun) else prepared.selection)
         provider = selection.provider

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 import os
@@ -49,21 +48,11 @@ from ..ontology_helpers import (
 from ..ontology_payloads import build_generated_data_from_entry
 from ..model_catalog import ANNOTATION_TEST_MODEL_NAME, get_model_context_window
 from ..mock_ontology_generation import build_mock_ontology_generated_data
-from ..progress_sessions import create_progress_session, get_progress, update_progress
-from ..settings import (
-    BATCH_ESTIMATED_MINUTES_PER_REGEST,
-    BATCH_WARNING_REGEST_THRESHOLD,
-)
+from ..progress_sessions import create_progress_session
 from ..services.ontology_identity import resolve_tag_ontology_identity
 from ..ontology_refs import OntologyVersionIdentity
 from ..i18n import request_locale as _request_locale
 from ..i18n import tr as _tr
-from ._shared import (
-    create_progress_session_with_start_event,
-    finalize_progress_and_emit_event,
-    warn_if_terminal_event_missing_for_completed_progress,
-)
-
 logger = logging.getLogger(__name__)
 
 
@@ -92,146 +81,14 @@ def _build_existing_ontology_review_payload(
     }
 
 
-def _coerce_http_error_detail(detail: Any) -> str:
-    if isinstance(detail, str) and detail.strip():
-        return detail
-    if isinstance(detail, dict):
-        message = detail.get("message")
-        if isinstance(message, str) and message.strip():
-            return message
-    return "Internal server error."
-
-
 def create_e2e_router() -> APIRouter:
     router = APIRouter()
-
-    @router.get("/api/workflow/e2e/config")
-    async def get_e2e_workflow_config(
-        current_user=Depends(get_authorized_user),
-    ):
-        return {
-            "success": True,
-            "batch_warning_regest_threshold": BATCH_WARNING_REGEST_THRESHOLD,
-            "batch_estimated_minutes_per_regest": BATCH_ESTIMATED_MINUTES_PER_REGEST,
-        }
-
-    @router.post("/api/workflow/e2e/run/start")
-    async def start_e2e_workflow(
-        request: E2ERunRequest,
-        http_request: Request,
-        current_user=Depends(get_authorized_user),
-    ):
-        user_id = str(current_user["_id"])
-        regest_id = request.regest_id.strip()
-        if not regest_id:
-            raise HTTPException(
-                status_code=400,
-                detail=_tr(http_request, "e2e.regest_id_required"),
-            )
-
-        session_id = str(uuid.uuid4())
-        await create_progress_session_with_start_event(
-            session_id=session_id,
-            kind="e2e",
-            owner_user_id=user_id,
-            step=_tr(http_request, "common.processing"),
-            message=_tr(http_request, "ner.pipeline_started"),
-            logger=logger,
-        )
-
-        async def _run_background() -> None:
-            try:
-                payload = await run_e2e_workflow(
-                    request,
-                    http_request,
-                    current_user,
-                    parent_session_id=session_id,
-                )
-                await finalize_progress_and_emit_event(
-                    session_id=session_id,
-                    owner_user_id=user_id,
-                    kind="e2e",
-                    step=_tr(http_request, "common.progress_complete"),
-                    result_payload=payload,
-                    logger=logger,
-                )
-            except HTTPException as exc:
-                message = _coerce_http_error_detail(exc.detail)
-                await finalize_progress_and_emit_event(
-                    session_id=session_id,
-                    owner_user_id=user_id,
-                    kind="e2e",
-                    step=_tr(http_request, "common.progress_error"),
-                    result_payload={
-                        "success": False,
-                        "message": message,
-                    },
-                    logger=logger,
-                )
-            except Exception:
-                logger.exception(
-                    "Unexpected error during async e2e workflow run for session '%s'.",
-                    session_id,
-                )
-                await finalize_progress_and_emit_event(
-                    session_id=session_id,
-                    owner_user_id=user_id,
-                    kind="e2e",
-                    step=_tr(http_request, "common.progress_error"),
-                    result_payload={
-                        "success": False,
-                        "message": _tr(http_request, "common.internal_server_error"),
-                    },
-                    logger=logger,
-                )
-
-        asyncio.create_task(_run_background())
-        return {
-            "success": True,
-            "message": _tr(http_request, "ner.pipeline_started"),
-            "session_id": session_id,
-        }
-
-    @router.get("/api/workflow/e2e/progress/{session_id}")
-    async def get_e2e_progress(
-        session_id: str,
-        http_request: Request,
-        current_user=Depends(get_authorized_user),
-    ):
-        owner_user_id = str(current_user["_id"])
-        progress = await get_progress(
-            session_id=session_id, owner_user_id=owner_user_id
-        )
-        if not progress:
-            return {
-                "success": False,
-                "message": _tr(http_request, "ner.session_not_found_or_completed"),
-            }
-
-        response: dict[str, Any] = {
-            "success": True,
-            "step": progress.get("step"),
-            "percent": progress.get("percent"),
-        }
-        if progress.get("metadata") is not None:
-            response["metadata"] = progress.get("metadata")
-        if progress.get("result") is not None:
-            await warn_if_terminal_event_missing_for_completed_progress(
-                session_id=session_id,
-                owner_user_id=owner_user_id,
-                kind=str(progress.get("kind") or "e2e"),
-                logger=logger,
-            )
-            response["result"] = progress["result"]
-
-        return response
 
     @router.post("/api/workflow/e2e/run")
     async def run_e2e_workflow(
         request: E2ERunRequest,
         http_request: Request,
         current_user=Depends(get_authorized_user),
-        parent_session_id: str | None = None,
     ):
         """
         Backend-only orchestration endpoint:
@@ -262,36 +119,6 @@ def create_e2e_router() -> APIRouter:
                 status_code=400,
                 detail=_tr(http_request, "e2e.regest_id_required"),
             )
-
-        async def _update_parent_progress(
-            *,
-            step: str,
-            percent: float,
-            phase: str,
-            annotation_session_id: str | None = None,
-            ontology_session_id: str | None = None,
-        ) -> None:
-            if not parent_session_id:
-                return
-            try:
-                await update_progress(
-                    session_id=parent_session_id,
-                    owner_user_id=user_id,
-                    step=step,
-                    percent=percent,
-                    metadata={
-                        "phase": phase,
-                        "worker_sessions": {
-                            "annotation_session_id": annotation_session_id,
-                            "ontology_session_id": ontology_session_id,
-                        },
-                    },
-                )
-            except Exception:
-                logger.exception(
-                    "Could not update parent e2e progress session '%s'.",
-                    parent_session_id,
-                )
 
         raw_regest = await rg_raw.get_regest_raw_by_regest_id(regest_id)
         if not raw_regest:
@@ -361,11 +188,6 @@ def create_e2e_router() -> APIRouter:
             )
             annotation_review_payload["skipped"] = True
 
-        await _update_parent_progress(
-            step=_tr(http_request, "common.processing"),
-            percent=0.02,
-            phase="annotation" if include_annotations else "ontology",
-        )
 
         existing_ontology = await branch_storage.get_ontology_by_id_and_version(
             branch_context, regest_id, ontology_record_version
@@ -474,13 +296,6 @@ def create_e2e_router() -> APIRouter:
                     "created_at": annotation_entry.created_at.isoformat(),
                 },
             }
-            await _update_parent_progress(
-                step=_tr(http_request, "e2e.existing_annotation_reused"),
-                percent=0.5,
-                phase="ontology",
-                annotation_session_id=annotation_session_id,
-                ontology_session_id=None,
-            )
         elif include_annotations:
             annotation_placeholder_created = False
             try:
@@ -535,13 +350,6 @@ def create_e2e_router() -> APIRouter:
                         "Could not initialize e2e annotation progress session '%s'.",
                         annotation_session_id,
                     )
-                await _update_parent_progress(
-                    step=_tr(http_request, "ner.pipeline_started"),
-                    percent=0.05,
-                    phase="annotation",
-                    annotation_session_id=annotation_session_id,
-                    ontology_session_id=None,
-                )
                 ner_worker_payload = await submit_ner_generation(
                     {
                         "session_id": annotation_session_id,
@@ -679,13 +487,6 @@ def create_e2e_router() -> APIRouter:
                     "created_at": annotation_entry.created_at.isoformat(),
                 },
             }
-            await _update_parent_progress(
-                step=_tr(http_request, "common.processing"),
-                percent=0.5,
-                phase="ontology",
-                annotation_session_id=annotation_session_id,
-                ontology_session_id=None,
-            )
 
         # Ontology stage
         ontology_placeholder_id = None
@@ -767,13 +568,6 @@ def create_e2e_router() -> APIRouter:
                     "Could not initialize e2e ontology progress session '%s'.",
                     ontology_session_id,
                 )
-            await _update_parent_progress(
-                step=_tr(http_request, "ontology.generation_started"),
-                percent=0.55,
-                phase="ontology",
-                annotation_session_id=annotation_session_id,
-                ontology_session_id=ontology_session_id,
-            )
             if request.ontology.provider == "test":
                 ontology_worker_payload = {
                     "generated_data": build_mock_ontology_generated_data(

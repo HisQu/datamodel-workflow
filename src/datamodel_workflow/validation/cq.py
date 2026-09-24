@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Iterable, Mapping
-from multiprocessing.connection import Connection
 from typing import cast
 
 from pyparsing import ParseResults
@@ -17,7 +16,7 @@ from rdflib.plugins.sparql.parserutils import CompValue
 from rdflib.query import ResultRow
 from rdflib.term import Node
 
-from ..bounded_execution import disable_network, run_bounded
+from ..bounded_execution import run_bounded
 from .models import (
     CQResult,
     CompetencyQuestion,
@@ -64,56 +63,44 @@ def _path_terms(value: object) -> set[str]:
     return set()
 
 
-def _query_worker(
-    connection: Connection,
+def _evaluate_query(
     nt_data: str,
     query: str,
     max_results: int,
-) -> None:
-    try:
-        disable_network()
-        if len(query) > 50_000:
-            raise ValueError("query exceeds the 50,000-character limit")
-        parsed = parseQuery(query)
-        operation = parsed[1].name
-        if operation not in {"AskQuery", "SelectQuery"}:
-            raise ValueError("only read-only ASK and SELECT queries are allowed")
-        forbidden = {"ServiceGraphPattern", "DatasetClause"}
-        found = forbidden.intersection(node.name for node in _walk(parsed))
-        if found:
-            raise ValueError(f"forbidden query feature: {', '.join(sorted(found))}")
+) -> tuple[bool | None, list[dict[str, RdfTerm]] | None, list[str]]:
+    if len(query) > 50_000:
+        raise ValueError("query exceeds the 50,000-character limit")
+    parsed = parseQuery(query)
+    operation = parsed[1].name
+    if operation not in {"AskQuery", "SelectQuery"}:
+        raise ValueError("only read-only ASK and SELECT queries are allowed")
+    forbidden = {"ServiceGraphPattern", "DatasetClause"}
+    found = forbidden.intersection(node.name for node in _walk(parsed))
+    if found:
+        raise ValueError(f"forbidden query feature: {', '.join(sorted(found))}")
 
-        algebra = translateQuery(parsed).algebra
-        references: set[str] = set()
-        for node in _walk(algebra):
-            if node.name != "BGP":
-                continue
-            for _subject, predicate, obj in node.triples:
-                if predicate != RDF.type:
-                    references.update(_path_terms(predicate))
-                if predicate == RDF.type and isinstance(obj, URIRef):
-                    references.add(str(obj))
+    algebra = translateQuery(parsed).algebra
+    references: set[str] = set()
+    for node in _walk(algebra):
+        if node.name != "BGP":
+            continue
+        for _subject, predicate, obj in node.triples:
+            if predicate != RDF.type:
+                references.update(_path_terms(predicate))
+            if predicate == RDF.type and isinstance(obj, URIRef):
+                references.add(str(obj))
 
-        graph = Graph().parse(data=nt_data, format="nt")
-        result = graph.query(query)
-        if operation == "AskQuery":
-            connection.send(("ok", bool(result.askAnswer), None, sorted(references)))
-        else:
-            rows: list[dict[str, RdfTerm]] = []
-            for row in result:
-                if len(rows) >= max_results:
-                    raise ValueError(f"SELECT result exceeds {max_results} rows")
-                rows.append(
-                    {
-                        str(key): _term(term)
-                        for key, term in cast(ResultRow, row).asdict().items()
-                    }
-                )
-            connection.send(("ok", None, rows, sorted(references)))
-    except Exception as exc:
-        connection.send(("error", f"{type(exc).__name__}: {exc}", None, []))
-    finally:
-        connection.close()
+    graph = Graph().parse(data=nt_data, format="nt")
+    result = graph.query(query)
+    if operation == "AskQuery":
+        return bool(result.askAnswer), None, sorted(references)
+    rows: list[dict[str, RdfTerm]] = []
+    for row in result:
+        if len(rows) >= max_results:
+            raise ValueError(f"SELECT result exceeds {max_results} rows")
+        rows.append({str(key): _term(term)
+                     for key, term in cast(ResultRow, row).asdict().items()})
+    return None, rows, sorted(references)
 
 
 def execute_query(
@@ -122,19 +109,14 @@ def execute_query(
     policy: ValidationPolicy,
 ) -> tuple[bool | None, tuple[Mapping[str, RdfTerm], ...] | None, tuple[str, ...]]:
     """Run both parsing and evaluation in a killable, socket-disabled child."""
-    status, ask, rows, references = cast(
-        tuple[str, bool | str | None, list[Mapping[str, RdfTerm]] | None, list[str]],
-        run_bounded(
-            _query_worker,
-            (nt_data, query, policy.max_results),
-            seconds=policy.max_seconds,
-            label="CQ",
-        ),
+    ask, rows, references = run_bounded(
+        _evaluate_query,
+        (nt_data, query, policy.max_results),
+        seconds=policy.max_seconds,
+        label="CQ",
     )
-    if status != "ok":
-        raise ValueError(str(ask))
     return (
-        cast(bool | None, ask),
+        ask,
         tuple(rows) if rows is not None else None,
         tuple(references),
     )

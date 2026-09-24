@@ -59,6 +59,7 @@ def create_thread_router(
         scope=scope, service_factory=service_factory, check_branch=check_branch,
     ))
     if publication_repository is not None:
+        from ..branch_storage import BRANCH_REGISTRY_COLLECTION
         from ..publishing.github import GitHubPublisher
         from ..publishing.operations import MongoPublicationOperations
         from .thread_publishing import create_publishing_router
@@ -68,6 +69,7 @@ def create_thread_router(
             repository=publication_repository, git=GitHubPublisher(publication_repository),
             operations_factory=lambda service: MongoPublicationOperations(
                 service.repository.threads.database,
+                registry_collection=BRANCH_REGISTRY_COLLECTION,
             ),
         ))
 

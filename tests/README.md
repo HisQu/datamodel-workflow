@@ -44,3 +44,8 @@ general fake database to avoid testing the actual persistence adapter. Shared
 network/credential isolation belongs in `conftest.py`; database lifecycle belongs
 in `support/mongo.py`. The module-boundary tests enforce independent imports and
 the ban on test-to-test dependencies.
+
+When retiring a contract, remove its obsolete tests, fixtures and helpers in the
+same change. Move assertions for retained user behavior to the replacement API.
+Do not preserve a deprecated interface or add a compatibility wrapper solely to
+keep an old test passing. Test totals are evidence, not a growth target.

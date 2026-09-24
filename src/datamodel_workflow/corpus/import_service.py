@@ -135,7 +135,7 @@ class ImportService:
         source_key = _source_key(scope, source)
         recipe_payload = recipe.model_dump(mode="json")
         recipe_sha = _digest((recipe_payload,))
-        fingerprint = _digest((identity, operation_id, request_sha256, source, _hash_bytes(raw),
+        fingerprint = _digest((identity, operation_id, request_sha256, source, parsed.source_sha256,
                                recipe_payload, rights, [(r.document_id, r.sections,
                                r.metadata, r.row_locator) for r in parsed.records]))
         previous = await self.manifests.find_one({"_id": import_id})

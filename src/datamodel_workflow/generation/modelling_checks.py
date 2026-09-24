@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from multiprocessing.connection import Connection
 
-from ..bounded_execution import disable_network, run_bounded
+from ..bounded_execution import run_bounded
 from ..content_hash import utf8_sha256
 from ..validation import CompetencyQuestion, RdfInput, ValidationInput, run_check
 from ..validation.identity import candidate_tree_identity
@@ -30,45 +29,6 @@ class CandidateCheck:
     report: ValidationReport
     evidence_coverage_assessed: bool
     warnings: tuple[str, ...]
-
-
-def _build_candidate_worker(
-    connection: Connection, model: ModelProposal, modules: tuple[RdfInput, ...],
-    target_module_path: str, owned_namespaces: tuple[str, ...],
-    shape_modules: tuple[RdfInput, ...], target_shapes_path: str | None,
-) -> None:
-    """Bound RDF parsing and blank-node canonicalization before contract checks."""
-    disable_network()
-    try:
-        result = candidate_artifacts(
-            model, base_modules=modules, target_module_path=target_module_path,
-            owned_namespaces=owned_namespaces, shape_modules=shape_modules,
-            target_shapes_path=target_shapes_path,
-        )
-        connection.send((True, result))
-    except ValueError as error:
-        connection.send((False, str(error)))
-    finally:
-        connection.close()
-
-
-def _bounded_candidate_artifacts(
-    model: ModelProposal, *, base_modules: tuple[RdfInput, ...],
-    target_module_path: str, owned_namespaces: tuple[str, ...],
-    shape_modules: tuple[RdfInput, ...], target_shapes_path: str | None,
-) -> CandidateArtifacts:
-    response = run_bounded(
-        _build_candidate_worker,
-        (model, base_modules, target_module_path, owned_namespaces,
-         shape_modules, target_shapes_path),
-        seconds=30.0, label="candidate artifact build",
-    )
-    if not isinstance(response, tuple) or len(response) != 2:
-        raise ValueError("candidate artifact worker returned an invalid result")
-    success, value = response
-    if success is not True or not isinstance(value, CandidateArtifacts):
-        raise ValueError(str(value))
-    return value
 
 
 def check_candidate(
@@ -105,10 +65,12 @@ def check_candidate(
             message="this run permits only explicit source evidence",
         ))
     try:
-        artifacts = _bounded_candidate_artifacts(
-            model, base_modules=base.modules, target_module_path=target_module_path,
-            owned_namespaces=owned_namespaces, shape_modules=shape_modules,
-            target_shapes_path=target_shapes_path,
+        artifacts = run_bounded(
+            candidate_artifacts, (model,), seconds=base.policy.max_seconds,
+            label="candidate artifact build",
+            kwargs={"base_modules": base.modules, "target_module_path": target_module_path,
+                    "owned_namespaces": owned_namespaces, "shape_modules": shape_modules,
+                    "target_shapes_path": target_shapes_path},
         )
     except (ValueError, TimeoutError) as error:
         issues.append(AnnotationIssue(

@@ -12,6 +12,8 @@ interface Props {
   branch: string;
   ready: boolean;
   onOpenThread: (threadId: string) => void;
+  expanded: boolean;
+  onExpandedChange: (expanded: boolean) => void;
 }
 
 export function parseBatchDocuments(input: string): string[] {
@@ -22,7 +24,7 @@ export function parseBatchDocuments(input: string): string[] {
   return ids;
 }
 
-export default function ThreadBatchPanel({ api, branch, ready, onOpenThread }: Props) {
+export default function ThreadBatchPanel({ api, branch, ready, onOpenThread, expanded, onExpandedChange }: Props) {
   const { t } = useTranslation();
   const threadApi = useMemo(() => createThreadApi(api), [api]);
   const [documents, setDocuments] = useState("");
@@ -30,7 +32,6 @@ export default function ThreadBatchPanel({ api, branch, ready, onOpenThread }: P
   const [batches, setBatches] = useState<ThreadBatch[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [expanded, setExpanded] = useState(false);
   const pending = useRef<{ id: string; request: string } | null>(null);
   const requestSerial = useRef(0);
   const submitSerial = useRef(0);
@@ -102,7 +103,7 @@ export default function ThreadBatchPanel({ api, branch, ready, onOpenThread }: P
   };
   return <section className="threads-batch-panel" aria-label={t("threads.batchTitle")}>
     <div className="threads-section-heading"><h2>{t("threads.batchTitle")}</h2>
-      <AppButton size="sm" onClick={() => setExpanded(value => !value)} aria-expanded={expanded}>{expanded ? t("threads.batchHide") : t("threads.batchShow")}</AppButton>
+      <AppButton size="sm" onClick={() => onExpandedChange(!expanded)} aria-expanded={expanded}>{expanded ? t("threads.batchHide") : t("threads.batchShow")}</AppButton>
     </div>
     {expanded && <>
       <p className="threads-hint">{t("threads.batchHelp")}</p>

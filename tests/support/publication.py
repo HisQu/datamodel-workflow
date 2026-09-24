@@ -167,7 +167,7 @@ class FakeOperations:
             self.fail_at = None
             raise RuntimeError("Mongo tag record unavailable")
 
-    async def record_latest(self, operation_id: str, branch: str, version: str) -> None:
+    async def record_latest(self, operation_id: str) -> None:
         self.latest += 1
         if self.fail_at == "latest":
             self.fail_at = None

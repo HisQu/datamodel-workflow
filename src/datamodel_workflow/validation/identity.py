@@ -71,6 +71,7 @@ def report_identity(
         value.accepted_examples
     ):
         raise ValueError("duplicate regression fixture identity")
+    manifest = None
     if value.manifest_json is not None:
         manifest = SnapshotManifest.model_validate_json(value.manifest_json)
         if manifest.closure_sha256 != value.closure_sha256:
@@ -117,9 +118,8 @@ def report_identity(
     if value.candidate_tree_sha256 is not None:
         if re.fullmatch(r"[0-9a-f]{64}", value.candidate_tree_sha256) is None:
             raise ValueError("candidate_tree_sha256 must be lowercase SHA-256")
-        if value.manifest_json is None:
+        if manifest is None:
             raise ValueError("candidate checking requires a pinned base manifest")
-        manifest = SnapshotManifest.model_validate_json(value.manifest_json)
         if len(set(value.candidate_owned_paths)) != len(value.candidate_owned_paths):
             raise ValueError("candidate owned paths must be unique")
         base_hashes = dict(manifest.ontology_source_hashes)

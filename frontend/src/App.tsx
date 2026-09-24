@@ -5,7 +5,7 @@ import MainContent from "./components/MainContent";
 import RecordWorkspace from "./components/RecordWorkspace";
 import CorpusWorkspace from "./components/source/CorpusWorkspace";
 import ThreadsInbox from "./components/threads/ThreadsInbox";
-import { AppView, parseAppView, appViewUpdates, linkedDocumentViewUpdates, sourceThreadViewUpdates, threadViewUpdates } from "./navigation/appViews";
+import { AppView, parseAppView, appViewUpdates, annotationBatchViewUpdates, linkedDocumentViewUpdates, sourceThreadViewUpdates, threadViewUpdates } from "./navigation/appViews";
 import NavigationDrawer from "./components/Drawer";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import LoginForm from "./components/auth/LoginForm";
@@ -1008,6 +1008,7 @@ const AppInner: React.FC = () => {
       onDataUpdate={handleDataUpdate}
       appView={appView}
       onAppViewChange={handleAppViewChange}
+      onOpenAnnotationBatch={() => updateUrlParams(annotationBatchViewUpdates())}
     >
       {showingProfileInApp ? (
         <Profile embedded={true} backPath="/app" />

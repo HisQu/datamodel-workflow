@@ -156,7 +156,7 @@ Use atomic claims and attempt fencing immediately, prohibit overlapping server w
 
 ### R8 — One canonical state can still need two temporary transports
 
-**High; observed.** [useWorkflowRunner.ts](../frontend/src/hooks/useWorkflowRunner.ts) actively starts both event waiting and polling; [batchRun.ts](../frontend/src/components/batch/batchRun.ts) orchestrates batch work in the client. Deleting progress endpoints or workers based only on the plan's file list would break current clients.
+**High; observed at the original review.** [useWorkflowRunner.ts](../frontend/src/hooks/useWorkflowRunner.ts) still starts both event waiting and polling for legacy single-run dialogs. Browser Batch has since moved to [ThreadBatchPanel.tsx](../frontend/src/components/threads/ThreadBatchPanel.tsx) and durable thread-batch status; its client orchestration and three asynchronous e2e routes were retired. Deleting remaining progress endpoints or workers based only on the plan's file list would break current clients.
 
 Use one persisted thread outcome with read-only compatibility projections, then switch the frontend and remove unused transports. Specify final statuses, cancellation reasons and draft revisions centrally; do not let progress percentages become a second state machine. **Resolution:** Workpackages5, 9, 13, 14.
 

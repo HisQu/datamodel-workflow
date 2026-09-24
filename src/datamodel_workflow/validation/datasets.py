@@ -5,13 +5,12 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from multiprocessing.connection import Connection
 from typing import Literal
 
 from rdflib import BNode, Graph
 from rdflib.term import Node
 
-from ..bounded_execution import disable_network, run_bounded
+from ..bounded_execution import run_bounded
 from ..content_hash import json_sha256
 from ..rdf import RdfInput, canonical_rdf_input, parse_rdf, verify_file
 from ..text_references import DocumentRef
@@ -112,31 +111,23 @@ def _isolate_blank(node: Node, prefix: str) -> Node:
     return BNode(f"m{prefix}_{node}") if isinstance(node, BNode) else node
 
 
-def _compose_worker(
-    connection: Connection, members: tuple[DatasetMember, ...], max_triples: int,
+def _compose_members(
+    members: tuple[DatasetMember, ...], max_triples: int,
     max_input_bytes: int,
-) -> None:
-    disable_network()
-    try:
-        combined = Graph()
-        for member in members:
-            graph = parse_rdf(member.rdf, max_triples, max_bytes=max_input_bytes)
-            prefix = member_fingerprint(member)
-
-            for subject, predicate, obj in graph:
-                combined.add((
-                    _isolate_blank(subject, prefix),
-                    _isolate_blank(predicate, prefix),
-                    _isolate_blank(obj, prefix),
-                ))
-                if len(combined) > max_triples:
-                    raise ValueError(f"prospective dataset exceeds {max_triples} triples")
-        connection.send((True, canonical_rdf_input("@dataset/prospective.nt", combined,
-                                                   format="nt")))
-    except (ValueError, UnicodeError) as error:
-        connection.send((False, str(error)[:2000]))
-    finally:
-        connection.close()
+) -> RdfInput:
+    combined = Graph()
+    for member in members:
+        graph = parse_rdf(member.rdf, max_triples, max_bytes=max_input_bytes)
+        prefix = member_fingerprint(member)
+        for subject, predicate, obj in graph:
+            combined.add((
+                _isolate_blank(subject, prefix),
+                _isolate_blank(predicate, prefix),
+                _isolate_blank(obj, prefix),
+            ))
+            if len(combined) > max_triples:
+                raise ValueError(f"prospective dataset exceeds {max_triples} triples")
+    return canonical_rdf_input("@dataset/prospective.nt", combined, format="nt")
 
 
 def compose_dataset(
@@ -186,14 +177,9 @@ def compose_dataset(
     if len(members) > limits.max_members:
         raise ValueError(f"prospective dataset exceeds {limits.max_members} members")
     ordered = tuple(members[key] for key in sorted(members))
-    result = run_bounded(_compose_worker, (ordered, limits.max_triples, limits.max_input_bytes),
-                         seconds=limits.max_seconds,
-                         label="prospective dataset composition")
-    if (not isinstance(result, tuple) or len(result) != 2 or result[0] is not True
-            or not isinstance(result[1], RdfInput)):
-        raise ValueError(str(result[1]) if isinstance(result, tuple) and len(result) == 2
-                         else "prospective dataset worker returned an invalid result")
-    abox = result[1]
+    abox = run_bounded(_compose_members, (ordered, limits.max_triples, limits.max_input_bytes),
+                       seconds=limits.max_seconds,
+                       label="prospective dataset composition")
     manifest_sha256 = dataset_manifest_sha256(ordered)
     dataset_sha256 = json_sha256({
         "scope": (project_id, corpus_id), "snapshot_revision": snapshot.revision,

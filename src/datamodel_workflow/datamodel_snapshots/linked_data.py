@@ -8,14 +8,13 @@ import time
 from collections import deque
 from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, replace
-from multiprocessing.connection import Connection
-from typing import Literal, cast
+from typing import Literal
 from urllib.parse import urldefrag, urlsplit
 
 from rdflib import Graph, URIRef
 from rdflib.namespace import OWL, RDF, RDFS, SH, XSD
 
-from ..bounded_execution import disable_network, run_bounded
+from ..bounded_execution import run_bounded
 from ..rdf import canonical_rdf_input, declared_terms, schema_references
 from .http_rdf import HttpRdfResponse, LinkedDataRetrievalError
 
@@ -70,52 +69,46 @@ class LinkedDataDiscovery:
     resolutions: tuple[LinkedDataResolution, ...]
 
 
-def _parse_worker(
-    connection: Connection, raw: bytes, rdf_format: str, base_url: str, max_triples: int,
-) -> None:
-    disable_network()
-    try:
-        if rdf_format == "xml":
-            # RDF/XML commonly uses a local DTD for namespace abbreviations.
-            # Keep those, but disable external general/parameter entities in
-            # RDFLib's SAX parser so file and network entity URLs cannot load.
-            from xml.sax.handler import feature_external_ges, feature_external_pes
-            from xml.sax.xmlreader import XMLReader
+def _parse_linked_rdf(
+    raw: bytes, rdf_format: str, base_url: str, max_triples: int,
+) -> tuple[bytes, tuple[str, ...]]:
+    if rdf_format == "xml":
+        # RDF/XML commonly uses a local DTD for namespace abbreviations.
+        # Keep those, but disable external general/parameter entities in
+        # RDFLib's SAX parser so file and network entity URLs cannot load.
+        from xml.sax.handler import feature_external_ges, feature_external_pes
+        from xml.sax.xmlreader import XMLReader
 
-            from rdflib.parser import InputSource
-            from rdflib.plugins.parsers import rdfxml
+        from rdflib.parser import InputSource
+        from rdflib.plugins.parsers import rdfxml
 
-            create_parser = rdfxml.create_parser
+        create_parser = rdfxml.create_parser
 
-            def safe_parser(target: InputSource, store: Graph) -> XMLReader:
-                parser = create_parser(target, store)
-                parser.setFeature(feature_external_ges, False)
-                parser.setFeature(feature_external_pes, False)
-                return parser
+        def safe_parser(target: InputSource, store: Graph) -> XMLReader:
+            parser = create_parser(target, store)
+            parser.setFeature(feature_external_ges, False)
+            parser.setFeature(feature_external_pes, False)
+            return parser
 
-            rdfxml.create_parser = safe_parser
-        if rdf_format == "json-ld":
-            def unsafe_context(value: object) -> bool:
-                if isinstance(value, dict):
-                    return any(key == "@import" or (key == "@context" and
-                               (not isinstance(item, dict) or unsafe_context(item))) or
-                               unsafe_context(item) for key, item in value.items())
-                if isinstance(value, list):
-                    return any(unsafe_context(item) for item in value)
-                return False
-            if unsafe_context(json.loads(raw)):
-                raise ValueError("remote or imported JSON-LD contexts are not accepted")
-        graph = Graph().parse(data=raw, format=rdf_format, publicID=base_url)
-        if len(graph) > max_triples:
-            raise ValueError("RDF document exceeds triple limit")
-        canonical = canonical_rdf_input(base_url, graph).content
-        ontology_iris = tuple(sorted(str(s) for s in graph.subjects(RDF.type, OWL.Ontology)
-                                     if isinstance(s, URIRef)))
-        connection.send((canonical, ontology_iris))
-    except Exception as exc:  # noqa: BLE001 - parser boundary must fail closed
-        connection.send(ValueError(f"RDF parsing failed: {str(exc)[:500]}"))
-    finally:
-        connection.close()
+        rdfxml.create_parser = safe_parser
+    if rdf_format == "json-ld":
+        def unsafe_context(value: object) -> bool:
+            if isinstance(value, dict):
+                return any(key == "@import" or (key == "@context" and
+                           (not isinstance(item, dict) or unsafe_context(item))) or
+                           unsafe_context(item) for key, item in value.items())
+            if isinstance(value, list):
+                return any(unsafe_context(item) for item in value)
+            return False
+        if unsafe_context(json.loads(raw)):
+            raise ValueError("remote or imported JSON-LD contexts are not accepted")
+    graph = Graph().parse(data=raw, format=rdf_format, publicID=base_url)
+    if len(graph) > max_triples:
+        raise ValueError("RDF document exceeds triple limit")
+    canonical = canonical_rdf_input(base_url, graph).content
+    ontology_iris = tuple(sorted(str(s) for s in graph.subjects(RDF.type, OWL.Ontology)
+                                 if isinstance(s, URIRef)))
+    return canonical, ontology_iris
 
 
 def canonicalize_linked_document(
@@ -124,14 +117,14 @@ def canonicalize_linked_document(
     """Re-derive canonical RDF from exact cached bytes without network access."""
     if len(response.raw) > policy.max_document_bytes:
         raise LinkedDataRetrievalError("RDF document exceeds byte limit")
-    parsed = run_bounded(
-        _parse_worker,
-        (response.raw, response.rdf_format, response.final_url, policy.max_triples),
-        seconds=policy.timeout_seconds, label="Linked Data RDF parsing",
-    )
-    if isinstance(parsed, Exception):
-        raise LinkedDataRetrievalError(str(parsed))
-    canonical, ontology_iris = cast(tuple[bytes, tuple[str, ...]], parsed)
+    try:
+        canonical, ontology_iris = run_bounded(
+            _parse_linked_rdf,
+            (response.raw, response.rdf_format, response.final_url, policy.max_triples),
+            seconds=policy.timeout_seconds, label="Linked Data RDF parsing",
+        )
+    except ValueError as error:
+        raise LinkedDataRetrievalError(f"RDF parsing failed: {str(error)[:500]}") from error
     if len(canonical) > policy.max_document_bytes:
         raise LinkedDataRetrievalError("canonical RDF document exceeds byte limit")
     return LinkedDataDocument(

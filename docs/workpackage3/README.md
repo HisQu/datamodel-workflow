@@ -35,7 +35,7 @@ release claim.
 | OpenAI Responses, KISSKI Chat Completions, Gemini and optional Anthropic SDKs | [providers](../../../GTA-refactor/src/gta/completion/providers/__init__.py) |
 | Single provider-scoped catalogue, explicit-key discovery, no-I/O static metadata | [capabilities](../../../GTA-refactor/src/gta/capabilities.py) |
 | Application selection and unknown-capacity policy | [catalogue](../../src/datamodel_workflow/model_catalog.py), [selection](../../src/datamodel_workflow/model_selection.py), [context policy](../../src/datamodel_workflow/ontology_helpers.py) |
-| Provider/model identity through existing controls and single/batch requests | [hook](../../frontend/src/hooks/useModelCatalog.ts), [schemas](../../src/datamodel_workflow/api_models.py), [batch](../../frontend/src/components/batch/batchRun.ts) |
+| Provider/model identity through existing controls and single/batch requests | [hook](../../frontend/src/hooks/useModelCatalog.ts), [schemas](../../src/datamodel_workflow/api_models.py), [browser annotation batch](../../frontend/src/components/threads/ThreadBatchPanel.tsx) |
 | Provider-aware prompt identity and retained generation workers | [preview](../../src/datamodel_workflow/services/ontology_preview.py), [workers](../../src/datamodel_workflow/background_workers.py) |
 | Repeatable actual-HTTP and bounded API acceptance | [local verifier](../../scripts/verify_wp3_local.py), [provider verifier](../../scripts/verify_wp3_providers.py) |
 

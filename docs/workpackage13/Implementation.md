@@ -50,8 +50,8 @@ scope, projected status, reload, interrupted creation before queue enqueue,
 independent item failure and retry from frozen work. Concurrent reconciliation
 rechecks conflicts through the existing frozen-input authority; manifest
 finalization cannot overwrite a concurrent retry's newer scheduling result.
-Focused frontend tests
-cover API payloads, batch ID parsing and partial retry after reload,
+Focused frontend tests cover the shared [ThreadBatchPanel](../../frontend/src/components/threads/ThreadBatchPanel.tsx)
+API payloads, batch ID parsing and partial retry after reload,
 continuation display, explicit ASK false, typed SELECT rows, reviewed empty
 SELECT outcomes on base and accepted fixture, and acknowledgement invalidation.
 The focused suites include hidden-tab polling, late branch submission and
@@ -73,9 +73,11 @@ approve the delivered interface after Patrick's coordinated staging pass.
 
 ## Migration and boundaries
 
-The legacy `BatchE2EDialog` still runs browser-side orchestration, and the CLI
-batch runner remains on its old path. Neither has been switched to this API;
-their retirement needs a consumer-by-consumer migration and rollback record.
+The browser Batch entry now opens the shared inbox panel, which uses the durable
+thread-batch API for annotation work. The former browser orchestration and its
+three asynchronous e2e routes are retired. The CLI batch runner still uses the
+synchronous `/api/workflow/e2e/run` path for ontology/annotation diagnostics;
+it has not moved to the annotation-only thread-batch API.
 Other legacy route consumers and duplicate polling are still in the WP13/WP15
 inventory. This prototype does not claim full Batch Mode B extraction or a
 released contract; [WP20](../Workpackage20.md) and [WP21](../Workpackage21.md)

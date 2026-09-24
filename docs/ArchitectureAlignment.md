@@ -64,8 +64,8 @@ still describes backend/frontend and the optional durable worker.
 
 The following cannot be resolved by deleting files or renaming modules:
 
-- **Legacy caller migration:** the existing NER/ontology review dialogs and batch
-  dialog still call the old routes. Their accepted records have different storage
+- **Legacy caller migration:** the existing NER/ontology review dialogs and E2E
+  CLI still call the old routes. Their accepted records have different storage
   and authority from the new thread review path. Keep those boundaries explicit;
   move each caller to the exact thread/draft contract before deleting its old path.
   Passing new-engine tests alone does not prove the old consumer was replaced.
@@ -83,6 +83,55 @@ The following cannot be resolved by deleting files or renaming modules:
 These are engineering and acceptance work, not reasons to request another ontology
 baseline or halt independent implementation. No claim of zero remaining technical
 debt or complete end-user acceptance follows from this review.
+
+## Shared implementation patterns
+
+Each rule has one named owner. Adapters translate inputs and outputs; they do not
+reimplement the rule. Validate untrusted input at entry, retain the resulting typed
+value within the operation, and recheck only when crossing a new boundary or when
+concurrent state can have changed. Authorization, content integrity, resource
+policy and storage concurrency are different responsibilities, not one generic
+"safety" layer.
+
+Extract shared mechanisms when existing callers demonstrate the same semantic
+operation with clean inputs. Keep domain policy in those inputs/callers, not a
+collection of workflow flags. More than two levels of control-flow nesting is a
+review trigger: identify a meaningful named step with a clear owner. Avoid helper
+fragmentation that only hides indentation. A use-case function should read as its
+own short sequence of meaningful steps, with unrelated work behind explicit APIs.
+Operational limits belong to the use-case policy supplied by the caller. Lower
+layers consume that policy without competing defaults or hidden clamps; fixed
+wire-format and storage constraints remain the responsibility of their adapters.
+
+| Concern | Supported owner/pattern |
+| --- | --- |
+| Provider work and retry budgets | GTA transport through the shared generation executor and `RunBudget` |
+| Durable work and browser batches | Thread service/worker and batch manifest; the browser submits and displays work |
+| Exact content and source identity | Content-hash/RDF primitives, snapshot manifests and corpus revision contracts |
+| Data and question checking | Validation checker; interpretation/release decisions remain with review/publication |
+| Isolated offline computation | [run_bounded](../src/datamodel_workflow/bounded_execution.py) executes an ordinary function with the caller's timeout; eight parsing/checking/building callers reuse its process lifetime, network restriction and error transport |
+| Database effects | Explicit adapter inputs; publication journal and branch registry use the same injected database |
+| Tests | The current capability contract; retire obsolete endpoint/mechanism tests with their implementation |
+
+The browser's old E2E scheduler and its three start/progress/config endpoints are
+removed. The Batch action opens the existing annotation batch panel explicitly;
+ordinary conversations remain collapsed. The synchronous E2E CLI still provides
+distinct ontology/annotation diagnostics and is not replaced by annotation-only
+batching. Drain old browser runs before rollout; no old source or result data is
+deleted. This is a bounded WP13/15 migration, not full legacy cutover.
+
+The audit also removed repeated candidate verification after validated loading,
+replaced a validation roundtrip with a detached copy, reused parsed manifests and
+catalogue decisions within checking/publication, and removed the publication
+adapter's implicit global database lookup. Revision checks at commit, persisted
+input verification and live provider budgets remain at their owning boundaries.
+The shared isolated-call API removes each caller's pipe protocol and worker wrapper;
+the domain functions return ordinary results. Invalid extracted data and failed
+SHACL execution retain their distinct domain outcomes. Candidate construction and
+shape-union checks now use the supplied validation timeout instead of a second
+hardcoded limit.
+New slices must migrate a real caller and remove its superseded path and tests
+where possible, rather than defer all deletion until the final workpackage.
 
 ## Backward audit and assigned refactoring
 

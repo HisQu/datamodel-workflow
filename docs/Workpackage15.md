@@ -1,6 +1,6 @@
 # Workpackage15: Safe cut-over and verified deletion
 
-Status: safe cleanup started 2026-09-24; duplicate HTTP cache removed and legacy release bypasses gated. Full old-engine deletion/cutover remains pending verified caller migration. See [implementation and caller inventory](workpackage15/Implementation.md).
+Status: browser batch caller migration implemented 2026-09-25; its obsolete scheduler, three endpoints and tests are removed. The synchronous ontology batch CLI and individual legacy generation screens remain. Full engine deletion/cutover is pending their migration. See [implementation and caller inventory](workpackage15/Implementation.md).
 Owner: DMW maintainers for backend cleanup/deployment; Patrick independently owns frontend migration; Johannes and the historians approve the delivered result.
 Original plan mapping: **WP10; section 11 cleanup**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -40,7 +40,7 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 
 ## Implementation steps
 
-1. Maintain a symbol/consumer deletion inventory, not a filename-only checklist. Keep HTTP response models needed by retained adapters even if they live in ontology_contracts.py; record intentional interface retirement and replacement contracts. Distinguish unrelated merge prefix handling from removed generation repair.
+1. Maintain a symbol/consumer deletion inventory, not a filename-only checklist. Keep HTTP response models needed by retained adapters even if they live in ontology_contracts.py; record intentional interface retirement and replacement contracts. Remove obsolete tests/helpers/config with each retired interface; migrate assertions only for behavior the new baseline retains. Distinguish unrelated merge prefix handling from removed generation repair.
 2. Remove OPA, NER, haiu, LightRAG and requests-cache from active DMW imports/dependencies when the inventory permits. Explain any remaining transitive packages; add explicit GTA/Embedding/Mongo/validation pins.
 3. Delete replaced workers, progress storage, preview assembly, retry wrappers and patches. Retain progress/event HTTP adapters only for the agreed transition, deriving them from threads; a documented intentional breaking change may retire an interface once affected users have a coordinated work-preservation path.
 4. Finish settings migration for touched runtime paths and split the remaining ontology routes by concern. Do not turn this into unrelated auth/viewer redesign.

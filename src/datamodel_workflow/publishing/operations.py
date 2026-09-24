@@ -8,16 +8,13 @@ from typing import Any, cast
 
 from pymongo.errors import DuplicateKeyError
 
-from ..branch_storage import (
-    _registry_collection,
-    _semantic_version_key,
-    normalize_branch_slug,
-)
+from ..ontology_versions import normalize_branch_slug, version_sort_key
 
 
 class MongoPublicationOperations:
-    def __init__(self, database: Any) -> None:
+    def __init__(self, database: Any, *, registry_collection: str) -> None:
         self.collection = database["publication_operations"]
+        self.registry = database[registry_collection]
 
     async def ensure_indexes(self) -> None:
         await self.collection.create_index([("repository", 1), ("tag", 1)], unique=True)
@@ -50,22 +47,22 @@ class MongoPublicationOperations:
         await self.collection.update_one({"_id": operation_id},
                                          {"$set": {"tag_created": True}})
 
-    async def record_latest(self, operation_id: str, branch: str, version: str) -> None:
+    async def record_latest(self, operation_id: str) -> None:
         stored = await self.collection.find_one({"_id": operation_id})
         if stored is None or not stored.get("tag_created"):
             raise ValueError("version cannot advance before tag exists")
         if stored.get("latest_updated"):
             return
-        registry = await _registry_collection()
-        slug = normalize_branch_slug(branch)
+        slug = normalize_branch_slug(stored["branch"])
+        version = stored["version"]
         for _ in range(8):
-            current = await registry.find_one({"branch_slug": slug})
+            current = await self.registry.find_one({"branch_slug": slug})
             if current is None:
                 raise ValueError("publication branch registry record is absent")
             prior = current.get("latest_version")
-            if prior and _semantic_version_key(str(prior)) >= _semantic_version_key(version):
+            if prior and version_sort_key(str(prior)) >= version_sort_key(version):
                 break
-            result = await registry.update_one(
+            result = await self.registry.update_one(
                 {"branch_slug": slug, "latest_version": prior},
                 {"$set": {"latest_version": version, "updated_at": datetime.now(UTC)}})
             if result.modified_count:

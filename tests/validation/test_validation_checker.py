@@ -1,4 +1,4 @@
-"""Synthetic mechanics fixtures; no historical answer is approved here."""
+"""CQ answers, SHACL constraints and exact snapshot validation."""
 
 from __future__ import annotations
 
@@ -425,16 +425,6 @@ def test_custom_target_cannot_vacuously_pass_without_advanced_execution():
 
 
 def test_pyshacl_validation_failure_is_not_a_data_violation(monkeypatch):
-    class ResultPipe:
-        result: tuple[str, str, str] | None = None
-
-        def send(self, value: tuple[str, str, str]) -> None:
-            self.result = value
-
-        def close(self) -> None:
-            pass
-
-    monkeypatch.setattr(shacl, "disable_network", lambda: None)
     monkeypatch.setattr(
         "pyshacl.validate",
         lambda *_args, **_kwargs: (
@@ -443,13 +433,8 @@ def test_pyshacl_validation_failure_is_not_a_data_violation(monkeypatch):
             "Validation Failure",
         ),
     )
-    pipe = ResultPipe()
-    shacl._worker(pipe, "", "", "")
-    assert pipe.result == (
-        "error",
-        "ValidationFailure",
-        "validation could not complete",
-    )
+    with pytest.raises(ValueError, match="ValidationFailure: validation could not complete"):
+        shacl._validate_shacl_graphs("", "", "")
 
 
 def test_report_identity_changes_with_fixture_or_policy():

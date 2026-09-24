@@ -5,14 +5,13 @@ from __future__ import annotations
 import asyncio
 import json
 from dataclasses import dataclass, replace
-from multiprocessing.connection import Connection
 
 from gta.completion import CompletionService, Credentials, Message, Usage
 from pydantic import Field
 from rdflib import BNode, Graph, Literal, URIRef
 from rdflib.namespace import RDF
 
-from ..bounded_execution import disable_network, run_bounded
+from ..bounded_execution import run_bounded
 from ..content_hash import json_sha256, utf8_sha256
 from ..generation.checks import contract_issues
 from ..generation.context import (
@@ -161,12 +160,11 @@ def _feedback(issues: tuple[AnnotationIssue, ...]) -> str:
     return "Correct the draft extraction JSON without changing the frozen contract.\n" + detail
 
 
-def _precheck_worker(
-    connection: Connection, proposal: ExtractionProposal,
+def _precheck_proposal(
+    proposal: ExtractionProposal,
     source: SourceDocument, modules: tuple[RdfInput, ...], max_triples: int,
-) -> None:
+) -> tuple[AnnotationIssue, ...]:
     """Bound untrusted RDF parsing and exact-source proof in a socket-free child."""
-    disable_network()
     try:
         abox = parse_rdf(RdfInput(
             "extracted-record.ttl", proposal.abox.encode("utf-8"), utf8_sha256(proposal.abox),
@@ -180,26 +178,11 @@ def _precheck_worker(
         proof = validate_assertion_evidence(
             proposal.abox, proposal.evidence, (source,), required_assertions=required,
         )
-        connection.send((*data_issues, *proof.issues))
+        return (*data_issues, *proof.issues)
     except ValueError as error:
-        connection.send((AnnotationIssue(
+        return (AnnotationIssue(
             code="invalid_abox", location="abox", message=str(error),
-        ),))
-    finally:
-        connection.close()
-
-
-def _bounded_precheck(
-    proposal: ExtractionProposal, source: SourceDocument,
-    modules: tuple[RdfInput, ...], max_triples: int,
-) -> tuple[AnnotationIssue, ...]:
-    result = run_bounded(
-        _precheck_worker, (proposal, source, modules, max_triples),
-        seconds=30.0, label="extraction ABox and source proof",
-    )
-    if not isinstance(result, tuple) or not all(isinstance(item, AnnotationIssue) for item in result):
-        raise ValueError("extraction proof worker returned an invalid result")
-    return result
+        ),)
 
 
 async def run_extraction(
@@ -263,8 +246,10 @@ async def run_extraction(
         )
         try:
             precheck_issues = await asyncio.to_thread(
-                _bounded_precheck, proposal, source, candidate.contract.modules,
-                candidate.contract.policy.max_triples,
+                run_bounded, _precheck_proposal,
+                (proposal, source, candidate.contract.modules, candidate.contract.policy.max_triples),
+                seconds=candidate.contract.policy.max_seconds,
+                label="extraction ABox and source proof",
             )
         except (ValueError, TimeoutError) as error:
             return proposal, ValidationReport(valid=False, issues=(AnnotationIssue(

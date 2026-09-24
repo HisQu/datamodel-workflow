@@ -17,11 +17,14 @@ review remains open. It shares the existing provider loop/checker; durable queue
 frontend pilot review and release approval are the next integration boundary.
 Do not start another extraction engine or treat this local fixture as a real pilot.
 
-2026-09-25: internal extraction drafts now use the shared durable worker. Further
-feature expansion paused for the requested [module-contract review](ArchitectureAlignment.md#module-contracts-and-independent-use),
-test reorganization and duplicate-rule cleanup. Server-authorized candidate
-selection and the existing review UI remain the next functional slice; neither
-the internal worker proof nor module cleanup completes real historical acceptance.
+2026-09-25: internal extraction drafts use the shared durable worker. The
+[ownership audit](ArchitectureAlignment.md#shared-implementation-patterns) now
+leads into caller migration: the browser Batch action uses the existing durable
+annotation batch panel, and its old scheduler/endpoints/tests are removed.
+Synchronous ontology batch diagnostics remain on the CLI until their distinct
+capability moves. Continue migrating existing consumers before adding more broad
+capabilities. Server-authorized extraction candidates and the existing review UI
+remain the next extraction slice; real historical acceptance is still open.
 
 The Git-only dependency gap is corrected in WP4/WP10; remaining endpoint diagnostics
 are engineering evidence, while Johannes reviews model meaning. Independent slices are

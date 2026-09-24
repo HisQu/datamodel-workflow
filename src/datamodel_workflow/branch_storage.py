@@ -19,6 +19,7 @@ from .ontology_versions import (
     BranchValidationError as BranchValidationError,
     normalize_branch_slug as normalize_branch_slug,
     validate_branch_slug as validate_branch_slug,
+    version_sort_key,
 )
 
 logger = logging.getLogger(__name__)
@@ -281,23 +282,12 @@ async def update_branch_latest_version(branch: str, version: str) -> None:
     )
 
 
-def _semantic_version_key(version: str) -> tuple[int, ...]:
-    normalized = str(version or "").strip().removeprefix("v")
-    parts = normalized.split(".")
-    try:
-        return tuple(int(part) for part in parts)
-    except ValueError as exc:
-        raise BranchValidationError(
-            f"Version '{version}' is not a valid semantic version."
-        ) from exc
-
-
 def _latest_annotation_by_semver(
     annotations: list[AnnotatedRegestInDB],
 ) -> AnnotatedRegestInDB:
     """Pick the newes annotation version per semver"""
     return max(
-        annotations, key=lambda annotation: _semantic_version_key(annotation.version)
+        annotations, key=lambda annotation: version_sort_key(annotation.version)
     )
 
 

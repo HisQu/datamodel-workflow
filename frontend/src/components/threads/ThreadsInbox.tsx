@@ -82,6 +82,13 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
     setGeneratingSaved(false);
     setQuery({ thread: null, new_thread: null });
   }, [params, setQuery]);
+  useEffect(() => {
+    if (params.get("batch") !== "1") return;
+    operationSerial.current += 1;
+    setBusy(false);
+    setComposing(false);
+    setGeneratingSaved(false);
+  }, [params]);
   useEffect(() => { void threadApi.capabilities().then(setCapabilities).catch(() => setCapabilities(null)); }, [threadApi]);
   useEffect(() => {
     if (previousSelectedId.current === selectedId) return;
@@ -107,7 +114,7 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
     setGeneratingSaved(false);
     setActionError(null);
     setConflict(false);
-    setQuery({ thread: id, new_thread: null });
+    setQuery({ thread: id, new_thread: null, batch: null });
   };
   const begin = () => {
     operationSerial.current += 1;
@@ -117,7 +124,7 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
     setComposing(true);
     setGeneratingSaved(false);
     setActionError(null);
-    setQuery({ thread: null, new_thread: null });
+    setQuery({ thread: null, new_thread: null, batch: null });
   };
   const saveIntent = async (documentIds: string[], text: string, task: "annotation" | "datamodel") => {
     if (createInFlight.current) return;
@@ -237,7 +244,9 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
             aria-controls="threads-inbox-list" onClick={() => setShowMobileList(value => !value)}>{t("threads.listTitle")}</AppButton>
           {filterDocumentId && <AppButton size="sm" onClick={() => setQuery({ thread_document: null })}>{t("threads.showAll")}</AppButton>}
         </div>
-        <ThreadBatchPanel api={api} branch={activeBranch} ready={Boolean(capabilities?.annotation_ready)} onOpenThread={select} />
+        <ThreadBatchPanel api={api} branch={activeBranch} ready={Boolean(capabilities?.annotation_ready)}
+          onOpenThread={select} expanded={params.get("batch") === "1"}
+          onExpandedChange={expanded => setQuery({ batch: expanded ? "1" : null })} />
         {actionError && <p role="alert" className="threads-error">{actionError}</p>}
         {composing && <ThreadComposer api={api} ownerId={userId} documentId={filterDocumentId ?? selectedDocumentId}
           onSave={saveIntent} onGenerate={generate} busy={busy} generationReady={Boolean(capabilities?.annotation_ready)} />}

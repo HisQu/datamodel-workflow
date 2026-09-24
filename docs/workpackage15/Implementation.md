@@ -1,10 +1,29 @@
 # WP15 cleanup evidence and remaining cutover work
 
-2026-09-24. Safe cleanup has started; full legacy deletion and production cutover
-are not complete or authorized by this record.
+Updated 2026-09-25. Browser batch migration and boundary cleanup are implemented;
+full legacy deletion and production cutover are not complete.
 
 ## Changes made
 
+- The browser Batch action now opens the shared
+  [annotation batch panel](../../frontend/src/components/threads/ThreadBatchPanel.tsx)
+  through explicit navigation state; normal thread conversations stay collapsed.
+  Deleted the old E2E dialog/form/results, client worker pool, state hook and their
+  retired tests. Removed `/api/workflow/e2e/config`, `/run/start` and
+  `/progress/{session_id}` plus parent-session plumbing. The synchronous `/run`
+  and CLI remain for ontology/annotation diagnostics; annotation batching does not
+  claim that capability. Old browser runs must finish before rollout, because
+  their retired progress route has no durable batch manifest to recover.
+- Shared rules remain at their owners: corpus source IDs, provider budgets,
+  CQ/SHACL checks and version ordering. Publication now uses its supplied database
+  for both journal and branch registry, deriving recovery targets from the saved
+  operation. Redundant validation/serialization inside the same operation is
+  removed; storage concurrency and input-boundary verification remain.
+- Eight offline operations now use one [isolated function runner](../../src/datamodel_workflow/bounded_execution.py).
+  Each supplies its existing policy; the shared owner handles process lifetime,
+  network restriction and failure transport. Removed caller-specific pipe wrappers
+  and hidden timeout overrides. The shared implementation also closes resources
+  when a subprocess cannot start.
 - Removed the second `requests-cache` HTTP response cache and its direct dependency.
   Immutable ontology files remain in the verified content-addressed SnapshotSource
   cache. Mutable metadata reads are fresh; writes invalidate named snapshot refs.
@@ -22,7 +41,8 @@ are not complete or authorized by this record.
   query per source; the duplicate RG reader is deleted. Malformed RG records,
   including null header/subentries, now fail consistently rather than taking
   different paths through the old readers. Valid source text and offsets are
-  preserved exactly; revision storage and external adapters remain pending.
+  preserved exactly. Versioned source storage is now available to the new corpus
+  path; remaining legacy consumers still need to migrate to that boundary.
 
 ## Caller inventory and removal conditions
 
@@ -34,7 +54,7 @@ are not complete or authorized by this record.
 | `services/ontology_preview`, `ontology_support` | `api.py`, old ontology routes/CLI | Provide configured pipeline preview/diagnostics through the shared preparation service; do not freeze haiu workspace semantics. |
 | `run_e2e_batch.py`, `e2e_batch_runner` | Two sample shell scripts and old E2E command | A thread API batch CLI must cover the agreed diagnostic/extraction capability first; annotation-only batches are not full Mode B. |
 | OPA/NER/haiu and transitive model stacks | The active legacy paths above | Remove runtime imports and dependency tree together after actual caller cutover. Current new engine itself does not call these pipelines. |
-| Duplicate RG source loaders | New runtime preparation and examples | Replaced by the shared corpus read boundary; `generation/source_texts.py` is removed. RG field handling belongs to its adapter. Persistent source revisions and grants remain WP26. |
+| Duplicate RG source loaders | New runtime preparation and examples | Replaced by the shared corpus read boundary; `generation/source_texts.py` is removed. RG field handling belongs to its adapter. New consumers reuse versioned source storage; full onboarding and scoped search grants remain WP26-29 work. |
 
 This is a caller-based audit, not permission to delete source documents, CQ text,
 accounts, branch metadata, old stored results or unfinished new threads.
@@ -46,11 +66,11 @@ legacy publication bypass rejection and batch reconciliation before worker claim
 WP12-14 add their own exact-candidate, interrupted batch and continuation tests.
 The final combined test totals are recorded in the parent execution summary.
 
-A clean install without OPA/NER/haiu is **not yet possible**, because listed callers
-still require them. The genuine Core import closure is not activated, full retained
-UI/CLI migration and real GitHub staging publication remain open, and Johannes'
-historical acceptance has not been performed. Do not label WP15 complete from mock
-flows or delete working adapters to meet a line-count target.
+A clean install without OPA/NER/haiu is **not yet possible**, because the remaining
+individual generation screens and synchronous E2E CLI still require them. Core is
+available for exploratory modelling; historical acceptance and staging publication
+remain open. Do not label WP15 complete from mock flows or delete distinct working
+capabilities to meet a line-count target.
 
 Rollback must preserve new-format immutable thread items, corpus/source data and
 publication operation journals. Before production switch, drain/stop claims, back up

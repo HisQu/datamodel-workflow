@@ -30,7 +30,7 @@ interface DrawerSidebarControlsProps {
   useShortRegestIds: boolean;
   onToggleShortRegestIds: (value: boolean) => void;
   onCloseDrawer: () => void;
-  onOpenBatchDialog: () => void;
+  onOpenAnnotationBatch: () => void;
   onOpenExportDialog: () => void;
   onOpenFilterDialog: () => void;
   onSearchQueryChange: (value: string) => void;
@@ -55,7 +55,7 @@ export default function DrawerSidebarControls({
   useShortRegestIds,
   onToggleShortRegestIds,
   onCloseDrawer,
-  onOpenBatchDialog,
+  onOpenAnnotationBatch,
   onOpenExportDialog,
   onOpenFilterDialog,
   onSearchQueryChange,
@@ -107,12 +107,12 @@ export default function DrawerSidebarControls({
           {t("drawer.processActions")}
         </p>
         <AppButton
-          onClick={onOpenBatchDialog}
+          onClick={onOpenAnnotationBatch}
           fullWidth={true}
           variant="primary"
           className="font-semibold"
         >
-          {t("drawer.batch")}
+          {t("threads.batchTitle")}
         </AppButton>
         <AppButton
           onClick={onOpenExportDialog}

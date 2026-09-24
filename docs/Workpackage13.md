@@ -1,9 +1,10 @@
 # Workpackage13: Inbox capability contracts and coordinated frontend integration
 
 Status: bounded thread inbox integration implemented on the refactor branch,
-2026-09-24: modelling conversation/review, durable annotation batches,
+2026-09-25: modelling conversation/review, durable annotation batches,
 continuation controls and WP12 contract review/publication UI. Remaining legacy
 consumer migration, real configuration and integrated staging acceptance are open;
+the browser Batch entry now uses the shared thread panel;
 see the [implementation record](workpackage13/Implementation.md). Patrick retains
 ownership of the final interface direction.
 Owner: DMW API owner for backend capabilities/contracts; Patrick independently owns frontend delivery, coordinated with the document-search owner.
@@ -34,15 +35,15 @@ The [interface inventory](workpackage1/InterfaceInventory.md) records essential 
 Links identify existing files; proposed modules named below do not exist yet. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
 
 - [ontology.py](../src/datamodel_workflow/routes/ontology.py) — Legacy modelling and merge adapters.
-- [e2e.py](../src/datamodel_workflow/routes/e2e.py) — Existing e2e orchestration.
+- [e2e.py](../src/datamodel_workflow/routes/e2e.py) — Synchronous ontology/annotation diagnostics for the CLI.
 - [ner.py](../src/datamodel_workflow/routes/ner.py) — Annotation adapters.
 - [e2e_batch_runner.py](../src/datamodel_workflow/e2e_batch_runner.py) — CLI consumer.
 - [Drawer.tsx](../frontend/src/components/Drawer.tsx) — Existing left panel.
 - [RegestList.tsx](../frontend/src/components/drawer/RegestList.tsx) — Document view owned with search work.
 - [OntologyReviewDialog.tsx](../frontend/src/components/ontology/OntologyReviewDialog.tsx) — Modelling review UX.
 - [AnnotationReviewDialog.tsx](../frontend/src/components/ner/AnnotationReviewDialog.tsx) — Annotation review UX.
-- [BatchE2EDialog.tsx](../frontend/src/components/BatchE2EDialog.tsx) — Batch UI.
-- [batchRun.ts](../frontend/src/components/batch/batchRun.ts) — Browser batch scheduling.
+- [ThreadBatchPanel.tsx](../frontend/src/components/threads/ThreadBatchPanel.tsx) — Browser annotation batches in the shared inbox.
+- [thread_batches.py](../src/datamodel_workflow/routes/thread_batches.py) — Durable batch start, status and retry routes.
 - [CQ.tsx](../frontend/src/components/CQ.tsx) — Intent input.
 - [workflowEvents.ts](../frontend/src/utils/workflowEvents.ts) — Event transport.
 
@@ -50,7 +51,7 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 
 1. Complete the inventory dispositions and map retained generation, preview, review, edit, accept, reject, delete, copy and e2e capabilities to thread application services. Route handlers must not call other route handlers. Record each intentional replacement or retirement rather than assuming all legacy endpoints remain.
 2. Carry thread_id and draft revision in new API contracts. Retain old payloads only where useful and unambiguous for the agreed transition; reject ambiguous legacy review. Supply accepted-result replacement diffs and explicit confirmation semantics. Patrick owns the corresponding frontend state and interactions.
-3. Supply durable backend batch scheduling, start/status/results and server-capped concurrency policy. Coordinate migration of the browser and CLI consumers. Patrick can reuse the existing batch form/results table; preserving its exact payloads is required only for selected transition adapters.
+3. Supply durable backend batch scheduling, start/status/results and server-capped concurrency policy. The browser Batch entry uses the shared inbox panel for annotation batches. The separate CLI still runs synchronous ontology/annotation diagnostics; migrate it only when an equivalent contract exists.
 4. Supply contracts for document/thread views, required modelling intent, contract diffs/results and thread-specific review navigation. Patrick owns the UI implementation using suitable existing components; coordinate document listing/search capabilities with their owner.
    Accept the initial request as natural-language intent without requiring pre-authored
    questions, SPARQL or shapes. Return generated CQs, links to the intent, candidate design
@@ -86,7 +87,7 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 
 ## Scope, cleanup and rollout
 
-Patrick removes duplicated browser batch orchestration after the delivered client uses server scheduling. Backend adapters are removed when their agreed migration or intentional retirement conditions are met; a legacy consumer's mere existence does not imply perpetual compatibility. Reuse useful frontend components; no wholesale rewrite is required.
+The browser now uses server scheduling through the shared inbox panel; its old batch orchestration and three asynchronous e2e routes have been retired. The synchronous e2e route and CLI remain for ontology/annotation diagnostics. Other backend adapters are removed when their agreed migration or intentional retirement conditions are met; a legacy consumer's mere existence does not imply perpetual compatibility. Reuse useful frontend components; no wholesale rewrite is required.
 
 Land bounded backend steps in reviewable PRs and coordinate the user-facing switch with Patrick. Document how drafts, queued/running work and accepted results remain accessible or migrate when legacy user-space changes. Switch each consumer once, never run both generation engines for one user action, and record replacement, retirement and rollback boundaries. Frontend delivery may proceed independently, but production cutover waits for the integrated gate.
 

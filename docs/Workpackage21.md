@@ -27,12 +27,10 @@ Relevant findings: **R7, R11, R12** in the [implementation review](Implementatio
 
 Links identify existing files; proposed modules named below do not exist yet. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
 
-- [e2e.py](../src/datamodel_workflow/routes/e2e.py) — Legacy batch semantics.
-- [e2e_batch_runner.py](../src/datamodel_workflow/e2e_batch_runner.py) — Existing batch client.
-- [BatchE2EDialog.tsx](../frontend/src/components/BatchE2EDialog.tsx) — Reuse batch dialog.
-- [BatchE2EForm.tsx](../frontend/src/components/batch/BatchE2EForm.tsx) — Batch options.
-- [BatchRunResultsTable.tsx](../frontend/src/components/batch/BatchRunResultsTable.tsx) — Individual results.
-- [useBatchE2EState.ts](../frontend/src/hooks/useBatchE2EState.ts) — Existing batch state.
+- [e2e.py](../src/datamodel_workflow/routes/e2e.py) — Synchronous ontology/annotation diagnostics, distinct from extraction batches.
+- [e2e_batch_runner.py](../src/datamodel_workflow/e2e_batch_runner.py) — Existing diagnostics CLI client.
+- [ThreadBatchPanel.tsx](../frontend/src/components/threads/ThreadBatchPanel.tsx) — Current browser annotation batch UI; extraction batch support remains open.
+- [thread_batches.py](../src/datamodel_workflow/routes/thread_batches.py) — Current durable annotation batch API.
 - [test_e2e_batch_parser.py](../tests/tooling/test_e2e_batch_parser.py) — Input selection tests.
 - [e2e_ids_sample.txt](../scripts/testdata/e2e_ids_sample.txt) — Existing sample input convention.
 

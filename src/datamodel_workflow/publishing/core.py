@@ -49,8 +49,8 @@ class PublicationEvidence:
 def check_candidate(candidate: PublicationCandidate) -> PublicationEvidence:
     """Run the shared checker on the final bytes, then bind its report and outputs."""
     files = dict(candidate.source_files)
-    if not files or len(files) != len(candidate.source_files):
-        raise ValueError("publication needs unique source files")
+    if not files:
+        raise ValueError("publication needs source files")
     if set(files) & set(candidate.outputs):
         raise ValueError("generated outputs must be separate from editable sources")
     if "publication/receipt.json" in files or "publication/receipt.json" in candidate.outputs:
@@ -161,7 +161,7 @@ class PublicationOperations(Protocol):
     async def begin(self, operation_id: str, payload: Mapping[str, str]) -> Mapping[str, str]: ...
     async def record_commit(self, operation_id: str, commit: str) -> None: ...
     async def record_tag(self, operation_id: str) -> None: ...
-    async def record_latest(self, operation_id: str, branch: str, version: str) -> None: ...
+    async def record_latest(self, operation_id: str) -> None: ...
 
 
 async def publish(candidate: PublicationCandidate, acknowledgement_sha256: str, *,
@@ -204,5 +204,5 @@ async def publish(candidate: PublicationCandidate, acknowledgement_sha256: str, 
     elif existing_tag != commit:
         raise ValueError("version tag points to another commit")
     await operations.record_tag(operation_id)
-    await operations.record_latest(operation_id, candidate.branch, version)
+    await operations.record_latest(operation_id)
     return commit

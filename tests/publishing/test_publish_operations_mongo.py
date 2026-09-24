@@ -6,7 +6,6 @@ import asyncio
 
 import pytest
 
-from src.datamodel_workflow.publishing import operations as publishing_operations
 from src.datamodel_workflow.publishing.operations import MongoPublicationOperations
 
 pytest_plugins = ("tests.support.mongo",)
@@ -23,7 +22,7 @@ def _payload(*, owner: str = "alice", tag: str = "main_v1.0.0") -> dict[str, str
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_mongo_operation_unique_scope_and_journal_replay(disposable_mongo) -> None:
-    operations = MongoPublicationOperations(disposable_mongo)
+    operations = MongoPublicationOperations(disposable_mongo, registry_collection="ontology_branches")
     rows = await asyncio.gather(*(operations.begin("one", _payload()) for _ in range(2)))
     assert rows[0]["commit_time"] == rows[1]["commit_time"]
     assert await operations.collection.count_documents({}) == 1
@@ -38,33 +37,31 @@ async def test_mongo_operation_unique_scope_and_journal_replay(disposable_mongo)
     await operations.record_tag("one")
     await operations.record_tag("one")
     assert (await operations.collection.find_one({"_id": "one"}))["tag_created"]
+    with pytest.raises(ValueError, match="registry record is absent"):
+        await operations.record_latest("one")
+    assert not (await operations.collection.find_one({"_id": "one"})).get("latest_updated")
 
 
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_mongo_latest_version_recovery_never_rolls_back_newer(
-    disposable_mongo, monkeypatch: pytest.MonkeyPatch,
+    disposable_mongo,
 ) -> None:
-    registry = disposable_mongo["ontology_branches"]
-
-    async def collection():
-        return registry
-
-    monkeypatch.setattr(publishing_operations, "_registry_collection", collection)
+    registry = disposable_mongo["reviewed_branches"]
     await registry.insert_one({"branch_slug": "main", "latest_version": "0.9.0"})
-    operations = MongoPublicationOperations(disposable_mongo)
-    await operations.begin("one", _payload())
+    operations = MongoPublicationOperations(disposable_mongo, registry_collection="reviewed_branches")
+    await operations.begin("one", _payload() | {"branch": " Main "})
     await operations.record_commit("one", "d" * 40)
     with pytest.raises(ValueError, match="tag exists"):
-        await operations.record_latest("one", "main", "1.0.0")
+        await operations.record_latest("one")
     await operations.record_tag("one")
-    await operations.record_latest("one", "main", "1.0.0")
+    await operations.record_latest("one")
     assert (await registry.find_one({"branch_slug": "main"}))["latest_version"] == "1.0.0"
     await registry.update_one({"branch_slug": "main"},
                               {"$set": {"latest_version": "2.0.0"}})
-    await operations.record_latest("one", "main", "1.0.0")
+    await operations.record_latest("one")
     assert (await registry.find_one({"branch_slug": "main"}))["latest_version"] == "2.0.0"
     await operations.begin("older", _payload(tag="main_v0.8.0") | {"version": "0.8.0"})
     await operations.record_tag("older")
-    await operations.record_latest("older", "main", "0.8.0")
+    await operations.record_latest("older")
     assert (await registry.find_one({"branch_slug": "main"}))["latest_version"] == "2.0.0"

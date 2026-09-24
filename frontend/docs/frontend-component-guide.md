@@ -42,9 +42,8 @@ Quick lookup for "which component should I use?" and where theme customization l
 
 ### Batch / Export / Utility Screens
 
-- `BatchE2EDialog`: batch orchestration entrypoint.
-- `batch/BatchE2EForm`: batch settings and IDs input.
-- `batch/BatchRunResultsTable`: run result table.
+- `threads/ThreadBatchPanel`: annotation batch submission and durable results.
+  `navigation/appViews` owns explicit batch entry; the server owns scheduling.
 - `RegestExportDialog`: export selected regests.
 - `Profile`, `Filter`, `CQ`, `TextField`, `CurrationInfo`: feature-specific panels.
 

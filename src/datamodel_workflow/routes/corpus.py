@@ -100,10 +100,11 @@ def create_corpus_router(
         activated = await service.repository.is_activated(
             service.scope, identifier, revision.document.revision,
         )
-        if not activated and not can_edit(user):
+        editable = can_edit(user)
+        if not activated and not editable:
             raise HTTPException(404, "source revision not found")
         return SourceView(revision=revision, current=current.document,
-                          original=original, can_edit=can_edit(user), activated=activated)
+                          original=original, can_edit=editable, activated=activated)
 
     @router.get("/source")
     async def read_source(

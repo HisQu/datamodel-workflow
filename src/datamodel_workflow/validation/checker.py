@@ -31,7 +31,9 @@ def _reference_module_ids(manifest: SnapshotManifest, value: ValidationInput) ->
     }
 
 
-def _catalogue(value: ValidationInput, coverage: SectionResult) -> SectionResult:
+def _catalogue(
+    value: ValidationInput, coverage: SectionResult, manifest: SnapshotManifest | None,
+) -> SectionResult:
     issues = list(coverage.issues)
     for cq in value.cqs:
         if not all(
@@ -64,12 +66,13 @@ def _catalogue(value: ValidationInput, coverage: SectionResult) -> SectionResult
         and not (value.shapes_origin and value.shapes_review_revision)
     ):
         issues.append("released shapes need origin and review revision")
+    cq_ids = {cq.cq_id for cq in value.cqs}
     for fixture in value.accepted_examples:
         if not fixture.fixture_id.strip() or not fixture.reviewed_revision.strip():
             issues.append("accepted example lacks identity or review revision")
         for cq_id, expected in fixture.expected_by_cq.items():
             if (
-                cq_id not in {cq.cq_id for cq in value.cqs}
+                cq_id not in cq_ids
                 or not expected.reviewed_revision
             ):
                 issues.append(
@@ -85,8 +88,7 @@ def _catalogue(value: ValidationInput, coverage: SectionResult) -> SectionResult
                     issues.append(
                         f"{fixture.fixture_id}: missing applicable reviewed outcome for {cq.cq_id}"
                     )
-    if value.manifest_json is not None:
-        manifest = SnapshotManifest.model_validate_json(value.manifest_json)
+    if manifest is not None:
         module_by_id = {module.module_id: module for module in manifest.modules}
         reference_ids = _reference_module_ids(manifest, value)
         for module in manifest.modules:
@@ -144,6 +146,8 @@ def run_check(value: ValidationInput) -> ValidationReport:
     """
     versions = tool_versions()
     report_sha256, hashes = report_identity(value, versions)
+    manifest = (SnapshotManifest.model_validate_json(value.manifest_json)
+                if value.manifest_json is not None else None)
     policy = value.policy
     if policy.inference != "none":
         raise ValueError("only asserted-data inference='none' is supported")
@@ -224,8 +228,7 @@ def run_check(value: ValidationInput) -> ValidationReport:
         )
     coverage = coverage_result(value, tbox, shapes)
     reference_tbox: Graph | None = None
-    if value.manifest_json is not None:
-        manifest = SnapshotManifest.model_validate_json(value.manifest_json)
+    if manifest is not None:
         reference_ids = _reference_module_ids(manifest, value)
         root_paths = {
             module.tbox.path for module in manifest.modules
@@ -238,8 +241,7 @@ def run_check(value: ValidationInput) -> ValidationReport:
     vocabulary = vocabulary_result(
         tbox, abox, shapes, references, reference_tbox=reference_tbox,
     )
-    if value.manifest_json is not None and vocabulary.status == "failed":
-        manifest = SnapshotManifest.model_validate_json(value.manifest_json)
+    if manifest is not None and vocabulary.status == "failed":
         if manifest.linked_data is not None:
             missing = set(vocabulary.issues)
             diagnostics = tuple(
@@ -258,7 +260,7 @@ def run_check(value: ValidationInput) -> ValidationReport:
         vocabulary,
         shape_syntax,
         shacl,
-        _catalogue(value, coverage),
+        _catalogue(value, coverage, manifest),
         tuple(cq_results),
         robot,
         tuple(regressions),

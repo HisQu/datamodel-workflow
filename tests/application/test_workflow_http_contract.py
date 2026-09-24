@@ -32,7 +32,7 @@ def client():
         yield http
 
 
-@pytest.fixture(params=[("ner", ner), ("ontology", ontology), ("workflow/e2e", e2e)])
+@pytest.fixture(params=[("ner", ner), ("ontology", ontology)])
 def progress_route(request):
     return request.param
 
