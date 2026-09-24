@@ -342,6 +342,10 @@ python-jose==3.5.0
     #   -c .local/test-constraints.txt
     #   -r .local/test-requirements.in
     #   mongodbapi
+python-multipart==0.0.32
+    # via
+    #   -c .local/test-constraints.txt
+    #   -r .local/test-requirements.in
 python-socketio==5.16.3
     # via
     #   -c .local/test-constraints.txt

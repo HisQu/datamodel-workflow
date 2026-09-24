@@ -1,0 +1,140 @@
+"""Real HTTP-to-revision-store import acceptance, without external source writes."""
+
+import json
+from functools import partial
+
+import pytest
+
+from src.datamodel_workflow.corpus.import_config import CorpusImportConfig, MongoConnection
+from src.datamodel_workflow.corpus.import_inputs import ImportLimits, ImportRecipe, parse_import_bytes
+from src.datamodel_workflow.corpus.import_service import ImportService
+from src.datamodel_workflow.corpus.mongo_source import MongoReadResult, MongoSourceDescriptor
+from src.datamodel_workflow.projects.config import ProjectConfig
+from src.datamodel_workflow.projects.corpus_sources import installed_corpus_source
+from src.datamodel_workflow.routes import corpus_imports
+from tests.test_corpus_routes import _client
+
+pytest_plugins = ("tests.wp5_fixtures",)
+EDITOR = {"x-owner": "alice", "x-level": "1"}
+RECIPE = {"version": 1, "format": "json", "id_field": "id", "text_fields": ["text"]}
+
+
+async def upload(client, raw, *, operation="upload", recipe=None, headers=None):
+    return await client.post("/api/corpus/imports/upload", headers=headers or EDITOR,
+                             files={"file": ("corpus.json", raw, "application/json")},
+                             data={"recipe": json.dumps(recipe or RECIPE), "operation_id": operation})
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_upload_private_review_activate_reload_and_opaque_record(disposable_wp5_db):
+    config = ProjectConfig(project_id="archive", corpus_id="sources", corpus_adapter="versioned")
+    service = installed_corpus_source(config, disposable_wp5_db)
+    await ImportService(service.repository).ensure_indexes()
+    raw = json.dumps([{"id": "archive/Ä 42", "text": "Petcr\r\nSecond"}], ensure_ascii=False).encode()
+    async with _client(disposable_wp5_db, config) as client:
+        staged = await upload(client, raw)
+        assert staged.status_code == 201, staged.text
+        preview = staged.json()
+        assert preview["created_at"].endswith(("+00:00", "Z"))
+        assert preview["retrieved_at"].endswith(("+00:00", "Z"))
+        path = f"/api/corpus/imports/{preview['import_id']}"
+        assert (await client.get("/api/corpus/records")).json()["items"] == []
+        assert (await client.get(path, headers={"x-owner": "bob", "x-level": "1"})).status_code == 404
+        record = await client.get(path + "/record", params={"document_id": "archive/Ä 42"}, headers=EDITOR)
+        assert record.json()["proposed"]["sections"] == ["Petcr\r\nSecond"]
+        assert (await client.get("/api/corpus/imports", headers=EDITOR)).json()["items"][0]["import_id"] == preview["import_id"]
+        request = {"expected_preview_sha256": preview["preview_sha256"]}
+        committed = await client.post(path + "/activate", headers=EDITOR, json=request)
+        assert committed.status_code == 200, committed.text
+        assert committed.json()["state"] == "activated"
+        assert committed.json()["retrieved_at"] == preview["retrieved_at"]
+        assert (await client.post(path + "/activate", headers=EDITOR, json=request)).json() == committed.json()
+        records = (await client.get("/api/corpus/records")).json()
+        assert [item["document_id"] for item in records["items"]] == ["archive/Ä 42"]
+        source = await client.get("/api/corpus/source", params={"document_id": "archive/Ä 42"})
+        assert source.json()["revision"]["sections"] == ["Petcr\r\nSecond"]
+        assert "original_bytes" not in (await client.get(path, headers=EDITOR)).text
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_upload_limits_and_auth_fail_before_staging(disposable_wp5_db):
+    config = ProjectConfig(corpus_imports=CorpusImportConfig(limits=ImportLimits(max_bytes=100, max_records=2)))
+    calls = []
+    async with _client(disposable_wp5_db, config, calls=calls) as client:
+        denied = await upload(client, b"[]", headers={"x-owner": "reader", "x-level": "0"})
+        assert denied.status_code == 403
+        assert calls == []
+        assert (await upload(client, b"x" * 101)).status_code == 413
+        assert (await upload(client, b"x" * 70000)).status_code == 413  # transport cap, before full form parse
+        assert (await upload(client, b"\xff")).status_code == 422
+        assert (await upload(client, b'[{"id":"x","text":"a"},{"id":"x","text":"b"}]')).status_code == 422
+        assert calls == []
+        assert await disposable_wp5_db.corpus_import_manifests.count_documents({}) == 0
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_installed_mongo_preview_retry_reads_once_and_rejects_caller_target(disposable_wp5_db, monkeypatch):
+    limits = ImportLimits(max_bytes=10000, max_records=2)
+    recipe = ImportRecipe.model_validate(RECIPE)
+    connection = MongoConnection(source_id="rg", label="Existing records", uri_env="CORPUS_SOURCE_RG_URI",
+                                 database="source", collection="RG_raw", recipe=recipe,
+                                 limits=limits, max_time_ms=1000)
+    config = ProjectConfig(corpus_imports=CorpusImportConfig(connections=(connection,)))
+    reads = []
+
+    async def read(selection, after):
+        reads.append((selection.source_id, after))
+        raw = b'[{"id":"10100001","text":"Original"}]'
+        parsed = parse_import_bytes(raw, recipe, limits)
+        return MongoReadResult(raw, parsed.records, None, MongoSourceDescriptor("rg", "source", "RG_raw"))
+
+    monkeypatch.setattr(corpus_imports, "create_import_router",
+                        partial(corpus_imports.create_import_router, mongo_reader=read))
+    async with _client(disposable_wp5_db, config) as client:
+        request = {"connection_id": "rg", "operation_id": "read-once"}
+        first = await client.post("/api/corpus/imports/mongo", headers=EDITOR, json=request)
+        assert first.status_code == 201, first.text
+        repeated = await client.post("/api/corpus/imports/mongo", headers=EDITOR, json=request)
+        assert repeated.json() == first.json()
+        assert reads == [("rg", None)]
+        changed = await client.post("/api/corpus/imports/mongo", headers=EDITOR,
+                                    json={**request, "after_id": "10100002"})
+        assert changed.status_code == 422
+        injected = await client.post("/api/corpus/imports/mongo", headers=EDITOR,
+                                     json={**request, "uri": "mongodb://elsewhere"})
+        assert injected.status_code == 422
+        assert len(reads) == 1
+        assert "uri_env" not in (await client.get("/api/corpus/import-capabilities", headers=EDITOR)).text
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_import_cannot_shadow_an_uncaptured_legacy_source(disposable_wp5_db):
+    await disposable_wp5_db.RG_raw.insert_one({"id": "existing", "header": "Original", "subentries": []})
+    async with _client(disposable_wp5_db, ProjectConfig()) as client:
+        staged = await upload(client, b'[{"id":"existing","text":"Replacement"}]')
+        assert staged.status_code == 201, staged.text
+        preview = staged.json()
+        assert preview["counts"]["conflict"] == 1
+        result = await client.post(f"/api/corpus/imports/{preview['import_id']}/activate", headers=EDITOR,
+                                   json={"expected_preview_sha256": preview["preview_sha256"]})
+        assert result.status_code == 409
+        source = await client.get("/api/corpus/source", params={"document_id": "existing"})
+        assert source.json()["revision"]["sections"] == ["Original"]
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_unavailable_activation_has_actionable_service_status(disposable_wp5_db, monkeypatch):
+    async def unavailable(*args):
+        raise corpus_imports.ImportUnavailable("Import activation requires a MongoDB replica set")
+
+    monkeypatch.setattr(ImportService, "activate", unavailable)
+    async with _client(disposable_wp5_db, ProjectConfig()) as client:
+        response = await client.post("/api/corpus/imports/staged/activate", headers=EDITOR,
+                                     json={"expected_preview_sha256": "a" * 64})
+        assert response.status_code == 503
+        assert "replica set" in response.json()["detail"]

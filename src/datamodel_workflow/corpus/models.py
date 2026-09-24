@@ -3,9 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 
 from ..text_references import DocumentRef
+
+
+def utc_timestamp(value: datetime) -> datetime:
+    """Mongo's offsetless stored datetimes represent UTC, never browser local time."""
+    return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
 
 
 def valid_id(value: str, label: str, *, maximum: int = 200) -> str:

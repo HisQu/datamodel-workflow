@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from typing import Any, cast
 
 from pymongo.errors import DuplicateKeyError
+from pymongo.read_concern import ReadConcern
 
 from ..content_hash import utf8_sha256
 from ..projects.corpus_sources import SourceRecord
@@ -18,6 +19,7 @@ from .models import (
     SourceConflict,
     SourceRevision,
     SourceRevisionSummary,
+    utc_timestamp,
     valid_id,
 )
 
@@ -59,9 +61,7 @@ def _validate_sections(sections: Sequence[str], maximum_sections: int,
 
 
 def _as_revision(row: Row) -> SourceRevision:
-    created = row["created_at"]
-    if created.tzinfo is None:
-        created = created.replace(tzinfo=UTC)
+    created = utc_timestamp(row["created_at"])
     document = DocumentRef.model_validate(row["document"])
     sections = tuple(row["sections"])
     require_document_text(document, "\n".join(sections))
@@ -74,9 +74,7 @@ def _as_revision(row: Row) -> SourceRevision:
 
 
 def _as_summary(row: Row) -> SourceRevisionSummary:
-    created = row["created_at"]
-    if created.tzinfo is None:
-        created = created.replace(tzinfo=UTC)
+    created = utc_timestamp(row["created_at"])
     return SourceRevisionSummary(
         document=DocumentRef.model_validate(row["document"]),
         parent=DocumentRef.model_validate(row["parent"]) if row["parent"] else None,
@@ -108,6 +106,24 @@ def _parse_cursor(value: str) -> tuple[int, str]:
         raise ValueError("invalid history cursor") from error
 
 
+def _listing_cursor(document_id: str) -> str:
+    return base64.urlsafe_b64encode(document_id.encode("utf-8")).decode("ascii").rstrip("=")
+
+
+def _parse_listing_cursor(value: str) -> str:
+    if not isinstance(value, str) or not 1 <= len(value) <= 512:
+        raise ValueError("invalid source listing cursor")
+    try:
+        raw = base64.b64decode(value + "=" * (-len(value) % 4), altchars=b"-_", validate=True)
+        document_id = raw.decode("utf-8")
+        valid_id(document_id, "document ID")
+        if _listing_cursor(document_id) != value:
+            raise ValueError
+        return document_id
+    except (ValueError, UnicodeError) as error:
+        raise ValueError("invalid source listing cursor") from error
+
+
 class CorpusRepository:
     """Two collections: immutable revision payloads and one head per document.
 
@@ -126,10 +142,35 @@ class CorpusRepository:
         self.max_sections = max_sections
         self.max_characters = max_characters
         self.after_step = after_step
+        self._snapshot_reads: bool | None = None
 
     def validate_sections(self, sections: Sequence[str]) -> tuple[str, ...]:
         """Validate exactly the text and section limits that save will enforce."""
         return _validate_sections(sections, self.max_sections, self.max_characters)
+
+    def candidate_row(self, scope: CorpusScope, document_id: str, *,
+                      sections: Sequence[str], revision: str, parent: DocumentRef | None,
+                      author_id: str, reason: str, origin: str,
+                      fingerprint: str) -> Row:
+        """Build the one immutable source revision shape for edits and imports."""
+        valid_id(document_id, "document ID")
+        valid_id(revision, "revision")
+        valid_id(author_id, "author ID")
+        valid_id(reason, "reason", maximum=2000)
+        valid_id(origin, "origin")
+        parts = self.validate_sections(sections)
+        document = document_reference(
+            project_id=scope.project_id, corpus_id=scope.corpus_id,
+            document_id=document_id, revision=revision, text="\n".join(parts),
+        )
+        return {
+            "_id": _revision_key(scope, document_id, revision),
+            "project_id": scope.project_id, "corpus_id": scope.corpus_id,
+            "document_id": document_id, "document": document.model_dump(),
+            "sections": list(parts), "parent": parent.model_dump() if parent else None,
+            "author_id": author_id, "reason": reason, "origin": origin,
+            "created_at": _now(), "activated": False, "fingerprint": fingerprint,
+        }
 
     def _step(self, name: str) -> None:
         if self.after_step:
@@ -198,15 +239,11 @@ class CorpusRepository:
         document = document_reference(project_id=scope.project_id, corpus_id=scope.corpus_id,
                                       document_id=document_id, revision=record.revision,
                                       text="\n".join(sections))
-        row: Row = {
-            "_id": _revision_key(scope, document_id, record.revision),
-            "project_id": scope.project_id, "corpus_id": scope.corpus_id,
-            "document_id": document_id, "document": document.model_dump(),
-            "sections": list(sections), "parent": None, "author_id": origin,
-            "reason": "Original source", "origin": origin,
-            "created_at": _now(), "activated": False,
-            "fingerprint": _digest(("bootstrap", document.model_dump(), sections, origin)),
-        }
+        row = self.candidate_row(
+            scope, document_id, sections=sections, revision=record.revision, parent=None,
+            author_id=origin, reason="Original source", origin=origin,
+            fingerprint=_digest(("bootstrap", document.model_dump(), sections, origin)),
+        )
         await self._insert_candidate(row)
         head: Row = {
             "_id": _head_key(scope, document_id), "project_id": scope.project_id,
@@ -234,8 +271,30 @@ class CorpusRepository:
             raise RuntimeError("corpus head points to missing source")
         return result
 
-    async def current_many(self, scope: CorpusScope,
-                           ids: Sequence[str]) -> dict[str, SourceRevision]:
+    async def _find_heads(self, query: Row, *, limit: int,
+                          sort: list[tuple[str, int]] | None = None) -> list[Row]:
+        """One point-in-time heads cursor; retry once after pending journal repair."""
+        if self._snapshot_reads is None:
+            hello = await self.heads.database.command("hello")
+            self._snapshot_reads = bool(hello.get("setName") and hello.get("maxWireVersion", 0) >= 13)
+        collection = (self.heads.with_options(read_concern=ReadConcern("snapshot"))
+                      if self._snapshot_reads else self.heads)
+
+        async def read() -> list[Row]:
+            cursor = collection.find(query)
+            if sort:
+                cursor = cursor.sort(sort)
+            return cast(list[Row], await cursor.limit(limit).to_list(limit))
+
+        heads = await read()
+        if any(head.get("pending_revision") for head in heads):
+            for head in heads:
+                await self._flush_pending(head)
+            heads = await read()
+        return heads
+
+    async def read_heads(self, scope: CorpusScope, ids: Sequence[str]) -> dict[str, Row]:
+        """Return a coherent bounded set of current head rows for import review."""
         if isinstance(ids, (str, bytes)) or len(ids) > 10_000:
             raise ValueError("source batch exceeds 10000 IDs")
         identifiers = tuple(ids)
@@ -245,29 +304,56 @@ class CorpusRepository:
             raise ValueError("source batch has duplicate IDs")
         if not identifiers:
             return {}
-        heads = await self.heads.find({
+        heads = await self._find_heads({
             "project_id": scope.project_id, "corpus_id": scope.corpus_id,
             "document_id": {"$in": list(identifiers)},
-        }).limit(len(identifiers) + 1).to_list(len(identifiers) + 1)
+        }, limit=len(identifiers) + 1)
         if len(heads) > len(identifiers):
             raise RuntimeError("duplicate corpus heads")
+        return {head["document_id"]: head for head in heads}
+
+    async def current_many(self, scope: CorpusScope,
+                           ids: Sequence[str]) -> dict[str, SourceRevision]:
+        heads = await self.read_heads(scope, ids)
         if not heads:
             return {}
-        for head in heads:
-            await self._flush_pending(head)
         keys = [_revision_key(scope, head["document_id"], head["current_revision"])
-                for head in heads]
+                for head in heads.values()]
         rows = await self.revisions.find({"_id": {"$in": keys}}).limit(len(keys)).to_list(len(keys))
         by_id = {row["document_id"]: _as_revision(row) for row in rows}
         if len(by_id) != len(heads):
             raise RuntimeError("corpus head points to missing source")
-        return {identifier: by_id[identifier] for identifier in identifiers if identifier in by_id}
+        return {identifier: by_id[identifier] for identifier in ids if identifier in by_id}
+
+    async def list_current(self, scope: CorpusScope, *, limit: int = 50,
+                           after: str | None = None) -> tuple[tuple[SourceRevision, ...], str | None]:
+        """List a consistent page of managed records in document-ID order."""
+        if not 1 <= limit <= 100:
+            raise ValueError("source listing limit must be between 1 and 100")
+        query: Row = {"project_id": scope.project_id, "corpus_id": scope.corpus_id}
+        if after is not None:
+            query["document_id"] = {"$gt": _parse_listing_cursor(after)}
+        heads = await self._find_heads(query, limit=limit + 1, sort=[("document_id", 1)])
+        page = heads[:limit]
+        if not page:
+            return (), None
+        keys = [_revision_key(scope, head["document_id"], head["current_revision"])
+                for head in page]
+        rows = await self.revisions.find({"_id": {"$in": keys}}).limit(len(keys)).to_list(len(keys))
+        by_id = {row["document_id"]: _as_revision(row) for row in rows}
+        if len(by_id) != len(page):
+            raise RuntimeError("corpus head points to missing source")
+        result = tuple(by_id[head["document_id"]] for head in page)
+        next_after = _listing_cursor(page[-1]["document_id"]) if len(heads) > limit else None
+        return result, next_after
 
     async def read_revision(self, scope: CorpusScope, document_id: str,
-                            revision: str) -> SourceRevision | None:
+                            revision: str, *, include_staged: bool = False) -> SourceRevision | None:
         valid_id(document_id, "document ID")
         valid_id(revision, "revision")
         row = await self.revisions.find_one({"_id": _revision_key(scope, document_id, revision)})
+        if row and row["origin"] == "import" and not row["activated"] and not include_staged:
+            return None
         return _as_revision(row) if row else None
 
     async def is_activated(self, scope: CorpusScope, document_id: str,
@@ -342,14 +428,10 @@ class CorpusRepository:
         document = document_reference(project_id=scope.project_id, corpus_id=scope.corpus_id,
                                       document_id=document_id, revision=revision,
                                       text="\n".join(parts))
-        row: Row = {
-            "_id": key, "project_id": scope.project_id, "corpus_id": scope.corpus_id,
-            "document_id": document_id, "document": document.model_dump(),
-            "sections": list(parts), "parent": parent.model_dump() if parent else None,
-            "author_id": author_id, "reason": reason, "origin": "manual",
-            "created_at": _now(), "activated": False,
-            "fingerprint": fingerprint,
-        }
+        row = self.candidate_row(
+            scope, document_id, sections=parts, revision=revision, parent=parent,
+            author_id=author_id, reason=reason, origin="manual", fingerprint=fingerprint,
+        )
         if not previous:
             await self._insert_candidate(row)
         if expected_revision is None and head is None:

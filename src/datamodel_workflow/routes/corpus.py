@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ..auth import get_current_user
 from ..corpus.config import CorpusPolicy
+from ..corpus.import_config import CorpusImportConfig
 from ..corpus.models import SourceConflict, SourceRevision, valid_id
 from ..corpus.repository import history_cursor
 from ..corpus.service import CorpusService
@@ -58,6 +59,7 @@ def source_errors() -> Iterator[None]:
 
 def create_corpus_router(
     *, service_factory: Callable[[], Awaitable[CorpusService]], policy: CorpusPolicy,
+    imports: CorpusImportConfig | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/corpus", tags=["source revisions"])
 
@@ -143,4 +145,9 @@ def create_corpus_router(
             )
             return await view(service, saved, user)
 
+    from .corpus_imports import create_import_router
+    router.include_router(create_import_router(
+        service_factory=service_factory, config=imports or CorpusImportConfig(),
+        reader=reader, editor=editor, can_edit=can_edit,
+    ))
     return router

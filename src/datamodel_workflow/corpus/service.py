@@ -22,11 +22,7 @@ class CorpusService:
     ) -> dict[str, SourceRecord]:
         """Managed revisions win; never refresh them implicitly from upstream."""
         stored = await self.repository.current_many(self.scope, document_ids)
-        records = {
-            identifier: SourceRecord(identifier, row.document.revision, row.sections)
-            for identifier, row in stored.items()
-        }
-        missing = [identifier for identifier in document_ids if identifier not in records]
+        missing = [identifier for identifier in document_ids if identifier not in stored]
         if missing and self.fallback is not None:
             found = await load_current_documents(
                 self.fallback, missing, project_id=self.scope.project_id,
@@ -34,13 +30,16 @@ class CorpusService:
                 max_characters=self.repository.max_characters,
             )
             for identifier, (reference, sections) in found.items():
-                stored_revision = await self.repository.bootstrap(
+                await self.repository.bootstrap(
                     self.scope, SourceRecord(identifier, reference.revision, sections),
                 )
-                records[identifier] = SourceRecord(
-                    identifier, stored_revision.document.revision, stored_revision.sections,
-                )
-        return records
+            # An import may have committed during seed capture. Read the whole
+            # requested set again so old heads cannot mix with newly imported ones.
+            stored = await self.repository.current_many(self.scope, document_ids)
+        return {
+            identifier: SourceRecord(identifier, row.document.revision, row.sections)
+            for identifier, row in stored.items()
+        }
 
     async def current(self, document_id: str) -> SourceRevision:
         current = await self.repository.current(self.scope, document_id)

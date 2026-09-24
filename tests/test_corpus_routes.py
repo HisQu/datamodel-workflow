@@ -41,7 +41,7 @@ def _client(database: Any, config: ProjectConfig, *,
     app = FastAPI()
     app.dependency_overrides[get_current_user] = identity
     app.include_router(create_corpus_router(service_factory=factory,
-                                            policy=config.corpus_policy))
+                                            policy=config.corpus_policy, imports=config.corpus_imports))
     return AsyncClient(transport=ASGITransport(app=app, raise_app_exceptions=False),
                        base_url="http://test")
 

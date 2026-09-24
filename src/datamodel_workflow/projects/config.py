@@ -17,6 +17,7 @@ from ..ontology_defaults import (
     ONTOLOGY_TTL_RAW,
 )
 from ..corpus.config import CorpusPolicy
+from ..corpus.import_config import CorpusImportConfig
 
 StableId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9_-]*$")]
 
@@ -130,6 +131,7 @@ class ProjectConfig(BaseModel):
     corpus_id: StableId = "rg"
     corpus_adapter: str = "rg"
     corpus_policy: CorpusPolicy = Field(default_factory=CorpusPolicy)
+    corpus_imports: CorpusImportConfig = Field(default_factory=CorpusImportConfig)
     datamodel_source: DatamodelSourceConfig = Field(
         default_factory=DatamodelSourceConfig
     )

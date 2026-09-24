@@ -1,10 +1,11 @@
-export type AppView = "regest" | "ontology" | "split" | "threads";
+export type AppView = "regest" | "ontology" | "split" | "threads" | "sources";
 
 export const APP_VIEWS: ReadonlyArray<{ view: AppView; labelKey: string }> = [
   { view: "regest", labelKey: "app.regestView" },
   { view: "ontology", labelKey: "app.ontologyView" },
   { view: "split", labelKey: "app.splitView" },
   { view: "threads", labelKey: "threads.view" },
+  { view: "sources", labelKey: "corpus.sources" },
 ];
 
 export function parseAppView(value: string | null): AppView {
@@ -31,4 +32,12 @@ export function threadViewUpdates(
     thread: threadId,
     new_thread: create ? "1" : null,
   };
+}
+
+export function sourceThreadViewUpdates(documentId: string, threadId: string | null = null, create = false): Record<string, string | null> {
+  return { ...threadViewUpdates(documentId, threadId, create), source_document: documentId };
+}
+
+export function linkedDocumentViewUpdates(documentId: string): Record<string, string | null> {
+  return { ...appViewUpdates("sources"), source_document: documentId };
 }

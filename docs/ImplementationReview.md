@@ -28,6 +28,18 @@ baseline that Patrick can evolve for WP13 integration.
 These are distinct from passing backend mechanics. See [local review](RefactorLocalAcceptance.md),
 [worker handoff](workpackage9/Implementation.md) and [validation boundary](workpackage10/Implementation.md).
 
+**Corpus import update (2026-09-24):** [WP27](Workpackage27.md#current-implementation-boundary)
+now has a bounded CSV/JSON/text upload and installed-Mongo sample through one WP26
+revision store and reviewed atomic activation. The first chosen corpus source is
+the original application's `UserData.RG_raw` (71,503 records); its registry has no
+`Core` branch or collection. Daniel's six-module Core commit
+`ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4` is a separate ontology baseline,
+and `core2duo` is not an approved substitute. The source's inspected account has
+read-write capability, so a dedicated read-only production account remains a gate.
+Durable worker paging, full refresh/removal reconciliation, connector administration
+permission and historical acceptance remain open. Local steps are in the
+[WP27 acceptance note](workpackage27/LocalAcceptance.md).
+
 ## Scope and evidence
 
 The supplied Harness path contains no repository or plan in this environment. The matching files were found at `C:\Users\Johannes\Documents\MEPHISTO\datamodel-workflow`; these documents sit beside that plan.
@@ -189,7 +201,7 @@ is the single methodological acceptance reference. The remaining-package audit i
 | Packages | Alignment and correction |
 |---|---|
 | 11–14 | Intent → CQ → design remains sound. Bring readable replies, source evidence, minimal task configuration and basic correction into first Mode A delivery; keep publishing and optimization distinct. |
-| 15–16 | Cleanup follows actual Mode A acceptance. The shared corpus-read boundary and [WP26 managed correction slice](Workpackage26.md#current-implementation-boundary) are implemented; broader project configuration, import onboarding and second-domain proof remain open. Fixed engine recipes are not yet user-composed pipelines (WP29). This must not postpone RG extraction. |
+| 15–16 | Cleanup follows actual Mode A acceptance. The shared corpus-read boundary, [WP26 managed correction slice](Workpackage26.md#current-implementation-boundary) and a bounded [WP27 import slice](Workpackage27.md#current-implementation-boundary) are implemented; full onboarding and second-domain proof remain open. Fixed engine recipes are not yet user-composed pipelines (WP29). This must not postpone RG extraction. |
 | 17–19 | Personal credentials/runners remain useful independent access features, not the methodological milestone or a prerequisite to instance-key work. |
 | 20–22 | Provenance/release/export remain aligned. Break the pilot/release acceptance cycle and require an explicit evidence-linked return from extraction to design. Mock batch capacity does not establish historical quality. |
 | 23–24 | Neutral naming and real project integration remain bounded; release/personal-key dependencies apply only to the capabilities actually consumed. |
@@ -248,7 +260,7 @@ Each step is a reviewable sub-delivery within the coherent refactor scope.
 | [24. Real project setup and ResearchSpace integration](Workpackage24.md) | [16](Workpackage16.md), [22](Workpackage22.md), [23](Workpackage23.md); [17](Workpackage17.md) only for personal connections | WP17 |
 | [25. Optional ODK/ROBOT checking and build pilot](Workpackage25.md) | Reviewed WP1 input; bounded offline slices from [4](Workpackage4.md)/[10](Workpackage10.md), not their full UI/storage delivery | Optional WP2/WP6/WP7/WP13 slice; no new main-path prerequisite |
 | [26. Versioned corpus editing and preparation](Workpackage26.md) | WP2/5/9; coordinate generic adapter slice with WP16 | Source preparation amendment, section 3.6 |
-| [27. External sources and bring-your-own corpus](Workpackage27.md) | WP16 generic corpus contract, WP26; shared credential primitives from WP17 when needed | Read-only import/connectors, section 3.6 |
+| [27. External sources and bring-your-own corpus](Workpackage27.md) | WP16 generic corpus contract, WP26; shared credential primitives from WP17 when needed | Bounded upload/Mongo sample implemented; read-only production credential, durable paging and full refresh remain, section 3.6 |
 | [28. Reviewed cleaning and mapping into the datamodel](Workpackage28.md) | WP26/27 input slice, WP10 and WP20 candidate/release; reuse WP21 execution | Semantic integration, section 3.6 |
 | [29. In-app research pipelines, prompt sections and scoped skills](Workpackage29.md) | WP8/9/11 + WP16 generic configuration; WP26/27 capabilities when selected | Core architecture confirmation, section 3.7 |
 
@@ -341,6 +353,7 @@ Every package repeats the requested design principles so it can be handed to an 
 - **Checks:** ruff and strict mypy on new modules; deterministic pytest in CI; relevant frontend tests, build and maintainability checks for visible changes. Do not claim all legacy modules already meet strict typing.
 - **Rollout:** explicit switch point, runtime/schema compatibility, and recovery evidence. Delete replaced implementation only when consumers move. Record retained adapters with their exact removal trigger.
 - **Review evidence:** explain problem/result, code path, replaced code/net line count, tests run, pending external gates and intentional behavior differences. A green mock test is not a live-provider/store/installer certification.
+- **Hierarchical correction:** fix a defect at its owning boundary, reuse the existing source, scheduler or review authority, then remove downstream workarounds whose callers have migrated. Require a real consumer before adding a generic abstraction.
 - **No speculative bloat:** dense retrieval, model summaries, multiple worker containers, hosted runners, CQ synchronization, multi-customer tenancy and ingestion stay out unless the plan explicitly requires and justifies a later change.
 
 ## Verification performed for this review

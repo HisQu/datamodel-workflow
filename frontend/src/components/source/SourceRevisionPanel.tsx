@@ -38,9 +38,10 @@ function briefRevision(value: string): string {
 interface Props {
   documentId: string;
   onRevisionState?: (changed: boolean) => void;
+  initiallyOpen?: boolean;
 }
 
-export default function SourceRevisionPanel({ documentId, onRevisionState }: Props) {
+export default function SourceRevisionPanel({ documentId, onRevisionState, initiallyOpen = false }: Props) {
   const { t, i18n } = useTranslation();
   const locale = i18n?.language?.startsWith("de") ? "de-DE" : "en-US";
   const { fetchJSON } = useAuth();
@@ -60,7 +61,7 @@ export default function SourceRevisionPanel({ documentId, onRevisionState }: Pro
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [currentBusy, setCurrentBusy] = useState(false);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initiallyOpen);
   const pendingSave = useRef<PendingSave | null>(null);
   const scope = useRef({ documentId, generation: 0 });
   if (scope.current.documentId !== documentId)

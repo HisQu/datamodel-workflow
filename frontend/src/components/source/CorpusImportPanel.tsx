@@ -1,0 +1,211 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useAuth } from "../../auth/AuthContext";
+import { corpusImportApi, ImportCapabilities, ImportPreview, ImportRecipe, ImportRecordPreview, RecentImport } from "../../api/corpusImports";
+import AppButton from "../ui/AppButton";
+import StatusMessage from "../ui/StatusMessage";
+import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../ui/formStyles";
+
+interface Props { onActivated: () => void; }
+
+const fields = (value: string): string[] => value.split(",").map(item => item.trim()).filter(Boolean);
+
+export default function CorpusImportPanel({ onActivated }: Props) {
+  const { t } = useTranslation();
+  const tRef = useRef(t);
+  tRef.current = t;
+  const { fetchJSON } = useAuth();
+  const api = useMemo(() => corpusImportApi(fetchJSON), [fetchJSON]);
+  const [capabilities, setCapabilities] = useState<ImportCapabilities | null>(null);
+  const [recent, setRecent] = useState<RecentImport[]>([]);
+  const [file, setFile] = useState<File | null>(null);
+  const [format, setFormat] = useState<ImportRecipe["format"]>("csv");
+  const [idField, setIdField] = useState("id");
+  const [textFields, setTextFields] = useState("text");
+  const [metadataFields, setMetadataFields] = useState("");
+  const [delimiter, setDelimiter] = useState(",");
+  const [documentId, setDocumentId] = useState("");
+  const [attribution, setAttribution] = useState("");
+  const [license, setLicense] = useState("");
+  const [connectionId, setConnectionId] = useState("");
+  const [preview, setPreview] = useState<ImportPreview | null>(null);
+  const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
+  const [record, setRecord] = useState<ImportRecordPreview | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const pending = useRef<{ key: string; id: string } | null>(null);
+  const requestSerial = useRef(0);
+  const recentSerial = useRef(0);
+  const refreshRecent = useCallback(() => {
+    const serial = ++recentSerial.current;
+    void api.recent().then(value => { if (serial === recentSerial.current) setRecent(value.items); }).catch(() => undefined);
+  }, [api]);
+
+  useEffect(() => {
+    let live = true;
+    void api.capabilities().then(value => { if (live) setCapabilities(value); })
+      .catch(cause => { if (live) setError(cause instanceof Error ? cause.message : tRef.current("corpus.loadFailed")); });
+    refreshRecent();
+    const requests = requestSerial;
+    const recentRequests = recentSerial;
+    return () => { live = false; ++requests.current; ++recentRequests.current; };
+  }, [api, refreshRecent]);
+
+  const recipe: ImportRecipe = format === "text"
+    ? { version: 1, format, document_id: documentId.trim() }
+    : { version: 1, format, id_field: idField.trim(), text_fields: fields(textFields),
+      metadata_fields: fields(metadataFields), ...(format === "csv" ? { csv_delimiter: delimiter } : {}) };
+  const validRecipe = format === "text" ? Boolean(documentId.trim()) : Boolean(idField.trim() && fields(textFields).length);
+  const chosenConnection = capabilities?.connections.find(item => item.id === connectionId) ?? capabilities?.connections[0];
+  const stage = async (kind: "file" | "mongo") => {
+    if (busy || (kind === "file" && (!file || !validRecipe)) || (kind === "mongo" && !chosenConnection)) return;
+    const key = kind === "file"
+      ? JSON.stringify([file?.name, file?.size, file?.lastModified, recipe, attribution, license])
+      : JSON.stringify([kind, chosenConnection?.id]);
+    if (pending.current?.key !== key) pending.current = { key, id: crypto.randomUUID() };
+    const serial = ++requestSerial.current;
+    setBusy(true); setError(""); setPreview(null); setRecord(null); setSelectedRowId(null);
+    try {
+      const result = kind === "file"
+        ? await api.upload(file!, recipe, pending.current.id, {
+          ...(attribution.trim() ? { attribution: attribution.trim() } : {}),
+          ...(license.trim() ? { license: license.trim() } : {}),
+        })
+        : await api.mongo(chosenConnection!.id, pending.current.id);
+      if (serial === requestSerial.current) { setPreview(result); pending.current = null; refreshRecent(); }
+    } catch (cause) { if (serial === requestSerial.current) setError(cause instanceof Error ? cause.message : t("corpus.stageFailed")); }
+    finally { if (serial === requestSerial.current) setBusy(false); }
+  };
+  const resume = async (id: string) => {
+    const serial = ++requestSerial.current;
+    setBusy(true); setError(""); setPreview(null); setRecord(null); setSelectedRowId(null);
+    try { const result = await api.import(id); if (serial === requestSerial.current) setPreview(result); }
+    catch (cause) { if (serial === requestSerial.current) setError(cause instanceof Error ? cause.message : t("corpus.loadFailed")); }
+    finally { if (serial === requestSerial.current) setBusy(false); }
+  };
+  const inspect = async (id: string) => {
+    if (!preview || busy) return;
+    const serial = ++requestSerial.current;
+    setSelectedRowId(id); setRecord(null); setError("");
+    try { const result = await api.record(preview.import_id, id); if (serial === requestSerial.current) setRecord(result); }
+    catch (cause) { if (serial === requestSerial.current) setError(cause instanceof Error ? cause.message : t("corpus.loadFailed")); }
+  };
+  const activate = async () => {
+    if (!preview || preview.state !== "staged" || preview.counts.conflict || busy) return;
+    const reviewed = preview;
+    const serial = ++requestSerial.current;
+    setBusy(true); setError("");
+    try {
+      const result = await api.activate(reviewed.import_id, reviewed.preview_sha256);
+      if (serial !== requestSerial.current) return;
+      setPreview(result); pending.current = null; refreshRecent(); onActivated();
+    } catch (cause) {
+      try {
+        const latest = await api.import(reviewed.import_id);
+        if (serial !== requestSerial.current) return;
+        if (latest.state === "activated") { setPreview(latest); pending.current = null; refreshRecent(); onActivated(); }
+        else { setPreview(latest); setRecord(null); setSelectedRowId(null);
+          setError(cause instanceof Error ? cause.message : t("corpus.activateFailed")); }
+      } catch { if (serial === requestSerial.current) setError(cause instanceof Error ? cause.message : t("corpus.activateFailed")); }
+    } finally { if (serial === requestSerial.current) setBusy(false); }
+  };
+
+  return <section className="space-y-4" aria-label={t("corpus.importTitle")}>
+    <p className="app-help-text">{t("corpus.importHelp")}</p>
+    {error && <p className="app-error-text" role="alert">{error}</p>}
+    {!capabilities && !error && <p role="status">{t("common.loading")}</p>}
+    {capabilities && !capabilities.can_import && <p>{t("corpus.importUnavailable")}</p>}
+    {capabilities?.can_import && <>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="space-y-3">
+          <h3 className="app-title font-semibold">{t("corpus.fileUpload")}</h3>
+          <label className={FORM_LABEL_CLASS} htmlFor="corpus-file">{t("corpus.file")}</label>
+          <input id="corpus-file" className={FORM_CONTROL_CLASS} type="file" accept=".csv,.json,.txt,text/plain,application/json,text/csv"
+            onChange={event => { setFile(event.target.files?.[0] ?? null); pending.current = null; }} />
+          <p className="app-help-text">{t("corpus.encodingHelp")}</p>
+          {file && file.size > capabilities.max_bytes && <p className="app-error-text">{t("corpus.tooLarge", { bytes: capabilities.max_bytes })}</p>}
+          <label className={FORM_LABEL_CLASS} htmlFor="corpus-format">{t("corpus.format")}</label>
+          <select id="corpus-format" className={FORM_CONTROL_CLASS} value={format} onChange={event => setFormat(event.target.value as ImportRecipe["format"])}>
+            {capabilities.formats.map(item => <option key={item} value={item}>{item.toUpperCase()}</option>)}
+          </select>
+          {format === "text" ? <><label className={FORM_LABEL_CLASS} htmlFor="corpus-document-id">{t("corpus.documentId")}</label>
+            <input id="corpus-document-id" className={FORM_CONTROL_CLASS} value={documentId} onChange={event => setDocumentId(event.target.value)} /></> : <>
+            <label className={FORM_LABEL_CLASS} htmlFor="corpus-id-field">{t("corpus.idField")}</label>
+            <input id="corpus-id-field" className={FORM_CONTROL_CLASS} value={idField} onChange={event => setIdField(event.target.value)} />
+            <label className={FORM_LABEL_CLASS} htmlFor="corpus-text-fields">{t("corpus.textFields")}</label>
+            <input id="corpus-text-fields" className={FORM_CONTROL_CLASS} value={textFields} onChange={event => setTextFields(event.target.value)} />
+            <label className={FORM_LABEL_CLASS} htmlFor="corpus-metadata-fields">{t("corpus.metadataFields")}</label>
+            <input id="corpus-metadata-fields" className={FORM_CONTROL_CLASS} value={metadataFields} onChange={event => setMetadataFields(event.target.value)} />
+            {format === "csv" && <><label className={FORM_LABEL_CLASS} htmlFor="corpus-delimiter">{t("corpus.delimiter")}</label>
+              <input id="corpus-delimiter" className={FORM_CONTROL_CLASS} maxLength={1} value={delimiter} onChange={event => setDelimiter(event.target.value)} /></>}
+          </>}
+          <label className={FORM_LABEL_CLASS} htmlFor="corpus-attribution">{t("corpus.attribution")}</label>
+          <input id="corpus-attribution" className={FORM_CONTROL_CLASS} value={attribution} onChange={event => setAttribution(event.target.value)} />
+          <label className={FORM_LABEL_CLASS} htmlFor="corpus-license">{t("corpus.license")}</label>
+          <input id="corpus-license" className={FORM_CONTROL_CLASS} value={license} onChange={event => setLicense(event.target.value)} />
+          <AppButton variant="primary" disabled={busy || !file || file.size > capabilities.max_bytes || !validRecipe}
+            onClick={() => void stage("file")}>{t("corpus.reviewImport")}</AppButton>
+        </div>
+        <div className="space-y-3">
+          <h3 className="app-title font-semibold">{t("corpus.mongoImport")}</h3>
+          <p className="app-help-text">{t("corpus.mongoLimit", { count: chosenConnection?.max_records ?? capabilities.max_records })}</p>
+          {capabilities.connections.length ? <>
+            <label className={FORM_LABEL_CLASS} htmlFor="corpus-connection">{t("corpus.connection")}</label>
+            <select id="corpus-connection" className={FORM_CONTROL_CLASS} value={chosenConnection?.id ?? ""}
+              onChange={event => { setConnectionId(event.target.value); pending.current = null; }}>
+              {capabilities.connections.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+            </select>
+            <AppButton disabled={busy} onClick={() => void stage("mongo")}>{t("corpus.reviewImport")}</AppButton>
+          </> : <p className="app-help-text">{t("corpus.noConnections")}</p>}
+        </div>
+      </div>
+      {recent.length > 0 && <details className="app-divider-top pt-4">
+        <summary className="app-title cursor-pointer font-semibold">{t("corpus.recentImports")} ({recent.length})</summary>
+        <div className="mt-2 space-y-2">{recent.map(item => <button type="button" key={item.import_id} disabled={busy}
+          className="block app-text text-left" onClick={() => void resume(item.import_id)}>
+          {item.source.locator} · {item.state === "staged" ? t("corpus.staged") : t("corpus.activatedShort")}
+        </button>)}</div>
+      </details>}
+      {preview && <div className="space-y-3 app-divider-top pt-4">
+        <h3 className="app-title font-semibold">{t("corpus.reviewTitle")}</h3>
+        <p>{t("corpus.reviewCounts", preview.counts)}</p>
+        <details className="app-help-text"><summary className="cursor-pointer">{t("corpus.sourceDetails")}</summary>
+          <dl className="mt-2 space-y-1">
+            <div><dt className="inline font-semibold">{t("corpus.sourceLocator")}: </dt><dd className="inline break-all">{preview.source.locator}</dd></div>
+            <div><dt className="inline font-semibold">{t("corpus.retrievedAt")}: </dt><dd className="inline">{new Date(preview.retrieved_at ?? preview.created_at).toLocaleString()}</dd></div>
+            {preview.recipe && <>
+              <div><dt className="inline font-semibold">{t("corpus.format")}: </dt><dd className="inline">{preview.recipe.format.toUpperCase()}</dd></div>
+              {preview.recipe.id_field && <div><dt className="inline font-semibold">{t("corpus.idField")}: </dt><dd className="inline">{preview.recipe.id_field}</dd></div>}
+              {preview.recipe.text_fields?.length ? <div><dt className="inline font-semibold">{t("corpus.selectedTextFields")}: </dt><dd className="inline">{preview.recipe.text_fields.join(", ")}</dd></div> : null}
+              {preview.recipe.document_id && <div><dt className="inline font-semibold">{t("corpus.documentId")}: </dt><dd className="inline">{preview.recipe.document_id}</dd></div>}
+            </>}
+            {preview.rights?.attribution && <div><dt className="inline font-semibold">{t("corpus.attributionDetail")}: </dt><dd className="inline">{preview.rights.attribution}</dd></div>}
+            {preview.rights?.license && <div><dt className="inline font-semibold">{t("corpus.licenseDetail")}: </dt><dd className="inline">{preview.rights.license}</dd></div>}
+          </dl>
+        </details>
+        <p className="app-help-text">{t("corpus.reviewNote")}</p>
+        {preview.counts.conflict > 0 && <StatusMessage tone="warning" title={t("corpus.conflicts")}>{t("corpus.conflictHelp")}</StatusMessage>}
+        <div className="max-h-64 overflow-auto app-divide-y">
+          {preview.rows.map(row => <button type="button" key={row.document_id} disabled={busy} onClick={() => void inspect(row.document_id)}
+            className="block w-full py-2 text-left app-text" aria-pressed={selectedRowId === row.document_id}>
+            <strong>{row.document_id}</strong> · {t(`corpus.${row.status}`)}
+          </button>)}
+        </div>
+        {record && <div className="space-y-2" aria-label={t("corpus.recordPreview")}>
+          <h4 className="app-title font-semibold">{record.document_id}</h4>
+          <p className="app-help-text">{t("corpus.proposed")}</p>
+          {record.proposed.sections.map((section, index) => <pre key={index} className="whitespace-pre-wrap break-words app-card p-2">{section}</pre>)}
+          {record.current && <details><summary>{t("corpus.current")}</summary>{record.current.sections.map((section, index) => <pre key={index} className="whitespace-pre-wrap break-words">{section}</pre>)}</details>}
+          {record.base && <details><summary>{t("corpus.base")}</summary>{record.base.sections.map((section, index) => <pre key={index} className="whitespace-pre-wrap break-words">{section}</pre>)}</details>}
+          {Object.keys(record.metadata).length > 0 && <details><summary>{t("corpus.metadata")}</summary>
+            <dl>{Object.entries(record.metadata).map(([name, value]) => <div key={name} className="py-1">
+              <dt className="font-semibold">{name}</dt><dd className="break-words">{String(value)}</dd>
+            </div>)}</dl>
+          </details>}
+        </div>}
+        {preview.state === "staged" ? <AppButton variant="primary" disabled={busy || preview.counts.conflict > 0 || !record}
+          onClick={() => void activate()}>{t("corpus.activate")}</AppButton> : <StatusMessage tone="success">{t("corpus.activated")}</StatusMessage>}
+      </div>}
+    </>}
+  </section>;
+}

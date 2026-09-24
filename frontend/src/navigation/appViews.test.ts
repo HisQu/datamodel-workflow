@@ -1,7 +1,7 @@
-import { APP_VIEWS, appViewUpdates, parseAppView, threadViewUpdates } from "./appViews";
+import { APP_VIEWS, appViewUpdates, linkedDocumentViewUpdates, parseAppView, sourceThreadViewUpdates, threadViewUpdates } from "./appViews";
 
 test("recognizes every view and falls back to the Regest viewer for unknown links", () => {
-  expect(APP_VIEWS.map(option => option.view)).toEqual(["regest", "ontology", "split", "threads"]);
+  expect(APP_VIEWS.map(option => option.view)).toEqual(["regest", "ontology", "split", "threads", "sources"]);
   for (const option of APP_VIEWS) expect(parseAppView(option.view)).toBe(option.view);
   expect(parseAppView("missing")).toBe("regest");
   expect(parseAppView(null)).toBe("regest");
@@ -29,4 +29,14 @@ test("record entry scopes the inbox and explicit thread selection is addressable
     view: "threads", thread_document: null, thread: "thread-2", new_thread: null,
   });
   expect(appViewUpdates("threads")).not.toHaveProperty("thread_document");
+});
+
+test("source threads preserve opaque IDs and return to Sources explicitly", () => {
+  const id = "collection/alpha_1:7";
+  expect(sourceThreadViewUpdates(id, null, true)).toMatchObject({
+    view: "threads", thread_document: id, source_document: id, new_thread: "1",
+  });
+  expect(linkedDocumentViewUpdates(id)).toMatchObject({ view: "sources", source_document: id });
+  expect(linkedDocumentViewUpdates("RG-1")).toMatchObject({ view: "sources", source_document: "RG-1" });
+  expect(linkedDocumentViewUpdates("other/corpus-record")).toMatchObject({ view: "sources", source_document: "other/corpus-record" });
 });

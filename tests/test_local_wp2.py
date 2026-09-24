@@ -103,6 +103,59 @@ def test_retrieval_profile_rejects_invalid_or_extra_configuration(
         local_wp2.child_environment("local-secret")
 
 
+def test_corpus_source_profile_forwards_only_installed_backend_reference(
+    monkeypatch, tmp_path
+):
+    runtime = tmp_path / "wp2"
+    runtime.mkdir()
+    monkeypatch.setattr(local_wp2, "RUNTIME", runtime)
+    source = tmp_path / "source.env"
+    source.write_text(
+        "MONGO_URI=mongodb://source.example/?token=literal$VALUE\n"
+        "JWT_SECRET=unrelated\n", encoding="utf-8",
+    )
+    (runtime / "project.yaml").write_text(
+        "project:\n  corpus_imports:\n    connections:\n"
+        "    - uri_env: CORPUS_SOURCE_RG_URI\n", encoding="utf-8",
+    )
+    assert local_wp2.corpus_source_profile_environment() == {}
+    (runtime / "corpus-source.json").write_text(json.dumps({
+        "env_file": str(source.resolve()),
+        "variables": {"CORPUS_SOURCE_RG_URI": "MONGO_URI"},
+    }), encoding="utf-8")
+    backend = local_wp2.child_environment("local-secret")
+    assert backend["CORPUS_SOURCE_RG_URI"] == "mongodb://source.example/?token=literal$VALUE"
+    assert backend["MONGO_URI"] == local_wp2.LOCAL_MONGO_URI
+    assert backend["MONGO_DB"] == local_wp2.LOCAL_MONGO_DB
+    assert "CORPUS_SOURCE_RG_URI" not in local_wp2.frontend_environment()
+    assert backend["JWT_SECRET"] == "local-secret"
+
+
+@pytest.mark.parametrize("variables, error", [
+    ({"MONGO_URI": "MONGO_URI"}, "variables must map"),
+    ({"CORPUS_SOURCE_OTHER_URI": "MONGO_URI"}, "not installed"),
+    ({"CORPUS_SOURCE_RG_URI": "ABSENT"}, "ABSENT is missing"),
+])
+def test_corpus_source_profile_rejects_override_uninstalled_and_missing(
+    monkeypatch, tmp_path, variables, error
+):
+    runtime = tmp_path / "wp2"
+    runtime.mkdir()
+    monkeypatch.setattr(local_wp2, "RUNTIME", runtime)
+    source = tmp_path / "source.env"
+    source.write_text("MONGO_URI=mongodb://source\n", encoding="utf-8")
+    (runtime / "project.yaml").write_text(
+        "project:\n  corpus_imports:\n    connections:\n"
+        "    - uri_env: CORPUS_SOURCE_RG_URI\n", encoding="utf-8",
+    )
+    (runtime / "corpus-source.json").write_text(json.dumps({
+        "env_file": str(source.resolve()), "variables": variables,
+    }), encoding="utf-8")
+    with pytest.raises(ValueError, match=error) as caught:
+        local_wp2.child_environment("local-secret")
+    assert "mongodb://source" not in str(caught.value)
+
+
 def test_backend_environment_discards_inherited_application_configuration(
     monkeypatch, tmp_path
 ):

@@ -17,8 +17,8 @@ historian; machinery tests do not approve historical meaning.
 
 1. Open the [synthetic two-source conversation](http://127.0.0.1:3012/app?view=threads&thread=thread_wp11_synthetic_review_20260924).
    Read both assistant replies, the proposed question and the saved correction.
-   Reload and open a cited source: history should persist and the familiar record
-   viewer should open. These are invented records and mock replies, clearly labelled.
+   Reload and open a cited source: history should persist and the Sources view
+   should open the exact document ID. These are invented records and mock replies, clearly labelled.
 2. Open **Context for the next attempt**, then **Preview context**. Check whether the original
    intent, active corrections, pending notes and reviewed proposal are distinguished
    clearly. **Save context snapshot** preserves the audit. **Continue in new thread**
@@ -34,6 +34,12 @@ clear, and whether continuation preserves what matters. No immediate domain sign
 is needed to continue engineering. The real-source comparison remains a release gate.
 
 ## Source correction review on the seeded synthetic record
+
+For the new upload and original-Mongo preview flow, use the
+[WP27 guide and fictional example](workpackage27/LocalAcceptance.md).
+**Sources** reuses the source revision editor and record threads; imported IDs
+do not have to follow RG's numbering conventions. Import activation saves source
+evidence only, before the separate ontology mapping and SHACL integration gate.
 
 At [local app port 3012](http://127.0.0.1:3012/app), sign in as `wp3-reviewer`
 and open Regest `99992601` in the existing record viewer. The new **Source

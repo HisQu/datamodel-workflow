@@ -572,7 +572,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       : deleteDialogBaseMessage;
 
 
-  const showRecordNavigation = appView !== "threads";
+  const showRecordNavigation = appView !== "threads" && appView !== "sources";
   const drawerVisible = showRecordNavigation && open;
   return (
     <div className="app-shell flex h-screen overflow-hidden">

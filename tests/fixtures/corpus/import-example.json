@@ -1,0 +1,18 @@
+[
+  {
+    "id": "demo/petition-1",
+    "text": [
+      "[Fictional example] In 1452 Petcr petitioned.",
+      "He asked permission to study in another town."
+    ],
+    "source_note": "Invented for testing; not historical evidence."
+  },
+  {
+    "id": "demo/petition-2",
+    "text": [
+      "[Fictional example] Anna submitted a petition.",
+      "The surviving text does not state its date."
+    ],
+    "source_note": "Invented for testing; a missing date must not be guessed."
+  }
+]

@@ -1,6 +1,6 @@
 # Workpackage27: External sources and bring-your-own corpus
 
-Status: implementation-ready scope amendment, 2026-09-24; not implemented.
+Status: bounded upload and installed-Mongo import slice implemented and locally tested, 2026-09-24; WP27 remains open.
 Owner: DMW corpus/connectors; source owners define access and refresh permissions.
 Plan mapping: [source preparation and integration](refactor_plan.md#36-source-preparation-and-integration), section 3.2 project configuration.
 Dependencies: [WP16](Workpackage16.md) minimal generic corpus selection and [WP26](Workpackage26.md) revision/import contract. File-import work need not wait for provider installers or ResearchSpace export.
@@ -10,6 +10,14 @@ Users import their own corpus and connect outside sources through the same norma
 Import validation checks encoding, IDs, schema and resource limits before source
 activation. SHACL validates the mapped RDF at WP28's integration boundary, against
 the reviewed datamodel shapes; raw-source activation must not claim that acceptance.
+
+## Current implementation boundary
+
+The [Sources workspace](../frontend/src/components/source/CorpusWorkspace.tsx) accepts bounded CSV, JSON and text uploads. The [pure parser](../src/datamodel_workflow/corpus/import_inputs.py) checks encoding, field selection, IDs, sections and limits before staging. An [installed Mongo reader](../src/datamodel_workflow/corpus/mongo_source.py) can inspect a configured collection through fixed projection and bounded ID-ordered pages; its connection configuration contains an environment-variable reference, not a URI or credential in project metadata. The first selected source is the original application's `UserData.RG_raw` (71,503 source records confirmed). No `Core` branch or collection was found in that source registry. This source selection is separate from ontology selection.
+
+Both inputs use the [same import service](../src/datamodel_workflow/corpus/import_service.py) and [WP26 revision repository](../src/datamodel_workflow/corpus/repository.py). A staged, owner-scoped manifest retains exact original bytes, retrieval/source and recipe provenance, row locators, metadata, expected bases and resulting revision references. It does not own a second text-record store. Preview exposes additions, changes, unchanged records and conflicts. Per-record review shows proposed, current and common-base sections. A bounded MongoDB transaction activates all reviewed revisions together; an activation receipt reconciles a lost response even after a later local edit. Reads of multiple heads use one snapshot cursor. Existing local corrections remain current when upstream text is unchanged; an upstream change against a local correction blocks activation for review. Import activation only changes raw source evidence; it is not SHACL validation or semantic integration.
+
+The slice is capped at 4 MiB and 500 records per staged operation. Upload and installed-Mongo pages can be staged and reviewed through the UI, but the full durable worker page loop, refresh/removal reconciliation and connector administration permission are not yet delivered. Johannes authorized the existing Mongo account for read-only testing; its real five-record preview passed in the browser without source writes. A dedicated read-only account remains a release gate. Historical review is still pending. See [local acceptance steps](workpackage27/LocalAcceptance.md).
 
 ## Implementation steps
 
@@ -41,7 +49,7 @@ the reviewed datamodel shapes; raw-source activation must not claim that accepta
 
 ## Review and limits
 
-Johannes confirmed uploads and external connections are equally urgent (2026-09-24). The first concrete external corpus/source and its rights/refresh requirements still need selection. Uploaded local fixtures can prove contracts meanwhile. Source synchronization is opt-in; automatic public/third-party export is a separate decision. A general PDF/OCR engine and arbitrary remote code execution are outside this package.
+Johannes confirmed uploads and external connections are equally urgent (2026-09-24). The original application's Mongo `UserData.RG_raw` is the first concrete source; its access and refresh rights still require review. Daniel's remote six-module Core commit `ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4` is the chosen ontology starting point, independent of this corpus connection. `core2duo` is a different, unapproved selection. Exact external ontology pins, import closure and Core activation remain WP4 work. Source synchronization is opt-in; automatic public/third-party export is a separate decision. A general PDF/OCR engine and arbitrary remote code execution are outside this package.
 
 ## Design requirements
 
@@ -51,5 +59,6 @@ Johannes confirmed uploads and external connections are equally urgent (2026-09-
 - **Functional and configurable:** validate declarative recipes, deterministic outputs where possible, no executable user-supplied code. Aim below roughly 500 lines per cohesive file without needless fragmentation.
 - **Separation of concerns:** source correction, ontology design, extraction and provider connections retain different authority. Reuse the current source viewer, diff/review components and inbox; keep UI copy brief.
 - **Verification:** test isolation, stale revisions, replay, interruption, resource limits and the human workflow. Technical success never substitutes for historical judgement.
+- **Hierarchical review:** fix a defect at the boundary that owns it, reuse the existing authority, and remove obsolete downstream workarounds after callers migrate. Add a generic abstraction only when a concrete consumer needs it.
 
 [Implementation map](ImplementationReview.md#implementation-order) / [Overall plan](refactor_plan.md)

@@ -59,6 +59,7 @@ from .routes.issues import create_issue_router
 from .routes.regests import create_regests_router
 from .routes.corpus import create_corpus_router
 from .corpus.service import CorpusService
+from .corpus.import_service import ImportService
 from .projects.corpus_sources import installed_corpus_source
 
 DB_NAME = os.getenv("MONGO_DB", "UserData")
@@ -82,7 +83,7 @@ async def _app_lifespan(_app: FastAPI):
     await branch_storage.ensure_main_branch()
     await ensure_progress_indexes()
     await ensure_workflow_event_indexes()
-    await (await _corpus_service()).repository.ensure_indexes()
+    await ImportService((await _corpus_service()).repository).ensure_indexes()
     try:
         yield
     finally:
@@ -112,6 +113,7 @@ async def _corpus_service() -> CorpusService:
 
 app.include_router(create_corpus_router(
     service_factory=_corpus_service, policy=application_settings.project.corpus_policy,
+    imports=application_settings.project.corpus_imports,
 ))
 configured_prompt = application_settings.workflow.prompt_source
 app.include_router(create_prompt_router(

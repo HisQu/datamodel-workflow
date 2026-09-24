@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import secrets
 import shutil
 import subprocess
@@ -58,6 +59,8 @@ PROVIDER_VARIABLES = frozenset({
     "DEFAULT_ANNOTATION_MODEL_NAME", "DEFAULT_ANNOTATION_PROVIDER",
     "DEFAULT_ONTOLOGY_MODEL_NAME", "DEFAULT_ONTOLOGY_PROVIDER",
 })
+SOURCE_TARGET = re.compile(r"CORPUS_SOURCE_[A-Z0-9_]+\Z")
+SOURCE_VARIABLE = re.compile(r"[A-Z][A-Z0-9_]*\Z")
 
 
 @contextmanager
@@ -246,6 +249,52 @@ def retrieval_profile_environment() -> dict[str, str]:
     return {"FAISS_INDEX_PATH": str(source)}
 
 
+def corpus_source_profile_environment() -> dict[str, str]:
+    """Forward only installed source URI references from an opt-in env file."""
+    profile_path = RUNTIME / "corpus-source.json"
+    if not profile_path.exists():
+        return {}
+    profile = json.loads(profile_path.read_text(encoding="utf-8"))
+    if not isinstance(profile, dict) or set(profile) != {"env_file", "variables"}:
+        raise ValueError("Corpus source profile requires env_file and variables only.")
+    source_value = profile["env_file"]
+    if not isinstance(source_value, str):
+        raise TypeError("Corpus source env_file must be an existing absolute file path.")
+    source = Path(source_value)
+    variables = profile["variables"]
+    if not source.is_absolute() or not source.is_file():
+        raise ValueError("Corpus source env_file must be an existing absolute file path.")
+    if (not isinstance(variables, dict) or not variables or len(variables) > 20
+            or any(not isinstance(target, str) or not SOURCE_TARGET.fullmatch(target)
+                   or not isinstance(name, str) or not SOURCE_VARIABLE.fullmatch(name)
+                   for target, name in variables.items())):
+        raise ValueError("Corpus source variables must map installed source names to env names.")
+    project_path = RUNTIME / "project.yaml"
+    if not project_path.is_file():
+        raise ValueError("Corpus source profile requires a local project configuration.")
+    project = yaml.safe_load(project_path.read_text(encoding="utf-8"))
+    if not isinstance(project, dict) or not isinstance(project.get("project"), dict):
+        raise TypeError("Corpus source project configuration is invalid.")
+    imports = project["project"].get("corpus_imports", {})
+    connections = imports.get("connections", []) if isinstance(imports, dict) else []
+    if not isinstance(connections, list):
+        raise TypeError("Corpus source connections are invalid.")
+    installed = {
+        connection.get("uri_env") for connection in connections
+        if isinstance(connection, dict) and isinstance(connection.get("uri_env"), str)
+    }
+    if not set(variables).issubset(installed):
+        raise ValueError("Corpus source profile target is not installed in project configuration.")
+    source_values = dotenv_values(source, interpolate=False)
+    result: dict[str, str] = {}
+    for target, name in variables.items():
+        value = source_values.get(name)
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"Corpus source env variable {name} is missing or empty.")
+        result[target] = value
+    return result
+
+
 def github_read_token() -> str:
     """Capture the user's existing CLI credential in memory, never in logs/state."""
     github_cli = shutil.which("gh")
@@ -304,6 +353,7 @@ def child_environment(secret: str) -> dict[str, str]:
     )
     env.update(provider_profile_environment())
     env.update(retrieval_profile_environment())
+    env.update(corpus_source_profile_environment())
     return env
 
 

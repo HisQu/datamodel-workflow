@@ -33,6 +33,16 @@ beforeEach(() => {
   Object.defineProperty(global, "crypto", { configurable: true, value: { randomUUID: () => "test-operation" } });
 });
 
+test("standalone Sources can show source text initially while the Regest default stays collapsed", async () => {
+  const standalone = render(<SourceRevisionPanel documentId="a/b" initiallyOpen />);
+  await screen.findByLabelText("sourceRevisions.section 1");
+  expect(standalone.container.querySelector(".source-revisions > details")).toHaveAttribute("open");
+  standalone.unmount();
+  const regest = render(<SourceRevisionPanel documentId="a/b" />);
+  await screen.findByText(/sourceRevisions.title/);
+  expect(regest.container.querySelector(".source-revisions > details")).not.toHaveAttribute("open");
+});
+
 async function startEdit() {
   render(<SourceRevisionPanel documentId="a/b" />);
   fireEvent.click(await screen.findByText(/sourceRevisions.title/));

@@ -3,8 +3,9 @@ import { IRegestaEntry, RegestType } from "./types/regestTypes";
 import { WorkflowDialogState } from "./types/workflowTypes";
 import MainContent from "./components/MainContent";
 import RecordWorkspace from "./components/RecordWorkspace";
+import CorpusWorkspace from "./components/source/CorpusWorkspace";
 import ThreadsInbox from "./components/threads/ThreadsInbox";
-import { AppView, parseAppView, appViewUpdates, threadViewUpdates } from "./navigation/appViews";
+import { AppView, parseAppView, appViewUpdates, linkedDocumentViewUpdates, sourceThreadViewUpdates, threadViewUpdates } from "./navigation/appViews";
 import NavigationDrawer from "./components/Drawer";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import LoginForm from "./components/auth/LoginForm";
@@ -949,30 +950,33 @@ const AppInner: React.FC = () => {
     (nextView: AppView) => {
       updateUrlParams({
         ...appViewUpdates(nextView),
+        ...(nextView === "threads" && appView === "sources" ? { thread_document: searchParams.get("source_document") } : {}),
         ...((nextView === "ontology" || nextView === "split") ? {
           ontology_display: searchParams.get("ontology_display") || "structured",
           ontology_entity_type: searchParams.get("ontology_entity_type") || "classes",
         } : {}),
       });
     },
-    [searchParams, updateUrlParams]
+    [appView, searchParams, updateUrlParams]
   );
 
   const handleOpenThread = (documentId: string, threadId: string | null, create = false) =>
     updateUrlParams(threadViewUpdates(documentId, threadId, create));
+  const handleOpenSourceThread = (documentId: string, threadId: string | null, create = false) =>
+    updateUrlParams(sourceThreadViewUpdates(documentId, threadId, create));
 
   if (!isAuthenticated) {
     return <LoginForm />;
   }
 
 
-  if (loading && appView !== "threads") {
+  if (loading && appView !== "threads" && appView !== "sources") {
     return <div className="app-main flex h-screen items-center justify-center">
       <div className="app-text-muted text-lg">{t("app.loadingRegests")}</div>
     </div>;
   }
 
-  if (error && appView !== "threads") {
+  if (error && appView !== "threads" && appView !== "sources") {
     const translatedError =
       error === LOAD_REGESTS_FALLBACK_ERROR ? t("app.loadErrorFallback") : error;
     return <div className="app-main flex h-screen items-center justify-center">
@@ -1008,8 +1012,12 @@ const AppInner: React.FC = () => {
       {showingProfileInApp ? (
         <Profile embedded={true} backPath="/app" />
       ) : appView === "threads" ? (
-        <ThreadsInbox selectedDocumentId={searchParams.get("rid")}
-          onOpenDocument={documentId => updateUrlParams({ ...appViewUpdates("regest"), rid: documentId })} />
+        <ThreadsInbox selectedDocumentId={searchParams.get("thread_document") ?? searchParams.get("source_document") ?? searchParams.get("rid")}
+          onOpenDocument={documentId => updateUrlParams(linkedDocumentViewUpdates(documentId))} />
+      ) : appView === "sources" ? (
+        <CorpusWorkspace selectedDocumentId={searchParams.get("source_document")}
+          onSelectDocument={documentId => updateUrlParams({ source_document: documentId })}
+          onOpenThread={handleOpenSourceThread} />
       ) : appView === "split" ? (
         <AppSplitView
           regestaEntry={selectedRegesta}

@@ -47,7 +47,11 @@ jobs:
           python -m ruff check
           src/datamodel_workflow/application_settings.py src/datamodel_workflow/projects
           src/datamodel_workflow/corpus src/datamodel_workflow/routes/corpus.py
+          src/datamodel_workflow/routes/corpus_imports.py
           tests/test_corpus_repository.py tests/test_corpus_routes.py scripts/verify_corpus_local.py
+          tests/test_corpus_import_inputs.py tests/test_corpus_import_service.py
+          tests/test_corpus_import_routes.py tests/test_corpus_mongo_source.py
+          tests/test_mongo_replica_infrastructure.py
           src/datamodel_workflow/content_hash.py src/datamodel_workflow/text_references.py
           src/datamodel_workflow/ontology_defaults.py src/datamodel_workflow/ontology_versions.py
           src/datamodel_workflow/ontology_refs.py src/datamodel_workflow/services/ontology_files.py
@@ -65,6 +69,7 @@ jobs:
           python -m mypy --strict --follow-imports=silent
           src/datamodel_workflow/application_settings.py src/datamodel_workflow/projects
           src/datamodel_workflow/corpus src/datamodel_workflow/routes/corpus.py
+          src/datamodel_workflow/routes/corpus_imports.py
           src/datamodel_workflow/content_hash.py src/datamodel_workflow/text_references.py
           src/datamodel_workflow/ontology_defaults.py src/datamodel_workflow/ontology_versions.py
           src/datamodel_workflow/ontology_refs.py src/datamodel_workflow/services/ontology_files.py
@@ -174,15 +179,13 @@ jobs:
   mongo-integration:
     name: Disposable Mongo integration
     runs-on: ubuntu-latest
-    services:
-      mongo:
-        image: mongo@sha256:86835e8da0f94efd61334decb320fa43e8a60027688cbd856bf29d065b470338
-        ports: ["27027:27017"]
-        options: >-
-          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1}).ok'"
-          --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@v4
+      - name: Start disposable replica-set Mongo
+        run: >-
+          docker compose --project-name dmw-ci-mongo
+          --file docker-compose.wp2.yml up --detach --wait
+          --wait-timeout 90 --pull always mongo
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12.10"
