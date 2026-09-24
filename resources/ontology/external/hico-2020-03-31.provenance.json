@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "description": "Turtle serialization of the unchanged HiCO 2.0 OWL/XML ontology for the selected exploratory Core closure",
+  "ontology_iri": "http://purl.org/emmedi/hico",
+  "version_iri": "http://purl.org/emmedi/hico/2020-03-31",
+  "source": {
+    "repository": "marilenadaquino/hico",
+    "commit_sha": "a8d11ca695ba9552aead3ae45a0cd4f0f1db3b22",
+    "path": "current/hico.owl",
+    "url": "https://github.com/marilenadaquino/hico/blob/a8d11ca695ba9552aead3ae45a0cd4f0f1db3b22/current/hico.owl",
+    "format": "OWL/XML",
+    "bytes": 18185,
+    "sha256": "a237d272348069b70833888923bd2631300168428afd7f913bdc5397535c0f4b",
+    "git_blob_sha1": "3ce03dbf37427874fa43c9a8fe309ba38d9849ef"
+  },
+  "conversion": {
+    "tool": "ROBOT",
+    "version": "1.9.10",
+    "release_url": "https://github.com/ontodev/robot/releases/tag/v1.9.10",
+    "jar_sha256": "16a73c074f3df359a7338a84b4e0788785fe06117f931bb9796e9619ea776105",
+    "command": "java -jar robot-1.9.10.jar convert -i hico.owl --format ttl -o hico-2020-03-31.ttl",
+    "repeatability": "Two independent conversions produced byte-identical Turtle output."
+  },
+  "output": {
+    "path": "resources/ontology/external/hico-2020-03-31.ttl",
+    "format": "Turtle",
+    "bytes": 12558,
+    "sha256": "d7bf1e2dc307d14dcbdfb3cd8b463b31cca0c28f6d955b8c716ed428f46b1fc3",
+    "git_blob_sha1": "597ecfbc96b6fe44c895c93a60842cf213cbed28",
+    "triples": 103,
+    "owl_imports": []
+  },
+  "attribution": {
+    "title": "The Historical Context Ontology (HiCO)",
+    "creators": ["Marilena Daquino and contributors to the HiCO source repository"],
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/legalcode",
+    "license_evidence": "The upstream OWL/XML ontology contains this URI as a dc:rights annotation.",
+    "changes": "Serialized from OWL/XML to Turtle using ROBOT; ontology terms and axioms were not intentionally edited."
+  }
+}

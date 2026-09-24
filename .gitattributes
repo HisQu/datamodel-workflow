@@ -1,0 +1,2 @@
+# Pinned external ontology bytes must survive checkout without newline conversion.
+resources/ontology/external/*.ttl -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
