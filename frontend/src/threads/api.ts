@@ -19,6 +19,8 @@ export function createThreadApi(api: ApiClient) {
     capabilities: () => api.get<ThreadCapabilities>(`${base}/capabilities`),
     batches: (branch: string) => api.get<ThreadBatch[]>(`/api/thread-batches?branch=${encodeURIComponent(branch)}`),
     batch: (batchId: string) => api.get<ThreadBatch>(`/api/thread-batches/${segment(batchId)}`),
+    retryBatchScheduling: (batchId: string) =>
+      api.post<ThreadBatch>(`/api/thread-batches/${segment(batchId)}/retry-scheduling`, {}),
     startBatch: (body: { batch_id: string; branch: string; task: "annotation"; document_ids: string[];
       intent: string; selection: { provider: string; model: string } }) =>
       api.post<ThreadBatch>("/api/thread-batches", body),

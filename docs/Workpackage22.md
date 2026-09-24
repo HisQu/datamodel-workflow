@@ -30,6 +30,12 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 
 1. Create proposed export/models.py, service.py and sparql.py with one accepted-artifact iterator and two sinks: standards-based graph replacement and deterministic file dumps.
 2. Identify named graphs by project/document/release, carrying artifact revision/hash. Use graph replacement or a documented staging/promote procedure, not append-only INSERT retries that can duplicate blank-node structures.
+   Honour WP20's declared SHACL validation dataset. Where constraints depend on
+   existing target/reference data, check the prospective replacement against its
+   exact target revision through WP10 before promotion. Enforce that revision at
+   the write boundary (conditional update or verified staging/serialization); if
+   the store cannot provide the required guarantee, leave that integration mode
+   unavailable rather than claiming cross-record safety from a document-only check.
 3. Persist export attempts/checkpoints separately from acceptance. A store outage leaves the internally accepted result intact and retryable; never make the external store the source of truth.
 4. Export required datamodel/provenance graphs and accepted artifacts, then execute corpus CQs against a defined dataset/default-graph view. Record inference expectations and differences from local validation.
 5. Generate deterministic N-Quads/Turtle dumps with a specified blank-node canonicalization/skolemization policy where byte identity is required. Store hashes and a manifest for QLever indexing.
@@ -43,6 +49,10 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - **W22-AC3:** Old release graphs remain available; no draft/rejected data is exported.
 - **W22-AC4:** Released corpus CQs run over the intended union/named graph dataset and produce the agreed expectations after export.
 - **W22-AC5:** Each claimed store has recorded integration evidence; QLever successfully builds/queries the generated dump, rather than being treated as a mutable endpoint.
+- **W22-AC6:** A target change between SHACL checking and promotion causes a
+  conflict/recheck, never a stale validated write. A lost successful promotion
+  response is reconciled by exact operation/artifact identity. File exports record
+  the checked dataset manifest and make no assertion about an unrelated live store.
 
 Add proposed tests/test_export.py with HTTP fault injection and container/staging integration matrices per store. Keep network-free serialization tests in normal CI.
 

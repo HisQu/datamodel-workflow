@@ -78,9 +78,22 @@ export default function ThreadBatchPanel({ api, branch, ready, onOpenThread }: P
       };
       setBusy(true); setError(null);
       const id = pending.current.id;
-      await threadApi.startBatch({ batch_id: id, branch, task: "annotation",
+      const result = await threadApi.startBatch({ batch_id: id, branch, task: "annotation",
         document_ids, intent: intent.trim(), selection });
-      if (pending.current?.id === id) pending.current = null;
+      if (pending.current?.id === id && result.scheduling_state === "complete") pending.current = null;
+      if (serial === submitSerial.current && currentBranch.current === submittedBranch) await load();
+    } catch (cause) {
+      if (serial === submitSerial.current && currentBranch.current === submittedBranch)
+        setError(cause instanceof Error ? cause.message : t("threads.actionFailed"));
+    } finally { if (serial === submitSerial.current && currentBranch.current === submittedBranch) setBusy(false); }
+  };
+  const retry = async (batchId: string) => {
+    const submittedBranch = branch;
+    const serial = ++submitSerial.current;
+    setBusy(true); setError(null);
+    try {
+      const result = await threadApi.retryBatchScheduling(batchId);
+      if (result.scheduling_state === "complete" && pending.current?.id === batchId) pending.current = null;
       if (serial === submitSerial.current && currentBranch.current === submittedBranch) await load();
     } catch (cause) {
       if (serial === submitSerial.current && currentBranch.current === submittedBranch)
@@ -109,8 +122,10 @@ export default function ThreadBatchPanel({ api, branch, ready, onOpenThread }: P
       {batches.length === 0 && <p className="threads-hint">{t("threads.batchEmpty")}</p>}
       {batches.map(batch => <div key={batch.batch_id} className="threads-batch-result">
         <strong>{batch.batch_id}</strong> · {batch.finished}/{batch.total} {t("threads.batchFinished")}
+        {batch.scheduling_state === "complete_with_errors" && <AppButton size="sm" disabled={busy}
+          onClick={() => void retry(batch.batch_id)}>{t("threads.batchRetryScheduling")}</AppButton>}
         <ul>{batch.items.map(item => <li key={item.thread_id}>
-          <AppButton size="sm" disabled={item.status === "scheduling"} onClick={() => onOpenThread(item.thread_id)}>
+          <AppButton size="sm" disabled={!item.scheduled} onClick={() => onOpenThread(item.thread_id)}>
             {item.document_id}</AppButton> · {item.status}{item.last_error ? ` · ${item.last_error}` : ""}
         </li>)}</ul>
       </div>)}

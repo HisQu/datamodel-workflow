@@ -120,6 +120,37 @@ def verify(session: requests.Session) -> None:
         "A missing explicitly required name must fail SHACL.",
     )
     print("PASS: explicit missing-data constraint is enforced")
+
+    ontology = value["modules"][0]["content"]
+    value["modules"] = [rdf("example.ttl", ontology + '\n'
+        'ex:anna a owl:NamedIndividual, ex:Person ; ex:name "Ontology example" .')]
+    report = check()
+    require(
+        report["blocking"] and report["shacl"]["status"] == "failed",
+        "An ontology example must not supply a missing value in integrated data.",
+    )
+    print("PASS: ontology examples cannot conceal missing source data")
+
+    value["modules"] = [rdf("example.ttl", ontology + '\n'
+        'ex:Petitioner a owl:Class ; '
+        '<http://www.w3.org/2000/01/rdf-schema#subClassOf> ex:Person .')]
+    value["abox"] = rdf("regest.ttl",
+        '<https://example.test/anna> a <https://example.test/Petitioner> .')
+    report = check()
+    require(
+        report["blocking"] and report["shacl"]["status"] == "failed",
+        "Subclass instances must still meet their parent class's data requirements.",
+    )
+    print("PASS: subclass data still receives parent-class SHACL checks")
+
+    value["shapes"] = rdf("shapes.ttl", value["shapes"]["content"] + '\n'
+        'ex:Policy sh:entailment <http://www.w3.org/ns/entailment/RDFS> .')
+    report = check()
+    require(
+        report["blocking"] and report["shape_syntax"]["status"] == "failed",
+        "Unsupported required inference must not silently pass.",
+    )
+    print("PASS: unsupported required SHACL inference is rejected")
     print(
         "Local backend checks passed. No model call, publication or historical approval occurred."
     )

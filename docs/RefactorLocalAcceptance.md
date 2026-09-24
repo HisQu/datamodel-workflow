@@ -43,7 +43,9 @@ is needed to continue engineering. The real-source comparison remains a release 
   when a project publication repository is configured. This local instance has not
   activated real Core publication.
 - WP13 adds durable, bounded annotation batches on the same queue and integrates
-  publication/continuation controls. Remaining legacy UI/CLI consumers still need migration.
+  publication/continuation controls. **Retry scheduling** reuses a stored batch's
+  frozen inputs after interrupted scheduling; it does not rerun completed jobs or
+  retry failed model executions. Remaining legacy UI/CLI consumers still need migration.
 - WP14 adds context snapshots and new-thread continuation. Provider-native session
   reuse remains pending GTA adapter support; no token-saving claim is made.
 - WP15 removes the duplicate HTTP cache and blocks legacy release bypasses when the
@@ -53,6 +55,9 @@ is needed to continue engineering. The real-source comparison remains a release 
   pipeline/prompt/skill composition are specified in WP26-29, **not implemented yet**.
   [ArchitectureAlignment](ArchitectureAlignment.md) assigns the necessary retrospective
   refactoring. Current selected-source tools do not imply arbitrary corpus search access.
+- WP16 now unifies current source reads for generation, linked records and accepted
+  examples behind one corpus adapter. RG remains the only installed production
+  adapter; this is groundwork for other corpora, not a working upload/connector UI.
 
 Daniel's six-module Core at commit `ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4` is the
 chosen starting baseline. Activation still needs the concrete
@@ -72,7 +77,9 @@ remains available. A blocked real run does not silently substitute a mock.
 ```
 
 `verify_workflow_local.py` signs in to the actual API and checks correct and wrong CQ
-answers, invented vocabulary and missing required SHACL data. It creates no thread,
+answers, invented vocabulary and missing required SHACL data. It also checks that
+ontology example facts cannot fill missing data, subclass constraints apply, and
+unsupported inference fails explicitly. It creates no thread,
 makes no model call and publishes nothing. Integration tests use uniquely named
 disposable databases and delete only those databases, never the application database.
 `local_wp2.py stop` also stops local Mongo; do not run it during integration tests.

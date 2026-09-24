@@ -28,6 +28,7 @@ from src.datamodel_workflow.generation.context import CompletionSelection
 from src.datamodel_workflow.generation.examples import document_vector_id
 from src.datamodel_workflow.generation.prompts import bundled_annotation_prompt
 from src.datamodel_workflow.knowledge import KnowledgeConfig, ModuleOwnership
+from src.datamodel_workflow.projects.config import ProjectConfig
 from src.datamodel_workflow.routes.threads import StartAnnotation
 from src.datamodel_workflow.text_references import document_reference
 from src.datamodel_workflow.threads.config import WorkflowConfig
@@ -45,17 +46,18 @@ class Collection:
 
     def find(self, query, projection):
         self.calls += 1
-        assert query == {"id": {"$in": ["accepted"]}}
         assert projection == {"id": 1, "header": 1, "subentries": 1}
+        self.selected = [row for row in self.rows if row["id"] in query["id"]["$in"]]
+        self.bound = len(query["id"]["$in"]) + 1
         return self
 
     def limit(self, size):
-        assert size == 2
+        assert size == self.bound
         return self
 
     async def to_list(self, size):
-        assert size == 2
-        return self.rows
+        assert size == self.bound
+        return self.selected
 
 
 class Accepted:
@@ -205,17 +207,16 @@ def _fixture(tmp_path, monkeypatch, *, guidelines=True, knowledge_path="core.ttl
     monkeypatch.setattr(
         runtime, "read_pinned_prompt", lambda source: bundled_annotation_prompt()
     )
-    from MongoDBAPI import RG_raw, database_connector
-
-    async def raw(identifier):
-        return SimpleNamespace(header="Target", subentries=[])
+    from MongoDBAPI import database_connector
 
     async def database(name):
         return {"RG_raw": collection}
 
-    monkeypatch.setattr(RG_raw, "get_regest_raw_by_regest_id", raw)
     monkeypatch.setattr(database_connector, "get_db", database)
-    collection = Collection([{"id": "accepted", "header": "Abardus", "subentries": []}])
+    collection = Collection([
+        {"id": "target", "header": "Target", "subentries": []},
+        {"id": "accepted", "header": "Abardus", "subentries": []},
+    ])
     accepted = Accepted(candidate, build.closure_sha256)
     monkeypatch.setattr(runtime, "AcceptanceService", lambda db: accepted)
     body = StartAnnotation(
@@ -240,7 +241,8 @@ async def test_runtime_prepares_real_index_example_and_pinned_context(
     assert len(result.example_documents) == 1
     assert "Abardus" in result.messages[1].content
     assert "Person <https://example.test/model#Person>" in result.messages[1].content
-    assert accepted.eligibility_calls == accepted.batch_calls == collection.calls == 1
+    assert accepted.eligibility_calls == accepted.batch_calls == 1
+    assert collection.calls == 2
 
 
 @pytest.mark.asyncio
@@ -250,7 +252,7 @@ async def test_runtime_branch_isolated_and_source_mismatch_fails(tmp_path, monke
     result = await runtime.prepare_request(other_branch, scope, settings)
     assert result.example_documents == ()
     assert result.example_selection_reason == "no_accepted_examples"
-    assert accepted.eligibility_calls == 1 and collection.calls == 0
+    assert accepted.eligibility_calls == 1 and collection.calls == 1
     wrong, body, scope, _, _ = _fixture(
         tmp_path,
         monkeypatch,
@@ -275,7 +277,7 @@ async def test_configured_missing_index_has_distinct_reason(tmp_path, monkeypatc
     result = await runtime.prepare_request(body, scope, settings)
     assert result.example_documents == ()
     assert result.example_selection_reason == "configured_index_missing"
-    assert accepted.eligibility_calls == collection.calls == 1
+    assert accepted.eligibility_calls == 1 and collection.calls == 2
     assert accepted.batch_calls == 0
 
 
@@ -299,3 +301,26 @@ async def test_shared_example_selection_reuses_one_scoped_candidate_read(
     )
     assert [example.document.document_id for example in result.examples] == ["accepted"]
     assert accepted.eligibility_calls == collection.calls == 1
+
+
+@pytest.mark.asyncio
+async def test_linked_documents_use_one_read_and_preserve_requested_order(tmp_path, monkeypatch):
+    settings, _, scope, _, collection = _fixture(tmp_path, monkeypatch)
+    loaded = await runtime.load_thread_documents(("accepted", "target"), scope, settings)
+    assert [document.document_id for document, _ in loaded] == ["accepted", "target"]
+    assert collection.calls == 1
+    with pytest.raises(LookupError, match="not found"):
+        await runtime.load_thread_documents(("target", "missing"), scope, settings)
+    with pytest.raises(ValueError, match="distinct"):
+        await runtime.load_thread_documents(("target", "target"), scope, settings)
+
+
+@pytest.mark.asyncio
+async def test_rg_collection_cannot_be_relabelled_as_another_corpus(tmp_path, monkeypatch):
+    settings, _, _, _, _ = _fixture(tmp_path, monkeypatch)
+    other = settings.model_copy(update={
+        "project": ProjectConfig(project_id="finance", corpus_id="reports"),
+    })
+    scope = ThreadScope(project_id="finance", owner_id="one")
+    with pytest.raises(HTTPException, match="not installed"):
+        await runtime.load_thread_documents(("target",), scope, other)

@@ -19,10 +19,14 @@ rollout and historian acceptance gates in [WP13](../Workpackage13.md) remain ope
   make repeated identical starts safe. A pending manifest is reconciled by the
   server worker after an interrupted request. `GET /api/thread-batches?branch=…`
   and `GET /api/thread-batches/{id}` return stored item status, draft references
-  and errors after browser reload. A scheduling collision is reported per item
-  as `complete_with_errors`; repeating the identical POST retries materialization
-  from the frozen manifest without repeating provider work. The inbox panel starts
-  and reopens batches and navigates to each reviewable thread.
+  and errors after browser reload using projected status fields. The scheduled
+  count includes only children with materialized work. A scheduling collision is
+  reported per item as `complete_with_errors`; `POST
+  /api/thread-batches/{id}/retry-scheduling` retries only missing jobs from the
+  frozen manifest without repeating existing provider work. The inbox panel
+  retains a partial start identity, offers retry after reload, and links only
+  to materialized child threads. Child execution failures remain on their
+  existing thread and do not change the manifest scheduling result.
 - WP14's continuation preview shows original intent, active corrections, pending
   notes, current draft and carried source/question counts. The inbox offers
   explicit context snapshot and continuation into a new modelling thread. It
@@ -41,13 +45,16 @@ rollout and historian acceptance gates in [WP13](../Workpackage13.md) remain ope
 
 ## Verification and practical limits
 
-The Mongo HTTP batch test covers identical and conflicting start, owner/branch
-scope, reload, interrupted manifest materialization, independent item failure
-and retry. Focused frontend tests cover API payloads, batch ID parsing,
+The Mongo HTTP batch tests cover identical and conflicting start, owner/branch
+scope, projected status, reload, interrupted creation before queue enqueue,
+independent item failure and retry from frozen work. Concurrent reconciliation
+rechecks conflicts through the existing frozen-input authority; manifest
+finalization cannot overwrite a concurrent retry's newer scheduling result.
+Focused frontend tests
+cover API payloads, batch ID parsing and partial retry after reload,
 continuation display, explicit ASK false, typed SELECT rows, reviewed empty
 SELECT outcomes on base and accepted fixture, and acknowledgement invalidation.
-The batch/continuation backend selection passes 12 tests; seven focused frontend
-suites pass 21 tests, including hidden-tab polling, late branch submission and
+The focused suites include hidden-tab polling, late branch submission and
 continuation response guards.
 Frontend production build, Ruff, strict thread mypy and
 maintainability scripts pass (the latter still report legacy size/repetition

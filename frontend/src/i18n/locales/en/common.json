@@ -73,6 +73,7 @@
     "batchStart": "Start batch",
     "batchRecent": "Recent batches",
     "batchRefresh": "Refresh",
+    "batchRetryScheduling": "Retry missing jobs",
     "batchEmpty": "No batches on this branch yet.",
     "batchFinished": "finished",
     "view": "Threads",

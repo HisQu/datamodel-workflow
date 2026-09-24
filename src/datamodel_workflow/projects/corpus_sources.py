@@ -1,0 +1,145 @@
+"""Current corpus reads shared by preparation and accepted-example eligibility.
+
+Adapters supply source revisions and ordered text sections. This boundary does
+not store revisions or grant access; its caller checks project/corpus permission.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+from ..content_hash import utf8_sha256
+from ..text_references import DocumentRef, document_reference
+from .config import ProjectConfig
+
+
+@dataclass(frozen=True)
+class SourceRecord:
+    document_id: str
+    revision: str
+    sections: tuple[str, ...]
+
+
+class CorpusSource(Protocol):
+    async def read_current_many(
+        self, document_ids: Sequence[str],
+    ) -> dict[str, SourceRecord]: ...
+
+
+def _resolved(
+    record: SourceRecord, *, project_id: str, corpus_id: str,
+    max_characters: int | None,
+) -> tuple[DocumentRef, tuple[str, ...]]:
+    if (not isinstance(record.document_id, str)
+            or not record.document_id or record.document_id != record.document_id.strip()
+            or not isinstance(record.revision, str)
+            or not record.revision or record.revision != record.revision.strip()
+            or not record.sections
+            or any(not isinstance(part, str) for part in record.sections)):
+        raise ValueError("corpus returned an invalid source record")
+    text = "\n".join(record.sections)
+    if max_characters is not None and len(text) > max_characters:
+        raise ValueError("source exceeds the configured size limit")
+    return document_reference(
+        project_id=project_id, corpus_id=corpus_id,
+        document_id=record.document_id, revision=record.revision, text=text,
+    ), record.sections
+
+
+async def load_current_documents(
+    source: CorpusSource, document_ids: Sequence[str], *,
+    project_id: str, corpus_id: str, max_characters: int | None,
+) -> dict[str, tuple[DocumentRef, tuple[str, ...]]]:
+    """Read bounded current records once; never silently accept extra source IDs."""
+    if (not 1 <= len(document_ids) <= 10000
+            or any(not isinstance(item, str) or not item or item != item.strip()
+                   for item in document_ids)
+            or len(set(document_ids)) != len(document_ids)):
+        raise ValueError("select one to 10000 distinct source documents")
+    records = await source.read_current_many(document_ids)
+    if set(records) - set(document_ids):
+        raise ValueError("corpus returned an unrequested source")
+    if any(identifier != record.document_id for identifier, record in records.items()):
+        raise ValueError("corpus returned a mismatched source ID")
+    return {
+        identifier: _resolved(
+            record, project_id=project_id, corpus_id=corpus_id,
+            max_characters=max_characters,
+        )
+        for identifier, record in records.items()
+    }
+
+
+async def accepted_current_texts(
+    source: CorpusSource, accepted: Sequence[DocumentRef], *,
+    project_id: str, corpus_id: str,
+) -> dict[DocumentRef, str]:
+    """Only currently matching accepted revisions are eligible as examples."""
+    if len(accepted) > 10000:
+        raise ValueError("accepted source batch exceeds 10000 documents")
+    scoped = tuple(
+        reference for reference in accepted
+        if reference.project_id == project_id and reference.corpus_id == corpus_id
+    )
+    if not scoped:
+        return {}
+    current = await load_current_documents(
+        source, sorted({reference.document_id for reference in scoped}),
+        project_id=project_id, corpus_id=corpus_id, max_characters=None,
+    )
+    expected = set(scoped)
+    return {
+        document: "\n".join(sections)
+        for document, sections in current.values()
+        if document in expected
+    }
+
+
+class RgCorpusSource:
+    """Installed RG_raw adapter; no other corpus is installed yet."""
+
+    def __init__(self, collection: Any) -> None:
+        self.collection = collection
+
+    async def read_current_many(
+        self, document_ids: Sequence[str],
+    ) -> dict[str, SourceRecord]:
+        identifiers = sorted(set(document_ids))
+        requested = set(identifiers)
+        if len(identifiers) > 10000:
+            raise ValueError("RG source batch exceeds 10000 documents")
+        if not identifiers:
+            return {}
+        rows = await self.collection.find(
+            {"id": {"$in": identifiers}},
+            {"id": 1, "header": 1, "subentries": 1},
+        ).limit(len(identifiers) + 1).to_list(len(identifiers) + 1)
+        if len(rows) > len(identifiers):
+            raise ValueError("raw corpus contains duplicate document IDs")
+        records: dict[str, SourceRecord] = {}
+        for row in rows:
+            identifier, header, subentries = (
+                row.get("id"), row.get("header"), row.get("subentries"),
+            )
+            if (not isinstance(identifier, str) or identifier not in requested
+                    or identifier in records or not isinstance(header, str)
+                    or not isinstance(subentries, list)
+                    or not all(isinstance(part, str) for part in subentries)):
+                raise ValueError("raw corpus returned an invalid or duplicate source")
+            sections = (header, *subentries)
+            records[identifier] = SourceRecord(
+                identifier, utf8_sha256("\n".join(sections)), sections,
+            )
+        return records
+
+
+def installed_corpus_source(config: ProjectConfig, database: Any) -> CorpusSource:
+    """Resolve the sole deployed adapter without relabelling RG_raw as another corpus."""
+    if (config.corpus_adapter != "rg" or config.project_id != "rg"
+            or config.corpus_id != "rg"):
+        raise ValueError("corpus adapter is not installed for runtime reads")
+    import os
+
+    return RgCorpusSource(database[os.environ.get("RG_RAW_COLLECTION", "RG_raw")])

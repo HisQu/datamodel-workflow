@@ -6,9 +6,11 @@ It is independent of app startup, MongoDB and providers. The same callable backs
 `POST /api/validation/check` adapter. The HTTP adapter accepts bounded inline
 artifacts, returns `source_trust: client_supplied_unverified` and never approves a
 catalogue or marks a submitted closure as the current release.
-The WP9 annotation worker currently produces labelled spans, not RDF; its own
-source/label validator remains appropriate there. When an RDF-producing worker is
-introduced, it must call `run_check` over exact snapshot bytes and fixtures.
+The WP9 annotation worker produces labelled spans; its source/label validator
+remains appropriate there. The WP11 modelling worker and WP12 publication
+preparation already call `run_check` over exact snapshot bytes and fixtures.
+WP21/28 will reuse it for prospective integrated datasets; assembling that
+dataset and conditionally writing it remain separate responsibilities.
 
 `ValidationInput` supplies a WP4 closure SHA-256, exact module/ABox/SHACL bytes and
 their SHA-256s, CQ contracts, optional accepted regression examples and an explicit
@@ -34,7 +36,7 @@ release without candidate mode. `source_commit_sha` on an individual CQ is an
 optional historical origin, not the containing catalogue's release commit;
 requiring the latter inside the CQ file would make its commit identity circular.
 The manifest's exact catalogue artifact pin is the release source authority.
-This is checker version `wp10-checker-3`.
+This is checker version `wp10-checker-4`.
 
 The report separates RDF syntax, vocabulary references, shape syntax, pySHACL
 conformance, catalogue/coverage checks, CQ execution, reviewed-answer comparison,
@@ -46,13 +48,23 @@ SELECT expectations can pass. SELECT comparison uses RDF term kind, datatype and
 language, preserves multiplicity and ignores order unless the CQ requests order.
 Blank-node fixture matching is deliberately unsupported and fails explicitly.
 
-The supported inference profile is **asserted RDF only** (`none`). Turtle and
-N-Triples are the only allowed input formats; no imports are fetched. CQ parsing
+The supported inference profile is **asserted instance data with explicit named-class
+subclass matching** (`none`). The proposed ABox alone supplies instance triples
+to SHACL; only pinned TBox `rdfs:subClassOf` links between named classes are
+projected into its data graph so `sh:targetClass` and `sh:class` respect the
+declared hierarchy. In particular, ontology-side `owl:NamedIndividual` and
+property-value triples cannot create SHACL targets or satisfy required values.
+This projection does not add domain/range types, property values or inferred
+triples. A declared `sh:entailment` is rejected because this profile cannot
+honor it. Turtle and N-Triples are the only allowed input formats; no imports
+are fetched. CQ parsing
 and evaluation run in a killable socket-disabled child process with time and row
 caps. Only ASK/SELECT are accepted; SERVICE, FROM and update operations fail.
 pySHACL runs in another bounded socket-disabled child with import traversal,
-SHACL-SPARQL and SHACL-JS disabled. Domain/range declarations never create
-min-count requirements. `derive_shape_suggestions` emits only unreviewed
+SHACL-SPARQL, SHACL-JS and SHACL-AF targets/rules/expressions disabled. Engine
+exceptions are reported as failed validation, never as conformant shape syntax.
+Domain/range declarations never create min-count requirements.
+`derive_shape_suggestions` emits only unreviewed
 class/datatype range hints for declared classes and datatypes with an explicit
 domain; it records unsupported OWL restrictions/anonymous expressions and never
 adds its hints to the checked SHACL graph. Schema references in basic/complex paths and CQ graph

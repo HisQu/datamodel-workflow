@@ -73,6 +73,7 @@
     "batchStart": "Stapel starten",
     "batchRecent": "Letzte Stapel",
     "batchRefresh": "Aktualisieren",
+    "batchRetryScheduling": "Fehlende Aufträge erneut einplanen",
     "batchEmpty": "Noch keine Stapel in diesem Branch.",
     "batchFinished": "abgeschlossen",
     "view": "Threads",

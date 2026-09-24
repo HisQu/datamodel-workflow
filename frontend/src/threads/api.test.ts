@@ -35,9 +35,11 @@ test("batch API uses server scheduling and scoped reload endpoints", async () =>
   await api.startBatch(body);
   await api.batches("review");
   await api.batch("batch_1");
+  await api.retryBatchScheduling("batch_1");
   expect(post).toHaveBeenCalledWith("/api/thread-batches", body);
   expect(get).toHaveBeenCalledWith("/api/thread-batches?branch=review");
   expect(get).toHaveBeenCalledWith("/api/thread-batches/batch_1");
+  expect(post).toHaveBeenCalledWith("/api/thread-batches/batch_1/retry-scheduling", {});
 });
 
 test("continuation and publication use explicit revisions and acknowledgement", async () => {

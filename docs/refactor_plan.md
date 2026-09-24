@@ -91,7 +91,10 @@ decisions and explains the open ones.
 computational modelling: researchers develop a datamodel alongside a lemmatised
 source corpus, configure workflows for their research questions, and use the
 reviewed model to extract information. The corpus adapter supplies existing
-documents/segments; this adds no ingestion or linguistic preprocessing pipeline.
+documents/segments through the shared source boundary. DMW imports and versions
+existing text and structured inputs, supports corrections and keeps prepared
+representations traceable (WP26/27). A general OCR/layout recognition engine is
+outside this scope; source preparation must not become another modelling engine.
 
 The two phases form a loop:
 1. **Design with the sources (Mode A):** ordinary request and source reading →
@@ -394,6 +397,21 @@ Every module the project develops has three parts that change together:
   approved test. Use existing thread-item and draft-revision references, not a second store.
 
 **Shapes: the ABox contract grows with the TBox.**
+- **Data integration gate.** SHACL checks mapped/extracted instance data against the
+  selected shape catalogue. In Mode A the shapes are proposals tested on example data;
+  in Mode B/integration they are the pinned, reviewed release contract. Importing raw
+  corpus records is not semantic integration and cannot confer a passing SHACL result.
+  Ontology consistency and shape syntax have separate report sections; neither
+  substitutes for data conformance. This follows the [W3C data/shapes graph distinction](https://www.w3.org/TR/shacl/#validation).
+- **Declared validation dataset.** Check the proposed data with only explicitly
+  selected, versioned reference data. Do not silently add ontology example individuals,
+  inferred values or the current remote store to satisfy missing evidence. Record
+  asserted/inferred policy and reject unsupported entailment requirements. Per-record
+  success does not prove corpus-wide constraints: validate the declared prospective
+  dataset before integration, including replacement/removal semantics. Bind its
+  membership and destination revision to the check; a changed destination requires
+  rechecking before writing. WP20 owns the release policy, WP21/28 prepare/check data,
+  and WP22 owns idempotent destination writes. These consumers reuse WP10's checker.
 - **Generated alongside the ABox.** For every new or changed term, the modelling output includes
   candidate shape changes. A procedural baseline may suggest constraints only for explicitly
   supported constructs. OWL domains/ranges infer types; they do not require a recorded value.
@@ -475,6 +493,14 @@ terms/types under a pinned datamodel release. Deterministic transforms avoid mod
 ambiguous meanings and missing terms return to intent-led Mode A. Reviewed mappings execute
 through the same Mode B worker, CQ/SHACL checks, provenance and export services. Do not build
 a second ETL orchestration engine or a custom adapter for every corpus.
+
+Source activation and semantic data integration have distinct gates. WP27 activates
+versioned source records after import checks; WP28 maps them into candidate assertions.
+The reviewed SHACL contract then checks the declared integration dataset before any
+promotion/export, alongside applicable CQ expectations and provenance checks. Failed,
+unavailable or stale required checks keep the result out of accepted integrated data;
+they do not delete the original source or weaken the shapes automatically. Structural
+conformance alone does not prove the interpretation is historically correct.
 
 The first end-to-end proof is a small non-RG corpus: import -> correct one OCR value ->
 review a field-to-term mapping -> check CQ/SHACL expectations -> integrate the result ->

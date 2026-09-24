@@ -187,11 +187,9 @@ async def prepare_modelling_request(
     if not intent.strip() or not branch.strip():
         raise ValueError("modelling needs explicit intent and branch")
     # Deferred import avoids generation_runtime -> service -> modelling_runtime cycles.
-    from .generation_runtime import load_thread_document, load_workflow_examples
+    from .generation_runtime import load_thread_documents, load_workflow_examples
 
-    loaded = await asyncio.gather(*(
-        load_thread_document(item, scope, settings) for item in document_ids
-    ))
+    loaded = await load_thread_documents(document_ids, scope, settings)
     sources = tuple(
         _source_document(_source_id(document), document, texts)
         for document, texts in loaded

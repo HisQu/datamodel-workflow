@@ -54,9 +54,17 @@ to a corrected or refreshed source silently.
 4. Define a sample policy before running: population/strata, selection seed, sample size, severity categories, acceptable error threshold and the decision on failure. The plan's 'within your margin' must become a recorded numeric gate.
 5. Run applicable corpus CQs locally over the declared pilot draft dataset under
    the candidate's scope and reviewed expectations; retain failures and missing
-   outputs in its accounting instead of filtering them away. After release, use
-   the batch's accepted artifacts and released expectations. Neither path requires
-   an external store before Workpackage22; store-side verification is a later gate.
+   outputs in its accounting instead of filtering them away. Released execution
+   checks candidate outputs against the released expectations before acceptance.
+   The prospective dataset combines the pinned accepted destination/reference data
+   with proposed additions, replacements and removals. Apply the selected SHACL
+   shapes to this dataset as well as individual records before approving candidate
+   integration. Neither path requires an external store before Workpackage22;
+   a local versioned dataset can establish this gate. Include only explicit pinned
+   reference data; a
+   missing required value cannot be supplied by ontology example individuals.
+   Bind dataset membership, replacement semantics and expected destination revision
+   to the result. WP22 must recheck if its destination changes before the write.
 6. Record per-document results, rejected/needs-review outcomes, latency, throughput, usage and human quality. Support explicit retry of failures without reaccepting already completed items.
 7. Reprocessing for a new release selects changed text/config/snapshot dependencies. Begin with a documented conservative selection rule if precise affected-document analysis is not yet justified.
 8. Let a reviewer return a source-grounded exception to a new or existing Mode A
@@ -81,6 +89,10 @@ to a corrected or refreshed source silently.
   the interpretation under the [shared rubric](refactor_plan.md#methodological-purpose-and-acceptance),
   and can trace that proposal to the extraction evidence. Earlier release contracts
   and accepted graphs remain unchanged; adoption requires a new release decision.
+- **W21-AC8:** Records that pass separately but violate a declared cross-record
+  SHACL constraint fail integration together. Changed destination/reference data
+  invalidates the check; failed or unavailable required checks cannot be accepted
+  or exported. A pilot can exercise this against a local dataset with no external store.
 
 Add proposed tests/test_mode_b_batch.py and failure-injection tests. The 200-input
 mock run proves capacity/accounting only. Agree and record the real semantic pilot's

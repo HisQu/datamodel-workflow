@@ -17,6 +17,12 @@ are not complete or authorized by this record.
   bypassing WP12 after activating the new project contract.
 - New batches, continuation and publishing are composed through the existing app,
   worker, service and checker. They do not introduce a second generation queue.
+- Unified selected-source and accepted-example reads behind one corpus adapter
+  boundary. Multi-source modelling now performs one bounded read instead of one
+  query per source; the duplicate RG reader is deleted. Malformed RG records,
+  including null header/subentries, now fail consistently rather than taking
+  different paths through the old readers. Valid source text and offsets are
+  preserved exactly; revision storage and external adapters remain pending.
 
 ## Caller inventory and removal conditions
 
@@ -28,7 +34,7 @@ are not complete or authorized by this record.
 | `services/ontology_preview`, `ontology_support` | `api.py`, old ontology routes/CLI | Provide configured pipeline preview/diagnostics through the shared preparation service; do not freeze haiu workspace semantics. |
 | `run_e2e_batch.py`, `e2e_batch_runner` | Two sample shell scripts and old E2E command | A thread API batch CLI must cover the agreed diagnostic/extraction capability first; annotation-only batches are not full Mode B. |
 | OPA/NER/haiu and transitive model stacks | The active legacy paths above | Remove runtime imports and dependency tree together after actual caller cutover. Current new engine itself does not call these pipelines. |
-| `load_thread_document` / `current_rg_texts` and header/subentry loading | New runtime preparation and examples | Refactor behind WP16/26 corpus adapter and source-revision service; keep tested RG behavior as one adapter. |
+| Duplicate RG source loaders | New runtime preparation and examples | Replaced by the shared corpus read boundary; `generation/source_texts.py` is removed. RG field handling belongs to its adapter. Persistent source revisions and grants remain WP26. |
 
 This is a caller-based audit, not permission to delete source documents, CQ text,
 accounts, branch metadata, old stored results or unfinished new threads.

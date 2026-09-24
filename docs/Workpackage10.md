@@ -1,12 +1,13 @@
 # Workpackage10: CQ and SHACL catalogues with precise validation semantics
 
-Status: offline checker, CLI and authenticated draft route implemented on the refactor
-branch, 2026-09-23; catalogue promotion/release integration and domain review remain open.
+Status: shared checker, CLI, authenticated draft route and WP11/12 consumers implemented
+on the refactor branch; real release/domain acceptance and Mode B integration remain open.
 Owner: DMW contracts owner and ontology reviewers.
 Original plan mapping: **validation/schema parts of WP6 and WP7**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
 The offline checker is callable by drafts, merge candidates and release adapters;
-the current HTTP integration is draft-only. Define the evaluator's semantics first;
+the standalone validation HTTP route is draft-only; WP12 owns authenticated publication.
+Define the evaluator's semantics first;
 actual CQs are generated from the user's initial request
 and iterated with the design. Reviewed expected answers are needed for correctness claims,
 not to begin modelling. See [IntentCQWorkflow](IntentCQWorkflow.md).
@@ -87,9 +88,10 @@ links below refer to the local workspace layout and need a dependency pin.
 
 Implemented mechanics cover W10-AC1–5 and AC7, the CLI/shared-callable and optional
 ROBOT behavior in AC6, and the empty-catalogue case in AC8. The optional reviewed
-historical-catalogue importer in AC8 is not selected or implemented. There is no
-RDF-producing worker stage before WP11, so the WP9 annotation worker uses its own
-span/label validator; a future RDF worker must call this same checker, not fork it.
+historical-catalogue importer in AC8 is not selected or implemented. WP11's modelling
+worker and WP12 publication use this checker; the WP9 annotation worker produces
+labelled spans and uses its appropriate span/label validator. Future integration
+stages must call this same checker, not fork it.
 The six consistency rules are evaluated for supplied pinned inputs, with strict
 byte comparison for CQ catalogues, but release cannot infer completeness of the
 caller-supplied accepted-example/owned-term inventories or apply the still-open
@@ -135,6 +137,14 @@ D18 remains open: approved strictness, reviewers and breaking-version policy are
 ## Architecture alignment (2026-09-24)
 
 Use the same CQ/SHACL checks for external-data mappings and non-RG projects. Source cleanup, mapping acceptance and ontology contract approval are separate decisions; technical conformance is not historical truth.
+SHACL data conformance checks mapped/extracted instance data against pinned reviewed
+shapes before integration. Shape meta-validation and ontology checks are separate.
+The asserted-data profile must not import ontology individuals or missing property
+values to make evidence conform; unsupported entailment must fail explicitly.
+WP21/28 supply the exact prospective dataset, including declared reference context
+where required. Their integration adapters bind target revision and dataset identity;
+this checker does not read or mutate a destination store. Tests must demonstrate that
+a required value present only in ontology/example context cannot rescue missing data.
 See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for current code, owners and required proof.
 
 ## Design requirements for this package

@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 import pytest_asyncio
 from fastapi import FastAPI, Header, HTTPException
 from httpx import ASGITransport, AsyncClient
 
+from src.datamodel_workflow.application_settings import ApplicationSettings
 from src.datamodel_workflow.auth import get_authorized_user
 from src.datamodel_workflow.generation.context import (
     AnnotationInput,
@@ -23,12 +24,19 @@ from src.datamodel_workflow.generation.examples import (
     select_examples,
 )
 from src.datamodel_workflow.generation.prompts import bundled_annotation_prompt
-from src.datamodel_workflow.generation_runtime import AnnotationExecutor
+from src.datamodel_workflow.generation_runtime import (
+    AnnotationExecutor,
+    load_thread_references,
+)
 from src.datamodel_workflow.projects.context import DatamodelSnapshotRef
 from src.datamodel_workflow.routes.threads import StartAnnotation, create_thread_router
 from src.datamodel_workflow.text_references import document_reference
 from src.datamodel_workflow.threads.acceptance import AcceptanceService
-from src.datamodel_workflow.threads.models import AcceptedScope, ThreadCreate, ThreadScope
+from src.datamodel_workflow.threads.models import (
+    AcceptedScope,
+    ThreadCreate,
+    ThreadScope,
+)
 from src.datamodel_workflow.threads.queue import WorkerPolicy
 from src.datamodel_workflow.threads.repository import ThreadRepository
 from src.datamodel_workflow.threads.service import ThreadService, prepared_run
@@ -134,6 +142,66 @@ def start_payload(thread_id="t1", branch="main"):
         "intent": "Find the named people and places",
         "selection": {"provider": "test", "model": "test"},
     }
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_source_free_intent_uses_real_runtime_loader(disposable_wp5_db):
+    service = ThreadService(
+        ThreadRepository(disposable_wp5_db), AcceptanceService(disposable_wp5_db),
+        policy=POLICY,
+    )
+    settings = ApplicationSettings()
+    with pytest.raises(HTTPException) as denied:
+        await load_thread_references([], ThreadScope(project_id="foreign", owner_id="alice"), settings)
+    assert denied.value.status_code == 403
+
+    async def authorized():
+        return {"_id": "alice"}
+
+    async def check_branch(branch: str):
+        assert branch == "main"
+
+    async def documents(ids: list[str], owner: ThreadScope):
+        return await load_thread_references(ids, owner, settings)
+
+    async def service_factory():
+        return service
+
+    async def unused_preparation(body: StartAnnotation, scope: ThreadScope):
+        raise AssertionError("source-free intent must not prepare a generation run")
+
+    app = FastAPI()
+    app.dependency_overrides[get_authorized_user] = authorized
+    app.include_router(create_thread_router(
+        project_id="rg", service_factory=service_factory,
+        prepare=unused_preparation,
+        check_branch=check_branch, load_documents=documents, corpus_id="rg",
+    ))
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        created = await client.post("/api/threads/intents", json={
+            "thread_id": "source-free", "task": "datamodel", "branch": "main",
+            "document_ids": [], "intent": "Discuss the model before selecting sources.",
+        })
+        assert created.status_code == 201, created.text
+        assert created.json()["documents"] == []
+        emptied = await client.put("/api/threads/source-free/documents", json={
+            "expected_revision": created.json()["revision"], "document_ids": [],
+        })
+        assert emptied.status_code == 200, emptied.text
+        await service.repository.create(ThreadCreate(
+            project_id="rg", owner_id="alice", thread_id="unlink-all",
+            task="datamodel", branch="main", initial_message="Discuss this source.",
+            documents=(document_reference(
+                project_id="rg", corpus_id="rg", document_id="s1",
+                revision="v1", text="source",
+            ),), initial_status="needs_input",
+        ))
+        unlinked = await client.put("/api/threads/unlink-all/documents", json={
+            "expected_revision": 1, "document_ids": [],
+        })
+        assert unlinked.status_code == 200, unlinked.text
+        assert unlinked.json()["documents"] == []
 
 
 @pytest.mark.integration
@@ -503,7 +571,7 @@ async def test_list_newest_activity_cursor_ties_and_scope(http_workflow):
             "branch": branch, "intent": f"Discuss {thread_id}",
         }, headers={"x-test-owner": owner})
         assert created.status_code == 201, created.text
-    same = datetime(2026, 9, 23, 12, tzinfo=timezone.utc)
+    same = datetime(2026, 9, 23, 12, tzinfo=UTC)
     await database.threads.update_many({}, {"$set": {"updated_at": same}})
     await database.threads.update_one({"_id": "b"}, {"$set": {
         "updated_at": same + timedelta(minutes=1),

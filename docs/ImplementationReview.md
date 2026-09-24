@@ -189,7 +189,7 @@ is the single methodological acceptance reference. The remaining-package audit i
 | Packages | Alignment and correction |
 |---|---|
 | 11–14 | Intent → CQ → design remains sound. Bring readable replies, source evidence, minimal task configuration and basic correction into first Mode A delivery; keep publishing and optimization distinct. |
-| 15–16 | Cleanup follows actual Mode A acceptance. Broader configuration/second-domain proof extends the already configurable engine; it must not postpone RG extraction. |
+| 15–16 | Cleanup follows actual Mode A acceptance. The shared corpus-read boundary is implemented; broader project configuration and second-domain proof remain open. Fixed engine recipes are not yet user-composed pipelines (WP29). This must not postpone RG extraction. |
 | 17–19 | Personal credentials/runners remain useful independent access features, not the methodological milestone or a prerequisite to instance-key work. |
 | 20–22 | Provenance/release/export remain aligned. Break the pilot/release acceptance cycle and require an explicit evidence-linked return from extraction to design. Mock batch capacity does not establish historical quality. |
 | 23–24 | Neutral naming and real project integration remain bounded; release/personal-key dependencies apply only to the capabilities actually consumed. |

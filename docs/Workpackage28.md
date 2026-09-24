@@ -14,6 +14,11 @@ Users clean and map outside datasets into their chosen datamodel. Structured fie
 3. Preview one small sample with source, cleaned value, mapped statements and unmapped/ambiguous rows. Reuse the current source/ontology work area and thread history. AI suggestions use the existing GTA engine/tools and budgets; deterministic rows do not spend model tokens.
 4. Reuse Mode A for unresolved meaning or missing ontology terms and Mode B for execution under an accepted mapping/release. Bring genuinely new terms through explicit proposals. Imported records never grant permission to modify an ontology module.
 5. Run the same CQ/SHACL checker over sample and accepted fixtures with independently reviewed expected answers. 'No answer' and not-applicable remain explicit outcomes. Source fixes cannot be used to manufacture a passing historical answer.
+   Validate the actual mapped instance data against the pinned reviewed shapes, not
+   just the shape file or ontology. Before integration, check the declared prospective
+   dataset (candidate plus explicit reference/target context under replacement rules).
+   Bind its hashes/membership and expected target revision to the report. Missing
+   required checks or changed inputs block promotion; WP22 owns the conditional write.
 6. Execute approved mappings in bounded, resumable batches using existing scheduling and acceptance policies. Bind outputs to source revision, recipe hash, release hash and run identity. Store exceptions for targeted human review and export through WP22; no duplicate pipeline, retry loop or result store.
 7. Mapping or source revisions make affected outputs candidates for reprocessing, not silently replaced accepted data. Show changed assertions and preserve rejected/previous results and provenance.
 
@@ -23,6 +28,11 @@ Users clean and map outside datasets into their chosen datamodel. Structured fie
 - An ambiguous row starts a modelling discussion, leads to a reviewed CQ/mapping revision, then joins the same extraction path.
 - Incorrect units/types, missing values, identity collisions and a plausible-but-wrong mapping are caught by reviewed fixtures, including negative answers.
 - Changed source or recipe invalidates the prior check acknowledgement; interrupted batch retries do not duplicate accepted assertions or exports.
+- Missing required properties, incompatible datatypes and cross-record violations
+  fail the SHACL integration gate even when RDF syntax and individual sample checks
+  pass. Raw imported source stays available for correction; neither a model nor an
+  importer may weaken reviewed shapes to clear the failure. Required reference data
+  is explicit and pinned, and destination changes force revalidation.
 - Permissions, budgets, rate limits and per-record failures use shared policies. User reviews a small original/cleaned/mapped comparison in the actual UI.
 
 ## Code to reuse and ownership

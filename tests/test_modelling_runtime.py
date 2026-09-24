@@ -104,15 +104,18 @@ def _fixture(monkeypatch: pytest.MonkeyPatch, *, prompt_tools: bool = False,
     monkeypatch.setattr(runtime, "SnapshotResolver", lambda source: resolver)
     monkeypatch.setattr(runtime, "get_snapshot_source", lambda: None)
 
-    async def load(identifier: str, scope: ThreadScope, settings: ApplicationSettings):
-        parts = ("Header " + identifier, "Entry " + identifier)
-        text = "\n".join(parts)
-        return document_reference(
-            project_id=scope.project_id, corpus_id=settings.project.corpus_id,
-            document_id=identifier, revision=utf8_sha256(text), text=text,
-        ), parts
+    async def load(identifiers, scope: ThreadScope, settings: ApplicationSettings):
+        loaded = []
+        for identifier in identifiers:
+            parts = ("Header " + identifier, "Entry " + identifier)
+            text = "\n".join(parts)
+            loaded.append((document_reference(
+                project_id=scope.project_id, corpus_id=settings.project.corpus_id,
+                document_id=identifier, revision=utf8_sha256(text), text=text,
+            ), parts))
+        return tuple(loaded)
 
-    monkeypatch.setattr(generation_runtime, "load_thread_document", load)
+    monkeypatch.setattr(generation_runtime, "load_thread_documents", load)
     def source(path: str) -> SourceRequest:
         return SourceRequest("owner/model", "commit", COMMIT, path)
     settings = ApplicationSettings(

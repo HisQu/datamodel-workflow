@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, replace
 import json
 import subprocess
 import sys
+from dataclasses import asdict, replace
 from pathlib import Path
 
-from src.datamodel_workflow.datamodel_snapshots.models import SnapshotManifest
+from pyshacl.errors import ValidationFailure
+from rdflib import Graph
 
+from src.datamodel_workflow.datamodel_snapshots.models import SnapshotManifest
 from src.datamodel_workflow.validation import (
     CompetencyQuestion,
     ContentInput,
@@ -19,13 +21,13 @@ from src.datamodel_workflow.validation import (
     RegressionFixture,
     ValidationInput,
     ValidationPolicy,
+    checker,
+    derive_shape_suggestions,
+    identity,
     run_check,
+    shacl,
 )
 from src.datamodel_workflow.validation.identity import digest
-from src.datamodel_workflow.validation import derive_shape_suggestions
-from src.datamodel_workflow.validation import identity
-from src.datamodel_workflow.validation import checker
-from rdflib import Graph
 
 EX = "https://example.test/"
 TBOX = f"""
@@ -143,7 +145,7 @@ def test_forbidden_query_and_dangling_schema_reference_fail():
 def test_abox_schema_positions_are_checked_but_new_individuals_are_allowed():
     valid = run_check(_input(abox=ABOX + f'\n<https://people.test/new> <{EX}friend> <https://people.test/other> .'))
     assert valid.vocabulary.status == "passed"
-    assert valid.tool_versions["checker"] == "wp10-checker-3"
+    assert valid.tool_versions["checker"] == "wp10-checker-4"
 
     unknown_predicate = run_check(_input(abox=ABOX + '\nex:alice ex:invented <https://people.test/new> .'))
     assert unknown_predicate.vocabulary.status == "failed"
@@ -160,8 +162,10 @@ def test_named_tbox_links_and_schema_lists_require_declarations():
         "ex:friend rdfs:domain ex:Missing .",
         "ex:friend rdfs:range ex:Missing .",
         "ex:Person owl:equivalentClass ex:Missing .",
-        "ex:Person rdfs:subClassOf [ a owl:Restriction ;"
-        " owl:onProperty ex:Missing ; owl:someValuesFrom ex:Person ] .",
+        (
+            "ex:Person rdfs:subClassOf [ a owl:Restriction ;"
+            " owl:onProperty ex:Missing ; owl:someValuesFrom ex:Person ] ."
+        ),
         "ex:Person owl:unionOf (ex:Person ex:Missing) .",
         "ex:Person owl:hasKey (ex:Missing) .",
     )
@@ -216,6 +220,100 @@ def test_malformed_shapes_and_missing_required_shapes_are_not_success():
         _input(shapes=SHAPES.replace("sh:minCount 1", 'sh:minCount "oops"'))
     )
     assert ill_typed.shape_syntax.status == "failed"
+
+
+def test_shacl_cannot_use_ontology_only_instance_values_or_targets():
+    ontology = (
+        TBOX
+        + "ex:bob a owl:NamedIndividual, ex:Person ; ex:name ex:ontologyValue .\n"
+    )
+    candidate = replace(
+        _input(abox="@prefix ex: <https://example.test/> . ex:bob a ex:Person ."),
+        modules=(_rdf("core.ttl", ontology),),
+    )
+    report = run_check(candidate)
+    assert report.shape_syntax.status == "passed"
+    assert report.shacl.status == "failed"
+    assert "MinCountConstraintComponent" in report.shacl.detail
+
+    ontology_only = replace(candidate, abox=_rdf("example.ttl", ""))
+    assert run_check(ontology_only).shacl.status == "passed"
+
+
+def test_shacl_uses_only_explicit_named_subclasses_for_class_matching():
+    ontology = TBOX + "ex:Child a owl:Class ; rdfs:subClassOf ex:Person .\n"
+    missing_name = replace(
+        _input(abox="@prefix ex: <https://example.test/> . ex:bob a ex:Child ."),
+        modules=(_rdf("core.ttl", ontology),),
+    )
+    assert run_check(missing_name).shacl.status == "failed"
+
+    class_shape = SHAPES + (
+        "ex:ChildShape a sh:NodeShape ; sh:targetNode ex:alice ; "
+        "sh:property [ sh:path ex:friend ; sh:class ex:Person ] ."
+    )
+    with_child_value = replace(
+        _input(
+            abox=ABOX + 'ex:alice ex:friend ex:bob . ex:bob a ex:Child ; ex:name "Bob" .',
+            shapes=class_shape,
+        ),
+        modules=(_rdf("core.ttl", ontology),),
+    )
+    assert run_check(with_child_value).shacl.status == "passed"
+
+
+def test_declared_entailment_cannot_be_silently_ignored():
+    shapes = SHAPES + (
+        "<urn:shape-graph> sh:entailment "
+        "<http://www.w3.org/ns/entailment/RDFS> ."
+    )
+    report = run_check(_input(shapes=shapes))
+    assert report.shape_syntax.status == "failed"
+    assert "sh:entailment" in report.shape_syntax.detail
+    assert report.shacl.status == "skipped"
+    assert report.blocking
+
+
+def test_custom_target_cannot_vacuously_pass_without_advanced_execution():
+    shapes = (
+        "@prefix ex: <https://example.test/> . "
+        "@prefix sh: <http://www.w3.org/ns/shacl#> . "
+        "ex:S a sh:NodeShape ; sh:target [ a ex:CustomTarget ] ; "
+        "sh:property [ sh:path ex:name ; sh:minCount 1 ] ."
+    )
+    report = run_check(_input(shapes=shapes, abox=""))
+    assert report.shape_syntax.status == "failed"
+    assert "SHACL-AF" in report.shape_syntax.detail
+    assert report.shacl.status == "skipped"
+    assert report.blocking
+
+
+def test_pyshacl_validation_failure_is_not_a_data_violation(monkeypatch):
+    class ResultPipe:
+        result: tuple[str, str, str] | None = None
+
+        def send(self, value: tuple[str, str, str]) -> None:
+            self.result = value
+
+        def close(self) -> None:
+            pass
+
+    monkeypatch.setattr(shacl, "disable_network", lambda: None)
+    monkeypatch.setattr(
+        "pyshacl.validate",
+        lambda *_args, **_kwargs: (
+            False,
+            ValidationFailure("validation could not complete"),
+            "Validation Failure",
+        ),
+    )
+    pipe = ResultPipe()
+    shacl._worker(pipe, "", "", "")
+    assert pipe.result == (
+        "error",
+        "ValidationFailure",
+        "validation could not complete",
+    )
 
 
 def test_report_identity_changes_with_fixture_or_policy():

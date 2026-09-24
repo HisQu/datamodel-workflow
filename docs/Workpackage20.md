@@ -10,8 +10,9 @@ A datamodel release is a fixed extraction contract with approved prompts, proven
 
 Prerequisites: [Workpackage10](Workpackage10.md), [Workpackage12](Workpackage12.md),
 and the versioned project/task settings required for this extraction contract.
-This package extends WP2/8/11 configuration with the narrow RG extraction
-prompt/task/review-policy contract consumed by WP21. [Workpackage16](Workpackage16.md) is required
+This package extends WP2/8/11 configuration with the extraction
+prompt/task/review-policy contract consumed by WP21, using RG as its first configuration.
+The contract itself has no RG-specific source fields or IRIs. [Workpackage16](Workpackage16.md) is required
 for second-domain configuration, not as an unrelated gate on RG release work.
 Delivery order: **WP20 candidate → WP21 bounded pilot → WP20 release approval →
 WP21 released batches**. The pilot does not require an already approved release.
@@ -45,6 +46,12 @@ revisions in the run/release provenance as applicable. Existing evidence is neve
 to a corrected or refreshed source silently.
 
 ## Implementation steps
+
+The release also pins its SHACL integration policy: reviewed shape bytes, supported
+inference, severity handling and record/corpus validation scope. Define which reference
+data is required to check a prospective integration dataset. A passing sample or
+published ontology is not approval of every later mapped dataset; WP21/28 check each
+candidate, and WP22 writes only the exact checked version. Source ingestion is separate.
 
 Preserve Lotta's existing interpretation policy in the pinned OPA dependency.
 [OPA #71](https://github.com/HisQu/OPA/issues/71) is the source-passage provenance

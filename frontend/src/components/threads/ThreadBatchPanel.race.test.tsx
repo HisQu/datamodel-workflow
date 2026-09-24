@@ -1,5 +1,5 @@
 import React from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ApiClient } from "../../api/client";
 import { ThreadBatch } from "../../threads/types";
 import ThreadBatchPanel from "./ThreadBatchPanel";
@@ -10,15 +10,71 @@ jest.mock("react-i18next", () => {
 });
 jest.mock("./GenerationModelPicker", () => {
   const React = require("react");
-  return { __esModule: true, default: ({ onGenerate }: { onGenerate: (selection: { provider: string; model: string }) => void }) =>
-    React.createElement("button", { onClick: () => onGenerate({ provider: "test", model: "test" }) }, "mock-start") };
+  return { __esModule: true, default: ({ onGenerate, busy, disabled }: {
+    onGenerate: (selection: { provider: string; model: string }) => void;
+    busy: boolean; disabled: boolean }) => React.createElement("button", {
+      disabled: busy || disabled, onClick: () => onGenerate({ provider: "test", model: "test" }),
+    }, "mock-start") };
 });
 
 function batch(id: string, branch: string): ThreadBatch {
   return { batch_id: id, branch, task: "annotation", created_at: "", total: 1,
-    scheduled: 1, finished: 1, items: [{ document_id: id + "-source", thread_id: id + "_000",
+    scheduling_state: "complete", scheduled: 1, finished: 1,
+    items: [{ document_id: id + "-source", thread_id: id + "_000", scheduled: true, scheduling_error: false,
       status: "needs_review", draft_item_id: "draft", last_error: null }] };
 }
+
+test("reloaded partial batch retries stored scheduling and cannot open a missing child", async () => {
+  const partial: ThreadBatch = { ...batch("partial", "review"), scheduling_state: "complete_with_errors",
+    total: 2, scheduled: 1, finished: 1, items: [
+      { document_id: "missing", thread_id: "partial_000", scheduled: false, scheduling_error: true,
+        status: "failed", draft_item_id: null, last_error: "collision" },
+      { document_id: "ready", thread_id: "partial_001", scheduled: true, scheduling_error: false,
+        status: "queued", draft_item_id: null, last_error: null },
+    ] };
+  const completed: ThreadBatch = { ...partial, scheduling_state: "complete", scheduled: 2,
+    items: [{ ...partial.items[0], scheduled: true, scheduling_error: false,
+      status: "queued", last_error: null }, partial.items[1]] };
+  let current = partial;
+  const get = jest.fn().mockImplementation(async () => [current]);
+  const post = jest.fn().mockImplementation(async () => { current = completed; return completed; });
+  const onOpenThread = jest.fn();
+  const api = { get, post, put: jest.fn() } as unknown as ApiClient;
+  render(<ThreadBatchPanel api={api} branch="review" ready={false} onOpenThread={onOpenThread} />);
+  fireEvent.click(screen.getByRole("button", { name: "threads.batchShow" }));
+  const missing = await screen.findByRole("button", { name: "missing" });
+  expect((missing as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(missing);
+  expect(onOpenThread).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "threads.batchRetryScheduling" }));
+  await waitFor(() => expect(post).toHaveBeenCalledWith("/api/thread-batches/partial/retry-scheduling", {}));
+  await waitFor(() => expect((screen.getByRole("button", { name: "missing" }) as HTMLButtonElement).disabled).toBe(false));
+  expect(post).toHaveBeenCalledTimes(1);
+});
+
+test("a partial start keeps its idempotency key for another submit", async () => {
+  const partial: ThreadBatch = { ...batch("batch_fixed", "review"),
+    scheduling_state: "complete_with_errors", scheduled: 0,
+    items: [{ document_id: "source1", thread_id: "batch_fixed_000", scheduled: false, scheduling_error: true,
+      status: "failed", draft_item_id: null, last_error: "collision" }] };
+  const post = jest.fn().mockResolvedValue(partial);
+  const api = { get: jest.fn().mockResolvedValue([partial]), post, put: jest.fn() } as unknown as ApiClient;
+  const original = Object.getOwnPropertyDescriptor(globalThis, "crypto");
+  Object.defineProperty(globalThis, "crypto", { configurable: true,
+    value: { randomUUID: jest.fn().mockReturnValue("fixed") } });
+  try {
+    render(<ThreadBatchPanel api={api} branch="review" ready onOpenThread={jest.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "threads.batchShow" }));
+    fireEvent.change(screen.getByLabelText("threads.batchDocuments"), { target: { value: "source1" } });
+    fireEvent.change(screen.getByLabelText("threads.intent"), { target: { value: "Find people" } });
+    fireEvent.click(screen.getByRole("button", { name: "mock-start" }));
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect((screen.getByRole("button", { name: "mock-start" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "mock-start" }));
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    expect(post.mock.calls.map(([, body]) => body.batch_id)).toEqual(["batch_fixed", "batch_fixed"]);
+  } finally { if (original) Object.defineProperty(globalThis, "crypto", original); }
+});
 
 test("late response from a previous branch cannot replace the current batch list", async () => {
   let resolveOld: (value: ThreadBatch[]) => void = () => {};

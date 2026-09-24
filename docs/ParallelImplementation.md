@@ -68,11 +68,12 @@ with bounded logical commits and shared interfaces rather than a PR per componen
 
 ## Current slice verification
 
-2026-09-24, integrated WP12-15 slice: **711 offline backend tests, 57 disposable
-Mongo integration tests and 93 frontend tests pass locally**. Python CI lint/type
+2026-09-24, integrated WP12-15 and WP16 source-read slice: **721 offline backend
+tests, 64 disposable Mongo integration tests and 95 frontend tests pass locally**. Python CI lint/type
 checks, TypeScript and the production build pass. Actual local HTTP and browser
-checks cover validation, saved conversations, context snapshots, continuation and
-return to the previous thread. The shared checker is `wp10-checker-3`.
+checks cover seven CQ/SHACL cases, source-free intent, ordered multi-source links,
+reload/unlink/relink, saved conversations, context snapshots, continuation and
+return to the previous thread. The shared checker is `wp10-checker-4`.
 
 The [execution review](workpackage15/ExecutionReview.md) records review-driven fixes,
 source/dependency counts and remaining gates; the [local guide](RefactorLocalAcceptance.md)

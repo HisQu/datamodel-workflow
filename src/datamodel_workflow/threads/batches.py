@@ -20,7 +20,7 @@ SUMMARY_FIELDS = {"_id": 1, "owner_id": 1, "project_id": 1, "branch": 1,
                   "task": 1, "document_ids": 1, "created_at": 1,
                   "scheduling_state": 1, "schedule_errors": 1}
 THREAD_STATUS_FIELDS = {"_id": 1, "branch": 1, "status": 1, "current_draft.item_id": 1,
-                        "work.last_error": 1}
+                        "work.last_error": 1, "work.ready": 1}
 
 
 def batch_thread_id(batch_id: str, position: int) -> str:
@@ -31,21 +31,33 @@ def batch_state(manifest: MongoDocument, threads: list[MongoDocument | None]) ->
     items = []
     for position, (document_id, thread) in enumerate(zip(manifest["document_ids"], threads)):
         schedule_error = manifest.get("schedule_errors", {}).get(str(position))
+        scheduled = bool(thread and "ready" in (thread.get("work") or {})
+                         and not schedule_error)
+        active = thread if scheduled else None
         items.append({
             "document_id": document_id,
             "thread_id": batch_thread_id(manifest["_id"], position),
-            "status": thread["status"] if thread else "failed" if schedule_error else "scheduling",
-            "draft_item_id": (thread.get("current_draft") or {}).get("item_id") if thread else None,
-            "last_error": (thread.get("work") or {}).get("last_error") if thread else schedule_error,
+            "scheduled": scheduled,
+            "scheduling_error": bool(schedule_error),
+            "status": "failed" if schedule_error else active["status"] if active else "scheduling",
+            "draft_item_id": (active.get("current_draft") or {}).get("item_id") if active else None,
+            "last_error": schedule_error if schedule_error else (active.get("work") or {}).get("last_error") if active else None,
         })
     return {
         "batch_id": manifest["_id"], "branch": manifest["branch"],
         "task": manifest["task"], "created_at": manifest["created_at"],
         "scheduling_state": manifest["scheduling_state"],
         "items": items, "total": len(items),
-        "scheduled": sum(item["status"] != "scheduling" for item in items),
+        "scheduled": sum(item["scheduled"] for item in items),
         "finished": sum(item["status"] not in {"scheduling", "queued", "running"} for item in items),
     }
+
+
+def scheduling_state(items: list[MongoDocument]) -> str:
+    """Only materialized work or a recorded scheduling error resolves an item."""
+    if any(not item["scheduled"] and not item["scheduling_error"] for item in items):
+        return "pending"
+    return "complete_with_errors" if any(item["scheduling_error"] for item in items) else "complete"
 
 
 class BatchService:
@@ -93,7 +105,9 @@ class BatchService:
         existing = await self.batches.find_one({"_id": batch_id})
         if existing is not None:
             self._check_identity(existing, scope, identity)
-            return await self.reconcile(existing)
+            if existing["scheduling_state"] == "pending":
+                return await self.reconcile(existing)
+            return await self.status(batch_id, scope)
         prepared = [await prepare(document_id, branch, intent, selection, personal_prompt, scope)
                     for document_id in document_ids]
         if any(run.document.document_id != document_id for run, document_id in zip(prepared, document_ids)):
@@ -127,19 +141,37 @@ class BatchService:
         if any(manifest.get(key) != value for key, value in {**scope.model_dump(), **identity}.items()):
             raise ThreadConflict("batch ID reused with different scope or frozen request")
 
-    async def reconcile(self, manifest: MongoDocument) -> MongoDocument:
+    async def reconcile(self, manifest: MongoDocument, *, retry_errors: bool = False) -> MongoDocument:
         scope = ThreadScope(project_id=manifest["project_id"], owner_id=manifest["owner_id"])
+        before = await self.status(manifest["_id"], scope)
         for position, payload in enumerate(manifest["prepared"]):
+            item = before["items"][position]
+            if retry_errors and item["scheduled"]:
+                continue
+            if item["scheduling_error"] and not retry_errors:
+                continue
             run = prepared_run(payload)
             if not isinstance(run, PreparedRun):
                 raise TypeError("batch contains an unsupported prepared task")
-            try:
-                await self.service.start(ThreadCreate(
-                    **scope.model_dump(), thread_id=batch_thread_id(manifest["_id"], position),
-                    task="annotation", branch=manifest["branch"], documents=(run.document,),
-                    initial_message=manifest["intent"], lane="batch",
-                ), run)
-            except (ThreadConflict, LookupError, ValueError) as error:
+            request = ThreadCreate(
+                **scope.model_dump(), thread_id=batch_thread_id(manifest["_id"], position),
+                task="annotation", branch=manifest["branch"], documents=(run.document,),
+                initial_message=manifest["intent"], lane="batch",
+            )
+            error: ThreadConflict | LookupError | ValueError | None = None
+            for _ in range(2):
+                try:
+                    await self.service.start(request, run)
+                    error = None
+                    break
+                except ThreadConflict as conflict:
+                    # Another reconciler may have attached this exact frozen work
+                    # after our read. ThreadService.start owns the identity check.
+                    error = conflict
+                except (LookupError, ValueError) as conflict:
+                    error = conflict
+                    break
+            if error is not None:
                 await self.batches.update_one({"_id": manifest["_id"]}, {
                     "$set": {f"schedule_errors.{position}": str(error)},
                 })
@@ -147,15 +179,23 @@ class BatchService:
                 await self.batches.update_one({"_id": manifest["_id"]}, {
                     "$unset": {f"schedule_errors.{position}": ""},
                 })
-        state = await self.status(manifest["_id"], scope)
-        if state["scheduled"] == state["total"]:
-            current = await self.summary(manifest["_id"], scope)
-            scheduling_state = "complete_with_errors" if current.get("schedule_errors") else "complete"
-            await self.batches.update_one(self._scope(manifest["_id"], scope), {
-                "$set": {"scheduling_state": scheduling_state},
-            })
-            state["scheduling_state"] = scheduling_state
+        snapshot = await self.summary(manifest["_id"], scope)
+        state = (await self._states([snapshot], scope))[0]
+        next_state = scheduling_state(state["items"])
+        selector = {**self._scope(manifest["_id"], scope),
+                    "scheduling_state": snapshot["scheduling_state"],
+                    "schedule_errors": snapshot.get("schedule_errors", {"$exists": False})}
+        changed = await self.batches.update_one(selector, {
+            "$set": {"scheduling_state": next_state},
+        })
+        if not changed.matched_count:
+            return await self.status(manifest["_id"], scope)
+        state["scheduling_state"] = next_state
         return state
+
+    async def retry_scheduling(self, batch_id: str, scope: ThreadScope) -> MongoDocument:
+        """Retry failed materialization from the original frozen inputs only."""
+        return await self.reconcile(await self.get(batch_id, scope), retry_errors=True)
 
     async def status(self, batch_id: str, scope: ThreadScope) -> MongoDocument:
         manifest = await self.summary(batch_id, scope)
@@ -191,16 +231,7 @@ class BatchService:
         }, SUMMARY_FIELDS).sort("created_at", 1).limit(limit).to_list(limit)
         count = 0
         for manifest in manifests:
-            state = await self.status(manifest["_id"], ThreadScope(
-                project_id=manifest["project_id"], owner_id=manifest["owner_id"],
-            ))
-            if state["scheduled"] != state["total"]:
-                await self.reconcile(await self.get(manifest["_id"], ThreadScope(
-                    project_id=manifest["project_id"], owner_id=manifest["owner_id"],
-                )))
-                count += 1
-            else:
-                await self.batches.update_one({"_id": manifest["_id"]}, {
-                    "$set": {"scheduling_state": "complete_with_errors" if manifest.get("schedule_errors") else "complete"},
-                })
+            scope = ThreadScope(project_id=manifest["project_id"], owner_id=manifest["owner_id"])
+            await self.reconcile(await self.get(manifest["_id"], scope))
+            count += 1
         return count

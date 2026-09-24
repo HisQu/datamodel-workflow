@@ -45,18 +45,23 @@ from .generation.examples import (
 from .generation.modelling import PreparedModellingRun, run_modelling
 from .generation.modelling_output import encode_modelling_result
 from .generation.prompts import personal_prompt_path, read_pinned_prompt
-from .generation.source_texts import current_rg_texts
 from .knowledge.loading import full_context_from_snapshot
 from .modelling_runtime import rebuild_modelling_tool_context
 from .projects.context import DatamodelSnapshotRef
+from .projects.corpus_sources import (
+    CorpusSource,
+    accepted_current_texts,
+    installed_corpus_source,
+    load_current_documents,
+)
 from .routes.threads import StartAnnotation
 from .snapshot_runtime import get_snapshot_source
-from .text_references import DocumentRef, document_reference, require_document_text
+from .text_references import DocumentRef, require_document_text
 from .threads.acceptance import AcceptanceService
 from .threads.models import AcceptedScope, ThreadScope
+from .threads.prepared import prepared_run
 from .threads.repository import MongoDocument, ThreadRepository
 from .threads.service import ThreadService
-from .threads.prepared import prepared_run
 
 
 async def thread_service(settings: ApplicationSettings) -> ThreadService:
@@ -76,40 +81,53 @@ async def check_branch(branch: str) -> None:
     await resolve_branch_context(branch)
 
 
+def _runtime_corpus_source(
+    settings: ApplicationSettings, database: Any,
+) -> CorpusSource:
+    try:
+        return installed_corpus_source(settings.project, database)
+    except ValueError as error:
+        raise HTTPException(409, str(error)) from error
+
+
 async def load_thread_document(
     document_id: str, scope: ThreadScope, settings: ApplicationSettings
 ) -> tuple[DocumentRef, tuple[str, ...]]:
-    """Resolve the current RG source once for both inbox intent and preparation."""
-    from MongoDBAPI import RG_raw  # type: ignore[import-untyped]
+    """Resolve one current source through the installed corpus boundary."""
+    return (await load_thread_documents((document_id,), scope, settings))[0]
 
+
+async def load_thread_documents(
+    document_ids: Sequence[str], scope: ThreadScope, settings: ApplicationSettings,
+) -> tuple[tuple[DocumentRef, tuple[str, ...]], ...]:
+    """Resolve selected sources in one bounded query, preserving selection order."""
+    if not 1 <= len(document_ids) <= 20 or len(set(document_ids)) != len(document_ids):
+        raise ValueError("select one to twenty distinct source documents")
     if scope.project_id != settings.project.project_id:
         raise HTTPException(403, "Project access denied")
-    raw = await RG_raw.get_regest_raw_by_regest_id(document_id)
-    if raw is None:
-        raise LookupError("source document not found")
-    texts = (raw.header or "", *(raw.subentries or []))
-    text = "\n".join(texts)
-    if len(text) > settings.workflow.max_source_characters:
-        raise ValueError("source exceeds the configured annotation size limit")
-    return document_reference(
-        project_id=scope.project_id,
+    from MongoDBAPI.database_connector import get_db
+
+    database = await get_db(os.environ.get("MONGO_DB", "UserData"))
+    source = _runtime_corpus_source(settings, database)
+    loaded = await load_current_documents(
+        source, document_ids, project_id=scope.project_id,
         corpus_id=settings.project.corpus_id,
-        document_id=document_id,
-        revision=utf8_sha256(text),
-        text=text,
-    ), texts
+        max_characters=settings.workflow.max_source_characters,
+    )
+    if len(loaded) != len(document_ids):
+        raise LookupError("source document not found")
+    return tuple(loaded[identifier] for identifier in document_ids)
 
 
 async def load_thread_references(
     document_ids: list[str], scope: ThreadScope, settings: ApplicationSettings
 ) -> tuple[DocumentRef, ...]:
     """Resolve bounded linked documents through the same source path as generation."""
-    if len(document_ids) > 20:
-        raise ValueError("thread supports at most 20 linked documents")
-    found = await asyncio.gather(*(
-        load_thread_document(identifier, scope, settings)
-        for identifier in document_ids
-    ))
+    if scope.project_id != settings.project.project_id:
+        raise HTTPException(403, "Project access denied")
+    if not document_ids:
+        return ()
+    found = await load_thread_documents(document_ids, scope, settings)
     return tuple(document for document, _ in found)
 
 
@@ -166,14 +184,15 @@ async def load_workflow_examples(
         ) -> list[dict[str, Any] | None]:
             return await accepted.accepted_many(scopes)
 
+    source = _runtime_corpus_source(settings, database)
     current: dict[DocumentRef, str] = {}
     checked: set[DocumentRef] = set()
 
     async def current_sources(references: Sequence[DocumentRef]) -> dict[DocumentRef, str]:
         missing = [reference for reference in references if reference not in checked]
         if missing:
-            current.update(await current_rg_texts(
-                database[os.environ.get("RG_RAW_COLLECTION", "RG_raw")], missing,
+            current.update(await accepted_current_texts(
+                source, missing,
                 project_id=scope.project_id, corpus_id=settings.project.corpus_id,
             ))
             checked.update(missing)

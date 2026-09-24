@@ -139,11 +139,13 @@ export interface ThreadBatch {
   batch_id: string;
   branch: string;
   task: "annotation";
+  scheduling_state: "pending" | "complete" | "complete_with_errors";
   created_at: string;
   total: number;
   scheduled: number;
   finished: number;
-  items: Array<{ document_id: string; thread_id: string; status: ThreadStatus | "scheduling";
+  items: Array<{ document_id: string; thread_id: string; scheduled: boolean; scheduling_error: boolean;
+    status: ThreadStatus | "scheduling";
     draft_item_id: string | null; last_error: string | null }>;
 }
 

@@ -7,6 +7,10 @@ Dependencies: [WP16](Workpackage16.md) minimal generic corpus selection and [WP2
 
 Users import their own corpus and connect outside sources through the same normalized record boundary. A connection retrieves evidence; it does not decide how that evidence should be interpreted in the ontology.
 
+Import validation checks encoding, IDs, schema and resource limits before source
+activation. SHACL validates the mapped RDF at WP28's integration boundary, against
+the reviewed datamodel shapes; raw-source activation must not claim that acceptance.
+
 ## Implementation steps
 
 1. Deliver two equally urgent vertical slices in parallel after agreeing the shared revision/import contract: file upload (CSV/JSON/text) with field/ID/encoding preview, and one representative read-only API or database connector selected with Johannes. Neither is a prerequisite for starting the other. Avoid an open-ended connector marketplace or one bespoke pipeline per source.
