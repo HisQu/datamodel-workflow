@@ -14,6 +14,7 @@ from gta.completion import (
     CompletionRequest, CompletionService, Credentials, Message, ToolCall,
     ToolDefinition, Usage, estimate_tokens,
 )
+from gta.completion.errors import RateLimitedError
 
 from .context import (
     AnnotationIssue, CompletionSelection, GenerationTurn, ValidationReport,
@@ -223,6 +224,12 @@ async def run_stage(
         except asyncio.TimeoutError:
             report = _incomplete(report, "run_deadline_exceeded",
                                  "run deadline reached during a provider call; outcome may be unknown")
+            break
+        except RateLimitedError:
+            if not usage_by_call:
+                raise
+            report = _incomplete(report, "rate_limited",
+                                 "provider rate limit interrupted this stage after a response")
             break
         provider_calls += 1
         usage_by_call.append(response.usage)

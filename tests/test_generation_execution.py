@@ -9,8 +9,9 @@ from dataclasses import dataclass
 import pytest
 from gta.completion import (
     CompletionResponse, CompletionService, Message, MockAdapter, SessionState,
-    ToolCall, Usage, estimate_tokens,
+    ToolCall, Usage, RetryPolicy, estimate_tokens,
 )
+from gta.completion.errors import RateLimitedError
 
 from src.datamodel_workflow.generation.context import (
     AnnotationIssue, CompletionSelection, ValidationReport,
@@ -50,6 +51,36 @@ def response(text: str | None = None, *, calls: tuple[ToolCall, ...] = (),
                         provider_state=state),
         usage=Usage(input_tokens=4, output_tokens=3),
     )
+
+
+@pytest.mark.asyncio
+async def test_rate_limit_after_validation_feedback_keeps_prior_response() -> None:
+    adapter = MockAdapter([response("invalid"), RateLimitedError(retry_after=0.0)])
+    result = await run_stage(
+        Prepared(), evaluate=evaluate, feedback=feedback,
+        service=CompletionService(adapter, policy=RetryPolicy(max_attempts=1)),
+    )
+    assert result.output == "invalid" and not result.report.valid
+    assert {issue.code for issue in result.report.issues} == {"invalid", "rate_limited"}
+    assert result.turns[0].raw_response == "invalid"
+    assert result.transcript[-2].content == "invalid"
+    assert result.usage_by_call[0].output_tokens == 3
+
+
+@pytest.mark.asyncio
+async def test_rate_limit_after_tool_response_keeps_transcript_and_usage() -> None:
+    call = ToolCall(id="lookup", name="term_details", arguments={"iri": str(EX.Petition)})
+    adapter = MockAdapter([response(calls=(call,)), RateLimitedError(retry_after=0.0)])
+    result = await run_stage(
+        Prepared(), evaluate=evaluate, feedback=feedback,
+        service=CompletionService(adapter, policy=RetryPolicy(max_attempts=1)),
+        tools=ToolRuntime(context()),
+    )
+    assert result.output is None and not result.report.valid
+    assert result.report.issues[0].code == "rate_limited"
+    assert result.transcript[-2].tool_calls == (call,)
+    assert result.transcript[-1].tool_call_id == "lookup"
+    assert result.usage_by_call[0].output_tokens == 3
 
 
 @pytest.mark.asyncio

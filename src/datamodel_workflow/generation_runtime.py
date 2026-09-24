@@ -1,4 +1,4 @@
-"""Explicit runtime assembly; engine, queue and validation never bootstrap the app."""
+"""Explicit runtime assembly for annotation and modelling workers."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import asyncio
 import os
 from collections.abc import Callable, Sequence
 from dataclasses import replace
+from typing import Any
 
 from fastapi import HTTPException
 from gta.completion import (
@@ -35,16 +36,24 @@ from .generation.context import (
     SourceSection,
 )
 from .generation.engine import prepare_annotation, run_annotation
-from .generation.examples import load_document_index, select_examples
+from .generation.examples import (
+    Example,
+    ExampleSelection,
+    load_document_index,
+    select_examples,
+)
+from .generation.modelling import PreparedModellingRun, run_modelling
+from .generation.modelling_output import encode_modelling_result
 from .generation.prompts import personal_prompt_path, read_pinned_prompt
 from .generation.source_texts import current_rg_texts
 from .knowledge.loading import full_context_from_snapshot
+from .modelling_runtime import rebuild_modelling_tool_context
 from .projects.context import DatamodelSnapshotRef
 from .routes.threads import StartAnnotation
 from .snapshot_runtime import get_snapshot_source
-from .text_references import DocumentRef, document_reference
+from .text_references import DocumentRef, document_reference, require_document_text
 from .threads.acceptance import AcceptanceService
-from .threads.models import ThreadScope
+from .threads.models import AcceptedScope, ThreadScope
 from .threads.repository import MongoDocument, ThreadRepository
 from .threads.service import ThreadService, prepared_run
 
@@ -103,6 +112,102 @@ async def load_thread_references(
     return tuple(document for document, _ in found)
 
 
+async def load_workflow_examples(
+    *,
+    queries: tuple[tuple[DocumentRef, str], ...],
+    branch: str,
+    task: str,
+    snapshot_sha256: str,
+    scope: ThreadScope,
+    settings: ApplicationSettings,
+) -> ExampleSelection:
+    """Select a bounded accepted set for one or more exact source revisions."""
+    if not 1 <= len(queries) <= 20:
+        raise ValueError("select one to twenty example queries")
+    if scope.project_id != settings.project.project_id:
+        raise HTTPException(403, "Project access denied")
+    for document, text in queries:
+        if (document.project_id != scope.project_id
+                or document.corpus_id != settings.project.corpus_id):
+            raise HTTPException(403, "Example query is outside the project corpus")
+        require_document_text(document, text)
+    index_path, index_revision = settings.workflow.index_path, settings.workflow.index_revision
+    if (index_path is None) != (index_revision is None):
+        raise HTTPException(409, "Configure both example index path and revision.")
+    ranker = None
+    configured_index_missing = False
+    if index_path is not None and index_revision is not None:
+        try:
+            ranker = await asyncio.to_thread(load_document_index, index_path, index_revision)
+        except FileNotFoundError:
+            configured_index_missing = True
+    from MongoDBAPI.database_connector import get_db
+
+    database = await get_db(os.environ.get("MONGO_DB", "UserData"))
+    accepted = AcceptanceService(database)
+
+    class CachedAccepted:
+        eligible: list[DocumentRef] | None = None
+
+        async def eligible_document_refs(
+            self, *, project_id: str, branch: str, task: str,
+            snapshot_sha256: str, corpus_id: str, limit: int,
+        ) -> list[DocumentRef]:
+            if self.eligible is None:
+                self.eligible = await accepted.eligible_document_refs(
+                    project_id=project_id, branch=branch, task=task,
+                    snapshot_sha256=snapshot_sha256, corpus_id=corpus_id, limit=limit,
+                )
+            return self.eligible
+
+        async def accepted_many(
+            self, scopes: Sequence[AcceptedScope],
+        ) -> list[dict[str, Any] | None]:
+            return await accepted.accepted_many(scopes)
+
+    current: dict[DocumentRef, str] = {}
+    checked: set[DocumentRef] = set()
+
+    async def current_sources(references: Sequence[DocumentRef]) -> dict[DocumentRef, str]:
+        missing = [reference for reference in references if reference not in checked]
+        if missing:
+            current.update(await current_rg_texts(
+                database[os.environ.get("RG_RAW_COLLECTION", "RG_raw")], missing,
+                project_id=scope.project_id, corpus_id=settings.project.corpus_id,
+            ))
+            checked.update(missing)
+        return {reference: current[reference] for reference in references if reference in current}
+
+    cached = CachedAccepted()
+    selections = []
+    for document, text in queries:
+        selected = await select_examples(
+            accepted=cached, ranker=ranker, current_loader=current_sources,
+            query=document, query_text=text, branch=branch, task=task,
+            snapshot_sha256=snapshot_sha256,
+            max_examples=settings.workflow.max_examples,
+            candidate_limit=settings.workflow.example_candidate_limit,
+        )
+        if configured_index_missing and selected.reason == "missing_index":
+            selected = replace(selected, reason="configured_index_missing")
+        selections.append(selected)
+    selected_sources = {document for document, _ in queries}
+    best: dict[DocumentRef, Example] = {}
+    for selection in selections:
+        for example in selection.examples:
+            if example.document not in selected_sources and (
+                example.document not in best or example.score > best[example.document].score
+            ):
+                best[example.document] = example
+    chosen = tuple(sorted(
+        best.values(), key=lambda item: (-item.score, item.document.document_id,
+                                         item.document.revision),
+    )[:settings.workflow.max_examples])
+    reasons = tuple(dict.fromkeys(item.reason for item in selections if item.reason))
+    warnings = tuple(warning for item in selections for warning in item.warnings)
+    return ExampleSelection(chosen, None if chosen else "; ".join(reasons) or "no_accepted_examples", warnings)
+
+
 def thread_capabilities(settings: ApplicationSettings) -> dict[str, object]:
     """Cheap configuration preflight; preparation still verifies pinned source closure."""
     reasons: list[str] = []
@@ -114,12 +219,40 @@ def thread_capabilities(settings: ApplicationSettings) -> dict[str, object]:
     if settings.workflow.knowledge is None:
         reasons.append("knowledge_ownership_unconfigured")
     ready = not reasons
+    modelling_reasons: list[str] = []
+    if settings.snapshot_catalog is None:
+        modelling_reasons.append("core_snapshot_unconfigured")
+    if settings.workflow.knowledge is None:
+        modelling_reasons.append("knowledge_ownership_unconfigured")
+    modelling = settings.workflow.modelling
+    if modelling is None:
+        modelling_reasons.append("modelling_unconfigured")
+    else:
+        if modelling.prompt_source.ref_type != "commit":
+            modelling_reasons.append("modelling_prompt_unpinned")
+        catalog = settings.snapshot_catalog
+        knowledge = settings.workflow.knowledge
+        target = next(
+            (item for item in catalog.modules if item.module_id == modelling.target_module_id),
+            None,
+        ) if catalog is not None else None
+        owner = next(
+            (item for item in knowledge.modules if item.module_id == modelling.target_module_id),
+            None,
+        ) if knowledge is not None else None
+        if (target is None or owner is None
+                or (target.ontology_iri, target.tbox.repository, target.tbox.path) != (
+                    owner.ontology_iri, owner.repository, owner.path
+                )):
+            modelling_reasons.append("modelling_target_unconfigured")
+    modelling_ready = not modelling_reasons
     return {
         "can_save_intent": True,
         "annotation_ready": ready,
-        "datamodel_generation_ready": False,
+        "datamodel_generation_ready": modelling_ready,
+        "datamodel_reasons": modelling_reasons,
         "reasons": reasons,
-        "stages": {"intent": True, "annotation": ready, "datamodel": False},
+        "stages": {"intent": True, "annotation": ready, "datamodel": modelling_ready},
     }
 
 
@@ -206,50 +339,14 @@ async def prepare_request(
         )
     except ValueError as error:
         raise HTTPException(409, str(error)) from error
-    index_path, index_revision = (
-        settings.workflow.index_path,
-        settings.workflow.index_revision,
-    )
-    if (index_path is None) != (index_revision is None):
-        raise HTTPException(409, "Configure both example index path and revision.")
-    ranker = None
-    configured_index_missing = False
-    if index_path is not None and index_revision is not None:
-        try:
-            ranker = await asyncio.to_thread(
-                load_document_index, index_path, index_revision
-            )
-        except FileNotFoundError:
-            configured_index_missing = True
-    from MongoDBAPI.database_connector import get_db
-
-    database = await get_db(os.environ.get("MONGO_DB", "UserData"))
-    accepted = AcceptanceService(database)
-
-    async def current_sources(
-        references: Sequence[DocumentRef],
-    ) -> dict[DocumentRef, str]:
-        return await current_rg_texts(
-            database[os.environ.get("RG_RAW_COLLECTION", "RG_raw")],
-            references,
-            project_id=scope.project_id,
-            corpus_id=settings.project.corpus_id,
-        )
-
-    examples = await select_examples(
-        accepted=accepted,
-        ranker=ranker,
-        current_loader=current_sources,
-        query=document,
-        query_text=text,
+    examples = await load_workflow_examples(
+        queries=((document, text),),
         branch=body.branch,
         task="annotation",
         snapshot_sha256=build.closure_sha256,
-        max_examples=settings.workflow.max_examples,
-        candidate_limit=settings.workflow.example_candidate_limit,
+        scope=scope,
+        settings=settings,
     )
-    if configured_index_missing and examples.reason == "missing_index":
-        examples = replace(examples, reason="configured_index_missing")
     inputs = AnnotationInput(
         document=document,
         document_text=text,
@@ -273,7 +370,7 @@ async def prepare_request(
     return prepare_annotation(inputs, prompt_yaml=prompt_yaml, source=prompt_source)
 
 
-class AnnotationExecutor:
+class WorkflowExecutor:
     """One limiter shared by all worker tasks. GTA owns provider SDKs and transport retries."""
 
     def __init__(self, concurrency: int) -> None:
@@ -281,7 +378,11 @@ class AnnotationExecutor:
 
     async def __call__(self, payload: MongoDocument) -> tuple[MongoDocument, bool]:
         prepared = prepared_run(payload)
-        provider = prepared.selection.provider
+        selection = (
+            prepared.inputs.selection
+            if isinstance(prepared, PreparedModellingRun) else prepared.selection
+        )
+        provider = selection.provider
         factories: dict[str, Callable[[], CompletionAdapter]] = {
             "openai": OpenAIAdapter,
             "google": GeminiAdapter,
@@ -291,13 +392,20 @@ class AnnotationExecutor:
         credentials = None
         adapter: CompletionAdapter
         if provider == "test":
-            # Explicit synthetic no-entity output exercises persistence, never historical accuracy.
-            output = "Header:\nEntities:\nSubentries:\n" + "\n".join(
-                f"Subentry {number}:\nEntities:"
-                for number in range(1, len(prepared.subentries) + 1)
-            )
+            if isinstance(prepared, PreparedModellingRun):
+                # Deterministic invalid proposal exercises durable review, not history.
+                output = "{}"
+                responses = prepared.inputs.feedback_limit + 1
+            else:
+                # Synthetic no-entity annotation exercises persistence only.
+                output = "Header:\nEntities:\nSubentries:\n" + "\n".join(
+                    f"Subentry {number}:\nEntities:"
+                    for number in range(1, len(prepared.subentries) + 1)
+                )
+                responses = 1
             adapter = MockAdapter(
-                [CompletionResponse(message=Message(role="assistant", content=output))]
+                [CompletionResponse(message=Message(role="assistant", content=output))
+                 for _ in range(responses)]
             )
         else:
             key_names = {
@@ -329,7 +437,16 @@ class AnnotationExecutor:
         async with CompletionService(
             adapter, limiter=self.limiter, policy=RetryPolicy()
         ) as service:
-            result = await run_annotation(
-                prepared, service=service, credentials=credentials
-            )
-        return result.model_dump(mode="json"), result.report.valid
+            if isinstance(prepared, PreparedModellingRun):
+                result = await run_modelling(
+                    prepared, service=service, credentials=credentials,
+                    tool_context=rebuild_modelling_tool_context(prepared),
+                )
+                durable = encode_modelling_result(prepared, result)
+                return durable.model_dump(mode="json"), durable.report.valid
+            annotation = await run_annotation(prepared, service=service, credentials=credentials)
+            return annotation.model_dump(mode="json"), annotation.report.valid
+
+
+# Keep the existing import name for annotation-only deployments and tests.
+AnnotationExecutor = WorkflowExecutor

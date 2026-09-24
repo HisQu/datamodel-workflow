@@ -8,6 +8,7 @@ import pytest
 from embedding.document_index import write_index
 from fastapi import HTTPException
 
+import src.datamodel_workflow.generation_runtime as runtime
 from src.datamodel_workflow.application_settings import ApplicationSettings
 from src.datamodel_workflow.content_hash import utf8_sha256
 from src.datamodel_workflow.datamodel_snapshots.builder import build_snapshot
@@ -31,7 +32,6 @@ from src.datamodel_workflow.routes.threads import StartAnnotation
 from src.datamodel_workflow.text_references import document_reference
 from src.datamodel_workflow.threads.config import WorkflowConfig
 from src.datamodel_workflow.threads.models import ThreadScope
-import src.datamodel_workflow.generation_runtime as runtime
 
 COMMIT = "a" * 40
 PROMPT_COMMIT = "b" * 40
@@ -205,8 +205,7 @@ def _fixture(tmp_path, monkeypatch, *, guidelines=True, knowledge_path="core.ttl
     monkeypatch.setattr(
         runtime, "read_pinned_prompt", lambda source: bundled_annotation_prompt()
     )
-    from MongoDBAPI import RG_raw
-    from MongoDBAPI import database_connector
+    from MongoDBAPI import RG_raw, database_connector
 
     async def raw(identifier):
         return SimpleNamespace(header="Target", subentries=[])
@@ -278,3 +277,25 @@ async def test_configured_missing_index_has_distinct_reason(tmp_path, monkeypatc
     assert result.example_selection_reason == "configured_index_missing"
     assert accepted.eligibility_calls == collection.calls == 1
     assert accepted.batch_calls == 0
+
+
+@pytest.mark.asyncio
+async def test_shared_example_selection_reuses_one_scoped_candidate_read(
+    tmp_path, monkeypatch,
+):
+    settings, _, scope, accepted, collection = _fixture(tmp_path, monkeypatch)
+    first = document_reference(
+        project_id="rg", corpus_id="rg", document_id="target",
+        revision=utf8_sha256("Target"), text="Target",
+    )
+    second = document_reference(
+        project_id="rg", corpus_id="rg", document_id="other",
+        revision=utf8_sha256("Other"), text="Other",
+    )
+    result = await runtime.load_workflow_examples(
+        queries=((first, "Target"), (second, "Other")), branch="main",
+        task="annotation", snapshot_sha256=accepted.closure,
+        scope=scope, settings=settings,
+    )
+    assert [example.document.document_id for example in result.examples] == ["accepted"]
+    assert accepted.eligibility_calls == collection.calls == 1

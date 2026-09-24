@@ -39,16 +39,24 @@ def _headings(markdown: str, prefix: str) -> tuple[str, ...]:
     return tuple(values)
 
 
+def parse_annotation_guidelines(markdown: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Return permitted labels and category names from the installed headings."""
+    labels = _headings(markdown, "#### Label:")
+    if not labels:
+        raise ValueError("annotation guidelines contain no label headings")
+    return labels, _headings(markdown, "### Kategorie:")
+
+
 def _entities_text(entities: Any) -> str:
     if not isinstance(entities, (list, tuple)):
-        raise ValueError("accepted example entities must be a sequence")
+        raise TypeError("accepted example entities must be a sequence")
     parts = []
     for entity in entities:
         if not isinstance(entity, Mapping):
-            raise ValueError("accepted example entity must be a mapping")
+            raise TypeError("accepted example entity must be a mapping")
         label, value = entity.get("type"), entity.get("value")
         if not isinstance(label, str) or not isinstance(value, str):
-            raise ValueError("accepted example entity needs type and value")
+            raise TypeError("accepted example entity needs type and value")
         parts.append(f'[{label}: "{value}"]')
     return ", ".join(parts)
 
@@ -88,13 +96,13 @@ def _example_block(index: int, example: Example) -> str:
     sections = _example_sections(example)
     draft = example.accepted_output.get("draft")
     if not isinstance(draft, Mapping):
-        raise ValueError("accepted annotation example needs a draft")
+        raise TypeError("accepted annotation example needs a draft")
     header = draft.get("header")
     subentries = draft.get("subentries")
     if not isinstance(header, (list, tuple)) or not isinstance(
         subentries, (list, tuple)
     ):
-        raise ValueError("accepted annotation example needs header and subentries")
+        raise TypeError("accepted annotation example needs header and subentries")
     if len(subentries) != len(sections) - 1:
         raise ValueError("accepted annotation example section count differs from draft")
     lines = [
@@ -146,10 +154,7 @@ def prepare_annotation(
         raise ValueError(
             "annotation engine supports one annotate stage without tools or dependencies"
         )
-    allowed = _headings(inputs.guidelines, "#### Label:")
-    if not allowed:
-        raise ValueError("annotation guidelines contain no label headings")
-    categories = _headings(inputs.guidelines, "### Kategorie:")
+    allowed, categories = parse_annotation_guidelines(inputs.guidelines)
     target_subentries = (
         "\n".join(
             f'Subentry {index}: "{section.text}"'

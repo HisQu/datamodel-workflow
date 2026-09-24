@@ -8,6 +8,7 @@ import re
 from typing import Any, Literal, cast
 from uuid import uuid4
 
+from bson import BSON
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
@@ -155,9 +156,14 @@ class ThreadRepository:
                     "from": "thread_items", "let": {"thread_id": "$_id"},
                     "pipeline": [
                         {"$match": {"$expr": {"$eq": ["$thread_id", "$$thread_id"]},
-                                    "type": "user_message", "body.text": {
-                                        "$regex": literal, "$options": "i",
-                                    }}},
+                                    "$or": [
+                                        {"type": "user_message", "body.text": {
+                                            "$regex": literal, "$options": "i",
+                                        }},
+                                        {"type": "draft", "body.content.assistant_messages.text": {
+                                            "$regex": literal, "$options": "i",
+                                        }},
+                                    ]}},
                         {"$limit": 1}, {"$project": {"_id": 1}},
                     ], "as": "matching_message",
                 }},
@@ -258,6 +264,12 @@ class ThreadRepository:
         update = {"$set": {"pending_item": item, "updated_at": item["created_at"],
                            **(changes or {})},
                   "$inc": {"revision": 1, "next_sequence": 1}}
+        projected = dict(thread)
+        for key, value in update["$set"].items():
+            if "." not in key:
+                projected[key] = value
+        if len(BSON.encode(projected)) > 15 * 1024 * 1024:
+            raise ValueError("workflow exceeds the MongoDB document storage budget")
         result = await self.threads.find_one_and_update(
             query, update, return_document=ReturnDocument.AFTER
         )
@@ -306,8 +318,8 @@ class ThreadRepository:
             raise ValueError("duplicate linked document ID")
         serialized = [doc.model_dump(mode="json") for doc in documents]
         if thread.get("current_draft") and thread.get("work"):
-            target = thread["work"]["prepared"]["document"]
-            if target not in serialized:
+            targets = await self._attempt_documents(thread, scope)
+            if any(doc not in serialized for doc in targets):
                 raise ThreadConflict(
                     "resolve the current draft before unlinking its target", thread
                 )
@@ -320,15 +332,27 @@ class ThreadRepository:
         )
         return await self.get(thread_id, scope)
 
+    async def _attempt_documents(
+        self, thread: MongoDocument, scope: ThreadScope,
+    ) -> list[MongoDocument]:
+        """The attempt audit owns pinned references; storage need not load the engine."""
+        await self.recover_item(thread["_id"], scope)
+        attempt = await self.items.find_one({
+            "thread_id": thread["_id"], "item_id": thread["current_attempt_id"], "type": "attempt",
+        })
+        if attempt is None:
+            raise ThreadConflict("frozen attempt audit is missing", thread)
+        return cast(list[MongoDocument], attempt["body"]["documents"])
+
     async def add_attempt(
         self, thread_id: str, scope: ThreadScope, attempt: Attempt,
         expected_revision: int, *, work: MongoDocument | None = None,
     ) -> MongoDocument:
         thread = await self.get(thread_id, scope)
         linked = thread["documents"]
-        pinned_target = thread.get("work", {}).get("prepared", {}).get("document")
+        pinned_targets = await self._attempt_documents(thread, scope) if thread.get("work") else []
         if any(doc.model_dump(mode="json") not in linked
-               and doc.model_dump(mode="json") != pinned_target
+               and doc.model_dump(mode="json") not in pinned_targets
                for doc in attempt.documents):
             raise ValueError("attempt references a document outside the thread")
         for item_id in attempt.intent_item_ids:

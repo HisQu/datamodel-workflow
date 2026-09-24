@@ -12,26 +12,67 @@ from dataclasses import dataclass, replace
 from typing import Literal, Self
 
 from gta.completion import CompletionService, Credentials, Message, Usage
+from gta.completion.errors import RateLimitedError
 from pydantic import Field, model_validator
 
 from ..content_hash import utf8_sha256
 from ..datamodel_snapshots.models import SnapshotManifest
-from ..projects.context import DatamodelSnapshotRef
+from ..knowledge.config import KnowledgeConfig
 from ..projects.config import SourcePath
-from ..text_references import TextSha256
+from ..projects.context import DatamodelSnapshotRef
+from ..text_references import TextSha256, require_document_text
 from ..validation import RdfInput, ValidationInput
 from ..validation.identity import report_identity, verify_file
 from .context import (
-    AnnotationIssue, CompletionSelection, FrozenModel, GenerationTurn,
-    PromptSource, ValidationReport,
+    AnnotationDraft,
+    AnnotationIssue,
+    CompletionSelection,
+    FrozenModel,
+    GenerationTurn,
+    PromptSource,
+    SourceSection,
+    ValidationReport,
 )
+from .examples import Example
 from .execution import StageExecution, run_stage
 from .modelling_checks import CandidateCheck, check_candidate
 from .prompts import PromptSet, placeholders, prepare_prompt, render_messages
 from .request_tools import RequestToolContext, tool_definitions
+from .stages.annotate import parse_annotation, validate_annotation
 from .stages.modelling import (
-    AssertionRef, ModelProposal, PlanProposal, SourceDocument, parse_model, parse_plan,
+    AssertionRef,
+    ModelProposal,
+    PlanProposal,
+    SourceDocument,
+    parse_model,
+    parse_plan,
 )
+
+
+class AnnotationSourceInput(FrozenModel):
+    """Server-selected sections and labels for one exact source revision."""
+
+    source_id: str = Field(pattern=r"^[a-zA-Z0-9_.-]{1,120}$")
+    header: SourceSection
+    subentries: tuple[SourceSection, ...] = ()
+    allowed_labels: tuple[str, ...] = Field(min_length=1)
+    category_names: tuple[str, ...] = ()
+
+    @model_validator(mode="after")
+    def labels(self) -> Self:
+        if len(set(self.allowed_labels)) != len(self.allowed_labels) or any(
+            not item.strip() or len(item) > 120 for item in self.allowed_labels
+        ):
+            raise ValueError("annotation labels must be unique, bounded and nonempty")
+        return self
+
+
+class PriorModellingProposal(FrozenModel):
+    """Explicit reviewed draft reference and selected proposed interpretation."""
+
+    artifact_ref: str = Field(min_length=1, max_length=500)
+    plan: PlanProposal | None = None
+    model: ModelProposal | None = None
 
 
 class ModellingInput(FrozenModel):
@@ -39,6 +80,13 @@ class ModellingInput(FrozenModel):
     branch: str = Field(min_length=1)
     intent: str = Field(min_length=1, max_length=16_000)
     sources: tuple[SourceDocument, ...] = Field(min_length=1, max_length=20)
+    annotation_sources: tuple[AnnotationSourceInput, ...] = ()
+    examples: tuple[Example, ...] = Field(default=(), max_length=20)
+    example_task: Literal["annotation"] | None = None
+    knowledge_config: KnowledgeConfig | None = None
+    example_selection_reason: str = Field(default="not_requested", min_length=1, max_length=500)
+    correction: str | None = Field(default=None, max_length=16_000)
+    prior_proposal: PriorModellingProposal | None = None
     snapshot: DatamodelSnapshotRef
     selection: CompletionSelection
     configuration_sha256: TextSha256
@@ -76,6 +124,35 @@ class ModellingInput(FrozenModel):
             raise ValueError("the same source revision cannot be selected twice")
         if sum(len(item.text) for item in self.sources) > 500_000:
             raise ValueError("selected source text exceeds 500000 characters")
+        for example in self.examples:
+            if (example.document.project_id != self.project_id
+                    or example.snapshot_sha256 != self.snapshot.closure_sha256):
+                raise ValueError("accepted example is outside prepared project or snapshot")
+            require_document_text(example.document, example.source_text)
+            try:
+                encoded = json.dumps(example.accepted_output, ensure_ascii=False)
+            except (TypeError, ValueError) as error:
+                raise ValueError("accepted example output must be JSON serializable") from error
+            if len(encoded.encode("utf-8")) > 100_000:
+                raise ValueError("accepted example output exceeds 100000 bytes")
+        if self.annotation_sources:
+            if {item.source_id for item in self.annotation_sources} != {
+                item.source_id for item in self.sources
+            } or len(self.annotation_sources) != len(self.sources):
+                raise ValueError("annotation sections must match every selected source exactly")
+            for item in self.annotation_sources:
+                source = next(source for source in self.sources if source.source_id == item.source_id)
+                if "\n".join(section.text for section in (item.header, *item.subentries)) != source.text:
+                    raise ValueError("annotation sections must recompose exact source text")
+                offset = 0
+                for section in (item.header, *item.subentries):
+                    if section.start != offset or source.text[section.start:section.end] != section.text:
+                        raise ValueError("annotation section offsets differ from exact source")
+                    offset = section.end + 1
+        if self.correction is not None and not self.correction.strip():
+            raise ValueError("correction must contain text")
+        if self.prior_proposal is not None and self.correction is None:
+            raise ValueError("prior proposal requires an explicit correction")
         if self.base.closure_sha256 != self.snapshot.closure_sha256:
             raise ValueError("base artifacts differ from the selected snapshot")
         if self.base.policy.require_reviewed:
@@ -90,8 +167,8 @@ class ModellingInput(FrozenModel):
             raise ValueError("writable module ID/path differs from the selected closure")
         if any(not value.strip() for value in self.owned_namespaces):
             raise ValueError("owned namespaces cannot be empty")
-        for item in self.shape_modules:
-            verify_file(item)
+        for shape_input in self.shape_modules:
+            verify_file(shape_input)
         expected_shapes = {
             (artifact.source.path, artifact.source.sha256)
             for module in manifest.modules for artifact in module.artifacts
@@ -111,6 +188,7 @@ class ModellingInput(FrozenModel):
 
 
 class PreparedModellingRun(FrozenModel):
+    kind: Literal["datamodel"] = "datamodel"
     inputs: ModellingInput
     input_sha256: TextSha256
     prompt_source: PromptSource
@@ -121,12 +199,13 @@ class PreparedModellingRun(FrozenModel):
 @dataclass(frozen=True)
 class ModellingStageResult:
     stage_id: str
-    proposal: PlanProposal | ModelProposal | None
+    proposal: PlanProposal | ModelProposal | AnnotationDraft | None
     report: ValidationReport
     turns: tuple[GenerationTurn, ...]
     transcript: tuple[Message, ...]
     usage_by_call: tuple[Usage, ...]
     candidate: CandidateCheck | None = None
+    source_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -135,12 +214,36 @@ class ModellingResult:
     stages: tuple[ModellingStageResult, ...]
 
 
+def _rate_limited_stage(
+    stage_id: str, messages: tuple[Message, ...], *, source_id: str | None = None,
+) -> ModellingStageResult:
+    return ModellingStageResult(
+        stage_id=stage_id, proposal=None,
+        report=ValidationReport(valid=False, issues=(AnnotationIssue(
+            code="rate_limited", location=stage_id,
+            message="provider rate limit interrupted this proposal stage",
+        ),)),
+        turns=(), transcript=messages, usage_by_call=(), source_id=source_id,
+    )
+
+
 def _installed_stages(prompt_set: PromptSet) -> None:
-    if not 2 <= len(prompt_set.stages) <= 4:
+    stages = prompt_set.stages
+    annotation = stages[0] if stages[0].parser == "annotation" else None
+    remaining = stages[1:] if annotation else stages
+    if not 2 <= len(remaining) <= 4:
         raise ValueError("modelling needs one plan and one to three model stages")
-    first, *models = prompt_set.stages
-    if first.parser != "plan" or first.depends_on:
-        raise ValueError("the first modelling stage must plan from the user's intent")
+    first, *models = remaining
+    if first.parser != "plan" or first.depends_on != ((annotation.id,) if annotation else ()):
+        raise ValueError("plan dependencies must match the configured annotation stage")
+    if annotation:
+        if annotation.depends_on or annotation.tools:
+            raise ValueError("annotation stage cannot use dependencies or request tools")
+        references = {
+            source for message in first.messages for source, _ in placeholders(message.template)
+        }
+        if f"stage.{annotation.id}.output" not in references:
+            raise ValueError("plan stage must consume configured source annotations")
     for stage in models:
         if stage.parser != "model" or first.id not in stage.depends_on:
             raise ValueError("every model stage must depend on the proposed plan")
@@ -153,6 +256,11 @@ def _installed_stages(prompt_set: PromptSet) -> None:
     for stage in prompt_set.stages:
         tool_definitions(tuple(stage.tools))
         markers = {source for message in stage.messages for source, _ in placeholders(message.template)}
+        if stage.parser == "annotation":
+            if not {"intent", "allowed_labels", "guidelines", "document.header",
+                    "document.subentries"} <= markers:
+                raise ValueError("annotation prompt lacks source sections or allowed labels")
+            continue
         if not {"intent", "sources", "guidelines", "datamodel.relevant",
                 "interpretation_policy", "proposal_schema"} <= markers:
             raise ValueError("modelling prompts must include intent, sources, model, guidelines, policy and output schema")
@@ -162,7 +270,12 @@ def prepare_modelling(
     inputs: ModellingInput, *, prompt_yaml: str, source: PromptSource,
 ) -> PreparedModellingRun:
     """Freeze exact source/prompt/base bytes before a caller persists and runs them."""
-    _installed_stages(prepare_prompt(prompt_yaml, source))
+    prompt_set = prepare_prompt(prompt_yaml, source)
+    _installed_stages(prompt_set)
+    if any(stage.tools for stage in prompt_set.stages) and inputs.knowledge_config is None:
+        raise ValueError("configured request tools require frozen knowledge configuration")
+    if (prompt_set.stages[0].parser == "annotation") != bool(inputs.annotation_sources):
+        raise ValueError("configured annotation requires exact per-source sections and labels")
     # Detach mutable mappings inside third-party dataclasses from the caller.
     frozen_inputs = ModellingInput.model_validate_json(inputs.model_dump_json())
     return PreparedModellingRun(
@@ -190,8 +303,15 @@ def _values(inputs: ModellingInput) -> dict[str, str]:
         "Use only explicit source statements and supplied context. Do not expand abbreviations, "
         "resolve coreference, guess identity, or add omitted entities, events or relations."
     )
+    intent = inputs.intent
+    if inputs.correction is not None:
+        intent += "\n\nCurrent correction (takes precedence for this new attempt):\n" + inputs.correction
+    if inputs.prior_proposal is not None:
+        intent += "\n\nPrior draft for comparison, not an active instruction:\n" + json.dumps(
+            inputs.prior_proposal.model_dump(mode="json"), ensure_ascii=False
+        )
     return {
-        "intent": inputs.intent,
+        "intent": intent,
         "sources": json.dumps([item.model_dump(mode="json") for item in inputs.sources], ensure_ascii=False),
         "guidelines": (
             f"{inputs.guidelines}\nWritable module: {inputs.target_module_path}\n"
@@ -226,12 +346,16 @@ async def run_modelling(
     ModellingInput.model_validate_json(inputs.model_dump_json())
     prompt_set = prepare_prompt(prepared.prompt_yaml, prepared.prompt_source)
     _installed_stages(prompt_set)
+    if (prompt_set.stages[0].parser == "annotation") != bool(inputs.annotation_sources):
+        raise ValueError("configured annotation differs from prepared source sections")
     if tool_context is not None and (
         tool_context.project_id != inputs.project_id
         or tool_context.branch != inputs.branch
         or tool_context.snapshot_sha256 != inputs.snapshot.closure_sha256
         or tool_context.index.identity_sha256 != inputs.index_identity_sha256
         or tool_context.sources != inputs.sources
+        or tool_context.examples != inputs.examples
+        or tool_context.example_task != inputs.example_task
     ):
         raise ValueError("request tools differ from the prepared modelling scope")
     if any(stage.tools for stage in prompt_set.stages) and tool_context is None:
@@ -241,6 +365,62 @@ async def run_modelling(
     results: list[ModellingStageResult] = []
     plan: PlanProposal | None = None
     for stage in prompt_set.stages:
+        if stage.parser == "annotation":
+            annotations: list[dict[str, object]] = []
+            for source in inputs.sources:
+                sections = next(item for item in inputs.annotation_sources
+                                if item.source_id == source.source_id)
+                source_values = dict(values)
+                source_values.update({
+                    "allowed_labels": ", ".join(sections.allowed_labels),
+                    "category_names": ", ".join(sections.category_names) or "(none)",
+                    "document.header": sections.header.text,
+                    "document.subentries": "\n".join(
+                        f'Subentry {index}: "{item.text}"'
+                        for index, item in enumerate(sections.subentries, 1)
+                    ) or "(No subentries)",
+                    "datamodel.relevant": inputs.context_text,
+                })
+                rendered = render_messages(prompt_set, stage.id, source_values)
+                call = _StageCall(
+                    inputs.selection,
+                    tuple(Message(role=role, content=content) for role, content in rendered),
+                    inputs.feedback_limit, inputs.max_output_tokens,
+                    inputs.request_token_budget, inputs.temperature,
+                )
+
+                async def evaluate_annotation(
+                    raw: str, _sections: AnnotationSourceInput = sections,
+                ) -> tuple[AnnotationDraft, ValidationReport]:
+                    draft, issues = parse_annotation(raw, subentry_count=len(_sections.subentries))
+                    return validate_annotation(
+                        draft, header_text=_sections.header.text,
+                        subentry_texts=tuple(item.text for item in _sections.subentries),
+                        allowed_labels=_sections.allowed_labels, parse_issues=issues,
+                    )
+
+                try:
+                    annotation_execution = await run_stage(
+                        call, evaluate=evaluate_annotation, feedback=_feedback,
+                        service=service, credentials=credentials, run_budget=run_budget,
+                    )
+                except RateLimitedError:
+                    results.append(_rate_limited_stage(stage.id, call.messages, source_id=source.source_id))
+                    return ModellingResult("needs_review", tuple(results))
+                results.append(ModellingStageResult(
+                    stage.id, annotation_execution.output, annotation_execution.report,
+                    annotation_execution.turns, annotation_execution.transcript,
+                    annotation_execution.usage_by_call, source_id=source.source_id,
+                ))
+                if not annotation_execution.report.valid or annotation_execution.output is None:
+                    return ModellingResult("needs_review", tuple(results))
+                annotations.append({
+                    "source_id": source.source_id,
+                    "document": source.document.model_dump(mode="json"),
+                    "annotation": annotation_execution.output.model_dump(mode="json"),
+                })
+            values[f"stage.{stage.id}.output"] = json.dumps(annotations, ensure_ascii=False)
+            continue
         schema = PlanProposal if stage.parser == "plan" else ModelProposal
         values["proposal_schema"] = json.dumps(schema.model_json_schema(), ensure_ascii=False)
         rendered = render_messages(prompt_set, stage.id, values)
@@ -250,19 +430,22 @@ async def run_modelling(
         )
         candidate: CandidateCheck | None = None
 
-        async def evaluate(raw: str) -> tuple[PlanProposal | ModelProposal | None, ValidationReport]:
+        async def evaluate(
+            raw: str, _stage_parser: str = stage.parser,
+            _plan: PlanProposal | None = plan,
+        ) -> tuple[PlanProposal | ModelProposal | None, ValidationReport]:
             nonlocal candidate
             candidate = None
-            if stage.parser == "plan":
+            if _stage_parser == "plan":
                 proposal, issues = parse_plan(raw)
                 return proposal, ValidationReport(valid=not issues, issues=issues)
             model, issues = parse_model(raw)
             if model is None or issues:
                 return model, ValidationReport(valid=False, issues=issues)
-            if plan is None:
+            if _plan is None:
                 raise RuntimeError("model stage cannot run without a parsed plan")
             candidate = await asyncio.to_thread(
-                check_candidate, plan, model, base=inputs.base, sources=inputs.sources,
+                check_candidate, _plan, model, base=inputs.base, sources=inputs.sources,
                 target_module_path=inputs.target_module_path, target_module_id=inputs.target_module_id,
                 owned_namespaces=inputs.owned_namespaces, shape_modules=inputs.shape_modules,
                 target_shapes_path=inputs.target_shapes_path,
@@ -280,10 +463,14 @@ async def run_modelling(
             )
             if tool_context is not None and stage.tools else None
         )
-        execution: StageExecution[PlanProposal | ModelProposal] = await run_stage(
-            call, evaluate=evaluate, feedback=_feedback,
-            service=service, credentials=credentials, tools=tools, run_budget=run_budget,
-        )
+        try:
+            execution: StageExecution[PlanProposal | ModelProposal] = await run_stage(
+                call, evaluate=evaluate, feedback=_feedback,
+                service=service, credentials=credentials, tools=tools, run_budget=run_budget,
+            )
+        except RateLimitedError:
+            results.append(_rate_limited_stage(stage.id, call.messages))
+            return ModellingResult("needs_review", tuple(results))
         results.append(ModellingStageResult(
             stage.id, execution.output, execution.report, execution.turns,
             execution.transcript, execution.usage_by_call, candidate,

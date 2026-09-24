@@ -1,4 +1,4 @@
-"""Standalone annotation worker; start one process per database/deployment."""
+"""Standalone annotation and modelling worker; one process per deployment."""
 
 from __future__ import annotations
 
@@ -16,8 +16,9 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
 
     install_global_log_redaction()
 
-    from MongoDBAPI.database_connector import close_mongo_client  # type: ignore[import-untyped]
-    from .generation_runtime import AnnotationExecutor, thread_service
+    from MongoDBAPI import database_connector  # type: ignore[import-untyped]
+
+    from .generation_runtime import WorkflowExecutor, thread_service
     from .snapshot_runtime import close_snapshot_source
     from .threads.worker import ThreadWorker, singleton_lock
 
@@ -33,14 +34,14 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
             service = await thread_service(settings)
             worker = ThreadWorker(
                 service.queue,
-                AnnotationExecutor(settings.workflow.worker.concurrency),
+                WorkflowExecutor(settings.workflow.worker.concurrency),
                 policy=settings.workflow.worker,
                 acceptance=service.acceptance,
             )
             await worker.recover()
             await worker.run(stop=stop, until_idle=until_idle)
         finally:
-            await close_mongo_client()
+            await database_connector.close_mongo_client()
             close_snapshot_source()
 
 

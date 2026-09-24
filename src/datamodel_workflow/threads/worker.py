@@ -5,10 +5,9 @@ from __future__ import annotations
 import asyncio
 import logging
 import sys
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator
 
 from gta.completion.errors import RateLimitedError
 
@@ -86,27 +85,69 @@ class ThreadWorker:
             after = operations[-1]["_id"]
 
     async def _execute(self, claimed: MongoDocument) -> None:
+        cancelled_by_owner = asyncio.Event()
+        monitor_failed = asyncio.Event()
+        execution = asyncio.ensure_future(self.execute(claimed["work"]["prepared"]))
+        monitor = asyncio.create_task(
+            self._watch_claim(claimed, execution, cancelled_by_owner, monitor_failed)
+        )
         try:
             content, valid = await asyncio.wait_for(
-                self.execute(claimed["work"]["prepared"]),
+                execution,
                 self.policy.run_timeout_seconds,
             )
         except RateLimitedError as error:
-            await self.queue.defer(
-                claimed, policy=self.policy, retry_after=error.retry_after
-            )
+            if claimed["work"]["prepared"].get("kind") == "datamodel":
+                # Earlier stages may have spent tokens; replaying the whole run would bill twice.
+                await self.queue.fail(claimed, "rate_limited_model_run")
+            else:
+                await self.queue.defer(
+                    claimed, policy=self.policy, retry_after=error.retry_after
+                )
         except asyncio.CancelledError:
+            if cancelled_by_owner.is_set():
+                return
+            if monitor_failed.is_set():
+                await self.queue.fail(claimed, "claim_monitor_failed")
+                return
             # Cancellation/termination must never make a provider call replay automatically.
             await self.queue.fail(claimed, "worker_interrupted")
             raise
         except TimeoutError:
             await self.queue.fail(claimed, "generation_timeout")
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001 - contain provider failure at durable queue boundary
             # Provider text may contain secrets or document content; persist only error type.
             logger.warning("Generation failed: %s", type(error).__name__)
             await self.queue.fail(claimed, type(error).__name__)
         else:
             await self.queue.finish(claimed, content, valid=valid)
+        finally:
+            monitor.cancel()
+            await asyncio.gather(monitor, return_exceptions=True)
+
+    async def _watch_claim(
+        self,
+        claimed: MongoDocument,
+        execution: asyncio.Future[tuple[MongoDocument, bool]],
+        cancelled_by_owner: asyncio.Event,
+        monitor_failed: asyncio.Event,
+    ) -> None:
+        """Stop pending provider awaits promptly after an owner cancels a claim."""
+        while not execution.done():
+            await asyncio.sleep(self.policy.poll_seconds)
+            try:
+                current = await self.queue.repository.get(claimed["_id"], scope_of(claimed))
+            except Exception as error:  # noqa: BLE001 - lost claim verification must stop provider work
+                logger.warning("Claim monitor failed: %s", type(error).__name__)
+                monitor_failed.set()
+                execution.cancel()
+                return
+            if (current["status"] != "running"
+                    or current.get("current_attempt_id") != claimed["current_attempt_id"]
+                    or current.get("work", {}).get("token") != claimed["work"]["token"]):
+                cancelled_by_owner.set()
+                execution.cancel()
+                return
 
     async def run(self, *, stop: asyncio.Event, until_idle: bool = False) -> None:
         active: set[asyncio.Task[None]] = set()

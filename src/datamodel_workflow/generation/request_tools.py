@@ -7,8 +7,9 @@ constructing this context. A tool call cannot fetch new data or select its own s
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any, Mapping
+from typing import Any, Literal
 
 from gta.completion import ToolDefinition
 
@@ -71,6 +72,8 @@ class RequestToolContext:
     enabled_tools: tuple[str, ...]
     sources: tuple[SourceDocument, ...] = ()
     examples: tuple[Example, ...] = ()
+    example_task: Literal["annotation"] | None = None
+    example_selection_reason: str | None = None
     cqs_by_term: Mapping[str, tuple[CompetencyQuestion, ...]] = field(default_factory=dict)
     shapes_by_term: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     resolved_references: Mapping[str, str] = field(default_factory=dict)
@@ -193,7 +196,8 @@ def execute_request_tool(
         ranked_examples = sorted(
             context.examples, key=lambda item: (-item.score, item.document.document_id),
         )
-        return {"examples": [{
+        return {"task": context.example_task,
+                "reason": context.example_selection_reason, "examples": [{
             "document": example.document.model_dump(mode="json"),
             "score": example.score,
             "source": _clip(example.source_text, 2000),

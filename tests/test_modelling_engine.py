@@ -6,15 +6,21 @@ import json
 from dataclasses import replace
 
 import pytest
-from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter, Usage
+from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter, RetryPolicy, Usage
+from gta.completion.errors import RateLimitedError
 from rdflib import Graph, URIRef
 
 from src.datamodel_workflow.content_hash import utf8_sha256
 from src.datamodel_workflow.datamodel_snapshots.models import SnapshotManifest
-from src.datamodel_workflow.generation.context import CompletionSelection, PromptSource
-from src.datamodel_workflow.generation.modelling import ModellingInput, prepare_modelling, run_modelling
-from src.datamodel_workflow.generation.prompts import bundled_modelling_prompt
-from src.datamodel_workflow.generation.stages.modelling import SourceDocument
+from src.datamodel_workflow.generation.context import CompletionSelection, PromptSource, SourceSection
+from src.datamodel_workflow.generation.examples import Example
+from src.datamodel_workflow.generation.modelling import (
+    AnnotationSourceInput, ModellingInput, PriorModellingProposal,
+    prepare_modelling, run_modelling,
+)
+from src.datamodel_workflow.generation.modelling_output import encode_modelling_result
+from src.datamodel_workflow.generation.prompts import bundled_annotation_prompt, bundled_modelling_prompt
+from src.datamodel_workflow.generation.stages.modelling import PlanProposal, SourceDocument
 from src.datamodel_workflow.projects.context import DatamodelSnapshotRef
 from src.datamodel_workflow.text_references import document_reference, segment_reference
 from src.datamodel_workflow.validation import (
@@ -178,6 +184,23 @@ def test_preparation_rejects_unpinned_module_or_shape_inputs() -> None:
         _inputs(target_shapes_path="imported.ttl")
 
 
+def test_accepted_examples_are_exact_frozen_prepared_inputs() -> None:
+    source = _source("s1", "Alice petitioned.")
+    example = Example(
+        document=source.document, source_text=source.text,
+        accepted_output={"entities": ["Alice"]},
+        snapshot_sha256=_base().closure_sha256, score=0.7,
+    )
+    prepared = prepare_modelling(
+        _inputs(examples=(example,), example_selection_reason="accepted_similarity"),
+        prompt_yaml=bundled_modelling_prompt(), source=SOURCE,
+    )
+    restored = type(prepared).model_validate_json(prepared.model_dump_json())
+    assert restored.inputs.examples == (example,)
+    with pytest.raises(ValueError, match="outside prepared project or snapshot"):
+        _inputs(examples=(replace(example, snapshot_sha256="0" * 64),))
+
+
 @pytest.mark.asyncio
 async def test_two_sources_plan_and_candidate_use_shared_checker_without_promotion() -> None:
     adapter = MockAdapter([_response(_plan()), _response(_model())])
@@ -289,3 +312,126 @@ async def test_configured_refine_stage_receives_plan_and_previous_model() -> Non
     assert len(adapter.requests) == 3
     assert any("Previous candidate:" in (message.content or "") for message in adapter.requests[2].messages)
     assert not any(message.role == "assistant" for message in adapter.requests[2].messages)
+
+
+@pytest.mark.asyncio
+async def test_annotate_two_exact_sources_before_plan_and_model() -> None:
+    import yaml
+
+    prompt = yaml.safe_load(bundled_modelling_prompt())
+    annotate = yaml.safe_load(bundled_annotation_prompt())["stages"][0]
+    prompt["stages"].insert(0, annotate)
+    prompt["stages"][1]["depends_on"] = ["annotate"]
+    prompt["stages"][1]["messages"][-1]["template"] += (
+        "\nSource annotations:\n{stage.annotate.output}\n"
+    )
+    sections = tuple(AnnotationSourceInput(
+        source_id=source.source_id,
+        header=SourceSection(text=source.text, start=0, end=len(source.text)),
+        allowed_labels=("Person",),
+    ) for source in _inputs().sources)
+    annotation = 'Header:\nEntities: [Person: "Alice"]\nSubentries:\n'
+    annotation_two = 'Header:\nEntities: [Person: "Bob"]\nSubentries:\n'
+    adapter = MockAdapter([
+        _response(annotation), _response(annotation_two),
+        _response(_plan()), _response(_model()),
+    ])
+    prepared = prepare_modelling(
+        _inputs(annotation_sources=sections), prompt_yaml=yaml.safe_dump(prompt), source=SOURCE,
+    )
+    result = await run_modelling(prepared, service=CompletionService(adapter))
+    assert result.status == "proposed", result.stages
+    assert [stage.stage_id for stage in result.stages] == [
+        "annotate", "annotate", "plan", "turtle",
+    ]
+    assert [stage.source_id for stage in result.stages[:2]] == ["s1", "s2"]
+    assert "Alice" in (adapter.requests[2].messages[-1].content or "")
+    assert "Bob" in (adapter.requests[2].messages[-1].content or "")
+    assert not any(message.role == "assistant" for message in adapter.requests[2].messages)
+
+
+def test_annotation_configuration_requires_exact_server_sections_and_plan_dependency() -> None:
+    import yaml
+
+    prompt = yaml.safe_load(bundled_modelling_prompt())
+    prompt["stages"].insert(0, yaml.safe_load(bundled_annotation_prompt())["stages"][0])
+    prompt["stages"][1]["depends_on"] = ["annotate"]
+    prompt["stages"][1]["messages"][-1]["template"] += "\n{stage.annotate.output}"
+    with pytest.raises(ValueError, match="exact per-source sections"):
+        prepare_modelling(_inputs(), prompt_yaml=yaml.safe_dump(prompt), source=SOURCE)
+    sections = (AnnotationSourceInput(
+        source_id="s1", header=SourceSection(text="Alice petitioned.", start=0, end=17),
+        allowed_labels=("Person",),
+    ),)
+    with pytest.raises(ValueError, match="every selected source"):
+        _inputs(annotation_sources=sections)
+    prompt["stages"][1]["messages"][-1]["template"] = prompt["stages"][1]["messages"][-1]["template"].replace(
+        "\n{stage.annotate.output}", "",
+    )
+    with pytest.raises(ValueError, match="must consume configured source annotations"):
+        prepare_modelling(_inputs(), prompt_yaml=yaml.safe_dump(prompt), source=SOURCE)
+
+
+@pytest.mark.asyncio
+async def test_rate_limit_after_plan_keeps_replayable_partial_draft() -> None:
+    adapter = MockAdapter([_response(_plan()), RateLimitedError(retry_after=60.0)])
+    prepared = prepare_modelling(
+        _inputs(), prompt_yaml=bundled_modelling_prompt(), source=SOURCE,
+    )
+    result = await run_modelling(
+        prepared, service=CompletionService(adapter, policy=RetryPolicy(max_attempts=1)),
+    )
+    assert result.status == "needs_review"
+    assert [stage.stage_id for stage in result.stages] == ["plan", "turtle"]
+    assert isinstance(result.stages[0].proposal, PlanProposal)
+    assert result.stages[1].proposal is None
+    assert result.stages[1].report.issues[0].code == "rate_limited"
+    durable = encode_modelling_result(prepared, result).model_dump(mode="json")
+    assert durable["stages"][0]["proposal"]["questions"][0]["id"] == "q1"
+    assert durable["report"]["valid"] is False
+
+
+@pytest.mark.asyncio
+async def test_durable_output_carries_actual_summaries_patches_and_cq_delta() -> None:
+    previous_value = json.loads(_plan())
+    previous_value["questions"].append({
+        "id": "q3", "question": "What was the petition outcome?",
+        "rationale": "The earlier intent asked for outcomes.",
+    })
+    previous = PlanProposal.model_validate_json(json.dumps(previous_value))
+    prior = PriorModellingProposal(artifact_ref="draft:1", plan=previous)
+    changed = json.loads(_plan())
+    changed["questions"][0]["question"] = "Which people petitioned?"
+    changed["questions"][0]["rationale"] = "The correction asks for people."
+    changed["questions"].append({
+        "id": "q2", "question": "When did they petition?",
+        "rationale": "The correction asks for dates.",
+    })
+    model = json.loads(_model())
+    model["queries"].append({
+        "question_id": "q2", "query": f"ASK {{ ?p a <{EX}Petition> }}",
+    })
+    adapter = MockAdapter([_response(json.dumps(changed)), _response(json.dumps(model))])
+    prepared = prepare_modelling(
+        _inputs(correction="Include dates and identify the people.", prior_proposal=prior),
+        prompt_yaml=bundled_modelling_prompt(), source=SOURCE,
+    )
+    result = await run_modelling(prepared, service=CompletionService(adapter))
+    assert result.status == "proposed"
+    output = encode_modelling_result(prepared, result)
+    durable = output.model_dump(mode="json")
+    assert durable["kind"] == "datamodel"
+    assert durable["assistant_messages"][0]["text"] == changed["summary"]
+    assert durable["assistant_messages"][0]["text_origin"] == "proposal_summary"
+    assert {change["kind"] for change in durable["cq_changes"]} == {
+        "added", "revised", "dropped",
+    }
+    assert next(change for change in durable["cq_changes"]
+                if change["kind"] == "dropped")["rationale"] is None
+    candidate = durable["stages"][-1]["candidate"]
+    assert candidate["tbox_patch"]["additions_nt"]
+    assert candidate["modules"][0]["content"]
+    assert candidate["contract_report"]["report_sha256"]
+    assert durable["stages"][-1]["proposal"]["evidence"][0]["source_id"] == "s1"
+    assert durable["stages"][0]["rounds"][0]["response_index"] >= 0
+    json.dumps(durable)

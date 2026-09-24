@@ -1,9 +1,10 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Thread, ThreadItem } from "../../threads/types";
+import { DatamodelDraft, sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
 import { getThreadWorkspace, threadWorkspaceGeneration, updateThreadWorkspace } from "../../threads/workspaceMemory";
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS } from "../ui/formStyles";
+import ModelDraftReview from "./ModelDraftReview";
 
 interface Props {
   thread: Thread;
@@ -11,6 +12,7 @@ interface Props {
   ownerId: string;
   busy: boolean;
   onAddMessage: (text: string) => Promise<boolean>;
+  onOpenDocument?: (documentId: string) => void;
   children?: React.ReactNode;
 }
 
@@ -19,7 +21,7 @@ function itemTime(value: string, locale: string): string {
   return Number.isNaN(date.getTime()) ? "" : date.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
 }
 
-export default function ThreadConversation({ thread, items, ownerId, busy, onAddMessage, children }: Props) {
+export default function ThreadConversation({ thread, items, ownerId, busy, onAddMessage, onOpenDocument, children }: Props) {
   const { t, i18n } = useTranslation();
   const [draft, setDraft] = useState(() => getThreadWorkspace(ownerId, thread.branch, thread._id).draft);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -27,6 +29,8 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
   const mounted = useRef(true);
   const nearBottom = useRef(getThreadWorkspace(ownerId, thread.branch, thread._id).nearBottom);
   const ordered = useMemo(() => [...items].sort((left, right) => left.sequence - right.sequence), [items]);
+  const attemptsById = useMemo(() => new Map<string, ThreadItem>(items.filter(item => item.type === "attempt")
+    .map(item => [item.item_id, item] as const)), [items]);
   const lastSequence = ordered.length ? ordered[ordered.length - 1].sequence : 0;
   const canPost = thread.status === "needs_input" || thread.status === "needs_review" || thread.status === "failed";
   useEffect(() => () => { mounted.current = false; }, []);
@@ -69,18 +73,38 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
           <p>{item.body.text}</p>
         </li>;
         if (item.type === "draft") {
+          const modelling = item.body.content?.kind === "datamodel" ? item.body.content : null;
+          const sourceDocuments = modelling ? sourceDocumentsForDraft(item, attemptsById) : {};
           const report = item.body.content?.report;
           const revision = typeof item.body.revision === "number" ? item.body.revision : null;
           const heading = <>{t("threads.draftActivity", { revision: revision ?? "?" })} ·
-            {report ? (report.valid ? t("threads.validDraft") : t("threads.invalidDraft")) : t("threads.draftSaved")}
+            {report ? (modelling ?
+              (report.valid ? t("threads.modelChecksPassed") : t("threads.modelChecksNeedWork")) :
+              (report.valid ? t("threads.validDraft") : t("threads.invalidDraft"))) : t("threads.draftSaved")}
             <time dateTime={item.created_at}>{time}</time></>;
-          return <li className="threads-artifact" key={item.item_id}>{report?.issues?.length ?
+          return <li className="threads-artifact" key={item.item_id}>
+            {modelling?.assistant_messages?.filter(message => message.text.trim()).map((message, index) =>
+              <div className="threads-message threads-assistant-message" key={`${message.stage_id}-${index}`}>
+                <div className="threads-message-meta"><strong>{t("threads.assistant")}</strong>
+                  <span>{message.stage_id}{message.source_id ? ` · ${message.source_id}` : ""}</span>
+                  <time dateTime={item.created_at}>{time}</time></div>
+                {message.text_origin === "raw_response" ? <details><summary>{t("threads.rawAssistantResponse")}</summary><pre>{message.text}</pre></details> :
+                  <p>{message.text}</p>}
+                {message.truncated && <small>{t("threads.assistantSummaryTruncated")}</small>}
+              </div>)}
+            {modelling ? <details><summary>{heading}</summary>
+              {item.item_id === thread.current_draft?.item_id ?
+                <p>{modelling.stages?.find(stage => stage.proposal_kind === "model")?.proposal?.summary || t("threads.draftSaved")}</p> :
+                <ModelDraftReview content={modelling as DatamodelDraft} revision={revision ?? undefined}
+                  sourceDocuments={sourceDocuments} onOpenDocument={onOpenDocument} />}
+            </details> : report?.issues?.length ?
             <details><summary>{heading}</summary><ul>{report.issues.map((issue, index) =>
               <li key={index}>{issue.location}: {issue.message}</li>)}</ul></details> :
             <div className="threads-activity-line">{heading}</div>}</li>;
         }
         const heading = <>{t(`threads.item.${item.type}`, { defaultValue: item.type })}<time dateTime={item.created_at}>{time}</time></>;
         const detail = item.type === "status" ? String(item.body.to ?? "") :
+          item.type === "model_review" ? t(`threads.reviewDecision.${String(item.body.decision ?? "")}`) :
           item.type === "attempt" && item.body.prepared?.document ?
             `${item.body.prepared.document.document_id} · ${item.body.prepared.document.revision}` : "";
         return <li className="threads-activity" key={item.item_id}>{detail ?
@@ -97,7 +121,7 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
           updateThreadWorkspace(ownerId, thread.branch, thread._id, { draft: event.target.value });
         }} />
       <div className="threads-actions"><AppButton variant="primary" disabled={busy || !draft.trim()} onClick={post}>{t("threads.saveMessage")}</AppButton>
-        <span className="threads-hint">{thread.task === "datamodel" ? t("threads.modellingUnavailable") : t("threads.messageOnly")}</span></div>
+        <span className="threads-hint">{thread.task === "datamodel" ? t("threads.modelMessageOnly") : t("threads.messageOnly")}</span></div>
     </div>}
   </section>;
 }

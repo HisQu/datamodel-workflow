@@ -13,6 +13,7 @@ import ThreadComposer from "./ThreadComposer";
 import ThreadDetail from "./ThreadDetail";
 import ThreadList from "./ThreadList";
 import LinkedRecordsPanel from "./LinkedRecordsPanel";
+import ModelGenerationPanel from "./ModelGenerationPanel";
 import { setThreadWorkspaceOwner } from "../../threads/workspaceMemory";
 import "./threads.css";
 
@@ -167,6 +168,15 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
     }));
     if (success) setGeneratingSaved(false);
   };
+  const generateModel = async (selection: { provider: string; model: string }, documentIds: string[],
+    intentItemId: string, priorDraftItemId?: string) => {
+    if (!selected) return;
+    const success = await mutate(() => threadApi.generateModel(selected._id, {
+      expected_revision: selected.revision, selection, document_ids: documentIds,
+      intent_item_id: intentItemId, ...(priorDraftItemId ? { prior_draft_item_id: priorDraftItemId } : {}),
+    }));
+    if (success) setGeneratingSaved(false);
+  };
   const replaceDocuments = async (ids: string[]) => {
     return selected ? mutate(() => threadApi.replaceDocuments(selected._id, selected.revision, ids)) : false;
   };
@@ -228,14 +238,27 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
           <ThreadDetail key={`${userId ?? ""}:${selected._id}`} thread={selected} items={selectedItems} ownerId={selected.owner_id || userId || ""}
             loading={events.loading} busy={busy} error={events.error} conflict={conflict}
             onRetryLoad={() => void events.refresh()} onAddMessage={addNote}
+            onOpenDocument={onOpenDocument}
             onEdit={draft => mutate(() => threadApi.edit(selected._id, selected.revision, draft))}
             onAccept={accept}
             onRetry={async () => { await mutate(() => threadApi.retry(selected._id, selected.revision)); }}
+            onContinueModel={async () => { await mutate(() => threadApi.continueModel(selected._id, selected.revision)); }}
+            onReviewModel={async decision => {
+              if (!selected.current_draft) return;
+              await mutate(() => threadApi.reviewModel(selected._id, {
+                expected_revision: selected.revision, draft_item_id: selected.current_draft!.item_id,
+                draft_revision: selected.current_draft!.revision, decision,
+              }));
+            }}
             onStatus={async action => { await mutate(() => threadApi.changeStatus(selected._id, action, selected.revision)); }}
             onGenerateSaved={() => setGeneratingSaved(true)}
-            generationPanel={generatingSaved && <ThreadComposer api={api} documentId={null}
-              savedThread={selected} onSave={saveIntent} onGenerate={generate} busy={busy}
-              generationReady={Boolean(capabilities?.annotation_ready)} />} />
+            generationPanel={generatingSaved && (selected.task === "annotation" || ["needs_input", "needs_review", "failed"].includes(selected.status)) &&
+              (selected.task === "datamodel" ?
+              <ModelGenerationPanel api={api} thread={selected} items={selectedItems}
+                ready={Boolean(capabilities?.datamodel_generation_ready)} reasons={capabilities?.datamodel_reasons ?? []}
+                busy={busy} onRun={generateModel} /> :
+              <ThreadComposer api={api} documentId={null} savedThread={selected} onSave={saveIntent}
+                onGenerate={generate} busy={busy} generationReady={Boolean(capabilities?.annotation_ready)} />)} />
         </>}
         {!composing && !selected && <div className="threads-welcome"><p>{t("threads.chooseThread")}</p>
           <AppButton variant="primary" onClick={begin}>{t("threads.newThread")}</AppButton></div>}

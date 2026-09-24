@@ -1,11 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiClient } from "../../api/client";
-import { useModelCatalog } from "../../hooks/useModelCatalog";
 import { Thread } from "../../threads/types";
-import { modelOptionKey } from "../../types/modelCatalog";
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS, FORM_SELECT_CLASS } from "../ui/formStyles";
+import GenerationModelPicker from "./GenerationModelPicker";
 
 interface Props {
   api: ApiClient;
@@ -15,35 +14,6 @@ interface Props {
   savedThread?: Thread | null;
   busy: boolean;
   generationReady: boolean;
-}
-
-function GenerationPicker({ api, onGenerate, busy }: {
-  api: ApiClient;
-  onGenerate: (selection: { provider: string; model: string }) => Promise<void>;
-  busy: boolean;
-}) {
-  const { t } = useTranslation();
-  const catalog = useModelCatalog({
-    api, useCase: "ner", noModelsError: t("threads.noModels"),
-    loadFailedError: t("threads.modelsFailed"),
-  });
-  const reloadCatalog = catalog.reload;
-  useEffect(() => { void reloadCatalog(); }, [reloadCatalog]);
-  return <div className="threads-generation-picker">
-    <label className={FORM_LABEL_CLASS} htmlFor="threads-model">{t("threads.model")}</label>
-    <select id="threads-model" className={FORM_SELECT_CLASS} value={catalog.selectedModel}
-      onChange={event => catalog.setSelectedModel(event.target.value)} disabled={busy || catalog.loading}>
-      <option value="">{t("threads.chooseModel")}</option>
-      {catalog.models.map(model => <option key={modelOptionKey(model)} value={modelOptionKey(model)}>
-        {model.display_name} ({model.provider})
-      </option>)}
-    </select>
-    {catalog.error && <p role="alert" className="threads-error">{catalog.error}</p>}
-    <AppButton variant="primary" disabled={busy || !catalog.selectedEntry}
-      onClick={() => catalog.selectedEntry && onGenerate({ provider: catalog.selectedEntry.provider, model: catalog.selectedEntry.provider_model_id })}>
-      {t("threads.generateNow")}
-    </AppButton>
-  </div>;
 }
 
 export default function ThreadComposer({ api, documentId, onSave, onGenerate, savedThread, busy, generationReady }: Props) {
@@ -89,8 +59,9 @@ export default function ThreadComposer({ api, documentId, onSave, onGenerate, sa
         {savedIds.map(id => <option key={id} value={id}>{id}</option>)}
       </select>
       {!generationReady && <p className="threads-notice">{t("threads.generationUnavailable")}</p>}
-      {generationReady && <GenerationPicker api={api} busy={busy} onGenerate={selection => onGenerate(savedThread!, targetDocumentId, selection)} />}
+      {generationReady && <GenerationModelPicker api={api} useCase="ner" selectId="threads-model"
+        buttonLabel={t("threads.generateNow")} busy={busy}
+        onGenerate={selection => onGenerate(savedThread!, targetDocumentId, selection)} />}
     </div>}
-    {savedThread?.task === "datamodel" && <p className="threads-hint">{t("threads.modellingUnavailable")}</p>}
   </section>;
 }

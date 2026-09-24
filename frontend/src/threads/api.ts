@@ -23,6 +23,12 @@ export function createThreadApi(api: ApiClient) {
       api.post<Thread>(`${base}/${segment(id)}/messages`, body),
     generate: (id: string, body: { expected_revision: number; target_document_id: string; selection: { provider: string; model: string } }) =>
       api.post<Thread>(`${base}/${segment(id)}/run`, body),
+    generateModel: (id: string, body: { expected_revision: number; selection: { provider: string; model: string }; document_ids: string[]; intent_item_id: string; prior_draft_item_id?: string }) =>
+      api.post<Thread>(`${base}/${segment(id)}/model`, body),
+    continueModel: (id: string, expected_revision: number) =>
+      api.post<Thread>(`${base}/${segment(id)}/continue`, { expected_revision }),
+    reviewModel: (id: string, body: { expected_revision: number; draft_item_id: string; draft_revision: number; decision: "reviewed" | "changes_requested" }) =>
+      api.post<Thread>(`${base}/${segment(id)}/review`, body),
     replaceDocuments: (id: string, expected_revision: number, document_ids: string[]) =>
       api.put<Thread>(`${base}/${segment(id)}/documents`, { expected_revision, document_ids }),
     events: (id: string, afterSequence = 0) =>

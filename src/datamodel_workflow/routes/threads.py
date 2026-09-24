@@ -2,142 +2,25 @@
 
 from __future__ import annotations
 
-import json
-from collections.abc import Awaitable, Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import Awaitable, Callable
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.encoders import jsonable_encoder
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from ..auth import get_authorized_user
-from ..generation.context import AnnotationDraft, CompletionSelection, PreparedRun
-from ..generation.prompts import PersonalPromptChoice
-from ..text_references import DocumentRef, ReferenceId
+from ..generation.context import PreparedRun
+from ..text_references import DocumentRef
 from ..threads.models import AcceptCommand, Status, ThreadCreate, ThreadScope
 from ..threads.repository import MongoDocument, ThreadConflict
 from ..threads.service import ThreadService, prepared_run
 
 
-class RequestModel(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-
-class StartAnnotation(RequestModel):
-    thread_id: str = Field(min_length=1, max_length=120, pattern=r"^[a-zA-Z0-9_-]+$")
-    document_id: str = Field(min_length=1, max_length=120)
-    branch: str = Field(default="main", min_length=1, max_length=120)
-    intent: str = Field(min_length=1, max_length=16000)
-    selection: CompletionSelection
-    personal_prompt: PersonalPromptChoice | None = None
-    lane: Literal["interactive", "batch"] = "interactive"
-
-
-class StartIntent(RequestModel):
-    thread_id: str = Field(min_length=1, max_length=120, pattern=r"^[a-zA-Z0-9_-]+$")
-    document_ids: list[ReferenceId] = Field(default_factory=list, max_length=20)
-    branch: str = Field(default="main", min_length=1, max_length=120)
-    intent: str = Field(min_length=1, max_length=16000)
-    task: Literal["annotation", "datamodel"] = "annotation"
-
-    @model_validator(mode="after")
-    def annotation_needs_document(self) -> StartIntent:
-        if self.task == "annotation" and not self.document_ids:
-            raise ValueError("annotation thread requires a linked document")
-        return self
-
-    @field_validator("document_ids")
-    @classmethod
-    def unique_documents(cls, value: list[str]) -> list[str]:
-        if len(set(value)) != len(value):
-            raise ValueError("duplicate document ID")
-        return value
-
-
-class RevisionRequest(RequestModel):
-    expected_revision: int = Field(strict=True, ge=1)
-
-
-class ReplaceDocuments(RevisionRequest):
-    document_ids: list[ReferenceId] = Field(max_length=20)
-
-    @field_validator("document_ids")
-    @classmethod
-    def unique_documents(cls, value: list[str]) -> list[str]:
-        if len(set(value)) != len(value):
-            raise ValueError("duplicate document ID")
-        return value
-
-
-class RunAnnotation(RevisionRequest):
-    target_document_id: str = Field(min_length=1, max_length=120)
-    selection: CompletionSelection
-    personal_prompt: PersonalPromptChoice | None = None
-
-
-class AddMessage(RevisionRequest):
-    message_id: str = Field(min_length=1, max_length=120, pattern=r"^[a-zA-Z0-9_-]+$")
-    text: str = Field(min_length=1, max_length=16000)
-
-
-class EditDraft(RevisionRequest):
-    draft: AnnotationDraft
-
-    @field_validator("draft", mode="before")
-    @classmethod
-    def json_draft(cls, value: Any) -> AnnotationDraft:
-        return AnnotationDraft.model_validate_json(json.dumps(value))
-
-
-class AcceptDraft(RequestModel):
-    operation_id: str = Field(min_length=1, max_length=120)
-    draft_item_id: str = Field(min_length=1, max_length=120)
-    draft_revision: int = Field(strict=True, ge=1)
-    expected_accepted_revision: int = Field(strict=True, ge=0)
-
-
-class CopyDraft(RequestModel):
-    new_thread_id: str = Field(
-        min_length=1, max_length=120, pattern=r"^[a-zA-Z0-9_-]+$"
-    )
-    branch: str = Field(min_length=1, max_length=120)
-
-
-@contextmanager
-def thread_errors() -> Iterator[None]:
-    try:
-        yield
-    except ThreadConflict as error:
-        raise HTTPException(
-            409,
-            detail={
-                "message": str(error),
-                "current": jsonable_encoder(public_thread(error.current)),
-            },
-        ) from error
-    except LookupError as error:
-        raise HTTPException(404, detail=str(error)) from error
-    except ValueError as error:
-        raise HTTPException(422, detail=str(error)) from error
-
-
-def public_thread(thread: MongoDocument | None) -> MongoDocument | None:
-    if thread is None:
-        return None
-    hidden = {"pending_item", "work", "accept_operation_id", "next_sequence",
-              "initial_document_ids"}
-    result = {key: value for key, value in thread.items() if key not in hidden}
-    work = thread.get("work", {})
-    result.update(
-        {
-            "retry_at": work.get("not_before")
-            if thread.get("status") == "queued"
-            else None,
-            "last_error": work.get("last_error"),
-        }
-    )
-    return result
+from .thread_contracts import (
+    AcceptDraft, AddMessage, CopyDraft, EditDraft, ReplaceDocuments, RevisionRequest,
+    RunAnnotation, StartAnnotation as StartAnnotation, StartIntent, public_thread, thread_errors,
+)
+from .thread_modelling import PrepareModel, create_modelling_router
+from ..generation.modelling import PreparedModellingRun
 
 
 def create_thread_router(
@@ -149,6 +32,7 @@ def create_thread_router(
     load_documents: Callable[[list[str], ThreadScope], Awaitable[tuple[DocumentRef, ...]]] | None = None,
     corpus_id: str = "rg",
     capabilities: Callable[[], dict[str, object]] | None = None,
+    prepare_model: PrepareModel | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/threads", tags=["reviewed annotation workflow"])
 
@@ -156,6 +40,11 @@ def create_thread_router(
         if not user.get("_id"):
             raise HTTPException(401, "Authentication required")
         return ThreadScope(project_id=project_id, owner_id=str(user["_id"]))
+
+    router.include_router(create_modelling_router(
+        scope=scope, service_factory=service_factory,
+        check_branch=check_branch, prepare=prepare_model,
+    ))
 
     @router.post("/preview")
     async def preview(
@@ -372,6 +261,8 @@ def create_thread_router(
     ) -> MongoDocument | None:
         with thread_errors():
             service = await service_factory()
+            thread = await service.repository.get(thread_id, owner)
+            await check_branch(thread["branch"])
             return public_thread(
                 await service.edit(
                     thread_id,
@@ -388,9 +279,12 @@ def create_thread_router(
         with thread_errors():
             service = await service_factory()
             thread = await service.repository.get(thread_id, owner)
+            await check_branch(thread["branch"])
             if not thread.get("work"):
                 raise HTTPException(409, "Thread has no prepared annotation run")
             prepared = prepared_run(thread["work"]["prepared"])
+            if isinstance(prepared, PreparedModellingRun):
+                raise HTTPException(409, "Use model review; publication is a separate operation")
             return await service.accept(
                 AcceptCommand(
                     **owner.model_dump(),
@@ -407,6 +301,7 @@ def create_thread_router(
         with thread_errors():
             service = await service_factory()
             thread = await service.repository.get(thread_id, owner)
+            await check_branch(thread["branch"])
             if not thread.get("work"):
                 raise HTTPException(409, "Thread has no prepared annotation run")
             return public_thread(

@@ -35,6 +35,10 @@ class CandidateArtifacts:
     shapes: RdfInput | None
     tbox_patch: PatchPlan
     shape_patch: PatchPlan
+    tbox_additions_nt: str
+    tbox_removals_nt: str
+    shape_additions_nt: str
+    shape_removals_nt: str
 
 
 def _verified_graph(value: RdfInput) -> Graph:
@@ -214,6 +218,16 @@ def _candidate_source(
     )
 
 
+def _patch_nt(triples: set[Triple]) -> str:
+    graph = Graph()
+    for triple in triples:
+        graph.add(triple)
+    serialized = to_canonical_graph(graph).serialize(format="nt")
+    if not isinstance(serialized, str):
+        raise ValueError("RDF patch serializer did not return text")
+    return "".join(sorted(serialized.splitlines(keepends=True)))
+
+
 def _combined_shapes(sources: tuple[RdfInput, ...]) -> RdfInput | None:
     if not sources:
         return None
@@ -309,4 +323,8 @@ def candidate_artifacts(
         shapes=_combined_shapes(tuple(candidate_shape_modules)),
         tbox_patch=tbox_patch,
         shape_patch=shape_patch,
+        tbox_additions_nt=_patch_nt(tbox_patch.staged_additions),
+        tbox_removals_nt=_patch_nt(tbox_patch.staged_removals),
+        shape_additions_nt=_patch_nt(shape_patch.staged_additions),
+        shape_removals_nt=_patch_nt(shape_patch.staged_removals),
     )

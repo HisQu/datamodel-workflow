@@ -63,3 +63,16 @@ test("a save resolving after logout cannot repopulate cleared message memory", a
   await act(async () => finish(true));
   expect(getThreadWorkspace("owner", "main", "thread-a").draft).toBe("");
 });
+
+test("assistant summaries are replayed from persisted draft items after remount", () => {
+  const persisted: ThreadItem[] = [...items, { item_id: "draft-1", sequence: 2, type: "draft",
+    created_at: "2026-09-24T11:00:00Z", body: { content: { kind: "datamodel", schema_version: 1,
+      assistant_messages: [{ stage_id: "plan", text: "The source makes two claims.", text_origin: "proposal_summary" }],
+      report: { valid: true, issues: [] } } } }];
+  const props = { thread, items: persisted, ownerId: "owner", busy: false, onAddMessage: jest.fn(async () => true) };
+  const first = render(<ThreadConversation {...props} />);
+  expect(screen.getByText("The source makes two claims.")).toBeTruthy();
+  first.unmount();
+  render(<ThreadConversation {...props} />);
+  expect(screen.getByText("The source makes two claims.")).toBeTruthy();
+});

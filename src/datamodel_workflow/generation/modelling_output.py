@@ -1,0 +1,202 @@
+"""Bounded JSON contract for durable, reviewable Mode A drafts."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import asdict
+from typing import Any, Literal
+
+from gta.completion import Message, Usage
+
+from ..validation.models import RdfInput
+from .context import AnnotationDraft, FrozenModel, ValidationReport
+from .modelling import ModellingResult, ModellingStageResult, PreparedModellingRun
+from .stages.modelling import ModelProposal, PlanProposal, ProposedQuestion
+
+_MAX_OUTPUT_BYTES = 8_000_000
+_MAX_CHAT_TEXT = 20_000
+
+
+class DurableRdfFile(FrozenModel):
+    path: str
+    format: Literal["turtle", "nt"]
+    sha256: str
+    content: str
+
+
+class DurablePatch(FrozenModel):
+    additions_nt: str
+    removals_nt: str
+
+
+class DurableCandidate(FrozenModel):
+    modules: tuple[DurableRdfFile, ...]
+    shape_modules: tuple[DurableRdfFile, ...]
+    shapes: DurableRdfFile | None
+    tbox_patch: DurablePatch | None
+    shape_patch: DurablePatch | None
+    contract_report: dict[str, Any] | None
+    evidence_coverage_assessed: bool
+    warnings: tuple[str, ...]
+
+
+class DurableRound(FrozenModel):
+    response_index: int
+    report: ValidationReport
+
+
+class DurableStage(FrozenModel):
+    stage_id: str
+    source_id: str | None
+    proposal_kind: Literal["annotation", "plan", "model"] | None
+    proposal: AnnotationDraft | PlanProposal | ModelProposal | None
+    report: ValidationReport
+    transcript: tuple[Message, ...]
+    usage_by_call: tuple[Usage, ...]
+    rounds: tuple[DurableRound, ...]
+    candidate: DurableCandidate | None
+
+
+class AssistantSummary(FrozenModel):
+    stage_id: str
+    source_id: str | None
+    provider: str
+    model: str
+    text: str
+    text_origin: Literal["proposal_summary", "raw_response"]
+    truncated: bool = False
+
+
+class CQChange(FrozenModel):
+    kind: Literal["added", "revised", "dropped"]
+    question_id: str
+    previous: ProposedQuestion | None = None
+    current: ProposedQuestion | None = None
+    rationale: str | None = None
+    rationale_source: Literal["proposal", "none"] = "none"
+
+
+class ModellingOutput(FrozenModel):
+    kind: Literal["datamodel"] = "datamodel"
+    schema_version: Literal[1] = 1
+    status: Literal["proposed", "needs_review"]
+    input_sha256: str
+    prompt_sha256: str
+    report: ValidationReport
+    stages: tuple[DurableStage, ...]
+    assistant_messages: tuple[AssistantSummary, ...]
+    cq_changes: tuple[CQChange, ...] = ()
+
+
+def _rdf_file(value: RdfInput) -> DurableRdfFile:
+    return DurableRdfFile(
+        path=value.path, format=value.format, sha256=value.sha256,
+        content=value.content.decode("utf-8"),
+    )
+
+
+def _candidate(stage: ModellingStageResult) -> DurableCandidate | None:
+    checked = stage.candidate
+    if checked is None:
+        return None
+    artifacts = checked.artifacts
+    return DurableCandidate(
+        modules=tuple(_rdf_file(item) for item in artifacts.modules) if artifacts else (),
+        shape_modules=tuple(_rdf_file(item) for item in artifacts.shape_modules) if artifacts else (),
+        shapes=_rdf_file(artifacts.shapes) if artifacts and artifacts.shapes else None,
+        tbox_patch=DurablePatch(
+            additions_nt=artifacts.tbox_additions_nt,
+            removals_nt=artifacts.tbox_removals_nt,
+        ) if artifacts else None,
+        shape_patch=DurablePatch(
+            additions_nt=artifacts.shape_additions_nt,
+            removals_nt=artifacts.shape_removals_nt,
+        ) if artifacts else None,
+        contract_report=asdict(checked.contracts) if checked.contracts else None,
+        evidence_coverage_assessed=checked.evidence_coverage_assessed,
+        warnings=checked.warnings,
+    )
+
+
+def _stage(stage: ModellingStageResult) -> DurableStage:
+    proposal = stage.proposal
+    kind: Literal["annotation", "plan", "model"] | None = None
+    if isinstance(proposal, AnnotationDraft):
+        kind = "annotation"
+    elif isinstance(proposal, PlanProposal):
+        kind = "plan"
+    elif isinstance(proposal, ModelProposal):
+        kind = "model"
+    rounds = tuple(DurableRound(
+        response_index=next(
+            (index for index, message in enumerate(stage.transcript)
+             if message is turn.assistant_message),
+            -1,
+        ),
+        report=turn.report,
+    ) for turn in stage.turns)
+    return DurableStage(
+        stage_id=stage.stage_id, source_id=stage.source_id,
+        proposal_kind=kind, proposal=proposal, report=stage.report,
+        transcript=stage.transcript, usage_by_call=stage.usage_by_call,
+        rounds=rounds, candidate=_candidate(stage),
+    )
+
+
+def _assistant(stage: ModellingStageResult, prepared: PreparedModellingRun) -> AssistantSummary | None:
+    if not stage.turns:
+        return None
+    if isinstance(stage.proposal, (PlanProposal, ModelProposal)):
+        text = stage.proposal.summary
+        origin: Literal["proposal_summary", "raw_response"] = "proposal_summary"
+    else:
+        text = stage.turns[-1].raw_response
+        origin = "raw_response"
+    return AssistantSummary(
+        stage_id=stage.stage_id, source_id=stage.source_id,
+        provider=prepared.inputs.selection.provider,
+        model=prepared.inputs.selection.model,
+        text=text[:_MAX_CHAT_TEXT], text_origin=origin,
+        truncated=len(text) > _MAX_CHAT_TEXT,
+    )
+
+
+def _cq_changes(prepared: PreparedModellingRun, result: ModellingResult) -> tuple[CQChange, ...]:
+    prior = prepared.inputs.prior_proposal
+    if prior is None or prior.plan is None:
+        return ()
+    current = next((stage.proposal for stage in result.stages
+                    if isinstance(stage.proposal, PlanProposal)), None)
+    if current is None:
+        return ()
+    before = {question.id: question for question in prior.plan.questions}
+    after = {question.id: question for question in current.questions}
+    changes: list[CQChange] = []
+    for question_id in sorted(before.keys() | after.keys()):
+        previous, proposed = before.get(question_id), after.get(question_id)
+        if previous == proposed:
+            continue
+        changes.append(CQChange(
+            kind="added" if previous is None else "dropped" if proposed is None else "revised",
+            question_id=question_id, previous=previous, current=proposed,
+            rationale=proposed.rationale if proposed else None,
+            rationale_source="proposal" if proposed else "none",
+        ))
+    return tuple(changes)
+
+
+def encode_modelling_result(prepared: PreparedModellingRun, result: ModellingResult) -> ModellingOutput:
+    """Convert exact engine output to bounded JSON without raw RDF/PatchPlan objects."""
+    stages = tuple(_stage(stage) for stage in result.stages)
+    assistants = tuple(item for stage in result.stages
+                       if (item := _assistant(stage, prepared)) is not None)
+    report = result.stages[-1].report if result.stages else ValidationReport(valid=False)
+    output = ModellingOutput(
+        status=result.status, input_sha256=prepared.input_sha256,
+        prompt_sha256=prepared.prompt_sha256, report=report, stages=stages,
+        assistant_messages=assistants, cq_changes=_cq_changes(prepared, result),
+    )
+    encoded = json.dumps(output.model_dump(mode="json"), ensure_ascii=False)
+    if len(encoded.encode("utf-8")) > _MAX_OUTPUT_BYTES:
+        raise ValueError("durable modelling output exceeds 8 MB")
+    return output

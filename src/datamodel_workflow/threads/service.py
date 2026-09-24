@@ -2,16 +2,12 @@
 
 from __future__ import annotations
 
-import json
-from uuid import uuid4
-
 from ..generation.context import AnnotationDraft, PreparedRun
+from ..generation.modelling import PreparedModellingRun
 from ..generation.stages.annotate import validate_annotation
 from .acceptance import AcceptanceService
 from .models import (
     AcceptCommand,
-    ArtifactRevision,
-    Attempt,
     Draft,
     ThreadCreate,
     ThreadScope,
@@ -20,9 +16,10 @@ from .queue import ThreadQueue, WorkerPolicy
 from .repository import MongoDocument, ThreadConflict, ThreadRepository
 
 
-def prepared_run(value: MongoDocument) -> PreparedRun:
-    # JSON decoding preserves strict tuple/enum semantics for persisted wire values.
-    return PreparedRun.model_validate_json(json.dumps(value))
+from .prepared import (
+    PreparedWork, make_attempt, prepared_documents, prepared_payload,
+    prepared_run as prepared_run,
+)
 
 
 class ThreadService:
@@ -61,7 +58,7 @@ class ThreadService:
         self,
         thread_id: str,
         scope: ThreadScope,
-        prepared: PreparedRun,
+        prepared: PreparedWork,
         expected_revision: int,
         *,
         schedule: bool = True,
@@ -71,11 +68,12 @@ class ThreadService:
             pinned = prepared_run(thread["work"]["prepared"])
             if prepared.model_dump(mode="json") != pinned.model_dump(mode="json"):
                 raise ThreadConflict("retry must use the frozen prepared run", thread)
-        elif prepared.document.model_dump(mode="json") not in thread["documents"]:
+        elif any(doc.model_dump(mode="json") not in thread["documents"]
+                 for doc in prepared_documents(prepared)):
             raise ThreadConflict(
                 "prepared input does not match this annotation thread", thread
             )
-        if thread["task"] != "annotation":
+        if thread["task"] != ("datamodel" if isinstance(prepared, PreparedModellingRun) else "annotation"):
             raise ThreadConflict(
                 "prepared input does not match this annotation thread", thread
             )
@@ -101,25 +99,12 @@ class ThreadService:
             intent_ids = tuple(
                 item["item_id"] for item in messages if item["type"] == "user_message"
             )
-        attempt = Attempt(
-            attempt_id=uuid4().hex,
-            intent_item_ids=intent_ids,
-            documents=(prepared.document,),
-            snapshot=prepared.snapshot,
-            prompt=ArtifactRevision(
-                artifact_id=prepared.prompt_id, revision=prepared.prompt_sha256
-            ),
-            connection_id=prepared.selection.provider,
-            model_id=prepared.selection.model,
-            context_identity_sha256=prepared.context_identity_sha256,
-            example_documents=prepared.example_documents,
-            example_selection_reason=prepared.example_selection_reason,
-        )
+        attempt = make_attempt(prepared, intent_ids)
         await self.queue.enqueue(
             thread_id,
             scope,
             attempt,
-            prepared.model_dump(mode="json"),
+            prepared_payload(prepared),
             expected_revision,
             policy=self.policy,
             ready=schedule,
@@ -141,6 +126,8 @@ class ThreadService:
         ):
             raise ThreadConflict("thread has no editable draft", thread)
         prepared = prepared_run(thread["work"]["prepared"])
+        if isinstance(prepared, PreparedModellingRun):
+            raise ThreadConflict("use a modelling correction to revise this draft", thread)
         checked, report = validate_annotation(
             draft,
             header_text=prepared.header.text,
@@ -214,6 +201,8 @@ class ThreadService:
         if original is None:
             raise ThreadConflict("draft audit is incomplete; recover it first", source)
         prepared = prepared_run(source["work"]["prepared"])
+        if isinstance(prepared, PreparedModellingRun):
+            raise ThreadConflict("continue this modelling thread to revise its proposal", source)
         copied = await self.start(
             ThreadCreate(
                 **scope.model_dump(),

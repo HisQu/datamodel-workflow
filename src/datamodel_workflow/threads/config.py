@@ -1,10 +1,28 @@
-"""Nonsecret configuration for the installed annotation capability."""
+"""Nonsecret configuration for installed workflow capabilities."""
+
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..datamodel_snapshots.resolver import SourceRequest
 from ..knowledge.config import KnowledgeConfig
+from ..projects.config import SourcePath, StableId
 from .queue import WorkerPolicy
+
+
+class ModellingConfig(BaseModel):
+    """Explicit Mode A target and independently pinned modelling prompt."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    target_module_id: StableId
+    target_shapes_path: SourcePath | None = None
+    prompt_source: SourceRequest
+    interpretation_allowed: bool = False
+    # Current accepted projection contains reviewed annotations, not approved model bundles.
+    example_task: Literal["annotation"] | None = None
+    max_total_provider_calls: int = Field(default=16, ge=1, le=128)
+    max_total_estimated_tokens: int = Field(default=120000, ge=1, le=2000000)
 
 
 class WorkflowConfig(BaseModel):
@@ -21,5 +39,6 @@ class WorkflowConfig(BaseModel):
     index_path: str | None = None
     index_revision: str | None = None
     knowledge: KnowledgeConfig | None = None
+    modelling: ModellingConfig | None = None
     max_examples: int = Field(default=5, ge=1, le=20)
     example_candidate_limit: int = Field(default=1000, ge=1, le=10000)

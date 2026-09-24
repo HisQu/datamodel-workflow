@@ -48,6 +48,8 @@ from .routes.github_annotation import create_github_annotation_router
 from .routes.github_webhook import create_github_webhook_router
 from .routes.datamodel_snapshots import create_snapshot_router
 from .routes.threads import create_thread_router
+from .modelling_runtime import prepare_modelling_request
+from functools import partial
 from .routes.prompts import create_prompt_router
 from .routes.validation import create_validation_router
 from .generation_runtime import check_branch, load_thread_references, prepare_request, thread_capabilities, thread_service
@@ -109,6 +111,7 @@ app.include_router(create_thread_router(
     service_factory=lambda: thread_service(application_settings),
     prepare=lambda body, scope: prepare_request(body, scope, application_settings),
     check_branch=check_branch,
+    prepare_model=partial(prepare_modelling_request, settings=application_settings),
     load_documents=lambda document_ids, scope: load_thread_references(
         document_ids, scope, application_settings
     ),

@@ -1,7 +1,7 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import ThreadDetail from "./ThreadDetail";
-import { Thread, ThreadItem } from "../../threads/types";
+import { sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
 import { clearThreadWorkspaceMemory } from "../../threads/workspaceMemory";
 
 jest.mock("react-i18next", () => ({
@@ -93,4 +93,56 @@ test("an accepted annotation remains visible without draft editing actions", () 
   expect(screen.queryByRole("button", { name: "threads.accept" })).toBeNull();
   expect(screen.queryByRole("button", { name: "threads.addEntity" })).toBeNull();
   expect(screen.queryByRole("button", { name: "threads.remove" })).toBeNull();
+});
+
+test("a persisted modelling draft shows real assistant summaries and a compact source-backed review", () => {
+  const modelThread = { ...thread("A", "model-draft"), task: "datamodel" as const };
+  const history: ThreadItem[] = [{ item_id: "attempt-1", sequence: 1, type: "attempt", created_at: "2026-09-24T11:00:00Z",
+    body: { prepared: { inputs: { sources: [{ source_id: "source-1", document: modelThread.documents[0] }] } } } }, {
+    item_id: "model-draft", sequence: 2, type: "draft", created_at: "2026-09-24T12:00:00Z",
+    body: { attempt_id: "attempt-1", revision: 1, content: {
+      kind: "datamodel", schema_version: 1,
+      report: { valid: true, issues: [] },
+      assistant_messages: [{ stage_id: "plan", text: "I read both sources as separate requests.", text_origin: "proposal_summary" }],
+      stages: [
+        { stage_id: "plan", proposal_kind: "plan", proposal: { summary: "Two source interpretation", questions: [
+          { id: "who", question: "Who requested the indulgence?", rationale: "The request asks for people." },
+        ] } },
+        { stage_id: "model", proposal_kind: "model", candidate: { tbox_patch: { additions_nt: "<urn:a> <urn:b> <urn:c> .\n", removals_nt: "" },
+          shape_patch: { additions_nt: "", removals_nt: "" } },
+          proposal: { summary: "Candidate model", tbox: "@prefix : <urn:test:> .", abox: ":x :y :z .", shapes: "", evidence: [
+          { source_id: "source-1", segment_id: "s1", quote: "Johannes asks", basis: "explicit" },
+        ] } },
+      ],
+    } },
+  }];
+  const onOpenDocument = jest.fn();
+  render(<ThreadDetail {...actions} thread={modelThread} items={history} onOpenDocument={onOpenDocument}
+    onReviewModel={jest.fn(async () => {})} />);
+  expect(screen.getByText("I read both sources as separate requests.")).toBeTruthy();
+  expect(screen.getByText("Who requested the indulgence?")).toBeTruthy();
+  expect(screen.getByText("Johannes asks")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "source-1 (A)" }));
+  expect(onOpenDocument).toHaveBeenCalledWith("A");
+  expect(screen.getByText("threads.ontologyChanges")).toBeTruthy();
+  expect(screen.getByText("threads.proposedTbox").closest("details")?.open).toBe(false);
+  expect(screen.getByRole("button", { name: "threads.markReviewed" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "threads.saveDraft" })).toBeNull();
+});
+
+test("source links require the draft's exact attempt identity", () => {
+  const attempt: ThreadItem = { item_id: "attempt-old", sequence: 1, type: "attempt", created_at: "",
+    body: { prepared: { inputs: { sources: [{ source_id: "s1", document: thread("A", "draft").documents[0] }] } } } };
+  const draft: ThreadItem = { item_id: "draft", sequence: 2, type: "draft", created_at: "",
+    body: { attempt_id: "attempt-missing" } };
+  expect(sourceDocumentsForDraft(draft, new Map([[attempt.item_id, attempt]]))).toEqual({});
+});
+
+test("an accepted modelling thread offers an explicit continuation before another message", () => {
+  const accepted = { ...thread("A", "model-draft"), task: "datamodel" as const, status: "accepted" as const };
+  const onContinueModel = jest.fn(async () => {});
+  render(<ThreadDetail {...actions} thread={accepted} items={[]} onContinueModel={onContinueModel} />);
+  fireEvent.click(screen.getByRole("button", { name: "threads.continueModel" }));
+  expect(onContinueModel).toHaveBeenCalledTimes(1);
+  expect(screen.queryByLabelText("threads.addMessage")).toBeNull();
 });
