@@ -9,7 +9,6 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
-from pymongo.errors import PyMongoError
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.types import Message
@@ -17,9 +16,10 @@ from starlette.types import Message
 from ..corpus.import_config import CorpusImportConfig, MongoConnection
 from ..corpus.import_inputs import ImportRecipe, ParsedImport, parse_import_bytes
 from ..corpus.import_runtime import read_installed_mongo
-from ..corpus.import_service import ImportService, ImportUnavailable
+from ..corpus.import_service import ImportService
 from ..corpus.models import valid_id
 from ..corpus.mongo_source import MongoReadError, MongoReadResult
+from ..corpus.repository import MAX_LISTING_CURSOR
 from ..corpus.service import CorpusService
 
 
@@ -45,10 +45,6 @@ def import_errors() -> Iterator[None]:
         except MongoReadError as error:
             status = 422 if error.kind in {"limit", "invalid_source"} else 503
             raise HTTPException(status, str(error)) from error
-        except ImportUnavailable as error:
-            raise HTTPException(503, str(error)) from error
-        except (PyMongoError, TimeoutError) as error:
-            raise HTTPException(503, "Import temporarily unavailable; retry the same operation") from error
 
 
 def create_import_router(
@@ -72,7 +68,7 @@ def create_import_router(
         return corpus, ImportService(corpus.repository)
 
     @router.get("/records")
-    async def records(user: Reader, after: str | None = Query(default=None, max_length=512),
+    async def records(user: Reader, after: str | None = Query(default=None, max_length=MAX_LISTING_CURSOR),
                       limit: int = Query(default=50, ge=1, le=100)) -> dict[str, Any]:
         with import_errors():
             corpus = await service_factory()

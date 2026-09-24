@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/AuthContext";
 import { corpusImportApi, CorpusRecord } from "../../api/corpusImports";
+import { ApiError } from "../../utils/apiError";
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS } from "../ui/formStyles";
 import SourceRevisionPanel from "./SourceRevisionPanel";
@@ -39,7 +40,13 @@ export default function CorpusWorkspace({ selectedDocumentId, onSelectDocument, 
         return [...previous, ...page.items.filter(item => !seen.has(item.document_id))];
       });
       setNextAfter(page.next_after);
-    } catch (cause) { if (serial === loadSerial.current) setError(cause instanceof Error ? cause.message : tRef.current("corpus.loadFailed")); }
+    } catch (cause) {
+      if (serial !== loadSerial.current) return;
+      if (cause instanceof ApiError && cause.status === 409) {
+        setRecords([]); setNextAfter(null);
+        setError(tRef.current("corpus.listChanged"));
+      } else setError(cause instanceof Error ? cause.message : tRef.current("corpus.loadFailed"));
+    }
     finally { if (serial === loadSerial.current) setLoading(false); }
   }, [api]);
   useEffect(() => { const serial = loadSerial; void load(); return () => { ++serial.current; }; }, [load]);
@@ -62,7 +69,10 @@ export default function CorpusWorkspace({ selectedDocumentId, onSelectDocument, 
         <h2 className="app-title font-semibold">{t("corpus.records")}</h2>
         <input className={FORM_CONTROL_CLASS} value={query} onChange={event => setQuery(event.target.value)}
           aria-label={t("corpus.findRecord")} placeholder={t("corpus.findRecord")} />
-        {error && <p className="app-error-text" role="alert">{error}</p>}
+        {error && <div className="space-y-2">
+          <p className="app-error-text" role="alert">{error}</p>
+          <AppButton size="sm" disabled={loading} onClick={() => void load()}>{t("corpus.refreshList")}</AppButton>
+        </div>}
         {!loading && !records.length && !error && <p className="app-help-text">{t("corpus.noRecords")}</p>}
         <div className="max-h-[36rem] overflow-y-auto app-divide-y">
           {visible.map(record => <button type="button" key={record.document_id} aria-pressed={record.document_id === selectedDocumentId}

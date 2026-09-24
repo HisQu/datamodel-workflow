@@ -49,7 +49,7 @@ jobs:
           src/datamodel_workflow/application_settings.py src/datamodel_workflow/projects
           src/datamodel_workflow/corpus src/datamodel_workflow/routes/corpus.py
           src/datamodel_workflow/routes/corpus_imports.py
-          tests/test_corpus_repository.py tests/test_corpus_routes.py scripts/verify_corpus_local.py
+          tests/test_corpus_repository.py tests/test_corpus_visibility.py tests/test_corpus_routes.py scripts/verify_corpus_local.py
           tests/test_corpus_import_inputs.py tests/test_corpus_import_service.py
           tests/test_corpus_import_routes.py tests/test_corpus_mongo_source.py
           tests/test_mongo_replica_infrastructure.py

@@ -9,6 +9,8 @@
     "loadMore": "Mehr laden",
     "newThread": "Neuer Thread",
     "loadFailed": "Quellen konnten nicht geladen werden.",
+    "listChanged": "Die Quellen haben sich geändert. Bitte die Liste aktualisieren.",
+    "refreshList": "Liste aktualisieren",
     "importTitle": "Quellen importieren",
     "importHelp": "Quelltext vor dem Hinzufügen zum Korpus prüfen. Der Import bestätigt weder Ontologie-Zuordnungen noch historische Schlussfolgerungen.",
     "importUnavailable": "Dieses Konto darf keine Quellen importieren.",

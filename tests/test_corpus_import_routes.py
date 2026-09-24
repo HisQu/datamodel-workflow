@@ -4,10 +4,13 @@ import json
 from functools import partial
 
 import pytest
+from pymongo.errors import PyMongoError
 
 from src.datamodel_workflow.corpus.import_config import CorpusImportConfig, MongoConnection
 from src.datamodel_workflow.corpus.import_inputs import ImportLimits, ImportRecipe, parse_import_bytes
 from src.datamodel_workflow.corpus.import_service import ImportService
+from src.datamodel_workflow.corpus.repository import CorpusRepository
+from src.datamodel_workflow.corpus.visibility import CorpusUnavailable
 from src.datamodel_workflow.corpus.mongo_source import MongoReadResult, MongoSourceDescriptor
 from src.datamodel_workflow.projects.config import ProjectConfig
 from src.datamodel_workflow.projects.corpus_sources import installed_corpus_source
@@ -130,7 +133,7 @@ async def test_import_cannot_shadow_an_uncaptured_legacy_source(disposable_wp5_d
 @pytest.mark.asyncio
 async def test_unavailable_activation_has_actionable_service_status(disposable_wp5_db, monkeypatch):
     async def unavailable(*args):
-        raise corpus_imports.ImportUnavailable("Import activation requires a MongoDB replica set")
+        raise CorpusUnavailable("corpus publication requires a MongoDB 5+ replica set")
 
     monkeypatch.setattr(ImportService, "activate", unavailable)
     async with _client(disposable_wp5_db, ProjectConfig()) as client:
@@ -138,3 +141,56 @@ async def test_unavailable_activation_has_actionable_service_status(disposable_w
                                      json={"expected_preview_sha256": "a" * 64})
         assert response.status_code == 503
         assert "replica set" in response.json()["detail"]
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_records_route_accepts_long_cursor_and_maps_stale_to_conflict(disposable_wp5_db):
+    config = ProjectConfig(project_id="archive", corpus_id="sources", corpus_adapter="versioned")
+    service = installed_corpus_source(config, disposable_wp5_db)
+    first, second = "😀" * 200, "🦊" * 200
+    for identifier in (first, second):
+        await service.repository.save(
+            service.scope, identifier, sections=(identifier,), expected_revision=None,
+            operation_id=identifier, author_id="editor", reason="new",
+        )
+    async with _client(disposable_wp5_db, config) as client:
+        for invalid_cursor in ("", "YQ"):
+            invalid = await client.get("/api/corpus/records", params={"after": invalid_cursor})
+            assert invalid.status_code == 422
+        page = await client.get("/api/corpus/records", params={"limit": 1})
+        assert page.status_code == 200, page.text
+        cursor = page.json()["next_after"]
+        assert len(cursor) > 512
+        following = await client.get("/api/corpus/records", params={"limit": 1, "after": cursor})
+        assert following.status_code == 200, following.text
+        assert [item["document_id"] for item in following.json()["items"]] == [second]
+        current = await service.repository.current(service.scope, second)
+        await service.repository.save(
+            service.scope, second, sections=("edited",),
+            expected_revision=current.document.revision,
+            operation_id="edit", author_id="editor", reason="correction",
+        )
+        stale = await client.get("/api/corpus/records", params={"limit": 1, "after": cursor})
+        assert stale.status_code == 409
+        assert "stale" in stale.json()["detail"]["message"]
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+@pytest.mark.parametrize("error", [
+    CorpusUnavailable("corpus publication requires a MongoDB 5+ replica set"),
+    PyMongoError("mongodb://reader:secret@private-host/source"),
+])
+async def test_records_route_maps_unavailable_without_connection_details(
+    disposable_wp5_db, monkeypatch, error,
+):
+    async def unavailable(*args, **kwargs):
+        raise error
+
+    monkeypatch.setattr(CorpusRepository, "list_current", unavailable)
+    async with _client(disposable_wp5_db, ProjectConfig()) as client:
+        response = await client.get("/api/corpus/records")
+        assert response.status_code == 503
+        assert "secret" not in response.text
+        assert "private-host" not in response.text

@@ -51,6 +51,13 @@ the repository visibility migration required before background paging. Current
 bounded imports share one stale-head check for review and activation; a provenance
 race with unchanged text is covered by a real Mongo regression.
 
+**Shared corpus visibility (2026-09-24):** existing edits, initial capture and
+bounded imports now advance one corpus version atomically. Reviews and source-list
+cursors bind that version. One repository snapshot path replaces the previous
+batch-read path, and the existing Sources view handles stale pagination with a
+refresh. The [next generation migration](workpackage27/WholeImportActivation.md#delivery-slices-and-proof)
+still has to move current/exact/history readers together before full-source paging.
+
 **Core activation update (2026-09-24):** the selected six files now resolve with
 nine exact external module pins through the existing snapshot source/cache.
 Current and historical local HTTP reads pass, and a Mode A request for `10100081`

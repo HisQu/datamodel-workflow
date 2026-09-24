@@ -9,6 +9,8 @@
     "loadMore": "Load more",
     "newThread": "New thread",
     "loadFailed": "Could not load sources.",
+    "listChanged": "Sources changed. Refresh the list to continue.",
+    "refreshList": "Refresh list",
     "importTitle": "Import sources",
     "importHelp": "Review source text before adding it to the corpus. Importing does not approve ontology mappings or historical conclusions.",
     "importUnavailable": "Import access is not available for this account.",

@@ -22,8 +22,10 @@ from .models import (
     utc_timestamp,
     valid_id,
 )
+from .visibility import CorpusUnavailable, CorpusVisibility, scope_key
 
 Row = dict[str, Any]
+MAX_LISTING_CURSOR = 2048
 
 
 def _now() -> datetime:
@@ -106,21 +108,26 @@ def _parse_cursor(value: str) -> tuple[int, str]:
         raise ValueError("invalid history cursor") from error
 
 
-def _listing_cursor(document_id: str) -> str:
-    return base64.urlsafe_b64encode(document_id.encode("utf-8")).decode("ascii").rstrip("=")
+def _listing_cursor(scope: CorpusScope, version: int, document_id: str) -> str:
+    value = json.dumps((scope_key(scope), version, document_id),
+                       ensure_ascii=False, separators=(",", ":"))
+    return base64.urlsafe_b64encode(value.encode("utf-8")).decode("ascii").rstrip("=")
 
 
-def _parse_listing_cursor(value: str) -> str:
-    if not isinstance(value, str) or not 1 <= len(value) <= 512:
+def _parse_listing_cursor(value: str, scope: CorpusScope) -> tuple[int, str]:
+    if not isinstance(value, str) or not 1 <= len(value) <= MAX_LISTING_CURSOR:
         raise ValueError("invalid source listing cursor")
     try:
         raw = base64.b64decode(value + "=" * (-len(value) % 4), altchars=b"-_", validate=True)
-        document_id = raw.decode("utf-8")
-        valid_id(document_id, "document ID")
-        if _listing_cursor(document_id) != value:
+        encoded_scope, version, document_id = json.loads(raw.decode("utf-8"))
+        if (encoded_scope != scope_key(scope)
+                or type(version) is not int or version < 0):
             raise ValueError
-        return document_id
-    except (ValueError, UnicodeError) as error:
+        valid_id(document_id, "document ID")
+        if _listing_cursor(scope, version, document_id) != value:
+            raise ValueError
+        return version, document_id
+    except (ValueError, TypeError, UnicodeError) as error:
         raise ValueError("invalid source listing cursor") from error
 
 
@@ -139,10 +146,10 @@ class CorpusRepository:
             raise ValueError("source limits must be positive and at most 1000 / 200000")
         self.revisions: Any = database["corpus_revisions"]
         self.heads: Any = database["corpus_heads"]
+        self.visibility = CorpusVisibility(database)
         self.max_sections = max_sections
         self.max_characters = max_characters
         self.after_step = after_step
-        self._snapshot_reads: bool | None = None
 
     def validate_sections(self, sections: Sequence[str]) -> tuple[str, ...]:
         """Validate exactly the text and section limits that save will enforce."""
@@ -184,6 +191,14 @@ class CorpusRepository:
         await self.heads.create_index([
             ("project_id", 1), ("corpus_id", 1), ("document_id", 1),
         ], unique=True)
+
+    async def visibility_version(self, scope: CorpusScope) -> int:
+        return await self.visibility.version(scope)
+
+    async def advance_visibility(self, scope: CorpusScope, *, expected_version: int | None,
+                                 session: Any) -> int:
+        return await self.visibility.advance(scope, expected_version=expected_version,
+                                             session=session)
 
     async def _insert_candidate(self, row: Row) -> Row:
         try:
@@ -251,11 +266,16 @@ class CorpusRepository:
             "original_revision": record.revision, "current_revision": record.revision,
             "pending_revision": record.revision, "pending_parent": None, "sequence": 1,
         }
+        async def insert(session: Any) -> bool:
+            await self.heads.insert_one(head, session=session)
+            return True
+
         try:
-            await self.heads.insert_one(head)
-            self._step("head")
+            inserted = await self.visibility.commit(scope, insert)
         except DuplicateKeyError:
-            pass
+            inserted = False
+        if inserted:
+            self._step("head")
         await self._flush_pending(await self.heads.find_one({"_id": head["_id"]}))
         current = await self.current(scope, document_id)
         assert current is not None
@@ -271,46 +291,54 @@ class CorpusRepository:
             raise RuntimeError("corpus head points to missing source")
         return result
 
-    async def _find_heads(self, query: Row, *, limit: int,
-                          sort: list[tuple[str, int]] | None = None) -> list[Row]:
-        """One point-in-time heads cursor; retry once after pending journal repair."""
-        if self._snapshot_reads is None:
-            hello = await self.heads.database.command("hello")
-            self._snapshot_reads = bool(hello.get("setName") and hello.get("maxWireVersion", 0) >= 13)
-        collection = (self.heads.with_options(read_concern=ReadConcern("snapshot"))
-                      if self._snapshot_reads else self.heads)
-
-        async def read() -> list[Row]:
-            cursor = collection.find(query)
-            if sort:
-                cursor = cursor.sort(sort)
-            return cast(list[Row], await cursor.limit(limit).to_list(limit))
-
-        heads = await read()
-        if any(head.get("pending_revision") for head in heads):
-            for head in heads:
+    async def _snapshot_heads(self, scope: CorpusScope, query: Row, *, limit: int,
+                              sort: list[tuple[str, int]] | None = None,
+                              with_revisions: bool = False) -> tuple[int, list[Row], list[Row]]:
+        """Read one versioned page; repair a pending journal and retry if seen."""
+        await self.visibility.require_transactions()
+        for _ in range(3):
+            async with (
+                self.heads.database.client.start_session() as session,
+                await session.start_transaction(read_concern=ReadConcern("snapshot")),
+            ):
+                version = await self.visibility.version(scope, session=session)
+                cursor = self.heads.find(query, session=session)
+                if sort:
+                    cursor = cursor.sort(sort)
+                heads = await cursor.limit(limit).to_list(limit)
+                keys = ([_revision_key(scope, head["document_id"], head["current_revision"])
+                         for head in heads] if with_revisions else [])
+                rows = (await self.revisions.find({"_id": {"$in": keys}}, session=session)
+                        .limit(len(keys)).to_list(len(keys)) if keys else [])
+            pending = [head for head in heads if head.get("pending_revision")]
+            if not pending:
+                return version, heads, rows
+            for head in pending:
                 await self._flush_pending(head)
-            heads = await read()
-        return heads
+        raise CorpusUnavailable("corpus head repair did not settle; retry the same operation")
 
     async def read_heads(self, scope: CorpusScope, ids: Sequence[str]) -> dict[str, Row]:
         """Return a coherent bounded set of current head rows for import review."""
-        if isinstance(ids, (str, bytes)) or len(ids) > 10_000:
-            raise ValueError("source batch exceeds 10000 IDs")
+        _, heads = await self.read_heads_with_version(scope, ids)
+        return heads
+
+    async def read_heads_with_version(self, scope: CorpusScope,
+                                      ids: Sequence[str]) -> tuple[int, dict[str, Row]]:
+        """Read import bases and their corpus version in one Mongo snapshot."""
         identifiers = tuple(ids)
+        if isinstance(ids, (str, bytes)) or len(identifiers) > 10_000:
+            raise ValueError("source batch exceeds 10000 IDs")
         for identifier in identifiers:
             valid_id(identifier, "document ID")
         if len(set(identifiers)) != len(identifiers):
             raise ValueError("source batch has duplicate IDs")
-        if not identifiers:
-            return {}
-        heads = await self._find_heads({
+        version, heads, _ = await self._snapshot_heads(scope, {
             "project_id": scope.project_id, "corpus_id": scope.corpus_id,
             "document_id": {"$in": list(identifiers)},
         }, limit=len(identifiers) + 1)
         if len(heads) > len(identifiers):
             raise RuntimeError("duplicate corpus heads")
-        return {head["document_id"]: head for head in heads}
+        return version, {head["document_id"]: head for head in heads}
 
     async def current_many(self, scope: CorpusScope,
                            ids: Sequence[str]) -> dict[str, SourceRevision]:
@@ -330,21 +358,25 @@ class CorpusRepository:
         """List a consistent page of managed records in document-ID order."""
         if not 1 <= limit <= 100:
             raise ValueError("source listing limit must be between 1 and 100")
+        cursor_version, cursor_id = (_parse_listing_cursor(after, scope)
+                                     if after is not None else (None, None))
         query: Row = {"project_id": scope.project_id, "corpus_id": scope.corpus_id}
         if after is not None:
-            query["document_id"] = {"$gt": _parse_listing_cursor(after)}
-        heads = await self._find_heads(query, limit=limit + 1, sort=[("document_id", 1)])
+            query["document_id"] = {"$gt": cursor_id}
+        version, heads, rows = await self._snapshot_heads(
+            scope, query, limit=limit + 1, sort=[("document_id", 1)],
+            with_revisions=True,
+        )
+        if cursor_version is not None and cursor_version != version:
+            raise SourceConflict("source listing cursor is stale; restart listing", None)
         page = heads[:limit]
         if not page:
             return (), None
-        keys = [_revision_key(scope, head["document_id"], head["current_revision"])
-                for head in page]
-        rows = await self.revisions.find({"_id": {"$in": keys}}).limit(len(keys)).to_list(len(keys))
         by_id = {row["document_id"]: _as_revision(row) for row in rows}
-        if len(by_id) != len(page):
+        if any(head["document_id"] not in by_id for head in page):
             raise RuntimeError("corpus head points to missing source")
         result = tuple(by_id[head["document_id"]] for head in page)
-        next_after = _listing_cursor(page[-1]["document_id"]) if len(heads) > limit else None
+        next_after = _listing_cursor(scope, version, page[-1]["document_id"]) if len(heads) > limit else None
         return result, next_after
 
     async def read_revision(self, scope: CorpusScope, document_id: str,
@@ -435,26 +467,35 @@ class CorpusRepository:
         if not previous:
             await self._insert_candidate(row)
         if expected_revision is None and head is None:
-            try:
+            async def insert(session: Any) -> bool:
                 await self.heads.insert_one({
                     "_id": _head_key(scope, document_id),
                     "project_id": scope.project_id, "corpus_id": scope.corpus_id,
                     "document_id": document_id, "original_revision": revision,
                     "current_revision": revision, "pending_revision": revision,
                     "pending_parent": None, "sequence": 1,
-                })
-                self._step("head")
+                }, session=session)
+                return True
+
+            try:
+                inserted = await self.visibility.commit(scope, insert)
             except DuplicateKeyError:
-                pass
+                inserted = False
+            if inserted:
+                self._step("head")
         elif head and head["current_revision"] == expected_revision:
-            result = await self.heads.update_one({
-                "_id": head["_id"], "current_revision": expected_revision,
-                "pending_revision": None, "sequence": head["sequence"],
-            }, {"$set": {"current_revision": revision,
-                         "pending_revision": revision,
-                         "pending_parent": expected_revision,
-                         "sequence": head["sequence"] + 1}})
-            if result.modified_count:
+            async def replace(session: Any) -> bool:
+                result = await self.heads.update_one({
+                    "_id": head["_id"], "current_revision": expected_revision,
+                    "pending_revision": None, "sequence": head["sequence"],
+                }, {"$set": {"current_revision": revision,
+                             "pending_revision": revision,
+                             "pending_parent": expected_revision,
+                             "sequence": head["sequence"] + 1}}, session=session)
+                return bool(result.modified_count)
+
+            committed_head = await self.visibility.commit(scope, replace)
+            if committed_head:
                 self._step("head")
         await self._flush_pending(await self.heads.find_one({"_id": _head_key(scope, document_id)}))
         if await self.is_activated(scope, document_id, revision):

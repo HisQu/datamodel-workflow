@@ -50,6 +50,9 @@ For the new upload and original-Mongo preview flow, use the
 **Sources** reuses the source revision editor and record threads; imported IDs
 do not have to follow RG's numbering conventions. Import activation saves source
 evidence only, before the separate ontology mapping and SHACL integration gate.
+If sources change between pages, **Refresh list** restarts the list and preserves
+the open record. An import preview also needs review again after a corpus change.
+The local Mongo replica set already meets this publication requirement.
 
 At [local app port 3012](http://127.0.0.1:3012/app), sign in as `wp3-reviewer`
 and open Regest `99992601` in the existing record viewer. The new **Source

@@ -211,7 +211,8 @@ def _fixture(tmp_path, monkeypatch, *, guidelines=True, knowledge_path="core.ttl
     from MongoDBAPI import database_connector
 
     async def database(name):
-        return {"RG_raw": collection, "corpus_heads": None, "corpus_revisions": None}
+        return {"RG_raw": collection, "corpus_heads": None,
+                "corpus_revisions": None, "corpus_visibility": None}
 
     # These preparation tests inject source persistence; actual first-read
     # capture and managed revisions are verified against Mongo in corpus tests.

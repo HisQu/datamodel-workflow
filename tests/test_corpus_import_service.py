@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 
 import pytest
-from pymongo.errors import PyMongoError
 
 from src.datamodel_workflow.corpus.import_inputs import (
     ImportLimits,
@@ -325,7 +324,7 @@ async def test_concurrent_edit_of_unchanged_row_aborts_review(disposable_wp5_db,
         return await bulk(ops, *args, **kwargs)
 
     monkeypatch.setattr(repository.heads, "bulk_write", race)
-    with pytest.raises(PyMongoError):
+    with pytest.raises(SourceConflict, match="stale"):
         await service.activate(scope, "owner", unchanged["import_id"],
                                unchanged["preview_sha256"])
     assert raced == ["unchanged"]
@@ -360,7 +359,7 @@ async def test_concurrent_edit_of_changed_row_rolls_back_other_row(disposable_wp
         return await bulk(ops, *args, **kwargs)
 
     monkeypatch.setattr(repository.heads, "bulk_write", race)
-    with pytest.raises(PyMongoError):
+    with pytest.raises(SourceConflict, match="stale"):
         await service.activate(scope, "owner", changed["import_id"],
                                changed["preview_sha256"])
     assert raced == ["changed"]
@@ -459,8 +458,11 @@ async def test_pending_repair_rereads_one_coherent_head_snapshot(disposable_wp5_
         await repair(head)
         if head["document_id"] == "a" and not activated:
             activated.append(True)
+            # The manual save changed the corpus visibility version after the
+            # original preview. Review again before publishing this import.
+            refreshed = await service.preview(scope, "owner", next_import["import_id"])
             await service.activate(scope, "owner", next_import["import_id"],
-                                   next_import["preview_sha256"])
+                                   refreshed["preview_sha256"])
 
     monkeypatch.setattr(repository, "_flush_pending", repair_then_import)
     heads = await repository.read_heads(scope, ["a", "b", "c"])

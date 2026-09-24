@@ -34,10 +34,6 @@ Row = dict[str, Any]
 MAX_MANIFEST_BSON = 12_000_000
 
 
-class ImportUnavailable(RuntimeError):
-    """The installed revision store cannot safely activate this import."""
-
-
 def _hash_bytes(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
@@ -252,7 +248,7 @@ class ImportService:
                     "retrieved_at": utc_timestamp(review["retrieved_at"])}
         scope = CorpusScope(manifest["project_id"], manifest["corpus_id"])
         ids = [row["document_id"] for row in manifest["rows"]]
-        heads = await self.corpus.read_heads(scope, ids)
+        visibility_version, heads = await self.corpus.read_heads_with_version(scope, ids)
         state = await self.sources.find_one({"_id": manifest["source_key"]})
         source_manifest = state["active_manifest_id"] if state else None
         source_changed = source_manifest != manifest["expected_source_manifest_id"]
@@ -301,7 +297,9 @@ class ImportService:
                 "base_revision": item["base_revision"], "current_revision": current,
                 "status": status, "metadata": item["metadata"],
             })
-        review_hash = _digest((manifest["fingerprint"], source_manifest,
+        if await self.corpus.visibility_version(scope) != visibility_version:
+            raise SourceConflict("corpus changed during import preview; review again", None)
+        review_hash = _digest((manifest["fingerprint"], source_manifest, visibility_version,
                                [(row["document_id"], row["current_revision"], row["status"])
                                 for row in rows]))
         return {
@@ -312,6 +310,7 @@ class ImportService:
             "rights": manifest["rights"], "created_at": utc_timestamp(manifest["created_at"]),
             "retrieved_at": utc_timestamp(manifest["retrieved_at"]),
             "state": "staged", "preview_sha256": review_hash,
+            "visibility_version": visibility_version,
             "counts": counts, "rows": rows,
             "conflicts": [row["document_id"] for row in rows if row["status"] == "conflict"],
         }
@@ -375,11 +374,6 @@ class ImportService:
             raise SourceConflict("import preview is stale; review again", None)
         if review["counts"]["conflict"]:
             raise SourceConflict("import has source conflicts; review before activation", None)
-        hello = await self.corpus.heads.database.command("hello")
-        if not hello.get("setName"):
-            raise ImportUnavailable("Import activation requires a MongoDB replica set")
-        if hello.get("maxWireVersion", 0) < 13:
-            raise ImportUnavailable("Import activation requires MongoDB 5 or newer for snapshot reads")
         by_id = {row["document_id"]: row for row in review["rows"]}
 
         async def commit(session: Any) -> None:
@@ -482,6 +476,9 @@ class ImportService:
                 "activated_at": _now(), "source_key": manifest["source_key"],
                 "review": review,
             }, session=session)
+            await self.corpus.advance_visibility(
+                scope, expected_version=review["visibility_version"], session=session,
+            )
 
         try:
             async with (
@@ -498,5 +495,7 @@ class ImportService:
             # same transaction and remains authoritative after later edits.
             receipt = await self.receipts.find_one({"_id": import_id})
             if not receipt or receipt["preview_sha256"] != expected_preview_sha256:
+                if await self.corpus.visibility_version(scope) != review["visibility_version"]:
+                    raise SourceConflict("import preview is stale; review again", None) from None
                 raise
         return await self.preview(scope, owner_id, import_id)

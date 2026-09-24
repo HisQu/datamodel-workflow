@@ -1,6 +1,12 @@
 # WP27 whole-import activation contract
 
-Status: design for a future coherent implementation, 2026-09-24. The current 4 MiB / 500-record transaction remains the only implemented activation path. A full-source worker is not implemented yet. An installed Mongo scan is not a point-in-time upstream snapshot.
+Status: shared visibility-version prerequisite implemented, 2026-09-24; generation switching remains a design for the next coherent slice. The current 4 MiB / 500-record transaction remains the only implemented import activation path. A full-source worker is not implemented yet. An installed Mongo scan is not a point-in-time upstream snapshot.
+
+## Delivered prerequisite
+
+[CorpusVisibility](../../src/datamodel_workflow/corpus/visibility.py) owns one version counter per project/corpus and short transaction mechanics. The existing repository remains the only source revision/head authority. Manual corrections, initial source capture and bounded import activation advance the counter atomically with publication; replay and pending-journal repair do not publish again. Import review binds the observed version, so a later corpus change requires another review. Record-list cursors bind the same scope/version; an old next page returns a conflict and the existing Sources UI offers a fresh list without closing the selected record. This does not freeze the external source or implement generation membership.
+
+Publication and version-bound reads require MongoDB 5+ with a replica set, as bounded import activation already did. Local acceptance and disposable CI Mongo use that topology. Introducing a second standalone write path would undermine the shared boundary. The next migration must preserve these contracts while moving all effective-current and historical readers together; no dormant generation store or page-by-page publication has been added.
 
 ## Decision and ownership
 
@@ -34,8 +40,9 @@ Atomic **local** visibility does not imply an external database snapshot. The in
 
 ## Delivery slices and proof
 
-1. **Repository visibility migration:** exercise two synthetic pages and a pointer flip through `current`, `current_many`, listing, exact pins, history, RG bootstrap and accepted-example reads. Before the flip every reader sees the old corpus; afterward every bounded snapshot sees the complete new generation. A failed flip leaves the old corpus visible. Prove source-scope isolation and collision behavior. Do not enable full imports until manual-save and existing bounded-import compatibility pass.
-2. **Review and concurrency:** seal pages and review a whole generation; preserve unchanged local corrections and identical-original adoption, reject changed upstream against local correction, changed page bytes, duplicate IDs, a manual edit after review, and a second import advancing the same source. Inject lost commit response and replay by receipt; verify no partial visibility or duplicate revision/history event.
-3. **Worker and connector capture:** add typed import dispatch and durable page cursor on the existing worker, then run a multi-page fictional corpus and read-only installed Mongo fixture through interrupt/restart, rate/size limits and UI review. Test an upstream mutation between pages and verify the declared snapshot-token or observed-scan outcome. Only after that proof raise the current 500-record activation bound.
+1. **Shared visibility fence (implemented):** keep today's head/revision authority, transactionally coordinate manual edits/bootstrap and bounded import activation, bind listing cursors and reviews to that version, and prove replay/rollback/concurrent-edit behavior. This is a used prerequisite, not a separate generation implementation.
+2. **Repository generation migration:** exercise two synthetic pages and a pointer flip through `current`, `current_many`, listing, exact pins, history, RG bootstrap and accepted-example reads. Before the flip every reader sees the old corpus; afterward every bounded snapshot sees the complete new generation. A failed flip leaves the old corpus visible. Prove source-scope isolation and collision behavior. Do not enable full imports until manual-save and existing bounded-import compatibility pass.
+3. **Review and concurrency:** seal pages and review a whole generation; preserve unchanged local corrections and identical-original adoption, reject changed upstream against local correction, changed page bytes, duplicate IDs, a manual edit after review, and a second import advancing the same source. Inject lost commit response and replay by receipt; verify no partial visibility or duplicate revision/history event.
+4. **Worker and connector capture:** add typed import dispatch and durable page cursor on the existing worker, then run a multi-page fictional corpus and read-only installed Mongo fixture through interrupt/restart, rate/size limits and UI review. Test an upstream mutation between pages and verify the declared snapshot-token or observed-scan outcome. Only after that proof raise the current 500-record activation bound.
 
 WP28 mapping consumes pinned source revisions and a reviewed datamodel release after raw-source activation. It owns semantic assertions and CQ/SHACL integration checks; this pointer switch cannot certify them.

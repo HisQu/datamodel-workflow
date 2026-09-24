@@ -7,6 +7,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pymongo.errors import PyMongoError
 
 from ..auth import get_current_user
 from ..corpus.config import CorpusPolicy
@@ -14,6 +15,7 @@ from ..corpus.import_config import CorpusImportConfig
 from ..corpus.models import SourceConflict, SourceRevision, valid_id
 from ..corpus.repository import history_cursor
 from ..corpus.service import CorpusService
+from ..corpus.visibility import CorpusUnavailable
 from ..text_references import DocumentRef
 
 
@@ -55,6 +57,10 @@ def source_errors() -> Iterator[None]:
         raise HTTPException(404, detail=str(error)) from error
     except ValueError as error:
         raise HTTPException(422, detail=str(error)) from error
+    except CorpusUnavailable as error:
+        raise HTTPException(503, detail=str(error)) from error
+    except (PyMongoError, TimeoutError) as error:
+        raise HTTPException(503, detail="Source temporarily unavailable; retry the same operation") from error
 
 
 def create_corpus_router(

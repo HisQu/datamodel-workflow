@@ -220,3 +220,42 @@ Actual local browser checks passed default inspection, dirty-run blocking, valid
 invalid template checks, a three-stage recipe, reset to the installed selection and
 mobile width. Evidence is ignored under `.local/wp29/`. No paid generation, remote
 Git prompt write, original-source mutation or ontology publication was performed.
+
+## Shared corpus visibility and stale-page recovery
+
+The existing revision repository remains the only source-text authority. Its manual
+saves, first-read capture and bounded import activation now advance one scoped
+visibility counter atomically. Import review binds that counter; listing cursors
+bind scope, version and the last ID. A changed corpus returns a review/list conflict
+instead of mixing pages. The Sources workspace offers a refresh while preserving
+the selected record. Whole-generation membership and worker paging remain pending.
+
+Root review rejected three copied transaction/retry loops and parallel batch-read
+implementations. The final code uses one short transaction helper with PyMongo's
+retry/unknown-commit handling and one snapshot reader. Existing head/revision CAS,
+activation receipts and pending-journal recovery retain their respective ownership.
+Repeated pending repair returns a retryable unavailable response. Unicode cursor
+bounds agree between repository and route; malformed/legacy cursors fail explicitly.
+New publication and version-bound reads require MongoDB 5+ with a replica set,
+already used locally and in CI. No alternative standalone write path was added.
+
+Tests found and resolved real contention between edits of different records. They
+also cover rollback of the head when the version write fails, actual unknown-commit
+reply injection, replay without another version bump, scope isolation, stale review,
+pending repair and long Unicode IDs. Offline preparation fixtures were updated for
+the new collection; production source behavior was not weakened to satisfy mocks.
+
+Verification: **778 offline backend tests, 112 disposable Mongo tests and 139
+frontend tests passed**. Mongo evidence is the full 111-test suite plus the added
+pending-repair case; the final malformed-cursor route check passed separately.
+Pinned Ruff and strict mypy, TypeScript 5.9.3 and the production frontend build pass.
+The existing CI job lints the added test file; no workflow or credential mechanism
+was introduced. All four jobs for the preceding commit `35f6ad3` passed.
+
+The restarted local app passed real API/browser checks for stale pagination,
+preserved open source, fresh paging, stale import rejection, refreshed activation
+and receipt replay, with no browser errors or mobile overflow. The browser requested
+one-record pages to exercise pagination without a large fixture; all responses came
+from the real local API. Only three explicitly fictional local records were used.
+Ignored evidence: `.local/wp27/visibility-browser-result.json` and the desktop/mobile
+screenshots. No paid generation, original Mongo writes or ontology publication.
