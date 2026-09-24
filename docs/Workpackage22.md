@@ -61,6 +61,11 @@ Land the bounded steps in reviewable PRs. Keep existing consumers on their teste
 
 D17's store selection and its operator access are needed for the primary integration gate. Unsupported stores stay explicitly pending, not silently claimed.
 
+## Architecture alignment (2026-09-24)
+
+Export consumes exact source/mapping/release provenance. External imports belong to WP27; do not duplicate ingestion or normalization inside the export client.
+See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for current code, owners and required proof.
+
 ## Design requirements for this package
 
 - **DRY:** keep one implementation of each rule; reuse existing routines and remove superseded code when its consumers have moved.

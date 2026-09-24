@@ -1,6 +1,6 @@
 # Workpackage15: Safe cut-over and verified deletion
 
-Status: implementation specification; not implemented. Reviewed 2026-09-22.
+Status: safe cleanup started 2026-09-24; duplicate HTTP cache removed and legacy release bypasses gated. Full old-engine deletion/cutover remains pending verified caller migration. See [implementation and caller inventory](workpackage15/Implementation.md).
 Owner: DMW maintainers for backend cleanup/deployment; Patrick independently owns frontend migration; Johannes and the historians approve the delivered result.
 Original plan mapping: **WP10; section 11 cleanup**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -73,6 +73,11 @@ Before switching production, back up relevant metadata, drain or stop new claims
 ## Decisions and external dependencies
 
 Cutover requires delivered frontend behavior, approval from both Johannes and the historians, verified upstream releases and approved contract policy. Patrick owns frontend delivery; backend contract handoff and cleanup completion can precede integrated acceptance. No automatic publication or production switch is authorized by these planning documents.
+
+## Architecture alignment (2026-09-24)
+
+Do not erase useful source adapters while removing old engines. Replace RG loading with the WP16/26 corpus boundary and fixed recipe plumbing with WP29 only after tested callers switch; source histories and unfinished work survive.
+See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for current code, owners and required proof.
 
 ## Design requirements for this package
 

@@ -13,7 +13,7 @@ and iterate over a reviewable modelling bundle: plan, proposed ontology changes,
 ABox, shapes and executable CQ proposals, grounded in one pinned base snapshot. Existing
 CQs and correct answers are not prerequisites. See [IntentCQWorkflow](IntentCQWorkflow.md).
 
-**Methodology alignment (2026-09-24):** this is the first complete Mode A slice
+**Methodology alignment (2026-09-24):** this is the first end-to-end technical Mode A slice
 under the [shared purpose and rubric](refactor_plan.md#methodological-purpose-and-acceptance).
 It includes readable persisted replies, source-backed interpretation and basic
 same-thread correction. These cannot wait for WP14's compaction/session work or
@@ -111,9 +111,12 @@ Links identify existing files. Sibling-repository links refer to the local works
 - **W11-AC7:** User corrections produce a new draft with visible added/revised/dropped
   questions and rationale; the original request, prior drafts and accepted contracts remain
   identifiable. Technical checks do not falsely mark the generated bundle as human-approved.
-- **W11-AC8:** Two configured supported stage compositions run through the same
-  executor; an invalid dependency fails before a provider call. Editing configuration
-  affects a new attempt without changing replay of the previous run.
+- **W11-AC8 (partially met; composition pending WP29):** Two configured supported
+  stage compositions run through the same executor; an invalid dependency fails
+  before a provider call. Editing configuration affects a new attempt without
+  changing replay of the previous run. WP11 proves shared execution for installed
+  fixed annotation and modelling recipes, not user-composed dependency graphs.
+  WP29 owns the remaining graph/editor proof without treating this criterion as passed.
 - **W11-AC9:** From two source records, a plain request and a correction survive
   reload with actual replies and ordered history. A candidate assertion resolves
   to its cited passage; ambiguity remains visible, and a correction revises the
@@ -137,6 +140,11 @@ Land the bounded steps in reviewable PRs. Keep existing consumers on their teste
 ## Decisions and external dependencies
 
 Choose whether shape/CQ generation is a separate stage based on measured quality. The grading rubric and D6 thresholds remain recorded decisions, not claims that tests already passed.
+
+## Architecture alignment (2026-09-24)
+
+Current annotation/plan/model combinations are initial recipes, not the final dynamic pipeline capability. WP29 lifts sequencing into validated user-configurable pipelines and grants scoped search skills; WP16/26 remove RG-only runtime source loading without duplicating stage functions.
+See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for current code, owners and required proof.
 
 ## Design requirements for this package
 

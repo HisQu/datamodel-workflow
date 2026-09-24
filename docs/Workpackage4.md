@@ -99,6 +99,11 @@ frontend integration; the current candidate pin does not establish that integrat
 
 Freeze the production inventory only after the [Core release inputs](workpackage4/CoreReleaseInputs.md) are agreed. The configured six-module preview is not a complete imported closure.
 
+## Architecture alignment (2026-09-24)
+
+Keep ontology/import closure identity separate from corpus revision identity. Exact source, pipeline, prompt and tool-grant revisions must invalidate derived results when they change; importing data never grants module ownership.
+See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for current code, owners and required proof.
+
 ## Design requirements for this package
 
 - **DRY:** keep one implementation of each rule; reuse existing routines and remove superseded code when its consumers have moved.

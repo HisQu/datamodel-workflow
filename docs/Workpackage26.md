@@ -1,0 +1,52 @@
+# Workpackage26: Versioned corpus editing and preparation
+
+Status: implementation-ready scope amendment, 2026-09-24; not implemented.
+Owner: DMW corpus boundary; Patrick owns the integrated source editor; Johannes represents operator and historian review.
+Plan mapping: [source preparation and integration](refactor_plan.md#36-source-preparation-and-integration), [methodological purpose](refactor_plan.md#methodological-purpose-and-acceptance).
+Dependencies: WP2 identities and WP5/9 persistence/review boundaries. The generic project slice of [WP16](Workpackage16.md) can proceed alongside this; full WP15 deletion is not a prerequisite.
+
+Users can add records, fix OCR/transcription mistakes, and refine an existing or uploaded corpus without changing the evidence behind earlier research.
+
+## Implementation steps
+
+1. Introduce one corpus service behind the existing project adapter. Store immutable source revisions and an atomically updated current-revision pointer. Use existing `DocumentRef` identity and exact UTF-8 hashes; preserve original input bytes/metadata and the correction author, reason and parent revision.
+   WP27 import manifests record retrieval and parsing provenance for these same revisions; they are not a parallel source-record store.
+2. Model corrected text and lemmatisation/segmentation as named, versioned representations. Never overwrite the original with a normalized or lemmatised form. Record the transformation recipe/version; invalidate derived representations when their input revision changes.
+3. Add scoped add/edit/preview/save APIs. Manual edits may be saved explicitly by an authorized editor; automated cleaning produces a reviewable diff. A save requires the expected current revision and an idempotency key. Two concurrent edits conflict rather than overwrite each other.
+4. Reuse the source viewer and diff components for a small correction flow. Show which version is in use and allow comparison with the original. Do not require a modelling thread for every spelling correction; a thread may discuss several source revisions.
+5. New runs resolve the selected revision once. Existing attempts, quotes, spans, accepted examples and exported provenance keep their exact prior references. Choosing a newer source in unfinished work is explicit and forces re-preparation/revalidation; stale spans are never automatically applied to the changed text.
+6. Build dependency invalidation from existing content hashes. Re-index only changed source representations, not the whole corpus. An older accepted example may remain auditable but is ineligible as a current-text example until reviewed against the revised source.
+
+## Acceptance and test cases
+
+- Correct `Petcr` to `Peter`; the new version is visible while the old draft still displays its original exact quote.
+- Two editors start at the same revision: one succeeds, the other sees a conflict with both edits preserved for review.
+- A repeated save after a lost response creates one revision. A failed save never updates the current pointer alone.
+- Appending records does not change existing IDs; identical local IDs in two corpora/projects cannot collide or leak.
+- Unicode/CRLF changes, changed segment boundaries and stale quote offsets are covered. Lemma/index derivatives are tied to the selected source hash.
+- A browser correction, next-attempt refresh and reload prove the user flow. No source purge or remote write-back is involved.
+- Manual edit, file import and connector refresh resolve through the same corpus read API. Their old revision references and quote spans remain pinned while the current pointer advances.
+
+## Code to reuse and ownership
+
+- [text_references.py](../src/datamodel_workflow/text_references.py): exact document/segment identity and offset validation.
+- [projects](../src/datamodel_workflow/projects): existing project settings/context; add one corpus service and adapter contract here or in one cohesive corpus package.
+- [generation_runtime.py](../src/datamodel_workflow/generation_runtime.py) and [modelling_runtime.py](../src/datamodel_workflow/modelling_runtime.py): replace RG-only source loading at the boundary, preserve frozen engine inputs.
+- [thread repository](../src/datamodel_workflow/threads/repository.py), [carry-forward](../src/datamodel_workflow/threads/carry_forward.py): preserve audit and exact source references; do not duplicate them as a corpus workflow engine.
+- [regests routes](../src/datamodel_workflow/routes/regests.py): retained RG transport/viewer behaviour, not the new neutral storage authority.
+- [WP20 provenance](Workpackage20.md): share source/derivation identifiers, not a second provenance schema.
+
+## Review and limits
+
+Johannes reviews whether the original/correction/lemmatisation distinction matches scholarly practice. Permissions distinguish read, edit and connector administration through existing project access; no new multi-customer tenancy. OCR engine replacement, PDF layout reconstruction and upstream write-back require a concrete connector need; correcting existing OCR text is in scope now.
+
+## Design requirements
+
+- **DRY and reuse:** one source of truth per concern; reuse project identities, thread review, the worker, GTA, the checker and export services. Remove superseded paths only after their callers migrate.
+- **Industry-standard, maintainable design:** typed contracts, immutable revisions, bounded I/O, explicit failure and recovery semantics. Use proven libraries; add abstractions only for demonstrated consumers.
+- **Hierarchical modularity:** pure transformations inside a small corpus boundary; connectors handle I/O, reviewers decide meaning, and generation consumes frozen inputs. Keep routes thin and functions explicitly named; avoid deeply nested orchestration.
+- **Functional and configurable:** validate declarative recipes, deterministic outputs where possible, no executable user-supplied code. Aim below roughly 500 lines per cohesive file without needless fragmentation.
+- **Separation of concerns:** source correction, ontology design, extraction and provider connections retain different authority. Reuse the current source viewer, diff/review components and inbox; keep UI copy brief.
+- **Verification:** test isolation, stale revisions, replay, interruption, resource limits and the human workflow. Technical success never substitutes for historical judgement.
+
+[Implementation map](ImplementationReview.md#implementation-order) / [Overall plan](refactor_plan.md)

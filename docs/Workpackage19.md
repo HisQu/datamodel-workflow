@@ -67,6 +67,11 @@ Signing identities, supported OS matrix and release responsibility are external 
 
 The interaction pattern draws on T3 Code's [installation and provider setup guide](https://github.com/pingdotgg/t3code/blob/main/docs/user/install.md), its [updating guide](https://github.com/pingdotgg/t3code/blob/main/docs/user/updating.md) and the [provider installer ownership rule](https://github.com/pingdotgg/t3code/blob/main/docs/internals/providers.md#provider-updates-run-only-through-the-owning-installer). These are design references, not proof that DMW supports the same installers or providers. DMW must verify its own supported OS/channel matrix and WP18 provider permissions before enabling a button.
 
+## Architecture alignment (2026-09-24)
+
+Setup installs/pairs verified capabilities; it does not silently enable corpus connectors or broader research skills. Pipeline and material permissions remain DMW-owned and visible to users.
+See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for current code, owners and required proof.
+
 ## Design requirements for this package
 
 - **DRY:** keep one implementation of each rule; reuse existing routines and remove superseded code when its consumers have moved.

@@ -182,6 +182,11 @@ Shared review/publishing permissions remain a product decision before those
 operations are enabled; preserve current access behavior on retained RG paths meanwhile.
 Do not invent deadlines, extra project roles or approvals.
 
+## Architecture alignment (2026-09-24)
+
+Keep DocumentRef and project settings as the common identity. WP16/26 add generic source revision storage and real corpus access grants; a configured project ID is not a permission check.
+See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for current code, owners and required proof.
+
 ## Design requirements for this package
 
 - **DRY:** keep one implementation of each rule; reuse existing routines and remove superseded code when its consumers have moved.

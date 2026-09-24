@@ -68,6 +68,11 @@ Land the bounded steps in reviewable PRs. Keep existing consumers on their teste
 
 Select the deployment's encryption-key management and billing fallback rules before production. This package does not claim subscription/provider terms approval.
 
+## Architecture alignment (2026-09-24)
+
+Corpus/source connection secrets may reuse encryption/access primitives, but AI-provider and external-data connections remain separate purposes. Never silently change data access or billed party via fallback.
+See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for current code, owners and required proof.
+
 ## Design requirements for this package
 
 - **DRY:** keep one implementation of each rule; reuse existing routines and remove superseded code when its consumers have moved.

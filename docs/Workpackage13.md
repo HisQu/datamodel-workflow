@@ -1,8 +1,11 @@
 # Workpackage13: Inbox capability contracts and coordinated frontend integration
 
-Status: minimum modelling conversation/review integration implemented alongside WP11,
-2026-09-24. Contract publication, batch integration and remaining consumer migration
-are not implemented. Patrick retains ownership of the final interface direction.
+Status: bounded thread inbox integration implemented on the refactor branch,
+2026-09-24: modelling conversation/review, durable annotation batches,
+continuation controls and WP12 contract review/publication UI. Remaining legacy
+consumer migration, real configuration and integrated staging acceptance are open;
+see the [implementation record](workpackage13/Implementation.md). Patrick retains
+ownership of the final interface direction.
 Owner: DMW API owner for backend capabilities/contracts; Patrick independently owns frontend delivery, coordinated with the document-search owner.
 Original plan mapping: **WP9; remaining WP8 API integration**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -90,6 +93,11 @@ Land bounded backend steps in reviewable PRs and coordinate the user-facing swit
 ## Decisions and external dependencies
 
 Patrick independently owns frontend implementation and coordinates the API handoff; his agreement is not proof of delivery. Phase A cutover requires the intended user experience to work and the result to be approved by Johannes and the historians. Backend completion can be recorded while that integration and acceptance remain pending.
+
+## Architecture alignment (2026-09-24)
+
+The existing work area and inbox must support configured corpus labels and tasks. WP29 owns pipeline/prompt/skill editing and WP26 the source correction UI. Reuse viewers/forms and one event/audit path instead of new corpus-specific screens.
+See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for current code, owners and required proof.
 
 ## Design requirements for this package
 

@@ -63,6 +63,18 @@ provider setup stays in WP17-19, with explicit Install / Sign in / Update / Rech
 states; it is not a dependency of the source-led modelling/extraction method.
 See [delivery evidence and reuse inventory](workpackage11/Implementation.md).
 
+**Corpus scope amendment (2026-09-24).** Source preparation is now part of the product:
+users can add and correct source records (including OCR mistakes), refine lemmatised
+representations, connect external datasets and bring their own corpus. This supersedes
+the blanket ingestion exclusion below; it does not authorize silently replacing source
+evidence or building a general OCR engine. [WP26](Workpackage26.md) owns corpus revisions,
+[WP27](Workpackage27.md) import/connectors and [WP28](Workpackage28.md) reviewed cleaning and
+mapping. Bring forward the generic corpus/configuration slice of [WP16](Workpackage16.md)
+in parallel with WP12-15. Existing package numbers and the optional ODK pilot (WP25)
+remain unchanged. These additions use the same two-phase research method and one engine.
+[WP29](Workpackage29.md) adds the required in-app pipeline/prompt/skill composition;
+backend-enforced corpus permissions bound dynamic source access.
+
 **How to read this plan.** It fixes goals, ownership, the order of work, and what has to be
 decided. Prompt wording, ranking parameters, schemas and endpoint shapes are decided inside the
 work packages, with the material in view. The plan only names what those decisions must consider.
@@ -173,7 +185,7 @@ helps research. WP1–10 and WP9a alone do not complete this scenario.
 - Replacing DMW's user authentication. It's extended for provider connections, and later possibly
   for shared login with ResearchSpace (4.3).
 - Rewriting GTA, Embedding or MongoDBAPI. Changes are requested as contracts (section 5).
-- Document ingestion (PDF parsing, OCR, tables). Corpus adapters read already extracted text.
+- Building a general PDF/layout/OCR engine. Importing existing text/tabular data, correcting OCR text, versioned corpus preparation and external-source connectors are in scope (section 3.6). Integrate a proven parser/OCR service only when a selected source needs it.
 - **Several customers on one installation.** Each customer runs its own installation for its users,
   the way it would run its own ResearchSpace. An installation distinguishes users and projects,
   not customers.
@@ -238,6 +250,8 @@ helps research. WP1–10 and WP9a alone do not complete this scenario.
 
 ---
 
+See [ArchitectureAlignment](ArchitectureAlignment.md) for the backward code audit, assigned refactorings and proof required before deleting old paths.
+
 ## 2. Target architecture
 
 ```
@@ -258,7 +272,7 @@ DMW backend (owns everything stored: MongoDB, cache)
 
 | Owner | Owns | Doesn't own |
 |---|---|---|
-| **DMW** | projects and configuration, generation engine and prompt store, knowledge index and request tools, contract checks and tests (3.4), threads, transcripts, queue, stored session state, accept semantics, caching, export, runner gateway | provider SDKs and CLIs, provider sessions and formats, transport retries, model tables, vector search internals, document ingestion |
+| **DMW** | projects, corpus revisions and import connectors, configurable pipelines and prompt store, generation engine, knowledge index and scoped request tools, contract checks and tests (3.4), threads, transcripts, queue, stored session state, accept semantics, caching, export, runner gateway | provider SDKs and CLIs, provider sessions and formats, transport retries, model tables, vector search internals, custom OCR engines |
 | **GTA** | every provider (API keys and CLIs): calls, provider-side sessions and resume, prompt-cache markers, tool-call formats and their text emulation, model capabilities and settings, typed errors, retries, token estimates, concurrency limits, usage and limits | any storage or database, prompts, domain data, where a call runs |
 | **dmw-runner** | pairing, the connection to DMW, running GTA's CLI providers for its user | data storage, prompts |
 | **Embedding** | index build and similar-document search | Mongo reads in the query path, choosing candidates |
@@ -282,28 +296,28 @@ allowed; broad storage renaming remains separate (original WP16/execution Workpa
 | Concept | Meaning | RG | Example: intangibles in annual reports |
 |---|---|---|---|
 | Installation | one deployment that a customer runs for its users, next to its ResearchSpace | datamodel.hisqu.de | the company's own instance |
-| Project | corpus, datamodel and tasks | Repertorium Germanicum | intangibles in German annual reports |
+| Project | selected corpora, datamodel, configured research pipelines and access grants | Repertorium Germanicum | intangibles in German annual reports |
 | Document | unit of work (the "lemma") with ordered segments | regest in `RG_raw` | one annual report, or one section of it |
 | Segment | addressable text unit that annotations and provenance point to | header, subentry | page, section, table, footnote |
-| Corpus adapter | reads documents and defines the project's short reference syntax (9.1) | `RG_raw`; `@1/14` → `10100014` | extraction output; `@2024/BASF/12` |
+| Corpus adapter | exposes exact source revisions and reference/segment syntax through one corpus service (3.6, 9.1) | `RG_raw`; `@1/14` → `10100014` | extraction output; `@2024/BASF/12` |
 | Datamodel | modules with `owl:imports`, versioned per module and as a full stack (3.3) | Ontology-Development (core ontology modules) | own modules importing external vocabularies |
 | Competency questions | what the data must be able to answer: question, SPARQL query, status, origin (3.4) | today free text per regest | "Which intangibles did firm X report in year Y, with which value?" |
 | Shapes (ABox contract) | SHACL shapes describing valid data for each own class and property (3.4) | none yet | "every reported asset has exactly one value and one period" |
 | Annotation scheme (optional) | label classes and guidelines, tied to a datamodel version | `relevant-labels.md` plus generated guidelines | asset types, amounts, periods |
-| Task | ordered stages with lane and review policy | annotate → plan → turtle | extract → validate |
-| Prompt set | versioned YAML holding prompts and stage definitions (6.3) | RG default set | finance set (de/en) |
+| Task / pipeline | typed stage dependencies, prompt sections, input bindings, tool grants, lane and review policy | annotate → plan → turtle | extract → validate |
+| Prompt set | versioned named prompt sections referenced by the pipeline (6.3); stage order and bindings belong to the pipeline definition | RG default set | finance set (de/en) |
 | Knowledge config | which properties play which role, ranking settings (7.2) | IAO definitions | `rdfs:label`, `skos:altLabel` |
 | Export target | external store that receives accepted data (4.3) | the store used with ResearchSpace | the same |
 
 ### 3.2 Project configuration
 
-Each project has one versioned YAML configuration (D15). It covers:
-- corpus adapter, segment types, reference syntax
+Each project has one versioned configuration authority (D15, serialized as YAML). DMW's editor validates and saves the same schema; user composition is not limited to manual file editing. It covers:
+- named corpora/adapters, source representations and revisions, segment/field reference syntax, read/edit grants and connector policies
 - datamodel source and entry modules, with their CQ and shape catalogues (3.4)
 - knowledge configuration (7.2)
 - annotation scheme
-- tasks with their stages and review policies
-- prompt sets
+- versioned pipelines with typed stage dependencies, input/output bindings, review policies and per-stage corpus/tool grants
+- reusable versioned prompt sections and explicit composition/override order
 - allowed connections, fallbacks and budgets (10.3)
 - export targets
 
@@ -430,6 +444,72 @@ See [ODKIntegration](ODKIntegration.md#one-checking-contract).
   searches. New threads are started from there (9.1).
 - **Frontend (Patrick):** 9.4.
 - **Multi-file datamodels (Patrick):** 3.3.
+
+---
+
+### 3.6 Source preparation and integration
+
+One installation may host several user/project corpora, including RG and external datasets.
+Separate three concerns: **connectors retrieve**, **corpus services version and prepare**,
+and **the modelling/extraction workflow interprets and maps**. GTA remains the provider
+execution boundary; it does not own source storage or imports. Project access governs
+corpus read/edit and connector administration; this is not multi-customer tenancy.
+
+Preserve original bytes and upstream identity. Corrections, added records, lemmatisation
+and segmentation create explicit revisions/representations with author and derivation
+metadata. Existing `DocumentRef`/`SegmentRef` hashes stay authoritative for each run.
+Changing the current source never changes old quotes, spans, accepted examples or
+exported provenance. Selecting a newer revision for unfinished work is explicit and
+requires new preparation/checks. Concurrent edits and upstream/local conflicts are
+reviewable, not last-write-wins. Manual corrections can be saved directly by an authorized
+editor; automated changes are proposals under an explicit review/acceptance policy.
+
+Imports are bounded, idempotent and resumable. Freeze external pages/files before model
+work; record provenance, parser versions and stable source IDs. Start with uploads and
+one selected read-only connector. Connection secrets stay outside YAML and thread content.
+Untrusted external data never supplies executable tools, SQL, instructions or edit authority.
+Local corrections survive upstream refreshes; outbound write-back requires a separate design.
+
+Cleaning recipes preserve original values. Declarative mappings convert source fields to
+terms/types under a pinned datamodel release. Deterministic transforms avoid model calls;
+ambiguous meanings and missing terms return to intent-led Mode A. Reviewed mappings execute
+through the same Mode B worker, CQ/SHACL checks, provenance and export services. Do not build
+a second ETL orchestration engine or a custom adapter for every corpus.
+
+The first end-to-end proof is a small non-RG corpus: import -> correct one OCR value ->
+review a field-to-term mapping -> check CQ/SHACL expectations -> integrate the result ->
+refresh one source row without corrupting old evidence. See [WP16](Workpackage16.md),
+[WP26](Workpackage26.md), [WP27](Workpackage27.md) and [WP28](Workpackage28.md).
+
+---
+
+### 3.7 Configurable research pipelines and scoped skills
+
+**Architecture confirmation (2026-09-24):** corpus and research-question agnosticism is
+an invariant. Users assemble modelling/preparation/extraction pipelines inside DMW,
+edit versioned prompt sections and dynamically reference permitted source material.
+The current supported annotate/plan/model compositions are the first recipes, not the
+limit of the product. [WP29](Workpackage29.md) delivers in-app composition over the
+existing engine; [WP16](Workpackage16.md) owns its shared project/configuration boundary.
+
+A pipeline is a validated versioned graph of installed stages with typed artifact bindings,
+prompt-section references, capability grants and budgets. A resolver produces one frozen
+run contract. The same worker executes configured stages for RG, external text and
+structured data; deterministic cleaning/mapping does not need an LLM. Prompt editing,
+pipeline editing and source editing have independent version identities with explicit
+derivation links. Do not build a second scheduler, DSL or provider-specific recipe engine.
+
+Skills combine versioned guidance with installed scoped tools. Users can authorize search
+and retrieval within a particular corpus/subset/representation. The backend intersects that
+grant with project/user access at each call; prompts, model arguments and retrieved content
+cannot expand it. Dynamic references resolve to exact source revisions and bounded query
+result manifests with citations, not an unrecorded mutable 'latest' dataset. Newly imported
+data follows section 3.6. Capability and input revisions participate in cache and run identity.
+
+Start with an in-app stage list and prompt-section editor using the existing workspace.
+The acceptance proof is two meaningfully different research recipes, including a non-RG
+corpus, created/configured without changing the engine. A generic abstraction counts only
+when both recipes exercise it; unsupported stage/tool types fail explicitly.
 
 ---
 
@@ -644,7 +724,7 @@ Where the material allows unification:
 
 ### 6.2 Stages
 
-A task is an ordered list of stages. Each stage names:
+A task is a validated stage dependency graph; an ordered list is the first supported recipe. Each stage names:
 - a prompt
 - a parser and a validator
 - the request tools it may use
@@ -664,13 +744,14 @@ Existing reviewed regressions remain independent of the generated answer proposa
 WP6 decides whether shapes and CQ queries stay inside these stages or become stages of their own,
 based on output quality and cost. The annual-report project might be extract → validate.
 
-Stages are defined in the prompt set (6.3), so users can add, remove or reorder them later in the
-prompt interface, using the parsers, validators and tools that exist. Earlier stage outputs are
-available to later stages as placeholders.
+The pipeline definition is the single authority for stage order, dependencies and bindings.
+It references named prompt sections (6.3) and installed parsers, validators and tools. Users
+add, remove or reorder compatible stages in DMW (execution WP29). Earlier outputs are
+available through typed artifact bindings/placeholders; prompt storage has no second scheduler.
 
 Execution WP11 proves this with the RG modelling task and an annotation-free variant,
 validating stage dependencies before a provider call. The first pass may use validated
-configuration rather than a new visual workflow editor. Full project setup is WP16/24.
+the existing configuration/engine. WP29 now requires in-app stage and prompt-section composition over that same schema; a separate visual graph canvas is optional. Full project setup is WP16/24.
 
 ### 6.3 Prompts
 
@@ -823,20 +904,19 @@ through GTA natively or emulated (5.1).
   - the shapes and CQs that involve a term (3.4)
   - similar accepted documents
   - a referenced document, by the project's reference syntax (for example `@1/14`, 9.1)
+  - corpus/subset search and exact revision/field retrieval only within an explicit stage skill grant (execution WP29); imported external records go through the connector/corpus boundary
 - **What the model sees:** brief entries (name and short description) for terms it didn't get in
   full, the tool descriptions, and one small example of a bundled request with its answer.
 - **What the instruction says:** it explains the purpose: request what a complete and correct
   result needs, bundle requests, don't request what's already there. It sets no numeric limits;
-  the model decides.
+  the model decides within backend-enforced stage/tool/data permissions and configured call, byte, time and token budgets.
 - **Name resolution:** exact, then normalised, then fuzzy with suggestions. Unknown names are
   reported back to the model.
-- **Termination without arbitrary limits:** DMW stops when a request brings nothing new, or when
-  the project's cost budget for the thread is reached. The model is then told to finish with what
-  it has. Both cases are recorded.
+- **Bounded termination:** stop when requests add nothing new or a configured call, byte, time, token or cost budget is reached. Record the reason. Mandatory missing evidence or failed checks produce needs_input/failed; they do not become a successful result because a budget expired.
 - **Robustness:**
   - A malformed tool block gets one correction.
-  - Tool failures never fail a run: the stage continues with what it has and records a warning.
-  - Rate limits put the thread back in the queue (GTA-2).
+  - Optional tool failures may produce a warning; failed required evidence, authorization or validation blocks dependent work.
+  - Rate limits use GTA's typed retry policy and the durable worker budget. Never replay a partially billed multi-stage run automatically; preserve partial results for an explicit continuation.
 - **Cost:** every round continues the same conversation. Sessions (GTA-14) or prefix caching
   (section 8) keep the repeated part cheap, and bundling is encouraged.
 

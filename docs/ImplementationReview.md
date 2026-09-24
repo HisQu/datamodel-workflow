@@ -201,6 +201,16 @@ documentation correction; source-led modelling and assistant replies are still
 unimplemented. The [next slices](ParallelImplementation.md#next-methodological-slices)
 define the new execution priority.
 
+## Corpus scope correction (2026-09-24)
+
+Source data is no longer assumed immutable outside DMW. Users need source/OCR correction,
+new records, external inputs and their own corpora. Existing exact-text references are a
+useful foundation, but the current RG loader is not a general corpus revision store.
+WP16's generic boundary moves forward; WP26-28 implement preparation/import/mapping.
+This does not justify three new engines: use one corpus authority and the existing thread,
+generation, checker and export services. WP12-15 must preserve exact source revisions and
+must not remove the RG adapter before this boundary has a tested replacement.
+
 ## Implementation order
 
 Numbers identify packages, not mandatory product priority. The table records full
@@ -225,7 +235,7 @@ Each step is a reviewable sub-delivery within the coherent refactor scope.
 | [13. Inbox capability contracts and coordinated frontend integration](Workpackage13.md) | [9](Workpackage9.md), [11](Workpackage11.md), [12](Workpackage12.md) | WP9; remaining WP8 API integration |
 | [14. Follow-ups, procedural compaction and provider sessions](Workpackage14.md) | [3](Workpackage3.md), [5](Workpackage5.md), [11](Workpackage11.md), [13](Workpackage13.md) | conversation slice of WP8; GTA-14 |
 | [15. Safe cut-over and verified deletion](Workpackage15.md) | [6](Workpackage6.md), [7](Workpackage7.md), [8](Workpackage8.md), [9](Workpackage9.md), [10](Workpackage10.md), [11](Workpackage11.md), [12](Workpackage12.md), [13](Workpackage13.md), [14](Workpackage14.md) | WP10; section 11 cleanup |
-| [16. Complete project configuration and prove a second domain](Workpackage16.md) | [15](Workpackage15.md) | remaining WP12 |
+| [16. Complete project configuration and prove a second domain](Workpackage16.md) | WP2 foundation; generic corpus/configuration slice parallel with WP12-15, cutover follows WP15 | remaining WP12 |
 | [17. Personal API connections, policy and usage](Workpackage17.md) | [3](Workpackage3.md), [9](Workpackage9.md), [16](Workpackage16.md) | server-side portion of WP11; GTA-12 |
 | [18. Personal runner protocol and restricted execution](Workpackage18.md) | [14](Workpackage14.md), [17](Workpackage17.md) | runner execution portion of WP11; GTA-8 |
 | [19. Signed installers and guided runner setup](Workpackage19.md) | [18](Workpackage18.md) | distribution/UX portion of WP11 |
@@ -235,6 +245,10 @@ Each step is a reviewable sub-delivery within the coherent refactor scope.
 | [23. Neutral storage and API names without workflow changes](Workpackage23.md) | [16](Workpackage16.md); coordinate identities with 20, extraction parity when available | WP16; EMB-5 |
 | [24. Real project setup and ResearchSpace integration](Workpackage24.md) | [16](Workpackage16.md), [22](Workpackage22.md), [23](Workpackage23.md); [17](Workpackage17.md) only for personal connections | WP17 |
 | [25. Optional ODK/ROBOT checking and build pilot](Workpackage25.md) | Reviewed WP1 input; bounded offline slices from [4](Workpackage4.md)/[10](Workpackage10.md), not their full UI/storage delivery | Optional WP2/WP6/WP7/WP13 slice; no new main-path prerequisite |
+| [26. Versioned corpus editing and preparation](Workpackage26.md) | WP2/5/9; coordinate generic adapter slice with WP16 | Source preparation amendment, section 3.6 |
+| [27. External sources and bring-your-own corpus](Workpackage27.md) | WP16 generic corpus contract, WP26; shared credential primitives from WP17 when needed | Read-only import/connectors, section 3.6 |
+| [28. Reviewed cleaning and mapping into the datamodel](Workpackage28.md) | WP26/27 input slice, WP10 and WP20 candidate/release; reuse WP21 execution | Semantic integration, section 3.6 |
+| [29. In-app research pipelines, prompt sections and scoped skills](Workpackage29.md) | WP8/9/11 + WP16 generic configuration; WP26/27 capabilities when selected | Core architecture confirmation, section 3.7 |
 
 ### Milestones
 

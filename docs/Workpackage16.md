@@ -6,18 +6,20 @@ Original plan mapping: **remaining WP12**. Workpackage numbers intentionally dif
 
 The minimal project boundary becomes a validated, versioned configuration proven on RG and one small non-RG fixture project.
 
-WP11 is responsible for proving configurable supported stage compositions for Mode A under the
+WP11 delivered tested annotation and modelling stages through one executor using
+installed fixed recipes under the
 [methodological contract](refactor_plan.md#methodological-purpose-and-acceptance).
-This package completes project configuration and its second-domain proof; it does
-not introduce dynamic workflows for the first time. Reuse WP2/8/11 schema and
-registries. RG extraction needs its resolved release configuration, not completion
-of an unrelated second-domain demonstration. WP20 owns the narrow extraction
+[WP29](Workpackage29.md) owns user-composed, validated pipeline graphs and in-app
+editing. This package supplies their shared project/corpus configuration boundary
+and proves a second domain. Reuse WP2/8/11 schema and registries. RG extraction
+needs its resolved release configuration, not completion of an unrelated
+second-domain demonstration. WP20 owns the narrow extraction
 release/policy configuration, and WP21 owns its stage execution, using this same
 schema rather than waiting for or duplicating full second-domain setup.
 
 ## Dependencies and plan references
 
-Prerequisites: [Workpackage15](Workpackage15.md).
+Prerequisites: WP2 project/source identities. The generic corpus adapter/configuration slice proceeds alongside WP12-15; final cutover still follows [WP15](Workpackage15.md).
 Relevant findings: **R2, R6, R14** in the [implementation review](ImplementationReview.md#critical-findings).
 
 - [3.1 Concepts](refactor_plan.md#31-concepts)
@@ -38,19 +40,28 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - [test_branch_storage.py](../tests/test_branch_storage.py) — Branch behavior.
 - [test_e2e_batch_parser.py](../tests/test_e2e_batch_parser.py) — Legacy reference/batch parsing.
 
+## Scope amendment: corpus ownership
+
+Own generic configuration and adapter selection here; corpus revisions belong to WP26, external I/O to WP27, mapping to WP28. No second source identity, generation loop or connector framework. Existing runs keep frozen configuration and exact source revisions.
+
+[WP29](Workpackage29.md) owns the in-app composition/editor delivery over this schema:
+versioned stage graphs, prompt sections, typed bindings and per-stage scoped tool grants.
+Configurable pipelines are a core product requirement, not a developer-only YAML escape hatch.
+The initial RG recipe must not define the limits of the engine.
+
 ## Implementation steps
 
 1. Extend Workpackage2's schema, rather than defining a second one, for all section 3.2 settings: corpus/segments, module contracts, knowledge roles, annotations, tasks, prompts, allowed connections/budgets and export targets.
-2. Keep code implementations in a static adapter/parser/validator/tool registry and user-tunable content in YAML. Validate cross-references and task order on save; freeze the resolved config revision in runs.
+2. Keep code implementations in a static adapter/parser/validator/tool registry and user-tunable content in the existing configuration format. Validate project references on save and delegate pipeline order/bindings to WP29's resolver; freeze the resolved config revision in runs. The in-app editor writes this same configuration authority.
 3. Finish moving repository paths and RG assumptions into the RG project adapter. Keep existing route/field naming through transport adapters.
-4. Build a small annual-report-style fixture project from already extracted text, with different ID syntax, segment structure, ontology namespaces and an annotation-free task. No ingestion/OCR system.
+4. Build a small annual-report-style fixture project from already extracted text, with different ID syntax, segment structure, ontology namespaces and an annotation-free task. Reuse [WP26](Workpackage26.md) source revisions and the upload slice of [WP27](Workpackage27.md); include one corrected OCR value. Do not build an OCR engine in the project adapter.
 5. Run Mode A through generation, review, acceptance, catalogue checks and module publishing on both projects using the same engine.
 6. Verify project-scoped authorization and cache/storage identity throughout. Configuration changes affect new runs only unless the user explicitly creates a new attempt.
 
 ## Acceptance and verification
 
 - **W16-AC1:** The second fixture project runs end to end without RG-specific conditionals in generation, knowledge, contracts or threads.
-- **W16-AC2:** Invalid adapter/tool names, cyclic or impossible stage references, wrong namespaces and missing source paths fail on configuration save.
+- **W16-AC2:** Invalid corpus adapters, project grants, namespaces and source paths fail on project configuration save; WP29 validates cycles, stage bindings and tool grants when a pipeline is saved or run.
 - **W16-AC3:** Changing config cannot alter replay of an existing run. Same document IDs across projects remain isolated.
 - **W16-AC4:** Both RG legacy UI and the second project's API flow retain their respective reference/segment semantics.
 
@@ -64,7 +75,7 @@ Land the bounded steps in reviewable PRs. Keep existing consumers on their teste
 
 ## Decisions and external dependencies
 
-A fixture project proves architecture only. Workpackage24's setup/ResearchSpace work still waits for a second real project.
+A fixture project proves architecture only. The 2026-09-24 scope amendment makes bring-your-own corpus a required product capability. WP26-28 deliver preparation, connectors and mapping; Workpackage24 reuses their onboarding and still needs a real project for ResearchSpace acceptance.
 
 ## Design requirements for this package
 

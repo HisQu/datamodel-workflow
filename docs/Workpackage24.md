@@ -32,6 +32,16 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - [api.ts](../frontend/src/config/api.ts) — API configuration.
 - [AuthContext.tsx](../frontend/src/auth/AuthContext.tsx) — Authentication integration boundary.
 
+## Corpus and pipeline scope amendment (2026-09-24)
+
+Reuse [WP26](Workpackage26.md) exact source revisions, [WP27](Workpackage27.md) external
+inputs and [WP28](Workpackage28.md) reviewed mappings. [WP29](Workpackage29.md) lets users
+compose supported stages/prompts and grant scoped corpus tools in DMW. Keep this package's
+existing release/execution/export responsibility; do not introduce another import pipeline,
+source authority or RG-specific engine. Freeze source, mapping, pipeline and permission
+revisions in the run/release provenance as applicable. Existing evidence is never rebound
+to a corrected or refreshed source silently.
+
 ## Implementation steps
 
 1. Start only when a second real project's corpus, datamodel, users and export target are known. Reuse Workpackage16 config validation rather than inventing a general onboarding framework.

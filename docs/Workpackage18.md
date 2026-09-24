@@ -59,6 +59,11 @@ Land the bounded steps in reviewable PRs. Keep existing consumers on their teste
 
 Current provider terms, supported CLI controls and login flows must be verified before provider enablement. No promises about unattended subscription automation are made here.
 
+## Architecture alignment (2026-09-24)
+
+Runner tool calls obey the frozen pipeline skill/corpus grant and current user access. Local provider authentication grants no filesystem, shell, network or corpus authority beyond explicitly supported restricted tools.
+See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for current code, owners and required proof.
+
 ## Design requirements for this package
 
 - **DRY:** keep one implementation of each rule; reuse existing routines and remove superseded code when its consumers have moved.

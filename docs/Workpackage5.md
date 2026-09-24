@@ -68,6 +68,11 @@ Keep this slice with WP4 in the existing refactor PR, using logical commits and 
 
 The local verification uses standalone Mongo at port 27027 and an isolated generated database for each integration run. It drops only that generated test database. Recovery uses Mongo compare-and-set and a persisted operation, without requiring replica-set transactions. This finishes an interrupted acceptance write; it never automatically reruns paid generation. New contracts remain backend-only; production mutations are enabled through the workflow slices.
 
+## Architecture alignment (2026-09-24)
+
+Thread documents remain exact project/corpus/revision references. Source correction adds a revision rather than rewriting audit or rebinding an accepted draft; corpus editing uses WP26, not a duplicate thread store.
+See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for current code, owners and required proof.
+
 ## Design requirements for this package
 
 - **DRY:** keep one implementation of each rule; reuse existing routines and remove superseded code when its consumers have moved.

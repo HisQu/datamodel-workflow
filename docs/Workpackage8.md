@@ -43,7 +43,7 @@ links refer to the pinned local workspace layout.
 ## Implementation steps
 
 1. Create proposed generation/context.py, engine.py, prompts.py and stages/annotate.py. Preparation is a pure transformation after explicit I/O loading; the engine receives its provider and dependencies rather than importing routes or Mongo.
-2. Store YAML prompt sets with stable IDs, message parts, stage dependencies, allowed tools/parser/validator names and parameterized placeholders. Validate unknown placeholders and later-stage references on save; no arbitrary template evaluation or dynamic code imports.
+2. The initial YAML prompt sets contain stable IDs, message parts, stage declarations and parameterized placeholders. Validate unknown placeholders and unsupported declarations on save; no arbitrary template evaluation or dynamic code imports. WP29 moves stage order, bindings, allowed tools and parser/validator policy into the single pipeline definition while retaining this versioned prompt rendering service.
 3. Pin set repository/commit/path/prompt ID and configuration in each run. Persist the exact rendered messages or immutable content references sufficient to reconstruct them.
 4. Port the installed/pinned NER prompt before optimizing. Since the new core and example eligibility differ, compare rendering on identical frozen inputs; record intentional changes separately from model quality.
 5. Use existing span/entity validation through the agreed offset boundary. Add one shared validation-feedback loop with an explicit stopping budget; invalid output remains a draft/report and never silently drops entities.
@@ -74,6 +74,11 @@ editor is later UI scope.
 ## Decisions and external dependencies
 
 The first prompt port is a behavioral baseline, not a promise of byte-identical live output after ontology replacement. Reviewed differences are recorded.
+
+## Architecture alignment (2026-09-24)
+
+Prompt sections are editable/versioned in DMW through WP29. Preserve the single rendering/execution service; move annotation-specific defaults into the RG recipe, with one authority for pipeline stage order and bindings.
+See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for current code, owners and required proof.
 
 ## Design requirements for this package
 

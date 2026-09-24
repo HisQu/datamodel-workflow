@@ -1,6 +1,7 @@
 # Workpackage12: Contract-aware merge and atomic module publishing
 
-Status: implementation specification; not implemented. Reviewed 2026-09-22.
+Status: bounded implementation integrated on the refactor branch; release gates remain.
+See [implementation and remaining gates](workpackage12/Implementation.md).
 Owner: DMW backend and Patrick/ontology module owners.
 Original plan mapping: **WP7 plus module publishing brought forward from WP13**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -38,6 +39,10 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - [test_github_io_contract.py](../tests/test_github_io_contract.py) — GitHub write behavior.
 
 ## Implementation steps
+
+The existing local [checker CLI](../scripts/check_datamodel.py) accepts exact
+candidate source hashes and shape modules for precommit and final-release
+checks. It retains the job-directory path and SHA-256 guards.
 
 1. Keep the ontology_merging matching/patch logic. Split publishing orchestration out of the large route and make the HTTP handler translate only request/response/errors.
 2. Build the proposed editable own-module source tree, preserving untouched/imported files.
@@ -84,6 +89,11 @@ Land the bounded steps in reviewable PRs. Keep existing consumers on their teste
 ## Decisions and external dependencies
 
 Patrick's module upload layout and contract review UI are real release dependencies. D22 requires this work before catalogue publishing, so original WP13 cannot wholly wait for Phase B.
+
+## Architecture alignment (2026-09-24)
+
+Publish the datamodel contract only. Source correction and imported datasets have separate revisions/provenance (WP26/27); mappings reference a pinned contract (WP28). Preserve exact source evidence and shared checker identity across all corpus types.
+See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for current code, owners and required proof.
 
 ## Design requirements for this package
 

@@ -69,6 +69,11 @@ Land the bounded steps in reviewable PRs. Keep existing consumers on their teste
 
 Neutral vector IDs (EMB-5) remain Workpackage23; the initial RG adapter must isolate current numeric-ID encoding.
 
+## Architecture alignment (2026-09-24)
+
+Keep one accepted-example retrieval service. WP16/26 move RG current-text reads behind the corpus adapter and exclude stale source revisions while preserving accepted history.
+See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for current code, owners and required proof.
+
 ## Design requirements for this package
 
 - **DRY:** keep one implementation of each rule; reuse existing routines and remove superseded code when its consumers have moved.

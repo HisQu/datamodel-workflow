@@ -57,7 +57,7 @@ foundations; their automated results do not establish the complete research meth
    with its evidence. RG's path needs its configured contract, not WP16's second
    domain, personal runners, external stores or the optional ODK pilot.
 
-Later breadth stays separate: WP16 proves another domain; WP17–19 add personal
+The generic corpus/configuration slice of WP16 now proceeds in parallel; its later end-to-end proof uses another domain; WP17–19 add personal
 access; WP22 exports; WP23 unifies remaining storage names; WP24 needs a real second
 project; WP25 is optional checking/build tooling. None substitutes for the source →
 interpretation → design → extraction → revised interpretation acceptance story.
@@ -68,33 +68,18 @@ with bounded logical commits and shared interfaces rather than a PR per componen
 
 ## Current slice verification
 
-2026-09-24, WP11 conversation integration: **685 offline backend tests, 48
-Mongo integration tests and 81 frontend tests pass locally** (814 total).
-Configured Python lint/strict typing and TypeScript 5.9.3 pass. The frontend
-production build also passes with `CI=true`; three obsolete hook dependencies in
-the existing ontology dialog were removed, eliminating its build warnings. The
-existing Starlette/httpx test-client deprecation warning remains.
+2026-09-24, integrated WP12-15 slice: **711 offline backend tests, 57 disposable
+Mongo integration tests and 93 frontend tests pass locally**. Python CI lint/type
+checks, TypeScript and the production build pass. Actual local HTTP and browser
+checks cover validation, saved conversations, context snapshots, continuation and
+return to the previous thread. The shared checker is `wp10-checker-3`.
 
-Live browser checks on the local API pass at 1440, 986 and 375 pixels: saved model
-summaries survive reload, cited source links open the existing viewer, a review
-receipt survives continuation, and a correction remains an explicit next input.
-The demonstration uses two invented records and mock replies, visibly labelled
-synthetic. It is available in the [local acceptance guide](RefactorLocalAcceptance.md).
-The refreshed local API also passes correct/wrong CQ, missing required SHACL value
-and invented schema checks. All 285 local links/anchors in the changed documents
-resolve. No paid completion or ontology publication was performed.
-
-Regression tests cover source changes and reordered source selection, stale and
-cross-owner access, revoked branch access on retry, duplicate draft reviews,
-frozen examples, rate-limited partial results, cancellation, late completion,
-corrections after an invalid response, and search of actual assistant summaries.
-They caught and drove fixes for runtime imports leaking into storage, old-draft
-source-link guessing and repeated review of an already reviewed draft.
-
-Previous annotation, snapshot, checking and inbox tests remain in the same suite.
-These results establish the implemented machinery, not historical correctness.
-Real Core activation, the held-out comparison and Johannes's domain review remain
-explicit gates. The shared checker remains `wp10-checker-2`.
+The [execution review](workpackage15/ExecutionReview.md) records review-driven fixes,
+source/dependency counts and remaining gates; the [local guide](RefactorLocalAcceptance.md)
+contains the short human review path. Real Core activation, historical acceptance,
+staging GitHub publication and full legacy cutover remain pending. Current frontend
+maintainability checks still flag legacy component size and repeated UI patterns.
+No paid completion or ontology publication was performed.
 
 ## Ownership during implementation
 
@@ -109,6 +94,25 @@ explicit gates. The shared checker remains `wp10-checker-2`.
 - A subagent owns a bounded set of files; a separate reviewer examines its behavior
   and tests. The orchestrator reviews integration and commits the dependency graph
   in order. Shared files and lockfiles have one editor at a time.
+
+## Current lanes and enlarged architecture (2026-09-24)
+
+Keep the refactor in PR183. WP12 publication, WP13 durable batch/UI and WP14
+carry-forward are parallel deliveries over the same thread/checker contracts; WP15
+removes a legacy path only after its caller moves. Shared app/settings/worker
+composition has one editor, and agents review each other's recovery and scope tests.
+
+The source/pipeline scope is now explicit in [ArchitectureAlignment](ArchitectureAlignment.md).
+Bring WP16's generic corpus/configuration contract forward beside WP12-15. After that
+contract is agreed, WP26 source revisions and WP29 pipeline/prompt/skill composition
+can proceed in parallel; WP27 file upload and the first read-only API/database
+connector are equally urgent lanes using one import/revision boundary. WP28 mapping
+reuses the same engine and WP20/21 extraction contracts. WP17-19 provider setup is
+independent once dispatch and credential ownership are fixed. WP25 stays optional ODK.
+
+Do not confuse frozen selected-source tools (implemented) with arbitrary corpus
+search permissions (WP29), current supported stage recipes with user-created
+pipelines (WP29), or metadata hashes with a versioned source store (WP26).
 
 ## Integration gates
 

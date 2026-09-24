@@ -24,6 +24,18 @@ changes with any input bytes, CQ expectation, review revision, exemption or poli
 The report also records the installed RDFLib and pySHACL versions, and changing
 either version changes its identity without changing the source closure hash.
 
+WP12 adds a precommit `candidate_tree_sha256` and exact candidate source hashes
+with an explicit owned-path set. The checker verifies unchanged imported paths
+against the trusted base manifest while checking changed owned TBox, shape and
+CQ bytes. Combined shapes may have a generated path; their graph must equal the
+union of the pinned individual shape modules. After publication, a new WP4
+manifest pins final bytes and commit, and the same strict checker accepts the
+release without candidate mode. `source_commit_sha` on an individual CQ is an
+optional historical origin, not the containing catalogue's release commit;
+requiring the latter inside the CQ file would make its commit identity circular.
+The manifest's exact catalogue artifact pin is the release source authority.
+This is checker version `wp10-checker-3`.
+
 The report separates RDF syntax, vocabulary references, shape syntax, pySHACL
 conformance, catalogue/coverage checks, CQ execution, reviewed-answer comparison,
 accepted-example regressions and optional ROBOT status. `passed`, `failed`,

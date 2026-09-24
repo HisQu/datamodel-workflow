@@ -1,197 +1,100 @@
-# Local review: refactor capabilities through the WP11 conversation slice
+# Local review: source-led modelling, continuation and checked publication
 
-This is one review guide for the existing DMW refactor PR. Start in
-`C:/Users/Johannes/Documents/MEPHISTO/datamodel-workflow-refactor` on
+Updated 2026-09-24 for the existing refactor PR. Use
+`C:/Users/Johannes/Documents/MEPHISTO/datamodel-workflow-refactor`, branch
 `refactor/datamodel-workflow`. The original checkout remains separate.
 
-Scope update, 2026-09-23: Johannes selected Daniel's six-module Core as the new
-baseline. Old-version support is not a refactor acceptance requirement. The legacy
-steps below describe checks already available in the current local scaffold, not
-features to extend. The new baseline's intent/CQ review can be rehearsed with the
-[fictional regest walkthrough](workpackage4/RegestWalkthrough.md).
+UI: [localhost:3012](http://127.0.0.1:3012/app?view=threads).
+API: [localhost:8012/docs](http://127.0.0.1:8012/docs).
+Mongo: `127.0.0.1:27027/dmw_refactor_wp2`. Writes stay in this isolated local database;
+ontology publication is a separate, explicitly configured GitHub action.
 
-## New backend review: WP6–10
+## Three useful checks for Johannes
 
-The separate worker, accepted-example retrieval, shared prompt engine and
-CQ/SHACL checker are implemented. The existing app remains at port 3012 with the
-authorized [WP9a inbox prototype](Workpackage9a.md) alongside its record tools. The new API is
-documented at [local API docs](http://127.0.0.1:8012/docs). Core activation still
-waits for the concrete [source-contract gaps](workpackage4/CoreActivationDraft.md).
+Sign in as `wp3-reviewer` with the local password in `.local/wp3/login.json`.
+The `wp2-reader` account remains read-only. Johannes represents both operator and
+historian; machinery tests do not approve historical meaning.
 
-## Inbox prototype: first browser check
+1. Open the [synthetic two-source conversation](http://127.0.0.1:3012/app?view=threads&thread=thread_wp11_synthetic_review_20260924).
+   Read both assistant replies, the proposed question and the saved correction.
+   Reload and open a cited source: history should persist and the familiar record
+   viewer should open. These are invented records and mock replies, clearly labelled.
+2. Open **Context for the next attempt**, then **Preview context**. Check whether the original
+   intent, active corrections, pending notes and reviewed proposal are distinguished
+   clearly. **Save context snapshot** preserves the audit. **Continue in new thread**
+   starts another conversation with those decisions; **Open previous conversation**
+   takes you back to its full history. Neither operation generates or publishes.
+3. Open [Threads](http://127.0.0.1:3012/app?view=threads), switch between linked records
+   and conversations, and check whether the active work is obvious. Batch status
+   should remain compact. The delivered batch supports annotation jobs; it is not
+   yet the complete reviewed extraction workflow.
 
-Open [Threads](http://127.0.0.1:3012/app?view=threads) or the Threads action on a
-Regest. Save a request, link a second record, add a note and reload. Open either
-linked record: the original work area should remain familiar, with its connected
-threads beside it. A datamodel discussion can also start without a record.
+Focus feedback on whether evidence, pending instructions and review decisions are
+clear, and whether continuation preserves what matters. No immediate domain sign-off
+is needed to continue engineering. The real-source comparison remains a release gate.
 
-Save, notes and links persist locally without generating anything. Core annotation
-generation remains gated by real Core inputs; the WP11 modelling conversation is
-implemented and has a synthetic local demonstration. The prototype
-supports first acceptance of a draft; replacing an already accepted result still
-needs an explicit comparison/replacement UI and must conflict rather than overwrite.
-See [WP9a](Workpackage9a.md#local-acceptance-to-perform) for the complete review path.
+## What is implemented and what is still gated
 
-Verified on 2026-09-23: 626 offline backend tests, 42 disposable Mongo integration
-tests, 57 frontend tests, the TypeScript check and configured Python lint/type
-checks pass locally. Actual browser checks cover multi-record links, reload,
-notes, concurrent edits, an interrupted response without duplicate notes, late
-responses after switching threads, dark/light and 375/768/986/1440px layouts.
-These establish functionality, not historian approval or real Core generation.
+- The shared provider catalogue, immutable ontology snapshots, owner-scoped threads,
+  durable worker, fixed annotation/modelling recipes and CQ/SHACL checker are implemented.
+- WP12 adds exact-candidate preparation and recoverable Git commit/tag publication.
+  Independently reviewed CQ answers and shape requirements are required; an earlier
+  **Mark reviewed** action does not publish. The publication UI is available only
+  when a project publication repository is configured. This local instance has not
+  activated real Core publication.
+- WP13 adds durable, bounded annotation batches on the same queue and integrates
+  publication/continuation controls. Remaining legacy UI/CLI consumers still need migration.
+- WP14 adds context snapshots and new-thread continuation. Provider-native session
+  reuse remains pending GTA adapter support; no token-saving claim is made.
+- WP15 removes the duplicate HTTP cache and blocks legacy release bypasses when the
+  new project contract is enabled. OPA/NER/haiu dependencies still serve active old
+  consumers, so full deletion and production cutover are not complete.
+- Versioned source correction, external corpus imports, reviewed mapping and in-app
+  pipeline/prompt/skill composition are specified in WP26-29, **not implemented yet**.
+  [ArchitectureAlignment](ArchitectureAlignment.md) assigns the necessary retrospective
+  refactoring. Current selected-source tools do not imply arbitrary corpus search access.
 
-## WP11 modelling conversation: quick review
+Daniel's six-module Core at commit `ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4` is the
+chosen starting baseline. Activation still needs the concrete
+[module/import/artifact contract](workpackage4/CoreActivationDraft.md); no new ontology
+selection is required. Old-version compatibility is not a refactor acceptance goal.
+The read-only [Core preview](http://127.0.0.1:3012/app?view=ontology&ontology_source=core)
+remains available. A blocked real run does not silently substitute a mock.
 
-Open the explicitly **synthetic** [two-source demonstration](http://127.0.0.1:3012/app?view=threads&thread=thread_wp11_synthetic_review_20260924).
-It uses two invented sentences and recorded mock outputs, not historical evidence
-or a live provider. Browser verification has already marked its first proposal
-reviewed, continued the thread and saved a correction.
-
-1. Read the two assistant replies and the proposed question. Reload: both the
-   conversation and the earlier review decision must remain.
-2. Open the quoted source from the proposal: it must use the existing record viewer.
-3. Read the saved correction and open Revise proposal. It uses the latest saved
-   instruction and selected linked records. Real generation remains unavailable
-   until Core/prompt configuration is resolved; no click silently substitutes a mock.
-4. Later, with real Core enabled, repeat this with your own two records: correct an
-   interpretation, compare changed questions and evidence, then mark the new draft
-   reviewed. Review must not publish or overwrite the earlier draft.
-
-No immediate historian sign-off is required to continue implementation. The actual
-quality comparison remains a completion gate before activating the research workflow.
-See [WP11 implementation and remaining work](workpackage11/Implementation.md).
-
-## Remaining backend review
-
-For this slice, the meaningful checks are:
-
-1. Restart using `scripts/local_wp2.py stop`, then `start` with `.venv` Python.
-   `status` should show backend, worker and frontend running. All use the isolated
-   local Mongo database; credentials are passed only to backend/worker processes.
-2. Repeat the existing browser checks below: view the six Core modules, switch
-   model providers and use dummy annotation on the copied test regest. This checks
-   the maintained interface for regressions; it does not test the new inbox.
-3. Run the worker/HTTP tests below. They exercise the actual Mongo persistence,
-   review and acceptance services with a deterministic provider. They cover the
-   new flow while Core source artifacts and the interface are being completed.
-4. Review the fictional regest's intended answers with the ontology owner. We need
-   meaningful answers and data requirements, not approval of generated examples
-   or invented module identifiers.
-
-```powershell
-.\.venv\Scripts\python.exe scripts/verify_workflow_local.py
-.\.venv_test\Scripts\python.exe -m pytest -q -m integration tests/test_thread_worker.py tests/test_thread_routes.py
-.\.venv_test\Scripts\python.exe -m pytest -q tests/test_validation_checker.py tests/test_validation_route.py
-```
-
-`verify_workflow_local.py` signs into the actual local API with the existing test
-reviewer and checks correct/incorrect answers and missing required data. It reads
-the thread list, creates no thread, uses no model and publishes nothing.
-
-The checker tests include a correct answer, a deliberately wrong answer, an
-expected empty answer, invalid data against SHACL and substituted CQ catalogue
-bytes. Passing confirms the machinery distinguishes these cases; it does not
-approve historical meaning. [WP9's handoff](workpackage9/Implementation.md) and
-[WP10's checker contract](workpackage10/Implementation.md) explain the API and
-remaining rollout gates. Intent-to-CQ generation is now connected through WP11; real-data quality is still
-a separate review gate.
-
-## What changed
-
-- GitHub reads pin a commit before loading files. Shared immutable caching replaces
-  version-only merge caching, and moved tags are reported instead of silently
-  changing history.
-- WP5 adds isolated drafts, frozen attempts and recoverable acceptance with
-  revision checks. WP8/9 now use them through the new backend API; the existing UI
-  keeps its legacy acceptance routes; WP9a consumes the new API separately.
-- Google names omit `models/` in the shared catalogue's display label. API IDs
-  retain it. The generation filter and provider selection remain shared.
-- Annotation draft identity and guideline identity are separate. Reviews and
-  exports disclose when an older record lacks its original guideline release.
-
-## Start and repeat the automated local checks
-
-The instance is already configured at [localhost:3012](http://127.0.0.1:3012).
-API: `127.0.0.1:8012`; Mongo: `127.0.0.1:27027/dmw_refactor_wp2`.
+## Repeat automated checks locally
 
 ```powershell
 .\.venv\Scripts\python.exe scripts/local_wp2.py start
-.\.venv\Scripts\python.exe scripts/verify_wp2_local.py
-.\.venv\Scripts\python.exe scripts/verify_wp3_local.py verify
+.\.venv\Scripts\python.exe scripts/local_wp2.py status
+.\.venv\Scripts\python.exe scripts/verify_workflow_local.py
+.\.venv_test\Scripts\python.exe scripts/run_tests.py -q
+.\.venv_test\Scripts\python.exe -m pytest -q -m integration --allow-hosts=127.0.0.1,::1
 ```
 
-The checks read the Core preview and local corpus, then exercise synthetic
-generation/edit/accept/batch on copied regest `99990001`. They use provider metadata
-discovery but send no paid completion and publish no ontology to GitHub. The
-original record `10100002` stays unchanged. Verifier versions `9.9.9001` and
-`9.9.9002` are reserved; repeated runs preserve their accepted results.
+`verify_workflow_local.py` signs in to the actual API and checks correct and wrong CQ
+answers, invented vocabulary and missing required SHACL data. It creates no thread,
+makes no model call and publishes nothing. Integration tests use uniquely named
+disposable databases and delete only those databases, never the application database.
+`local_wp2.py stop` also stops local Mongo; do not run it during integration tests.
 
-To repeat the new WP5 crash/concurrency checks and WP4 cross-process cache checks:
+Provider credentials remain in the private local configuration; see
+[the credential guide](workpackage3/LocalTesting.md#update-local-provider-credentials).
+Google labels omit `models/` while exact API identifiers retain it. Discovery and
+completion support do not establish subscription authentication; WP17-19 own that work.
 
-```powershell
-.\.venv_test\Scripts\python.exe -m pytest -q -m integration tests/test_thread_repository.py tests/test_acceptance.py tests/test_snapshot_mongo_integration.py
-```
+## Evidence and remaining acceptance
 
-These tests use unique `dmw_wp4_disposable_*` / `dmw_wp5_disposable_*` databases at
-the fixed loopback Mongo port. They drop only their generated test database, not
-the application database. No new inbox or thread UI is claimed by these tests.
+The [current execution record](workpackage15/ExecutionReview.md) records combined tests,
+browser checks, source counts and their limits. The browser exercise uses synthetic
+records and no paid completion. Publisher tests use fake Git boundaries plus real
+disposable Mongo; actual staging GitHub publication/recovery is still pending.
 
-## Johannes's browser review
+Before a real release: activate the selected Core closure, review CQ expected answers
+and mandatory data requirements with the ontology owner, rehearse publication in a
+disposable staging repository, verify viewer/generation consumption and preserve
+unfinished work during cutover. WP20/21 extraction release is a separate gate.
+Optional ODK remains optional; the same shared checker owns validation.
 
-Sign in as `wp3-reviewer` using the local password in `.local/wp3/login.json`.
-If still signed in as the reader, sign out first; `wp2-reader` remains read-only.
-
-| Step | What to do | Expected result |
-|---|---|---|
-| 1 | Reload [copied regest 99990001](http://127.0.0.1:3012/app?rid=99990001&type=raw&sort=id). Open annotation, ontology and Batch model pickers. | Google labels have no `models/`; provider names remain visible. Embedding, speech, video and moderation models stay out of generation pickers. Test mode remains available. |
-| 2 | Open [Core](http://127.0.0.1:3012/app?view=ontology&ontology_source=core), then historical main `v1.17.1`, then Core again. Check structured and raw views. | The six-module preview and historical ontology stay distinct. Switching/reopening does not reuse another branch's graph. |
-| 3 | On copied regest `99990001`, select **Test mode (dummy annotations)** and an available guideline version that has not already been generated on this copy. | A new review opens without a paid provider call. Its annotation version remains its review/save identity. |
-| 4 | In that review, remove one existing annotation, accept, and reopen it. | The edit persists on the copied record. Check that the labels and guideline provenance message make sense to you as a historian. |
-| 5 | Download JSON or text from the review. | Annotation version and guideline version are distinct fields. Unknown or inferred guideline provenance is disclosed. |
-
-Known historical data gap: `v1.17.1` has no `files/guidelines/relevant-labels.md`.
-The editor reports that missing release artifact rather than silently using the
-current label list. Existing annotation types remain visible. Adding a label from
-a verified release list cannot be accepted for this tag until that contract is
-supplied; do not treat the missing list as a provider failure.
-
-This old-version gap is outside the agreed refactor scope. Do not spend acceptance
-time repairing it; new-baseline runs must supply their own explicit label contract.
-
-Browser acceptance asks whether the controls and provenance are clear. Synthetic
-results test persistence, not historical accuracy. Johannes represents both the
-operator and historian user stories.
-
-## Evidence and open gates
-
-The implementation was checked on 2026-09-23: **626 offline backend tests,
-36 disposable Mongo integration tests and 43 frontend tests passed**. TypeScript
-5.9.3 and all Python lint/type commands from CI also pass locally. Actual local HTTP checks
-cover Core/corpus, catalogue identity, synthetic review persistence and correct/
-incorrect CQ answers plus SHACL failure. Backend, worker and frontend run locally.
-The package wheel includes the bundled prompt YAML; Docker Compose validates. Browser
-automation was unavailable in this session; the visual/domain review above remains
-Johannes's acceptance step.
-
-WP4's real Core activation waits for [module/import inputs](workpackage4/CoreReleaseInputs.md).
-The unconfigured full-closure endpoint deliberately returns 409. The existing
-Core preview stays usable. Signed webhook behavior is tested locally; actual
-staging delivery remains pending. Multi-file atomic publishing remains WP12.
-
-Google and Anthropic metadata discovery now work with the updated credentials;
-real generation/tool acceptance remains separate. Anthropic's new completion
-consumer is WP8; local subscription connections are WP18/19. Credential steps
-remain in [WP3 LocalTesting](workpackage3/LocalTesting.md#update-local-provider-credentials).
-
-The backend through WP10 is ready for integration review. Real example ranking
-still needs an explicitly configured vector producer/index revision; no examples
-is a supported clean start. CQs still originate in user intent; their generation
-and ontology-design iteration are WP11. Expected answers and mandatory SHACL
-requirements need domain review; optional ODK uses the same checker and pinned inputs.
-
-GitHub's Python jobs currently cannot fetch private dependency repositories. The
-workflow is prepared for the Actions secret `DEPENDENCY_READ_TOKEN` and uses
-GitHub CLI's credential helper only during dependency installation. A maintainer
-must supply a read-only Contents token with access to the pinned repositories in
-`tests/requirements.txt` (including their private transitive dependencies). Local
-credentials are not copied into GitHub. Then rerun the jobs; a local pass is not a
-remote CI pass. Frontend CI previously passed independently of this gate.
+Remote Python CI also needs `DEPENDENCY_READ_TOKEN` with read-only access to pinned
+private repositories and their transitive dependencies. Local credentials are not
+copied to GitHub. A local pass is not a remote CI pass.

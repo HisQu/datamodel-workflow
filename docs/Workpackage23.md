@@ -62,6 +62,11 @@ Land the bounded steps in reviewable PRs. Keep existing consumers on their teste
 
 Coordinate release pins and migration order across repositories. A migration for newly created platform data is distinct from the deliberately excluded legacy generated-data migration.
 
+## Architecture alignment (2026-09-24)
+
+Neutral names follow working generic corpus contracts, not the reverse. Preserve exact source revisions/structured field references and test both RG and non-RG before removing aliases.
+See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for current code, owners and required proof.
+
 ## Design requirements for this package
 
 - **DRY:** keep one implementation of each rule; reuse existing routines and remove superseded code when its consumers have moved.

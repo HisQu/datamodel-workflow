@@ -132,6 +132,11 @@ Land the bounded steps in reviewable PRs. Keep existing consumers on their teste
 
 D18 remains open: approved strictness, reviewers and breaking-version policy are required before automatic acceptance or release. Warning-only shapes do not by themselves authorize auto-acceptance.
 
+## Architecture alignment (2026-09-24)
+
+Use the same CQ/SHACL checks for external-data mappings and non-RG projects. Source cleanup, mapping acceptance and ontology contract approval are separate decisions; technical conformance is not historical truth.
+See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for current code, owners and required proof.
+
 ## Design requirements for this package
 
 - **DRY:** keep one implementation of each rule; reuse existing routines and remove superseded code when its consumers have moved.

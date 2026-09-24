@@ -33,6 +33,16 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - [test_e2e_batch_parser.py](../tests/test_e2e_batch_parser.py) — Input selection tests.
 - [e2e_ids_sample.txt](../scripts/testdata/e2e_ids_sample.txt) — Existing sample input convention.
 
+## Corpus and pipeline scope amendment (2026-09-24)
+
+Reuse [WP26](Workpackage26.md) exact source revisions, [WP27](Workpackage27.md) external
+inputs and [WP28](Workpackage28.md) reviewed mappings. [WP29](Workpackage29.md) lets users
+compose supported stages/prompts and grant scoped corpus tools in DMW. Keep this package's
+existing release/execution/export responsibility; do not introduce another import pipeline,
+source authority or RG-specific engine. Freeze source, mapping, pipeline and permission
+revisions in the run/release provenance as applicable. Existing evidence is never rebound
+to a corrected or refreshed source silently.
+
 ## Implementation steps
 
 1. Implement extract → validate using the same engine, queue, run records and acceptance service. Mode B forbids new schema terms while allowing valid new instance identifiers. First expose a bounded draft-only pilot against WP20's candidate, with explicit manual review and no automatic acceptance/export.

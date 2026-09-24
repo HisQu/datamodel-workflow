@@ -69,6 +69,11 @@ Land the bounded steps in reviewable PRs. Keep existing consumers on their teste
 
 D6 thresholds and the core snapshot require reviewer sign-off; failures produce a tuning task or retain full compact context, not weakened validation.
 
+## Architecture alignment (2026-09-24)
+
+Ranking and search must work over configured corpus/ontology roles. WP29 adds explicit per-stage corpus/subset grants; relevance or prompt text never expands access. Reuse the same index and ranking implementation.
+See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for current code, owners and required proof.
+
 ## Design requirements for this package
 
 - **DRY:** keep one implementation of each rule; reuse existing routines and remove superseded code when its consumers have moved.

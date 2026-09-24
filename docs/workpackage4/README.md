@@ -56,7 +56,7 @@ individual historical closures needs an explicit access receipt.
 - Publishing rechecks the resolved current head immediately before the first
   write. Multi-file atomic publication remains WP12; this guard does not claim
   to make a sequence of GitHub file writes atomic.
-- `requests-cache` remains only for metadata consumers that have not moved.
+- WP15 removed the remaining `requests-cache` transport on 2026-09-24. Mutable metadata is read fresh; verified source content continues to use SnapshotSource caching.
   It is not an authority for the new immutable source reader.
 
 ## Evidence and remaining gates

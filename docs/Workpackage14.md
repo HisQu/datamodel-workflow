@@ -65,6 +65,32 @@ Land the bounded steps in reviewable PRs. Keep existing consumers on their teste
 
 Session metrics vary by provider; report supported fields and unknown values instead of assuming all providers reduce total input tokens.
 
+### Verified GTA session capability (2026-09-24)
+
+The installed GTA 0.4.0a1 dependency resolves to the pinned commit
+`e20de8e7d20c98b15b4790cd1a5a9c6caa66a002` (`.venv` distribution
+`direct_url.json`). `CompletionRequest.session` and `CompletionResponse.session`
+exist, but the installed OpenAI Responses and Gemini adapters neither read the
+request session nor return a response session. They persist native response
+fragments on assistant messages for full-transcript replay. Therefore opaque
+cross-turn session reuse and the W14-AC3/4 savings/expiry claims remain gated on
+an upstream GTA adapter implementation and tests. The workflow continues to
+supply explicit context and makes no token-saving claim until supported usage
+fields demonstrate one.
+
+The procedural path is verified by `tests/test_thread_continuations.py` and
+`tests/test_thread_modelling_routes.py`: selected corrections remain active across
+compaction and new-thread continuation, unselected notes remain pending, CQ links
+remain unassessed, the owner/project/branch and frozen source references survive,
+and a continuation reserved before an interruption resumes from its atomic
+snapshot even when the source thread revision later changes. Existing accepted
+drafts and review receipts remain in the append-only source audit.
+
+## Architecture alignment (2026-09-24)
+
+Carry-forward preserves explicit active research intent, decisions and exact source references. It does not grant broader corpus tools, silently select latest source revisions, or make provider session state the authority for pipeline configuration.
+See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for current code, owners and required proof.
+
 ## Design requirements for this package
 
 - **DRY:** keep one implementation of each rule; reuse existing routines and remove superseded code when its consumers have moved.

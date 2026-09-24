@@ -83,6 +83,11 @@ C8's lease-free choice is conditional on enforced singleton deployment. A second
 
 Johannes and the historians evaluate whether the delivered result is good enough for this first user-facing rollout. That product review is distinct from the minimum one-owner review and acceptance of an individual thread. A backend test pass or an agreed frontend issue alone does not satisfy the integrated rollout gate.
 
+## Architecture alignment (2026-09-24)
+
+Keep one durable queue, bounded executor and usage/cancellation policy for configured tasks. New corpus import or mapping capabilities must not duplicate the provider worker or pretend a deterministic step is an annotation run.
+See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for current code, owners and required proof.
+
 ## Design requirements for this package
 
 - **DRY:** keep one implementation of each rule; reuse existing routines and remove superseded code when its consumers have moved.
