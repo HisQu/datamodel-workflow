@@ -24,6 +24,7 @@ export interface Thread {
   retry_at?: string | null;
   last_error?: string | null;
   accepted_revision?: number;
+  continuation_source?: { thread_id: string; revision: number };
 }
 
 export interface AnnotationEntity {
@@ -123,6 +124,8 @@ export interface ThreadCapabilities {
   reasons: string[];
   datamodel_generation_ready?: boolean;
   datamodel_reasons?: string[];
+  publication_ready?: boolean;
+  publication_reason?: string;
   stages: { intent: boolean; annotation: boolean; datamodel?: boolean };
 }
 
@@ -130,4 +133,76 @@ export interface AcceptanceReceipt {
   operation_id: string;
   accepted_revision: number;
   scope: { project_id: string; branch: string; task: string; snapshot_sha256: string; document: DocumentRef };
+}
+
+export interface ThreadBatch {
+  batch_id: string;
+  branch: string;
+  task: "annotation";
+  created_at: string;
+  total: number;
+  scheduled: number;
+  finished: number;
+  items: Array<{ document_id: string; thread_id: string; status: ThreadStatus | "scheduling";
+    draft_item_id: string | null; last_error: string | null }>;
+}
+
+export interface ContinuationPreview {
+  schema_version: number;
+  original_intent: { thread_id: string; item_id: string; text: string };
+  active_corrections: Array<{ thread_id: string; item_id: string; text: string }>;
+  pending_notes: Array<{ thread_id: string; item_id: string; text: string }>;
+  current_draft: { thread_id: string; item_id: string; revision: number; review: string | null } | null;
+  questions: Array<{ question: { id: string; question: string }; status: string }>;
+  unresolved: string[];
+  source_refs: DocumentRef[];
+}
+
+export interface PublicationReadiness {
+  expected_head_sha: string;
+  expected_revision: number;
+  draft_item_id: string | null;
+  draft_revision: number | null;
+  questions: Array<{ question_id: string; question: string; query: string; query_kind: "ASK" | "SELECT" | "unsupported";
+    scope?: string;
+    variables?: string[]; observed_rows?: Array<Record<string, RdfTerm>> }>;
+  accepted_fixture_ids: string[];
+  required_fixture_question_ids: string[];
+  shape_review_status: string;
+  blockers: string[];
+}
+
+export interface ReviewedAsk {
+  question_id: string;
+  reviewed_revision: string;
+  ask: boolean;
+}
+
+export interface RdfTerm { kind: "uri" | "literal" | "bnode"; value: string; datatype?: string | null; language?: string | null }
+
+export interface ReviewedSelect {
+  question_id: string;
+  reviewed_revision: string;
+  rows: Array<Record<string, RdfTerm>>;
+}
+
+export type ReviewedFixtureCQ = (ReviewedAsk | ReviewedSelect) & { fixture_id: string };
+
+export interface PreparePublicationRequest {
+  expected_revision: number;
+  draft_item_id: string;
+  draft_revision: number;
+  expected_head_sha: string;
+  shapes_review_revision: string;
+  reviewed_cqs: Array<ReviewedAsk | ReviewedSelect>;
+  reviewed_fixture_cqs: ReviewedFixtureCQ[];
+}
+
+export interface PublicationPreparation {
+  candidate_sha256: string;
+  acknowledgement_sha256: string;
+  expected_head_sha: string;
+  source_and_output_hashes: Record<string, string>;
+  owned_source_review: Record<string, string>;
+  report: { valid?: boolean; checks?: Record<string, unknown>; [key: string]: unknown };
 }

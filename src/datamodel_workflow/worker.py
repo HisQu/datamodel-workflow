@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import signal
+from functools import partial
 from pathlib import Path
 
 
@@ -21,6 +22,7 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
     from .generation_runtime import WorkflowExecutor, thread_service
     from .snapshot_runtime import close_snapshot_source
     from .threads.worker import ThreadWorker, singleton_lock
+    from .threads.batches import BatchService
 
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
@@ -32,11 +34,16 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
     with singleton_lock(lock_file):
         try:
             service = await thread_service(settings)
+            batches = BatchService(service)
+            await batches.ensure_indexes()
             worker = ThreadWorker(
                 service.queue,
                 WorkflowExecutor(settings.workflow.worker.concurrency),
                 policy=settings.workflow.worker,
                 acceptance=service.acceptance,
+                reconcile_batches=partial(
+                    batches.reconcile_pending, project_id=settings.project.project_id,
+                ),
             )
             await worker.recover()
             await worker.run(stop=stop, until_idle=until_idle)

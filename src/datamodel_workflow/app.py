@@ -48,6 +48,7 @@ from .routes.github_annotation import create_github_annotation_router
 from .routes.github_webhook import create_github_webhook_router
 from .routes.datamodel_snapshots import create_snapshot_router
 from .routes.threads import create_thread_router
+from .routes.thread_batches import create_batch_router
 from .modelling_runtime import prepare_modelling_request
 from functools import partial
 from .routes.prompts import create_prompt_router
@@ -117,6 +118,13 @@ app.include_router(create_thread_router(
     ),
     corpus_id=application_settings.project.corpus_id,
     capabilities=lambda: thread_capabilities(application_settings),
+    publication_repository=application_settings.workflow.publication_repository,
+))
+app.include_router(create_batch_router(
+    project_id=application_settings.project.project_id,
+    service_factory=lambda: thread_service(application_settings),
+    prepare=lambda body, scope: prepare_request(body, scope, application_settings),
+    check_branch=check_branch,
 ))
 app.include_router(create_snapshot_router(
     catalog=application_settings.snapshot_catalog,

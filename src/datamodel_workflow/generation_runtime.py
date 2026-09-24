@@ -55,7 +55,8 @@ from .text_references import DocumentRef, document_reference, require_document_t
 from .threads.acceptance import AcceptanceService
 from .threads.models import AcceptedScope, ThreadScope
 from .threads.repository import MongoDocument, ThreadRepository
-from .threads.service import ThreadService, prepared_run
+from .threads.service import ThreadService
+from .threads.prepared import prepared_run
 
 
 async def thread_service(settings: ApplicationSettings) -> ThreadService:
@@ -251,6 +252,11 @@ def thread_capabilities(settings: ApplicationSettings) -> dict[str, object]:
         "annotation_ready": ready,
         "datamodel_generation_ready": modelling_ready,
         "datamodel_reasons": modelling_reasons,
+        "publication_ready": settings.workflow.publication_repository is not None,
+        "publication_reason": (
+            None if settings.workflow.publication_repository is not None
+            else "publication_repository_unconfigured"
+        ),
         "reasons": reasons,
         "stages": {"intent": True, "annotation": ready, "datamodel": modelling_ready},
     }

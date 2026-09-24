@@ -146,3 +146,16 @@ test("an accepted modelling thread offers an explicit continuation before anothe
   expect(onContinueModel).toHaveBeenCalledTimes(1);
   expect(screen.queryByLabelText("threads.addMessage")).toBeNull();
 });
+
+test("a continued thread links to its previous conversation without copying its timeline", () => {
+  const continued = { ...thread("new", "draft-new"), task: "datamodel" as const,
+    status: "needs_input" as const, continuation_source: { thread_id: "prior", revision: 8 } };
+  const onOpenThread = jest.fn();
+  const history: ThreadItem[] = [{ item_id: "new:carry", sequence: 2, type: "carry_forward", created_at: "",
+    body: { source_thread_id: "prior", source_revision: 8 } }];
+  render(<ThreadDetail {...actions} thread={continued} items={history} onOpenThread={onOpenThread} />);
+  expect(screen.getByText("threads.item.carry_forward")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "threads.openPreviousConversation" }));
+  expect(onOpenThread).toHaveBeenCalledWith("prior");
+  expect(screen.queryByText("Original prior message")).toBeNull();
+});

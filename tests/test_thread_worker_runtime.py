@@ -117,3 +117,26 @@ async def test_only_annotation_auto_defers_rate_limit(
     )
     await worker._execute(_claim(kind))
     assert queue.outcomes == [outcome]
+
+
+@pytest.mark.asyncio
+async def test_idle_worker_reconciles_durable_batches_before_claiming() -> None:
+    from unittest.mock import AsyncMock
+    queue = Queue()
+    queue.claim = AsyncMock(return_value=None)
+
+    async def reconcile() -> int:
+        queue.outcomes.append("materialized")
+        return 1
+
+    async def execute(payload: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+        raise AssertionError("empty queue must not execute")
+
+    async def claim(**kwargs):
+        assert queue.outcomes == ["materialized"]
+        return None
+
+    queue.claim.side_effect = claim
+    worker = ThreadWorker(queue, execute, policy=WorkerPolicy(), reconcile_batches=reconcile)
+    await worker.run(stop=asyncio.Event(), until_idle=True)
+    queue.claim.assert_awaited_once()

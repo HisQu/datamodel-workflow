@@ -9,8 +9,9 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime, timezone
-from typing import Any, Callable, Sequence, cast
+from collections.abc import Callable, Sequence
+from datetime import UTC, datetime
+from typing import Any, cast
 
 from pymongo.errors import DuplicateKeyError
 
@@ -174,6 +175,11 @@ class AcceptanceService:
         if thread["status"] != "needs_review" or thread.get("current_draft") != {
             "item_id": command.draft_item_id, "revision": command.draft_revision,
         }:
+            # A concurrent identical caller can observe the accepted thread after
+            # missing the first operation lookup. The durable operation is its receipt.
+            existing = await self.operations.find_one({"_id": command.operation_id})
+            if existing is not None and existing["fingerprint"] == fingerprint:
+                return cast(MongoDocument, existing)
             raise AcceptanceConflict("draft is stale or thread is not reviewable", thread)
         draft_item = await self.repository.items.find_one({
             "item_id": command.draft_item_id, "thread_id": command.thread_id,
@@ -217,7 +223,7 @@ class AcceptanceService:
             "_id": command.operation_id, "project_id": command.project_id,
             "owner_id": command.owner_id, "fingerprint": fingerprint,
             "command": request, "scope": accepted_scope, "record": record,
-            "state": "prepared", "created_at": datetime.now(timezone.utc),
+            "state": "prepared", "created_at": datetime.now(UTC),
         }
         try:
             await self.operations.insert_one(operation)
@@ -300,7 +306,7 @@ class AcceptanceService:
                 )
                 raise AcceptanceConflict("accepted revision changed", conflict)
             new_current = {**operation["record"], "revision": target_revision,
-                           "accepted_at": datetime.now(timezone.utc)}
+                           "accepted_at": datetime.now(UTC)}
             replacement = {
                 "scope": operation["scope"], "revision": target_revision,
                 "current": new_current, "previous": prior,
@@ -374,7 +380,11 @@ class AcceptanceService:
             {"$set": {"published": True}},
         )
         if thread["status"] == "needs_review" and not published.matched_count:
-            raise AcceptanceConflict("accepted slot disappeared before publication")
+            latest_slot = await self.slots.find_one({"_id": slot_id})
+            if (latest_slot is None or latest_slot.get("published") is not True
+                    or latest_slot.get("current", {}).get("provenance", {}).get(
+                        "operation_id") != command.operation_id):
+                raise AcceptanceConflict("accepted slot disappeared before publication")
         if after_step:
             after_step("published")
         if thread["status"] == "needs_review":
@@ -382,21 +392,33 @@ class AcceptanceService:
                 {**self.repository._scope(command.thread_id, command),
                  "status": "needs_review", "accept_operation_id": command.operation_id},
                 {"$set": {"status": "accepted", "accept_operation_id": None,
-                          "updated_at": datetime.now(timezone.utc)},
+                          "updated_at": datetime.now(UTC)},
                  "$inc": {"revision": 1}},
             )
             if not changed.matched_count:
-                raise AcceptanceConflict("thread changed while finalizing acceptance")
+                current_thread = await self.repository.get(command.thread_id, command)
+                if (current_thread["status"] != "accepted"
+                        or current_thread.get("accept_operation_id") is not None
+                        or current_thread.get("current_draft") != {
+                            "item_id": command.draft_item_id,
+                            "revision": command.draft_revision,
+                        }):
+                    raise AcceptanceConflict("thread changed while finalizing acceptance")
             if after_step:
                 after_step("status_accepted")
         result = {"operation_id": command.operation_id,
                   "accepted_revision": command.expected_accepted_revision + 1,
                   "scope": operation["scope"]}
-        await self.operations.update_one(
+        recorded = await self.operations.update_one(
             {"_id": command.operation_id, "project_id": command.project_id,
-             "owner_id": command.owner_id},
+             "owner_id": command.owner_id, "state": {"$in": ["prepared", "finalizing"]}},
             {"$set": {"state": "finalizing", "result": result}},
         )
+        if not recorded.matched_count:
+            latest = await self.operations.find_one({"_id": command.operation_id})
+            if latest is None or latest.get("state") != "complete" or latest.get("result") != result:
+                raise AcceptanceConflict("operation changed while finalizing acceptance")
+            return result
         if after_step:
             after_step("finalizing")
         return await self._finalize({**operation, "result": result}, command,

@@ -6,9 +6,14 @@ import json
 from typing import Literal
 from uuid import uuid4
 
-from ..generation.modelling import PreparedModellingRun, PriorModellingProposal, prepare_modelling
-from ..generation.modelling_output import ModellingOutput
+from ..generation.modelling import (
+    PreparedModellingRun,
+    PriorModellingProposal,
+    prepare_modelling,
+)
 from ..generation.stages.modelling import ModelProposal, PlanProposal
+from .carry_forward import carry_forward
+from .context_items import context_items
 from .models import ThreadScope
 from .prepared import make_attempt, prepared_documents, prepared_payload, prepared_run
 from .repository import MongoDocument, ThreadConflict
@@ -16,8 +21,13 @@ from .service import ThreadService
 
 
 async def modelling_context(
-    service: ThreadService, thread_id: str, scope: ThreadScope, *,
-    expected_revision: int, intent_item_id: str, prior_draft_item_id: str | None,
+    service: ThreadService,
+    thread_id: str,
+    scope: ThreadScope,
+    *,
+    expected_revision: int,
+    intent_item_id: str,
+    prior_draft_item_id: str | None,
 ) -> tuple[MongoDocument, str, str | None, PriorModellingProposal | None]:
     """Resolve only explicitly selected owner-scoped messages/artifacts, never all history."""
     repository = service.repository
@@ -26,18 +36,46 @@ async def modelling_context(
     if thread["revision"] != expected_revision:
         raise ThreadConflict("stale thread revision", thread)
     if thread["task"] != "datamodel" or thread["status"] not in {
-        "needs_input", "needs_review", "failed",
+        "needs_input",
+        "needs_review",
+        "failed",
     }:
         raise ThreadConflict("this thread cannot start a modelling turn", thread)
-    message = await repository.items.find_one({
-        "thread_id": thread_id, "item_id": intent_item_id, "type": "user_message",
-    })
+    message = await repository.items.find_one(
+        {
+            "thread_id": thread_id,
+            "item_id": intent_item_id,
+            "type": "user_message",
+        }
+    )
     if message is None:
         raise ValueError("select a saved message from this thread")
     text = str(message["body"]["text"])
+    items = await context_items(
+        repository, thread, scope, selected_message_id=intent_item_id
+    )
+    context = carry_forward(thread, items, selected_message_id=intent_item_id)
+    corrections = "\n\n".join(entry["text"] for entry in context["active_corrections"])
+    if len(corrections) > 16_000:
+        raise ValueError("active corrections exceed the modelling input limit")
     if not thread.get("work"):
         if prior_draft_item_id is not None:
             raise ValueError("first modelling turn cannot reference a prior draft")
+        inherited = context["current_draft"] or context["prior_draft"]
+        if inherited is not None:
+            correction = corrections or "Continue the carried-forward draft."
+            prior = PriorModellingProposal(
+                artifact_ref=f"{inherited['thread_id']}/{inherited['item_id']}/{inherited['revision']}",
+                plan=PlanProposal.model_validate_json(json.dumps(inherited["plan"]))
+                if inherited["plan"]
+                else None,
+                model=ModelProposal.model_validate_json(json.dumps(inherited["model"]))
+                if inherited["model"]
+                else None,
+            )
+            return thread, context["original_intent"]["text"], correction, prior
+        if context["lineage"]:
+            return thread, context["original_intent"]["text"], corrections or None, None
         return thread, text, None, None
     previous = prepared_run(thread["work"]["prepared"])
     if not isinstance(previous, PreparedModellingRun):
@@ -46,31 +84,53 @@ async def modelling_context(
     if not current:
         if prior_draft_item_id is not None:
             raise ThreadConflict("there is no current draft to revise", thread)
-        attempt = await repository.items.find_one({
-            "thread_id": thread_id, "item_id": thread["current_attempt_id"], "type": "attempt",
-        })
+        attempt = await repository.items.find_one(
+            {
+                "thread_id": thread_id,
+                "item_id": thread["current_attempt_id"],
+                "type": "attempt",
+            }
+        )
         if attempt is None or message["sequence"] <= attempt["sequence"]:
-            raise ValueError("save a new instruction after the failed attempt, or retry it")
-        return thread, previous.inputs.intent, text, previous.inputs.prior_proposal
+            raise ValueError(
+                "save a new instruction after the failed attempt, or retry it"
+            )
+        return (
+            thread,
+            previous.inputs.intent,
+            corrections,
+            previous.inputs.prior_proposal,
+        )
     if current["item_id"] != prior_draft_item_id:
-        raise ThreadConflict("select the current draft to revise, or retry the frozen attempt", thread)
-    item = await repository.items.find_one({
-        "thread_id": thread_id, "item_id": prior_draft_item_id, "type": "draft",
-    })
+        raise ThreadConflict(
+            "select the current draft to revise, or retry the frozen attempt", thread
+        )
+    item = await repository.items.find_one(
+        {
+            "thread_id": thread_id,
+            "item_id": prior_draft_item_id,
+            "type": "draft",
+        }
+    )
     if item is None:
         raise ThreadConflict("prior draft audit is incomplete", thread)
     if message["sequence"] <= item["sequence"]:
-        raise ValueError("save a correction after the selected draft before revising it")
-    output = ModellingOutput.model_validate_json(json.dumps(item["body"]["content"]))
-    plan = next((stage.proposal for stage in reversed(output.stages)
-                 if isinstance(stage.proposal, PlanProposal)), None)
-    model = next((stage.proposal for stage in reversed(output.stages)
-                  if isinstance(stage.proposal, ModelProposal)), None)
+        raise ValueError(
+            "save a correction after the selected draft before revising it"
+        )
+    draft = context["current_draft"]
+    if draft is None:
+        raise ThreadConflict("current draft projection is missing", thread)
     prior = PriorModellingProposal(
         artifact_ref=f"{thread_id}/{prior_draft_item_id}/{current['revision']}",
-        plan=plan, model=model,
+        plan=PlanProposal.model_validate_json(json.dumps(draft["plan"]))
+        if draft["plan"]
+        else None,
+        model=ModelProposal.model_validate_json(json.dumps(draft["model"]))
+        if draft["model"]
+        else None,
     )
-    return thread, previous.inputs.intent, text, prior
+    return thread, previous.inputs.intent, corrections, prior
 
 
 async def enqueue_modelling(

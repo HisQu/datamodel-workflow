@@ -37,11 +37,6 @@ asyncio==4.0.0
     # via
     #   -c .local/test-constraints.txt
     #   mongodbapi
-attrs==26.1.0
-    # via
-    #   -c .local/test-constraints.txt
-    #   cattrs
-    #   requests-cache
 backoff==2.2.1
     # via
     #   -c .local/test-constraints.txt
@@ -58,10 +53,6 @@ black==26.5.1
     # via
     #   -c .local/test-constraints.txt
     #   mongodbapi
-cattrs==26.1.0
-    # via
-    #   -c .local/test-constraints.txt
-    #   requests-cache
 certifi==2026.6.17
     # via
     #   -c .local/test-constraints.txt
@@ -170,7 +161,6 @@ idna==3.18
     #   email-validator
     #   httpx
     #   requests
-    #   url-normalize
 iniconfig==2.3.0
     # via
     #   -c .local/test-constraints.txt
@@ -252,7 +242,6 @@ platformdirs==4.10.0
     # via
     #   -c .local/test-constraints.txt
     #   black
-    #   requests-cache
 pluggy==1.6.0
     # via
     #   -c .local/test-constraints.txt
@@ -388,13 +377,8 @@ requests==2.34.2
     #   -r .local/test-requirements.in
     #   google-auth
     #   google-genai
-    #   requests-cache
     #   resend
     #   rg-ontology-processor
-requests-cache==1.3.3
-    # via
-    #   -c .local/test-constraints.txt
-    #   -r .local/test-requirements.in
 resend==2.33.0
     # via
     #   -c .local/test-constraints.txt
@@ -468,7 +452,6 @@ typing-extensions==4.16.0
     #   anthropic
     #   anyio
     #   beautifulsoup4
-    #   cattrs
     #   fastapi
     #   google-genai
     #   mypy
@@ -489,15 +472,10 @@ tzdata==2026.3
     # via
     #   -c .local/test-constraints.txt
     #   pandas
-url-normalize==3.0.0
-    # via
-    #   -c .local/test-constraints.txt
-    #   requests-cache
 urllib3==2.7.0
     # via
     #   -c .local/test-constraints.txt
     #   requests
-    #   requests-cache
 uvicorn==0.51.0
     # via
     #   -c .local/test-constraints.txt

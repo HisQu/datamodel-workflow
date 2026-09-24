@@ -1,11 +1,8 @@
 """Explicit read access never authorizes a GitHub mutation."""
 
-from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
-import requests
-from urllib3.response import HTTPResponse
 
 from src.datamodel_workflow import github_io
 from src.datamodel_workflow.snapshot_runtime import _github_request
@@ -37,7 +34,7 @@ def test_public_reads_are_disabled_by_default(unconfigured_auth):
         lambda: github_io._read_github("https://api.github.com/repos/HisQu/repo/tags"),
         lambda: _github_request("https://api.github.com/repos/HisQu/repo/git/ref/heads/main", {}),
     ],
-    ids=["cached-metadata", "uncached-snapshot"],
+    ids=["fresh-metadata", "verified-snapshot"],
 )
 @pytest.mark.parametrize("access", ["public", "token"])
 def test_explicit_read_access_does_not_request_app_credentials(
@@ -127,24 +124,15 @@ def test_read_access_never_authorizes_writes_or_their_preflight_http(
     http.assert_not_called()
 
 
-def test_github_response_cache_does_not_persist_read_credentials():
-    """Exercise the application's real cache serializer without a network call."""
-    token = "fixture-read-token-must-not-be-persisted"
-    response = requests.Response()
-    response.status_code = 200
-    response.url = "https://api.github.com/repos/HisQu/cache-redaction-fixture/contents/test.ttl"
-    response.request = requests.Request(
-        "GET", response.url, headers={"Authorization": f"Bearer {token}"}
-    ).prepare()
-    response._content = b'{"content": "fixture response"}'
-    response.raw = HTTPResponse(body=response.content, request_url=response.url, status=200)
-    cache = github_io.session.cache
-    cache_key = cache.create_key(response.request)
-    try:
-        cache.save_response(response, cache_key=cache_key)
-        restored = cache.responses[cache_key]
-        assert token not in str(restored.request.headers)
-        assert restored.content == response.content
-        assert token.encode("utf-8") not in Path(cache.responses.db_path).read_bytes()
-    finally:
-        cache.delete(cache_key)
+def test_metadata_reads_never_reuse_stale_results_or_persist_headers(monkeypatch):
+    from requests import Session
+    assert type(github_io.session) is Session
+    monkeypatch.setattr(github_io, "_get_github_read_headers", lambda: {"Authorization": "Bearer fixture"})
+    replies = [Mock(status_code=200), Mock(status_code=503)]
+    fetch = Mock(side_effect=replies)
+    monkeypatch.setattr(github_io.session, "get", fetch)
+    url = "https://api.github.com/repos/HisQu/example/tags"
+    assert github_io._read_github(url) is replies[0]
+    assert github_io._read_github(url) is replies[1]
+    assert fetch.call_count == 2
+    assert "Authorization" not in github_io.session.headers

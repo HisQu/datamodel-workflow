@@ -40,5 +40,8 @@ class WorkflowConfig(BaseModel):
     index_revision: str | None = None
     knowledge: KnowledgeConfig | None = None
     modelling: ModellingConfig | None = None
+    publication_repository: str | None = Field(
+        default=None, pattern=r"^HisQu/[A-Za-z0-9_][A-Za-z0-9_.-]*$",
+    )
     max_examples: int = Field(default=5, ge=1, le=20)
     example_candidate_limit: int = Field(default=1000, ge=1, le=10000)

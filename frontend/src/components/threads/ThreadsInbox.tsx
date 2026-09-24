@@ -14,6 +14,7 @@ import ThreadDetail from "./ThreadDetail";
 import ThreadList from "./ThreadList";
 import LinkedRecordsPanel from "./LinkedRecordsPanel";
 import ModelGenerationPanel from "./ModelGenerationPanel";
+import ThreadBatchPanel from "./ThreadBatchPanel";
 import { setThreadWorkspaceOwner } from "../../threads/workspaceMemory";
 import "./threads.css";
 
@@ -48,6 +49,8 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
   const createInFlight = useRef(false);
   const acceptOperation = useRef<{ threadId: string; draftItemId: string; operationId: string } | null>(null);
   const noteOperation = useRef<{ threadId: string; text: string; messageId: string } | null>(null);
+  const compactOperation = useRef<{ threadId: string; revision: number; id: string } | null>(null);
+  const continuationTarget = useRef<{ threadId: string; revision: number; id: string } | null>(null);
   const operationSerial = useRef(0);
   const viewContext = useRef("");
   viewContext.current = JSON.stringify([activeBranch, selectedId, composing]);
@@ -231,6 +234,7 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
             aria-controls="threads-inbox-list" onClick={() => setShowMobileList(value => !value)}>{t("threads.listTitle")}</AppButton>
           {filterDocumentId && <AppButton size="sm" onClick={() => setQuery({ thread_document: null })}>{t("threads.showAll")}</AppButton>}
         </div>
+        <ThreadBatchPanel api={api} branch={activeBranch} ready={Boolean(capabilities?.annotation_ready)} onOpenThread={select} />
         {actionError && <p role="alert" className="threads-error">{actionError}</p>}
         {composing && <ThreadComposer api={api} documentId={filterDocumentId ?? selectedDocumentId}
           onSave={saveIntent} onGenerate={generate} busy={busy} generationReady={Boolean(capabilities?.annotation_ready)} />}
@@ -239,10 +243,42 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
             loading={events.loading} busy={busy} error={events.error} conflict={conflict}
             onRetryLoad={() => void events.refresh()} onAddMessage={addNote}
             onOpenDocument={onOpenDocument}
+            onOpenThread={select}
             onEdit={draft => mutate(() => threadApi.edit(selected._id, selected.revision, draft))}
             onAccept={accept}
             onRetry={async () => { await mutate(() => threadApi.retry(selected._id, selected.revision)); }}
             onContinueModel={async () => { await mutate(() => threadApi.continueModel(selected._id, selected.revision)); }}
+            onPreviewContinuation={() => threadApi.continuationPreview(selected._id)}
+            onCompact={async () => {
+              if (compactOperation.current?.threadId !== selected._id || compactOperation.current.revision !== selected.revision)
+                compactOperation.current = { threadId: selected._id, revision: selected.revision,
+                  id: `compact_${crypto.randomUUID().replace(/-/g, "")}` };
+              const saved = await mutate(() => threadApi.compact(selected._id, selected.revision, compactOperation.current!.id));
+              if (saved) compactOperation.current = null;
+            }}
+            onContinueNew={async () => {
+              if (continuationTarget.current?.threadId !== selected._id || continuationTarget.current.revision !== selected.revision)
+                continuationTarget.current = { threadId: selected._id, revision: selected.revision, id: threadId() };
+              const id = continuationTarget.current.id;
+              const serial = ++operationSerial.current;
+              const context = viewContext.current;
+              setBusy(true); setActionError(null);
+              try {
+                const created = await threadApi.continueInNewThread(selected._id, selected.revision, id);
+                if (!isCurrent(serial, context)) return;
+                list.upsert(created);
+                continuationTarget.current = null;
+                select(created._id);
+                void list.reload();
+              } catch (cause) {
+                if (isCurrent(serial, context)) setActionError(cause instanceof Error ? cause.message : t("threads.actionFailed"));
+              } finally { if (isCurrent(serial, context)) setBusy(false); }
+            }}
+            publicationReady={Boolean(capabilities?.publication_ready)}
+            publicationReason={capabilities?.publication_reason}
+            onPublicationReadiness={() => threadApi.publicationReadiness(selected._id)}
+            onPreparePublication={request => threadApi.preparePublication(selected._id, request)}
+            onPublishPublication={request => threadApi.publishPublication(selected._id, request)}
             onReviewModel={async decision => {
               if (!selected.current_draft) return;
               await mutate(() => threadApi.reviewModel(selected._id, {

@@ -105,6 +105,7 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
         const heading = <>{t(`threads.item.${item.type}`, { defaultValue: item.type })}<time dateTime={item.created_at}>{time}</time></>;
         const detail = item.type === "status" ? String(item.body.to ?? "") :
           item.type === "model_review" ? t(`threads.reviewDecision.${String(item.body.decision ?? "")}`) :
+          item.type === "carry_forward" ? t("threads.carriedFromThread", { id: String(item.body.source_thread_id ?? "") }) :
           item.type === "attempt" && item.body.prepared?.document ?
             `${item.body.prepared.document.document_id} · ${item.body.prepared.document.revision}` : "";
         return <li className="threads-activity" key={item.item_id}>{detail ?

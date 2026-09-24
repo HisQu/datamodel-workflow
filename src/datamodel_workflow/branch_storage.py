@@ -136,7 +136,7 @@ def build_branch_context(branch: str | None) -> BranchContext:
     )
 
 
-async def _registry_collection():
+async def _registry_collection() -> Any:
     """Helper to get the branch registry collection, ensuring it exists."""
     collection = await get_collection(DB_NAME, BRANCH_REGISTRY_COLLECTION)
     if collection is None:

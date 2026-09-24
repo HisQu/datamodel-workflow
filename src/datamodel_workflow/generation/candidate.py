@@ -134,7 +134,7 @@ def _plan(
     for triple in removals:
         subject, _, obj = triple
         if isinstance(subject, BNode) or isinstance(obj, BNode):
-            raise ValueError("blank-node removal needs an explicit stable mapping")
+            raise ValueError("blank-node removal needs an explicit stable mapping")  # noqa: TRY004
         if triple not in target or subject in other_subjects:
             raise ValueError("removal is absent from or not owned by the selected source")
         if triple in snippet:
@@ -147,7 +147,7 @@ def _plan(
         if not isinstance(subject, URIRef):
             continue
         if not isinstance(predicate, URIRef):
-            raise ValueError("RDF predicate must be an IRI")
+            raise ValueError("RDF predicate must be an IRI")  # noqa: TRY004
         triple = (subject, predicate, obj)
         branch: set[Triple] = {triple}
         if isinstance(obj, BNode):
@@ -201,14 +201,14 @@ def _plan(
     )
 
 
-def _candidate_source(
+def canonical_rdf_input(
     path: str, graph: Graph, *, format: Literal["turtle", "nt"] = "turtle"
 ) -> RdfInput:
     # Canonical blank-node labels and sorted N-Triples make identical retries
     # byte-identical. N-Triples syntax is also valid Turtle source content.
     serialized = to_canonical_graph(graph).serialize(format="nt")
     if not isinstance(serialized, str):
-        raise ValueError("RDF serializer did not return text")
+        raise ValueError("RDF serializer did not return text")  # noqa: TRY004
     content = "".join(sorted(serialized.splitlines(keepends=True))).encode("utf-8")
     return RdfInput(
         path=path,
@@ -224,7 +224,7 @@ def _patch_nt(triples: set[Triple]) -> str:
         graph.add(triple)
     serialized = to_canonical_graph(graph).serialize(format="nt")
     if not isinstance(serialized, str):
-        raise ValueError("RDF patch serializer did not return text")
+        raise ValueError("RDF patch serializer did not return text")  # noqa: TRY004
     return "".join(sorted(serialized.splitlines(keepends=True)))
 
 
@@ -236,7 +236,7 @@ def _combined_shapes(sources: tuple[RdfInput, ...]) -> RdfInput | None:
         combined += _verified_graph(source)
         if len(combined) > _MAX_TRIPLES:
             raise ValueError("combined shapes exceed triple limit")
-    return _candidate_source("candidate-combined-shapes.ttl", combined)
+    return canonical_rdf_input("candidate-combined-shapes.ttl", combined)
 
 
 def candidate_artifacts(
@@ -269,7 +269,7 @@ def candidate_artifacts(
     tbox_patch = _plan(target, others, snippet, removals, owned_namespaces)
     candidate_modules = list(base_modules)
     if tbox_patch.has_changes():
-        candidate_modules[index] = _candidate_source(
+        candidate_modules[index] = canonical_rdf_input(
             target_module_path,
             tbox_patch.apply_to_copy(target),
             format=base_modules[index].format,
@@ -304,13 +304,13 @@ def candidate_artifacts(
         if shape_index is None:
             if shape_patch.has_changes():
                 candidate_shape_list.append(
-                    _candidate_source(
+                    canonical_rdf_input(
                         target_shapes_path,
                         shape_patch.apply_to_copy(shape_target),
                     )
                 )
         elif shape_patch.has_changes():
-            candidate_shape_list[shape_index] = _candidate_source(
+            candidate_shape_list[shape_index] = canonical_rdf_input(
                 target_shapes_path,
                 shape_patch.apply_to_copy(shape_target),
                 format=shape_modules[shape_index].format,

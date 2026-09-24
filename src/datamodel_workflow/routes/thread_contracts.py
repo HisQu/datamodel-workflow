@@ -123,8 +123,9 @@ def public_thread(thread: MongoDocument | None) -> MongoDocument | None:
     if thread is None:
         return None
     hidden = {"pending_item", "work", "accept_operation_id", "next_sequence",
-              "initial_document_ids"}
+              "initial_document_ids", "continuation_pending"}
     result = {key: value for key, value in thread.items() if key not in hidden}
+    result["continuation_incomplete"] = thread.get("continuation_pending") is not None
     work = thread.get("work", {})
     result.update(
         {

@@ -1,6 +1,6 @@
 import { ApiClient } from "../api/client";
 import { ApiError } from "../utils/apiError";
-import { AcceptanceReceipt, AnnotationDraft, Thread, ThreadCapabilities, ThreadEvents } from "./types";
+import { AcceptanceReceipt, AnnotationDraft, ContinuationPreview, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, Thread, ThreadBatch, ThreadCapabilities, ThreadEvents } from "./types";
 
 const base = "/api/threads";
 const segment = (id: string) => encodeURIComponent(id);
@@ -17,6 +17,11 @@ export function createThreadApi(api: ApiClient) {
       return api.get<Thread[]>(`${base}?${params}`);
     },
     capabilities: () => api.get<ThreadCapabilities>(`${base}/capabilities`),
+    batches: (branch: string) => api.get<ThreadBatch[]>(`/api/thread-batches?branch=${encodeURIComponent(branch)}`),
+    batch: (batchId: string) => api.get<ThreadBatch>(`/api/thread-batches/${segment(batchId)}`),
+    startBatch: (body: { batch_id: string; branch: string; task: "annotation"; document_ids: string[];
+      intent: string; selection: { provider: string; model: string } }) =>
+      api.post<ThreadBatch>("/api/thread-batches", body),
     saveIntent: (body: { thread_id: string; document_ids: string[]; branch: string; intent: string; task: "annotation" | "datamodel" }) =>
       api.post<Thread>(`${base}/intents`, body),
     addNote: (id: string, body: { expected_revision: number; message_id: string; text: string }) =>
@@ -27,6 +32,18 @@ export function createThreadApi(api: ApiClient) {
       api.post<Thread>(`${base}/${segment(id)}/model`, body),
     continueModel: (id: string, expected_revision: number) =>
       api.post<Thread>(`${base}/${segment(id)}/continue`, { expected_revision }),
+    continuationPreview: (id: string) => api.get<ContinuationPreview>(`${base}/${segment(id)}/continuation-preview`),
+    compact: (id: string, expected_revision: number, operation_id: string) =>
+      api.post<Thread>(`${base}/${segment(id)}/compact`, { expected_revision, operation_id }),
+    continueInNewThread: (id: string, expected_revision: number, new_thread_id: string) =>
+      api.post<Thread>(`${base}/${segment(id)}/continue-in-new-thread`, { expected_revision, new_thread_id }),
+    publicationReadiness: (id: string) => api.get<PublicationReadiness>(`${base}/${segment(id)}/publication/readiness`),
+    preparePublication: (id: string, body: PreparePublicationRequest) =>
+      api.post<PublicationPreparation>(`${base}/${segment(id)}/publication/prepare`, body),
+    publishPublication: (id: string, body: { expected_revision: number; draft_item_id: string;
+      draft_revision: number; expected_head_sha: string; acknowledgement_sha256: string;
+      operation_id: string; version: string }) =>
+      api.post<{ commit_sha: string; tag: string; candidate_sha256: string }>(`${base}/${segment(id)}/publish`, body),
     reviewModel: (id: string, body: { expected_revision: number; draft_item_id: string; draft_revision: number; decision: "reviewed" | "changes_requested" }) =>
       api.post<Thread>(`${base}/${segment(id)}/review`, body),
     replaceDocuments: (id: string, expected_revision: number, document_ids: string[]) =>

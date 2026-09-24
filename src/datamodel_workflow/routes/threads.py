@@ -12,7 +12,8 @@ from ..generation.context import PreparedRun
 from ..text_references import DocumentRef
 from ..threads.models import AcceptCommand, Status, ThreadCreate, ThreadScope
 from ..threads.repository import MongoDocument, ThreadConflict
-from ..threads.service import ThreadService, prepared_run
+from ..threads.service import ThreadService
+from ..threads.prepared import prepared_run
 
 
 from .thread_contracts import (
@@ -20,6 +21,7 @@ from .thread_contracts import (
     RunAnnotation, StartAnnotation as StartAnnotation, StartIntent, public_thread, thread_errors,
 )
 from .thread_modelling import PrepareModel, create_modelling_router
+from .thread_continuation import create_continuation_router
 from ..generation.modelling import PreparedModellingRun
 
 
@@ -33,6 +35,7 @@ def create_thread_router(
     corpus_id: str = "rg",
     capabilities: Callable[[], dict[str, object]] | None = None,
     prepare_model: PrepareModel | None = None,
+    publication_repository: str | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/threads", tags=["reviewed annotation workflow"])
 
@@ -45,6 +48,21 @@ def create_thread_router(
         scope=scope, service_factory=service_factory,
         check_branch=check_branch, prepare=prepare_model,
     ))
+    router.include_router(create_continuation_router(
+        scope=scope, service_factory=service_factory, check_branch=check_branch,
+    ))
+    if publication_repository is not None:
+        from ..publishing_github import GitHubPublisher
+        from ..publishing_operations import MongoPublicationOperations
+        from .thread_publishing import create_publishing_router
+
+        router.include_router(create_publishing_router(
+            scope=scope, service_factory=service_factory, check_branch=check_branch,
+            repository=publication_repository, git=GitHubPublisher(publication_repository),
+            operations_factory=lambda service: MongoPublicationOperations(
+                service.repository.threads.database,
+            ),
+        ))
 
     @router.post("/preview")
     async def preview(

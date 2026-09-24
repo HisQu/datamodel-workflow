@@ -25,6 +25,46 @@ test("linked-record discovery sends branch and exact document ID as query parame
   expect(get).toHaveBeenCalledWith("/api/threads?branch=review&document_id=RG+1%2F2&limit=50");
 });
 
+test("batch API uses server scheduling and scoped reload endpoints", async () => {
+  const get = jest.fn().mockResolvedValue([]);
+  const post = jest.fn().mockResolvedValue({ batch_id: "batch_1" });
+  const api = createThreadApi({ get, post, put: jest.fn() } as unknown as ApiClient);
+  const body = { batch_id: "batch_1", branch: "review", task: "annotation" as const,
+    document_ids: ["RG 1", "RG 2"], intent: "Find persons",
+    selection: { provider: "test", model: "test" } };
+  await api.startBatch(body);
+  await api.batches("review");
+  await api.batch("batch_1");
+  expect(post).toHaveBeenCalledWith("/api/thread-batches", body);
+  expect(get).toHaveBeenCalledWith("/api/thread-batches?branch=review");
+  expect(get).toHaveBeenCalledWith("/api/thread-batches/batch_1");
+});
+
+test("continuation and publication use explicit revisions and acknowledgement", async () => {
+  const get = jest.fn().mockResolvedValue({});
+  const post = jest.fn().mockResolvedValue({});
+  const api = createThreadApi({ get, post, put: jest.fn() } as unknown as ApiClient);
+  await api.continuationPreview("t1");
+  await api.compact("t1", 7, "compact1");
+  await api.continueInNewThread("t1", 7, "t2");
+  await api.publicationReadiness("t1");
+  const prepare = { expected_revision: 7, draft_item_id: "draft1", draft_revision: 1,
+    expected_head_sha: "a".repeat(40), shapes_review_revision: "shapes1",
+    reviewed_cqs: [{ question_id: "q1", reviewed_revision: "review1", ask: false }],
+    reviewed_fixture_cqs: [] };
+  await api.preparePublication("t1", prepare);
+  const publish = { expected_revision: 7, draft_item_id: "draft1", draft_revision: 1,
+    expected_head_sha: "a".repeat(40), acknowledgement_sha256: "b".repeat(64),
+    operation_id: "publish1", version: "1.2.3" };
+  await api.publishPublication("t1", publish);
+  expect(get).toHaveBeenCalledWith("/api/threads/t1/continuation-preview");
+  expect(post).toHaveBeenCalledWith("/api/threads/t1/compact", { expected_revision: 7, operation_id: "compact1" });
+  expect(post).toHaveBeenCalledWith("/api/threads/t1/continue-in-new-thread", { expected_revision: 7, new_thread_id: "t2" });
+  expect(get).toHaveBeenCalledWith("/api/threads/t1/publication/readiness");
+  expect(post).toHaveBeenCalledWith("/api/threads/t1/publication/prepare", prepare);
+  expect(post).toHaveBeenCalledWith("/api/threads/t1/publish", publish);
+});
+
 test("model generation binds the saved correction, selected sources and previous draft", async () => {
   const post = jest.fn().mockResolvedValue({ _id: "thread-1" });
   const api = createThreadApi({ post, get: jest.fn(), put: jest.fn() } as unknown as ApiClient);

@@ -46,7 +46,7 @@ from ..github_io import (
     _get_file_sha,
     _get_github_tags,
     _get_processed_ontology_content,
-    _invalidate_cache_urls,
+    invalidate_snapshot_refs,
     _put_github_file,
     build_scoped_tag_name,
     create_branch_ref,
@@ -572,17 +572,9 @@ async def _upload_ontology_files_to_github(
         resolved_branch_context.branch_slug, ver
     )
 
-    _invalidate_cache_urls(
+    invalidate_snapshot_refs(
         ONTOLOGY_REPO_NAME,
-        [
-            ONTOLOGY_TTL_RAW,
-            ONTOLOGY_TTL_PROCESSED,
-            ANNOTATION_GUIDELINES_PATH,
-            VERSION_FILE,
-            CHANGELOG_FILE,
-        ],
-        tag_name,
-        resolved_branch_context.github_branch,
+        tag_name=tag_name, branch=resolved_branch_context.github_branch,
     )
 
     return (
@@ -613,6 +605,16 @@ def create_ontology_router(
     source_settings = settings if settings is not None else ApplicationSettings()
     source_configuration_sha256 = configuration_sha256(source_settings)
 
+    def require_legacy_publication() -> None:
+        if (source_settings.snapshot_catalog is not None
+                or source_settings.workflow.publication_repository is not None):
+            raise HTTPException(
+                409,
+                "This project uses reviewed thread publication. Prepare and approve the "
+                "exact contract through /api/threads/{thread_id}/publication/prepare; "
+                "legacy uploads and branch release creation are unavailable.",
+            )
+
     # Ontology versioning
     # ---------------------------------------------------------------
     @router.get("/api/github_ontology/branches")
@@ -638,6 +640,7 @@ def create_ontology_router(
         http_request: Request,
         current_user=Depends(get_authorized_user),
     ):
+        require_legacy_publication()
         try:
             # Validate branch slug and check that it is not main
             version_identity = payload.ontology_identity
@@ -742,17 +745,9 @@ def create_ontology_router(
                 creator_id=str(current_user["_id"]),
                 latest_version=version,
             )
-            _invalidate_cache_urls(
+            invalidate_snapshot_refs(
                 ONTOLOGY_REPO_NAME,
-                [
-                    ONTOLOGY_TTL_RAW,
-                    ONTOLOGY_TTL_PROCESSED,
-                    ANNOTATION_GUIDELINES_PATH,
-                    VERSION_FILE,
-                    CHANGELOG_FILE,
-                ],
-                tag_name,
-                branch_slug,
+        tag_name=tag_name, branch=branch_slug,
             )
             return {
                 "success": True,
@@ -1038,6 +1033,7 @@ def create_ontology_router(
         Returns:
             Success response with file paths and commit SHA
         """
+        require_legacy_publication()
         try:
             response, _ = await _upload_ontology_files_to_github(
                 payload=payload,
@@ -2343,6 +2339,7 @@ def create_ontology_router(
         current_user=Depends(get_authorized_user),
     ):
         """Publish a prepared merge to Git and then finalize the ontology snippet."""
+        require_legacy_publication()
         try:
             branch_context = await branch_storage.resolve_branch_context(request.branch)
             published_version = request.ontology_identity.version

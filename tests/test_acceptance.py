@@ -6,9 +6,15 @@ import pytest
 
 from src.datamodel_workflow.text_references import document_reference
 from src.datamodel_workflow.threads.acceptance import (
-    AcceptanceConflict, AcceptanceService, CandidateLimitExceeded,
+    AcceptanceConflict,
+    AcceptanceService,
+    CandidateLimitExceeded,
 )
-from src.datamodel_workflow.threads.models import AcceptCommand, AcceptedScope, ThreadScope
+from src.datamodel_workflow.threads.models import (
+    AcceptCommand,
+    AcceptedScope,
+    ThreadScope,
+)
 from src.datamodel_workflow.threads.repository import ThreadConflict
 from tests.test_thread_repository import create_reviewable, sample_refs
 
@@ -231,6 +237,71 @@ async def test_concurrent_retry_of_same_operation_is_idempotent(disposable_wp5_d
     assert results[0] == results[1]
     assert len([item for item in await service.repository.items_for("t1", scope)
                 if item["type"] == "accepted"]) == 1
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_concurrent_finalization_after_audit_is_idempotent(
+    disposable_wp5_db, monkeypatch,
+):
+    service = AcceptanceService(disposable_wp5_db)
+    scope, document, _ = await create_reviewable(service.repository)
+    request = command("t1", document, operation_id="same-finalization")
+
+    def stop_after_audit(step):
+        if step == "audit_written":
+            raise RuntimeError("pause after durable audit")
+
+    with pytest.raises(RuntimeError, match="pause after durable audit"):
+        await service.accept(request, after_step=stop_after_audit)
+
+    original_update = service.repository.threads.update_one
+    both_ready = asyncio.Event()
+    arrivals = 0
+
+    async def synchronize_status_change(query, update, *args, **kwargs):
+        nonlocal arrivals
+        if (query.get("status") == "needs_review"
+                and update.get("$set", {}).get("status") == "accepted"):
+            arrivals += 1
+            if arrivals == 2:
+                both_ready.set()
+            await asyncio.wait_for(both_ready.wait(), timeout=5)
+        return await original_update(query, update, *args, **kwargs)
+
+    monkeypatch.setattr(service.repository.threads, "update_one", synchronize_status_change)
+    results = await asyncio.gather(
+        service.recover(request.operation_id, scope),
+        service.recover(request.operation_id, scope),
+    )
+    assert arrivals == 2
+    assert results[0] == results[1]
+    assert (await service.repository.get("t1", scope))["status"] == "accepted"
+    assert (await service.operations.find_one({"_id": request.operation_id}))["state"] == "complete"
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_identical_retry_survives_stale_first_operation_read(
+    disposable_wp5_db, monkeypatch,
+):
+    service = AcceptanceService(disposable_wp5_db)
+    _, document, _ = await create_reviewable(service.repository)
+    request = command("t1", document, operation_id="stale-first-read")
+    expected = await service.accept(request)
+    original_find = service.operations.find_one
+    calls = 0
+
+    async def miss_once(query, *args, **kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return None
+        return await original_find(query, *args, **kwargs)
+
+    monkeypatch.setattr(service.operations, "find_one", miss_once)
+    assert await service.accept(request) == expected
+    assert calls >= 2
 
 
 @pytest.mark.integration

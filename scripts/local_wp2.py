@@ -293,7 +293,6 @@ def child_environment(secret: str) -> dict[str, str]:
             "FRONTEND_ORIGIN": UI,
             "ALLOWED_ORIGINS": UI,
             "GITHUB_PUBLIC_READS": "true",
-            "GITHUB_CACHE_PATH": str(RUNTIME / "cache" / "github.sqlite"),
             "HAIU_STORAGE": str(RUNTIME / "haiu"),
             "OPA_RAG_ONTO_STORAGE": str(RUNTIME / "opa"),
             "RAGATHA_D_STORAGE": str(RUNTIME / "rag"),

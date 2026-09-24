@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Literal, Mapping
+from typing import Literal
 
 CheckStatus = Literal["passed", "failed", "skipped", "unavailable"]
 Scope = Literal["document", "segment", "corpus"]
@@ -96,6 +97,12 @@ class ValidationInput:
     shapes_review_revision: str | None = None
     accepted_examples: tuple[RegressionFixture, ...] = ()
     cq_catalogues: Mapping[str, ContentInput] = field(default_factory=dict)
+    # Precommit publication: base closure stays pinned while owned candidate bytes
+    # have a separate source-tree identity, independent of the eventual commit SHA.
+    candidate_tree_sha256: str | None = None
+    candidate_owned_paths: tuple[str, ...] = ()
+    candidate_source_hashes: Mapping[str, str] = field(default_factory=dict)
+    candidate_shape_modules: tuple[RdfInput, ...] = ()
 
 
 @dataclass(frozen=True)

@@ -3,15 +3,23 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict
-from dataclasses import replace
+from dataclasses import asdict, replace
+
+from rdflib import Graph
+from rdflib.compare import isomorphic
 
 from ..datamodel_snapshots.models import SnapshotManifest
 from .cq import evaluate_cq
 from .derive import derive_shape_suggestions
 from .identity import report_identity, tool_versions
 from .models import RegressionResult, SectionResult, ValidationInput, ValidationReport
-from .rdf import data_schema_references, coverage_result, load_graphs, parse_rdf, vocabulary_result
+from .rdf import (
+    coverage_result,
+    data_schema_references,
+    load_graphs,
+    parse_rdf,
+    vocabulary_result,
+)
 from .shacl import check_shacl
 
 
@@ -127,13 +135,8 @@ def _catalogue(value: ValidationInput, coverage: SectionResult) -> SectionResult
             owned_module = module_by_id.get(cq.module_id)
             if owned_module is None:
                 issues.append(f"{cq.cq_id}: module absent from pinned closure")
-            elif (
-                cq.source_commit_sha
-                and cq.source_commit_sha != owned_module.tbox.commit_sha
-            ):
-                issues.append(f"{cq.cq_id}: query revision differs from module commit")
-            elif value.policy.require_reviewed and not cq.source_commit_sha:
-                issues.append(f"{cq.cq_id}: released CQ needs source commit identity")
+            # source_commit_sha is an optional historical origin. The manifest
+            # pins the containing catalogue bytes at the release commit.
     if issues:
         return SectionResult(
             "failed", "catalogue/coverage consistency failed", tuple(issues)
@@ -184,6 +187,22 @@ def run_check(value: ValidationInput) -> ValidationReport:
             robot,
             tool_versions=versions,
         )
+
+    if value.candidate_shape_modules:
+        try:
+            source_shapes = Graph()
+            for source in value.candidate_shape_modules:
+                source_shapes += parse_rdf(source, policy.max_triples)
+            if shapes is None or not isomorphic(source_shapes, shapes):
+                raise ValueError("combined SHACL differs from pinned shape source modules")
+        except ValueError as exc:
+            skipped = SectionResult("skipped", "SHACL source union differs")
+            return ValidationReport(
+                report_sha256, hashes,
+                SectionResult("passed", "pinned RDF inputs parsed within limits"),
+                skipped, SectionResult("failed", str(exc)), skipped, skipped,
+                (), robot, tool_versions=versions,
+            )
 
     shape_syntax, shacl = check_shacl(abox, tbox, shapes, policy)
     suggestions, unsupported = derive_shape_suggestions(tbox)

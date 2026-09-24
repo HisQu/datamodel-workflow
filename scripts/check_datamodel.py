@@ -15,7 +15,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from datamodel_workflow.validation import (  # noqa: E402
+from datamodel_workflow.validation import (  # noqa: E402, RUF100
     CompetencyQuestion,
     ContentInput,
     ExpectedAnswer,
@@ -26,6 +26,7 @@ from datamodel_workflow.validation import (  # noqa: E402
     ValidationPolicy,
     run_check,
 )
+from datamodel_workflow.validation.identity import digest  # noqa: E402, RUF100
 
 
 def _local_bytes(base: Path, name: str) -> bytes:
@@ -86,6 +87,20 @@ def _required_expected(raw: dict[str, Any]) -> ExpectedAnswer:
     return expected
 
 
+def _candidate_hashes(base: Path, raw: object) -> dict[str, str]:
+    if not isinstance(raw, dict):
+        raise TypeError("candidate_source_hashes must map relative paths to SHA-256")
+    hashes: dict[str, str] = {}
+    for path, sha256 in raw.items():
+        if not isinstance(path, str) or not isinstance(sha256, str):
+            raise TypeError("candidate source path and SHA-256 must be strings")
+        content = _local_bytes(base, path)
+        if digest(content) != sha256:
+            raise ValueError(f"SHA-256 mismatch for candidate source: {path}")
+        hashes[path] = sha256
+    return hashes
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -130,6 +145,13 @@ def main(argv: list[str] | None = None) -> int:
                 )
                 for module_id, item in job.get("cq_catalogues", {}).items()
             },
+            candidate_tree_sha256=job.get("candidate_tree_sha256"),
+            candidate_owned_paths=tuple(job.get("candidate_owned_paths", [])),
+            candidate_source_hashes=_candidate_hashes(
+                base, job.get("candidate_source_hashes", {})),
+            candidate_shape_modules=tuple(
+                _rdf(base, item) for item in job.get("candidate_shape_modules", [])
+            ),
         )
         report = run_check(value)
     except (KeyError, TypeError, ValueError, OSError, json.JSONDecodeError) as exc:

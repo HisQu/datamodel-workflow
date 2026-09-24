@@ -12,14 +12,15 @@ from .models import (
     ThreadCreate,
     ThreadScope,
 )
+from .prepared import (
+    PreparedWork,
+    make_attempt,
+    prepared_documents,
+    prepared_payload,
+    prepared_run,
+)
 from .queue import ThreadQueue, WorkerPolicy
 from .repository import MongoDocument, ThreadConflict, ThreadRepository
-
-
-from .prepared import (
-    PreparedWork, make_attempt, prepared_documents, prepared_payload,
-    prepared_run as prepared_run,
-)
 
 
 class ThreadService:
@@ -170,6 +171,11 @@ class ThreadService:
     ) -> MongoDocument:
         if action not in {"cancel", "reject"}:
             raise ValueError("unsupported thread action")
+        thread = await self.repository.get(thread_id, scope)
+        if thread.get("continuation_pending") is not None:
+            raise ThreadConflict(
+                "finish this thread's carry-forward before changing status", thread
+            )
         await self.repository.transition(
             thread_id,
             scope,

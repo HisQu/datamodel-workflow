@@ -152,7 +152,6 @@ def test_backend_paths_stay_within_the_owned_runtime(monkeypatch, tmp_path):
     monkeypatch.setattr(local_wp2, "RUNTIME", runtime)
     path_settings = (
         "DMW_PROJECT_CONFIG",
-        "GITHUB_CACHE_PATH",
         "HAIU_STORAGE",
         "OPA_RAG_ONTO_STORAGE",
         "RAGATHA_D_STORAGE",

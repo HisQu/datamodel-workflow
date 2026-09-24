@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from copy import deepcopy
-from datetime import datetime, timezone
 import re
+from copy import deepcopy
+from datetime import UTC, datetime
 from typing import Any, Literal, cast
 from uuid import uuid4
 
@@ -13,7 +13,7 @@ from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
 from ..text_references import DocumentRef
-from .models import Attempt, Draft, ThreadCreate, ThreadScope, Status, transition_status
+from .models import Attempt, Draft, Status, ThreadCreate, ThreadScope, transition_status
 
 MongoDocument = dict[str, Any]
 
@@ -91,34 +91,91 @@ class ThreadRepository:
         await self.recover_item(thread_id, scope)
         return await self.get(thread_id, scope)
 
-    async def create(self, request: ThreadCreate) -> MongoDocument:
-        now = datetime.now(timezone.utc)
+    async def create(
+        self,
+        request: ThreadCreate,
+        *,
+        continuation: tuple[str, int, MongoDocument] | None = None,
+    ) -> MongoDocument:
+        if continuation is not None:
+            source_id, source_revision, context = continuation
+            source = await self.get(source_id, request)
+            if (
+                request.task != "datamodel"
+                or request.initial_status != "queued"
+                or source["revision"] != source_revision
+                or source["branch"] != request.branch
+                or source["task"] != request.task
+                or context.get("project_id") != request.project_id
+                or context.get("owner_id") != request.owner_id
+                or context.get("branch") != request.branch
+            ):
+                raise ThreadConflict(
+                    "continuation source changed or differs in scope", source
+                )
+        now = datetime.now(UTC)
         first = {
             "_id": self._item_key(request.thread_id, f"{request.thread_id}:initial"),
             "item_id": f"{request.thread_id}:initial",
-            "thread_id": request.thread_id, "sequence": 1, "type": "user_message",
-            "body": {"text": request.initial_message}, "created_at": now,
+            "thread_id": request.thread_id,
+            "sequence": 1,
+            "type": "user_message",
+            "body": {"text": request.initial_message},
+            "created_at": now,
         }
         thread = {
-            "_id": request.thread_id, "project_id": request.project_id,
-            "owner_id": request.owner_id, "task": request.task, "branch": request.branch,
+            "_id": request.thread_id,
+            "project_id": request.project_id,
+            "owner_id": request.owner_id,
+            "task": request.task,
+            "branch": request.branch,
             "documents": [doc.model_dump(mode="json") for doc in request.documents],
             "initial_document_ids": [doc.document_id for doc in request.documents],
             "intent_preview": request.initial_message.strip().splitlines()[0][:160],
-            "status": request.initial_status, "lane": request.lane, "revision": 1,
-            "next_sequence": 2, "pending_item": first, "current_draft": None,
-            "accept_operation_id": None, "current_attempt_id": None,
-            "created_at": now, "updated_at": now,
+            "status": request.initial_status,
+            "lane": request.lane,
+            "revision": 1,
+            "next_sequence": 2,
+            "pending_item": first,
+            "current_draft": None,
+            "accept_operation_id": None,
+            "current_attempt_id": None,
+            "created_at": now,
+            "updated_at": now,
         }
+        if continuation is not None:
+            thread["continuation_source"] = {
+                "thread_id": source_id,
+                "revision": source_revision,
+            }
+            thread["continuation_pending"] = context
+            if len(BSON.encode(thread)) > 15 * 1024 * 1024:
+                raise ValueError(
+                    "continuation exceeds the MongoDB document storage budget"
+                )
         try:
             await self.threads.insert_one(thread)
         except DuplicateKeyError:
-            existing = await self.find_existing_intent(
-                request.thread_id, request, task=request.task, branch=request.branch,
+            existing = await self.get(request.thread_id, request)
+            if existing.get("continuation_source") != thread.get(
+                "continuation_source"
+            ) or (
+                continuation is not None
+                and existing.get("continuation_pending") not in (None, context)
+            ):
+                raise ThreadConflict(
+                    "thread ID reused with different continuation", existing
+                )
+            matched = await self.find_existing_intent(
+                request.thread_id,
+                request,
+                task=request.task,
+                branch=request.branch,
                 document_ids=[doc.document_id for doc in request.documents],
-                initial_message=request.initial_message, lane=request.lane,
+                initial_message=request.initial_message,
+                lane=request.lane,
             )
-            if existing is None:
+            if matched is None:
                 raise LookupError("thread not found in owner/project scope")
         await self.recover_item(request.thread_id, request)
         return await self.get(request.thread_id, request)
@@ -259,7 +316,7 @@ class ThreadRepository:
             "_id": self._item_key(thread_id, item_id),
             "item_id": item_id, "thread_id": thread_id,
             "sequence": sequence, "type": kind, "body": body,
-            "created_at": datetime.now(timezone.utc),
+            "created_at": datetime.now(UTC),
         }
         update = {"$set": {"pending_item": item, "updated_at": item["created_at"],
                            **(changes or {})},

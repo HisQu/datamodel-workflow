@@ -23,7 +23,6 @@ dependencies = [
     "pymongo>=4.6",
     "werkzeug",
     "python-jose[cryptography]",
-    "requests-cache",
     "argon2-cffi",
     "resend",
     "python-socketio>=5.0",

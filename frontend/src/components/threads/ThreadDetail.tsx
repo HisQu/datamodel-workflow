@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AnnotationDraft, AnnotationEntity, DatamodelDraft, sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
+import { AnnotationDraft, AnnotationEntity, ContinuationPreview, DatamodelDraft, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
 import AppButton from "../ui/AppButton";
 import ThreadConversation from "./ThreadConversation";
 import ThreadDraftEditor from "./ThreadDraftEditor";
 import ModelDraftReview from "./ModelDraftReview";
+import ThreadContinuationPanel from "./ThreadContinuationPanel";
+import ThreadPublicationPanel from "./ThreadPublicationPanel";
 
 interface Props {
   thread: Thread;
@@ -21,9 +23,20 @@ interface Props {
   onStatus: (action: "cancel" | "reject") => Promise<void>;
   onGenerateSaved: () => void;
   onContinueModel?: () => Promise<void>;
+  onPreviewContinuation?: () => Promise<ContinuationPreview>;
+  onCompact?: () => Promise<void>;
+  onContinueNew?: () => Promise<void>;
+  publicationReady?: boolean;
+  publicationReason?: string;
+  onPublicationReadiness?: () => Promise<PublicationReadiness>;
+  onPreparePublication?: (request: PreparePublicationRequest) => Promise<PublicationPreparation>;
+  onPublishPublication?: (request: { expected_revision: number; draft_item_id: string; draft_revision: number;
+    expected_head_sha: string; acknowledgement_sha256: string; operation_id: string; version: string }) =>
+    Promise<{ commit_sha: string; tag: string }>;
   onReviewModel?: (decision: "reviewed" | "changes_requested") => Promise<void>;
   onAddMessage: (text: string) => Promise<boolean>;
   onOpenDocument?: (documentId: string) => void;
+  onOpenThread?: (threadId: string) => void;
   generationPanel?: React.ReactNode;
 }
 
@@ -33,14 +46,19 @@ function cloneDraft(draft: AnnotationDraft): AnnotationDraft {
 }
 
 export default function ThreadDetail({ thread, items, ownerId, loading, busy, error, conflict, onRetryLoad,
-  onEdit, onAccept, onRetry, onStatus, onGenerateSaved, onContinueModel, onReviewModel,
-  onAddMessage, onOpenDocument, generationPanel }: Props) {
+  onEdit, onAccept, onRetry, onStatus, onGenerateSaved, onContinueModel, onPreviewContinuation,
+  onCompact, onContinueNew, publicationReady, publicationReason, onPublicationReadiness,
+  onPreparePublication, onPublishPublication, onReviewModel,
+  onAddMessage, onOpenDocument, onOpenThread, generationPanel }: Props) {
   const { t } = useTranslation();
   const prepared = [...items].reverse().find(item => item.type === "attempt" && item.body.prepared)?.body.prepared;
   const draftItem = [...items].reverse().find(item => item.type === "draft" && item.item_id === thread.current_draft?.item_id);
   const savedDraft = thread.task === "annotation" ? draftItem?.body.content?.draft : undefined;
   const modelDraft = thread.task === "datamodel" && draftItem?.body.content?.kind === "datamodel" ?
     draftItem.body.content as DatamodelDraft : null;
+  const modelStage = [...(modelDraft?.stages ?? [])].reverse().find(stage => stage.proposal_kind === "model");
+  const shapeReviewText = (modelStage?.candidate?.shape_modules ?? []).map(file =>
+    `${file.path}\n${file.content}`).join("\n\n") || modelStage?.proposal?.shapes || "";
   const attemptsById = useMemo(() => new Map<string, ThreadItem>(items.filter(item => item.type === "attempt")
     .map(item => [item.item_id, item] as const)), [items]);
   const sourceDocuments = draftItem ? sourceDocumentsForDraft(draftItem, attemptsById) : {};
@@ -71,6 +89,10 @@ export default function ThreadDetail({ thread, items, ownerId, loading, busy, er
     {loading && !items.length && <p role="status">{t("threads.loadingHistory")}</p>}
     {error && <div role="alert" className="threads-error">{error} <AppButton size="xs" onClick={onRetryLoad}>{t("threads.retry")}</AppButton></div>}
     {conflict && <p role="alert" className="threads-error">{t("threads.conflictPreserved")}</p>}
+    {thread.continuation_source && onOpenThread && <div className="threads-actions">
+      <AppButton size="sm" onClick={() => onOpenThread(thread.continuation_source!.thread_id)}>
+        {t("threads.openPreviousConversation")}</AppButton>
+    </div>}
     <div className="threads-actions threads-work-actions">
       {thread.task === "annotation" && thread.status === "needs_input" && !thread.current_draft &&
         <AppButton variant="primary" onClick={onGenerateSaved} disabled={busy}>{t("threads.generateAction")}</AppButton>}
@@ -85,6 +107,16 @@ export default function ThreadDetail({ thread, items, ownerId, loading, busy, er
         <AppButton variant="danger" onClick={() => onStatus("reject")} disabled={busy}>{t("threads.reject")}</AppButton>}
     </div>
     {generationPanel}
+    {onPreviewContinuation && onCompact && onContinueNew && !["queued", "running"].includes(thread.status) &&
+      <ThreadContinuationPanel thread={thread} busy={busy} onPreview={onPreviewContinuation}
+        onCompact={onCompact} onContinueNew={onContinueNew} />}
+    {thread.task === "datamodel" && thread.status === "accepted" && (publicationReady ?
+      onPublicationReadiness && onPreparePublication && onPublishPublication &&
+        <ThreadPublicationPanel key={`${thread._id}:${thread.revision}:${thread.current_draft?.item_id}`}
+          thread={thread} shapeReviewText={shapeReviewText} onReadiness={onPublicationReadiness}
+          onPrepare={onPreparePublication} onPublish={onPublishPublication} /> :
+      <p className="threads-hint">{publicationReason === "publication_repository_unconfigured" ?
+        t("threads.publicationUnavailable") : publicationReason || t("threads.publicationUnavailable")}</p>)}
     <ThreadConversation thread={thread} items={items} ownerId={ownerId} busy={busy} onAddMessage={onAddMessage}
       onOpenDocument={onOpenDocument}>
     {modelDraft && <><ModelDraftReview content={modelDraft} revision={thread.current_draft?.revision}

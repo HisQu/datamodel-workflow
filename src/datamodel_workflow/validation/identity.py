@@ -5,16 +5,16 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections.abc import Mapping
 from dataclasses import asdict
 from importlib.metadata import version
-from collections.abc import Mapping
 
 from rdflib import __version__ as rdflib_version
 
 from ..datamodel_snapshots.models import SnapshotManifest, derived_result_sha256
 from .models import ContentInput, RdfInput, ValidationInput
 
-CHECKER_VERSION = "wp10-checker-2"
+CHECKER_VERSION = "wp10-checker-3"
 
 
 def tool_versions() -> dict[str, str]:
@@ -51,6 +51,7 @@ def report_identity(
         *((value.shapes,) if value.shapes else ()),
         *(fixture.abox for fixture in value.accepted_examples),
         *value.cq_catalogues.values(),
+        *value.candidate_shape_modules,
     )
     hashes: dict[str, str] = {}
     for item in files:
@@ -78,7 +79,7 @@ def report_identity(
             (item.tbox.path, item.tbox.sha256) for item in manifest.modules
         }
         actual_modules = {(item.path, item.sha256) for item in value.modules}
-        if expected_modules != actual_modules:
+        if value.candidate_tree_sha256 is None and expected_modules != actual_modules:
             raise ValueError("ontology module bytes differ from snapshot manifest")
         if value.shapes is not None:
             expected_shapes = {
@@ -87,7 +88,11 @@ def report_identity(
                 for artifact in item.artifacts
                 if artifact.role == "shapes"
             }
-            if (value.shapes.path, value.shapes.sha256) not in expected_shapes:
+            combined_sources = {(item.path, item.sha256)
+                                for item in value.candidate_shape_modules}
+            if (value.candidate_tree_sha256 is None
+                    and (value.shapes.path, value.shapes.sha256) not in expected_shapes
+                    and combined_sources != expected_shapes):
                 raise ValueError("SHACL bytes differ from snapshot manifest")
         for module_id, catalogue in value.cq_catalogues.items():
             pinned = {
@@ -97,11 +102,58 @@ def report_identity(
                 for artifact in module.artifacts
                 if artifact.role == "cqs"
             }
-            if (catalogue.path, catalogue.sha256) not in pinned:
+            if value.candidate_tree_sha256 is None and (catalogue.path, catalogue.sha256) not in pinned:
                 raise ValueError(
                     f"CQ catalogue bytes differ from snapshot manifest: {module_id}"
                 )
         hashes["@manifest"] = digest(value.manifest_json)
+    if value.candidate_tree_sha256 is not None:
+        if re.fullmatch(r"[0-9a-f]{64}", value.candidate_tree_sha256) is None:
+            raise ValueError("candidate_tree_sha256 must be lowercase SHA-256")
+        if value.manifest_json is None:
+            raise ValueError("candidate checking requires a pinned base manifest")
+        manifest = SnapshotManifest.model_validate_json(value.manifest_json)
+        if len(set(value.candidate_owned_paths)) != len(value.candidate_owned_paths):
+            raise ValueError("candidate owned paths must be unique")
+        base_hashes = {module.tbox.path: module.tbox.sha256 for module in manifest.modules}
+        base_hashes.update({artifact.source.path: artifact.source.sha256
+                            for module in manifest.modules for artifact in module.artifacts
+                            if artifact.role in {"shapes", "cqs"}})
+        if not set(value.candidate_owned_paths) <= base_hashes.keys():
+            raise ValueError("candidate owned paths are absent from pinned base")
+        candidate_hash = digest(json.dumps(
+            dict(sorted(value.candidate_source_hashes.items())), sort_keys=True,
+            separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+        if candidate_hash != value.candidate_tree_sha256:
+            raise ValueError("candidate source hashes differ from source-tree identity")
+        actual_hashes = {item.path: item.sha256 for item in value.modules}
+        actual_hashes.update({item.path: item.sha256 for item in value.cq_catalogues.values()})
+        actual_hashes.update({item.path: item.sha256 for item in value.candidate_shape_modules})
+        if value.shapes is not None and value.shapes.path in value.candidate_source_hashes:
+            actual_hashes[value.shapes.path] = value.shapes.sha256
+        module_paths = {module.tbox.path for module in manifest.modules}
+        if {item.path for item in value.modules} != module_paths:
+            raise ValueError("candidate module paths differ from pinned base")
+        shape_paths = {artifact.source.path for module in manifest.modules
+                       for artifact in module.artifacts if artifact.role == "shapes"}
+        if {item.path for item in value.candidate_shape_modules} != shape_paths:
+            raise ValueError("candidate shape source paths differ from pinned base")
+        for module in manifest.modules:
+            cq_paths = {artifact.source.path for artifact in module.artifacts
+                        if artifact.role == "cqs"}
+            candidate_catalogue = value.cq_catalogues.get(module.module_id)
+            if cq_paths and (candidate_catalogue is None
+                             or candidate_catalogue.path not in cq_paths):
+                raise ValueError(f"candidate CQ path differs from pinned base: {module.module_id}")
+        if not all(value.candidate_source_hashes.get(path) == sha
+                   for path, sha in actual_hashes.items()):
+            raise ValueError("checked source bytes differ from candidate source tree")
+        for path, expected in base_hashes.items():
+            if path not in value.candidate_source_hashes:
+                raise ValueError(f"candidate source tree omits pinned source: {path}")
+            if path not in value.candidate_owned_paths and value.candidate_source_hashes[path] != expected:
+                raise ValueError(f"non-owned source changed: {path}")
+        hashes["@candidate_tree"] = value.candidate_tree_sha256
 
     contract = {
         "tool_versions": dict(versions if versions is not None else tool_versions()),
@@ -111,6 +163,7 @@ def report_identity(
         "unconstrained_terms": dict(sorted(value.unconstrained_terms.items())),
         "shapes_origin": value.shapes_origin,
         "shapes_review_revision": value.shapes_review_revision,
+        "candidate_owned_paths": value.candidate_owned_paths,
         "accepted_examples": [
             {
                 "fixture_id": fixture.fixture_id,

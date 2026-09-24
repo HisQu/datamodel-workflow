@@ -220,7 +220,7 @@ def test_shared_github_writer_uses_bounded_timeout_and_blob_cas(monkeypatch):
     monkeypatch.setattr(github_io, "_get_github_headers", lambda: {})
     monkeypatch.setattr(github_io.requests, "put", put)
     monkeypatch.setattr(
-        github_io, "_invalidate_cache_urls", lambda *args, **kwargs: None
+        github_io, "invalidate_snapshot_refs", lambda *args, **kwargs: None
     )
     result = github_io._put_github_file(
         "Prompts",

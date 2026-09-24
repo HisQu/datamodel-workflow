@@ -12,7 +12,6 @@ from typing import Literal, Optional
 
 from jose import jwt
 import requests
-import requests_cache
 
 from .ontology_defaults import (
     ANNOTATION_GUIDELINES_PATH as ANNOTATION_GUIDELINES_PATH,
@@ -47,14 +46,7 @@ GITHUB_READ_TOKEN = os.getenv("GITHUB_READ_TOKEN", "").strip()
 
 COMMITTER = {"name": "Datamodel-Workflow", "email": "kontakt@datamodel.hisqu.de"}
 
-CACHE_PATH = os.getenv("GITHUB_CACHE_PATH", "/tmp/github_cache.sqlite")
-session = requests_cache.CachedSession(
-    CACHE_PATH,
-    expire_after=1800,
-    allowable_methods=("GET",),
-    allowable_codes=(200, 203, 300, 301, 308),
-    stale_if_error=True,
-)
+session = requests.Session()
 
 
 class GitHubAppAuth:
@@ -189,10 +181,10 @@ def _get_github_read_headers() -> dict:
 
 
 def _read_github(url: str, *, params: dict | None = None) -> requests.Response:
-    """One bounded transport policy for cached source reads."""
+    """Read mutable metadata fresh; immutable source caching belongs to SnapshotSource."""
     return session.get(
         url, headers=_get_github_read_headers(), params=params,
-        expire_after=60, timeout=(5, 30),
+        timeout=(5, 30),
     )
 
 
@@ -232,7 +224,7 @@ def _put_github_file(
         timeout=(5, 30),
     )
     response.raise_for_status()
-    _invalidate_cache_urls(repo_name, [file_path], branch=target_branch)
+    invalidate_snapshot_refs(repo_name, branch=target_branch)
     return response.json()
 
 
@@ -310,47 +302,14 @@ def _get_file_from_ref(
         raise requests.RequestException(str(error)) from error
 
 
-def _delete_cached_responses_for_urls(urls: set[str]) -> None:
-    """Delete requests-cache entries by response URL rather than guessed cache key."""
-    if not urls:
-        return
-
-    keys_to_delete = [
-        cache_key
-        for cache_key, cached_response in session.cache.responses.items()
-        if getattr(cached_response, "url", None) in urls
-    ]
-    if keys_to_delete:
-        session.cache.delete(*keys_to_delete)
-
-
-def _invalidate_cache_urls(
+def invalidate_snapshot_refs(
     repo_name: str,
-    file_paths: list[str],
+    *,
     tag_name: Optional[str] = None,
     branch: str = "main",
 ):
+    """Invalidate mutable snapshot refs after writes; file blobs stay content-addressed."""
     try:
-        urls_to_delete = {
-            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}?ref={branch}"
-            for file_path in file_paths
-        }
-
-        if tag_name:
-            ref_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/refs/tags/{tag_name}"
-            urls_to_delete.add(ref_url)
-
-        tags_url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/tags"
-        urls_to_delete.add(tags_url)
-        for page in range(1, 11):
-            urls_to_delete.add(f"{tags_url}?page={page}&per_page=100")
-            urls_to_delete.add(f"{tags_url}?per_page=100&page={page}")
-
-        head_url = (
-            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/ref/heads/{branch}"
-        )
-        urls_to_delete.add(head_url)
-        _delete_cached_responses_for_urls(urls_to_delete)
         source = get_snapshot_source()
         source.invalidate(f"{REPO_OWNER}/{repo_name}", ref_type="branch", ref_name=branch)
         if tag_name:
@@ -378,7 +337,7 @@ def create_branch_ref(
         headers=headers,
         json={"ref": f"refs/heads/{branch_name}", "sha": commit_sha},
     ).raise_for_status()
-    _invalidate_cache_urls(repo_name, [], branch=branch_name)
+    invalidate_snapshot_refs(repo_name, branch=branch_name)
     return commit_sha
 
 
@@ -387,7 +346,7 @@ def delete_branch_ref(repo_name: str, branch_name: str) -> None:
         f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/refs/heads/{branch_name}",
         headers=_get_github_headers(),
     ).raise_for_status()
-    _invalidate_cache_urls(repo_name, [], branch=branch_name)
+    invalidate_snapshot_refs(repo_name, branch=branch_name)
 
 
 def create_tag_ref(repo_name: str, tag_name: str, commit_sha: str) -> None:
@@ -396,7 +355,7 @@ def create_tag_ref(repo_name: str, tag_name: str, commit_sha: str) -> None:
         headers=_get_github_headers(),
         json={"ref": f"refs/tags/{tag_name}", "sha": commit_sha},
     ).raise_for_status()
-    _invalidate_cache_urls(repo_name, [], tag_name=tag_name)
+    invalidate_snapshot_refs(repo_name, tag_name=tag_name)
 
 
 def delete_tag_ref(repo_name: str, tag_name: str) -> None:
@@ -404,7 +363,7 @@ def delete_tag_ref(repo_name: str, tag_name: str) -> None:
         f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/refs/tags/{tag_name}",
         headers=_get_github_headers(),
     ).raise_for_status()
-    _invalidate_cache_urls(repo_name, [], tag_name=tag_name)
+    invalidate_snapshot_refs(repo_name, tag_name=tag_name)
 
 
 def get_processed_ontology_content(
