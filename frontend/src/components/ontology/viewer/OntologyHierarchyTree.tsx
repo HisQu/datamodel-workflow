@@ -1,7 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import {
-  ChevronDownIcon,
-  ChevronRightIcon,
   ExclamationCircleIcon,
 } from "@heroicons/react/20/solid";
 import {
@@ -12,6 +10,7 @@ import {
 } from "./types";
 import { classNames } from "../../ui/classNames";
 import { collectAncestorIris } from "./hierarchyPaths";
+import { TreeExpandToggle, useTreeExpansion } from "./treeExpansion";
 
 interface OntologyHierarchyTreeProps {
   entities: OntologyEntity[];
@@ -35,7 +34,7 @@ export default function OntologyHierarchyTree({
   t,
 }: OntologyHierarchyTreeProps) {
   const selectedNodeRef = useRef<HTMLButtonElement | null>(null);
-  const revealedHighlightedPathsRef = useRef<string | null>(null);
+  const revealedHighlightedPathsRef = useRef<{ storageKey: string; signature: string } | null>(null);
   const entitiesByIri = useMemo(
     () => new Map(entities.map((entity) => [entity.iri, entity])),
     [entities]
@@ -49,26 +48,8 @@ export default function OntologyHierarchyTree({
     return entities.filter((entity) => entity.parents.length === 0);
   }, [entities, entitiesByIri, entityType]);
 
-  const [expanded, setExpanded] = useState<Set<string>>(() => {
-    try {
-      const saved = window.localStorage.getItem(storageKey);
-      const parsed = saved ? JSON.parse(saved) : null;
-      if (Array.isArray(parsed)) {
-        return new Set(parsed);
-      }
-    } catch {
-      // Ignore malformed local storage and start from the root.
-    }
-    return new Set([ONTOLOGY_ROOT_IRIS[entityType]]);
-  });
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(storageKey, JSON.stringify(Array.from(expanded)));
-    } catch {
-      // Local storage is a convenience only.
-    }
-  }, [expanded, storageKey]);
+  const fallbackExpanded = useMemo(() => [ONTOLOGY_ROOT_IRIS[entityType]], [entityType]);
+  const [expanded, setExpanded, toggle] = useTreeExpansion(storageKey, fallbackExpanded);
 
   useEffect(() => {
     setExpanded((previous) => {
@@ -76,7 +57,7 @@ export default function OntologyHierarchyTree({
       next.add(ONTOLOGY_ROOT_IRIS[entityType]);
       return next;
     });
-  }, [entityType]);
+  }, [entityType, setExpanded, storageKey]);
 
   useEffect(() => {
     if (!selectedIri) {
@@ -89,7 +70,7 @@ export default function OntologyHierarchyTree({
       collectAncestorIris([selectedIri], entitiesByIri).forEach((iri) => next.add(iri));
       return next;
     });
-  }, [entitiesByIri, entityType, selectedIri]);
+  }, [entitiesByIri, entityType, selectedIri, setExpanded, storageKey]);
 
   const highlightedPathSignature = useMemo(() => {
     if (!highlightedIris?.size) {
@@ -106,7 +87,8 @@ export default function OntologyHierarchyTree({
       revealedHighlightedPathsRef.current = null;
       return;
     }
-    if (revealedHighlightedPathsRef.current === highlightedPathSignature) {
+    if (revealedHighlightedPathsRef.current?.storageKey === storageKey &&
+        revealedHighlightedPathsRef.current.signature === highlightedPathSignature) {
       return;
     }
 
@@ -117,8 +99,8 @@ export default function OntologyHierarchyTree({
         .forEach((iri) => next.add(iri));
       return next;
     });
-    revealedHighlightedPathsRef.current = highlightedPathSignature;
-  }, [entitiesByIri, entityType, highlightedPathSignature]);
+    revealedHighlightedPathsRef.current = { storageKey, signature: highlightedPathSignature };
+  }, [entitiesByIri, entityType, highlightedPathSignature, setExpanded, storageKey]);
 
   useEffect(() => {
     if (!selectedIri || !selectedNodeRef.current) {
@@ -131,18 +113,6 @@ export default function OntologyHierarchyTree({
       behavior: "smooth",
     });
   }, [expanded, entityType, selectedIri]);
-
-  const toggle = (iri: string) => {
-    setExpanded((previous) => {
-      const next = new Set(previous);
-      if (next.has(iri)) {
-        next.delete(iri);
-      } else {
-        next.add(iri);
-      }
-      return next;
-    });
-  };
 
   const renderNode = (entity: OntologyEntity, depth: number, visited: Set<string>) => {
     const childEntities = entity.children
@@ -158,22 +128,8 @@ export default function OntologyHierarchyTree({
       <li key={entity.iri}>
         <div className="flex min-h-[32px] items-center gap-1" style={{ paddingLeft: `${depth * 16}px` }}>
           {hasChildren ? (
-            <button
-              type="button"
-              className="app-button app-button-ghost app-button-xs h-6 w-6 p-0"
-              onClick={() => toggle(entity.iri)}
-              aria-label={
-                isExpanded
-                  ? t("ontologyViewer.collapseEntity", { name: entityDisplayName(entity) })
-                  : t("ontologyViewer.expandEntity", { name: entityDisplayName(entity) })
-              }
-            >
-              {isExpanded ? (
-                <ChevronDownIcon className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <ChevronRightIcon className="h-4 w-4" aria-hidden="true" />
-              )}
-            </button>
+            <TreeExpandToggle expanded={isExpanded} label={entityDisplayName(entity)}
+              onClick={() => toggle(entity.iri)} t={t} />
           ) : (
             <span className="h-6 w-6 flex-shrink-0" />
           )}

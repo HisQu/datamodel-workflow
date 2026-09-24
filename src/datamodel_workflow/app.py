@@ -54,7 +54,8 @@ from .modelling_runtime import prepare_modelling_request
 from functools import partial
 from .routes.prompts import create_prompt_router
 from .routes.validation import create_validation_router
-from .generation_runtime import check_branch, load_thread_references, prepare_request, thread_capabilities, thread_service
+from .generation_runtime import check_branch, prepare_request, thread_capabilities, thread_service
+from .workflow_inputs import load_thread_references
 from .routes.issues import create_issue_router
 from .routes.regests import create_regests_router
 from .routes.corpus import create_corpus_router

@@ -42,6 +42,7 @@ from .validation import (
     ValidationPolicy,
 )
 from .validation.identity import report_identity
+from .workflow_inputs import load_thread_documents, load_workflow_examples
 
 _CQS = TypeAdapter(tuple[CompetencyQuestion, ...])
 _EMPTY_ABOX = b""
@@ -186,9 +187,6 @@ async def prepare_modelling_request(
         raise ValueError("select one to twenty distinct source documents")
     if not intent.strip() or not branch.strip():
         raise ValueError("modelling needs explicit intent and branch")
-    # Deferred import avoids generation_runtime -> service -> modelling_runtime cycles.
-    from .generation_runtime import load_thread_documents, load_workflow_examples
-
     loaded = await load_thread_documents(document_ids, scope, settings)
     sources = tuple(
         _source_document(_source_id(document), document, texts)

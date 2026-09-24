@@ -9,6 +9,7 @@ from embedding.document_index import write_index
 from fastapi import HTTPException
 
 import src.datamodel_workflow.generation_runtime as runtime
+import src.datamodel_workflow.workflow_inputs as workflow_inputs
 from src.datamodel_workflow.application_settings import ApplicationSettings
 from src.datamodel_workflow.content_hash import utf8_sha256
 from src.datamodel_workflow.datamodel_snapshots.builder import build_snapshot
@@ -227,7 +228,7 @@ def _fixture(tmp_path, monkeypatch, *, guidelines=True, knowledge_path="core.ttl
         {"id": "accepted", "header": "Abardus", "subentries": []},
     ])
     accepted = Accepted(candidate, build.closure_sha256)
-    monkeypatch.setattr(runtime, "AcceptanceService", lambda db: accepted)
+    monkeypatch.setattr(workflow_inputs, "AcceptanceService", lambda db: accepted)
     body = StartAnnotation(
         thread_id="t1",
         document_id="target",
@@ -303,7 +304,7 @@ async def test_shared_example_selection_reuses_one_scoped_candidate_read(
         project_id="rg", corpus_id="rg", document_id="other",
         revision=utf8_sha256("Other"), text="Other",
     )
-    result = await runtime.load_workflow_examples(
+    result = await workflow_inputs.load_workflow_examples(
         queries=((first, "Target"), (second, "Other")), branch="main",
         task="annotation", snapshot_sha256=accepted.closure,
         scope=scope, settings=settings,
@@ -315,13 +316,13 @@ async def test_shared_example_selection_reuses_one_scoped_candidate_read(
 @pytest.mark.asyncio
 async def test_linked_documents_use_one_read_and_preserve_requested_order(tmp_path, monkeypatch):
     settings, _, scope, _, collection = _fixture(tmp_path, monkeypatch)
-    loaded = await runtime.load_thread_documents(("accepted", "target"), scope, settings)
+    loaded = await workflow_inputs.load_thread_documents(("accepted", "target"), scope, settings)
     assert [document.document_id for document, _ in loaded] == ["accepted", "target"]
     assert collection.calls == 1
     with pytest.raises(LookupError, match="not found"):
-        await runtime.load_thread_documents(("target", "missing"), scope, settings)
+        await workflow_inputs.load_thread_documents(("target", "missing"), scope, settings)
     with pytest.raises(ValueError, match="distinct"):
-        await runtime.load_thread_documents(("target", "target"), scope, settings)
+        await workflow_inputs.load_thread_documents(("target", "target"), scope, settings)
 
 
 @pytest.mark.asyncio
@@ -332,7 +333,7 @@ async def test_rg_collection_cannot_be_relabelled_as_another_corpus(tmp_path, mo
     })
     scope = ThreadScope(project_id="finance", owner_id="one")
     with pytest.raises(HTTPException, match="not installed"):
-        await runtime.load_thread_documents(("target",), scope, other)
+        await workflow_inputs.load_thread_documents(("target",), scope, other)
 
 
 @pytest.mark.asyncio
@@ -346,6 +347,30 @@ async def test_corpus_read_grant_is_checked_before_source_io(tmp_path, monkeypat
         }),
     })
     with pytest.raises(HTTPException) as denied:
-        await runtime.load_thread_documents(("target",), scope, settings)
+        await workflow_inputs.load_thread_documents(("target",), scope, settings)
+    assert denied.value.status_code == 403
+    assert collection.calls == 0
+
+
+@pytest.mark.asyncio
+async def test_shared_inputs_reject_wrong_project_and_unbounded_selection_before_io(
+    tmp_path, monkeypatch,
+):
+    settings, _, scope, _, collection = _fixture(tmp_path, monkeypatch)
+    other = ThreadScope(project_id="other", owner_id=scope.owner_id)
+    with pytest.raises(HTTPException) as denied:
+        await workflow_inputs.load_thread_documents(("target",), other, settings)
+    assert denied.value.status_code == 403
+    with pytest.raises(ValueError, match="one to twenty"):
+        await workflow_inputs.load_thread_documents(tuple(str(n) for n in range(21)), scope, settings)
+    foreign = document_reference(
+        project_id="other", corpus_id="rg", document_id="target",
+        revision=utf8_sha256("Target"), text="Target",
+    )
+    with pytest.raises(HTTPException) as denied:
+        await workflow_inputs.load_workflow_examples(
+            queries=((foreign, "Target"),), branch="main", task="annotation",
+            snapshot_sha256="a" * 64, scope=scope, settings=settings,
+        )
     assert denied.value.status_code == 403
     assert collection.calls == 0

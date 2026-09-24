@@ -127,7 +127,7 @@ jobs:
         run: >-
           python -m ruff check
           src/datamodel_workflow/generation src/datamodel_workflow/knowledge
-          src/datamodel_workflow/validation src/datamodel_workflow/generation_runtime.py
+          src/datamodel_workflow/validation src/datamodel_workflow/generation_runtime.py src/datamodel_workflow/workflow_inputs.py
           src/datamodel_workflow/worker.py src/datamodel_workflow/routes/threads.py
           src/datamodel_workflow/modelling_runtime.py src/datamodel_workflow/routes/thread_modelling.py
           src/datamodel_workflow/routes/thread_contracts.py
@@ -156,7 +156,7 @@ jobs:
         run: >-
           python -m mypy --strict --follow-imports=silent
           src/datamodel_workflow/generation src/datamodel_workflow/knowledge
-          src/datamodel_workflow/validation src/datamodel_workflow/generation_runtime.py
+          src/datamodel_workflow/validation src/datamodel_workflow/generation_runtime.py src/datamodel_workflow/workflow_inputs.py
           src/datamodel_workflow/worker.py src/datamodel_workflow/routes/threads.py
           src/datamodel_workflow/modelling_runtime.py src/datamodel_workflow/routes/thread_modelling.py
           src/datamodel_workflow/routes/thread_contracts.py

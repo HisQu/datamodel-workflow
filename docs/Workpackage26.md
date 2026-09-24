@@ -41,7 +41,7 @@ The installation read policy also guards the complete thread/batch HTTP boundary
 
 - [text_references.py](../src/datamodel_workflow/text_references.py): exact document/segment identity and offset validation.
 - [projects](../src/datamodel_workflow/projects): existing project settings/context; add one corpus service and adapter contract here or in one cohesive corpus package.
-- [generation_runtime.py](../src/datamodel_workflow/generation_runtime.py) and [modelling_runtime.py](../src/datamodel_workflow/modelling_runtime.py): replace RG-only source loading at the boundary, preserve frozen engine inputs.
+- [workflow_inputs.py](../src/datamodel_workflow/workflow_inputs.py): shared authorized source/reference and accepted-example loading for annotation, modelling and thread links. The generation and modelling runtimes consume it directly and preserve frozen engine inputs.
 - [thread repository](../src/datamodel_workflow/threads/repository.py), [carry-forward](../src/datamodel_workflow/threads/carry_forward.py): preserve audit and exact source references; do not duplicate them as a corpus workflow engine.
 - [regests routes](../src/datamodel_workflow/routes/regests.py): retained RG transport/viewer behaviour, not the new neutral storage authority.
 - [WP20 provenance](Workpackage20.md): share source/derivation identifiers, not a second provenance schema.

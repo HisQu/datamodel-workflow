@@ -92,3 +92,64 @@ The known Starlette/httpx deprecation warning and existing frontend maintainabil
 notices (10 size warnings, six repeated patterns) remain; they are not new passing
 claims or automatically safe deletion targets. Passing mechanics do not approve
 the Core closure, historian examples, remote publication or production corpus credentials.
+
+## Second pass: readiness and module ownership
+
+Rechecked after `7f4aa8f`, before starting further work packages.
+
+- Both annotation and modelling preparation already used one input-loading rule,
+  but it lived in `generation_runtime` and forced a circular runtime dependency.
+  [workflow_inputs.py](../src/datamodel_workflow/workflow_inputs.py) now owns the
+  unchanged authorized source/reference/example loading. App and runtime callers
+  import it directly; no compatibility wrapper preserves the old ownership.
+- Hierarchy and relation trees repeated expansion storage, toggling and button
+  markup. [treeExpansion.tsx](../frontend/src/components/ontology/viewer/treeExpansion.tsx)
+  owns those interactions; hierarchy ancestry and relation path/cycle semantics
+  remain in their respective trees. This is a focused viewer concern, not another
+  general-purpose state or fetch framework.
+- Current Core and runtime verification is recorded in
+  [CoreReleaseInputs](workpackage4/CoreReleaseInputs.md). Initial Mode A needs the
+  resolved ontology closure and runtime wiring, **not preapproved CQs, shapes or
+  expected answers**. Those are later semantic acceptance requirements. The first
+  proposals still originate in the researcher's intent.
+- GitHub run [36007266444](https://github.com/HisQu/datamodel-workflow/actions/runs/36007266444)
+  passed frontend checks but all three backend jobs stopped before dependency
+  installation because the App ID was absent. Repository Actions secrets and
+  variables were empty on inspection. The App repository-access gap above remains
+  relevant once these settings are supplied; no personal token is required.
+
+CI authentication is the verified administrator blocker for remote backend checks.
+Core-backed modelling is not configured locally yet, but preparing its pinned
+closure and runtime settings is implementation work under the already approved
+six-file baseline. The resolver supports explicit roots without ontology
+declarations and an explicit FCO import alias. We can record configured file
+identities, exact external pins and conversion evidence without claiming that
+these are official ontology identities. Every import must still resolve to pinned
+bytes; an exploratory configuration does not bypass verification. Ontology-owner
+review of official identities and external semantics belongs before authoritative
+release, not before preparing that configuration.
+
+Neither issue stops WP27 import completion or WP29 pipeline engineering. The
+dedicated read-only Mongo account is required before release; the explicitly
+authorized read-only local tests may continue. No additional approval of the
+already selected six-module baseline or prewritten CQ catalogue is needed.
+
+Second-pass validation:
+
+- 756 offline backend tests passed; all 15 affected thread-route tests, including
+  Mongo integration cases, passed. The prior full 94-test Mongo run remains the
+  broader persistence evidence; this pass did not change persistence behavior.
+- 132 frontend tests (38 suites), TypeScript 5.9.3 and CI-mode production build
+  passed. Existing maintainability notices now show five repeated patterns and
+  ten size warnings; they remain review targets, not permission for blind deletion.
+- F821, targeted Ruff, strict runtime typing, compile checks and actionlint passed.
+- Orchestrator review caught a missed route-test import and a highlighted-tree
+  scope-change bug. Both were corrected; the latter has a regression test that
+  also preserves manual collapse within the same scope.
+- Restarted the local API and worker. The HTTP source-correction check passed for
+  exact originals, idempotent saves, history, pinned thread evidence and explicit
+  refresh, using the existing dedicated fictional record.
+- Chromium verified ontology expand/collapse/reload with a read-only historical
+  ontology fixture and mocked authentication, with no page errors. This checks
+  the rendered interaction, not live Core activation or real ontology semantics.
+  No paid generation, remote source writes or ontology publication occurred.

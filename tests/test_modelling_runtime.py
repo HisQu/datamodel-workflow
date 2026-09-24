@@ -115,7 +115,7 @@ def _fixture(monkeypatch: pytest.MonkeyPatch, *, prompt_tools: bool = False,
             ), parts))
         return tuple(loaded)
 
-    monkeypatch.setattr(generation_runtime, "load_thread_documents", load)
+    monkeypatch.setattr(runtime, "load_thread_documents", load)
     def source(path: str) -> SourceRequest:
         return SourceRequest("owner/model", "commit", COMMIT, path)
     settings = ApplicationSettings(
@@ -304,7 +304,7 @@ async def test_similar_examples_are_selected_once_then_replayed_from_frozen_inpu
             snapshot_sha256=build.closure_sha256, score=0.9,
         ),))
 
-    monkeypatch.setattr(generation_runtime, "load_workflow_examples", select)
+    monkeypatch.setattr(runtime, "load_workflow_examples", select)
     prepared = await runtime.prepare_modelling_request(
         document_ids=("first", "second"), intent="Model the people.", branch="main",
         selection=CompletionSelection(provider="test", model="test"),

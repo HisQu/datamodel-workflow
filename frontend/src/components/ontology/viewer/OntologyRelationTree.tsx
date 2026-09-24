@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from "react";
-import { ArrowPathIcon, ChevronDownIcon, ChevronRightIcon, ExclamationCircleIcon } from "@heroicons/react/20/solid";
+import React from "react";
+import { ArrowPathIcon, ExclamationCircleIcon } from "@heroicons/react/20/solid";
 import { classNames } from "../../ui/classNames";
 import { OntologyEntity, entityDisplayName } from "./types";
 import { OntologyRelation } from "./relationTree";
+import { TreeExpandToggle, useTreeExpansion } from "./treeExpansion";
 
 interface OntologyRelationTreeProps {
   rootEntities: OntologyEntity[];
@@ -14,19 +15,6 @@ interface OntologyRelationTreeProps {
   storageKey: string;
   onSelect: (iri: string) => void;
   t: (key: string, options?: Record<string, unknown>) => string;
-}
-
-function loadExpanded(storageKey: string): Set<string> {
-  try {
-    const saved = window.localStorage.getItem(storageKey);
-    const parsed = saved ? JSON.parse(saved) : null;
-    if (Array.isArray(parsed)) {
-      return new Set(parsed);
-    }
-  } catch {
-    // Local storage is a convenience only.
-  }
-  return new Set();
 }
 
 function relationPathKey(path: string[]): string {
@@ -48,31 +36,7 @@ export default function OntologyRelationTree({
   onSelect,
   t,
 }: OntologyRelationTreeProps) {
-  const [expanded, setExpanded] = useState<Set<string>>(() => loadExpanded(storageKey));
-
-  useEffect(() => {
-    setExpanded(loadExpanded(storageKey));
-  }, [storageKey]);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(storageKey, JSON.stringify(Array.from(expanded)));
-    } catch {
-      // Local storage is a convenience only.
-    }
-  }, [expanded, storageKey]);
-
-  const toggle = (pathKey: string) => {
-    setExpanded((previous) => {
-      const next = new Set(previous);
-      if (next.has(pathKey)) {
-        next.delete(pathKey);
-      } else {
-        next.add(pathKey);
-      }
-      return next;
-    });
-  };
+  const [expanded, , toggle] = useTreeExpansion(storageKey);
 
   const renderEntityButton = (entity: OntologyEntity, isSelected: boolean, isCycle = false) => {
     const label = entityDisplayName(entity);
@@ -131,22 +95,8 @@ export default function OntologyRelationTree({
       <li key={currentPathKey}>
         <div className="flex min-h-[32px] items-center gap-1" style={{ paddingLeft: `${depth * 22}px` }}>
           {hasChildren ? (
-            <button
-              type="button"
-              className="app-button app-button-ghost app-button-xs h-6 w-6 p-0"
-              onClick={() => toggle(currentPathKey)}
-              aria-label={
-                isExpanded
-                  ? t("ontologyViewer.collapseEntity", { name: label })
-                  : t("ontologyViewer.expandEntity", { name: label })
-              }
-            >
-              {isExpanded ? (
-                <ChevronDownIcon className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <ChevronRightIcon className="h-4 w-4" aria-hidden="true" />
-              )}
-            </button>
+            <TreeExpandToggle expanded={isExpanded} label={label}
+              onClick={() => toggle(currentPathKey)} t={t} />
           ) : (
             <span className="h-6 w-6 flex-shrink-0" />
           )}
@@ -189,22 +139,8 @@ export default function OntologyRelationTree({
       <li key={currentPathKey}>
         <div className="flex min-h-[32px] items-center gap-1" style={{ paddingLeft: `${depth * 22}px` }}>
           {hasChildren ? (
-            <button
-              type="button"
-              className="app-button app-button-ghost app-button-xs h-6 w-6 p-0"
-              onClick={() => toggle(currentPathKey)}
-              aria-label={
-                isExpanded
-                  ? t("ontologyViewer.collapseEntity", { name: targetLabel })
-                  : t("ontologyViewer.expandEntity", { name: targetLabel })
-              }
-            >
-              {isExpanded ? (
-                <ChevronDownIcon className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <ChevronRightIcon className="h-4 w-4" aria-hidden="true" />
-              )}
-            </button>
+            <TreeExpandToggle expanded={isExpanded} label={targetLabel}
+              onClick={() => toggle(currentPathKey)} t={t} />
           ) : (
             <span className="h-6 w-6 flex-shrink-0" />
           )}
