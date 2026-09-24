@@ -23,6 +23,30 @@ def test_private_or_mixed_dns_results_rejected(monkeypatch: pytest.MonkeyPatch) 
         http_rdf._public_address("https://user:secret@public.example/doc")
 
 
+@pytest.mark.parametrize("url", [
+    "http://127.0.0.1/private",
+    "http://10.0.0.1/private",
+    "http://[::1]/private",
+])
+def test_private_literal_address_rejected_without_dns(
+    monkeypatch: pytest.MonkeyPatch, url: str,
+) -> None:
+    def unexpected_dns(*_args: object, **_kwargs: object) -> None:
+        raise AssertionError("literal IP addresses must not be resolved")
+
+    monkeypatch.setattr(http_rdf.socket, "getaddrinfo", unexpected_dns)
+    with pytest.raises(http_rdf.LinkedDataRetrievalError, match="outside the public"):
+        http_rdf._public_address(url)
+
+
+def test_public_literal_address_is_pinned_without_dns(monkeypatch: pytest.MonkeyPatch) -> None:
+    def unexpected_dns(*_args: object, **_kwargs: object) -> None:
+        raise AssertionError("literal IP addresses must not be resolved")
+
+    monkeypatch.setattr(http_rdf.socket, "getaddrinfo", unexpected_dns)
+    assert http_rdf._public_address("https://8.8.8.8/doc") == ("8.8.8.8", 443, "8.8.8.8")
+
+
 def test_redirect_fragment_removed_and_html_typed_anchor_followed(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[str] = []
     def get(url: str, **_kwargs: object):

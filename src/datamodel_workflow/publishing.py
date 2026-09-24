@@ -8,14 +8,16 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Protocol
 
+from pydantic import TypeAdapter
+
+from .content_hash import json_sha256
+from .datamodel_snapshots.models import SnapshotManifest
+from .projects.config import SourcePath
 from .validation import ValidationInput, run_check
-from .validation.identity import digest
+from .validation.identity import candidate_tree_identity, digest
 from .validation.models import ValidationReport
 
-
-def identity(value: object) -> str:
-    return digest(json.dumps(value, sort_keys=True, separators=(",", ":"),
-                             ensure_ascii=False).encode("utf-8"))
+identity = json_sha256
 
 
 @dataclass(frozen=True)
@@ -58,7 +60,11 @@ def check_candidate(candidate: PublicationCandidate) -> PublicationEvidence:
     if not candidate.expected_head or not candidate.shapes_review_revision:
         raise ValueError("expected head and reviewed shape revision are required")
     for path, content in files.items():
-        if not path or path.startswith("/") or ".." in path.split("/") or not content:
+        try:
+            TypeAdapter(SourcePath).validate_python(path)
+        except ValueError as exc:
+            raise ValueError(f"invalid publication source path: {path}") from exc
+        if not content:
             raise ValueError(f"invalid source path or empty content: {path}")
     for path, expected in candidate.imported_hashes.items():
         if path not in files or digest(files[path]) != expected:
@@ -66,21 +72,28 @@ def check_candidate(candidate: PublicationCandidate) -> PublicationEvidence:
     checked = {item.path: item.content for item in candidate.validation.modules}
     checked.update({item.path: item.content
                     for item in candidate.validation.cq_catalogues.values()})
+    checked.update({item.path: item.content
+                    for item in candidate.validation.candidate_shape_modules})
     if candidate.validation.shapes is not None:
         # Combined shapes may be a generated check input, while individual shape
         # modules remain the editable source files.
         shape = candidate.validation.shapes
         if shape.path in files:
             checked[shape.path] = shape.content
+    manifest = (SnapshotManifest.model_validate_json(candidate.validation.manifest_json)
+                if candidate.validation.manifest_json is not None else None)
+    linked_hashes = manifest.linked_source_hashes if manifest is not None else {}
     for path, content in checked.items():
-        if path not in files or files[path] != content:
+        if path not in linked_hashes and (path not in files or files[path] != content):
             raise ValueError(f"checked source differs from publication: {path}")
-    source_hash = identity({path: digest(content) for path, content in sorted(files.items())})
-    if candidate.validation.candidate_tree_sha256 != source_hash:
-        raise ValueError("checked source-tree identity differs from publication")
+    source_hash = candidate_tree_identity({
+        **{path: digest(content) for path, content in files.items()}, **linked_hashes,
+    })
     if not candidate.validation.policy.require_reviewed or not candidate.validation.policy.require_shapes:
         raise ValueError("publication requires reviewed CQ and shape checks")
     report = run_check(candidate.validation)
+    if candidate.validation.candidate_tree_sha256 != source_hash:
+        raise ValueError("checked source-tree identity differs from publication")
     if report.blocking or any(getattr(report, name).status != "passed"
                               for name in ("syntax", "vocabulary", "shape_syntax",
                                            "shacl", "catalogue")):
@@ -114,6 +127,7 @@ def check_candidate(candidate: PublicationCandidate) -> PublicationEvidence:
                           "candidate_sha256": candidate_hash,
                           "report_sha256": report.report_sha256,
                           "input_hashes": report.input_hashes,
+                          "linked_dependency_hashes": linked_hashes,
                           "tool_versions": report.tool_versions,
                           "checks": {
                               **{name: getattr(report, name).status for name in

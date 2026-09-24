@@ -349,6 +349,55 @@ def real_release_bundle() -> tuple[PublicationCandidate, ValidationInput]:
     return proposed, final_check
 
 
+def test_linked_ontology_is_frozen_dependency_not_git_source(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.undo()
+    proposed, _ = real_release_bundle()
+    url = "https://linked.test/ontology"
+    content = b"<https://linked.test/Term> a <http://www.w3.org/2002/07/owl#Class> .\n"
+    manifest = json.loads(proposed.validation.manifest_json)
+    manifest.update({
+        "schema_version": 2,
+        "linked_data": {"policy": {}, "discovery_version": "test",
+                        "canonicalizer": "test", "documents": [{
+                            "requested_url": url, "final_url": url,
+                            "media_type": "text/turtle", "rdf_format": "turtle",
+                            "raw_sha256": digest(content), "canonical_sha256": digest(content),
+                            "ontology_iris": []}], "resolutions": []},
+    })
+    frozen = SnapshotManifest.model_validate_json(json.dumps(manifest))
+    hashes = {**proposed.validation.candidate_source_hashes, url: digest(content)}
+    validation = replace(proposed.validation,
+                         closure_sha256=frozen.closure_sha256,
+                         manifest_json=frozen.model_dump_json().encode(),
+                         modules=(*proposed.validation.modules,
+                                  RdfInput(url, content, digest(content))),
+                         candidate_source_hashes=hashes,
+                         candidate_tree_sha256=identity(hashes))
+    linked = replace(proposed, validation=validation)
+    evidence = check_candidate(linked)
+    assert url not in linked.source_files
+    assert url not in linked.imported_hashes
+    assert url not in evidence.file_hashes
+    assert json.loads(evidence.receipt)["linked_dependency_hashes"] == {url: digest(content)}
+
+    changed = b"<https://linked.test/Other> a <http://www.w3.org/2002/07/owl#Class> .\n"
+    changed_hashes = {**hashes, url: digest(changed)}
+    changed_validation = replace(validation,
+                                 modules=(*validation.modules[:-1],
+                                          RdfInput(url, changed, digest(changed))),
+                                 candidate_source_hashes=changed_hashes,
+                                 candidate_tree_sha256=identity(changed_hashes))
+    with pytest.raises(ValueError, match="non-owned source changed"):
+        check_candidate(replace(linked, validation=changed_validation))
+    with pytest.raises(ValueError, match="candidate module paths differ"):
+        check_candidate(replace(linked, validation=replace(
+            validation, modules=validation.modules[:-1])))
+    with pytest.raises(ValueError, match="invalid publication source path"):
+        check_candidate(replace(linked, source_files={**linked.source_files, url: content}))
+
+
 def test_real_checker_accepts_exact_owned_candidate_and_preserved_imports(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

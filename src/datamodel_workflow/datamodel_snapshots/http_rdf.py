@@ -60,6 +60,17 @@ def _public_address(url: str) -> tuple[str, int, str]:
         raise LinkedDataRetrievalError("only anonymous HTTP(S) document URLs are allowed")
     try:
         port = parts.port or (443 if parts.scheme == "https" else 80)
+    except ValueError as exc:
+        raise LinkedDataRetrievalError("document host could not be resolved") from exc
+    try:
+        literal_ip = ipaddress.ip_address(parts.hostname)
+    except ValueError:
+        pass
+    else:
+        if not literal_ip.is_global:
+            raise LinkedDataRetrievalError("document host resolves outside the public internet")
+        return parts.hostname, port, str(literal_ip)
+    try:
         addresses = socket.getaddrinfo(parts.hostname, port, type=socket.SOCK_STREAM)
     except (OSError, ValueError) as exc:
         raise LinkedDataRetrievalError("document host could not be resolved") from exc

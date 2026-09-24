@@ -5,7 +5,8 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from typing import Annotated, Literal, Mapping, Self
+from collections.abc import Mapping
+from typing import Annotated, Literal, Self
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -201,6 +202,17 @@ class SnapshotManifest(SnapshotModel):
         return self
 
     @property
+    def linked_source_hashes(self) -> dict[str, str]:
+        """Canonical HTTP ontology identities, never repository file paths."""
+        sources: dict[str, str] = {}
+        if self.linked_data is not None:
+            for item in self.linked_data.documents:
+                prior = sources.setdefault(item.final_url, item.canonical_sha256)
+                if prior != item.canonical_sha256:
+                    raise ValueError(f"Conflicting linked source identity: {item.final_url}")
+        return sources
+
+    @property
     def ontology_source_hashes(self) -> dict[str, str]:
         """TBox source identities; linked URLs are read-only, not owned paths."""
         sources: dict[str, str] = {}
@@ -210,9 +222,8 @@ class SnapshotManifest(SnapshotModel):
                 raise ValueError(f"Conflicting ontology source identity: {path}")
         for module in self.modules:
             add(module.tbox.path, module.tbox.sha256)
-        if self.linked_data is not None:
-            for item in self.linked_data.documents:
-                add(item.final_url, item.canonical_sha256)
+        for path, sha256 in self.linked_source_hashes.items():
+            add(path, sha256)
         return sources
 
     @property

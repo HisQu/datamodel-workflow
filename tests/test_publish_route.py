@@ -34,7 +34,7 @@ from tests.test_modelling_engine import (
 from tests.test_publish_atomicity import FakeGit, FakeOperations
 
 
-def _release_inputs():
+def _release_inputs(*, linked: bool = False):
     base = _base()
     own_shape = f"@prefix own: <{EX}> . @prefix sh: <http://www.w3.org/ns/shacl#> . own:BaseShape a sh:NodeShape ; sh:targetClass own:Petition .".encode()
     import_shape = b"<https://external.test/Shape> a <http://www.w3.org/ns/shacl#NodeShape> ."
@@ -54,7 +54,7 @@ def _release_inputs():
         return {"repository": "HisQu/test", "commit_sha": "a" * 40,
                 "path": path, "sha256": item.sha256,
                 "blob_sha": git_blob_sha(item.content)}
-    manifest = SnapshotManifest.model_validate_json(json.dumps({
+    manifest_payload = {
         "root_module_ids": ["own", "imported"], "import_edges": [],
         "modules": [{"module_id": module, "ontology_iri": iri,
                      "declaration_present": True, "tbox": pin(tbox),
@@ -63,7 +63,23 @@ def _release_inputs():
                     for module, iri, tbox, shape, cqs in (
                         ("own", EX + "ontology", "own.ttl", "own-shapes.ttl", "own-cqs.json"),
                         ("imported", "https://external.test/ontology", "imported.ttl",
-                         "import-shapes.ttl", "imported-cqs.json"))]}))
+                         "import-shapes.ttl", "imported-cqs.json"))]}
+    if linked:
+        linked_url = "https://linked.test/ontology"
+        linked_bytes = b"<https://linked.test/Term> a <http://www.w3.org/2002/07/owl#Class> .\n"
+        manifest_payload.update({
+            "schema_version": 2,
+            "linked_data": {"policy": {}, "discovery_version": "test",
+                            "canonicalizer": "test", "documents": [{
+                                "requested_url": linked_url, "final_url": linked_url,
+                                "media_type": "text/turtle", "rdf_format": "turtle",
+                                "raw_sha256": digest(linked_bytes),
+                                "canonical_sha256": digest(linked_bytes),
+                                "ontology_iris": []}], "resolutions": []},
+        })
+        base = replace(base, modules=(*base.modules,
+                                      RdfInput(linked_url, linked_bytes, digest(linked_bytes))))
+    manifest = SnapshotManifest.model_validate_json(json.dumps(manifest_payload))
     base = replace(base, closure_sha256=manifest.closure_sha256,
                    manifest_json=manifest.model_dump_json().encode(),
                    shapes=shapes[0], cq_catalogues=catalogues)
@@ -114,8 +130,9 @@ class Repository:
 
 
 @pytest.mark.asyncio
-async def test_http_prepare_and_publish_rechecks_real_candidate() -> None:
-    inputs = _release_inputs()
+@pytest.mark.parametrize("linked", [False, True])
+async def test_http_prepare_and_publish_rechecks_real_candidate(linked: bool) -> None:
+    inputs = _release_inputs(linked=linked)
     prepared = prepare_modelling(inputs, prompt_yaml=bundled_modelling_prompt(), source=SOURCE)
     responses = [CompletionResponse(message=Message(role="assistant", content=value))
                  for value in (_plan(), _model())]
@@ -174,3 +191,10 @@ async def test_http_prepare_and_publish_rechecks_real_candidate() -> None:
         assert "imported.ttl" not in git.last_files
         assert "import-shapes.ttl" not in git.last_files
         assert "imported-cqs.json" not in git.last_files
+        if linked:
+            linked_url = "https://linked.test/ontology"
+            assert linked_url not in git.last_files
+            receipt = json.loads(git.last_files["publication/receipt.json"])
+            assert receipt["linked_dependency_hashes"][linked_url] == digest(
+                inputs.base.modules[-1].content)
+            assert linked_url not in receipt["file_hashes"]

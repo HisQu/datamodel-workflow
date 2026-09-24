@@ -133,11 +133,14 @@ def build_publication_candidate(
         if (source is None or source.path != path or source.repository != repository
                 or source.commit_sha != expected_head):
             raise ValueError(f"target {role} is not owned by expected repository/head")
-    sources = {item.path: item.content for item in (*modules, *shape_modules)}
-    if len(sources) != len(modules) + len(shape_modules):
+    all_modules = {item.path: item.content for item in (*modules, *shape_modules)}
+    if len(all_modules) != len(modules) + len(shape_modules):
         raise ValueError("module and shape source paths must be distinct")
+    linked_hashes = manifest.linked_source_hashes
+    sources = {path: content for path, content in all_modules.items()
+               if path not in linked_hashes}
     imported = {item.path: item.sha256 for item in (*base.modules, *inputs.shape_modules)
-                if item.path not in {target_module, target_shape}}
+                if item.path not in {target_module, target_shape} | set(linked_hashes)}
     for path, expected in imported.items():
         if path not in sources or digest(sources[path]) != expected:
             raise ValueError(f"imported source differs from frozen snapshot: {path}")
@@ -154,7 +157,10 @@ def build_publication_candidate(
         if cq_source.path != target_catalogue.path:
             imported[cq_source.path] = cq_source.sha256
     owned = (target_module, target_shape, target_catalogue.path)
-    source_hash = candidate_tree_identity({path: digest(content) for path, content in sources.items()})
+    source_hashes = {path: digest(content) for path, content in sources.items()}
+    source_hashes.update({path: digest(content) for path, content in all_modules.items()
+                          if path in linked_hashes})
+    source_hash = candidate_tree_identity(source_hashes)
     combined_shapes = Graph()
     for shape_source in shape_modules:
         combined_shapes.parse(data=shape_source.content, format=shape_source.format)
@@ -170,7 +176,7 @@ def build_publication_candidate(
         shapes_review_revision=shapes_review_revision,
         accepted_examples=tuple(fixtures),
         candidate_tree_sha256=source_hash, candidate_owned_paths=owned,
-        candidate_source_hashes={path: digest(content) for path, content in sources.items()},
+        candidate_source_hashes=source_hashes,
         candidate_shape_modules=shape_modules,
     )
     combined = Graph()
