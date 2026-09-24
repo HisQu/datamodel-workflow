@@ -1,4 +1,4 @@
-"""Verify WP2 through the real, isolated localhost API; never publish or generate."""
+"""Verify the isolated local API without publication or generation."""
 
 from __future__ import annotations
 

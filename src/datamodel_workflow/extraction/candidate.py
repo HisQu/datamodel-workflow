@@ -7,10 +7,9 @@ from dataclasses import dataclass
 from typing import Literal
 
 from ..content_hash import json_sha256, utf8_sha256
-from ..generation.context import PromptSource
 from ..generation.pipelines import resolve_installed_pipeline
-from ..generation.prompts import PromptSet, prepare_prompt
-from ..validation.checker import pinned_cq_catalogue_issue
+from ..generation.prompts import PromptSet, PromptSource, prepare_prompt
+from ..validation.catalogue import pinned_cq_catalogue_issue
 from ..validation.identity import report_identity
 from ..validation.models import ValidationInput
 
@@ -71,7 +70,7 @@ def _identities(
 def prepare_candidate(
     *, prompt_source: PromptSource, prompt_text: str, contract: ValidationInput,
 ) -> ExtractionCandidate:
-    """Freeze exact pilot inputs without asserting publication or human approval."""
+    """Freeze the exact contract and prompt as a reviewable extraction candidate."""
     frozen_contract = deepcopy(contract)
     prompt_set, prompt_sha256, contract_sha256, candidate_sha256 = _identities(
         prompt_source, prompt_text, frozen_contract,

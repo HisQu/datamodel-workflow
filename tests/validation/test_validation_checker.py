@@ -1,0 +1,784 @@
+"""Synthetic mechanics fixtures; no historical answer is approved here."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from dataclasses import asdict, replace
+from pathlib import Path
+
+import pytest
+from pyshacl.errors import ValidationFailure
+from rdflib import Graph
+
+from src.datamodel_workflow.datamodel_snapshots.models import SnapshotManifest
+from src.datamodel_workflow.validation import (
+    CompetencyQuestion,
+    ContentInput,
+    ExpectedAnswer,
+    RdfInput,
+    RdfTerm,
+    RegressionFixture,
+    ValidationInput,
+    ValidationPolicy,
+    checker,
+    derive_shape_suggestions,
+    identity,
+    rdf,
+    run_check,
+    shacl,
+)
+from src.datamodel_workflow.validation.cq import compare_answer
+from src.datamodel_workflow.validation.identity import digest
+
+EX = "https://example.test/"
+TBOX = f"""
+@prefix ex: <{EX}> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+ex:Person a owl:Class .
+ex:name a owl:DatatypeProperty ; rdfs:domain ex:Person .
+ex:friend a owl:ObjectProperty .
+"""
+ABOX = f"""
+@prefix ex: <{EX}> .
+ex:alice a ex:Person ; ex:name "Alice" .
+"""
+SHAPES = f"""
+@prefix ex: <{EX}> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+ex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ;
+  sh:property [ sh:path ex:name ; sh:minCount 1 ] .
+"""
+
+
+def _rdf(path: str, content: str) -> RdfInput:
+    data = content.encode("utf-8")
+    return RdfInput(path, data, digest(data))
+
+
+def _cq(cq_id: str, query: str, expected: ExpectedAnswer | None) -> CompetencyQuestion:
+    return CompetencyQuestion(
+        cq_id,
+        "synthetic question",
+        "thread:item-1",
+        "draft:1",
+        "core",
+        "document",
+        query,
+        expected=expected,
+    )
+
+
+def _input(
+    *cqs: CompetencyQuestion,
+    abox: str = ABOX,
+    shapes: str | None = SHAPES,
+    policy: ValidationPolicy | None = None,
+) -> ValidationInput:
+    return ValidationInput(
+        "a" * 64,
+        (_rdf("core.ttl", TBOX),),
+        _rdf("example.ttl", abox),
+        _rdf("shapes.ttl", shapes) if shapes is not None else None,
+        cqs,
+        policy or ValidationPolicy(),
+        (EX + "Person", EX + "name", EX + "friend"),
+        {EX + "friend": "intentionally unconstrained in this fixture"},
+    )
+
+
+def test_candidate_shape_union_is_checked_once_before_other_graphs() -> None:
+    value = replace(
+        _input(), candidate_shape_modules=(_rdf("source-shapes.ttl", SHAPES),)
+    )
+    assert run_check(value).shape_syntax.status == "passed"
+    different = replace(value, shapes=_rdf("shapes.ttl", SHAPES + "\n<https://example.test/extra> a <https://example.test/Extra> ."))
+    report = run_check(different)
+    assert report.shape_syntax.status == "failed"
+    assert "combined SHACL differs" in report.shape_syntax.detail
+    assert report.blocking
+    absent = run_check(replace(value, shapes=None))
+    assert absent.shape_syntax.status == "failed"
+    assert "absent" in absent.shape_syntax.detail
+    assert absent.blocking
+
+
+def test_candidate_shape_union_obeys_triple_limit_and_actual_timeout() -> None:
+    value = replace(
+        _input(), candidate_shape_modules=(_rdf("source-shapes.ttl", SHAPES),)
+    )
+    limited = run_check(replace(
+        value, policy=ValidationPolicy(max_triples=1),
+    ))
+    assert limited.shape_syntax.status == "failed"
+    assert "exceeds 1 triples" in limited.shape_syntax.detail
+    timed_out = run_check(replace(
+        value, policy=ValidationPolicy(max_seconds=0.001),
+    ))
+    assert timed_out.shape_syntax.status == "failed"
+    assert "exceeded 0.001 seconds" in timed_out.shape_syntax.detail
+
+
+def test_candidate_shape_union_timeout_fails_closed_before_graph_loading(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    value = replace(
+        _input(), candidate_shape_modules=(_rdf("source-shapes.ttl", SHAPES),)
+    )
+
+    def timeout(*_args: object, **_kwargs: object) -> object:
+        raise TimeoutError("candidate SHACL source union exceeded 30 seconds")
+
+    monkeypatch.setattr(rdf, "run_bounded", timeout)
+    monkeypatch.setattr(checker, "load_graphs", lambda _value: pytest.fail("loaded graphs before bounded proof"))
+    report = run_check(value)
+    assert report.shape_syntax.status == "failed"
+    assert "exceeded 30 seconds" in report.shape_syntax.detail
+    assert report.blocking
+
+
+def test_ask_false_and_explicit_empty_select_pass_without_invented_domain_requirement():
+    ask = _cq(
+        "ask-false",
+        f"ASK {{ ?s <{EX}friend> ?o }}",
+        ExpectedAnswer("review:1", ask=False),
+    )
+    select = _cq(
+        "empty",
+        f"SELECT ?o WHERE {{ ?s <{EX}friend> ?o }}",
+        ExpectedAnswer("review:1", rows=()),
+    )
+    report = run_check(_input(ask, select))
+    assert not report.blocking
+    assert report.shacl.status == "passed"
+    assert [result.comparison.status for result in report.cqs] == ["passed", "passed"]
+    assert report.cqs[0].observed_ask is False
+    assert report.cqs[1].observed_rows == ()
+
+
+def test_wrong_nonempty_answer_fails_and_unreviewed_is_unassessed():
+    query = f"SELECT ?name WHERE {{ ?s <{EX}name> ?name }}"
+    wrong = _cq("wrong", query, ExpectedAnswer("review:1", rows=()))
+    proposal = _cq("proposal", query, None)
+    report = run_check(_input(wrong, proposal))
+    assert report.cqs[0].comparison.status == "failed"
+    assert report.cqs[1].execution.status == "passed"
+    assert report.cqs[1].comparison.status == "skipped"
+    assert report.cqs[1].observed_rows == ({"name": RdfTerm("literal", "Alice")},)
+    assert run_check(
+        _input(proposal, policy=ValidationPolicy(require_reviewed=True))
+    ).blocking
+
+
+def test_reviewed_string_answer_accepts_explicit_xsd_string_only():
+    query = f"SELECT ?name WHERE {{ ?s <{EX}name> ?name }}"
+    typed = RdfTerm("literal", "Alice", datatype="http://www.w3.org/2001/XMLSchema#string")
+    expected = _cq("name", query, ExpectedAnswer("review:1", rows=({"name": typed},)))
+    report = run_check(_input(expected))
+    assert report.cqs[0].comparison.status == "passed"
+    assert report.cqs[0].observed_rows == ({"name": RdfTerm("literal", "Alice")},)
+    assert expected.expected.rows == ({"name": typed},)
+    plain_expected = replace(expected, expected=ExpectedAnswer(
+        "review:1", rows=({"name": RdfTerm("literal", "Alice")},),
+    ))
+    assert compare_answer(plain_expected, None, ({"name": typed},)).status == "passed"
+
+    for distinct in (
+        RdfTerm("literal", "Alice", language="en"),
+        RdfTerm("literal", "Alice", datatype="http://www.w3.org/2001/XMLSchema#token"),
+        RdfTerm("literal", "alice"),
+    ):
+        changed = replace(expected, expected=ExpectedAnswer(
+            "review:1", rows=({"name": distinct},),
+        ))
+        assert run_check(_input(changed)).cqs[0].comparison.status == "failed"
+
+
+def test_document_does_not_execute_corpus_cq_or_claim_a_negative():
+    corpus = replace(_cq("corpus", "ASK { ?s ?p ?o }", None), scope="corpus")
+    report = run_check(_input(corpus))
+    assert report.cqs[0].execution.status == "skipped"
+    assert report.cqs[0].observed_ask is None
+
+
+def test_forbidden_query_and_dangling_schema_reference_fail():
+    remote = _cq("remote", f"ASK {{ SERVICE <{EX}endpoint> {{ ?s ?p ?o }} }}", None)
+    missing = _cq("missing", f"ASK {{ ?s <{EX}renamed> ?o }}", None)
+    report = run_check(_input(remote, missing))
+    assert report.cqs[0].execution.status == "failed"
+    assert "forbidden" in report.cqs[0].execution.detail
+    assert report.vocabulary.status == "failed"
+    assert EX + "renamed" in report.vocabulary.issues
+    path_query = _cq("path", f"ASK {{ ?s <{EX}friend>/<{EX}renamed> ?o }}", None)
+    path_report = run_check(_input(path_query))
+    assert path_report.vocabulary.status == "failed"
+    assert EX + "renamed" in path_report.vocabulary.issues
+    update = _cq("update", f"DELETE WHERE {{ ?s <{EX}friend> ?o }}", None)
+    assert run_check(_input(update)).cqs[0].execution.status == "failed"
+
+
+def test_abox_schema_positions_are_checked_but_new_individuals_are_allowed():
+    valid = run_check(_input(abox=ABOX + f'\n<https://people.test/new> <{EX}friend> <https://people.test/other> .'))
+    assert valid.vocabulary.status == "passed"
+    assert valid.tool_versions["checker"] == "wp10-checker-8"
+
+    unknown_predicate = run_check(_input(abox=ABOX + '\nex:alice ex:invented <https://people.test/new> .'))
+    assert unknown_predicate.vocabulary.status == "failed"
+    assert EX + "invented" in unknown_predicate.vocabulary.issues
+    unknown_class = run_check(_input(abox=ABOX + "\nex:alice a ex:InventedClass ."))
+    assert unknown_class.vocabulary.status == "failed"
+    assert EX + "InventedClass" in unknown_class.vocabulary.issues
+
+
+def test_named_tbox_links_and_schema_lists_require_declarations():
+    links = (
+        "ex:Person rdfs:subClassOf ex:Missing .",
+        "ex:friend rdfs:subPropertyOf ex:Missing .",
+        "ex:friend rdfs:domain ex:Missing .",
+        "ex:friend rdfs:range ex:Missing .",
+        "ex:Person owl:equivalentClass ex:Missing .",
+        (
+            "ex:Person rdfs:subClassOf [ a owl:Restriction ;"
+            " owl:onProperty ex:Missing ; owl:someValuesFrom ex:Person ] ."
+        ),
+        "ex:Person owl:unionOf (ex:Person ex:Missing) .",
+        "ex:Person owl:hasKey (ex:Missing) .",
+    )
+    for statement in links:
+        report = run_check(replace(
+            _input(), modules=(_rdf("core.ttl", TBOX + "\n" + statement),),
+        ))
+        assert report.vocabulary.status == "failed", statement
+        assert EX + "Missing" in report.vocabulary.issues, statement
+
+
+def test_owl_individual_enumerations_and_annotation_values_are_not_schema_refs():
+    annotations = (
+        "ex:Person owl:oneOf (ex:UndeclaredIndividual) ;"
+        " rdfs:seeAlso <https://archive.test/source>;"
+        ' rdfs:label "Person" .\n'
+        "ex:Person rdfs:subClassOf [ a owl:Restriction ;"
+        " owl:onProperty ex:friend ; owl:hasValue ex:UndeclaredIndividual ] ."
+    )
+    report = run_check(replace(
+        _input(), modules=(_rdf("core.ttl", TBOX + "\n" + annotations),),
+    ))
+    assert report.vocabulary.status == "passed"
+
+
+def test_accepted_regression_abox_cannot_hide_undeclared_schema_terms():
+    fixture = RegressionFixture(
+        "accepted-unknown", _rdf("accepted-unknown.ttl", ABOX + "\nex:alice ex:invented ex:bob ."),
+        "review:1",
+    )
+    report = run_check(replace(_input(), accepted_examples=(fixture,)))
+    assert report.vocabulary.status == "failed"
+    assert EX + "invented" in report.vocabulary.issues
+    assert report.blocking
+
+
+def test_query_execution_is_killed_at_the_policy_deadline():
+    cq = _cq("bounded", f"ASK {{ ?s <{EX}friend> ?o }}", None)
+    report = run_check(_input(cq, policy=ValidationPolicy(max_seconds=0.001)))
+    assert report.cqs[0].execution.status == "failed"
+    assert "exceeded" in report.cqs[0].execution.detail
+
+
+def test_malformed_shapes_and_missing_required_shapes_are_not_success():
+    malformed = run_check(_input(shapes="not Turtle!!!"))
+    assert malformed.syntax.status == "failed"
+    missing = run_check(
+        _input(shapes=None, policy=ValidationPolicy(require_shapes=True))
+    )
+    assert missing.shacl.status == "failed"
+    ill_typed = run_check(
+        _input(shapes=SHAPES.replace("sh:minCount 1", 'sh:minCount "oops"'))
+    )
+    assert ill_typed.shape_syntax.status == "failed"
+
+
+def test_shacl_cannot_use_ontology_only_instance_values_or_targets():
+    ontology = (
+        TBOX
+        + "ex:bob a owl:NamedIndividual, ex:Person ; ex:name ex:ontologyValue .\n"
+    )
+    candidate = replace(
+        _input(abox="@prefix ex: <https://example.test/> . ex:bob a ex:Person ."),
+        modules=(_rdf("core.ttl", ontology),),
+    )
+    report = run_check(candidate)
+    assert report.shape_syntax.status == "passed"
+    assert report.shacl.status == "failed"
+    assert "MinCountConstraintComponent" in report.shacl.detail
+
+    ontology_only = replace(candidate, abox=_rdf("example.ttl", ""))
+    assert run_check(ontology_only).shacl.status == "passed"
+
+
+def test_cqs_exclude_ontology_examples_from_candidate_and_regression_data():
+    ontology = (
+        TBOX
+        + "ex:bob a owl:NamedIndividual, ex:Person ; ex:friend ex:alice ; "
+        'ex:name "Ontology example" .\n'
+        + "ex:Child a owl:Class ; rdfs:subClassOf ex:Person .\n"
+    )
+    friend = _cq(
+        "friend", f"ASK {{ ?s <{EX}friend> ?o }}",
+        ExpectedAnswer("review:1", ask=False),
+    )
+    person = _cq(
+        "person", f"ASK {{ ?s a <{EX}Person> }}",
+        ExpectedAnswer("review:1", ask=False),
+    )
+    fixture = RegressionFixture(
+        "empty", _rdf("empty.ttl", ""), "review:1",
+        {
+            "friend": ExpectedAnswer("review:1", ask=False),
+            "person": ExpectedAnswer("review:1", ask=False),
+        },
+    )
+    value = replace(
+        _input(friend, person, abox=""),
+        modules=(_rdf("core.ttl", ontology),),
+        accepted_examples=(fixture,),
+    )
+    report = run_check(value)
+    assert [item.observed_ask for item in report.cqs] == [False, False]
+    assert [item.comparison.status for item in report.cqs] == ["passed", "passed"]
+    assert [item.observed_ask for item in report.regressions[0].cqs] == [False, False]
+    assert all(item.comparison.status == "passed" for item in report.regressions[0].cqs)
+
+    source = replace(value, abox=_rdf("example.ttl", (
+        f"@prefix ex: <{EX}> . ex:alice a ex:Person ; ex:friend ex:bob ; "
+        'ex:name "Source" .'
+    )))
+    source_report = run_check(source)
+    assert [item.observed_ask for item in source_report.cqs] == [True, True]
+
+
+def test_cq_retains_explicit_named_subclass_link_without_importing_examples():
+    ontology = TBOX + "ex:Child a owl:Class ; rdfs:subClassOf ex:Person .\n"
+    query = (
+        f"ASK {{ ?s a <{EX}Child> . "
+        f"<{EX}Child> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <{EX}Person> }}"
+    )
+    cq = _cq("hierarchy", query, ExpectedAnswer("review:1", ask=True))
+    candidate = replace(
+        _input(cq, abox=(
+            f"@prefix ex: <{EX}> . ex:alice a ex:Child ; ex:name \"Alice\" ."
+        )),
+        modules=(_rdf("core.ttl", ontology),),
+    )
+    report = run_check(candidate)
+    assert report.cqs[0].observed_ask is True
+    assert report.cqs[0].comparison.status == "passed"
+
+
+def test_shacl_uses_only_explicit_named_subclasses_for_class_matching():
+    ontology = TBOX + "ex:Child a owl:Class ; rdfs:subClassOf ex:Person .\n"
+    missing_name = replace(
+        _input(abox="@prefix ex: <https://example.test/> . ex:bob a ex:Child ."),
+        modules=(_rdf("core.ttl", ontology),),
+    )
+    assert run_check(missing_name).shacl.status == "failed"
+
+    class_shape = SHAPES + (
+        "ex:ChildShape a sh:NodeShape ; sh:targetNode ex:alice ; "
+        "sh:property [ sh:path ex:friend ; sh:class ex:Person ] ."
+    )
+    with_child_value = replace(
+        _input(
+            abox=ABOX + 'ex:alice ex:friend ex:bob . ex:bob a ex:Child ; ex:name "Bob" .',
+            shapes=class_shape,
+        ),
+        modules=(_rdf("core.ttl", ontology),),
+    )
+    assert run_check(with_child_value).shacl.status == "passed"
+
+
+def test_declared_entailment_cannot_be_silently_ignored():
+    shapes = SHAPES + (
+        "<urn:shape-graph> sh:entailment "
+        "<http://www.w3.org/ns/entailment/RDFS> ."
+    )
+    report = run_check(_input(shapes=shapes))
+    assert report.shape_syntax.status == "failed"
+    assert "sh:entailment" in report.shape_syntax.detail
+    assert report.shacl.status == "skipped"
+    assert report.blocking
+
+
+def test_custom_target_cannot_vacuously_pass_without_advanced_execution():
+    shapes = (
+        "@prefix ex: <https://example.test/> . "
+        "@prefix sh: <http://www.w3.org/ns/shacl#> . "
+        "ex:S a sh:NodeShape ; sh:target [ a ex:CustomTarget ] ; "
+        "sh:property [ sh:path ex:name ; sh:minCount 1 ] ."
+    )
+    report = run_check(_input(shapes=shapes, abox=""))
+    assert report.shape_syntax.status == "failed"
+    assert "SHACL-AF" in report.shape_syntax.detail
+    assert report.shacl.status == "skipped"
+    assert report.blocking
+
+
+def test_pyshacl_validation_failure_is_not_a_data_violation(monkeypatch):
+    class ResultPipe:
+        result: tuple[str, str, str] | None = None
+
+        def send(self, value: tuple[str, str, str]) -> None:
+            self.result = value
+
+        def close(self) -> None:
+            pass
+
+    monkeypatch.setattr(shacl, "disable_network", lambda: None)
+    monkeypatch.setattr(
+        "pyshacl.validate",
+        lambda *_args, **_kwargs: (
+            False,
+            ValidationFailure("validation could not complete"),
+            "Validation Failure",
+        ),
+    )
+    pipe = ResultPipe()
+    shacl._worker(pipe, "", "", "")
+    assert pipe.result == (
+        "error",
+        "ValidationFailure",
+        "validation could not complete",
+    )
+
+
+def test_report_identity_changes_with_fixture_or_policy():
+    first = run_check(_input())
+    changed_fixture = run_check(_input(abox=ABOX + "\n# revised fixture\n"))
+    changed_policy = run_check(_input(policy=ValidationPolicy(max_results=7)))
+    assert (
+        len(
+            {
+                first.report_sha256,
+                changed_fixture.report_sha256,
+                changed_policy.report_sha256,
+            }
+        )
+        == 3
+    )
+
+
+def test_actual_engine_versions_change_report_identity(monkeypatch):
+    first = run_check(_input())
+    assert first.tool_versions["rdflib"]
+    assert first.tool_versions["pyshacl"]
+    original = identity.tool_versions
+    monkeypatch.setattr(
+        identity,
+        "tool_versions",
+        lambda: {
+            **original(),
+            "pyshacl": "next-engine-version",
+        },
+    )
+    monkeypatch.setattr(checker, "tool_versions", identity.tool_versions)
+    changed = run_check(_input())
+    assert changed.report_sha256 != first.report_sha256
+    assert changed.tool_versions["pyshacl"] == "next-engine-version"
+
+
+def test_unsupported_inference_is_rejected_at_runtime():
+    policy = replace(ValidationPolicy(), inference="rdfs")
+    try:
+        run_check(_input(policy=policy))
+    except ValueError as exc:
+        assert "inference" in str(exc)
+    else:
+        raise AssertionError("runtime policy must reject unsupported inference")
+
+
+def test_custom_declared_datatype_is_not_a_dangling_shape_reference():
+    tbox = TBOX + "ex:ReferenceCode a rdfs:Datatype .\n"
+    shapes = (
+        SHAPES
+        + "ex:CodeShape a sh:PropertyShape ; sh:path ex:name ; sh:datatype ex:ReferenceCode .\n"
+    )
+    value = replace(_input(shapes=shapes), modules=(_rdf("core.ttl", tbox),))
+    assert run_check(value).vocabulary.status == "passed"
+
+
+def test_shape_derivation_is_unreviewed_and_never_infers_presence():
+    graph = Graph().parse(
+        data=TBOX
+        + """
+        ex:Friend a owl:Class .
+        ex:friend rdfs:domain ex:Person ; rdfs:range ex:Friend .
+        ex:name rdfs:range <http://www.w3.org/2001/XMLSchema#string> .
+        ex:restriction a owl:Restriction ; owl:onProperty ex:friend ; owl:minCardinality 1 .
+    """,
+        format="turtle",
+    )
+    suggestions, unsupported = derive_shape_suggestions(graph)
+    assert {(item.path, item.value_class, item.datatype) for item in suggestions} == {
+        (EX + "friend", EX + "Friend", None),
+        (EX + "name", None, "http://www.w3.org/2001/XMLSchema#string"),
+    }
+    assert all(
+        item.status == "unreviewed" and item.min_count is None for item in suggestions
+    )
+    assert any("minCardinality" in note for note in unsupported)
+
+
+def test_unreviewed_empty_catalogue_and_optional_robot_are_explicit():
+    report = run_check(_input())
+    assert report.cqs == ()
+    assert report.robot.status == "skipped"
+    assert not report.blocking
+    required = run_check(_input(policy=ValidationPolicy(require_robot=True)))
+    assert required.robot.status == "unavailable"
+    assert required.blocking
+
+
+def test_accepted_example_runs_same_checks_and_changes_receipt():
+    cq = _cq(
+        "ask-false",
+        f"ASK {{ ?s <{EX}friend> ?o }}",
+        ExpectedAnswer("review:1", ask=False),
+    )
+    fixture = RegressionFixture(
+        "accepted-1",
+        _rdf("accepted.ttl", ABOX),
+        "fixture-review:1",
+        {"ask-false": ExpectedAnswer("review:1", ask=False)},
+    )
+    first = run_check(replace(_input(cq), accepted_examples=(fixture,)))
+    assert first.regressions[0].shacl.status == "passed"
+    assert first.regressions[0].cqs[0].comparison.status == "passed"
+    changed = run_check(
+        replace(
+            _input(cq),
+            accepted_examples=(
+                replace(
+                    fixture,
+                    abox=_rdf("accepted.ttl", ABOX + "\n# new revision"),
+                ),
+            ),
+        )
+    )
+    assert first.report_sha256 != changed.report_sha256
+
+
+def test_manifest_pin_must_match_supplied_modules_and_commit_metadata():
+    value = _input()
+    manifest = SnapshotManifest.model_validate_json(
+        json.dumps(
+            {
+                "root_module_ids": ["core"],
+                "import_edges": [],
+                "modules": [
+                    {
+                        "module_id": "core",
+                        "ontology_iri": EX + "ontology",
+                        "declaration_present": True,
+                        "tbox": {
+                            "repository": "HisQu/test",
+                            "commit_sha": "a" * 40,
+                            "path": "core.ttl",
+                            "sha256": value.modules[0].sha256,
+                            "blob_sha": "b" * 40,
+                        },
+                        "artifacts": [
+                            {
+                                "role": "shapes",
+                                "source": {
+                                    "repository": "HisQu/test",
+                                    "commit_sha": "a" * 40,
+                                    "path": "shapes.ttl",
+                                    "sha256": value.shapes.sha256,
+                                    "blob_sha": "c" * 40,
+                                },
+                            }
+                        ],
+                    }
+                ],
+            }
+        )
+    )
+    pinned = replace(
+        value,
+        closure_sha256=manifest.closure_sha256,
+        manifest_json=manifest.model_dump_json().encode("utf-8"),
+    )
+    assert run_check(pinned).syntax.status == "passed"
+    bad = replace(pinned, modules=(_rdf("core.ttl", TBOX + "\n# different"),))
+    try:
+        run_check(bad)
+    except ValueError as exc:
+        assert "snapshot manifest" in str(exc)
+    else:
+        raise AssertionError("changed module must not satisfy pinned manifest")
+
+
+def test_release_catalogue_requires_review_and_pinned_side_by_side_artifacts():
+    value = _input(
+        _cq(
+            "known",
+            f"ASK {{ ?s <{EX}friend> ?o }}",
+            ExpectedAnswer("review:1", ask=False),
+        )
+    )
+    manifest = SnapshotManifest.model_validate_json(
+        json.dumps(
+            {
+                "root_module_ids": ["core"],
+                "import_edges": [],
+                "modules": [
+                    {
+                        "module_id": "core",
+                        "ontology_iri": EX + "ontology",
+                        "declaration_present": True,
+                        "tbox": {
+                            "repository": "HisQu/test",
+                            "commit_sha": "a" * 40,
+                            "path": "core.ttl",
+                            "sha256": value.modules[0].sha256,
+                            "blob_sha": "b" * 40,
+                        },
+                        "artifacts": [],
+                    }
+                ],
+            }
+        )
+    )
+    strict = replace(
+        value,
+        shapes=None,
+        closure_sha256=manifest.closure_sha256,
+        manifest_json=manifest.model_dump_json().encode(),
+        policy=ValidationPolicy(require_reviewed=True),
+    )
+    report = run_check(strict)
+    assert report.catalogue.status == "failed"
+    assert any("lacks shapes artifact" in issue for issue in report.catalogue.issues)
+    assert any("lacks cqs artifact" in issue for issue in report.catalogue.issues)
+    assert any("no review revision" in issue for issue in report.catalogue.issues)
+    assert report.blocking
+
+
+def test_release_fixture_cannot_silently_omit_applicable_cq_expectation():
+    cq = _cq(
+        "known", f"ASK {{ ?s <{EX}friend> ?o }}", ExpectedAnswer("review:1", ask=False)
+    )
+    fixture = RegressionFixture("accepted-1", _rdf("accepted.ttl", ABOX), "review:1")
+    report = run_check(
+        replace(
+            _input(cq, policy=ValidationPolicy(require_reviewed=True)),
+            accepted_examples=(fixture,),
+        )
+    )
+    assert any(
+        "missing applicable reviewed outcome" in issue
+        for issue in report.catalogue.issues
+    )
+
+
+def test_strict_cq_records_must_equal_exact_pinned_catalogue_bytes():
+    cq = replace(
+        _cq(
+            "known",
+            f"ASK {{ ?s <{EX}friend> ?o }}",
+            ExpectedAnswer("review:1", ask=False),
+        ),
+        source_commit_sha="a" * 40,
+        reviewed_revision="review:1",
+    )
+    catalogue_bytes = json.dumps(
+        {"schema_version": 1, "module_id": "core", "cqs": [asdict(cq)]}
+    ).encode()
+    catalogue = ContentInput("cqs.json", catalogue_bytes, digest(catalogue_bytes))
+    value = _input(cq, policy=ValidationPolicy(require_reviewed=True))
+    manifest = SnapshotManifest.model_validate_json(
+        json.dumps(
+            {
+                "root_module_ids": ["core"],
+                "import_edges": [],
+                "modules": [
+                    {
+                        "module_id": "core",
+                        "ontology_iri": EX + "ontology",
+                        "declaration_present": True,
+                        "tbox": {
+                            "repository": "HisQu/test",
+                            "commit_sha": "a" * 40,
+                            "path": "core.ttl",
+                            "sha256": value.modules[0].sha256,
+                            "blob_sha": "b" * 40,
+                        },
+                        "artifacts": [
+                            {
+                                "role": role,
+                                "source": {
+                                    "repository": "HisQu/test",
+                                    "commit_sha": "a" * 40,
+                                    "path": path,
+                                    "sha256": sha,
+                                    "blob_sha": "c" * 40,
+                                },
+                            }
+                            for role, path, sha in (
+                                ("shapes", value.shapes.path, value.shapes.sha256),
+                                ("cqs", catalogue.path, catalogue.sha256),
+                            )
+                        ],
+                    }
+                ],
+            }
+        )
+    )
+    strict = replace(
+        value,
+        closure_sha256=manifest.closure_sha256,
+        manifest_json=manifest.model_dump_json().encode(),
+        shapes_origin="ontology-team",
+        shapes_review_revision="review:1",
+        cq_catalogues={"core": catalogue},
+    )
+    assert run_check(strict).catalogue.status == "passed"
+    substituted = replace(
+        cq,
+        query=f"ASK {{ ?s <{EX}name> ?o }}",
+        expected=ExpectedAnswer("review:1", ask=True),
+    )
+    report = run_check(replace(strict, cqs=(substituted,)))
+    assert report.cqs[0].comparison.status == "passed"
+    assert report.catalogue.status == "failed"
+    assert any(
+        "differ from pinned catalogue" in issue for issue in report.catalogue.issues
+    )
+
+
+def test_cli_and_callable_return_same_receipt(tmp_path: Path):
+    value = _input()
+    (tmp_path / "core.ttl").write_bytes(value.modules[0].content)
+    (tmp_path / "example.ttl").write_bytes(value.abox.content)
+    (tmp_path / "shapes.ttl").write_bytes(value.shapes.content)
+    job = {
+        "closure_sha256": value.closure_sha256,
+        "modules": [{"path": "core.ttl", "sha256": value.modules[0].sha256}],
+        "abox": {"path": "example.ttl", "sha256": value.abox.sha256},
+        "shapes": {"path": "shapes.ttl", "sha256": value.shapes.sha256},
+        "owned_terms": list(value.owned_terms),
+        "unconstrained_terms": dict(value.unconstrained_terms),
+    }
+    job_path = tmp_path / "job.json"
+    job_path.write_text(json.dumps(job), encoding="utf-8")
+    script = Path(__file__).resolve().parents[2] / "scripts" / "check_datamodel.py"
+    process = subprocess.run(
+        [sys.executable, str(script), str(job_path)],
+        capture_output=True,
+        text=True,
+        timeout=20,
+        check=False,
+    )
+    assert process.returncode == 0, process.stderr
+    assert json.loads(process.stdout)["report_sha256"] == run_check(value).report_sha256

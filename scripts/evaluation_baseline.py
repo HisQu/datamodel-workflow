@@ -1,4 +1,4 @@
-"""Offline Workpackage1 fixture checks; never import the application or call providers."""
+"""Check evaluation fixtures offline without application startup or provider calls."""
 
 from __future__ import annotations
 

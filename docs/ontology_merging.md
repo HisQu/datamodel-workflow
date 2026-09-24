@@ -271,4 +271,4 @@ prefixes.
 
 Focused contract tests for this area live in:
 
-- `tests/test_merge_review_contract.py`
+- `tests/github/test_merge_review_contract.py`

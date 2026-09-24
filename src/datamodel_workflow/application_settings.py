@@ -29,7 +29,7 @@ from .threads.config import WorkflowConfig
 
 
 class ApplicationSettings(BaseSettings):
-    """Resolved settings injected into migrated paths; no implicit file sources."""
+    """Resolved settings injected into runtime services without implicit file sources."""
 
     model_config = SettingsConfigDict(
         frozen=True,

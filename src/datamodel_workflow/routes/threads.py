@@ -10,7 +10,6 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from ..corpus.config import CorpusPolicy
 from ..generation.context import PreparedRun
-from ..generation.modelling import PreparedModellingRun
 from ..text_references import DocumentRef
 from ..threads.models import AcceptCommand, Status, ThreadCreate, ThreadScope
 from ..threads.prepared import prepared_run
@@ -60,8 +59,8 @@ def create_thread_router(
         scope=scope, service_factory=service_factory, check_branch=check_branch,
     ))
     if publication_repository is not None:
-        from ..publishing_github import GitHubPublisher
-        from ..publishing_operations import MongoPublicationOperations
+        from ..publishing.github import GitHubPublisher
+        from ..publishing.operations import MongoPublicationOperations
         from .thread_publishing import create_publishing_router
 
         router.include_router(create_publishing_router(
@@ -313,8 +312,8 @@ def create_thread_router(
             if not thread.get("work"):
                 raise HTTPException(409, "Thread has no prepared annotation run")
             prepared = prepared_run(thread["work"]["prepared"])
-            if isinstance(prepared, PreparedModellingRun):
-                raise HTTPException(409, "Use model review; publication is a separate operation")
+            if not isinstance(prepared, PreparedRun):
+                raise HTTPException(409, "Only annotation drafts use this acceptance route")
             return await service.accept(
                 AcceptCommand(
                     **owner.model_dump(),

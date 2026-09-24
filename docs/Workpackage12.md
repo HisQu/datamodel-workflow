@@ -35,8 +35,8 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - [branch_storage.py](../src/datamodel_workflow/branch_storage.py) — Branch latest-version update.
 - [OntologyReviewDialog.tsx](../frontend/src/components/ontology/OntologyReviewDialog.tsx) — Existing edit and publish UX.
 - [OntologyReviewPanel.tsx](../frontend/src/components/ontology/review/OntologyReviewPanel.tsx) — Merge review UI.
-- [test_merge_review_contract.py](../tests/test_merge_review_contract.py) — Merge regressions.
-- [test_github_io_contract.py](../tests/test_github_io_contract.py) — GitHub write behavior.
+- [test_merge_review_contract.py](../tests/github/test_merge_review_contract.py) — Merge regressions.
+- [test_github_io_contract.py](../tests/github/test_github_io_contract.py) — GitHub write behavior.
 
 ## Implementation steps
 
@@ -78,7 +78,7 @@ checks. It retains the job-directory path and SHA-256 guards.
   the existing single publisher advances the exact checked candidate. CI success alone
   does not satisfy human review or authorize release.
 
-Extend merge and GitHub contract tests; add proposed tests/test_publish_atomicity.py with failure injection and a staging GitHub repository integration test. Reuse Git tree/ref APIs documented in ImplementationReview.md.
+Extend merge and GitHub contract tests; add proposed tests/publishing/test_publish_atomicity.py with failure injection and a staging GitHub repository integration test. Reuse Git tree/ref APIs documented in ImplementationReview.md.
 
 ## Scope, cleanup and rollout
 

@@ -1,4 +1,4 @@
-"""WP10 offline RDF, SHACL and competency-question checker."""
+"""Offline RDF, SHACL and competency-question contract checker."""
 
 from .checker import run_check
 from .derive import derive_shape_suggestions

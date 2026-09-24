@@ -12,9 +12,9 @@ from urllib.parse import quote
 import requests
 
 from .content_cache import MongoSnapshotCache, SnapshotIntegrityError
+from ..projects.context import RefType
 from .models import PinnedSource, git_blob_sha
 
-RefType = Literal["branch", "tag", "commit"]
 Freshness = Literal["verified", "stale"]
 
 

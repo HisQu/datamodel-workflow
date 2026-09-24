@@ -1,4 +1,4 @@
-"""Reproduce a local six-source WP7 experiment, never a closure activation."""
+"""Inspect context selection across six local ontology sources."""
 
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ def inspect(repo: Path, commit: str = COMMIT) -> dict[str, Any]:
             ["git", "-C", str(repo), "show", f"{commit}:{path}"],
         )
         # The fallback is only a Turtle base for files without owl:Ontology;
-        # it does not assert an ontology identity or configure WP4 imports.
+        # it does not assert a resolved ontology closure or configure imports.
         graph = Graph().parse(
             data=content.decode("utf-8"), format="turtle", publicID=namespace
         )

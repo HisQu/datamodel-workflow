@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from ..generation.context import AnnotationDraft, PreparedRun
+from ..extraction.prepared import PreparedExtractionRun
 from ..generation.modelling import PreparedModellingRun
 from ..generation.stages.annotate import validate_annotation
 from .acceptance import AcceptanceService
@@ -74,9 +75,14 @@ class ThreadService:
             raise ThreadConflict(
                 "prepared input does not match this annotation thread", thread
             )
-        if thread["task"] != ("datamodel" if isinstance(prepared, PreparedModellingRun) else "annotation"):
+        task = (
+            "datamodel" if isinstance(prepared, PreparedModellingRun)
+            else "extraction" if isinstance(prepared, PreparedExtractionRun)
+            else "annotation"
+        )
+        if thread["task"] != task:
             raise ThreadConflict(
-                "prepared input does not match this annotation thread", thread
+                "prepared input does not match this thread task", thread
             )
         if thread["status"] not in {"queued", "failed", "needs_input", "needs_review"}:
             raise ThreadConflict("this thread cannot start another attempt", thread)
@@ -127,8 +133,8 @@ class ThreadService:
         ):
             raise ThreadConflict("thread has no editable draft", thread)
         prepared = prepared_run(thread["work"]["prepared"])
-        if isinstance(prepared, PreparedModellingRun):
-            raise ThreadConflict("use a modelling correction to revise this draft", thread)
+        if not isinstance(prepared, PreparedRun):
+            raise ThreadConflict("this draft cannot be edited as an annotation", thread)
         checked, report = validate_annotation(
             draft,
             header_text=prepared.header.text,
@@ -207,8 +213,8 @@ class ThreadService:
         if original is None:
             raise ThreadConflict("draft audit is incomplete; recover it first", source)
         prepared = prepared_run(source["work"]["prepared"])
-        if isinstance(prepared, PreparedModellingRun):
-            raise ThreadConflict("continue this modelling thread to revise its proposal", source)
+        if not isinstance(prepared, PreparedRun):
+            raise ThreadConflict("this draft cannot be copied as an annotation", source)
         copied = await self.start(
             ThreadCreate(
                 **scope.model_dump(),

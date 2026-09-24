@@ -1,4 +1,4 @@
-"""Explicit, bounded WP3 completion checks against configured API providers.
+"""Run bounded completion checks against configured API providers.
 
 With no --model, only model-list endpoints are queried. Credentials are read
 from the named env file and passed directly to GTA, never installed in os.environ.

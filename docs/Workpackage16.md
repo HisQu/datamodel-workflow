@@ -37,8 +37,8 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - [regestIdParser.ts](../frontend/src/utils/regestIdParser.ts) — RG reference syntax to retain behind an adapter.
 - [regestIdFormatter.ts](../frontend/src/utils/regestIdFormatter.ts) — Existing formatting.
 - [CQ.tsx](../frontend/src/components/CQ.tsx) — Project intent consumer.
-- [test_branch_storage.py](../tests/test_branch_storage.py) — Branch behavior.
-- [test_e2e_batch_parser.py](../tests/test_e2e_batch_parser.py) — Legacy reference/batch parsing.
+- [test_branch_storage.py](../tests/application/test_branch_storage.py) — Branch behavior.
+- [test_e2e_batch_parser.py](../tests/tooling/test_e2e_batch_parser.py) — Legacy reference/batch parsing.
 
 ## Implemented source-read slice
 
@@ -50,8 +50,8 @@ the shared contract with different IDs/revisions and Unicode/CRLF text. WP26 now
 adds a persistent versioned adapter, correction history and installation-owned
 read/edit policy for a configured non-RG project. This is not the second-domain
 end-to-end proof or WP27 upload/onboarding flow.
-See [runtime tests](../tests/test_generation_runtime_loading.py) and
-[source contract tests](../tests/test_generation_source_texts.py).
+See [runtime tests](../tests/generation/test_generation_runtime_loading.py) and
+[source contract tests](../tests/generation/test_generation_source_texts.py).
 
 ## Scope amendment: corpus ownership
 
@@ -78,7 +78,7 @@ The initial RG recipe must not define the limits of the engine.
 - **W16-AC3:** Changing config cannot alter replay of an existing run. Same document IDs across projects remain isolated.
 - **W16-AC4:** Both RG legacy UI and the second project's API flow retain their respective reference/segment semantics.
 
-Add proposed tests/test_project_config.py and a second-domain end-to-end fixture using mock provider and disposable persistence. Run RG regressions unchanged.
+Add proposed tests/application/test_project_config.py and a second-domain end-to-end fixture using mock provider and disposable persistence. Run RG regressions unchanged.
 
 ## Scope, cleanup and rollout
 

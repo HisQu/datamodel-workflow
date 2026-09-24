@@ -6,26 +6,42 @@ import json
 from typing import Any, cast
 from uuid import uuid4
 
+from ..datamodel_snapshots.models import SnapshotManifest
+from ..extraction.candidate import verify_candidate
+from ..extraction.prepared import PreparedExtractionRun
 from ..generation.context import PreparedRun
 from ..generation.modelling import PreparedModellingRun
+from ..projects.context import DatamodelSnapshotRef
 from ..text_references import DocumentRef
 from .models import ArtifactRevision, Attempt
 
-PreparedWork = PreparedRun | PreparedModellingRun
+PreparedWork = PreparedRun | PreparedModellingRun | PreparedExtractionRun
 
 
 def prepared_run(value: dict[str, Any]) -> PreparedWork:
-    model = PreparedModellingRun if value.get("kind") == "datamodel" else PreparedRun
-    return model.model_validate_json(json.dumps(value))
+    kind = value.get("kind", "annotation")
+    if kind == "annotation":
+        return PreparedRun.model_validate_json(json.dumps({
+            key: item for key, item in value.items() if key != "kind"
+        }))
+    if kind == "datamodel":
+        return PreparedModellingRun.model_validate_json(json.dumps(value))
+    if kind == "extraction":
+        return PreparedExtractionRun.model_validate_json(json.dumps(value))
+    raise ValueError(f"unsupported prepared workflow kind: {kind}")
 
 
 def prepared_documents(prepared: PreparedWork) -> tuple[DocumentRef, ...]:
     if isinstance(prepared, PreparedModellingRun):
         return tuple(source.document for source in prepared.inputs.sources)
+    if isinstance(prepared, PreparedExtractionRun):
+        return (prepared.source.document,)
     return (prepared.document,)
 
 
 def prepared_payload(prepared: PreparedWork) -> dict[str, Any]:
+    if isinstance(prepared, PreparedExtractionRun):
+        verify_candidate(prepared.candidate)
     encoded = prepared.model_dump_json()
     # A thread temporarily holds both work and its pending audit reservation.
     # Leave room for metadata below MongoDB's 16 MiB document limit.
@@ -35,6 +51,32 @@ def prepared_payload(prepared: PreparedWork) -> dict[str, Any]:
 
 
 def make_attempt(prepared: PreparedWork, intent_ids: tuple[str, ...]) -> Attempt:
+    if isinstance(prepared, PreparedExtractionRun):
+        contract = prepared.candidate.contract
+        assert contract.manifest_json is not None  # candidate verification requires it
+        manifest = SnapshotManifest.model_validate_json(contract.manifest_json)
+        if not manifest.root_module_ids:
+            raise ValueError("extraction snapshot has no root module")
+        root = next((module for module in manifest.modules
+                     if module.module_id == manifest.root_module_ids[0]), None)
+        if root is None:
+            raise ValueError("extraction snapshot root module is missing")
+        shapes = (artifact.source for module in manifest.modules
+                  for artifact in module.artifacts if artifact.role == "shapes")
+        return Attempt(
+            attempt_id=uuid4().hex, intent_item_ids=intent_ids,
+            documents=prepared_documents(prepared),
+            snapshot=DatamodelSnapshotRef(commit_sha=root.tbox.commit_sha,
+                                         closure_sha256=contract.closure_sha256),
+            prompt=ArtifactRevision(artifact_id=prepared.candidate.prompt_source.path,
+                                    revision=prepared.candidate.prompt_sha256),
+            cqs=tuple(ArtifactRevision(artifact_id=item.path, revision=item.sha256)
+                      for item in contract.cq_catalogues.values()),
+            shapes=tuple(ArtifactRevision(artifact_id=item.path, revision=item.sha256)
+                         for item in shapes),
+            connection_id=prepared.selection.provider,
+            model_id=prepared.selection.model,
+        )
     if isinstance(prepared, PreparedModellingRun):
         inputs = prepared.inputs
         return Attempt(

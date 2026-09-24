@@ -2,12 +2,9 @@ from __future__ import annotations
 
 import os
 import re
-from collections import defaultdict
-from typing import Any, Optional
+from typing import Any
 
 from rdflib import Graph
-from rdflib.namespace import OWL, RDF, RDFS
-
 
 CONTEXT_MODE_RAG = "rag"
 CONTEXT_MODE_FULL_ONTOLOGY = "full_ontology"
@@ -25,15 +22,6 @@ except ValueError:
 
 if OPA_FULL_ONTOLOGY_MAX_CHARS <= 0:
     OPA_FULL_ONTOLOGY_MAX_CHARS = DEFAULT_OPA_FULL_ONTOLOGY_MAX_CHARS
-
-
-def _term_label(term, primary_graph: Graph, fallback_graph: Graph) -> str:
-    for graph in (primary_graph, fallback_graph):
-        try:
-            return graph.qname(term)
-        except Exception:
-            continue
-    return str(term)
 
 
 _TURTLE_AT_PREFIX_PATTERN = re.compile(
@@ -96,9 +84,9 @@ def _prepend_prefixes(ttl_content: str, prefixes: dict[str, str]) -> str:
     return f"{prefix_block}\n\n{ttl_content}"
 
 
-def _infer_default_prefix_iri(base_prefixes: dict[str, str]) -> Optional[str]:
+def _infer_default_prefix_iri(base_prefixes: dict[str, str]) -> str | None:
     # Prefer explicit default prefix from the base ontology.
-    if "" in base_prefixes and base_prefixes[""]:
+    if base_prefixes.get(""):
         return base_prefixes[""]
 
     # Otherwise derive from the first non-standard prefix in the base ontology.
@@ -115,7 +103,7 @@ def _infer_required_prefixes(
     candidate_ttl: str,
     *,
     known_prefixes: dict[str, str],
-    default_prefix_iri: Optional[str],
+    default_prefix_iri: str | None,
 ) -> dict[str, str]:
     required: dict[str, str] = {}
     if (
@@ -236,8 +224,8 @@ def _resolve_context_mode_policy(
     requested_context_mode: str,
     model_name: str,
     ttl_content: str,
-    context_window_override: Optional[int] = None,
-    context_window_source_override: Optional[str] = None,
+    context_window_override: int | None = None,
+    context_window_source_override: str | None = None,
 ) -> dict[str, Any]:
     normalized_requested = (
         CONTEXT_MODE_FULL_ONTOLOGY
@@ -288,35 +276,3 @@ def _resolve_context_mode_policy(
         "show_overflow_warning": show_overflow_warning,
         "overflow_warning_message": overflow_warning_message,
     }
-
-
-def _extract_class_property_map(graph: Graph) -> tuple[set, dict]:
-    class_types = (OWL.Class, RDFS.Class)
-    property_types = (
-        RDF.Property,
-        OWL.ObjectProperty,
-        OWL.DatatypeProperty,
-        OWL.AnnotationProperty,
-        OWL.FunctionalProperty,
-        OWL.TransitiveProperty,
-        OWL.SymmetricProperty,
-        OWL.AsymmetricProperty,
-        OWL.InverseFunctionalProperty,
-        OWL.ReflexiveProperty,
-        OWL.IrreflexiveProperty,
-    )
-
-    classes = set()
-    class_properties: dict = defaultdict(set)
-
-    for class_type in class_types:
-        for class_node in graph.subjects(RDF.type, class_type):
-            classes.add(class_node)
-
-    for property_type in property_types:
-        for prop_node in graph.subjects(RDF.type, property_type):
-            for domain_node in graph.objects(prop_node, RDFS.domain):
-                if domain_node in classes:
-                    class_properties[domain_node].add(prop_node)
-
-    return classes, class_properties

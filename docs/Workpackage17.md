@@ -28,9 +28,9 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - [model_catalog.py](../src/datamodel_workflow/model_catalog.py) — Model availability projection.
 - [Profile.tsx](../frontend/src/components/auth/Profile.tsx) — Existing profile UI.
 - [AuthContext.tsx](../frontend/src/auth/AuthContext.tsx) — Current frontend auth.
-- [test_auth_resilience.py](../tests/test_auth_resilience.py) — Auth regressions.
-- [test_request_logging.py](../tests/test_request_logging.py) — Request logging tests.
-- [test_log_redaction.py](../tests/test_log_redaction.py) — Secret redaction.
+- [test_auth_resilience.py](../tests/application/test_auth_resilience.py) — Auth regressions.
+- [test_request_logging.py](../tests/application/test_request_logging.py) — Request logging tests.
+- [test_log_redaction.py](../tests/application/test_log_redaction.py) — Secret redaction.
 - [chat_api.py](../../GTA/src/gta/ChatAPI/chat_api.py) — Credentials must be explicit per call.
 
 ## Implementation steps
@@ -56,7 +56,7 @@ Reuse the shared worker, ownership, timeout, cancellation and usage contracts.
 - **W17-AC4:** Usage with unavailable quota reports unavailable; expired/unknown values never appear as zero remaining or unlimited.
 - **W17-AC5:** Encryption rotation and backup/restore preserve access under the documented key policy.
 
-Add proposed tests/test_connections.py and test_connection_policy.py plus auth/redaction regressions. Use dummy secrets and mock GTA limits; a real API-key smoke test is credential-gated.
+Add proposed tests/providers/test_connections.py and test_connection_policy.py plus auth/redaction regressions. Use dummy secrets and mock GTA limits; a real API-key smoke test is credential-gated.
 
 ## Scope, cleanup and rollout
 

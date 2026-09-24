@@ -1,0 +1,106 @@
+"""Shared HTTP and worker harness for modelling thread behavior tests."""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+
+import pytest_asyncio
+from fastapi import FastAPI, Header, HTTPException
+from httpx import ASGITransport, AsyncClient
+
+from src.datamodel_workflow.auth import get_authorized_user
+from src.datamodel_workflow.generation.context import CompletionSelection
+from src.datamodel_workflow.generation.modelling import (
+    ModellingInput,
+    PreparedModellingRun,
+    prepare_modelling,
+)
+from src.datamodel_workflow.generation.prompts import (
+    PersonalPromptChoice,
+    bundled_modelling_prompt,
+)
+from src.datamodel_workflow.routes.threads import StartAnnotation, create_thread_router
+from src.datamodel_workflow.threads.acceptance import AcceptanceService
+from src.datamodel_workflow.threads.models import ThreadScope
+from src.datamodel_workflow.threads.repository import ThreadRepository
+from src.datamodel_workflow.threads.service import ThreadService
+from tests.support.modelling import SOURCE, modelling_inputs, source_document
+from tests.support.modelling_actions import POLICY
+
+
+@pytest_asyncio.fixture
+async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, ThreadService, object, dict[str, object]]]:
+    repository = ThreadRepository(disposable_mongo)
+    acceptance = AcceptanceService(disposable_mongo)
+    service = ThreadService(repository, acceptance, policy=POLICY)
+    await acceptance.ensure_indexes()
+    state: dict[str, object] = {
+        "sources": {"s1": source_document("s1", "Alice petitioned."),
+                    "s2": source_document("s2", "Bob petitioned.")},
+        "fixtures": [], "calls": [], "preparations": [], "choices": [],
+        "allowed_branches": {"proposal"},
+    }
+
+    async def prepare_annotation(_body: StartAnnotation, _scope: ThreadScope):
+        raise AssertionError("annotation preparation must not run for a modelling thread")
+
+    async def check_branch(branch: str) -> None:
+        if branch not in state["allowed_branches"]:
+            raise HTTPException(403, "branch access denied")
+
+    async def load_documents(document_ids: list[str], scope: ThreadScope):
+        if scope.project_id != "rg":
+            raise HTTPException(403, "project access denied")
+        sources = state["sources"]
+        assert isinstance(sources, dict)
+        try:
+            return tuple(sources[item].document for item in document_ids)
+        except KeyError as error:
+            raise LookupError("source not found") from error
+
+    async def prepare_model(
+        *, document_ids: tuple[str, ...], intent: str, branch: str,
+        selection: CompletionSelection, scope: ThreadScope,
+        personal_prompt: PersonalPromptChoice | None,
+    ) -> PreparedModellingRun:
+        preparations = state["preparations"]
+        assert isinstance(preparations, list)
+        preparations.append((document_ids, intent, branch, scope.owner_id))
+        choices = state["choices"]
+        assert isinstance(choices, list)
+        choices.append(personal_prompt)
+        sources = state["sources"]
+        assert isinstance(sources, dict)
+        inputs: ModellingInput = modelling_inputs(
+            intent=intent, branch=branch, selection=selection,
+            sources=tuple(sources[item] for item in document_ids),
+        )
+        source = SOURCE
+        prompt_yaml = bundled_modelling_prompt()
+        if personal_prompt is not None:
+            source = SOURCE.model_copy(update={
+                "scope": "personal", "owner_id": personal_prompt.owner_id,
+                "path": f"prompts/personal/{personal_prompt.owner_id}/{personal_prompt.set_id}.yaml",
+                "commit_sha": personal_prompt.commit_sha,
+            })
+            prompt_yaml = prompt_yaml.replace(
+                "Help a historian develop a model", "Help a researcher develop a model",
+            )
+        return prepare_modelling(inputs, prompt_yaml=prompt_yaml, source=source)
+
+    async def factory() -> ThreadService:
+        return service
+
+    async def authorized(x_test_owner: str = Header(default="alice")) -> dict[str, str]:
+        return {"_id": x_test_owner}
+
+    app = FastAPI()
+    app.dependency_overrides[get_authorized_user] = authorized
+    app.include_router(create_thread_router(
+        project_id="rg", service_factory=factory, prepare=prepare_annotation,
+        check_branch=check_branch, load_documents=load_documents,
+        prepare_model=prepare_model,
+    ))
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        yield client, service, disposable_mongo, state
+

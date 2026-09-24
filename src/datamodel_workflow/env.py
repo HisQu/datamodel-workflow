@@ -25,8 +25,8 @@ def bootstrap_haiu_runtime() -> None:
 def load_legacy_runtime_env() -> None:
     """Compatibility precedence: process/env.shared, overriding .env, then HAIU.
 
-    Migrated paths resolve load_application_settings before this mutation and use
-    the injected object. Retained legacy paths continue reading this environment.
+    Services using explicit settings resolve them before this mutation and retain
+    the injected object. Compatibility callers continue reading this environment.
     """
     install_global_log_redaction()
     root = Path(__file__).resolve().parents[2]
@@ -41,7 +41,7 @@ def load_runtime_env() -> None:
 
 
 def load_application_runtime() -> ApplicationSettings:
-    """Capture migrated settings before legacy bootstrap changes the environment."""
+    """Capture explicit settings before compatibility bootstrap changes the environment."""
     settings = load_application_settings()
     load_legacy_runtime_env()
     return settings

@@ -4,11 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-import json
 from dataclasses import dataclass
 
 from fastapi import HTTPException
-from pydantic import TypeAdapter
 from rdflib import Graph, URIRef
 
 from .application_settings import ApplicationSettings
@@ -24,7 +22,11 @@ from .generation.modelling import (
     PreparedModellingRun,
     prepare_modelling,
 )
-from .generation.prompts import PersonalPromptChoice, prepare_prompt, selected_prompt_source
+from .generation.prompts import (
+    PersonalPromptChoice,
+    prepare_prompt,
+    selected_prompt_source,
+)
 from .generation.request_tools import RequestToolContext
 from .generation.stages.modelling import SourceDocument
 from .knowledge.loading import knowledge_from_frozen_inputs
@@ -40,10 +42,10 @@ from .validation import (
     ValidationInput,
     ValidationPolicy,
 )
+from .validation.catalogue import parse_cq_catalogue
 from .validation.identity import report_identity
 from .workflow_inputs import load_thread_documents, load_workflow_examples
 
-_CQS = TypeAdapter(tuple[CompetencyQuestion, ...])
 _EMPTY_ABOX = b""
 
 
@@ -52,23 +54,6 @@ class _ArtifactInputs:
     base: ValidationInput
     shapes: tuple[RdfInput, ...]
     guidelines: str
-
-
-def _catalogue(content: bytes, module_id: str) -> tuple[CompetencyQuestion, ...]:
-    try:
-        payload = json.loads(content.decode("utf-8"))
-        if (not isinstance(payload, dict)
-                or set(payload) != {"schema_version", "module_id", "cqs"}
-                or type(payload["schema_version"]) is not int
-                or payload["schema_version"] != 1
-                or payload["module_id"] != module_id):
-            raise ValueError("invalid CQ catalogue envelope")
-        questions = _CQS.validate_python(payload["cqs"])
-        if any(item.module_id != module_id for item in questions):
-            raise ValueError("CQ catalogue contains another module's question")
-        return questions
-    except (UnicodeError, ValueError) as error:
-        raise ValueError(f"invalid pinned CQ catalogue for {module_id}") from error
 
 
 def _artifact_inputs(resolver: SnapshotResolver, build: SnapshotBuild) -> _ArtifactInputs:
@@ -93,7 +78,7 @@ def _artifact_inputs(resolver: SnapshotResolver, build: SnapshotBuild) -> _Artif
                 catalogues[module.module_id] = ContentInput(
                     source.path, content, source.sha256,
                 )
-                cqs.extend(_catalogue(content, module.module_id))
+                cqs.extend(parse_cq_catalogue(content, module.module_id))
             elif artifact.role == "guidelines":
                 guidelines.append(content.decode("utf-8"))
     modules.extend(RdfInput(*item) for item in resolver.dependency_inputs(build.manifest))

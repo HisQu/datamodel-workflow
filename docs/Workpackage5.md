@@ -23,7 +23,7 @@ Relevant findings: **R3, R6, R8** in the [implementation review](ImplementationR
 Links identify implemented contracts and retained legacy consumers. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
 
 - [thread models](../src/datamodel_workflow/threads/models.py), [repository](../src/datamodel_workflow/threads/repository.py), [acceptance](../src/datamodel_workflow/threads/acceptance.py) — The new scoped storage and recovery boundary.
-- [thread tests](../tests/test_thread_repository.py), [acceptance tests](../tests/test_acceptance.py) — Lifecycle, concurrency, fault injection and exact accepted-example selection.
+- [thread tests](../tests/threads/test_thread_repository.py), [acceptance tests](../tests/threads/test_acceptance.py) — Lifecycle, concurrency, fault injection and exact accepted-example selection.
 
 - [branch_storage.py](../src/datamodel_workflow/branch_storage.py) — Existing domain repositories and branch import.
 - [collection_scopes.py](../../MongoDBAPI/src/MongoDBAPI/collection_scopes.py#L232) — Unique document/version indexes.
@@ -33,8 +33,8 @@ Links identify implemented contracts and retained legacy consumers. Sibling-repo
 - [ontology.py](../src/datamodel_workflow/routes/ontology.py#L2460) — Existing ontology acceptance.
 - [generation_placeholders.py](../src/datamodel_workflow/generation_placeholders.py) — Draft/lock representation to replace.
 - [progress_sessions.py](../src/datamodel_workflow/progress_sessions.py) — Owner-filter fallback must not be copied.
-- [test_branch_storage.py](../tests/test_branch_storage.py) — Branch storage tests.
-- [test_ner_copy_draft.py](../tests/test_ner_copy_draft.py) — Copy semantics to preserve.
+- [test_branch_storage.py](../tests/application/test_branch_storage.py) — Branch storage tests.
+- [test_ner_copy_draft.py](../tests/generation/test_ner_copy_draft.py) — Copy semantics to preserve.
 
 ## Implementation steps
 
@@ -56,7 +56,7 @@ Links identify implemented contracts and retained legacy consumers. Sibling-repo
 - **W5-AC3:** Inject failure between each persistence step; retry/recovery leaves no half-linked accepted result and no false accepted status.
 - **W5-AC4:** Wrong-owner/project access fails, including recovery paths. Existing accepted data remains visible after a draft is rejected or a run fails.
 
-Use proposed tests/test_thread_repository.py and tests/test_acceptance.py with disposable Mongo integration for atomicity; fakes alone are insufficient for concurrency claims.
+Use proposed tests/threads/test_thread_repository.py and tests/threads/test_acceptance.py with disposable Mongo integration for atomicity; fakes alone are insufficient for concurrency claims.
 
 ## Scope, cleanup and rollout
 

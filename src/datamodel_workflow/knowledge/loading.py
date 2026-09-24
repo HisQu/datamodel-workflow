@@ -1,20 +1,23 @@
-"""Bind one verified WP4 manifest to the pure per-source knowledge index."""
+"""Build source-aware knowledge context from a verified ontology snapshot."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from gta.completion import Message, estimate_tokens
 from rdflib import Graph
 
 from ..datamodel_snapshots.builder import SnapshotBuild
 from ..datamodel_snapshots.models import SnapshotManifest
-from ..datamodel_snapshots.resolver import SnapshotResolver
-from ..validation.identity import verify_file
+from ..rdf import verify_file
 from ..validation.models import RdfInput
 from .config import KnowledgeConfig
 from .index import KnowledgeIndex, build_index
 from .ranking import KnowledgeContext, select_context
+
+if TYPE_CHECKING:
+    from ..datamodel_snapshots.resolver import SnapshotResolver
 
 
 @dataclass(frozen=True)

@@ -21,33 +21,17 @@ from .linked_data import (
 )
 from .http_rdf import HttpRdfResponse, LinkedDataRetrievalError, fetch_http_rdf
 from .models import (
-    ArtifactRole, ArtifactSource, ManifestSource, ModuleSource, PinnedSource,
+    ArtifactSource, ModuleRequest, SourceRequest, ManifestSource, ModuleSource, PinnedSource,
     SnapshotManifest,
 )
-from .source import Freshness, RefType, ResolvedRef, SnapshotSource
+from ..projects.context import RefType
+from .source import Freshness, ResolvedRef, SnapshotSource
 
 
-@dataclass(frozen=True)
-class SourceRequest:
-    repository: str
-    ref_type: RefType
-    ref_name: str
-    path: str
 
 
-@dataclass(frozen=True)
-class ArtifactRequest:
-    role: ArtifactRole
-    source: SourceRequest
 
 
-@dataclass(frozen=True)
-class ModuleRequest:
-    module_id: str
-    ontology_iri: str
-    tbox: SourceRequest
-    artifacts: tuple[ArtifactRequest, ...] = ()
-    ontology_declarations: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True)

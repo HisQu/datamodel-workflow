@@ -60,7 +60,7 @@ def _head_matches_staged_base(item: Row, head: Row | None, *, settled: bool = Fa
 
 
 class ImportService:
-    """One import journal around the WP26 corpus store, not another record store."""
+    """Journal import operations around the authoritative corpus store."""
 
     def __init__(self, repository: CorpusRepository) -> None:
         self.corpus = repository

@@ -6,24 +6,12 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Literal
 
+from ..rdf import ContentInput as ContentInput  # noqa: PLC0414 - public compatibility
+from ..rdf import RdfInput as RdfInput  # noqa: PLC0414 - public compatibility
+
 CheckStatus = Literal["passed", "failed", "skipped", "unavailable"]
 Scope = Literal["document", "segment", "corpus"]
 TermKind = Literal["uri", "literal", "bnode"]
-
-
-@dataclass(frozen=True)
-class RdfInput:
-    path: str
-    content: bytes
-    sha256: str
-    format: Literal["turtle", "nt"] = "turtle"
-
-
-@dataclass(frozen=True)
-class ContentInput:
-    path: str
-    content: bytes
-    sha256: str
 
 
 @dataclass(frozen=True)

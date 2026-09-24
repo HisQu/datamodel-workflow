@@ -27,7 +27,7 @@ links refer to the pinned local workspace layout.
 - [prompts.py](../src/datamodel_workflow/generation/prompts.py) — safe YAML, rendering and Git-pinned prompt reads/writes.
 - [annotate.py](../src/datamodel_workflow/generation/stages/annotate.py) — parser and annotation validation.
 - [prompt routes](../src/datamodel_workflow/routes/prompts.py) — authenticated default/team read and personal owner write.
-- [engine tests](../tests/test_annotation_engine.py), [prompt route tests](../tests/test_prompt_routes.py) — focused behavior and no-network Git write contract.
+- [engine tests](../tests/generation/test_annotation_engine.py), [prompt route tests](../tests/generation/test_prompt_routes.py) — focused behavior and no-network Git write contract.
 
 - [prompt_creation.py](../../NER/src/ner/scripts/prompt_creation.py) — Legacy prompt source.
 - [llm_and_validation.py](../../NER/src/ner/scripts/llm_and_validation.py) — Legacy parse/feedback behavior.
@@ -37,7 +37,7 @@ links refer to the pinned local workspace layout.
 - [ontology_preview.py](../src/datamodel_workflow/services/ontology_preview.py) — Preview assembly to replace.
 - [cli.py](../src/datamodel_workflow/cli.py) — Temporary stage/dry-run CLI.
 - [defaultPrompts.ts](../frontend/src/config/defaultPrompts.ts) — Existing frontend prompt defaults.
-- [test_annotation_spans.py](../tests/test_annotation_spans.py) — Span behavior.
+- [test_annotation_spans.py](../tests/generation/test_annotation_spans.py) — Span behavior.
 - [annotationSpans.ts](../frontend/src/utils/annotationSpans.ts) — Browser offset boundary.
 
 ## Implementation steps
@@ -57,7 +57,7 @@ links refer to the pinned local workspace layout.
 - **W8-AC3:** Repeated mentions, overlapping spans, missing labels and supplementary Unicode characters have explicit, stable outcomes.
 - **W8-AC4:** A malformed response enters feedback once according to policy; budget exhaustion produces a useful report, not an infinite loop or accepted result.
 
-Extend span and guideline tests; add proposed tests/test_prompt_sets.py and tests/test_annotation_engine.py using the deterministic GTA boundary. Run reviewed side-by-side old/new samples.
+Extend span and guideline tests; add proposed tests/generation/test_prompt_sets.py and tests/generation/test_annotation_engine.py using the deterministic GTA boundary. Run reviewed side-by-side old/new samples.
 
 ## Scope, cleanup and rollout
 

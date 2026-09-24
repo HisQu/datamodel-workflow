@@ -20,7 +20,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from datamodel_workflow.extraction.candidate import prepare_candidate  # noqa: E402
 from datamodel_workflow.extraction.engine import ExtractionResult, run_extraction  # noqa: E402
-from datamodel_workflow.generation.context import CompletionSelection, PromptSource  # noqa: E402
+from datamodel_workflow.generation.context import CompletionSelection  # noqa: E402
+from datamodel_workflow.generation.prompts import PromptSource  # noqa: E402
 from datamodel_workflow.generation.stages.modelling import SourceDocument  # noqa: E402
 from datamodel_workflow.validation.local_inputs import (  # noqa: E402
     read_local_bytes, validation_from_job,

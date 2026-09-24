@@ -1,6 +1,6 @@
 """Exercise the actual local checker and thread read API without paid model calls.
 
-Uses the existing isolated WP3 reviewer. Nothing is published or accepted; the
+Uses the existing isolated local reviewer. Nothing is published or accepted; the
 small fictional RDF example is intentionally independent of the Core baseline.
 """
 

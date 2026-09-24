@@ -414,7 +414,7 @@ added here remain pending; older test evidence below is not evidence for them.
 Executed from the inspected DMW checkout using its existing virtual environment:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q tests/test_annotation_spans.py tests/test_generation_request_contract.py tests/test_merge_review_contract.py tests/test_ner_copy_draft.py
+.\.venv\Scripts\python.exe -m pytest -q tests/generation/test_annotation_spans.py tests/generation/test_generation_request_contract.py tests/github/test_merge_review_contract.py tests/generation/test_ner_copy_draft.py
 ```
 
 Result: **52 passed**, one Starlette/AnyIO deprecation warning, in 13.84 seconds. These cover selected existing behaviors, not the proposed refactor. The full suite, browser workflows, live provider calls, production data, installers and external stores were not validated by this documentation task.

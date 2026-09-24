@@ -39,7 +39,7 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - [example_retrieval.py](../../NER/src/ner/scripts/example_retrieval.py) — Second similarity implementation.
 - [create_prompt.py](../../OPA/src/opa/create_prompt.py) — Modelling example consumer.
 - [branch_storage.py](../src/datamodel_workflow/branch_storage.py) — Scoped domain access.
-- [test_branch_storage.py](../tests/test_branch_storage.py) — Branch isolation checks.
+- [test_branch_storage.py](../tests/application/test_branch_storage.py) — Branch isolation checks.
 
 ## Implementation steps
 
@@ -57,7 +57,7 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - **W6-AC3:** Zero accepted examples and missing query vectors still allow generation with a recorded reason.
 - **W6-AC4:** Annotation and modelling given the same eligible candidates use the same ranker, with deterministic tie ordering.
 
-Run upstream selection regression tests and proposed DMW tests/test_example_retrieval.py; count index loads and database reads in fixtures.
+Run upstream selection regression tests and proposed DMW tests/generation/test_example_retrieval.py; count index loads and database reads in fixtures.
 
 ## Scope, cleanup and rollout
 

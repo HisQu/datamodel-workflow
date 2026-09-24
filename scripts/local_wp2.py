@@ -1,4 +1,4 @@
-"""Start, inspect and stop the isolated WP2 application on this checkout.
+"""Start, inspect and stop the isolated local application on this checkout.
 
 Uses the real application and existing frontend. Its Mongo volume, settings,
 secrets, caches and process records are separate from other development instances.
@@ -149,7 +149,7 @@ def compose(*arguments: str) -> subprocess.CompletedProcess:
             "--env-file",
             str(RUNTIME / "empty.env"),
             "--file",
-            str(ROOT / "docker-compose.wp2.yml"),
+            str(ROOT / "docker-compose.local-mongo.yml"),
             *arguments,
         ],
         cwd=ROOT,

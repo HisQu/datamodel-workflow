@@ -18,10 +18,10 @@ from .context import (
     AnnotationInput,
     AnnotationIssue,
     PreparedRun,
-    PromptSource,
     StageResult,
     ValidationReport,
 )
+from .prompts import PromptSource
 from .examples import Example
 from .execution import run_stage
 from .pipelines import resolve_installed_pipeline
@@ -93,7 +93,7 @@ def _example_sections(example: Example) -> tuple[str, ...]:
 
 
 def _example_block(index: int, example: Example) -> str:
-    """Render one reviewed WP8 draft with the pinned NER example format."""
+    """Render one reviewed annotation draft with the pinned NER example format."""
     sections = _example_sections(example)
     draft = example.accepted_output.get("draft")
     if not isinstance(draft, Mapping):

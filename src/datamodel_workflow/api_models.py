@@ -319,12 +319,7 @@ class OntologyReviewResponse(BaseModel):
     data: OntologyGeneratedData
 
 
-# version: version of generated snippet/source
-# target_ontology_version: version of the target to merge into
-# they should always be identical but i am not sure if we already disabled the
-# selection of the target ontology in the UI
-# TODO: only let the user interfere with the current version of annoations and ontology
-# and let the older versions only be available to read for context but not editable
+# Source snippet and target ontology versions are separate merge request fields.
 class OntologyMergeReviewRequest(BaseModel):
     regest_id: str
     version: str

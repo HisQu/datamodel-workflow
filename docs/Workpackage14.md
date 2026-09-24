@@ -55,7 +55,7 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - **W14-AC3:** Session expiry falls back to a full replay with equivalent mock outputs. Switching provider/connection/stage cannot reuse another session.
 - **W14-AC4:** A provider with verified session support demonstrates reduced sent or billable uncached input, using its actual usage fields. Providers without sessions remain fully functional.
 
-Add proposed tests/test_thread_continuations.py and upstream GTA session tests; test UI continuation against mock and one credential-gated live provider.
+Add proposed tests/threads/test_thread_continuations.py and upstream GTA session tests; test UI continuation against mock and one credential-gated live provider.
 
 ## Scope, cleanup and rollout
 
@@ -80,8 +80,8 @@ an upstream GTA adapter implementation and tests. The workflow continues to
 supply explicit context and makes no token-saving claim until supported usage
 fields demonstrate one.
 
-The procedural path is verified by `tests/test_thread_continuations.py` and
-`tests/test_thread_modelling_routes.py`: selected corrections remain active across
+The procedural path is verified by `tests/threads/test_thread_continuations.py` and
+`tests/threads/test_thread_modelling_routes.py`: selected corrections remain active across
 compaction and new-thread continuation, unselected notes remain pending, CQ links
 remain unassessed, the owner/project/branch and frozen source references survive,
 and a continuation reserved before an interruption resumes from its atomic

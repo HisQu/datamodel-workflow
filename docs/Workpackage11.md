@@ -45,7 +45,7 @@ Links identify existing files. Sibling-repository links refer to the local works
 - [ontology_merge_review.py](../src/datamodel_workflow/ontology_merge_review.py) — Existing merge library integration.
 - [CQ.tsx](../frontend/src/components/CQ.tsx) — Intent source.
 - [OntologyGenerationForm.tsx](../frontend/src/components/ontology/OntologyGenerationForm.tsx) — Generation input.
-- [test_generation_request_contract.py](../tests/test_generation_request_contract.py) — Contract to preserve.
+- [test_generation_request_contract.py](../tests/generation/test_generation_request_contract.py) — Contract to preserve.
 - [engine.py](../src/datamodel_workflow/generation/engine.py), [prompts.py](../src/datamodel_workflow/generation/prompts.py) — Extend the existing annotation-only implementation and validated prompt schema, not a second executor.
 - [project config](../src/datamodel_workflow/projects/config.py), [runtime](../src/datamodel_workflow/generation_runtime.py) — Existing configuration and explicit preparation boundary.
 - [thread service](../src/datamodel_workflow/threads/service.py), [models](../src/datamodel_workflow/threads/models.py), [ThreadDetail](../frontend/src/components/threads/ThreadDetail.tsx) — Persist/replay conversation and link revisions through existing items.
@@ -56,7 +56,7 @@ Links identify existing files. Sibling-repository links refer to the local works
 - [modelling runtime](../src/datamodel_workflow/modelling_runtime.py), [durable output](../src/datamodel_workflow/generation/modelling_output.py) — Freeze authorized sources and persist bounded, replayable proposals.
 - [modelling commands](../src/datamodel_workflow/threads/modelling.py), [HTTP routes](../src/datamodel_workflow/routes/thread_modelling.py) — Explicit generation, correction, continuation and immutable review receipts.
 - [model review](../frontend/src/components/threads/ModelDraftReview.tsx), [conversation](../frontend/src/components/threads/ThreadConversation.tsx) — Actual model summaries, questions and navigable cited source records.
-- [thread modelling integration tests](../tests/test_thread_modelling_routes.py), [runtime tests](../tests/test_modelling_runtime.py) — Two-source correction/review with disposable Mongo and frozen input preparation.
+- [thread modelling integration tests](../tests/threads/test_thread_modelling_routes.py), [runtime tests](../tests/generation/test_modelling_runtime.py) — Two-source correction/review with disposable Mongo and frozen input preparation.
 
 ## Implementation steps
 
@@ -125,11 +125,11 @@ Links identify existing files. Sibling-repository links refer to the local works
   questions/model/example bundle without overwriting the earlier interpretation.
   A missing or mismatched evidence span cannot be presented as verified provenance.
 
-Implemented tests include [modelling engine](../tests/test_modelling_engine.py),
-[candidate ownership](../tests/test_modelling_candidate.py),
-[proposal evidence](../tests/test_modelling_proposals.py),
-[shared execution](../tests/test_generation_execution.py) and
-[request tools](../tests/test_request_tools.py). The proposed
+Implemented tests include [modelling engine](../tests/generation/test_modelling_engine.py),
+[candidate ownership](../tests/generation/test_modelling_candidate.py),
+[proposal evidence](../tests/generation/test_modelling_proposals.py),
+[shared execution](../tests/generation/test_generation_execution.py) and
+[request tools](../tests/generation/test_request_tools.py). The proposed
 `scripts/evaluate_generation.py` and held-out quality comparison remain pending.
 Human quality sign-off is separate from passing parser tests.
 

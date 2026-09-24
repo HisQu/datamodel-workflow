@@ -1,4 +1,4 @@
-"""Explicit runtime assembly for annotation and modelling workers."""
+"""Runtime assembly for annotation, modelling, and extraction workers."""
 
 from __future__ import annotations
 
@@ -28,6 +28,10 @@ from gta.completion.service import CompletionAdapter
 from .application_settings import ApplicationSettings
 from .content_hash import utf8_sha256
 from .datamodel_snapshots.resolver import SnapshotResolver
+from .extraction.candidate import verify_candidate
+from .extraction.engine import run_extraction
+from .extraction.output import encode_extraction_result
+from .extraction.prepared import PreparedExtractionRun
 from .generation.context import (
     AnnotationInput,
     PreparedRun,
@@ -230,10 +234,10 @@ class WorkflowExecutor:
 
     async def __call__(self, payload: MongoDocument) -> tuple[MongoDocument, bool]:
         prepared = prepared_run(payload)
-        selection = (
-            prepared.inputs.selection
-            if isinstance(prepared, PreparedModellingRun) else prepared.selection
-        )
+        if isinstance(prepared, PreparedExtractionRun):
+            verify_candidate(prepared.candidate)
+        selection = (prepared.inputs.selection
+                     if isinstance(prepared, PreparedModellingRun) else prepared.selection)
         provider = selection.provider
         factories: dict[str, Callable[[], CompletionAdapter]] = {
             "openai": OpenAIAdapter,
@@ -248,6 +252,10 @@ class WorkflowExecutor:
                 # Deterministic invalid proposal exercises durable review, not history.
                 output = "{}"
                 responses = prepared.inputs.feedback_limit + 1
+            elif isinstance(prepared, PreparedExtractionRun):
+                # A synthetic invalid draft exercises persistence without semantic claims.
+                output = "{}"
+                responses = prepared.feedback_limit + 1
             else:
                 # Synthetic no-entity annotation exercises persistence only.
                 output = "Header:\nEntities:\nSubentries:\n" + "\n".join(
@@ -267,6 +275,19 @@ class WorkflowExecutor:
         async with CompletionService(
             adapter, limiter=self.limiter, policy=RetryPolicy()
         ) as service:
+            if isinstance(prepared, PreparedExtractionRun):
+                extraction_result = await run_extraction(
+                    prepared.candidate, source=prepared.source, intent=prepared.intent,
+                    selection=prepared.selection, service=service,
+                    credentials=credentials, feedback_limit=prepared.feedback_limit,
+                    max_output_tokens=prepared.max_output_tokens,
+                    request_token_budget=prepared.request_token_budget,
+                    max_total_provider_calls=prepared.max_total_provider_calls,
+                    max_total_estimated_tokens=prepared.max_total_estimated_tokens,
+                    deadline_seconds=prepared.deadline_seconds,
+                )
+                extraction_output = encode_extraction_result(prepared, extraction_result)
+                return extraction_output.model_dump(mode="json"), extraction_output.report.valid
             if isinstance(prepared, PreparedModellingRun):
                 result = await run_modelling(
                     prepared, service=service, credentials=credentials,
@@ -276,7 +297,3 @@ class WorkflowExecutor:
                 return durable.model_dump(mode="json"), durable.report.valid
             annotation = await run_annotation(prepared, service=service, credentials=credentials)
             return annotation.model_dump(mode="json"), annotation.report.valid
-
-
-# Keep the existing import name for annotation-only deployments and tests.
-AnnotationExecutor = WorkflowExecutor

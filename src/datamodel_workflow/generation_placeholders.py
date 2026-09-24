@@ -2,8 +2,6 @@ from __future__ import annotations
 
 from typing import Any
 
-# TODO: later this should also move to mongodbapi
-
 GENERATION_PLACEHOLDER_TYPE = "__GENERATION_PLACEHOLDER__"
 GENERATION_PLACEHOLDER_VALUE = "pending_or_stale"
 

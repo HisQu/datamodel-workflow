@@ -32,7 +32,7 @@ therefore changes the applicable identity even when graph bytes stay the same.
 
 - [Dataset composition](../../src/datamodel_workflow/validation/datasets.py) owns
   member identities and pure operation rules. The existing
-  [bounded worker](../../src/datamodel_workflow/validation/bounded.py) isolates RDF
+  [bounded worker](../../src/datamodel_workflow/bounded_execution.py) isolates RDF
   composition from the server process; network access is disabled there.
 - [Validation routes](../../src/datamodel_workflow/routes/validation.py) own typed
   HTTP input and one shared two-job capacity/cancellation guard for both draft
@@ -44,7 +44,7 @@ therefore changes the applicable identity even when graph bytes stay the same.
   sole vocabulary, CQ and SHACL authority. The canonical RDF serializer now lives
   in [validation/rdf.py](../../src/datamodel_workflow/validation/rdf.py), reused by
   [model candidates](../../src/datamodel_workflow/generation/candidate.py),
-  [publication](../../src/datamodel_workflow/publishing_runtime.py) and dataset
+  [publication](../../src/datamodel_workflow/publishing/preparation.py) and dataset
   composition instead of repeating graph serialization.
 - The supplied contract and snapshot are **client supplied and unverified**.
   Precondition checks compare against that supplied snapshot; they do not prove
@@ -53,10 +53,10 @@ therefore changes the applicable identity even when graph bytes stay the same.
 
 ## Verification and local use
 
-[Dataset tests](../../tests/test_validation_datasets.py) cover cross-record
+[Dataset tests](../../tests/validation/test_validation_datasets.py) cover cross-record
 conflicts, replacement/removal preconditions, source provenance, destination
 revision identity, blank-node isolation, deterministic ordering and scope/byte
-checks. [HTTP tests](../../tests/test_validation_route.py) cover authentication,
+checks. [HTTP tests](../../tests/validation/test_validation_route.py) cover authentication,
 invalid requests, resource bounds, failed/passing combinations and capacity reuse
 after timeout or caller cancellation. A disconnected caller cannot free a slot
 while its underlying job still runs; late failures are observed. Existing

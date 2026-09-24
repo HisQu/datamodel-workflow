@@ -19,7 +19,7 @@ from ..generation.modelling_output import ModellingOutput
 from ..generation.stages.modelling import ModelProposal, PlanProposal
 from ..ontology_versions import build_scoped_tag_name
 from ..publishing import GitPublisher, PublicationOperations, check_candidate, publish
-from ..publishing_runtime import reviewed_thread_candidate
+from ..publishing.preparation import reviewed_thread_candidate
 from ..threads.models import ThreadScope
 from ..threads.prepared import prepared_run
 from ..threads.service import ThreadService

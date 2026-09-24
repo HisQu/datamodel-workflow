@@ -1,0 +1,46 @@
+# Test ownership and execution
+
+Tests are grouped by the capability they exercise, matching the source modules.
+Run one directory to work on that contract; run the whole suite before integration.
+
+| Directory | Responsibility |
+| --- | --- |
+| `application` | Configuration, authentication, application boundaries and logging |
+| `corpus` | Source revisions, import, connector access and visibility |
+| `datamodel_snapshots` | Exact ontology sources, import resolution and snapshot cache |
+| `generation` | Prompt recipes, annotation, model proposals and the shared executor |
+| `extraction` | Frozen extraction inputs, evidence and draft worker results |
+| `knowledge` | Source-aware indexing, context selection and examples |
+| `validation` | RDF, SHACL, competency questions and combined dataset checks |
+| `publishing` | Reviewed publication, exact commits and recovery |
+| `threads` | Conversation history, scoped commands, scheduling and review |
+| `providers` | Model catalogue, selection and provider failure handling |
+| `github` | GitHub transport and source endpoint contracts |
+| `ontology` | Existing ontology viewer and merge behavior |
+| `tooling` | Developer commands and evaluation tooling |
+| `support` | Reusable builders and adapter fakes, never collected test cases |
+| `fixtures` | Versioned example bytes and expected results |
+
+An **offline** test can exercise pure functions or a router with injected adapters;
+it cannot use live services. A test marked **`integration`** uses the explicitly
+provisioned disposable local MongoDB. Resource tiers remain pytest markers so a
+module's behavior and persistence contracts can be found in the same directory.
+Frontend interaction tests stay alongside their React components.
+
+```powershell
+# Complete offline suite, also used by CI
+.venv_test/Scripts/python.exe scripts/run_tests.py -q
+
+# Work on one ownership boundary
+.venv_test/Scripts/python.exe scripts/run_tests.py -q tests/validation
+
+# Disposable local MongoDB must be running on port 27027
+.venv_test/Scripts/python.exe -m pytest -q -m integration --allow-hosts=127.0.0.1,::1
+```
+
+Put a reusable builder in its domain's `support` module. Keep single-use setup
+beside its test. Never import another collected test module, and do not build a
+general fake database to avoid testing the actual persistence adapter. Shared
+network/credential isolation belongs in `conftest.py`; database lifecycle belongs
+in `support/mongo.py`. The module-boundary tests enforce independent imports and
+the ban on test-to-test dependencies.

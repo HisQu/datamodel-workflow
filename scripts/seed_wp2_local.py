@@ -1,4 +1,4 @@
-"""Copy a bounded, coherent historical corpus sample into the isolated WP2 database.
+"""Copy a bounded historical corpus sample into the isolated local database.
 
 The source is read only. Local documents are inserted or left untouched; this is
 not a synchronizer and never imports accounts, jobs, sessions, or credentials.

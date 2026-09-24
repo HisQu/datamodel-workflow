@@ -3,19 +3,44 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Annotated, Literal, Self
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from ..projects.config import SourcePath, StableId
+from ..content_hash import json_sha256
+from ..projects.context import RefType, SourcePath, StableId
 from ..text_references import TextSha256
 
 Sha1 = Annotated[str, Field(pattern=r"^[0-9a-f]{40}$", strict=True)]
 ArtifactRole = Literal["shapes", "cqs", "cq_fixtures", "guidelines", "labels", "build_provenance"]
+
+
+
+@dataclass(frozen=True)
+class SourceRequest:
+    repository: str
+    ref_type: RefType
+    ref_name: str
+    path: str
+
+
+@dataclass(frozen=True)
+class ArtifactRequest:
+    role: ArtifactRole
+    source: SourceRequest
+
+
+@dataclass(frozen=True)
+class ModuleRequest:
+    module_id: str
+    ontology_iri: str
+    tbox: SourceRequest
+    artifacts: tuple[ArtifactRequest, ...] = ()
+    ontology_declarations: tuple[str, ...] | None = None
 
 
 def _iri(value: str) -> str:
@@ -68,11 +93,7 @@ def derived_result_sha256(
     if any(not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None
            for value in hashes.values()):
         raise ValueError("all derived result input hashes must be lowercase SHA-256")
-    payload = json.dumps(
-        {"builder_version": builder_version, "input_hashes": hashes},
-        ensure_ascii=False, sort_keys=True, separators=(",", ":"),
-    ).encode("utf-8")
-    return hashlib.sha256(payload).hexdigest()
+    return json_sha256({"builder_version": builder_version, "input_hashes": hashes})
 
 
 class PinnedSource(SnapshotModel):
@@ -228,11 +249,5 @@ class SnapshotManifest(SnapshotModel):
 
     @property
     def closure_sha256(self) -> str:
-        payload = json.dumps(
-            # Omitted declaration policy preserves existing schema-1 identities.
-            self.model_dump(mode="json", exclude_none=True),
-            ensure_ascii=False,
-            sort_keys=True,
-            separators=(",", ":"),
-        ).encode("utf-8")
-        return hashlib.sha256(payload).hexdigest()
+        # Omitted declaration policy preserves existing schema-1 identities.
+        return json_sha256(self.model_dump(mode="json", exclude_none=True))

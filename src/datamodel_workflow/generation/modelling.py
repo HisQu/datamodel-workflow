@@ -18,21 +18,21 @@ from pydantic import Field, model_validator
 from ..content_hash import utf8_sha256
 from ..datamodel_snapshots.models import SnapshotManifest
 from ..knowledge.config import KnowledgeConfig
-from ..projects.config import SourcePath
-from ..projects.context import DatamodelSnapshotRef
+from ..projects.context import DatamodelSnapshotRef, SourcePath
+from ..rdf import verify_file
 from ..text_references import TextSha256, require_document_text
 from ..validation import RdfInput, ValidationInput
-from ..validation.identity import report_identity, verify_file
+from ..validation.identity import report_identity
 from .context import (
     AnnotationDraft,
     AnnotationIssue,
     CompletionSelection,
     FrozenModel,
     GenerationTurn,
-    PromptSource,
     SourceSection,
     ValidationReport,
 )
+from .prompts import PromptSource
 from .examples import Example
 from .execution import StageExecution, run_stage
 from .modelling_checks import CandidateCheck, check_candidate

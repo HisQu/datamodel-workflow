@@ -8,7 +8,7 @@ from typing import cast
 from rdflib import Graph
 from rdflib.namespace import SH
 
-from .bounded import disable_network, run_bounded
+from ..bounded_execution import disable_network, run_bounded
 from .graph_policy import named_subclass_links
 from .models import SectionResult, ValidationPolicy
 

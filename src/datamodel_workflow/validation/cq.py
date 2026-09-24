@@ -17,7 +17,7 @@ from rdflib.plugins.sparql.parserutils import CompValue
 from rdflib.query import ResultRow
 from rdflib.term import Node
 
-from .bounded import disable_network, run_bounded
+from ..bounded_execution import disable_network, run_bounded
 from .models import (
     CQResult,
     CompetencyQuestion,

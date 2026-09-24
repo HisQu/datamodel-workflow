@@ -99,7 +99,7 @@ class ThreadWorker:
                 self.policy.run_timeout_seconds,
             )
         except RateLimitedError as error:
-            if claimed["work"]["prepared"].get("kind") == "datamodel":
+            if claimed["work"]["prepared"].get("kind") in {"datamodel", "extraction"}:
                 # Earlier stages may have spent tokens; replaying the whole run would bill twice.
                 await self.queue.fail(claimed, "rate_limited_model_run")
             else:

@@ -7,14 +7,13 @@ is durable. A replacement keeps the previous visible version inside the slot.
 
 from __future__ import annotations
 
-import hashlib
-import json
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from typing import Any, cast
 
 from pymongo.errors import DuplicateKeyError
 
+from ..content_hash import json_sha256
 from ..text_references import DocumentRef, TextSha256
 from .models import AcceptCommand, AcceptedScope, ThreadScope
 from .repository import MongoDocument, ThreadConflict, ThreadRepository
@@ -30,12 +29,8 @@ class CandidateLimitExceeded(ValueError):
     """The caller must page or narrow its authorized source set before ranking."""
 
 
-def _canonical(value: MongoDocument) -> str:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-
-
 def _slot_key(scope: MongoDocument) -> str:
-    return hashlib.sha256(_canonical(scope).encode("utf-8")).hexdigest()
+    return json_sha256(scope)
 
 
 def _visible(slot: MongoDocument | None) -> MongoDocument | None:
@@ -165,13 +160,15 @@ class AcceptanceService:
 
     async def _prepare(self, command: AcceptCommand) -> MongoDocument:
         request = command.model_dump(mode="json")
-        fingerprint = hashlib.sha256(_canonical(request).encode("utf-8")).hexdigest()
+        fingerprint = json_sha256(request)
         existing = await self.operations.find_one({"_id": command.operation_id})
         if existing is not None:
             if existing["fingerprint"] != fingerprint:
                 raise AcceptanceConflict("operation ID reused with different command")
             return cast(MongoDocument, existing)
         thread = await self.repository.get(command.thread_id, command)
+        if thread["task"] != "annotation":
+            raise AcceptanceConflict("only annotation drafts can be accepted", thread)
         if thread["status"] != "needs_review" or thread.get("current_draft") != {
             "item_id": command.draft_item_id, "revision": command.draft_revision,
         }:
@@ -245,6 +242,8 @@ class AcceptanceService:
         if latest is None:
             raise LookupError("acceptance operation disappeared")
         operation = cast(MongoDocument, latest)
+        if operation["scope"]["task"] != "annotation":
+            raise AcceptanceConflict("only annotation drafts can be accepted")
         if operation["state"] == "complete":
             await self.slots.update_one(
                 {"_id": _slot_key(operation["scope"]),

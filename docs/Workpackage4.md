@@ -34,12 +34,12 @@ Links identify implemented modules and retained compatibility boundaries.
 - [annotation_labels.py](../src/datamodel_workflow/annotation_labels.py) — Labels read from the explicit guideline ref.
 - [source.py](../src/datamodel_workflow/datamodel_snapshots/source.py), [content_cache.py](../src/datamodel_workflow/datamodel_snapshots/content_cache.py), [resolver.py](../src/datamodel_workflow/datamodel_snapshots/resolver.py) — Verified source reads, shared Mongo cache and reproducible closures.
 - [linked_data.py](../src/datamodel_workflow/datamodel_snapshots/linked_data.py), [http_rdf.py](../src/datamodel_workflow/datamodel_snapshots/http_rdf.py) ? Bounded discovery, exact IRI definitions and anonymous public RDF retrieval.
-- [test_snapshot_linked_data.py](../tests/test_snapshot_linked_data.py), [test_linked_data_consumers.py](../tests/test_linked_data_consumers.py) ? Transitive replay and enforced read-only dependencies.
+- [test_snapshot_linked_data.py](../tests/datamodel_snapshots/test_snapshot_linked_data.py), [test_linked_data_consumers.py](../tests/knowledge/test_linked_data_consumers.py) ? Transitive replay and enforced read-only dependencies.
 - [snapshot routes](../src/datamodel_workflow/routes/datamodel_snapshots.py), [push invalidation](../src/datamodel_workflow/routes/github_webhook.py) — Authenticated adapters; source selection stays server-owned.
 - [github_annotation.py](../src/datamodel_workflow/routes/github_annotation.py) — Guideline/label API.
-- [test_github_io_contract.py](../tests/test_github_io_contract.py) — GitHub behavior.
-- [test_viewer_ontology.py](../tests/test_viewer_ontology.py) — Viewer behavior.
-- [test_github_ontology_ref_endpoint.py](../tests/test_github_ontology_ref_endpoint.py) — Ref endpoint contract.
+- [test_github_io_contract.py](../tests/github/test_github_io_contract.py) — GitHub behavior.
+- [test_viewer_ontology.py](../tests/ontology/test_viewer_ontology.py) — Viewer behavior.
+- [test_github_ontology_ref_endpoint.py](../tests/github/test_github_ontology_ref_endpoint.py) — Ref endpoint contract.
 
 ## Implementation steps
 
@@ -105,7 +105,7 @@ usable in context but impossible to modify through candidate ownership claims.
   imports fail instead of falling back to live URLs. Changing its tool/profile invalidates
   derived results without relabelling unchanged source bytes as a different source closure.
 
-Extend existing GitHub/viewer/ref tests with HTTP fakes, plus proposed tests/test_datamodel_snapshots.py and tests/test_content_cache.py. Verify webhook/conditional behavior against the actual GitHub App in staging.
+Extend existing GitHub/viewer/ref tests with HTTP fakes, plus proposed tests/datamodel_snapshots/test_datamodel_snapshots.py and tests/datamodel_snapshots/test_content_cache.py. Verify webhook/conditional behavior against the actual GitHub App in staging.
 
 ## Scope, cleanup and rollout
 

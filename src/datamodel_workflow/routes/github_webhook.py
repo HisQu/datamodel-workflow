@@ -10,7 +10,8 @@ from collections.abc import Callable
 
 from fastapi import APIRouter, HTTPException, Request
 
-from ..datamodel_snapshots.source import RefType, SnapshotSource
+from ..datamodel_snapshots.source import SnapshotSource
+from ..projects.context import RefType
 
 
 def create_github_webhook_router(

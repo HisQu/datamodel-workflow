@@ -12,10 +12,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ..auth import get_authorized_user
 from ..content_hash import utf8_sha256
-from ..datamodel_snapshots.resolver import SourceRequest
-from ..generation.context import PromptSource
+from ..datamodel_snapshots.models import SourceRequest
 from ..generation.pipelines import resolve_installed_pipeline
 from ..generation.prompts import (
+    PromptSource,
     BranchPrompt,
     parse_prompt_set,
     personal_prompt_path,

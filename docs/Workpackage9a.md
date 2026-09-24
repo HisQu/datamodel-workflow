@@ -198,7 +198,7 @@ have also exercised these mechanics using the isolated reviewer account.
    for readable status and labels, keyboard focus and no horizontal page
    overflow. Check that Regest, Ontology and Split still work.
 
-[HTTP integration tests](../tests/test_thread_routes.py) cover linked records,
+[HTTP integration tests](../tests/threads/test_thread_routes.py) cover linked records,
 owner scope, exact revisions, idempotency, notes, frozen attempts and conflicts.
 Local browser verification covered persistence, both entry points, two threads
 sharing a record, zero-record discussion, stale revisions, invalid links, lost
@@ -226,7 +226,7 @@ silently replacing it. No paid completion or ontology publication was performed.
   [repository](../src/datamodel_workflow/threads/repository.py),
   [models](../src/datamodel_workflow/threads/models.py),
   [runtime](../src/datamodel_workflow/generation_runtime.py),
-  [HTTP integration tests](../tests/test_thread_routes.py).
+  [HTTP integration tests](../tests/threads/test_thread_routes.py).
 
 ## Design requirements
 

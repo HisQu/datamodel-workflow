@@ -4,11 +4,29 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from ..text_references import DocumentRef, ReferenceId, TextSha256
 
 RefType = Literal["branch", "tag", "commit"]
+
+
+StableId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9_-]*$")]
+
+
+def _relative_source_path(value: str) -> str:
+    if (
+        not value
+        or value != value.strip()
+        or "\\" in value
+        or ":" in value
+        or any(part in {"", ".", ".."} for part in value.split("/"))
+    ):
+        raise ValueError("must be a nonempty repository-relative file path")
+    return value
+
+
+SourcePath = Annotated[str, AfterValidator(_relative_source_path)]
 
 
 class ActorRef(BaseModel):
@@ -32,7 +50,7 @@ class DatamodelSelector(BaseModel):
 
 
 class DatamodelSnapshotRef(BaseModel):
-    """Reference emitted by a closure resolver (WP4), not by a file read."""
+    """Reference emitted by a resolved closure, rather than an individual file read."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 

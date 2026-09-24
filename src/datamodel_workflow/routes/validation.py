@@ -208,7 +208,7 @@ def create_validation_router() -> APIRouter:
         current_user: object = Depends(get_current_user),
     ) -> dict[str, Any]:
         del current_user
-        # The composer replaces this placeholder before WP10 runs; the HTTP
+        # The composer replaces this placeholder before checking; the HTTP
         # caller has no way to supply a forged union graph.
         base = payload.contract.as_input(RdfInput(
             "@draft/integration-input.ttl", b"", digest(b""),

@@ -31,8 +31,8 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - [branch_storage.py](../src/datamodel_workflow/branch_storage.py) — RG repository adapter.
 - [regests.py](../src/datamodel_workflow/routes/regests.py) — Legacy routes.
 - [regestTypes.ts](../frontend/src/types/regestTypes.ts) — Frontend model contract.
-- [test_branch_storage.py](../tests/test_branch_storage.py) — Storage regression.
-- [test_branch_route_contract.py](../tests/test_branch_route_contract.py) — Branch/tag contract.
+- [test_branch_storage.py](../tests/application/test_branch_storage.py) — Storage regression.
+- [test_branch_route_contract.py](../tests/application/test_branch_route_contract.py) — Branch/tag contract.
 
 ## Implementation steps
 

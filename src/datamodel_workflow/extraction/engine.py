@@ -12,26 +12,37 @@ from pydantic import Field
 from rdflib import BNode, Graph, Literal, URIRef
 from rdflib.namespace import RDF
 
+from ..bounded_execution import disable_network, run_bounded
 from ..content_hash import json_sha256, utf8_sha256
 from ..generation.checks import contract_issues
 from ..generation.context import (
-    AnnotationIssue, CompletionSelection, FrozenModel, GenerationTurn, ValidationReport,
+    AnnotationIssue,
+    CompletionSelection,
+    FrozenModel,
+    GenerationTurn,
+    ValidationReport,
 )
 from ..generation.execution import RunBudget, run_stage
 from ..generation.pipelines import resolve_installed_pipeline
 from ..generation.prompts import render_messages
 from ..generation.stages.modelling import (
-    AssertionEvidence, AssertionRef, SourceDocument, parse_proposal,
+    AssertionEvidence,
+    AssertionRef,
+    SourceDocument,
+    parse_proposal,
     validate_assertion_evidence,
 )
-from ..validation.checker import run_check
-from ..validation.models import RdfInput, RdfTerm, ValidationReport as ContractReport
-from ..validation.bounded import disable_network, run_bounded
-from ..validation.rdf import (
-    instance_vocabulary, is_schema_axiom_predicate, is_schema_declaration_kind,
+from ..rdf import (
+    instance_vocabulary,
+    is_schema_axiom_predicate,
+    is_schema_declaration_kind,
     parse_rdf,
 )
+from ..validation.checker import run_check
+from ..validation.models import RdfInput, RdfTerm
+from ..validation.models import ValidationReport as ContractReport
 from .candidate import ExtractionCandidate, verify_candidate
+from .prepared import validate_extraction_limits
 
 
 class ExtractionProposal(FrozenModel):
@@ -202,19 +213,14 @@ async def run_extraction(
 ) -> ExtractionResult:
     """Spend one bounded stage on one source; return a draft and offline checks."""
     verify_candidate(candidate)
-    if (
-        not intent.strip() or len(intent) > 16_000 or len(source.text) > 100_000
-        or type(feedback_limit) is not int or not 0 <= feedback_limit <= 3
-        or type(max_output_tokens) is not int or not 1 <= max_output_tokens <= 16_384
-        or type(request_token_budget) is not int
-        or not 1 <= request_token_budget <= 200_000
-        or type(max_total_provider_calls) is not int
-        or not 1 <= max_total_provider_calls <= 4
-        or feedback_limit + 1 > max_total_provider_calls
-        or type(max_total_estimated_tokens) is not int
-        or not 1 <= max_total_estimated_tokens <= 400_000
-    ):
-        raise ValueError("extraction run inputs exceed bounded one-record limits")
+    validate_extraction_limits(
+        source_text=source.text, intent=intent, feedback_limit=feedback_limit,
+        max_output_tokens=max_output_tokens,
+        request_token_budget=request_token_budget,
+        max_total_provider_calls=max_total_provider_calls,
+        max_total_estimated_tokens=max_total_estimated_tokens,
+        deadline_seconds=deadline_seconds,
+    )
     stage = resolve_installed_pipeline(candidate.prompt_set, "extraction")[0]
     ontology_context, frozen_constraints = _contract_context(candidate)
     values = {

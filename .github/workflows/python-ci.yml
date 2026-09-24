@@ -38,40 +38,42 @@ jobs:
         run: python -m ruff check src tests scripts --select F821
 
       - name: New baseline module lint
-        run: python -m ruff check scripts/run_tests.py scripts/test_dependencies.py scripts/evaluation_baseline.py tests/conftest.py tests/test_offline_boundary.py tests/test_workflow_http_contract.py tests/test_generation_boundary.py tests/test_evaluation_baseline.py
+        run: python -m ruff check scripts/run_tests.py scripts/test_dependencies.py scripts/evaluation_baseline.py tests/conftest.py tests/tooling/test_offline_boundary.py tests/application/test_workflow_http_contract.py tests/generation/test_generation_boundary.py tests/generation/test_evaluation_baseline.py
 
       - name: New baseline module types
         run: python -m mypy --strict scripts/run_tests.py scripts/test_dependencies.py scripts/evaluation_baseline.py tests/conftest.py
 
-      - name: WP2 foundation lint
+      - name: Application foundation lint
         run: >-
           python -m ruff check
           src/datamodel_workflow/application_settings.py src/datamodel_workflow/projects
           src/datamodel_workflow/corpus src/datamodel_workflow/routes/corpus.py
           src/datamodel_workflow/routes/corpus_imports.py
-          tests/test_corpus_repository.py tests/test_corpus_visibility.py tests/test_corpus_routes.py scripts/verify_corpus_local.py
-          tests/test_corpus_import_inputs.py tests/test_corpus_import_service.py
-          tests/test_corpus_import_routes.py tests/test_corpus_mongo_source.py
-          tests/test_mongo_replica_infrastructure.py
+          tests/corpus/test_corpus_repository.py tests/corpus/test_corpus_visibility.py tests/corpus/test_corpus_routes.py scripts/verify_corpus_local.py
+          tests/corpus/test_corpus_import_inputs.py tests/corpus/test_corpus_import_service.py
+          tests/corpus/test_corpus_import_routes.py tests/corpus/test_corpus_mongo_source.py
+          tests/tooling/test_mongo_replica_infrastructure.py
           src/datamodel_workflow/content_hash.py src/datamodel_workflow/text_references.py
+          src/datamodel_workflow/rdf.py src/datamodel_workflow/bounded_execution.py
           src/datamodel_workflow/ontology_defaults.py src/datamodel_workflow/ontology_versions.py
           src/datamodel_workflow/ontology_refs.py src/datamodel_workflow/services/ontology_files.py
           src/datamodel_workflow/settings.py src/datamodel_workflow/env.py
-          tests/test_application_settings.py tests/test_project_context.py tests/test_text_references.py
-          tests/test_ontology_versions.py
+          tests/application/test_application_settings.py tests/application/test_project_context.py tests/application/test_text_references.py
+          tests/ontology/test_ontology_versions.py
           scripts/local_wp2.py scripts/verify_wp2_local.py
-          tests/test_local_wp2.py tests/test_github_public_reads.py
-          scripts/seed_wp2_local.py tests/test_seed_wp2_local.py
+          tests/tooling/test_local_wp2.py tests/github/test_github_public_reads.py
+          scripts/seed_wp2_local.py tests/tooling/test_seed_wp2_local.py
           src/datamodel_workflow/routes/core_preview.py src/datamodel_workflow/services/core_preview.py
-          tests/test_core_preview.py
+          tests/knowledge/test_core_preview.py
 
-      - name: WP2 foundation types
+      - name: Application foundation types
         run: >-
           python -m mypy --strict --follow-imports=silent
           src/datamodel_workflow/application_settings.py src/datamodel_workflow/projects
           src/datamodel_workflow/corpus src/datamodel_workflow/routes/corpus.py
           src/datamodel_workflow/routes/corpus_imports.py
           src/datamodel_workflow/content_hash.py src/datamodel_workflow/text_references.py
+          src/datamodel_workflow/rdf.py src/datamodel_workflow/bounded_execution.py
           src/datamodel_workflow/ontology_defaults.py src/datamodel_workflow/ontology_versions.py
           src/datamodel_workflow/ontology_refs.py src/datamodel_workflow/services/ontology_files.py
           src/datamodel_workflow/settings.py src/datamodel_workflow/env.py
@@ -84,13 +86,13 @@ jobs:
           python -m ruff check
           src/datamodel_workflow/model_selection.py src/datamodel_workflow/model_catalog.py
           src/datamodel_workflow/datamodel_snapshots
-          tests/test_model_selection.py tests/test_model_catalog.py tests/test_datamodel_snapshots.py
-          tests/test_snapshot_declarations.py tests/test_core_catalog_assets.py
-          tests/test_linked_data.py tests/test_linked_data_http.py
-          tests/test_snapshot_linked_data.py tests/test_linked_data_consumers.py
-          scripts/verify_wp3_local.py tests/test_verify_wp3_local.py
-          scripts/verify_wp3_providers.py tests/test_verify_wp3_providers.py
-          tests/test_request_validation_handler.py
+          tests/providers/test_model_selection.py tests/providers/test_model_catalog.py tests/datamodel_snapshots/test_datamodel_snapshots.py
+          tests/datamodel_snapshots/test_snapshot_declarations.py tests/knowledge/test_core_catalog_assets.py
+          tests/knowledge/test_linked_data.py tests/knowledge/test_linked_data_http.py
+          tests/datamodel_snapshots/test_snapshot_linked_data.py tests/knowledge/test_linked_data_consumers.py
+          scripts/verify_wp3_local.py tests/tooling/test_verify_wp3_local.py
+          scripts/verify_wp3_providers.py tests/tooling/test_verify_wp3_providers.py
+          tests/application/test_request_validation_handler.py
 
       - name: WP3 provider selection and WP4 snapshot types
         run: >-
@@ -110,10 +112,10 @@ jobs:
           src/datamodel_workflow/routes/datamodel_snapshots.py src/datamodel_workflow/routes/github_webhook.py
           src/datamodel_workflow/annotation_labels.py src/datamodel_workflow/routes/github_annotation.py
           src/datamodel_workflow/ontology_merge src/datamodel_workflow/threads
-          tests/test_snapshot_source.py tests/test_content_cache.py tests/test_snapshot_resolver.py
-          tests/test_snapshot_endpoint.py tests/test_snapshot_webhook.py tests/test_snapshot_publish_guard.py
-          tests/test_snapshot_mongo_integration.py tests/test_thread_repository.py tests/test_acceptance.py
-          tests/wp5_fixtures.py tests/test_annotation_labels.py
+          tests/datamodel_snapshots/test_snapshot_source.py tests/datamodel_snapshots/test_content_cache.py tests/datamodel_snapshots/test_snapshot_resolver.py
+          tests/datamodel_snapshots/test_snapshot_endpoint.py tests/datamodel_snapshots/test_snapshot_webhook.py tests/datamodel_snapshots/test_snapshot_publish_guard.py
+          tests/datamodel_snapshots/test_snapshot_mongo_integration.py tests/threads/test_thread_repository.py tests/threads/test_acceptance.py
+          tests/support tests/generation/test_annotation_labels.py
 
       - name: Snapshot integration and thread storage types
         run: >-
@@ -136,28 +138,28 @@ jobs:
           src/datamodel_workflow/routes/thread_contracts.py
           src/datamodel_workflow/routes/thread_continuation.py src/datamodel_workflow/routes/thread_batches.py
           src/datamodel_workflow/routes/thread_publishing.py
-          src/datamodel_workflow/publishing.py src/datamodel_workflow/publishing_runtime.py
-          src/datamodel_workflow/publishing_github.py src/datamodel_workflow/publishing_operations.py
+          src/datamodel_workflow/publishing/core.py src/datamodel_workflow/publishing/preparation.py
+          src/datamodel_workflow/publishing/github.py src/datamodel_workflow/publishing/operations.py
           src/datamodel_workflow/routes/validation.py src/datamodel_workflow/routes/prompts.py
           scripts/benchmark_context.py scripts/inspect_core_context.py
           scripts/check_datamodel.py scripts/verify_workflow_local.py scripts/preview_extraction.py
           src/datamodel_workflow/extraction
-          tests/test_extraction_candidate.py tests/test_extraction_engine.py tests/test_extraction_cli.py
-          tests/test_example_retrieval.py tests/test_knowledge_index.py
-          tests/test_knowledge_loading.py tests/test_generation_source_texts.py
-          tests/test_generation_runtime_loading.py tests/test_benchmark_context.py
-          tests/test_annotation_engine.py tests/test_generation_prompts.py
-          tests/test_generation_pipelines.py
-          tests/test_generation_execution.py tests/test_request_tools.py
-          tests/test_modelling_engine.py tests/test_modelling_candidate.py tests/test_modelling_proposals.py
-          tests/test_modelling_runtime.py tests/test_thread_modelling_routes.py
-          tests/test_project_modelling_integration.py tests/test_validation_datasets.py
-          tests/test_thread_continuations.py tests/test_thread_batches.py tests/test_publish_atomicity.py tests/test_publish_cli.py tests/test_publish_route.py tests/test_publish_operations_mongo.py
-          tests/test_prompt_routes.py tests/test_personal_prompt_selection.py
-          tests/test_thread_worker.py tests/test_thread_worker_runtime.py tests/test_thread_routes.py
-          tests/test_thread_corpus_scope.py
-          tests/test_thread_service_boundaries.py tests/test_validation_checker.py
-          tests/test_validation_route.py
+          tests/extraction tests/validation tests/application/test_module_boundaries.py tests/tooling/test_test_layout.py
+          tests/generation/test_example_retrieval.py tests/knowledge/test_knowledge_index.py
+          tests/knowledge/test_knowledge_loading.py tests/generation/test_generation_source_texts.py
+          tests/generation/test_generation_runtime_loading.py tests/generation/test_benchmark_context.py
+          tests/generation/test_annotation_engine.py tests/generation/test_generation_prompts.py
+          tests/generation/test_generation_pipelines.py
+          tests/generation/test_generation_execution.py tests/generation/test_request_tools.py
+          tests/generation/test_modelling_engine.py tests/generation/test_modelling_candidate.py tests/generation/test_modelling_proposals.py
+          tests/generation/test_modelling_runtime.py tests/threads/test_thread_modelling_routes.py
+          tests/generation/test_project_modelling_integration.py tests/validation/test_validation_datasets.py
+          tests/threads/test_thread_continuations.py tests/threads/test_thread_batches.py tests/publishing/test_publish_atomicity.py tests/publishing/test_publish_cli.py tests/publishing/test_publish_route.py tests/publishing/test_publish_operations_mongo.py
+          tests/generation/test_prompt_routes.py tests/generation/test_personal_prompt_selection.py
+          tests/threads/test_thread_worker.py tests/threads/test_thread_worker_runtime.py tests/threads/test_thread_routes.py
+          tests/threads/test_thread_corpus_scope.py
+          tests/threads/test_thread_service_boundaries.py tests/validation/test_validation_checker.py
+          tests/validation/test_validation_route.py
 
       - name: Retrieval, engine, worker and contract checker types
         run: >-
@@ -169,8 +171,8 @@ jobs:
           src/datamodel_workflow/routes/thread_contracts.py
           src/datamodel_workflow/routes/thread_continuation.py src/datamodel_workflow/routes/thread_batches.py
           src/datamodel_workflow/routes/thread_publishing.py
-          src/datamodel_workflow/publishing.py src/datamodel_workflow/publishing_runtime.py
-          src/datamodel_workflow/publishing_github.py src/datamodel_workflow/publishing_operations.py
+          src/datamodel_workflow/publishing/core.py src/datamodel_workflow/publishing/preparation.py
+          src/datamodel_workflow/publishing/github.py src/datamodel_workflow/publishing/operations.py
           src/datamodel_workflow/routes/validation.py src/datamodel_workflow/routes/prompts.py
 
       - name: Knowledge and contract checker script types
@@ -192,7 +194,7 @@ jobs:
       - name: Start disposable replica-set Mongo
         run: >-
           docker compose --project-name dmw-ci-mongo
-          --file docker-compose.wp2.yml up --detach --wait
+          --file docker-compose.local-mongo.yml up --detach --wait
           --wait-timeout 90 --pull always mongo
       - uses: actions/setup-python@v5
         with:

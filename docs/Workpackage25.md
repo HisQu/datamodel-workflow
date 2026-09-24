@@ -48,8 +48,8 @@ adapter, recipe and fixtures do not exist yet.
   sequential generated-file/publish work; package 12 separates build and publication.
 - [github_io.py](../src/datamodel_workflow/github_io.py): existing GitHub writes; absent
   from the check/build runner's authority.
-- [test_merge_review_contract.py](../tests/test_merge_review_contract.py),
-  [test_github_io_contract.py](../tests/test_github_io_contract.py): retained regressions.
+- [test_merge_review_contract.py](../tests/github/test_merge_review_contract.py),
+  [test_github_io_contract.py](../tests/github/test_github_io_contract.py): retained regressions.
 - [python-ci.yml](../.github/workflows/python-ci.yml), [pyproject.toml](../pyproject.toml):
   retain the fast offline profile; add an optional scoped ontology job/tool environment.
 - [Pinned core CQ catalogue](https://github.com/HisQu/Ontology-Development/blob/ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4/src/cq/factoid_core.md):

@@ -38,8 +38,8 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - [ontology_helpers.py](../src/datamodel_workflow/ontology_helpers.py) — Legacy context policy.
 - [ontology_context.py](../../OPA/src/opa/rag/ontology_context.py) — Retiring context source.
 - [rgo_core.ttl](../../Ontology-Development/src/ontology/rgo_core.ttl) — Actual local ontology properties.
-- [test_context_mode_policy.py](../tests/test_context_mode_policy.py) — Compatibility behavior to retain.
-- [test_viewer_ontology.py](../tests/test_viewer_ontology.py) — Existing graph fixtures.
+- [test_context_mode_policy.py](../tests/generation/test_context_mode_policy.py) — Compatibility behavior to retain.
+- [test_viewer_ontology.py](../tests/ontology/test_viewer_ontology.py) — Existing graph fixtures.
 
 ## Implementation steps
 
@@ -57,7 +57,7 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - **W7-AC3:** Changing a related term label or ranking configuration invalidates affected output. Empty accepted data does not break ranking.
 - **W7-AC4:** Cutoffs are approved only after the benchmark and reviewer inspection. Do not claim final quality equivalence before Workpackage11's held-out model comparison.
 
-Add proposed tests/test_knowledge_index.py and scripts/benchmark_context.py with an offline fixture mode and machine-readable metrics.
+Add proposed tests/knowledge/test_knowledge_index.py and scripts/benchmark_context.py with an offline fixture mode and machine-readable metrics.
 
 ## Scope, cleanup and rollout
 

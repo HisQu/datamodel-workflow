@@ -3,16 +3,15 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Collection, Mapping
 from dataclasses import asdict, dataclass
-from collections.abc import Collection
-from typing import Mapping
 
 import rdflib
 from rdflib import Graph, URIRef
 from rdflib.namespace import OWL, RDF
 
-from ..validation.rdf import declared_terms
-
+from ..rdf import declared_terms
+from .linked_data import LinkedDataDiscovery, LinkedDataPolicy
 from .models import (
     ImportEdge,
     ManifestArtifact,
@@ -29,7 +28,6 @@ from .models import (
     git_blob_sha,
     validate_ontology_declarations,
 )
-from .linked_data import LinkedDataDiscovery, LinkedDataPolicy
 
 
 class SnapshotBuildError(ValueError):

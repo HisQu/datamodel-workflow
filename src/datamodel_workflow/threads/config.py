@@ -4,9 +4,9 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from ..datamodel_snapshots.resolver import SourceRequest
+from ..datamodel_snapshots.models import SourceRequest
 from ..knowledge.config import KnowledgeConfig
-from ..projects.config import SourcePath, StableId
+from ..projects.context import SourcePath, StableId
 from .queue import WorkerPolicy
 
 

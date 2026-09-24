@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Mapping
@@ -11,6 +9,7 @@ from typing import Mapping
 from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import OWL, RDF, RDFS
 
+from ..content_hash import json_sha256
 from .config import KnowledgeConfig, ModuleOwnership
 
 
@@ -196,14 +195,7 @@ def build_index(
         "neighbors": {iri: list(edges) for iri, edges in sorted(neighbors.items())},
         "relations": {iri: list(edges) for iri, edges in sorted(relations.items())},
     }
-    identity = hashlib.sha256(
-        json.dumps(
-            identity_payload,
-            ensure_ascii=False,
-            sort_keys=True,
-            separators=(",", ":"),
-        ).encode("utf-8")
-    ).hexdigest()
+    identity = json_sha256(identity_payload)
     return KnowledgeIndex(
         terms=MappingProxyType(terms),
         neighbors=MappingProxyType(neighbors),

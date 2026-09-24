@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import hashlib
-import json
 from collections.abc import Awaitable, Callable
 from typing import Any, cast
 
@@ -12,13 +10,12 @@ from pymongo.errors import DuplicateKeyError
 from pymongo.read_concern import ReadConcern
 from pymongo.write_concern import WriteConcern
 
+from ..content_hash import json_sha256
 from .models import CorpusScope, SourceConflict
 
 
 def scope_key(scope: CorpusScope) -> str:
-    value = json.dumps((scope.project_id, scope.corpus_id), ensure_ascii=False,
-                       separators=(",", ":"))
-    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+    return json_sha256((scope.project_id, scope.corpus_id))
 
 
 class CorpusUnavailable(RuntimeError):

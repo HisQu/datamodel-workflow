@@ -99,7 +99,7 @@ a separately provisioned tier; this suite mounts routers and injects external I/
 |---|---|
 | Route and consumer map | [InterfaceInventory](InterfaceInventory.md): all 62 registered routes; frontend, HTTP batch CLI and in-process CLI distinguished; method/path completeness checked against source. |
 | Bounded cleanup | [DeletionInventory](DeletionInventory.md): nine unused API model declarations (79 lines), duplicate tag assertion and unnecessary worker-result wrappers removed; OPA imports deferred to actual generation/patch use. Net production-source reduction: 86 lines across five existing modules. |
-| Workflow regressions | [HTTP tests](../../tests/test_workflow_http_contract.py) and [generation boundary tests](../../tests/test_generation_boundary.py): terminal results, owner forwarding, missing authentication, ACK, conflicting identities, worker success/failure and rollback. |
+| Workflow regressions | [HTTP tests](../../tests/application/test_workflow_http_contract.py) and [generation boundary tests](../../tests/generation/test_generation_boundary.py): terminal results, owner forwarding, missing authentication, ACK, conflicting identities, worker success/failure and rollback. |
 | Offline backend suite | **253 passed**, one upstream Starlette/HTTPX deprecation warning. Includes **38 evaluation-validator tests** and **9 generation-boundary regressions**. |
 | Existing frontend suite | **20 passed across 8 suites**; no frontend source or lock changes. |
 | Static checks | F821 across `src`, `tests`, `scripts`; configured Ruff on new baseline Python files; strict mypy on the three new scripts and test harness; syntax compilation; `uv lock --check`: passed. Legacy modules are not represented as fully strictly typed. |

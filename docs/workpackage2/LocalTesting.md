@@ -163,7 +163,7 @@ load independently. `.local/` is ignored by Git and contains local credentials.
 
 Implementation: [launcher](../../scripts/local_wp2.py),
 [HTTP verifier](../../scripts/verify_wp2_local.py),
-[Mongo profile](../../docker-compose.wp2.yml),
+[Mongo profile](../../docker-compose.local-mongo.yml),
 [GitHub read adapter](../../src/datamodel_workflow/github_io.py).
 
 ## Setup verification
@@ -190,8 +190,8 @@ corpus. The manifest hash is `e124c0ccff00eb4b15e1ca3bd53a2ec1989ac9a0a81a8e06ec
 The small CRA startup adapter [local_wp2_frontend.cjs](../../scripts/local_wp2_frontend.cjs)
 keeps host checks enabled while supplying the explicit loopback host and correct
 backend proxy. It reuses CRA and changes no frontend components or installed
-dependency files. [Launcher/verifier tests](../../tests/test_local_wp2.py),
-[GitHub credential tests](../../tests/test_github_public_reads.py) and
+dependency files. [Launcher/verifier tests](../../tests/tooling/test_local_wp2.py),
+[GitHub credential tests](../../tests/github/test_github_public_reads.py) and
 [frontend configuration tests](../../scripts/local_wp2_frontend.test.cjs) protect
 those boundaries. Credentials are excluded from frontend configuration, process
 records and GitHub cache serialization.

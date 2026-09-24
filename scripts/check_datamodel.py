@@ -1,4 +1,4 @@
-"""Validate a pinned local ontology bundle using the shared WP10 checker.
+"""Validate a pinned local ontology bundle using the shared offline checker.
 
 Usage: python scripts/check_datamodel.py job.json
 All RDF paths in job.json are relative to its directory and carry SHA-256 digests.

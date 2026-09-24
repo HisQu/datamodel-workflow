@@ -15,7 +15,7 @@ from .upstream_compat import install_all_upstream_compat_patches
 from .env import load_application_runtime
 
 install_global_log_redaction()
-# Resolve the new path before legacy .env/HAIU bootstrap mutates process values.
+# Capture application settings before compatibility bootstrap mutates process values.
 application_settings = load_application_runtime()
 
 from fastapi import FastAPI, Request

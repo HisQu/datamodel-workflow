@@ -16,10 +16,10 @@ from ..ontology_defaults import (
     ONTOLOGY_TTL_PROCESSED,
     ONTOLOGY_TTL_RAW,
 )
+from .context import SourcePath, StableId
 from ..corpus.config import CorpusPolicy
 from ..corpus.import_config import CorpusImportConfig
 
-StableId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9_-]*$")]
 
 
 def _repository_name(value: str) -> str:
@@ -28,23 +28,12 @@ def _repository_name(value: str) -> str:
     return value
 
 
-def _relative_source_path(value: str) -> str:
-    if (
-        not value
-        or value != value.strip()
-        or "\\" in value
-        or ":" in value
-        or any(part in {"", ".", ".."} for part in value.split("/"))
-    ):
-        raise ValueError("must be a nonempty repository-relative file path")
-    return value
 
 
 RepositoryName = Annotated[
     str, StringConstraints(pattern=r"^[A-Za-z0-9_.-]+$"),
     AfterValidator(_repository_name),
 ]
-SourcePath = Annotated[str, AfterValidator(_relative_source_path)]
 
 
 class CorePreviewModule(BaseModel):
@@ -82,7 +71,7 @@ class DatamodelSourceConfig(BaseModel):
     """The existing three-file RG source reader; not an import-closure manifest.
 
     The retained GitHub adapter serves repositories owned by HisQu. Namespaces
-    default to no edit authority; WP4 establishes actual module ownership.
+    default to no edit authority; the resolved snapshot establishes ownership.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid", validate_default=True)

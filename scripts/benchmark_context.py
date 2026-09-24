@@ -1,4 +1,4 @@
-"""Deterministic synthetic WP7 context fixture; no domain-quality claim."""
+"""Measure context selection with a deterministic synthetic ontology and query."""
 
 from __future__ import annotations
 

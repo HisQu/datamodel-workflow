@@ -4,6 +4,86 @@ Decision date: 2026-09-24. This is the implementation traceability for the user'
 
 DMW is a research workbench: import/prepare material, compose a pipeline and prompt sections, grant scoped skills, generate CQs/proposals from intent, review meaning, and extract/integrate under a checked datamodel. RG is a configured adapter/recipe. Original sources, corrected representations, interpretation and accepted outputs have separate authority and immutable references.
 
+## Module contracts and independent use
+
+Clarified 2026-09-25: functional design means a capability can be used through its
+explicit contract without starting DMW, creating a database connection or loading
+installation credentials. Pure transformations are part of that design, not a
+substitute for it. Keep one modular application with replaceable adapters; no
+microservice or generic plugin framework is needed to establish these boundaries.
+
+| Owner | Contract and purpose | Effects and dependencies |
+| --- | --- | --- |
+| [RDF primitives](../src/datamodel_workflow/rdf.py) | Exact content inputs, canonical graphs, parsing and schema references | RDFlib and supplied bytes; no project configuration, snapshots, checker, storage or provider |
+| [Snapshot builder](../src/datamodel_workflow/datamodel_snapshots/builder.py) | Source/module requests and bytes → immutable manifest and closure identity | Pure assembly; Git/HTTP retrieval and Mongo cache remain separate adapters in the snapshot package |
+| [Corpus](../src/datamodel_workflow/corpus) | Original/current revisions, exact source references and scoped edits/imports | Parsing and revision models are reusable independently; repositories/connectors own database effects |
+| [Knowledge](../src/datamodel_workflow/knowledge) | Fixed ontology graphs and ownership → index and selected context | Index/ranking are independent of application storage; loading binds supplied snapshot inputs |
+| [Generation](../src/datamodel_workflow/generation) | Validated prompt/stage inputs → proposal, evidence, usage and checks | One completion loop through GTA; server preparation supplies authorized material and credentials |
+| [Validation](../src/datamodel_workflow/validation) | `ValidationInput` → `ValidationReport`; prospective dataset → checked composition | Offline bounded execution; owns CQ/SHACL policy and results, never acceptance or publication |
+| [Publication](../src/datamodel_workflow/publishing) | `PublicationCandidate` → checked evidence → recoverable Git publication | Core uses `GitPublisher` and `PublicationOperations` protocols; GitHub, Mongo and thread preparation are separate adapters |
+| [Extraction](../src/datamodel_workflow/extraction) | Frozen candidate + exact document + run settings → sourced instance-data draft | Reuses generation and validation; cannot change schema or confer release/acceptance authority |
+| [Threads](../src/datamodel_workflow/threads) | Scoped commands, frozen attempts, ordered history and review | Owns durable scheduling/recovery and the current annotation acceptance store; it is not a second generation engine |
+| Routes and application runtime | Authorize requests, load configured adapters, call the module contracts | HTTP/authentication/environment access belongs here, not in reusable algorithms |
+
+Dependencies point toward these contracts. Snapshot building and checking share
+RDF primitives; they no longer depend on each other's implementation. Prompt and
+snapshot request types do not import database adapters. Small public package
+exports are intentional APIs, not wrappers preserving every incidental import.
+Contracts keep exact source identities and explicit failure results; mutable state
+and I/O stay at their owning adapters.
+
+The [fresh-process boundary tests](../tests/application/test_module_boundaries.py)
+reject application/storage imports from the reusable entry points. Domain tests
+and their resource tiers are documented in [tests/README](../tests/README.md).
+Every new cross-module dependency must have a current consumer and a contract
+test; a new folder or shorter file does not establish independence by itself.
+
+Resource choices are explicit policy inputs. `DatasetLimits` owns composition
+membership/change/byte/triple/time budgets, and `check_dataset` also respects the
+checker policy. A library caller can supply validated settings; this does not yet
+expose a user-controlled server setting. Physical storage limits and strict wire
+format constraints remain enforced invariants. Do not add an environment variable
+that no runtime consumer actually reads.
+
+## Architecture review: fixes and retained migration boundaries
+
+The 2026-09-25 review consolidated CQ catalogue encoding/decoding, canonical RDF
+union construction and dataset hashing at their shared owners. It separated the
+publication adapters, removed proven unused ontology helpers and a stale worker
+alias, grouped tests by domain and moved reusable setup out of collected suites.
+Code documentation describes purpose and constraints; workpackage status belongs
+in the implementation records. Scripts remain developer entry points, described
+in [scripts/README](../scripts/README.md), not another application layer.
+
+Repository and Docker ignore rules now exclude local state, private environment
+variants, PEM keys, test environments and generated caches/reports. Deliberate
+fixtures, lockfiles and public pinned ontology bytes remain versioned. The local
+Mongo compose file has a purpose-based name; its existing project/volume identity
+is retained so current local data is not orphaned. The deployment compose file
+still describes backend/frontend and the optional durable worker.
+
+The following cannot be resolved by deleting files or renaming modules:
+
+- **Legacy caller migration:** the existing NER/ontology review dialogs and batch
+  dialog still call the old routes. Their accepted records have different storage
+  and authority from the new thread review path. Keep those boundaries explicit;
+  move each caller to the exact thread/draft contract before deleting its old path.
+  Passing new-engine tests alone does not prove the old consumer was replaced.
+- **Extraction activation:** the internal worker can persist a synthetic draft,
+  but server-authorized candidate selection, the review screen and a reviewed
+  real Core pilot remain necessary. A saved modelling review or publication
+  preparation is not an approved immutable extraction release.
+- **Packaging:** isolated APIs now have enforceable application/storage boundaries;
+  DMW is still one distribution. Publishing these as separately versioned Python
+  packages requires a dependency/versioning decision and separate build tests.
+- **Existing frontend size:** ten legacy components exceed the repository's
+  maintainability warning threshold. Refine them with the caller migration rather
+  than copying the same flows into new components or splitting markup arbitrarily.
+
+These are engineering and acceptance work, not reasons to request another ontology
+baseline or halt independent implementation. No claim of zero remaining technical
+debt or complete end-user acceptance follows from this review.
+
 ## Backward audit and assigned refactoring
 
 | Existing boundary | Keep and reuse | Refactoring required and owning package | Proof before removing old code |
@@ -15,7 +95,7 @@ DMW is a research workbench: import/prepare material, compose a pipeline and pro
 | [Annotation engine](../src/datamodel_workflow/generation/engine.py), [modelling](../src/datamodel_workflow/generation/modelling.py), [executor](../src/datamodel_workflow/generation/execution.py) (WP8/11) | Explicit stage functions and single GTA completion/retry/tool loop | WP29: lift supported fixed recipe sequencing into a typed pipeline resolver; make current annotation/plan/model recipes installed configurations. WP28 adds deterministic mapping as a stage, not another engine. | Two materially different user-composed recipes use the same worker/executor; invalid graphs fail before calls. |
 | [Request tools](../src/datamodel_workflow/generation/request_tools.py), [modelling preparation](../src/datamodel_workflow/modelling_runtime.py) (WP11) | Closed tools and frozen selected-source context | WP27/29: corpus-scoped search/retrieval skill grants intersect actual access at every call; external I/O only through connector service. Revocation stops new reads and blocks unpublished output reuse/publication pending explicit review, while protected audit remains. Current selected sources do not imply access to a whole corpus. | Forged corpus IDs, prompt injection and revoked access cannot broaden search or cache reuse; each result cites its exact revision. |
 | [Threads](../src/datamodel_workflow/threads), [batches](../src/datamodel_workflow/threads/batches.py) (WP5/9/13/14) | One audit, queue, owner scope, bounded worker and idempotent commands | WP16/29: typed supported task dispatch, frozen pipeline/source selection; no separate job system per corpus. Current batch annotation restriction is explicit and must not become a permanent design limit. | Browser close/restart/retry does not duplicate jobs; carry-forward retains selected decisions and exact sources, not implicit extra access. |
-| [Checker](../src/datamodel_workflow/validation), [publisher](../src/datamodel_workflow/publishing.py) (WP10/12) | One CQ/SHACL authority and exact reviewed candidate; SHACL checks instance data, with named-class hierarchy only from the pinned schema | WP20/21/28 bind mapping/provenance and prospective integration dataset to the report; WP22 enforces its destination revision at promotion. Raw corpus activation is not semantic integration. | Ontology individuals cannot supply missing evidence or become unintended data targets; subclass requirements still apply; unsupported required shape execution fails. Record-only conformance cannot approve cross-record integration. |
+| [Checker](../src/datamodel_workflow/validation), [publisher](../src/datamodel_workflow/publishing/core.py) (WP10/12) | One CQ/SHACL authority and exact reviewed candidate; SHACL checks instance data, with named-class hierarchy only from the pinned schema | WP20/21/28 bind mapping/provenance and prospective integration dataset to the report; WP22 enforces its destination revision at promotion. Raw corpus activation is not semantic integration. | Ontology individuals cannot supply missing evidence or become unintended data targets; subclass requirements still apply; unsupported required shape execution fails. Record-only conformance cannot approve cross-record integration. |
 | [Legacy routes](../src/datamodel_workflow/routes/ontology.py), [RG routes](../src/datamodel_workflow/routes/regests.py) (WP15) | Source viewer/auth and useful mature UI components | Remove old engine/transport only after named caller migration. Keep RG-specific behavior in its adapter; do not spread it into new core modules to preserve old wire shapes. | Final UI/CLI replacement and unfinished-work/rollback tests; no source data purge. |
 | WP17-19/22/24 | Provider adapters, secrets, export, onboarding have separate owners | Corpus credentials and AI connections may share secret primitives but not authority or fallback. Onboarding consumes WP26-29; outbound export does not become an import path. | Changing a source or provider connection cannot silently change billed party, corpus access or publication destination. |
 

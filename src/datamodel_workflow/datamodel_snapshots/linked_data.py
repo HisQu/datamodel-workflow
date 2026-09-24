@@ -15,8 +15,8 @@ from urllib.parse import urldefrag, urlsplit
 from rdflib import Graph, URIRef
 from rdflib.namespace import OWL, RDF, RDFS, SH, XSD
 
-from ..validation.bounded import disable_network, run_bounded
-from ..validation.rdf import canonical_rdf_input, declared_terms, schema_references
+from ..bounded_execution import disable_network, run_bounded
+from ..rdf import canonical_rdf_input, declared_terms, schema_references
 from .http_rdf import HttpRdfResponse, LinkedDataRetrievalError
 
 
@@ -79,10 +79,11 @@ def _parse_worker(
             # RDF/XML commonly uses a local DTD for namespace abbreviations.
             # Keep those, but disable external general/parameter entities in
             # RDFLib's SAX parser so file and network entity URLs cannot load.
-            from rdflib.plugins.parsers import rdfxml
-            from rdflib.parser import InputSource
             from xml.sax.handler import feature_external_ges, feature_external_pes
             from xml.sax.xmlreader import XMLReader
+
+            from rdflib.parser import InputSource
+            from rdflib.plugins.parsers import rdfxml
 
             create_parser = rdfxml.create_parser
 

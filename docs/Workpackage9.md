@@ -31,7 +31,7 @@ Implemented entry points:
 
 - [queue](../src/datamodel_workflow/threads/queue.py), [worker](../src/datamodel_workflow/threads/worker.py) and [service](../src/datamodel_workflow/threads/service.py) — scheduling, execution and owner actions over the WP5 repository.
 - [thread routes](../src/datamodel_workflow/routes/threads.py), [runtime composition](../src/datamodel_workflow/generation_runtime.py) and [worker process](../src/datamodel_workflow/worker.py) — explicit capability boundary and separate deployment.
-- [worker integration tests](../tests/test_thread_worker.py), [HTTP integration tests](../tests/test_thread_routes.py) and [service boundary tests](../tests/test_thread_service_boundaries.py).
+- [worker integration tests](../tests/threads/test_thread_worker.py), [HTTP integration tests](../tests/threads/test_thread_routes.py) and [service boundary tests](../tests/threads/test_thread_service_boundaries.py).
 
 The following legacy consumers stay on their existing path until Patrick switches
 them to the thread API. They never start both engines for one action.
@@ -46,8 +46,8 @@ them to the thread API. They never start both engines for one action.
 - [docker-compose.yml](../docker-compose.yml) — Add one separately deployed worker service.
 - [useWorkflowRunner.ts](../frontend/src/hooks/useWorkflowRunner.ts) — Current consumers use both progress transports.
 - [NerDialog.tsx](../frontend/src/components/ner/NerDialog.tsx) — Existing UI acceptance path.
-- [test_worker_timeout_contract.py](../tests/test_worker_timeout_contract.py) — Timeout behavior.
-- [test_workflow_events_contract.py](../tests/test_workflow_events_contract.py) — Current event repository contracts.
+- [test_worker_timeout_contract.py](../tests/tooling/test_worker_timeout_contract.py) — Timeout behavior.
+- [test_workflow_events_contract.py](../tests/application/test_workflow_events_contract.py) — Current event repository contracts.
 
 ## Implementation steps
 
@@ -67,7 +67,7 @@ them to the thread API. They never start both engines for one action.
 - **W9-AC4:** Backend contracts let one owner generate, edit, accept, reject and copy a draft with branch/draft isolation and defined terminal outcomes. Every retained current-frontend transition adapter passes its selected contracts; deliberate changes have a documented replacement or retirement disposition.
 - **W9-AC5:** Polling and event delivery report the same terminal result after reconnect; neither transport creates a second run.
 
-Add proposed tests/test_thread_worker.py and HTTP adapter tests; run existing progress/event/worker-timeout tests. Use a disposable worker/Mongo integration test for restart and claim behavior.
+Add proposed tests/threads/test_thread_worker.py and HTTP adapter tests; run existing progress/event/worker-timeout tests. Use a disposable worker/Mongo integration test for restart and claim behavior.
 
 **Backend completion:** W9-AC1–AC5, the capability handoff and selected adapter tests may be completed independently of frontend delivery. **Integrated rollout:** the delivered annotation experience must demonstrate generation, editing, acceptance, rejection, copying and recovery on two branches and be reviewed with Johannes and the historians. Their review judges the delivered capability; it does not add approvals to individual thread acceptance. WP9a is an intermediate prototype; Patrick's coordinated integration in WP13 and the rollout review remain separate gates.
 

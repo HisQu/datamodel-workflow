@@ -33,7 +33,7 @@ The implementation and its trust limits are recorded in
 [`validation/models.py`](../src/datamodel_workflow/validation/models.py), the
 single [CLI](../scripts/check_datamodel.py), the authenticated draft-only
 [route](../src/datamodel_workflow/routes/validation.py), and focused
-[checker tests](../tests/test_validation_checker.py). The route labels all
+[checker tests](../tests/validation/test_validation_checker.py). The route labels all
 submitted sources unverified and cannot authorize release. Sibling-repository
 links below refer to the local workspace layout and need a dependency pin.
 
@@ -41,7 +41,7 @@ links below refer to the local workspace layout and need a dependency pin.
 - [ontology_payloads.py](../src/datamodel_workflow/ontology_payloads.py) — Existing artifact payload conversion.
 - [api_models.py](../src/datamodel_workflow/api_models.py) — Review/publish request boundary.
 - [ontologyMergeReview.ts](../frontend/src/types/ontologyMergeReview.ts) — Existing review payloads.
-- [test_merge_review_contract.py](../tests/test_merge_review_contract.py) — Regression fixtures.
+- [test_merge_review_contract.py](../tests/github/test_merge_review_contract.py) — Regression fixtures.
 - [kompetenzfragen_RG_gesamtkatalog_1.md](references/kompetenzfragen_RG_gesamtkatalog_1.md) — Historical CQ input; imported meaning and approval require confirmation.
 - [Pinned English core catalogue](https://github.com/HisQu/Ontology-Development/blob/ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4/src/cq/factoid_core.md) — Available candidate questions, not approved executable fixtures.
 - [CoreOntologyBaseline](workpackage1/CoreOntologyBaseline.md), [pinned rgo_core.ttl](https://github.com/HisQu/Ontology-Development/blob/ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4/src/ontology/rgo_core.ttl) — Selected core candidate and known import gaps; resolve through Workpackage4 before treating it as a complete validation input.

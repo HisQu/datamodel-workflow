@@ -17,6 +17,12 @@ review remains open. It shares the existing provider loop/checker; durable queue
 frontend pilot review and release approval are the next integration boundary.
 Do not start another extraction engine or treat this local fixture as a real pilot.
 
+2026-09-25: internal extraction drafts now use the shared durable worker. Further
+feature expansion paused for the requested [module-contract review](ArchitectureAlignment.md#module-contracts-and-independent-use),
+test reorganization and duplicate-rule cleanup. Server-authorized candidate
+selection and the existing review UI remain the next functional slice; neither
+the internal worker proof nor module cleanup completes real historical acceptance.
+
 The Git-only dependency gap is corrected in WP4/WP10; remaining endpoint diagnostics
 are engineering evidence, while Johannes reviews model meaning. Independent slices are
 the [WP16 second-project/source-refresh proof](workpackage16/Implementation.md)

@@ -35,11 +35,11 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - [justfile](../justfile) — Reproducible test environment, lock regeneration and complete deterministic test commands.
 - [test_dependencies.py](../scripts/test_dependencies.py), [requirements.txt](../tests/requirements.txt) — Small test environment derived from declared dependencies and constrained by the runtime lock.
 - [conftest.py](../tests/conftest.py), [run_tests.py](../scripts/run_tests.py) — Credential-independent test setup and offline execution profile.
-- [test_workflow_http_contract.py](../tests/test_workflow_http_contract.py), [test_generation_boundary.py](../tests/test_generation_boundary.py) — HTTP scope, terminal outcome, worker result and rollback regressions.
+- [test_workflow_http_contract.py](../tests/application/test_workflow_http_contract.py), [test_generation_boundary.py](../tests/generation/test_generation_boundary.py) — HTTP scope, terminal outcome, worker result and rollback regressions.
 - [evaluation_baseline.py](../scripts/evaluation_baseline.py), [manifest.json](../tests/fixtures/evaluation/manifest.json) — Candidate/reviewed validation; real corpus selection remains pending.
-- [test_generation_request_contract.py](../tests/test_generation_request_contract.py) — Generation request and response assertions.
-- [test_merge_review_contract.py](../tests/test_merge_review_contract.py) — Merge behavior to preserve.
-- [test_ner_copy_draft.py](../tests/test_ner_copy_draft.py) — Copy-draft and version-list behavior missing from the plan's brief inventory.
+- [test_generation_request_contract.py](../tests/generation/test_generation_request_contract.py) — Generation request and response assertions.
+- [test_merge_review_contract.py](../tests/github/test_merge_review_contract.py) — Merge behavior to preserve.
+- [test_ner_copy_draft.py](../tests/generation/test_ner_copy_draft.py) — Copy-draft and version-list behavior missing from the plan's brief inventory.
 - [client.ts](../frontend/src/api/client.ts) — Client boundary.
 - [NerDialog.tsx](../frontend/src/components/ner/NerDialog.tsx) — Annotation endpoint consumers.
 - [OntologyReviewDialog.tsx](../frontend/src/components/ontology/OntologyReviewDialog.tsx) — Merge edit/prepare/publish consumers.

@@ -372,7 +372,7 @@ def _build_ontology_files_response(
     ref_name: str,
     base_ref_name: str | None = None,
 ) -> dict[str, Any]:
-    # Retained tag/viewer consumers use legacy settings until their migration.
+    # Tag and viewer endpoints still use the compatibility settings adapter.
     return build_ontology_files_response(
         source=DatamodelSourceConfig(repository=ONTOLOGY_REPO_NAME),
         selector=DatamodelSelector(
@@ -663,7 +663,7 @@ def create_ontology_router(
 
             _validate_turtle_content(payload.ttl_content)
             processed_ttl_content = process_ttl_content(payload.ttl_content)
-            # Right now this is hardcoded on main and used for the auto-generation of annotation guidelines, but we might want to make this branch-specific in the future? TODO: evalutate if this is the case and refactor if necessary
+            # Guideline generation reads the annotation label definitions from main.
             annotation_label_classes_content, _ = _get_file_from_branch(
                 ONTOLOGY_REPO_NAME,
                 "files/raw/annotation_label_classes.md",

@@ -64,10 +64,10 @@ them. No action dual-writes legacy and thread domain collections.
 
 ## Verification and remaining rollout conditions
 
-[Worker tests](../../tests/test_thread_worker.py) use disposable local Mongo for
+[Worker tests](../../tests/threads/test_thread_worker.py) use disposable local Mongo for
 20 jobs, concurrency/fairness, claims, late results, timeout, bounded rate-limit
 deferral, restart and acceptance recovery.
-[HTTP tests](../../tests/test_thread_routes.py) exercise preview through the real
+[HTTP tests](../../tests/threads/test_thread_routes.py) exercise preview through the real
 service/worker/acceptance boundary, edit, copy, rejection and scope isolation.
 They use the deterministic GTA mock and no paid provider calls.
 

@@ -1,7 +1,7 @@
 # Workpackage20: Provenance and an explicit extraction release
 
-Status: immutable draft candidate and local one-record executor preview implemented
-2026-09-24. Provenance RDF mapping, queued pilot integration and release approval
+Status: immutable draft candidate, local preview and internal durable worker
+integration implemented 2026-09-25. Provenance RDF mapping, real pilot UI and release approval
 remain open. See the [implementation and local preview](workpackage20/Implementation.md).
 Owner: DMW contracts/export owner and ontology team.
 Original plan mapping: **release/provenance portion of WP14**. Workpackage numbers intentionally differ from the draft's WP numbers.
@@ -32,9 +32,9 @@ Relevant findings: **R1, R11, R12** in the [implementation review](Implementatio
   provider stage loop, exact source-evidence rules and offline checker.
 - [Local preview](../scripts/preview_extraction.py) replays a supplied reply through that
   executor with a mock provider; it performs no writes or paid calls.
-- [Candidate tests](../tests/test_extraction_candidate.py),
-  [executor tests](../tests/test_extraction_engine.py) and
-  [CLI tests](../tests/test_extraction_cli.py) cover fixed inputs, source proof and draft authority.
+- [Candidate tests](../tests/extraction/test_extraction_candidate.py),
+  [executor tests](../tests/extraction/test_extraction_engine.py) and
+  [CLI tests](../tests/extraction/test_extraction_cli.py) cover fixed inputs, source proof and draft authority.
 
 Links identify existing files; proposed modules named below do not exist yet. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
 

@@ -47,7 +47,7 @@ legacy model, FAISS and Mongo dependencies in the `build` extra. Existing
 consumers must select `embedding[build]` when moving to this version; DMW can
 depend on the base package for the standard-library query module.
 
-Verification: `tests/test_example_retrieval.py` exercises exact revision filtering,
+Verification: `tests/generation/test_example_retrieval.py` exercises exact revision filtering,
 one rank/one accepted batch, a real upstream index, clean start, changed source and a disposable Mongo
 accepted batch. Upstream `tests/test_document_index.py` verifies revision cache,
 stable ties, missing vectors and tamper rejection. This is a backend seam; the

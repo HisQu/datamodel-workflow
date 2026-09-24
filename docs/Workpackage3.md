@@ -29,7 +29,7 @@ The links below identify existing integration points. The [execution record](wor
 - [upstream_compat.py](../src/datamodel_workflow/upstream_compat.py) — Patching to retire.
 - [mock_annotation_generation.py](../src/datamodel_workflow/mock_annotation_generation.py) — Fixture content reusable through a mock provider.
 - [pyproject.toml](../pyproject.toml) — Actual dependency pins.
-- [test_model_catalog.py](../tests/test_model_catalog.py) — Existing catalogue contract.
+- [test_model_catalog.py](../tests/providers/test_model_catalog.py) — Existing catalogue contract.
 
 ## Implementation steps
 
@@ -77,7 +77,7 @@ to WP18 and guided setup to WP19; API support does not establish subscription ac
 - **W3-AC3:** Concurrent callers respect the configured limit; credential A cannot affect credential B.
 - **W3-AC4:** At least one native and one emulated tool round-trip succeed. Record live-provider evidence separately; mocks do not establish provider support.
 
-Run upstream GTA contract tests and DMW tests/test_model_catalog.py and tests/test_generation_unavailable_retry.py while the legacy wrapper remains. Add consumer contract tests against the pinned release.
+Run upstream GTA contract tests and DMW tests/providers/test_model_catalog.py and tests/generation/test_generation_unavailable_retry.py while the legacy wrapper remains. Add consumer contract tests against the pinned release.
 
 ## Scope, cleanup and rollout
 

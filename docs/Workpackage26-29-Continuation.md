@@ -4,6 +4,14 @@ Initial handoff at `1eabb7b` on `refactor/datamodel-workflow`, updated 2026-09-2
 
 ## Reuse the delivered boundaries
 
+Before continuing, use the [current ownership contracts](ArchitectureAlignment.md#module-contracts-and-independent-use)
+and [categorized tests](../tests/README.md). Shared RDF primitives now live outside
+the checker; CQ catalogues have one codec; publication has its own package.
+Dataset composition takes explicit validated resource limits. Extraction drafts
+can use the existing thread worker internally; server activation and real pilot
+review remain open. Reuse these boundaries rather than rebuilding them in imports,
+mapping or pipeline composition.
+
 | Package | Existing owner and usable contract | Open boundary |
 | --- | --- | --- |
 | WP26 | [`CorpusRepository`](../src/datamodel_workflow/corpus/repository.py) owns immutable scoped text revisions, exact hashes, first-read RG capture, current heads, conflicts, idempotent manual saves, history and exact pinned reads. The [corpus routes](../src/datamodel_workflow/routes/corpus.py) and [source panel](../frontend/src/components/source/SourceRevisionPanel.tsx) expose correction, comparison and explicit next-attempt refresh. The shared [visibility fence](../src/datamodel_workflow/corpus/visibility.py) commits bootstrap/save publication with the scoped version. | Named/versioned lemma and segmentation derivatives, complete onboarding and legacy generation cutover. Earlier attempts and accepted evidence stay pinned; a changed source requires explicit refresh and revalidation. |

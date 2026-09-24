@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_serializer, model_valid
 
 from .models import PinnedSource, SnapshotManifest, _iri, validate_ontology_declarations
 from .linked_data import LinkedDataPolicy
-from .resolver import ModuleRequest, SourceRequest
+from .models import ModuleRequest, SourceRequest
 
 
 class SnapshotCatalog(BaseModel):

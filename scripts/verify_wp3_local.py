@@ -1,4 +1,4 @@
-"""Prepare and verify WP3 against the existing isolated WP2 localhost instance.
+"""Prepare a local reviewer and verify the isolated localhost workflow.
 
 Setup writes only to its fixed local Mongo database. Verification uses test mode
 only on a dedicated copied regest; it never invokes a real provider or GitHub write.

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from typing import Literal, Self
 
 from gta.completion import Message, Usage
@@ -16,6 +15,7 @@ from ..text_references import (
     validate_text_span,
 )
 from .examples import Example
+from .prompts import PromptSource
 
 
 class FrozenModel(BaseModel):
@@ -23,7 +23,7 @@ class FrozenModel(BaseModel):
 
 
 class CompletionSelection(FrozenModel):
-    """New GTA capability; legacy ModelSelection keeps its narrower providers."""
+    """One explicit provider and exact model ID for a completion run."""
 
     provider: Literal["openai", "google", "kisski", "anthropic", "test"]
     model: str = Field(min_length=1)
@@ -105,27 +105,6 @@ class AnnotationInput(FrozenModel):
             require_document_text(example.document, example.source_text)
             if example.snapshot_sha256 != self.snapshot.closure_sha256:
                 raise ValueError("example snapshot differs from annotation snapshot")
-        return self
-
-
-class PromptSource(FrozenModel):
-    repository: str
-    commit_sha: str = Field(pattern=r"^[0-9a-f]{40}$")
-    path: str
-    scope: Literal["default", "personal"]
-    owner_id: str | None = None
-
-    @model_validator(mode="after")
-    def personal_owner(self) -> Self:
-        if (self.scope == "personal") != (self.owner_id is not None):
-            raise ValueError("personal prompts need an owner; defaults have none")
-        if (
-            re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", self.repository) is None
-            or not self.path
-            or self.path.startswith("/")
-            or any(part in {"", ".", ".."} for part in self.path.split("/"))
-        ):
-            raise ValueError("prompt source must identify a repository-relative path")
         return self
 
 

@@ -1,4 +1,4 @@
-# WP20/21: frozen extraction candidate and local draft preview
+# WP20/21: frozen extraction candidate and durable draft execution
 
 This implements WP20 step 4 and the first executor boundary in step 5, together
 with WP21 step 1. It is a local one-record preview, not the queued, historically
@@ -47,7 +47,7 @@ To try a failure, copy the fixture directory somewhere local, change a `quote` i
 `reply.json`, and run against that copy's `job.json`. It should return
 `invalid_source_span` and exit code 1. Changing pinned model bytes without updating
 the manifest fails integrity checks with exit code 2. The unchanged example exits 0.
-The [CLI regression](../../tests/test_extraction_cli.py) exercises these same cases.
+The [CLI regression](../../tests/extraction/test_extraction_cli.py) exercises these same cases.
 
 This command replays a supplied model reply; it does not demonstrate that a live
 model will generate a good extraction. Local input files are unverified assertions
@@ -92,3 +92,29 @@ historian review, WP12 staging publication rehearsal and explicit release decisi
 are still required. No provenance vocabulary IRIs were invented. The local Core
 DOAP endpoint diagnostic remains in [Core inputs](../workpackage4/CoreReleaseInputs.md).
 No Core or original Mongo data was mutated by this slice.
+
+## Durable worker boundary and architecture review (2026-09-25)
+
+The [prepared extraction contract](../../src/datamodel_workflow/extraction/prepared.py)
+now survives serialization through the existing thread work envelope. The shared
+worker runs the same extraction engine and stores its bounded draft, checks and
+source evidence in ordered thread history. Candidate integrity is verified before
+provider credential access. The report stores turns once rather than duplicating
+their messages and usage in separate transcript fields.
+
+Task dispatch is explicit. Annotation edit/copy/accept operations reject modelling
+and extraction drafts; the acceptance service also enforces its annotation-only
+authority. A rate-limited extraction is not automatically replayed after possible
+provider spending. Retry retains the frozen candidate and exact source revision.
+These behaviors are exercised with the existing disposable Mongo worker path.
+
+This is an internal integration boundary, not a user-facing real Core pilot.
+There is no extraction preparation HTTP endpoint or new review screen yet. The
+next slice must select authorized exact model artifacts on the server and connect
+the existing UI. A modelling review and a precommit publication candidate do not
+constitute an approved extraction closure. No release, automatic acceptance or
+export was enabled.
+
+Feature expansion paused for the requested [architecture review](../ArchitectureAlignment.md#module-contracts-and-independent-use).
+It removed shared-rule duplication, enforced independent module imports, grouped
+publication code and categorized the tests before another workflow is activated.

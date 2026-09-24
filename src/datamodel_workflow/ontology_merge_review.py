@@ -276,9 +276,7 @@ def evaluate_and_apply_merge(
         target_context=target_context,
     )
 
-    # return a WorkflowResult containing a patchplan (staged changes), a conflict report
-    # resulting from that changes and a modified version of the snippet (source) graph
-    # with potentionally modified entities (TODO: actually implement editable annotations in the UI)
+    # Evaluate the staged patch and conflicts against the selected target graph.
     workflow_result = evaluate_workflow(
         target_graph=target_context.graph,
         snippet_graph=snippet_graph,

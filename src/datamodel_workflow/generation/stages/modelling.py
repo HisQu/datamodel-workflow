@@ -1,7 +1,7 @@
 """Pure parsing and source/schema checks for proposed Mode A artifacts.
 
 The provider returns JSON for each stage. These proposals have no review authority;
-the caller assigns CQ origin/revision and runs the shared WP10 contract checker.
+the caller assigns CQ origin/revision and runs the shared offline contract checker.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from rdflib import Graph, URIRef
 from rdflib import Literal as RdfLiteral
 
 from ...content_hash import utf8_sha256
+from ...rdf import parse_rdf
 from ...text_references import (
     DocumentRef,
     SegmentRef,
@@ -22,7 +23,6 @@ from ...text_references import (
     validate_text_span,
 )
 from ...validation.models import RdfInput, RdfTerm, comparable_rdf_term
-from ...validation.rdf import parse_rdf
 from ..context import AnnotationIssue, FrozenModel
 
 _MAX_JSON_BYTES = 256_000

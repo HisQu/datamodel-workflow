@@ -11,8 +11,7 @@ from typing import Literal, Self
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .context import PromptSource
-from ..datamodel_snapshots.resolver import SourceRequest
+from ..datamodel_snapshots.models import SourceRequest
 
 _TOKEN = re.compile(r"\{(?P<source>[a-z][a-z0-9_.]*)(?::(?P<count>\d+))?\}")
 _SOURCES = frozenset(
@@ -33,6 +32,29 @@ _SOURCES = frozenset(
 )
 _OWNER = re.compile(r"[A-Za-z0-9_-]{1,120}\Z")
 _SET_ID = re.compile(r"[a-z][a-z0-9_-]{0,79}\Z")
+
+
+class PromptSource(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    repository: str
+    commit_sha: str = Field(pattern=r"^[0-9a-f]{40}$")
+    path: str
+    scope: Literal["default", "personal"]
+    owner_id: str | None = None
+
+    @model_validator(mode="after")
+    def personal_owner(self) -> Self:
+        if (self.scope == "personal") != (self.owner_id is not None):
+            raise ValueError("personal prompts need an owner; defaults have none")
+        if (
+            re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", self.repository) is None
+            or not self.path
+            or self.path.startswith("/")
+            or any(part in {"", ".", ".."} for part in self.path.split("/"))
+        ):
+            raise ValueError("prompt source must identify a repository-relative path")
+        return self
 
 
 def personal_prompt_path(owner_id: str, set_id: str) -> str:

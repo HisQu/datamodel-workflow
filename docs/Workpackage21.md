@@ -1,7 +1,7 @@
 # Workpackage21: Mode B batches, acceptance policy and measurable quality
 
-Status: prospective dataset checking and the local one-record draft executor preview
-implemented, 2026-09-24; queued real-source pilot, batches and acceptance remain open.
+Status: prospective dataset checking and one-record draft execution through the
+shared worker implemented, 2026-09-25; real-source pilot UI, batches and acceptance remain open.
 See the [dataset checking record](workpackage21/Implementation.md) and
 [WP20 candidate/executor preview](workpackage20/Implementation.md).
 Owner: DMW worker owner and first extraction project's reviewers.
@@ -33,7 +33,7 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - [BatchE2EForm.tsx](../frontend/src/components/batch/BatchE2EForm.tsx) — Batch options.
 - [BatchRunResultsTable.tsx](../frontend/src/components/batch/BatchRunResultsTable.tsx) — Individual results.
 - [useBatchE2EState.ts](../frontend/src/hooks/useBatchE2EState.ts) — Existing batch state.
-- [test_e2e_batch_parser.py](../tests/test_e2e_batch_parser.py) — Input selection tests.
+- [test_e2e_batch_parser.py](../tests/tooling/test_e2e_batch_parser.py) — Input selection tests.
 - [e2e_ids_sample.txt](../scripts/testdata/e2e_ids_sample.txt) — Existing sample input convention.
 
 ## Corpus and pipeline scope amendment (2026-09-24)
@@ -97,7 +97,7 @@ to a corrected or refreshed source silently.
   invalidates the check; failed or unavailable required checks cannot be accepted
   or exported. A pilot can exercise this against a local dataset with no external store.
 
-Add proposed tests/test_mode_b_batch.py and failure-injection tests. The 200-input
+Add proposed tests/extraction/test_mode_b_batch.py and failure-injection tests. The 200-input
 mock run proves capacity/accounting only. Agree and record the real semantic pilot's
 documents, size, costs and review threshold before executing it; do not claim a
 mock proves historical quality or automatically authorize a 200-document paid run.

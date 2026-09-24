@@ -33,9 +33,9 @@ Links below identify the reviewed entry points. The [execution record](workpacka
 - [annotation_spans.py](../src/datamodel_workflow/annotation_spans.py), [annotationSpans.ts](../frontend/src/utils/annotationSpans.ts) — Existing span routines to reuse at the boundary.
 - [evaluation_baseline.py](../scripts/evaluation_baseline.py) — Exact source-byte hashes and code-point segment offsets.
 - [ontology_preview.py](../src/datamodel_workflow/services/ontology_preview.py) — Existing preview-key consumer; no new cache subsystem in WP2.
-- [ontology files-by-ref route](../src/datamodel_workflow/routes/ontology.py#L877), [test_github_ontology_ref_endpoint.py](../tests/test_github_ontology_ref_endpoint.py) — First scoped read boundary and current HTTP regressions.
-- [test_settings.py](../tests/test_settings.py) — Defaults regression tests.
-- [test_generation_request_contract.py](../tests/test_generation_request_contract.py) — Legacy identity compatibility.
+- [ontology files-by-ref route](../src/datamodel_workflow/routes/ontology.py#L877), [test_github_ontology_ref_endpoint.py](../tests/github/test_github_ontology_ref_endpoint.py) — First scoped read boundary and current HTTP regressions.
+- [test_settings.py](../tests/application/test_settings.py) — Defaults regression tests.
+- [test_generation_request_contract.py](../tests/generation/test_generation_request_contract.py) — Legacy identity compatibility.
 
 ## Implementation steps
 
@@ -130,7 +130,7 @@ existing routines. An empty document can have no spans; zero-length spans are re
 Combining characters count as separate code points, not user-perceived grapheme clusters.
 
 Extend the existing settings, generation-identity and annotation-span tests. Add focused
-proposed tests/test_project_context.py and shared fixtures only where existing helpers do
+proposed tests/application/test_project_context.py and shared fixtures only where existing helpers do
 not cover the behavior. No model calls, ontology build, ODK, Mongo migration or frontend
 implementation is needed to prove these boundaries.
 

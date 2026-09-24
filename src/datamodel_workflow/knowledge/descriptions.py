@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 from dataclasses import dataclass
 
+from ..content_hash import json_sha256
 from .index import KnowledgeIndex
 
 
@@ -42,15 +41,10 @@ def describe_term(
     ][:max_neighbors]
     if related:
         parts.append("Related: " + ", ".join(related))
-    payload = json.dumps(
-        [index.identity_sha256, iri, max_neighbors],
-        ensure_ascii=False,
-        separators=(",", ":"),
-    ).encode("utf-8")
     return ShortDescription(
         iri=iri,
         text=". ".join(parts),
         source_module_id=term.module_id,
         index_sha256=index.identity_sha256,
-        cache_key=hashlib.sha256(payload).hexdigest(),
+        cache_key=json_sha256([index.identity_sha256, iri, max_neighbors]),
     )

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import json
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from multiprocessing.connection import Connection
@@ -11,17 +11,36 @@ from typing import Literal
 from rdflib import BNode, Graph
 from rdflib.term import Node
 
+from ..bounded_execution import disable_network, run_bounded
+from ..content_hash import json_sha256
+from ..rdf import RdfInput, canonical_rdf_input, parse_rdf, verify_file
 from ..text_references import DocumentRef
-from .bounded import disable_network, run_bounded
 from .checker import run_check
-from .identity import digest, verify_file
-from .models import RdfInput, ValidationInput, ValidationReport
-from .rdf import canonical_rdf_input, parse_rdf
+from .models import ValidationInput, ValidationReport
 
-MAX_MEMBERS = 500
-MAX_CHANGES = 500
-MAX_BYTES = 16_000_000
-MAX_TRIPLES = 100_000
+
+@dataclass(frozen=True)
+class DatasetLimits:
+    """Resource policy for one prospective composition, separate from BSON storage."""
+
+    max_members: int = 500
+    max_changes: int = 500
+    max_input_bytes: int = 16_000_000
+    max_triples: int = 100_000
+    max_seconds: float = 30.0
+
+    def __post_init__(self) -> None:
+        for name in ("max_members", "max_changes", "max_input_bytes", "max_triples"):
+            value = getattr(self, name)
+            if type(value) is not int or value <= 0:
+                raise ValueError(f"{name} must be a positive integer")
+        if type(self.max_seconds) not in (int, float) or not math.isfinite(
+            self.max_seconds
+        ) or self.max_seconds <= 0:
+            raise ValueError("max_seconds must be finite and positive")
+
+
+DEFAULT_DATASET_LIMITS = DatasetLimits()
 
 
 @dataclass(frozen=True)
@@ -65,11 +84,6 @@ class DatasetCheck:
     check_sha256: str
 
 
-def _identity(parts: object) -> str:
-    return digest(json.dumps(parts, sort_keys=True, ensure_ascii=False,
-                             separators=(",", ":")).encode("utf-8"))
-
-
 def _valid_label(value: str, label: str) -> None:
     if not isinstance(value, str) or not value or value != value.strip() or len(value) > 200:
         raise ValueError(f"{label} must be a nonempty trimmed string of at most 200 characters")
@@ -81,7 +95,7 @@ def member_fingerprint(member: DatasetMember) -> str:
     _valid_label(member.member_id, "member ID")
     _valid_label(member.revision, "member revision")
     verify_file(member.rdf)
-    return _identity((member.member_id, member.revision,
+    return json_sha256((member.member_id, member.revision,
                       member.source.model_dump(mode="json"),
                       member.rdf.path, member.rdf.format, member.rdf.sha256))
 
@@ -90,25 +104,33 @@ def dataset_manifest_sha256(members: Sequence[DatasetMember]) -> str:
     by_id = {member.member_id: member for member in members}
     if len(by_id) != len(members):
         raise ValueError("dataset has duplicate member IDs")
-    return _identity([(member_id, member_fingerprint(by_id[member_id]))
+    return json_sha256([(member_id, member_fingerprint(by_id[member_id]))
                       for member_id in sorted(by_id)])
 
 
-def _compose_worker(connection: Connection, members: tuple[DatasetMember, ...]) -> None:
+def _isolate_blank(node: Node, prefix: str) -> Node:
+    return BNode(f"m{prefix}_{node}") if isinstance(node, BNode) else node
+
+
+def _compose_worker(
+    connection: Connection, members: tuple[DatasetMember, ...], max_triples: int,
+    max_input_bytes: int,
+) -> None:
     disable_network()
     try:
         combined = Graph()
         for member in members:
-            graph = parse_rdf(member.rdf, MAX_TRIPLES)
+            graph = parse_rdf(member.rdf, max_triples, max_bytes=max_input_bytes)
             prefix = member_fingerprint(member)
 
-            def isolate(node: Node) -> Node:
-                return BNode(f"m{prefix}_{node}") if isinstance(node, BNode) else node
-
             for subject, predicate, obj in graph:
-                combined.add((isolate(subject), isolate(predicate), isolate(obj)))
-                if len(combined) > MAX_TRIPLES:
-                    raise ValueError("prospective dataset exceeds 100000 triples")
+                combined.add((
+                    _isolate_blank(subject, prefix),
+                    _isolate_blank(predicate, prefix),
+                    _isolate_blank(obj, prefix),
+                ))
+                if len(combined) > max_triples:
+                    raise ValueError(f"prospective dataset exceeds {max_triples} triples")
         connection.send((True, canonical_rdf_input("@dataset/prospective.nt", combined,
                                                    format="nt")))
     except (ValueError, UnicodeError) as error:
@@ -119,19 +141,21 @@ def _compose_worker(connection: Connection, members: tuple[DatasetMember, ...]) 
 
 def compose_dataset(
     snapshot: DatasetSnapshot, changes: Sequence[DatasetChange], *,
-    project_id: str, corpus_id: str,
+    project_id: str, corpus_id: str, limits: DatasetLimits = DEFAULT_DATASET_LIMITS,
 ) -> DatasetComposition:
     """Apply exact member operations to one supplied, immutable reference snapshot."""
     _valid_label(project_id, "project ID")
     _valid_label(corpus_id, "corpus ID")
     _valid_label(snapshot.revision, "snapshot revision")
-    if len(snapshot.members) > MAX_MEMBERS or len(changes) > MAX_CHANGES:
+    if len(snapshot.members) > limits.max_members or len(changes) > limits.max_changes:
         raise ValueError("prospective dataset exceeds member or change limit")
     if len({item.member_id for item in changes}) != len(changes):
         raise ValueError("dataset changes contain duplicate member IDs")
     supplied = (*snapshot.members, *(change.member for change in changes if change.member))
-    if sum(len(member.rdf.content) for member in supplied) > MAX_BYTES:
-        raise ValueError("prospective dataset exceeds 16 MB of supplied RDF input")
+    if sum(len(member.rdf.content) for member in supplied) > limits.max_input_bytes:
+        raise ValueError(
+            f"prospective dataset exceeds {limits.max_input_bytes} bytes of supplied RDF input"
+        )
     for member in supplied:
         if (member.source.project_id != project_id or member.source.corpus_id != corpus_id):
             raise ValueError("dataset member belongs to another project or corpus")
@@ -159,10 +183,11 @@ def compose_dataset(
             if change.member.member_id != change.member_id:
                 raise ValueError("changed member ID differs from operation ID")
             members[change.member_id] = change.member
-    if len(members) > MAX_MEMBERS:
-        raise ValueError("prospective dataset exceeds 500 members")
+    if len(members) > limits.max_members:
+        raise ValueError(f"prospective dataset exceeds {limits.max_members} members")
     ordered = tuple(members[key] for key in sorted(members))
-    result = run_bounded(_compose_worker, (ordered,), seconds=30.0,
+    result = run_bounded(_compose_worker, (ordered, limits.max_triples, limits.max_input_bytes),
+                         seconds=limits.max_seconds,
                          label="prospective dataset composition")
     if (not isinstance(result, tuple) or len(result) != 2 or result[0] is not True
             or not isinstance(result[1], RdfInput)):
@@ -170,7 +195,7 @@ def compose_dataset(
                          else "prospective dataset worker returned an invalid result")
     abox = result[1]
     manifest_sha256 = dataset_manifest_sha256(ordered)
-    dataset_sha256 = _identity({
+    dataset_sha256 = json_sha256({
         "scope": (project_id, corpus_id), "snapshot_revision": snapshot.revision,
         "prior_manifest_sha256": snapshot.manifest_sha256,
         "changes": [(item.kind, item.member_id, item.expected_member_sha256,
@@ -184,13 +209,16 @@ def compose_dataset(
 
 def check_dataset(
     base: ValidationInput, snapshot: DatasetSnapshot, changes: Sequence[DatasetChange], *,
-    project_id: str, corpus_id: str,
+    project_id: str, corpus_id: str, limits: DatasetLimits = DEFAULT_DATASET_LIMITS,
 ) -> DatasetCheck:
-    """Compose inside the check boundary, then invoke the shared WP10 checker once."""
+    """Compose inside the check boundary, then invoke the shared checker once."""
     if base.policy.scope != "corpus":
         raise ValueError("prospective dataset checks require corpus validation scope")
+    effective_limits = replace(
+        limits, max_triples=min(limits.max_triples, base.policy.max_triples),
+    )
     composition = compose_dataset(snapshot, changes, project_id=project_id,
-                                  corpus_id=corpus_id)
+                                  corpus_id=corpus_id, limits=effective_limits)
     report = run_check(replace(base, abox=composition.abox))
     return DatasetCheck(composition, report,
-                        _identity((composition.dataset_sha256, report.report_sha256)))
+                        json_sha256((composition.dataset_sha256, report.report_sha256)))

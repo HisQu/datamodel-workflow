@@ -5,9 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from multiprocessing.connection import Connection
 
+from ..bounded_execution import disable_network, run_bounded
 from ..content_hash import utf8_sha256
 from ..validation import CompetencyQuestion, RdfInput, ValidationInput, run_check
-from ..validation.bounded import disable_network, run_bounded
 from ..validation.identity import candidate_tree_identity
 from ..validation.models import ValidationReport as ContractReport
 from .candidate import CandidateArtifacts, candidate_artifacts
@@ -37,7 +37,7 @@ def _build_candidate_worker(
     target_module_path: str, owned_namespaces: tuple[str, ...],
     shape_modules: tuple[RdfInput, ...], target_shapes_path: str | None,
 ) -> None:
-    """Bound RDF parsing and blank-node canonicalization before WP10 checks."""
+    """Bound RDF parsing and blank-node canonicalization before contract checks."""
     disable_network()
     try:
         result = candidate_artifacts(

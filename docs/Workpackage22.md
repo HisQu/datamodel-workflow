@@ -54,7 +54,7 @@ Links identify existing files; proposed modules named below do not exist yet. Si
   response is reconciled by exact operation/artifact identity. File exports record
   the checked dataset manifest and make no assertion about an unrelated live store.
 
-Add proposed tests/test_export.py with HTTP fault injection and container/staging integration matrices per store. Keep network-free serialization tests in normal CI.
+Add proposed tests/export/test_export.py with HTTP fault injection and container/staging integration matrices per store. Keep network-free serialization tests in normal CI.
 
 ## Scope, cleanup and rollout
 

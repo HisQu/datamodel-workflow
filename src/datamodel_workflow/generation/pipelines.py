@@ -10,7 +10,6 @@ from __future__ import annotations
 from typing import Literal
 
 from .prompts import PromptSet, PromptStage, placeholders
-from .request_tools import tool_definitions
 
 
 def _markers(stage: PromptStage) -> set[str]:
@@ -56,6 +55,8 @@ def resolve_installed_pipeline(
 
     if task != "datamodel":
         raise ValueError("unsupported installed pipeline task")
+    from .request_tools import tool_definitions
+
     annotation = stages[0] if stages[0].parser == "annotation" else None
     remaining = stages[1:] if annotation else stages
     if not 2 <= len(remaining) <= 4:

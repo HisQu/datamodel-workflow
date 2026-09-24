@@ -14,8 +14,9 @@ from rdflib import __version__ as rdflib_version
 
 from ..content_hash import json_sha256
 from ..datamodel_snapshots.models import SnapshotManifest, derived_result_sha256
-from ..projects.config import SourcePath
-from .models import ContentInput, RdfInput, ValidationInput
+from ..projects.context import SourcePath
+from ..rdf import verify_file
+from .models import ValidationInput
 
 CHECKER_VERSION = "wp10-checker-8"
 
@@ -36,15 +37,6 @@ def digest(content: bytes) -> str:
 def candidate_tree_identity(source_hashes: Mapping[str, str]) -> str:
     """Address the exact candidate source tree used by draft and publisher checks."""
     return json_sha256(dict(source_hashes))
-
-
-def verify_file(value: RdfInput | ContentInput) -> None:
-    if not value.path or value.path != value.path.strip():
-        raise ValueError("RDF input path must be nonempty and trimmed")
-    if digest(value.content) != value.sha256:
-        raise ValueError(f"SHA-256 mismatch for {value.path}")
-    if isinstance(value, RdfInput) and value.format not in {"turtle", "nt"}:
-        raise ValueError(f"unsupported offline RDF format for {value.path}")
 
 
 def report_identity(

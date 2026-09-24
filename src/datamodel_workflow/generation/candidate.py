@@ -2,7 +2,7 @@
 
 The self-contained model snippet is never treated as a replacement file. Its
 unchanged declarations are references; additions and explicit removals affect
-only the selected writable source. Publication remains WP12's responsibility.
+only the selected writable source. This builder grants no publication authority.
 """
 
 from __future__ import annotations
@@ -17,9 +17,8 @@ from rdflib.compare import isomorphic
 from rdflib.namespace import OWL, RDF
 from rdflib.term import Node
 
-from ..validation.identity import verify_file
+from ..rdf import canonical_rdf_input, combined_rdf_input, parse_rdf, verify_file
 from ..validation.models import RdfInput
-from ..validation.rdf import canonical_rdf_input, parse_rdf
 from .stages.modelling import ModelProposal
 
 _MAX_TRIPLES = 100_000
@@ -28,7 +27,7 @@ Triple = tuple[Node, Node, Node]
 
 @dataclass(frozen=True)
 class CandidateArtifacts:
-    """Exact candidate bytes plus derived combined shapes for the WP10 checker."""
+    """Exact source bytes plus combined shapes for the shared offline checker."""
 
     modules: tuple[RdfInput, ...]
     shape_modules: tuple[RdfInput, ...]
@@ -211,12 +210,9 @@ def _patch_nt(triples: set[Triple]) -> str:
 def _combined_shapes(sources: tuple[RdfInput, ...]) -> RdfInput | None:
     if not sources:
         return None
-    combined = Graph()
-    for source in sources:
-        combined += _verified_graph(source)
-        if len(combined) > _MAX_TRIPLES:
-            raise ValueError("combined shapes exceed triple limit")
-    return canonical_rdf_input("candidate-combined-shapes.ttl", combined)
+    return combined_rdf_input(
+        "candidate-combined-shapes.ttl", sources, max_triples=_MAX_TRIPLES,
+    )
 
 
 def candidate_artifacts(
