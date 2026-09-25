@@ -262,17 +262,7 @@ export default function RegestList({
       );
     })}
 
-    {isSearchResult ? (
-      <li className="flex justify-center pt-4">
-        <AppButton
-          onClick={onClearSearch}
-          size="sm"
-          variant="secondary"
-        >
-          {t("drawer.clearSearch")}
-        </AppButton>
-      </li>
-    ) : hasMore ? (
+    {hasMore ? (
       <li className="flex justify-center pt-4">
         <AppButton
           onClick={onLoadMore}
@@ -281,6 +271,17 @@ export default function RegestList({
           variant="secondary"
         >
           {loadingMore ? t("drawer.loadingMore") : t("drawer.loadMore")}
+        </AppButton>
+      </li>
+    ) : null}
+    {isSearchResult ? (
+      <li className="flex justify-center pt-2">
+        <AppButton
+          onClick={onClearSearch}
+          size="sm"
+          variant="secondary"
+        >
+          {t("drawer.clearSearch")}
         </AppButton>
       </li>
     ) : null}

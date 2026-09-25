@@ -46,6 +46,20 @@ interface MetadataResponse {
   has_next: boolean;
 }
 
+interface FulltextSearchResult {
+  id: string;
+  type: RegestType;
+  score: number;
+}
+
+interface FulltextSearchResponse {
+  success: boolean;
+  page: number;
+  page_size: number;
+  total: number;
+  results: FulltextSearchResult[];
+}
+
 interface CachedRegestDetails {
   entry: IRegestaEntry;
   cachedAt: number;
@@ -83,7 +97,7 @@ const parseDialogState = (value: string | null): WorkflowDialogState => {
 };
 
 const AppInner: React.FC = () => {
-  const {isAuthenticated, fetchJSON, logout} = useAuth();
+  const { isAuthenticated, fetchJSON, logout } = useAuth();
   const { activeBranch } = useOntologyBranch();
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -99,7 +113,14 @@ const AppInner: React.FC = () => {
   const [totalPages, setTotalPages] = useState(0);
   const [hasNext, setHasNext] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  
+  const [fulltextSearchResults, setFulltextSearchResults] = useState<IRegestaEntry[] | null>(null);
+  const [fulltextSearchPage, setFulltextSearchPage] = useState(1);
+  const [fulltextSearchHasNext, setFulltextSearchHasNext] = useState(false);
+  const [fulltextSearchTotalPages, setFulltextSearchTotalPages] = useState(0);
+  const [fulltextSearchLoading, setFulltextSearchLoading] = useState(false);
+  const [fulltextSearchLoadingMore, setFulltextSearchLoadingMore] = useState(false);
+  const fulltextSearchRequestSeqRef = useRef(0);
+
   const [activeType, setActiveType] = useState<RegestType>(() => {
     const params = new URLSearchParams(window.location.search);
     const typeParam = params.get("type");
@@ -157,7 +178,98 @@ const AppInner: React.FC = () => {
     [activeBranch]
   );
 
-  const loadRegestsMetadata = useCallback( async (page: number = 1, append: boolean = false) => {
+  const loadFulltextSearchResults = useCallback(
+    async (query: string, page: number = 1, append: boolean = false) => {
+      const requestSeq = ++fulltextSearchRequestSeqRef.current;
+      const isFirstPage = page === 1 && !append;
+
+      try {
+        if (isFirstPage) {
+          setFulltextSearchLoading(true);
+        } else {
+          setFulltextSearchLoadingMore(true);
+        }
+
+        const url = apiUrl(
+          withBranchQuery(
+            `/api/regests/fulltext/${encodeURIComponent(query)}?page=${page}&page_size=${REGESTS_PAGE_SIZE}`,
+            activeBranch
+          )
+        );
+        const data = await fetchJSON<FulltextSearchResponse>(url);
+        if (requestSeq !== fulltextSearchRequestSeqRef.current) {
+          return;
+        }
+
+        const loadingLabel = t("common.loading");
+        const nextEntries: IRegestaEntry[] = data.results.map((result) => ({
+          id: result.id,
+          type: result.type,
+          regesta: {
+            full_text: loadingLabel,
+            header: { text: loadingLabel, entities: [] },
+            subentries: {},
+            regest_type: result.type,
+            competency_questions: [],
+          },
+          hasConflicts: !!mockConflicts[result.id],
+        }));
+        const existingEntries = append ? (fulltextSearchResults || []) : [];
+        const combinedEntries = [...existingEntries, ...nextEntries];
+        const dedupedEntries = combinedEntries.filter(
+          (entry, index, entries) =>
+            entries.findIndex((candidate) => candidate.id === entry.id) === index
+        );
+
+        setFulltextSearchResults(dedupedEntries);
+        setFulltextSearchPage(data.page);
+        setFulltextSearchHasNext(data.page * data.page_size < data.total);
+        setFulltextSearchTotalPages(Math.ceil(data.total / data.page_size));
+      } catch (err) {
+        if (requestSeq === fulltextSearchRequestSeqRef.current) {
+          console.error("Error fetching fulltext search results:", err);
+          if (isFirstPage) {
+            throw err;
+          }
+        }
+      } finally {
+        if (requestSeq === fulltextSearchRequestSeqRef.current) {
+          setFulltextSearchLoading(false);
+          setFulltextSearchLoadingMore(false);
+        }
+      }
+    },
+    [activeBranch, fetchJSON, fulltextSearchResults, t]
+  );
+
+  const clearFulltextSearch = useCallback(() => {
+    fulltextSearchRequestSeqRef.current += 1;
+    setFulltextSearchResults(null);
+    setFulltextSearchPage(1);
+    setFulltextSearchHasNext(false);
+    setFulltextSearchTotalPages(0);
+    setFulltextSearchLoading(false);
+    setFulltextSearchLoadingMore(false);
+  }, []);
+
+  const handleFulltextSearch = useCallback(
+    async (query: string) => {
+      clearFulltextSearch();
+      await loadFulltextSearchResults(query, 1, false);
+    },
+    [clearFulltextSearch, loadFulltextSearchResults]
+  );
+
+  const loadMoreFulltextSearchResults = useCallback(
+    (query: string) => {
+      if (fulltextSearchHasNext && !fulltextSearchLoadingMore) {
+        void loadFulltextSearchResults(query, fulltextSearchPage + 1, true);
+      }
+    },
+    [fulltextSearchHasNext, fulltextSearchLoadingMore, fulltextSearchPage, loadFulltextSearchResults]
+  );
+
+  const loadRegestsMetadata = useCallback(async (page: number = 1, append: boolean = false) => {
     const requestSeq = ++regestMetadataRequestSeqRef.current;
     const isFirstPage = page === 1 && !append;
     const cacheKey = buildMetadataCacheKey(activeType, activeSortBy);
@@ -193,13 +305,13 @@ const AppInner: React.FC = () => {
       if (requestSeq !== regestMetadataRequestSeqRef.current) {
         return;
       }
-  
+
       // Transform metadata into IRegestaEntry format
       const transformedRegests: IRegestaEntry[] = data.items.map((item) => {
         // unique key for each version
         const entryId = item.version ? `${item.id}_v${item.version}` : `${item.id}`;
         const loadingLabel = t("common.loading");
-        
+
         return {
           id: entryId,
           type: item.type as RegestType,
@@ -286,6 +398,7 @@ const AppInner: React.FC = () => {
     regestDetailsInFlightRef.current.clear();
     regestMetadataCacheRef.current.clear();
     regestMetadataInitializedRef.current = false;
+    clearFulltextSearch();
     restoredSelectionKeyRef.current = "";
     setSelectedRegesta(null);
     setRegests([]);
@@ -301,7 +414,7 @@ const AppInner: React.FC = () => {
       ner_version: null,
       ontology_version: null,
     });
-  }, [activeBranch, updateUrlParams]);
+  }, [activeBranch, clearFulltextSearch, updateUrlParams]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -674,7 +787,7 @@ const AppInner: React.FC = () => {
 
   const refreshCurrentRegest = useCallback(async () => {
     if (!selectedRegesta) return;
-    
+
     const originalId = selectedRegesta.id.split('_')[0];
     await loadLatestRegestById(originalId, selectedRegesta, { forceRefresh: true });
   }, [selectedRegesta, loadLatestRegestById]);
@@ -810,7 +923,7 @@ const AppInner: React.FC = () => {
   }
 
   return (
-    <NavigationDrawer 
+    <NavigationDrawer
       regestaList={regests}
       selectedRegestaId={selectedRegesta?.id || null}
       onSelectRegesta={handleSelectRegesta}
@@ -825,6 +938,15 @@ const AppInner: React.FC = () => {
       loadingMore={loadingMore}
       currentPage={currentPage}
       totalPages={totalPages}
+      fulltextSearchResults={fulltextSearchResults}
+      fulltextSearchPage={fulltextSearchPage}
+      fulltextSearchTotalPages={fulltextSearchTotalPages}
+      fulltextSearchLoading={fulltextSearchLoading}
+      fulltextSearchLoadingMore={fulltextSearchLoadingMore}
+      fulltextSearchHasNext={fulltextSearchHasNext}
+      onFulltextSearch={handleFulltextSearch}
+      onLoadMoreFulltextSearchResults={loadMoreFulltextSearchResults}
+      onClearFulltextSearch={clearFulltextSearch}
       activeType={activeType}
       activeSortBy={activeSortBy}
       onApplyFilters={applyFilter}
@@ -834,7 +956,7 @@ const AppInner: React.FC = () => {
       {showingProfileInApp ? (
         <Profile embedded={true} backPath="/app" />
       ) : (
-        <MainContent 
+        <MainContent
           regestaEntry={selectedRegesta}
           onDataUpdate={handleDataUpdate}
           dialogState={dialogStateFromUrl}

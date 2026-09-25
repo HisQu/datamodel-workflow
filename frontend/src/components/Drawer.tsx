@@ -32,6 +32,15 @@ interface NavigationDrawerProps {
   loadingMore?: boolean;
   currentPage?: number;
   totalPages?: number;
+  fulltextSearchResults?: IRegestaEntry[] | null;
+  fulltextSearchPage?: number;
+  fulltextSearchTotalPages?: number;
+  fulltextSearchLoading?: boolean;
+  fulltextSearchLoadingMore?: boolean;
+  fulltextSearchHasNext?: boolean;
+  onFulltextSearch?: (query: string) => Promise<void>;
+  onLoadMoreFulltextSearchResults?: (query: string) => void;
+  onClearFulltextSearch?: () => void;
   activeType: RegestType;
   activeSortBy: "id" | "created_at" | "version";
   onApplyFilters: (filters: { type: RegestType; sortBy: "id" | "created_at" | "version" }) => void;
@@ -66,20 +75,6 @@ type MetadataItem = {
   generation_placeholder?: boolean;
 };
 
-type SearchResult = {
-  id: string;
-  type: RegestType;
-  score: number;
-};
-
-type SearchResponse = {
-  success: boolean;
-  page: number;
-  page_size: number;
-  total: number;
-  results: SearchResult[];
-};
-
 type MetadataResponse = {
   items: MetadataItem[];
 };
@@ -99,23 +94,23 @@ function metadataItemToEntry(item: MetadataItem, loadingLabel: string): IRegesta
       generation_placeholder: item.type === "ontology" ? false : Boolean(item.generation_placeholder),
       ...(item.version && item.type === "ontology"
         ? {
-            ontology: {
-              version: item.version,
-              explanation: loadingLabel,
-              tbox: loadingLabel,
-              abox: loadingLabel,
-              annotation_versions: item.linked_annotations?.map((annotation) => annotation.version) || [],
-              generation_placeholder: Boolean(item.generation_placeholder),
-            },
-          }
+          ontology: {
+            version: item.version,
+            explanation: loadingLabel,
+            tbox: loadingLabel,
+            abox: loadingLabel,
+            annotation_versions: item.linked_annotations?.map((annotation) => annotation.version) || [],
+            generation_placeholder: Boolean(item.generation_placeholder),
+          },
+        }
         : {}),
       ...(item.version && item.type === "annotated"
         ? {
-            annotation_guideline_delta: {
-              version: item.version,
-              changes_summary: `Annotation version ${item.version}`,
-            },
-          }
+          annotation_guideline_delta: {
+            version: item.version,
+            changes_summary: `Annotation version ${item.version}`,
+          },
+        }
         : {}),
     },
     hasConflicts: false,
@@ -137,6 +132,15 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   loadingMore = false,
   currentPage = 1,
   totalPages = 1,
+  fulltextSearchResults = null,
+  fulltextSearchPage = 1,
+  fulltextSearchTotalPages = 0,
+  fulltextSearchLoading = false,
+  fulltextSearchLoadingMore = false,
+  fulltextSearchHasNext = false,
+  onFulltextSearch,
+  onLoadMoreFulltextSearchResults,
+  onClearFulltextSearch,
   activeType,
   activeSortBy,
   onApplyFilters,
@@ -169,6 +173,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     type: RegestType;
     sortBy: "id" | "created_at" | "version";
   } | null>(null);
+  const [fulltextSearchQuery, setFulltextSearchQuery] = useState("");
   const [randomLoading, setRandomLoading] = useState(false);
   const [randomError, setRandomError] = useState<string | null>(null);
   const [batchDialogOpen, setBatchDialogOpen] = useState(false);
@@ -195,6 +200,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     setSearchQuery("");
     setSearchError(null);
     setSearchRestoreFilter(null);
+    setFulltextSearchQuery("");
     setExpandedRegests(new Set());
     setExpandedOntologyVersions(new Set());
   }, [activeBranch]);
@@ -203,9 +209,18 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     localStorage.setItem("useShortRegestIds", JSON.stringify(useShortRegestIds));
   }, [useShortRegestIds]);
 
-  const effectiveListType = searchResultType ?? activeType;
-  const effectiveRegestaList = searchResultEntries ?? regestaList;
-  const isSearchResultMode = Boolean(searchResultEntries && searchResultType);
+  const isFulltextSearchMode = Boolean(fulltextSearchResults);
+  const effectiveListType = isFulltextSearchMode
+    ? fulltextSearchResults?.[0]?.type ?? activeType
+    : searchResultType ?? activeType;
+  const effectiveRegestaList = useMemo(
+    () =>
+      isFulltextSearchMode
+        ? fulltextSearchResults || []
+        : searchResultEntries ?? regestaList,
+    [fulltextSearchResults, isFulltextSearchMode, regestaList, searchResultEntries]
+  );
+  const isSearchResultMode = isFulltextSearchMode || Boolean(searchResultEntries && searchResultType);
 
   const groupedRegests = useMemo(() => {
     const groups = new Map<string, IRegestaEntry[]>();
@@ -330,28 +345,23 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       return;
     }
 
+    setSearchLoading(true);
+    setSearchError(null);
+
     const normalizedRegestId = normalizeRegestIdInput(trimmedQuery);
 
     if (!normalizedRegestId) {
 
       try {
-
-        const searchResponse = await fetchJSON<SearchResponse>(apiUrl(withBranchQuery(`/api/regests/fulltext/${trimmedQuery}`, activeBranch)));
-
-        if (!searchResponse?.success || !searchResponse?.results) {
+        if (!onFulltextSearch) {
           setSearchError(t("drawer.searchFailed"));
           return;
         }
-
-        //show all results
-        let nextSearchResultEntries = searchResponse.results?.map((item) => metadataItemToEntry(item, loadingLabel))
-
-        setSearchResultEntries(nextSearchResultEntries);
-
-        setSelectedId(searchResponse.results[0].id);
-
+        setSearchResultEntries(null);
+        setSearchResultType(null);
+        setFulltextSearchQuery(trimmedQuery);
+        await onFulltextSearch(trimmedQuery);
         setSearchQuery("");
-
       } catch {
         setSearchError(t("drawer.searchFailed"));
       } finally {
@@ -446,6 +456,10 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   };
 
   const handleClearSearch = () => {
+    if (isFulltextSearchMode) {
+      onClearFulltextSearch?.();
+      setFulltextSearchQuery("");
+    }
     setSearchResultEntries(null);
     setSearchResultType(null);
     setSearchQuery("");
@@ -534,7 +548,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   const deleteDialogTitle = pendingDelete
     ? pendingDelete.kind === "annotated"
       ? t("drawer.deleteAnnotationTitle")
-     : t("drawer.deleteOntologyTitle")
+      : t("drawer.deleteOntologyTitle")
     : "";
 
   const deleteDialogBaseMessage = pendingDelete
@@ -554,9 +568,9 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     <div className="app-shell flex h-screen overflow-hidden">
       <DrawerTopBar
         open={open}
-        currentPage={currentPage}
-        totalPages={totalPages}
-        count={regestaList.length}
+        currentPage={isFulltextSearchMode ? fulltextSearchPage : currentPage}
+        totalPages={isFulltextSearchMode ? fulltextSearchTotalPages : totalPages}
+        count={effectiveRegestaList.length}
         hasPreviousRegest={hasPreviousRegest}
         hasNextRegest={hasNextRegest}
         onSelectPreviousRegest={handleSelectPrevious}
@@ -571,13 +585,13 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           open ? "translate-x-0" : "-translate-x-full"
         )}
       >
-      <DrawerSidebarControls
+        <DrawerSidebarControls
           activeType={activeType}
           randomEnabled={Boolean(onSelectRandomRegest)}
           randomLoading={randomLoading}
           randomError={randomError}
           searchQuery={searchQuery}
-          searchLoading={searchLoading}
+          searchLoading={searchLoading || fulltextSearchLoading}
           searchError={searchError}
           onRandom={handleRandomSelection}
           useShortRegestIds={useShortRegestIds}
@@ -599,8 +613,8 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
             useShortRegestIds={useShortRegestIds}
             expandedRegests={expandedRegests}
             expandedOntologyVersions={expandedOntologyVersions}
-            hasMore={isSearchResultMode ? false : hasMore}
-            loadingMore={isSearchResultMode ? false : loadingMore}
+            hasMore={isFulltextSearchMode ? fulltextSearchHasNext : isSearchResultMode ? false : hasMore}
+            loadingMore={isFulltextSearchMode ? fulltextSearchLoadingMore : isSearchResultMode ? false : loadingMore}
             isSearchResult={isSearchResultMode}
             onSelectRegest={handleRegestaClick}
             onSelectAnnotation={handleAnnotationClick}
@@ -626,7 +640,11 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                 return next;
               })
             }
-            onLoadMore={onLoadMore}
+            onLoadMore={
+              isFulltextSearchMode
+                ? () => onLoadMoreFulltextSearchResults?.(fulltextSearchQuery)
+                : onLoadMore
+            }
             onClearSearch={handleClearSearch}
             onRequestDelete={openDeleteDialog}
             t={t}
