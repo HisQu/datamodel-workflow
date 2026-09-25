@@ -20,16 +20,16 @@ export default function ExtractionPilotPanel({ api, thread, busy }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
   const [refresh, setRefresh] = useState(0);
-  const [hasMore, setHasMore] = useState(false);
+  const [nextAfter, setNextAfter] = useState<string | null>(null);
 
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => {
     let current = true;
-    void threadApi.extractionPilots(thread._id).then(rows => {
+    void threadApi.extractionPilots(thread._id).then(page => {
       if (!current) return;
-      setPlans(previous => [...rows, ...previous.filter(old => !rows.some(row => row.pilot_id === old.pilot_id))]);
-      setHasMore(rows.length === 20);
-      setSelectedId(previous => previous || rows[0]?.pilot_id || "");
+      setPlans(page.items);
+      setNextAfter(page.next_after);
+      setSelectedId(page.items[0]?.pilot_id || "");
     }).catch(cause => { if (current) setError(threadErrorMessage(cause)); });
     return () => { current = false; };
   }, [threadApi, thread._id, refresh]);
@@ -43,14 +43,14 @@ export default function ExtractionPilotPanel({ api, thread, busy }: Props) {
   }, [threadApi, thread._id, selectedId, refresh]);
 
   const loadMore = async () => {
-    const last = plans[plans.length - 1];
-    if (!last) return;
+    if (!nextAfter) return;
     setWorking(true); setError(null);
     try {
-      const rows = await threadApi.extractionPilots(thread._id, last.pilot_id);
+      const page = await threadApi.extractionPilots(thread._id, nextAfter);
       if (!mounted.current) return;
-      setPlans(previous => [...previous, ...rows]);
-      setHasMore(rows.length === 20);
+      setPlans(previous => [...previous, ...page.items.filter(row =>
+        !previous.some(old => old.pilot_id === row.pilot_id))]);
+      setNextAfter(page.next_after);
     } catch (cause) { if (mounted.current) setError(threadErrorMessage(cause)); }
     finally { if (mounted.current) setWorking(false); }
   };
@@ -94,7 +94,7 @@ export default function ExtractionPilotPanel({ api, thread, busy }: Props) {
         </option>)}
       </select>
     </label>}
-    {hasMore && <AppButton size="sm" onClick={loadMore} disabled={working}>{t("threads.pilotLoadMore")}</AppButton>}
+    {nextAfter && <AppButton size="sm" onClick={loadMore} disabled={working}>{t("threads.pilotLoadMore")}</AppButton>}
     {error && <p role="alert" className="threads-error">{error}</p>}
     {pilot?.pilot_id === selectedId && <>
       <p className="threads-hint">{t("threads.pilotSummary", {

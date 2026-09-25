@@ -2,7 +2,7 @@ import { ApiClient } from "../api/client";
 import { ApiError } from "../utils/apiError";
 import { PersonalRecipeChoice } from "./recipes";
 import { ModelSelection } from "../types/modelCatalog";
-import { AcceptanceReceipt, AnnotationDraft, ContinuationPreview, ExtractionCandidate, ExtractionPilot, ExtractionPilotSummary, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, Thread, ThreadBatch, ThreadCapabilities, ThreadEvents, ThreadTask } from "./types";
+import { AcceptanceReceipt, AnnotationDraft, ContinuationPreview, ExtractionCandidate, ExtractionPilot, ExtractionPilotPage, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, Thread, ThreadBatch, ThreadCapabilities, ThreadEvents, ThreadTask } from "./types";
 
 const base = "/api/threads";
 const segment = (id: string) => encodeURIComponent(id);
@@ -27,7 +27,7 @@ export function createThreadApi(api: ApiClient) {
     saveIntent: (body: { thread_id: string; document_ids: string[]; branch: string; intent: string; task: ThreadTask }) =>
       api.post<Thread>(`${base}/intents`, body),
     extractionCandidate: () => api.get<ExtractionCandidate>(`${base}/extraction-candidate`),
-    extractionPilots: (id: string, after?: string) => api.get<ExtractionPilotSummary[]>(
+    extractionPilots: (id: string, after?: string) => api.get<ExtractionPilotPage>(
       `${base}/${segment(id)}/pilots${after ? `?after=${segment(after)}` : ""}`),
     extractionPilot: (id: string, pilotId: string) =>
       api.get<ExtractionPilot>(`${base}/${segment(id)}/pilots/${segment(pilotId)}`),

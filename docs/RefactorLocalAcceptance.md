@@ -45,8 +45,8 @@ clear, and whether continuation preserves what matters. No immediate domain sign
 is needed to continue engineering. The real-source comparison remains a release gate.
 
 The latest slice adds registered draft-pilot progress and replaces partial batch
-scheduling with atomic creation. Local annotation batch starts currently report
-the missing pinned annotation prompt; extraction reports the missing configured
+scheduling with atomic creation. Local annotation batches need a pinned annotation
+prompt and compatible pinned label guidelines; extraction reports the missing configured
 Core candidate and extraction prompt. These messages are expected until those
 inputs are selected. Automated tests cover the machinery; do not interpret them
 as a completed real Core pilot. The new pilot panel still needs a visual review.

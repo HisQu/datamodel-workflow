@@ -19,7 +19,7 @@ test("registration retries one ID and shows persisted draft facts", async () => 
   Object.defineProperty(global, "crypto", { configurable: true, value: { randomUUID: () => "pilot-1" } });
   const get = jest.fn(async (path: string) => {
     if (path.endsWith("/extraction-candidate")) return candidate;
-    if (path.endsWith("/pilots")) return [];
+    if (path.endsWith("/pilots")) return { items: [], next_after: null };
     return pilot;
   });
   const post = jest.fn().mockRejectedValueOnce(new Error("response lost")).mockResolvedValue(pilot);
@@ -42,15 +42,15 @@ test("a late pilot list from the prior owner/thread cannot replace the selected 
   }] };
   const get = jest.fn(async (path: string) => {
     if (path === "/api/threads/t1/pilots") return oldList;
-    if (path === "/api/threads/t2/pilots") return [{ pilot_id: "pilot2", thread_id: "t2",
-      candidate_sha256: next.candidate_sha256, created_at: next.created_at }];
+    if (path === "/api/threads/t2/pilots") return { items: [{ pilot_id: "pilot2", thread_id: "t2",
+      candidate_sha256: next.candidate_sha256, created_at: next.created_at }], next_after: null };
     return next;
   });
   const api = { get, post: jest.fn(), put: jest.fn() } as unknown as ApiClient;
   const view = render(<ExtractionPilotPanel key="owner1:t1" api={api} thread={thread} busy={false} />);
   view.rerender(<ExtractionPilotPanel key="owner2:t2" api={api} thread={{ ...thread, _id: "t2" }} busy={false} />);
   await screen.findByText(/record-2/);
-  finishOld?.([{ pilot_id: "pilot1" }]);
+  finishOld?.({ items: [{ pilot_id: "pilot1" }], next_after: null });
   await waitFor(() => expect(screen.queryByText(/record-1/)).toBeNull());
 });
 
@@ -61,10 +61,10 @@ test("changing the selected pilot hides prior facts until the matching result ar
     source: { ...document, document_id: "record-2" }, status: "reviewed",
   }] };
   const get = jest.fn(async (path: string) => {
-    if (path.endsWith("/pilots")) return [
+    if (path.endsWith("/pilots")) return { items: [
       { pilot_id: "pilot1", candidate_sha256: pilot.candidate_sha256, created_at: pilot.created_at },
       { pilot_id: "pilot2", candidate_sha256: pilot.candidate_sha256, created_at: pilot.created_at },
-    ];
+    ], next_after: null };
     return path.endsWith("/pilot1") ? pilot : secondResult;
   });
   const api = { get, post: jest.fn(), put: jest.fn() } as unknown as ApiClient;
@@ -74,4 +74,28 @@ test("changing the selected pilot hides prior facts until the matching result ar
   expect(screen.queryByText(/record-1/)).toBeNull();
   finishSecond?.(newer);
   await screen.findByText(/record-2/);
+});
+
+test("older pilots load by the server cursor without duplicating existing choices", async () => {
+  const older = { ...pilot, pilot_id: "pilot0", members: [{
+    source: { ...document, document_id: "record-0" }, status: "reviewed",
+  }] };
+  const get = jest.fn(async (path: string) => {
+    if (path === "/api/threads/t1/pilots") return { items: [{
+      pilot_id: "pilot1", candidate_sha256: pilot.candidate_sha256, created_at: pilot.created_at,
+    }], next_after: "pilot1" };
+    if (path.endsWith("?after=pilot1")) return { items: [{
+      pilot_id: "pilot0", candidate_sha256: pilot.candidate_sha256, created_at: older.created_at,
+    }], next_after: null };
+    return path.endsWith("/pilot0") ? older : pilot;
+  });
+  const api = { get, post: jest.fn(), put: jest.fn() } as unknown as ApiClient;
+  render(<ExtractionPilotPanel api={api} thread={thread} busy={false} />);
+  await screen.findByText(/record-1/);
+  fireEvent.click(screen.getByRole("button", { name: "threads.pilotLoadMore" }));
+  await waitFor(() => expect(screen.getByLabelText("threads.pilotPrevious").querySelectorAll("option")).toHaveLength(2));
+  expect(get).toHaveBeenCalledWith("/api/threads/t1/pilots?after=pilot1");
+  fireEvent.change(screen.getByLabelText("threads.pilotPrevious"), { target: { value: "pilot0" } });
+  await screen.findByText(/record-0/);
+  expect(screen.queryByRole("button", { name: "threads.pilotLoadMore" })).toBeNull();
 });

@@ -138,6 +138,7 @@ export interface ExtractionPilot {
 }
 
 export type ExtractionPilotSummary = Pick<ExtractionPilot, "pilot_id" | "thread_id" | "candidate_sha256" | "created_at">;
+export interface ExtractionPilotPage { items: ExtractionPilotSummary[]; next_after: string | null }
 
 export interface AnnotationDraftContent {
   kind?: undefined;

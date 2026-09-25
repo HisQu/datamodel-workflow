@@ -181,7 +181,7 @@ async def test_extraction_route_pins_owner_candidate_and_reviews_only_draft(disp
         assert enrolled.json()["counts"] == {"missing": 1}
         assert enrolled.json()["created_at"].endswith("+00:00")
         assert enrolled.json()["release_authorized"] is False
-        assert (await client.get("/api/threads/pilot/pilots")).json()[0]["pilot_id"] == "pilot-round-1"
+        assert (await client.get("/api/threads/pilot/pilots")).json()["items"][0]["pilot_id"] == "pilot-round-1"
         assert (await client.get("/api/threads/pilot/pilots/pilot-round-1",
                                  headers={"x-test-owner": "stranger"})).status_code == 403
         forged = await client.post("/api/threads/pilot/extract", json={
@@ -358,3 +358,31 @@ async def test_pilot_membership_survives_link_refresh_and_is_owner_scoped(dispos
     with pytest.raises(LookupError):
         await pilots.get("membership", "membership-1",
                          ThreadScope(project_id="test", owner_id="other"))
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_pilot_pages_use_scoped_cursor_and_exhaustion(disposable_mongo):
+    repository = ThreadRepository(disposable_mongo)
+    source = extraction_source().document
+    created = await repository.create(ThreadCreate(
+        **SCOPE.model_dump(), thread_id="pages", task="extraction", branch="main",
+        documents=(source,), initial_message="Pilot pages.", initial_status="needs_input",
+    ))
+    pilots = ExtractionPilots(disposable_mongo)
+    for pilot_id in ("page-1", "page-2", "page-3"):
+        await pilots.register("pages", SCOPE, pilot_id=pilot_id,
+                              expected_revision=created["revision"],
+                              candidate_sha256="a" * 64)
+    first = await pilots.list("pages", SCOPE, limit=2)
+    assert len(first["items"]) == 2 and first["next_after"] == first["items"][-1]["pilot_id"]
+    second = await pilots.list("pages", SCOPE, after=first["next_after"], limit=2)
+    assert len(second["items"]) == 1 and second["next_after"] is None
+    assert {item["pilot_id"] for item in first["items"] + second["items"]} == {
+        "page-1", "page-2", "page-3",
+    }
+    with pytest.raises(LookupError):
+        await pilots.list("pages", SCOPE, after="another-owner-cursor", limit=2)
+    with pytest.raises(LookupError):
+        await pilots.list("pages", ThreadScope(project_id="test", owner_id="other"),
+                          after=first["next_after"], limit=2)

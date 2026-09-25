@@ -302,7 +302,7 @@ The JSON parser now uses the standard decoder's nesting error instead of a secon
 handwritten depth scanner and an invented nesting limit. Byte/record limits and
 duplicate-key/non-finite-value rejection remain at the import boundary.
 
-After these changes, **911 offline tests, 142 Mongo integration tests and 176
+After these changes, **911 offline tests, 143 Mongo integration tests and 177
 frontend tests pass**, as do all 13 configured lint/type commands, TypeScript
 5.9.3 and the production frontend build. Two Fuseki tests are skipped in the
 generic Mongo invocation; their explicit local-store run passed in the preceding

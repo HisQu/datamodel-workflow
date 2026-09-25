@@ -72,7 +72,10 @@ class ExtractionPilots:
 
     async def list(
         self, thread_id: str, scope: ThreadScope, *, after: str | None = None,
-    ) -> list[MongoDocument]:
+        limit: int,
+    ) -> MongoDocument:
+        if limit < 1:
+            raise ValueError("pilot page limit must be positive")
         await self.repository.get(thread_id, scope)
         query: MongoDocument = {
             "thread_id": thread_id, "project_id": scope.project_id,
@@ -88,11 +91,13 @@ class ExtractionPilots:
             ]
         rows = await self.plans.find(query, {"documents": 0}).sort(
             [("created_at", -1), ("_id", -1)]
-        ).limit(20).to_list(20)
-        return [{"pilot_id": row["_id"], "thread_id": row["thread_id"],
+        ).limit(limit + 1).to_list(limit + 1)
+        page = rows[:limit]
+        return {"items": [{"pilot_id": row["_id"], "thread_id": row["thread_id"],
                  "candidate_sha256": row["candidate_sha256"],
                  "created_at": row["created_at"].replace(tzinfo=UTC).isoformat()}
-                for row in rows]
+                for row in page],
+                "next_after": page[-1]["_id"] if len(rows) > limit else None}
 
     async def get(self, thread_id: str, pilot_id: str, scope: ThreadScope) -> MongoDocument:
         await self.repository.get(thread_id, scope)

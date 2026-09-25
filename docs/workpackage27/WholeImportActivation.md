@@ -45,6 +45,22 @@ terminal-cursor boundary.
 
 The pending worker slice should reuse the existing worker lifecycle. A typed import handler must claim the import manifest/page cursor and dispatch bounded reads and staging; the manifest is its progress authority. It must not enqueue an annotation thread or add a second scheduler. Rate and size limits apply to safe source reads; activation remains a separate reviewed command. Worker-driven capture/resume and durable empty terminal observations still need implementation and proof.
 
+Continue from `capture_installed_mongo_page`, which already replays a persisted
+deterministic page before reading the source again. Persist each page reference
+before advancing its scoped scan cursor; also persist an empty terminal observation
+so an exact page boundary or empty source can finish without inventing a data page.
+Sealing must consume that journal directly rather than require the browser or
+worker to accumulate all page IDs. Test interruption after capture, after the
+reference write and before cursor advancement, plus source/configuration drift.
+
+Review legacy adoption at the shared capture boundary before full traversal:
+`CorpusService.read_current_many` can capture an already visible adapter-backed
+record into the revision store. Distinguish that baseline capture from publication
+of newly imported records. HTTP and worker capture must use the same effective-
+current/adoption contract; do not introduce a worker-only fallback bypass to hide
+the distinction. Source reads, staged revisions and activation retain separate
+owners, and staging new corpus material must remain inert until review.
+
 ## Upstream capture guarantee
 
 Atomic **local** visibility does not imply an external database snapshot. The installed Mongo reader currently obtains separate ID-ordered live pages. A concurrent upstream insertion behind the cursor, deletion, or update can produce a scan that never existed at one instant. Page bytes and retrieval times make that observed scan reproducible after staging, but do not prove upstream point-in-time consistency. If a connector supplies an immutable export, stable snapshot token, or version/ETag that can be verified through the terminal page, bind it to the generation and reject drift. Otherwise label the manifest an observed scan with its retrieval window and per-page provenance; require explicit review of additions, changes and removals. Do not claim snapshot consistency or infer deletion from a missing row without a complete, stable scan. A later refresh can compare content hashes and create a new reviewed generation.

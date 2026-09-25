@@ -88,14 +88,15 @@ def create_extraction_router(
     @router.get("/{thread_id}/pilots")
     async def list_pilots(
         thread_id: str, after: str | None = Query(default=None, max_length=120),
+        limit: int = Query(default=20, ge=1, le=200),
         owner: ThreadScope = Depends(scope),
-    ) -> list[dict[str, object]]:
+    ) -> dict[str, object]:
         with thread_errors():
             service = await service_factory()
             thread = await service.repository.get(thread_id, owner)
             await check_branch(thread["branch"])
             return await ExtractionPilots(service.repository.threads.database).list(
-                thread_id, owner, after=after,
+                thread_id, owner, after=after, limit=limit,
             )
 
     @router.get("/{thread_id}/pilots/{pilot_id}")
