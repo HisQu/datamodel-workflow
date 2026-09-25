@@ -343,16 +343,10 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           return;
         }
 
-        console.log("search response", searchResponse);
-        console.log("first result", searchResponse.results?.[0]);
-
         //show all results
         let nextSearchResultEntries = searchResponse.results?.map((item) => metadataItemToEntry(item, loadingLabel))
 
         setSearchResultEntries(nextSearchResultEntries);
-
-        console.log(nextSearchResultEntries);
-        console.log(groupedRegests);
 
         setSelectedId(searchResponse.results[0].id);
 
