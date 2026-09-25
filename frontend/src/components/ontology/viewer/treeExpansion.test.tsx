@@ -46,6 +46,24 @@ test("hierarchy keeps ancestor reveal and persists expansion per storage scope",
   expect(screen.getByRole("button", { name: "Child" })).toBeTruthy();
 });
 
+test("manual subclass expansion preserves viewport; a new selection scrolls only if needed", () => {
+  const scroll = HTMLElement.prototype.scrollIntoView as jest.Mock;
+  const props = { entities: [root, child], entityType: "classes" as const,
+    onSelect: jest.fn(), t, storageKey: "viewport" };
+  const view = render(<OntologyHierarchyTree {...props} selectedIri={rootIri} />);
+  expect(scroll).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("button", { name: "ontologyViewer.collapseEntity:Thing" }));
+  fireEvent.click(screen.getByRole("button", { name: "ontologyViewer.expandEntity:Thing" }));
+  expect(scroll).toHaveBeenCalledTimes(1);
+
+  view.rerender(<OntologyHierarchyTree {...props} selectedIri={child.iri} />);
+  expect(scroll).toHaveBeenCalledTimes(2);
+  expect(scroll).toHaveBeenLastCalledWith({ block: "nearest", inline: "nearest" });
+  fireEvent.click(screen.getByRole("button", { name: "ontologyViewer.collapseEntity:Thing" }));
+  fireEvent.click(screen.getByRole("button", { name: "ontologyViewer.expandEntity:Thing" }));
+  expect(scroll).toHaveBeenCalledTimes(2);
+});
+
 test("relation expansion survives remount, isolates scopes and recovers malformed storage", () => {
   const relation = { sourceIri: rootIri, propertyIri: property.iri,
     propertyType: "objectProperties" as const, targetIri: child.iri };

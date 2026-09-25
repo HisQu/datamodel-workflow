@@ -89,3 +89,36 @@ test("refresh recovers a failed candidate read and replaces a stale hash without
   fireEvent.click(screen.getByRole("button", { name: "threads.startExtraction" }));
   expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "model", connection_id: "installation" }, "RG-2", "intent-1", "d".repeat(64));
 });
+
+test("saved draft can preview despite an unavailable configured catalog and switching drafts discards an old preview", async () => {
+  const oldRef = { model_thread_id: "model-a", draft_item_id: "draft-a", draft_revision: 1 };
+  const newRef = { model_thread_id: "model-b", draft_item_id: "draft-b", draft_revision: 2 };
+  let finishOld: ((value: typeof candidate) => void) | undefined;
+  const oldResponse = new Promise<typeof candidate>(resolve => { finishOld = resolve; });
+  const get = jest.fn((path: string) => path.includes("model-a") ? oldResponse : Promise.resolve(candidate));
+  const onRun = jest.fn(async () => {});
+  const view = render(<ExtractionRunPanel api={api(get)} thread={{ ...thread, model_draft: oldRef }}
+    items={[message]} ready={false} reasons={["catalog_unconfigured"]} busy={false} onRun={onRun} />);
+  view.rerender(<ExtractionRunPanel api={api(get)} thread={{ ...thread, model_draft: newRef }}
+    items={[message]} ready={false} reasons={["catalog_unconfigured"]} busy={false} onRun={onRun} />);
+  finishOld?.({ ...candidate, candidate_sha256: "0".repeat(64) });
+  await waitFor(() => expect((screen.getByRole("button", { name: "threads.startExtraction" }) as HTMLButtonElement).disabled).toBe(false));
+  expect(screen.queryByText("threads.extractionReason.catalog_unconfigured")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "threads.startExtraction" }));
+  expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "model", connection_id: "installation" },
+    "RG-1", "intent-1", "a".repeat(64));
+  expect(get.mock.calls[1][0]).toContain("model_thread_id=model-b");
+});
+
+test("saved draft readiness reports its own missing prompt instead of configured catalog reasons", () => {
+  const get = jest.fn();
+  const onRun = jest.fn(async () => {});
+  render(<ExtractionRunPanel api={api(get)} thread={{ ...thread, model_draft: {
+    model_thread_id: "model-a", draft_item_id: "draft-a", draft_revision: 1,
+  } }} items={[message]} ready={false} reasons={["catalog_unconfigured"]}
+    savedReady={false} savedReasons={["extraction_prompt_unconfigured"]} busy={false} onRun={onRun} />);
+  expect(screen.getByText("threads.extractionReason.extraction_prompt_unconfigured")).toBeTruthy();
+  expect(screen.queryByText("threads.extractionReason.catalog_unconfigured")).toBeNull();
+  expect(get).not.toHaveBeenCalled();
+  expect((screen.getByRole("button", { name: "threads.startExtraction" }) as HTMLButtonElement).disabled).toBe(true);
+});

@@ -126,7 +126,7 @@ const MainContent: React.FC<MainContentProps> = ({
 
       {"competency_questions" in regesta && regesta.competency_questions && (
         <div>
-          <CQ competency_questions={regesta.competency_questions} regestId={regestId} />
+          <CQ competency_questions={regesta.competency_questions} />
         </div>
       )}
     </div>

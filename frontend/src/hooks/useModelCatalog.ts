@@ -12,6 +12,8 @@ interface UseModelCatalogOptions {
   loadFailedError: string;
   fallbackDefaultModel?: string;
   connectionId?: string;
+  connectionMode?: "api" | "local";
+  enabled?: boolean;
   ownerId?: string | null;
 }
 
@@ -34,6 +36,8 @@ export function useModelCatalog({
   loadFailedError,
   fallbackDefaultModel = "",
   connectionId = "installation",
+  connectionMode = "api",
+  enabled = true,
   ownerId = null,
 }: UseModelCatalogOptions): UseModelCatalogResult {
   const [models, setModels] = useState<ModelCatalogEntry[]>([]);
@@ -46,7 +50,7 @@ export function useModelCatalog({
   const noModelsErrorRef = useRef(noModelsError);
   const loadFailedErrorRef = useRef(loadFailedError);
   const requestSerial = useRef(0);
-  const context = JSON.stringify([ownerId, connectionId, useCase]);
+  const context = JSON.stringify([ownerId, connectionId, connectionMode, useCase, enabled]);
 
   useEffect(() => {
     noModelsErrorRef.current = noModelsError;
@@ -64,17 +68,24 @@ export function useModelCatalog({
 
   const reload = useCallback(async () => {
     const serial = ++requestSerial.current;
+    if (!enabled) {
+      setModels([]); setSelectedModel(""); setLoadedContext("");
+      setDefaultModel(""); setError(null); setUnavailableProviders([]); setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       setError(null);
       setUnavailableProviders([]);
 
       const response = await api.get<ModelCatalogResponse>(
-        `/api/models/catalog?use_case=${encodeURIComponent(useCase)}&connection_id=${encodeURIComponent(connectionId)}`
+        `/api/models/catalog?use_case=${encodeURIComponent(useCase)}&connection_id=${encodeURIComponent(connectionId)}` +
+        (connectionMode === "local" ? "&connection_mode=local" : "")
       );
       if (serial !== requestSerial.current) return;
       const received = Array.isArray(response?.models) ? response.models : [];
-      const nextModels = received.filter(item => item.connection_id === connectionId);
+      const nextModels = received.filter(item => item.connection_id === connectionId &&
+        (connectionMode === "local" ? item.connection_mode === "local" : item.connection_mode !== "local"));
       const requestedDefault = String(
         response?.default_model || fallbackDefaultModel
       ).trim();
@@ -117,7 +128,7 @@ export function useModelCatalog({
     } finally {
       if (serial === requestSerial.current) setLoading(false);
     }
-  }, [api, connectionId, context, fallbackDefaultModel, useCase]);
+  }, [api, connectionId, connectionMode, context, enabled, fallbackDefaultModel, useCase]);
 
   const visibleModels = loadedContext === context ? models : [];
   const visibleSelection = loadedContext === context ? selectedModel : "";

@@ -5,6 +5,8 @@ import LanguageThemeControls from "../ui/LanguageThemeControls";
 import TopbarControl from "../ui/TopbarControl";
 import { classNames } from "../ui/classNames";
 import BranchSelector from "../../ontologyBranch/BranchSelector";
+import { useAuth } from "../../auth/AuthContext";
+import AccountPortrait from "../auth/AccountPortrait";
 import { APP_VIEWS, AppView } from "../../navigation/appViews";
 import "./topbar-layout.css";
 
@@ -26,6 +28,7 @@ export default function DrawerTopBar({
   t,
 }: DrawerTopBarProps) {
   const location = useLocation();
+  const { account } = useAuth();
   const isProfileOpen = location.pathname === "/app/profile";
   const profileTarget = {
     pathname: isProfileOpen ? "/app" : "/app/profile",
@@ -91,6 +94,7 @@ export default function DrawerTopBar({
         variant="topbar"
       />
       <TopbarControl as="link" to={profileTarget} className="app-topbar-profile">
+        <AccountPortrait src={account?.portrait_data_url ?? null} username={account?.username ?? ""} />
         {t("app.profile")}
       </TopbarControl>
     </header>

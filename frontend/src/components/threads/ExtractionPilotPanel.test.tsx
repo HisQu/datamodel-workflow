@@ -34,6 +34,22 @@ test("registration retries one ID and shows persisted draft facts", async () => 
   expect(screen.getByText("threads.pilotNotice")).toBeTruthy();
 });
 
+test("pilot registration uses the extraction thread's frozen modelling draft", async () => {
+  const model_draft = { model_thread_id: "model-1", draft_item_id: "draft-1", draft_revision: 2 };
+  const get = jest.fn(async (path: string) => {
+    if (path.includes("/extraction-candidate")) return candidate;
+    if (path.endsWith("/pilots")) return { items: [], next_after: null };
+    return pilot;
+  });
+  const post = jest.fn().mockResolvedValue(pilot);
+  render(<ExtractionPilotPanel api={{ get, post, put: jest.fn() } as unknown as ApiClient}
+    thread={{ ...thread, model_draft }} busy={false} />);
+  fireEvent.click(screen.getByRole("button", { name: "threads.pilotRegister" }));
+  await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+  expect(get.mock.calls.some(call => call[0].includes("model_thread_id=model-1"))).toBe(true);
+  expect(post.mock.calls[0][1].model_draft).toEqual(model_draft);
+});
+
 test("a late pilot list from the prior owner/thread cannot replace the selected context", async () => {
   let finishOld: ((value: unknown) => void) | undefined;
   const oldList = new Promise<unknown>(resolve => { finishOld = resolve; });

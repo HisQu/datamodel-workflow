@@ -3,6 +3,7 @@ export type { DocumentRef } from "../types/documentRef";
 
 export type ThreadStatus = "queued" | "running" | "needs_review" | "needs_input" | "failed" | "accepted" | "discarded" | "cancelled";
 export type ThreadTask = "annotation" | "datamodel" | "extraction";
+export interface ModelDraftRef { model_thread_id: string; draft_item_id: string; draft_revision: number }
 
 export interface Thread {
   _id: string;
@@ -13,6 +14,7 @@ export interface Thread {
   status: ThreadStatus;
   revision: number;
   current_draft: { item_id: string; revision: number } | null;
+  model_draft?: ModelDraftRef | null;
   intent_preview?: string;
   message_preview?: string;
   created_at: string;
@@ -112,6 +114,7 @@ export interface ExtractionCandidate {
   has_shapes: boolean;
   cq_count: number;
   reason?: string;
+  model_draft?: ModelDraftRef | null;
 }
 
 export interface ExtractionPilot {
@@ -121,6 +124,7 @@ export interface ExtractionPilot {
   created_at: string;
   authority: "draft";
   release_authorized: false;
+  model_draft?: ModelDraftRef | null;
   total: number;
   counts: Record<string, number>;
   unassessed_cq_count: number;
@@ -203,6 +207,8 @@ export interface ThreadCapabilities {
   datamodel_reasons?: string[];
   extraction_ready?: boolean;
   extraction_reasons?: string[];
+  saved_extraction_ready?: boolean;
+  saved_extraction_reasons?: string[];
   publication_ready?: boolean;
   publication_reason?: string;
   stages: { intent: boolean; annotation: boolean; datamodel?: boolean; extraction?: boolean };
@@ -217,7 +223,11 @@ export interface AcceptanceReceipt {
 export interface ThreadBatch {
   batch_id: string;
   branch: string;
-  task: "annotation";
+  task: "annotation" | "extraction";
+  authority?: "draft";
+  release_authorized?: false;
+  model_draft?: ModelDraftRef;
+  candidate_sha256?: string;
   created_at: string;
   total: number;
   finished: number;

@@ -1,8 +1,8 @@
 # Workpackage21: Mode B batches, acceptance policy and measurable quality
 
 Status: prospective dataset checking, server-authorized one-record execution,
-inbox correction/review and registered draft-pilot membership implemented,
-2026-09-25; reviewed real pilot, released batches
+inbox correction/review, registered draft-pilot membership and durable draft
+extraction batches implemented, 2026-09-25; reviewed real pilot, released batches
 and semantic acceptance remain open.
 See the [dataset checking record](workpackage21/Implementation.md) and
 [WP20 candidate/executor preview](workpackage20/Implementation.md).
@@ -31,8 +31,8 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 
 - [e2e.py](../src/datamodel_workflow/routes/e2e.py) — Synchronous ontology/annotation diagnostics, distinct from extraction batches.
 - [e2e_batch_runner.py](../src/datamodel_workflow/e2e_batch_runner.py) — Existing diagnostics CLI client.
-- [ThreadBatchPanel.tsx](../frontend/src/components/threads/ThreadBatchPanel.tsx) — Current browser annotation batch UI; extraction batch support remains open.
-- [thread_batches.py](../src/datamodel_workflow/routes/thread_batches.py) — Current durable annotation batch API.
+- [ThreadBatchPanel.tsx](../frontend/src/components/threads/ThreadBatchPanel.tsx) — Browser batch entry; draft extraction UI is being wired to the shared API.
+- [thread_batches.py](../src/datamodel_workflow/routes/thread_batches.py) — Shared durable annotation and draft extraction batch API.
 - [test_e2e_batch_parser.py](../tests/tooling/test_e2e_batch_parser.py) — Input selection tests.
 - [e2e_ids_sample.txt](../scripts/testdata/e2e_ids_sample.txt) — Existing sample input convention.
 

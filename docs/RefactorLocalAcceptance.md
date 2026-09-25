@@ -10,7 +10,7 @@ Mongo: `127.0.0.1:27027/dmw_refactor_wp2`. Corpus and thread writes use this iso
 local database. Ontology publication and personal-prompt saving have separate,
 explicit Git destinations; both remain unset locally.
 
-## Three useful checks for Johannes
+## Five useful office checks for Johannes
 
 The first **real-source** conversation is now available in the
 [Core/RG review thread](http://127.0.0.1:3012/app?view=threads&thread=thread_core_rg_mainpath_20260924).
@@ -37,8 +37,25 @@ historian; machinery tests do not approve historical meaning.
    takes you back to its full history. Neither operation generates or publishes.
 3. Open [Threads](http://127.0.0.1:3012/app?view=threads), switch between linked records
    and conversations, and check whether the active work is obvious. Batch status
-   should remain compact. The delivered batch supports annotation jobs; it is not
-   yet the complete reviewed extraction workflow.
+   should remain compact. The delivered batch also prepares draft extraction on
+   the same worker; it does not authorize accepted export.
+4. Open [Profile](http://127.0.0.1:3012/app/profile) → **This computer** → **Refresh device status**.
+   The client is online and ready after a tested restart with the same OS keyring
+   identity and connection mode. The model picker lists five exact Claude models
+   for its local connection. Reading status or
+   the catalogue makes no model request. **Model connections** also shows personal
+   API usage and optional limits; unknown cost or quota is not zero.
+5. In the existing record viewer, open synthetic Regest `99992601` → **Source
+   revisions** → **Compare original** to inspect the saved `Petcr` → `Peter`
+   correction. For the draft handoff, start a **Datamodel discussion** and save
+   a request such as: “For this record, propose at most two questions about
+   explicitly named people and relationships stated in the text. Cite exact
+   passages; leave uncertain abbreviations unresolved.” A technically valid saved
+   proposal offers **Try extraction with this draft**. Save its editable extraction
+   request, then use **Prepare extraction draft** and **Register pilot**. The
+   extraction prompt is now pinned locally. Starting generation or extraction makes a model
+   call; the saved real Core proposal is still invalid and cannot serve as this
+   trial draft. No historical approval is needed to test the software path.
 
 Focus feedback on whether evidence, pending instructions and review decisions are
 clear, and whether continuation preserves what matters. No immediate domain sign-off
@@ -46,10 +63,51 @@ is needed to continue engineering. The real-source comparison remains a release 
 
 The latest slice adds registered draft-pilot progress and replaces partial batch
 scheduling with atomic creation. Local annotation batches need a pinned annotation
-prompt and compatible pinned label guidelines; extraction reports the missing configured
-Core candidate and extraction prompt. These messages are expected until those
-inputs are selected. Automated tests cover the machinery; do not interpret them
-as a completed real Core pilot. The new pilot panel still needs a visual review.
+prompt and compatible pinned label guidelines. Configured-catalog extraction still
+needs its own pinned candidate and prompt. A separate saved-modelling-draft trial
+uses a pinned extraction prompt and the exact saved proposal, without final
+review or publication. The local prompt is pinned to commit `81d11dfb6fe4f825597eb54f505ed6332c1369f0`;
+the snapshot Git cache fetched and parsed its one `extract` stage without a
+provider call. Runtime reports `saved_extraction_ready=true`. No real saved-draft
+extraction has run yet.
+For the Core-only first proposal, explicit new owned
+`target_shapes_path` and `target_cqs_path` supply proposed shape/CQ source paths;
+they are hashed and checked against the frozen Git head before any write. These
+are proposed artifacts, not approved baseline content. The same proposal revision
+identifies checker, draft extraction and publication inputs. Automated tests cover
+the mechanics; do not interpret them as a completed real Core pilot.
+
+## Local runner and personal connection check
+
+On **Profile**, the personal runner panel offers a one-time pairing code, status
+refresh and revoke. Use the [DMW Connect source-build steps](../connect/README.md)
+on the same machine; install and sign-in steps shown in the profile are guidance,
+not a signed installer or in-app provider login. The local client has been paired
+to this website and observed online/ready. The shared model picker received five
+exact Claude model entries from the SDK capability probe with `local` connection
+mode. A neutral Haiku SDK request succeeded with zero tools/MCP; a second neutral
+request passed through the website, paired client and remote adapter with usage.
+A complete DMW modelling thread has not yet called Claude. Restart recovery now
+passes a malformed-HTTP-handshake then valid-WebSocket test and a live restart;
+the client is currently online and ready. These checks are not an uptime claim.
+
+For a personal API key, **Profile → Connections** shows owner-scoped usage and
+optional limits. Four personal provider credentials were imported into encrypted,
+owner-scoped storage and their metadata was verified. API inference after migration
+has not yet been verified. The separate installation catalogue is test-only here
+and reports zero shared API models.
+Tests cover reservation before each provider attempt, duplicate
+delivery, cancellation, exhausted limits, unknown usage and revoked-key readback.
+Displayed cost depends on provider-reported facts; unknown cost or quota is not
+zero. These tests and the neutral Claude requests do not establish production cost
+or remaining subscription credit. Current verification passes **935 offline backend
+tests, 164 disposable-Mongo tests with two Fuseki skips, 218 frontend tests in 52
+suites, TypeScript, the production build, 19 independent DMW Connect tests and 13
+configured quality commands**. An additional 84 configuration/extraction tests passed
+after the local prompt pin. GTA `ee3b3d3` in [PR #25](https://github.com/HisQu/GTA/pull/25)
+passed all four CI jobs. The new DMW CI run awaits this branch's push. Real paired
+WebSocket/catalogue and neutral website-to-Claude checks do not replace a full
+modelling thread, WP18/19 OS and installer acceptance, or historical review.
 
 ## Independent checks while Core vocabulary review is pending
 
@@ -120,10 +178,9 @@ and 375 px without overflow or JavaScript errors. Historian review remains open.
   **Mark reviewed** action does not publish. The publication UI is available only
   when a project publication repository is configured. This local instance has not
   activated real Core publication.
-- WP13 adds durable, bounded annotation batches on the same queue and integrates
-  publication/continuation controls. **Retry scheduling** reuses a stored batch's
-  frozen inputs after interrupted scheduling; it does not rerun completed jobs or
-  retry failed model executions. Remaining legacy UI/CLI consumers still need migration.
+- WP13 adds durable, bounded annotation and draft-extraction batches on the same
+  queue with atomic child creation and exact frozen inputs. The older scheduling
+  retry path has been retired; interrupted jobs retain their existing attempt audit.
 - WP14 adds context snapshots and new-thread continuation. Provider-native session
   reuse remains pending GTA adapter support; no token-saving claim is made.
 - WP15 removes the duplicate HTTP cache and blocks legacy release bypasses when the
@@ -136,7 +193,10 @@ and 375 px without overflow or JavaScript errors. Historian review remains open.
   segmentation versions remain open. WP27 now preserves upload bytes/provenance and
   supports reviewed bounded activation; durable whole-source refresh remains open.
   WP29 now edits and validates supported recipes in-app; broader pipeline
-  composition, new stage types and corpus tool grants remain open.
+  composition, new stage types and corpus tool grants remain open. The read-only
+  CQ display and profile/status/navigation refinements are delivered. Versioned CQ
+  editing and a flow view remain planned in [WP30](Workpackage30.md), over the
+  existing recipe and checker rather than a second executor.
 - WP16 unifies current source reads for preparation, linked records and accepted
   examples, with a configured versioned non-RG store. The upload/connector sample UI
   is available; a real second-domain run remains pending. Selected sources do not
@@ -150,6 +210,20 @@ CQs still come from intent. Annotation on this baseline awaits its guidelines; r
 publication remains disabled. Old-version compatibility is not a refactor acceptance goal.
 The read-only [Core preview](http://127.0.0.1:3012/app?view=ontology&ontology_source=core)
 remains available. A blocked real run does not silently substitute a mock.
+
+## Office feedback to resolve
+
+- The Core hierarchy currently warns about the anonymous OWL superclass expressions on
+  `fco:Participation` and `rgo:Marriage`. Both are valid, defined classes. Show the
+  named parent and explain that the restriction/intersection is omitted from the flat
+  hierarchy; shorten the separate warning that the six-module read-only preview does
+  not resolve external imports. Generation uses its pinned import closure.
+- Replace the verbose provider usage panel with compact usage history and limit
+  bars, expandable detail and collapsed revoked connections. This presentation
+  remains pending. Never infer a quota, credit balance or percentage from missing
+  provider facts.
+- Raw threads and their messages remain owner-only; reviewed accepted evidence is
+  deliberately shared within the project and is not a shared transcript.
 
 ## Repeat automated checks locally
 
@@ -173,16 +247,20 @@ thread to check exact CRLF text, original comparison, save replay, explicit refr
 and history. It passed twice against the local API without model calls.
 `local_wp2.py stop` also stops local Mongo; do not run it during integration tests.
 
-Provider credentials remain in the private local configuration; see
-[the credential guide](workpackage3/LocalTesting.md#update-local-provider-credentials).
+The review account's API credentials are encrypted in owner-scoped Mongo records;
+manage them in **Profile → Model connections**. The encryption keyring stays in
+ignored local configuration, separately from Mongo. The older
+[environment credential guide](workpackage3/LocalTesting.md#update-local-provider-credentials)
+describes the retained original setup, not the personal connection path.
 Google labels omit `models/` while exact API identifiers retain it. Discovery and
 completion support do not establish subscription authentication; WP17-19 own that work.
 
 ## Evidence and remaining acceptance
 
 The [current execution record](workpackage15/ExecutionReview.md) records combined tests,
-browser checks, source counts and their limits. The browser exercise uses synthetic
-records and no paid completion. Publisher tests use fake Git boundaries plus real
+browser checks, source counts and their limits. That earlier browser exercise uses synthetic
+records and made no provider call; the separate neutral GTA Haiku check above did.
+Publisher tests use fake Git boundaries plus real
 disposable Mongo; actual staging GitHub publication/recovery is still pending.
 
 Before a real release: review the exploratory Core identities/pins, CQ expected answers
@@ -197,6 +275,7 @@ the existing local App credentials; Actions reserves names starting with `GITHUB
 The shared install action requests Contents read access only for repositories in
 `tests/requirements.txt`. The App installation must include all those repositories.
 No separate `DEPENDENCY_READ_TOKEN` is needed. Local credentials are not copied to
-GitHub automatically. Setup is now verified: [all four CI jobs passed](https://github.com/HisQu/datamodel-workflow/actions/runs/36013429362)
-at `48103e2`, after correcting a cross-drive Windows artifact path bug. See the
-[cleanup audit](CleanupAudit-2026-09-24.md) for the evidence and subsequent changes.
+GitHub automatically. The GitHub App setup was verified by the earlier
+[four-job CI run](https://github.com/HisQu/datamodel-workflow/actions/runs/36013429362)
+at `48103e2`; the new branch state still needs its post-push CI run. See the
+[cleanup audit](CleanupAudit-2026-09-24.md) for that earlier evidence.

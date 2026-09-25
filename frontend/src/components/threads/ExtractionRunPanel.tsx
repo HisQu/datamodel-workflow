@@ -15,30 +15,38 @@ interface Props {
   items: ThreadItem[];
   ready: boolean;
   reasons: string[];
+  savedReady?: boolean;
+  savedReasons?: string[];
   busy: boolean;
   onRun: (selection: ModelSelection, documentId: string, intentItemId: string,
     candidateSha256: string) => Promise<void>;
 }
 
-export default function ExtractionRunPanel({ api, ownerId = null, thread, items, ready, reasons, busy, onRun }: Props) {
+export default function ExtractionRunPanel({ api, ownerId = null, thread, items, ready, reasons,
+  savedReady = true, savedReasons = [], busy, onRun }: Props) {
   const { t } = useTranslation();
   const threadApi = useMemo(() => createThreadApi(api), [api]);
   const [candidate, setCandidate] = useState<ExtractionCandidate | null>(null);
   const [candidateError, setCandidateError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [candidateRefresh, setCandidateRefresh] = useState(0);
+  const modelDraft = thread.model_draft;
+  const candidateAvailable = modelDraft ? savedReady : ready;
+  const availabilityReasons = modelDraft ? savedReasons : reasons;
   const [documentId, setDocumentId] = useState(thread.documents[0]?.document_id ?? "");
   const linkedIds = useMemo(() => thread.documents.map(document => document.document_id), [thread.documents]);
   useEffect(() => { if (!linkedIds.includes(documentId)) setDocumentId(linkedIds[0] ?? ""); }, [documentId, linkedIds]);
   useEffect(() => {
     let current = true;
     setCandidate(null); setCandidateError(null); setLoading(true);
-    if (!ready) { setLoading(false); return () => { current = false; }; }
-    void threadApi.extractionCandidate().then(value => { if (current) setCandidate(value); })
+    if (!candidateAvailable) { setLoading(false); return () => { current = false; }; }
+    void threadApi.extractionCandidate(modelDraft).then(value => {
+      if (current) setCandidate(value);
+    })
       .catch(error => { if (current) setCandidateError(threadErrorMessage(error) ?? t("threads.extractionCandidateFailed")); })
       .finally(() => { if (current) setLoading(false); });
     return () => { current = false; };
-  }, [threadApi, ready, t, candidateRefresh]);
+  }, [threadApi, candidateAvailable, modelDraft, t, candidateRefresh]);
   const refreshCandidate = () => {
     setCandidate(null); setCandidateError(null); setLoading(true);
     setCandidateRefresh(value => value + 1);
@@ -48,11 +56,14 @@ export default function ExtractionRunPanel({ api, ownerId = null, thread, items,
   const correctionAnchor = [...ordered].reverse().find(item =>
     item.type === "attempt" || item.type === "draft" || item.type === "extraction_review");
   const needsCorrection = Boolean(correctionAnchor && (!latestMessage || latestMessage.sequence <= correctionAnchor.sequence));
-  const unavailable = !ready || candidateError || candidate?.reason || candidate?.ready === false;
+  const unavailable = !candidateAvailable || candidateError || candidate?.reason || candidate?.ready === false;
 
   return <section className="threads-generation" aria-label={t("threads.extractionRun")}>
     <h3>{t("threads.extractionRun")}</h3>
     <p className="threads-hint">{t("threads.extractionDraftNotice")}</p>
+    {modelDraft && <p className="threads-notice">{t("threads.extractionUsesModelDraft", {
+      thread: modelDraft.model_thread_id, revision: modelDraft.draft_revision,
+    })}</p>}
     {latestMessage && <p className="threads-effective-intent"><strong>{t("threads.effectiveMessage")}</strong> {latestMessage.body.text}</p>}
     {needsCorrection && <p className="threads-notice">{t("threads.saveCorrectionFirst")}</p>}
     <label className={FORM_LABEL_CLASS} htmlFor="threads-extraction-source">{t("threads.extractionSource")}</label>
@@ -64,12 +75,12 @@ export default function ExtractionRunPanel({ api, ownerId = null, thread, items,
     {unavailable && <div role="alert" className="threads-notice"><p>{t("threads.extractionUnavailable")}</p>
       {candidateError && <p>{candidateError}</p>}
       {candidate?.reason && <p>{t(`threads.extractionReason.${candidate.reason}`, { defaultValue: candidate.reason })}</p>}
-      {reasons.length > 0 && <ul>{reasons.map(reason => <li key={reason}>
+      {availabilityReasons.length > 0 && <ul>{availabilityReasons.map(reason => <li key={reason}>
         {t(`threads.extractionReason.${reason}`, { defaultValue: reason })}</li>)}</ul>}</div>}
     {candidate?.ready && <p className="threads-hint">{t("threads.extractionCandidateSummary", {
       hash: candidate.candidate_sha256.slice(0, 12), count: candidate.cq_count,
     })}</p>}
-    {ready && <AppButton size="sm" onClick={refreshCandidate} disabled={busy || loading}>
+    {candidateAvailable && <AppButton size="sm" onClick={refreshCandidate} disabled={busy || loading}>
       {t("threads.refreshCandidate")}</AppButton>}
     <GenerationModelPicker api={api} useCase="ontology" allowPersonal ownerId={ownerId} selectId="threads-extraction-model" busy={busy}
       buttonLabel={t("threads.startExtraction")}

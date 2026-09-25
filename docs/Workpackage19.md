@@ -1,12 +1,14 @@
 # Workpackage19: Signed installers and guided runner setup
 
-Status: implementation specification; not implemented. Reviewed 2026-09-22.
+Status: profile pairing/status slice under test; signed installation and guided provider setup remain open. Updated 2026-09-25.
 Owner: Runner release owner and frontend owner.
 Original plan mapping: **distribution/UX portion of WP11**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
 Non-technical users can install, pair, sign in, test and recover their personal runner on supported Windows/macOS systems.
 
-The guided setup follows the approved provider modes in [ProviderOwnership](workpackage3/ProviderOwnership.md) and the WP18 release gate. Show provider-specific login only for a verified, enabled local CLI; do not imply a subscription login is interchangeable with an API key. Keep Claude subscription setup absent while its third-party routing path is unresolved. Keep installer and GUI work in this package, after the transport and capability boundary is proven.
+The guided setup follows [ProviderOwnership](workpackage3/ProviderOwnership.md) and the WP18 technical and release gates. Show provider-specific login only for a verified, enabled local provider path; a subscription login is not an API key. The official SDK plus stock Claude Code path is technically under test, while product deployment terms still need review. Do not present current pairing as a working Claude completion or as one-click setup.
+
+The existing profile can create a one-time pairing code, refresh owner-scoped device and provider status, and revoke a paired device. The shared model picker shows only online, server-ready local runner/model entries. A locally paired client is online/ready, and the shared catalogue returned five SDK-advertised Claude entries with `local` connection mode. No complete DMW modelling pipeline has yet called Claude. **Install** and **Sign in** remain guidance: there is no signed installer, provider authentication action or one-click setup. A source checkout can be run using [DMW Connect's build commands](../connect/README.md). This bounded UI does not meet W19-AC1 or W19-AC3.
 
 The target is a short guided flow, not a promise that every OS and provider can
 be installed silently. The profile presents four distinct actions: **Install
@@ -25,9 +27,12 @@ Relevant findings: **R13, R14** in the [implementation review](ImplementationRev
 
 ## Code and test entry points
 
-Links identify existing files; proposed modules named below do not exist yet. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
+Existing code links identify the profile slice; the packaging and release steps below are still proposed.
 
 - [Profile.tsx](../frontend/src/components/auth/Profile.tsx) — Setup and connection status.
+- [LocalRunnerPanel.tsx](../frontend/src/components/auth/LocalRunnerPanel.tsx) — Pair, status and revoke controls.
+- [GenerationModelPicker.tsx](../frontend/src/components/threads/GenerationModelPicker.tsx) — Server-ready local model selection.
+- [DMW Connect source build](../connect/README.md) — Current technical setup, not a signed installer.
 - [StatusMessage.tsx](../frontend/src/components/ui/StatusMessage.tsx) — Existing plain-language feedback.
 - [AppButton.tsx](../frontend/src/components/ui/AppButton.tsx) — Existing controls.
 - [common.json](../frontend/src/i18n/locales/en/common.json) — English help/errors.

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiClient } from "../../api/client";
-import { Thread, ThreadTask } from "../../threads/types";
+import { ModelDraftRef, Thread, ThreadTask } from "../../threads/types";
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS, FORM_SELECT_CLASS } from "../ui/formStyles";
 import GenerationModelPicker from "./GenerationModelPicker";
@@ -13,30 +13,34 @@ interface Props {
   api: ApiClient;
   ownerId?: string | null;
   documentId: string | null;
-  onSave: (documentIds: string[], intent: string, task: ThreadTask) => Promise<void>;
+  onSave: (documentIds: string[], intent: string, task: ThreadTask, modelDraft?: ModelDraftRef) => Promise<void>;
+  initial?: { documentIds: string[]; intent: string; task: ThreadTask; modelDraft: ModelDraftRef };
   onGenerate: (thread: Thread, targetDocumentId: string, selection: ModelSelection, recipe: PersonalRecipeChoice | null) => Promise<void>;
   savedThread?: Thread | null;
   busy: boolean;
   generationReady: boolean;
 }
 
-export default function ThreadComposer({ api, ownerId = null, documentId, onSave, onGenerate, savedThread, busy, generationReady }: Props) {
+export default function ThreadComposer({ api, ownerId = null, documentId, onSave, onGenerate, savedThread, initial, busy, generationReady }: Props) {
   const { t } = useTranslation();
-  const [documentIds, setDocumentIds] = useState<string[]>(documentId ? [documentId] : []);
+  const [documentIds, setDocumentIds] = useState<string[]>(initial?.documentIds ?? (documentId ? [documentId] : []));
   const [enteredDocumentId, setEnteredDocumentId] = useState("");
-  const [intent, setIntent] = useState("");
-  const [task, setTask] = useState<ThreadTask>(documentId ? "annotation" : "datamodel");
+  const [intent, setIntent] = useState(initial?.intent ?? "");
+  const [task, setTask] = useState<ThreadTask>(initial?.task ?? (documentId ? "annotation" : "datamodel"));
   const [targetDocumentId, setTargetDocumentId] = useState("");
   const [recipe, setRecipe] = useState<PersonalRecipeChoice | null>(null);
   const [recipePending, setRecipePending] = useState(false);
-  useEffect(() => { if (documentId) setDocumentIds(ids => ids.includes(documentId) ? ids : [...ids, documentId]); }, [documentId]);
+  useEffect(() => { if (documentId && !initial) setDocumentIds(ids => ids.includes(documentId) ? ids : [...ids, documentId]); }, [documentId, initial]);
   const target = useMemo(() => enteredDocumentId.trim(), [enteredDocumentId]);
   const savedIds = useMemo(() => savedThread?.documents.map(document => document.document_id) ?? [], [savedThread?.documents]);
   useEffect(() => { if (savedIds.length && !savedIds.includes(targetDocumentId)) setTargetDocumentId(savedIds[0]); }, [savedIds, targetDocumentId]);
   const addDocument = () => { if (target && !documentIds.includes(target) && documentIds.length < 20) setDocumentIds(ids => [...ids, target]); setEnteredDocumentId(""); };
   return <section className="threads-composer" aria-label={t("threads.newThread")}>
     <div className="threads-section-heading"><h2>{savedThread ? t("threads.generateAction") : t("threads.newThread")}</h2></div>
-    {!savedThread && <div className="threads-purpose" role="group" aria-label={t("threads.purpose")}>
+    {initial?.modelDraft && <p className="threads-notice">{t("threads.tryExtractionDraftNotice", {
+      thread: initial.modelDraft.model_thread_id, revision: initial.modelDraft.draft_revision,
+    })}</p>}
+    {!savedThread && !initial && <div className="threads-purpose" role="group" aria-label={t("threads.purpose")}>
       <AppButton variant={task === "annotation" ? "primary" : "secondary"} aria-pressed={task === "annotation"}
         onClick={() => setTask("annotation")}>{t("threads.recordWork")}</AppButton>
       <AppButton variant={task === "datamodel" ? "primary" : "secondary"} aria-pressed={task === "datamodel"}
@@ -58,7 +62,8 @@ export default function ThreadComposer({ api, ownerId = null, documentId, onSave
       placeholder={t("threads.intentPlaceholder")} /></>}
     <div className="threads-actions">
       {!savedThread && <AppButton variant="primary" disabled={busy || ((task === "annotation" || task === "extraction") && documentIds.length === 0) || !intent.trim()}
-        onClick={() => onSave(documentIds, intent.trim(), task)}>{t("threads.saveIntent")}</AppButton>}
+        onClick={() => initial?.modelDraft ? onSave(documentIds, intent.trim(), task, initial.modelDraft) :
+          onSave(documentIds, intent.trim(), task)}>{t("threads.saveIntent")}</AppButton>}
     </div>
     {savedThread?.task === "annotation" && <div className="threads-generation">
       <p className="threads-hint">{t("threads.generationNotice")}</p>

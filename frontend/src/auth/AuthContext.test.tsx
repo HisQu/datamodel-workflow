@@ -114,3 +114,106 @@ test("a late old identity cannot replace a newer account or reveal its unsent dr
   expect(auth.userId).toBe("person-b");
   expect(auth.permissionLevel).toBe(2);
 });
+
+test("a successful identity read survives a same-session token refresh", async () => {
+  const me = deferred<Response>();
+  const fetchMock = jest.spyOn(global, "fetch").mockImplementation(async (input, init) => {
+    const url = String(input);
+    if (url.endsWith("/auth/login")) return response({ access_token: "token-a" });
+    if (url.endsWith("/auth/me")) return me.promise;
+    if (url.endsWith("/auth/refresh")) return response({ access_token: "token-b" });
+    if (url.endsWith("/api/probe")) {
+      return new Headers(init?.headers).get("Authorization") === "Bearer token-b"
+        ? response({ ok: true }) : response({}, 401);
+    }
+    throw new Error(url);
+  });
+  render(<AuthProvider><Probe /></AuthProvider>);
+  document.cookie = "csrf_refresh=csrf-value";
+  let loginPending!: Promise<void>;
+  act(() => { loginPending = auth.login("a", "password"); });
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/auth/me"),
+    expect.objectContaining({ headers: { Authorization: "Bearer token-a" } })));
+  await act(async () => { await auth.fetchJSON("/api/probe"); });
+  expect(auth.accessToken).toBe("token-b");
+  await act(async () => { me.resolve(response({ id: "person-a", permission_level: 1 })); await loginPending; });
+  expect(auth.userId).toBe("person-a");
+  expect(auth.accountLoadFailed).toBe(false);
+  expect(fetchMock.mock.calls.filter(([input]) => String(input).endsWith("/auth/me"))).toHaveLength(1);
+});
+
+test("an expired identity read retries once with the refreshed token", async () => {
+  const oldMe = deferred<Response>();
+  const fetchMock = jest.spyOn(global, "fetch").mockImplementation(async (input, init) => {
+    const url = String(input);
+    const token = new Headers(init?.headers).get("Authorization");
+    if (url.endsWith("/auth/login")) return response({ access_token: "token-a" });
+    if (url.endsWith("/auth/me")) return token === "Bearer token-a" ? oldMe.promise
+      : response({ id: "person-a", permission_level: 1 });
+    if (url.endsWith("/auth/refresh")) return response({ access_token: "token-b" });
+    if (url.endsWith("/api/probe")) return token === "Bearer token-b"
+      ? response({ ok: true }) : response({}, 401);
+    throw new Error(url);
+  });
+  render(<AuthProvider><Probe /></AuthProvider>);
+  document.cookie = "csrf_refresh=csrf-value";
+  let loginPending!: Promise<void>;
+  act(() => { loginPending = auth.login("a", "password"); });
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/auth/me"),
+    expect.objectContaining({ headers: { Authorization: "Bearer token-a" } })));
+  await act(async () => { await auth.fetchJSON("/api/probe"); });
+  await act(async () => { oldMe.resolve(response({}, 401)); await loginPending; });
+  expect(auth.userId).toBe("person-a");
+  expect(auth.accountLoadFailed).toBe(false);
+  expect(fetchMock.mock.calls.filter(([input]) => String(input).endsWith("/auth/me"))).toHaveLength(2);
+});
+
+test("portrait upload and removal update the shared account without another identity read", async () => {
+  const fetchMock = jest.spyOn(global, "fetch").mockImplementation(async (input, init) => {
+    const url = String(input);
+    if (url.endsWith("/auth/login")) return response({ access_token: "token-a" });
+    if (url.endsWith("/auth/me")) return response({ id: "person-a", username: "Ada", permission_level: 1,
+      portrait_data_url: null });
+    if (url.endsWith("/auth/me/portrait")) return response({ id: "person-a", username: "Ada",
+      permission_level: 1, portrait_data_url: init?.method === "PUT" ? "data:image/jpeg;base64,AAA" : null });
+    throw new Error(url);
+  });
+  render(<AuthProvider><Probe /></AuthProvider>);
+  await act(async () => auth.login("a", "password"));
+  await act(async () => auth.savePortrait(new File(["image"], "portrait.png", { type: "image/png" })));
+  expect(auth.account?.portrait_data_url).toBe("data:image/jpeg;base64,AAA");
+  const upload = fetchMock.mock.calls.find(([input, init]) => String(input).endsWith("/auth/me/portrait") &&
+    init?.method === "PUT");
+  expect(upload?.[1]?.body).toBeInstanceOf(FormData);
+  expect((upload?.[1]?.body as FormData).get("file")).toBeInstanceOf(File);
+  await act(async () => auth.removePortrait());
+  expect(auth.account?.portrait_data_url).toBeNull();
+  expect(fetchMock.mock.calls.filter(([input]) => String(input).endsWith("/auth/me"))).toHaveLength(1);
+});
+
+test("a late portrait response cannot replace the next account", async () => {
+  const oldPortrait = deferred<Response>();
+  jest.spyOn(global, "fetch").mockImplementation(async (input, init) => {
+    const url = String(input);
+    if (url.endsWith("/auth/login")) {
+      const login = JSON.parse(String(init?.body)).login;
+      return response({ access_token: `token-${login}` });
+    }
+    if (url.endsWith("/auth/me")) {
+      const token = new Headers(init?.headers).get("Authorization");
+      return response({ id: token === "Bearer token-a" ? "person-a" : "person-b",
+        username: token === "Bearer token-a" ? "Ada" : "Bob", permission_level: 1 });
+    }
+    if (url.endsWith("/auth/me/portrait")) return oldPortrait.promise;
+    throw new Error(url);
+  });
+  render(<AuthProvider><Probe /></AuthProvider>);
+  await act(async () => auth.login("a", "password"));
+  let pending!: Promise<void>;
+  act(() => { pending = auth.savePortrait(new File(["image"], "portrait.png", { type: "image/png" })); });
+  await act(async () => auth.login("b", "password"));
+  await act(async () => { oldPortrait.resolve(response({ id: "person-a", username: "Ada",
+    permission_level: 1, portrait_data_url: "data:image/jpeg;base64,OLD" })); await pending; });
+  expect(auth.userId).toBe("person-b");
+  expect(auth.account?.portrait_data_url).toBeNull();
+});

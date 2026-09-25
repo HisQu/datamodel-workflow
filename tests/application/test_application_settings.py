@@ -44,6 +44,26 @@ def test_local_provider_deadline_must_fit_the_workflow():
     assert configured.runners.completion_deadline_seconds == 150
 
 
+def test_extraction_prompt_and_policy_load_from_project_yaml(tmp_path):
+    config = tmp_path / "project.yml"
+    config.write_text(
+        "workflow:\n  extraction:\n    prompt_source:\n"
+        "      repository: HisQu/datamodel-workflow\n      ref_type: commit\n"
+        f"      ref_name: {'a' * 40}\n      path: prompts/extract.yaml\n"
+        "    policy:\n      scope: document\n      require_shapes: true\n"
+        "      require_reviewed: false\n      max_triples: 2000\n",
+        encoding="utf-8",
+    )
+    settings = load_application_settings(environ={}, config_files=[config])
+    extraction = settings.workflow.extraction
+    assert extraction is not None
+    assert extraction.prompt_source.path == "prompts/extract.yaml"
+    assert extraction.policy.require_shapes
+    assert extraction.policy.max_triples == 2000
+    with pytest.raises(ValidationError, match="frozen"):
+        extraction.max_output_tokens = 10
+
+
 def test_sources_merge_nested_fields_in_documented_order(tmp_path):
     base = tmp_path / "base.yml"
     base.write_text(

@@ -75,6 +75,14 @@ remain unchanged. These additions use the same two-phase research method and one
 [WP29](Workpackage29.md) adds the required in-app pipeline/prompt/skill composition;
 backend-enforced corpus permissions bound dynamic source access.
 
+**CQ and flow-view continuation (2026-09-25).** [WP30](Workpackage30.md) plans
+automatic display and versioned correction of questions at their draft or module
+catalogue owner, plus a saved visual view of WP29's existing executable recipe.
+The legacy regest CQ list is not a released catalogue. A flow edit creates a
+semantic revision only when executable content changes; layout is separate.
+Single-document draft trials can precede historical approval, while released
+bulk extraction keeps the existing model, validation and acceptance gates.
+
 **How to read this plan.** It fixes goals, ownership, the order of work, and what has to be
 decided. Prompt wording, ranking parameters, schemas and endpoint shapes are decided inside the
 work packages, with the material in view. The plan only names what those decisions must consider.
@@ -405,6 +413,11 @@ Every module the project develops has three parts that change together:
   distinct actions. No generated question, shape or expected answer silently becomes an
   approved test. Use existing thread-item and draft-revision references, not a second store.
 
+[WP30](Workpackage30.md) adds automatic CQ display and editing through those
+existing draft and published-catalogue revision owners. Its UI must distinguish
+proposed text/query, reviewed expectation and released module source; editing a
+regest's legacy question array cannot silently change a module CQ contract.
+
 **Shapes: the ABox contract grows with the TBox.**
 - **Data integration gate.** SHACL checks mapped/extracted instance data against the
   selected shape catalogue. In Mode A the shapes are proposals tested on example data;
@@ -546,6 +559,20 @@ The acceptance proof is two meaningfully different research recipes, including a
 corpus, created/configured without changing the engine. A generic abstraction counts only
 when both recipes exercise it; unsupported stage/tool types fail explicitly.
 
+The [WP30 flow view](Workpackage30.md) presents and edits this same recipe contract,
+not a second graph runtime. It shows named typed stage inputs/outputs, CQs,
+annotation, prompts, corpus and tool scopes, and the exact resolved pins before
+dispatch. Save content changes as immutable revisions with owner, time, hash and
+lineage; keep node positions and other layout preferences outside semantic
+identity. The same prepared worker path runs one document or, when model and
+release policy permit, an existing batch. Record exact source, ontology,
+CQ/shape, prompt, model/provider/connection, permission, budget and branch
+identities; replay preserves inputs and audit, not deterministic LLM wording.
+Recipe applicability uses explicit corpus/document-kind bindings so different
+material can reuse appropriate saved pipelines. The flow view exposes existing
+stage controls; it replaces batch controls only after equivalent useful coverage
+is verified, with review and provenance intact.
+
 ---
 
 ## 4. Two operating modes
@@ -581,6 +608,16 @@ for Mode B runs a bounded, manually reviewed pilot against it, without automatic
 acceptance or export. Final release approval pins that exact candidate and pilot
 evidence; any relevant input change requires a new check. This avoids requiring an
 approved release before the pilot that is needed to approve it (execution WP20/21).
+
+The current software trial can select a saved Mode A modelling draft before final
+review or publication. Its extraction thread stores the exact owner- and branch-scoped
+model thread, draft item and revision. Candidate preview, extraction and pilot
+registration resolve that persisted draft on the server and freeze its candidate
+hash; the browser does not supply ontology bytes. The existing inbox carries the
+saved source IDs and editable intent into the extraction thread. This is draft
+authority for testing the workflow, not content approval, a Mode B release,
+automatic acceptance or export. The configured released-catalogue path remains
+separate.
 
 Run applicable CQs locally over the declared candidate pilot dataset, and after
 release over accepted batch artifacts. Verify the exported store dataset separately
@@ -1166,14 +1203,29 @@ Rules:
 
 ### 10.2 Personal runner (DMW Connect)
 
+Current implementation status (2026-09-25): owner-scoped one-time pairing,
+revocation, outbound device authentication, durable once-only dispatch/result
+fencing and a thin local client with OS-keyring credentials are implemented under
+integration test. GTA's official Agent SDK adapter uses stock local Claude Code
+and provider-owned login; an init-only probe verified zero tools/MCP, and one
+authorized neutral Haiku request returned with usage. A locally paired device is
+online/ready and the shared catalogue returns five exact SDK-advertised Claude
+model entries with local connection mode. No complete DMW modelling pipeline has
+yet called Claude. Server-computed readiness requires an
+online paired device, signed-in state, verified capability and exact model ID;
+the deployment allowlist is empty by default. Signed installation, guided
+provider sign-in, supported OS evidence and product terms review remain open;
+see [WP18](Workpackage18.md) and [WP19](Workpackage19.md).
+
 T3 Code is the model. Its local server drives provider CLIs with the user's own logins, credentials
 never leave that machine, and clients connect through pairing and outbound connections. DMW already
 holds the data, the queue and the identity, so its local part is a thin executor:
 - **Connection:** the runner keeps an outbound WebSocket to DMW's runner gateway and reports which
   providers are installed and signed in.
 - **Execution:** for a claimed run, it receives messages, tools and session state, calls the CLI
-  through GTA (non-interactive, in an empty temporary directory, with only DMW's request tools
-  enabled), and returns text, tool calls, usage and session state. It stores nothing else.
+  through GTA (non-interactive, with native tools/MCP disabled and DMW's restricted
+  emulated tool loop where supported), and returns text, tool calls, usage and session state.
+  It stores no server-owned thread history.
 - **Credentials:** provider credentials never leave the PC, and DMW never sees them.
 - **Routing:** runs on `runner:*` go only to runners owned by the thread's owner. If none is online,
   the thread shows `needs_input` in plain words ("Your computer is offline; the work continues when
@@ -1192,7 +1244,7 @@ software. The flow must work without a terminal:
 5. A test request confirms that everything works.
 
 Requirements:
-- Installers are signed, so the operating system shows no security warnings.
+- Installers are signed and verified; OS permission prompts and warnings are explained honestly.
 - Every step has plain-language help with screenshots.
 - Every error message says what to do next.
 - **Verify before release:** that the runner may start the provider's own login, as the provider
@@ -1208,10 +1260,11 @@ Requirements:
 - **Current state of the terms** (checked 2026-09):
   - **Anthropic:**
     - End users may use their own subscription in the unmodified Claude Code binary.
-    - Developers may not offer Claude.ai login, or route, collect or intermediate subscription
-      credentials.
-    - Limits assume ordinary individual use, so it has to be checked how far unattended batch use
-      is covered.
+    - [Anthropic's published guidance](https://code.claude.com/docs/en/legal-and-compliance)
+      restricts third-party Claude.ai login and routing Free/Pro/Max credentials on
+      users' behalf, while distinguishing end-user sign-in to the stock binary.
+      Official SDK and local-binary compatibility establish technical feasibility;
+      the exact DMW product deployment and unattended use still need a terms decision.
   - **OpenAI** recommends device-code login on headless machines, and API keys for automation. It
     has to be checked what ChatGPT-login use in batches allows.
 
@@ -1313,6 +1366,8 @@ numbered [Workpackage1–25 map](ImplementationReview.md#implementation-order) a
 [current delivery order](ParallelImplementation.md#next-methodological-slices).
 Their explicit slice gates govern sequencing; numerical order is not product priority.
 The methodological acceptance scenario in section 0 applies to both lists.
+[WP26-30 continuation](Workpackage26-29-Continuation.md) tracks the later source,
+pipeline and CQ interface additions without renumbering the original WP0-17 map.
 
 **Quality gate for every package:**
 - **Delete what it replaces.** The PR reports net lines.

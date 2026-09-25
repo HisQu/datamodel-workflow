@@ -14,20 +14,25 @@ type AuthContextType = {
   accessToken: string | null;
   userId: string | null;
   permissionLevel: number | null;
+  account: UserProfile | null;
+  accountLoadFailed: boolean;
   isAuthenticated: boolean;
   authInitialized: boolean;
   login: (login: string, password: string) => Promise<void>;
   register: (username: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   fetchJSON: <T = any>(input: RequestInfo | URL, init?: RequestInit) => Promise<T>;
+  savePortrait: (file: File) => Promise<void>;
+  removePortrait: () => Promise<void>;
 };
 
-type MeResponse = {
+export type UserProfile = {
   id: string;
   username: string;
   email: string;
   email_verified: boolean;
   permission_level: number;
+  portrait_data_url: string | null;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -63,17 +68,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const refreshInFlightRef = useRef<Promise<string> | null>(null);
   const authEpochRef = useRef(0);
   const isAuthenticated = !!accessToken;
-  const [permissionLevel, setPermissionLevel] = useState<number | null>(null);
-  const [userId, setUserId] = useState<string | null>(null);
+  const [account, setAccount] = useState<UserProfile | null>(null);
+  const accountRef = useRef<UserProfile | null>(null);
+  const [accountLoadFailed, setAccountLoadFailed] = useState(false);
+  const userId = account?.id ?? null;
+  const permissionLevel = account?.permission_level ?? null;
+
+  const setAccountSynced = useCallback((value: UserProfile | null) => {
+    accountRef.current = value;
+    setAccount(value);
+  }, []);
 
   const setAccessTokenSynced = useCallback((token: string | null) => {
     if (!token) {
-      setUserId(null);
+      setAccountSynced(null);
+      setAccountLoadFailed(false);
       clearThreadWorkspaceMemory();
     }
     accessTokenRef.current = token;
     setAccessToken(token);
-  }, []);
+  }, [setAccountSynced]);
 
   const refreshAccessSingleFlight = useCallback(async (): Promise<string> => {
     if (!refreshInFlightRef.current) {
@@ -93,21 +107,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     return refreshInFlightRef.current;
   }, [setAccessTokenSynced]);
 
-  const loadPermissionLevel = useCallback(async (token: string) => {
-    const res = await fetch(`${API_BASE}/auth/me`, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      credentials: "include",
-    });
-    const me = await parseJsonResponse<MeResponse>(res);
-    if (accessTokenRef.current !== token) return;
-    setUserId(me.id);
-    setPermissionLevel(
-      Number.isFinite(me.permission_level) ? me.permission_level : 0
-    );
-  }, []);
+  const loadAccount = useCallback(async (token: string) => {
+    const epoch = authEpochRef.current;
+    let requestToken = token;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const res = await fetch(`${API_BASE}/auth/me`, {
+          method: "GET",
+          headers: { Authorization: `Bearer ${requestToken}` },
+          credentials: "include",
+        });
+        const me = await parseJsonResponse<UserProfile>(res);
+        if (authEpochRef.current !== epoch || !accessTokenRef.current) return;
+        setAccountSynced({ ...me, permission_level: Number.isFinite(me.permission_level)
+          ? me.permission_level : 0, portrait_data_url: me.portrait_data_url ?? null });
+        setAccountLoadFailed(false);
+        return;
+      } catch (error) {
+        if (authEpochRef.current !== epoch || !accessTokenRef.current) return;
+        if (attempt === 0 && accessTokenRef.current !== requestToken) {
+          requestToken = accessTokenRef.current;
+          continue;
+        }
+        setAccountLoadFailed(true);
+        throw error;
+      }
+    }
+  }, [setAccountSynced]);
 
   const login = useCallback(
     async (loginName: string, password: string) => {
@@ -121,13 +147,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       const data = await parseJsonResponse<{ access_token: string }>(res);
       if (authEpochRef.current !== epoch) return;
       refreshInFlightRef.current = null;
-      setUserId(null);
-      setPermissionLevel(null);
+      setAccountSynced(null);
+      setAccountLoadFailed(false);
       clearThreadWorkspaceMemory();
       setAccessTokenSynced(data.access_token);
-      await loadPermissionLevel(data.access_token);
+      await loadAccount(data.access_token);
     },
-    [loadPermissionLevel, setAccessTokenSynced]
+    [loadAccount, setAccessTokenSynced, setAccountSynced]
   );
 
   const register = useCallback(
@@ -147,7 +173,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     authEpochRef.current += 1;
     refreshInFlightRef.current = null;
     setAccessTokenSynced(null);
-    setPermissionLevel(null);
     await fetch(`${API_BASE}/auth/logout`, {
       method: "POST",
       credentials: "include",
@@ -183,13 +208,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       } catch (error) {
         if (accessTokenRef.current === (retryToken ?? token)) {
           setAccessTokenSynced(null);
-          setPermissionLevel(null);
         }
         throw error;
       }
     },
     [refreshAccessSingleFlight, setAccessTokenSynced]
   );
+
+  const changePortrait = useCallback(async (file: File | null) => {
+    const ownerId = accountRef.current?.id;
+    if (!ownerId) throw new Error("Account unavailable");
+    const epoch = authEpochRef.current;
+    const form = new FormData();
+    if (file) form.append("file", file);
+    const updated = await fetchJSON<UserProfile>(`${API_BASE}/auth/me/portrait`, {
+      method: file ? "PUT" : "DELETE",
+      ...(file ? { body: form } : {}),
+    });
+    if (authEpochRef.current === epoch && accountRef.current?.id === ownerId &&
+        updated.id === ownerId) {
+      setAccountSynced({ ...updated, portrait_data_url: updated.portrait_data_url ?? null });
+    }
+  }, [fetchJSON, setAccountSynced]);
+  const savePortrait = useCallback((file: File) => changePortrait(file), [changePortrait]);
+  const removePortrait = useCallback(() => changePortrait(null), [changePortrait]);
 
   useEffect(() => {
     const maybeRefresh = async () => {
@@ -199,7 +241,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
           const token = await refreshAccess(API_BASE);
           if (authEpochRef.current !== epoch) return;
           setAccessTokenSynced(token);
-          await loadPermissionLevel(token);
+          await loadAccount(token);
         }
       } catch {
         // Not authenticated on startup is an expected state.
@@ -208,7 +250,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       }
     };
     maybeRefresh();
-  }, [loadPermissionLevel, setAccessTokenSynced]);
+  }, [loadAccount, setAccessTokenSynced]);
 
   return (
     <AuthContext.Provider
@@ -216,12 +258,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         accessToken,
         userId,
         permissionLevel,
+        account,
+        accountLoadFailed,
         isAuthenticated,
         authInitialized,
         login,
         register,
         logout,
         fetchJSON,
+        savePortrait,
+        removePortrait,
       }}
     >
       {children}

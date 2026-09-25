@@ -2,12 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiClient } from "../../api/client";
 import { createThreadApi, threadErrorMessage } from "../../threads/api";
-import { ExtractionPilot, ExtractionPilotSummary, Thread } from "../../threads/types";
+import { ExtractionPilot, ExtractionPilotSummary, ModelDraftRef, Thread } from "../../threads/types";
 import AppButton from "../ui/AppButton";
 import { FORM_SELECT_CLASS } from "../ui/formStyles";
 
 interface Props { api: ApiClient; thread: Thread; busy: boolean }
-type Registration = { pilot_id: string; expected_revision: number; candidate_sha256: string };
+type Registration = { pilot_id: string; expected_revision: number; candidate_sha256: string; model_draft?: ModelDraftRef };
 
 export default function ExtractionPilotPanel({ api, thread, busy }: Props) {
   const { t } = useTranslation();
@@ -59,11 +59,12 @@ export default function ExtractionPilotPanel({ api, thread, busy }: Props) {
     setWorking(true); setError(null);
     try {
       if (!pending.current) {
-        const candidate = await threadApi.extractionCandidate();
+        const candidate = await threadApi.extractionCandidate(thread.model_draft);
         if (!candidate.ready) throw new Error(t("threads.pilotCandidateUnavailable"));
         pending.current = {
           pilot_id: crypto.randomUUID().replaceAll("-", ""),
           expected_revision: thread.revision, candidate_sha256: candidate.candidate_sha256,
+          ...(thread.model_draft ? { model_draft: thread.model_draft } : {}),
         };
       }
       const value = await threadApi.registerExtractionPilot(thread._id, pending.current);
@@ -78,6 +79,9 @@ export default function ExtractionPilotPanel({ api, thread, busy }: Props) {
   return <section className="threads-review" aria-label={t("threads.pilotTitle")}>
     <div className="threads-section-heading"><h3>{t("threads.pilotTitle")}</h3></div>
     <p className="threads-hint">{t("threads.pilotNotice")}</p>
+    {thread.model_draft && <p className="threads-notice">{t("threads.extractionUsesModelDraft", {
+      thread: thread.model_draft.model_thread_id, revision: thread.model_draft.draft_revision,
+    })}</p>}
     <div className="threads-actions">
       <AppButton size="sm" onClick={register} disabled={busy || working || !thread.documents.length}>
         {pending.current ? t("threads.pilotRetryRegistration") : t("threads.pilotRegister")}</AppButton>

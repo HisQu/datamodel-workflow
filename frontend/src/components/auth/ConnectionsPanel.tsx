@@ -4,6 +4,7 @@ import { FetchJSON } from "../../api/client";
 import { ConnectionProvider, ConnectionTestResult, createConnectionApi, PersonalConnection } from "../../connections/api";
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS, FORM_LABEL_WITH_SPACING_CLASS } from "../ui/formStyles";
+import ConnectionUsagePanel from "./ConnectionUsagePanel";
 
 interface Props { fetchJSON: FetchJSON; ownerId: string }
 const providers: ConnectionProvider[] = ["openai", "google", "kisski", "anthropic"];
@@ -115,6 +116,7 @@ export default function ConnectionsPanel({ fetchJSON, ownerId }: Props) {
             {t("profile.connectionRevoke")}</AppButton></div>}
         {results[item.id] && <p role="status" className="app-text-muted mt-2 text-sm">
           {t(`profile.connectionDiscovery.${results[item.id].status}`, { count: results[item.id].model_count ?? undefined })}</p>}
+        <ConnectionUsagePanel ownerId={ownerId} connection={item} api={api} />
       </li>)}</ul>}
     {nextCursor && <AppButton size="sm" onClick={() => void loadMore()} disabled={Boolean(busyId)}>
       {t("profile.connectionsLoadMore")}</AppButton>}

@@ -2,7 +2,7 @@ import { ApiClient } from "../api/client";
 import { ApiError } from "../utils/apiError";
 import { PersonalRecipeChoice } from "./recipes";
 import { ModelSelection } from "../types/modelCatalog";
-import { AcceptanceReceipt, AnnotationDraft, ContinuationPreview, ExtractionCandidate, ExtractionPilot, ExtractionPilotPage, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, Thread, ThreadBatch, ThreadCapabilities, ThreadEvents, ThreadTask } from "./types";
+import { AcceptanceReceipt, AnnotationDraft, ContinuationPreview, ExtractionCandidate, ExtractionPilot, ExtractionPilotPage, ModelDraftRef, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, Thread, ThreadBatch, ThreadCapabilities, ThreadEvents, ThreadTask } from "./types";
 
 const base = "/api/threads";
 const segment = (id: string) => encodeURIComponent(id);
@@ -21,20 +21,30 @@ export function createThreadApi(api: ApiClient) {
     capabilities: () => api.get<ThreadCapabilities>(`${base}/capabilities`),
     batches: (branch: string) => api.get<ThreadBatch[]>(`/api/thread-batches?branch=${encodeURIComponent(branch)}`),
     batch: (batchId: string) => api.get<ThreadBatch>(`/api/thread-batches/${segment(batchId)}`),
-    startBatch: (body: { batch_id: string; branch: string; task: "annotation"; document_ids: string[];
-      intent: string; selection: ModelSelection }) =>
+    startBatch: (body: { batch_id: string; branch: string; task: "annotation" | "extraction"; document_ids: string[];
+      intent: string; selection: ModelSelection; model_draft?: ModelDraftRef; candidate_sha256?: string }) =>
       api.post<ThreadBatch>("/api/thread-batches", body),
-    saveIntent: (body: { thread_id: string; document_ids: string[]; branch: string; intent: string; task: ThreadTask }) =>
+    saveIntent: (body: { thread_id: string; document_ids: string[]; branch: string; intent: string; task: ThreadTask;
+      model_draft?: ModelDraftRef }) =>
       api.post<Thread>(`${base}/intents`, body),
-    extractionCandidate: () => api.get<ExtractionCandidate>(`${base}/extraction-candidate`),
+    extractionCandidate: (modelDraft?: ModelDraftRef | null) => {
+      const params = new URLSearchParams();
+      if (modelDraft) {
+        params.set("model_thread_id", modelDraft.model_thread_id);
+        params.set("draft_item_id", modelDraft.draft_item_id);
+        params.set("draft_revision", String(modelDraft.draft_revision));
+      }
+      return api.get<ExtractionCandidate>(`${base}/extraction-candidate${modelDraft ? `?${params}` : ""}`);
+    },
     extractionPilots: (id: string, after?: string) => api.get<ExtractionPilotPage>(
       `${base}/${segment(id)}/pilots${after ? `?after=${segment(after)}` : ""}`),
     extractionPilot: (id: string, pilotId: string) =>
       api.get<ExtractionPilot>(`${base}/${segment(id)}/pilots/${segment(pilotId)}`),
-    registerExtractionPilot: (id: string, body: { pilot_id: string; expected_revision: number; candidate_sha256: string }) =>
+    registerExtractionPilot: (id: string, body: { pilot_id: string; expected_revision: number; candidate_sha256: string;
+      model_draft?: ModelDraftRef }) =>
       api.post<ExtractionPilot>(`${base}/${segment(id)}/pilots`, body),
     extract: (id: string, body: { expected_revision: number; document_id: string; intent_item_id: string;
-      candidate_sha256: string; selection: ModelSelection }) =>
+      candidate_sha256: string; selection: ModelSelection; model_draft?: ModelDraftRef }) =>
       api.post<{ thread: Thread; authority: "draft"; release_authorized: false }>(`${base}/${segment(id)}/extract`, body),
     reviewExtraction: (id: string, body: { expected_revision: number; draft_item_id: string; draft_revision: number;
       decision: "reviewed" | "changes_requested" }) =>

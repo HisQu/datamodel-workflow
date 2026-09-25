@@ -1,12 +1,22 @@
 # Workpackage18: Personal runner protocol and restricted execution
 
-Status: implementation specification; not implemented. Reviewed 2026-09-22.
+Status: protocol and Claude local adapter implemented under integration test; WP18 release acceptance remains open. Updated 2026-09-25.
 Owner: DMW gateway owner, runner owner and GTA CLI-provider owner.
 Original plan mapping: **runner execution portion of WP11; GTA-8**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
 A thin local runner can execute an owner's queued work through GTA with explicit dispatch identity and limited capabilities. Installer polish is a separate package.
 
-Apply [ProviderOwnership](workpackage3/ProviderOwnership.md): DMW stores the selected connection, complete transcript and opaque resume cursor; GTA owns each CLI adapter and capability/auth status; the runner owns only local transport, dispatch and process launch context. OpenAI's local Codex ChatGPT login and Gemini CLI's local Google login are documented provider paths, subject to version-specific capability and terms checks. Anthropic's [current legal guidance](https://code.claude.com/docs/en/legal-and-compliance) disallows third-party routing through Free/Pro/Max credentials; do not enable a Claude subscription runner without a documented permitted design. Anthropic API-key support in WP3 remains separate.
+Apply [ProviderOwnership](workpackage3/ProviderOwnership.md): DMW stores the selected connection and complete transcript; GTA owns each provider adapter and capability/auth status; the runner owns local transport and process context. The current Claude prototype uses the official Agent SDK with the user's stock local Claude Code binary and provider-owned sign-in. This is a technical path, subject to verified tool restrictions and a product deployment terms decision under [Anthropic's guidance](https://code.claude.com/docs/en/legal-and-compliance). Anthropic API-key support remains a separate connection mode.
+
+## Current bounded implementation
+
+The gateway has owner-authenticated pairing creation, single-use exchange, owner-scoped status/revoke and outbound WebSocket authentication. Its durable completion dispatch binds owner, device, thread, attempt, claim and request identity. Pending-to-delivered compare-and-swap occurs once; duplicate results are deduplicated, and cancellation, revoke or a stale claim blocks completion. A disconnected delivered call has an uncertain outcome and is never automatically replayed. Device readiness is computed from an online session, signed-in status, a successful capability probe, exact advertised model IDs and deployment allowlist (empty by default). Six focused gateway tests pass; the complete DMW-to-local-provider path is still being integrated.
+
+The independent `connect/` client has `dmw-connect pair/run/forget`, an OS-keyring device credential, exact-origin transport, heartbeat, bounded reconnect and one bounded GTA completion. It is paired to the local website and reports online/ready. The shared catalogue returns five exact SDK-advertised Claude model entries with `local` connection mode. Development and deployment WebSocket upgrade forwarding were corrected; the Nginx configuration check passed. Seventeen client tests pass, including redirect credential isolation. See its [source-build instructions](../connect/README.md). There is no signed installer or autostart package.
+
+GTA's local Anthropic adapter uses official `claude-agent-sdk==0.2.159`, the stock installed `claude.exe` and provider-owned login. It sends the ordered DMW transcript and configures native tools/MCP/settings/hooks/plugins/skills as disabled before submitting a prompt. The returned runtime init roster must be empty before a result is accepted; the no-prompt control response does not expose that roster. Model discovery reads the SDK's advertised identifiers. A neutral Haiku SDK request returned a response and usage with zero tools/MCP servers. A second neutral request passed through the running website on port 3012, paired client and remote adapter with reported usage; its temporary claim fixture was removed. This proves the connection transport, not a full modelling workflow, historical quality or an OS support matrix. GTA commit `ee3b3d3` is in [PR #25](https://github.com/HisQu/GTA/pull/25); all four CI jobs passed, with 155 tests and 19 subtests reported. Native tools and temperature remain unsupported; DMW tools use GTA's emulated loop.
+
+The gateway, client and GTA contracts are code-complete for a bounded call. Real pairing, WebSocket status and shared catalogue discovery have been observed; no complete DMW modelling pipeline has yet made a Claude request. WP18 remains open until the acceptance checks below, supported OS and adversarial capability evidence, and the product deployment terms decision are recorded. The local adapter is technically usable without encoding a blanket terms prohibition in runtime code.
 
 ## Dependencies and plan references
 
@@ -19,10 +29,10 @@ Relevant findings: **R7, R8, R13** in the [implementation review](Implementation
 
 ## Code and test entry points
 
-Links identify existing files; proposed modules named below do not exist yet. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
+Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
 
-- [chat_api.py](../../GTA/src/gta/ChatAPI/chat_api.py) — Completion interface consumed by runner.
-- [provider_errors.py](../../GTA/src/gta/provider_errors.py) — Login/offline/error translation boundary.
+- [completion contract](../../GTA-refactor/docs/completion.md) and [Claude local adapter](../../GTA-refactor/src/gta/completion/local/claude.py) — GTA's provider boundary.
+- [local capability probe](../../GTA-refactor/src/gta/completion/local/probe.py) — Read-only auth and tool-free initialization.
 - [auth.py](../src/datamodel_workflow/auth.py) — Pairing identity.
 - [events.py](../src/datamodel_workflow/routes/events.py) — Existing realtime conventions.
 - [workflow_events.py](../src/datamodel_workflow/workflow_events.py) — User-facing completion projection.
@@ -31,9 +41,11 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 
 ## Implementation steps
 
+The current DMW entry points are [gateway routes](../src/datamodel_workflow/routes/runners.py), [durable dispatch](../src/datamodel_workflow/runners/dispatch.py) and [outbound client](../connect/src/dmw_connect/client.py). The following are the remaining release checks, not a second transport design.
+
 1. Define a small versioned outbound WebSocket protocol: pair, capabilities/login state, dispatch, tool request/result, heartbeat, cancel and completion. Bind every message to owner, connection, thread, attempt and dispatch ID.
 2. Use short-lived single-use pairing tokens exchanged for revocable device credentials. Provider credentials remain in the provider's local credential store and never enter DMW messages.
-3. Have GTA own CLI launching, provider login detection and tool/session format. Runner owns transport and dispatch, and keeps only its identity plus permitted provider session files.
+3. Have GTA own provider launching, login detection and tool/session format through an official SDK or supported CLI adapter. Runner owns transport and dispatch, and keeps only its identity plus permitted provider session files.
 4. Prevent model access to local files, shell, network tools and arbitrary MCP servers using provider-supported capability restrictions or a demonstrated execution boundary. An empty working directory alone is insufficient. Expose only scoped DMW request tools.
 5. Define dispatch expiry/heartbeat and deduplicated completion for the remote runner even though server workers are singleton. A disconnect is not proof the provider stopped; do not automatically dispatch a duplicate billable call.
 6. On offline runner/auth required, show needs_input and the permitted next action. Allow fallback only through Workpackage17 policy. Revoke disconnects the device and blocks new work.
@@ -57,7 +69,7 @@ Land the bounded steps in reviewable PRs. Keep existing consumers on their teste
 
 ## Decisions and external dependencies
 
-Current provider terms, supported CLI controls and login flows must be verified before provider enablement. No promises about unattended subscription automation are made here.
+Current provider terms, supported CLI controls and login flows must be verified for product release. The local Claude path is technically under test; a terms decision is not encoded as a blanket runtime prohibition. No promises about unattended subscription automation are made here.
 
 ## Architecture alignment (2026-09-24)
 

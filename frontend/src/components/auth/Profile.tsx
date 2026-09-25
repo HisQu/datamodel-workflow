@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/AuthContext";
@@ -7,16 +7,22 @@ import AppButton from "../ui/AppButton";
 import DefinitionListItem from "../ui/DefinitionListItem";
 import StatusMessage from "../ui/StatusMessage";
 import ConnectionsPanel from "./ConnectionsPanel";
+import LocalRunnerPanel from "./LocalRunnerPanel";
+import AccountPortrait from "./AccountPortrait";
 import {
   FORM_CONTROL_CLASS,
   FORM_HELP_TEXT_CLASS,
   FORM_LABEL_WITH_SPACING_CLASS,
 } from "../ui/formStyles";
 
-type Me = { id: string; username: string; email: string; email_verified: boolean };
-const PROFILE_NOT_LOGGED_IN_ERROR = "__profile_not_logged_in__";
-const PROFILE_LOAD_FAILED_ERROR = "__profile_load_failed__";
 type IssueReportState = "idle" | "sending" | "sent" | "error";
+const portraitErrorKeys: Record<string, string> = {
+  portrait_upload_too_large: "profile.portraitTooLarge",
+  portrait_dimensions_too_large: "profile.portraitTooLarge",
+  portrait_thumbnail_too_large: "profile.portraitTooLarge",
+  portrait_image_invalid: "profile.portraitInvalid",
+  portrait_file_required: "profile.portraitRequired",
+};
 
 interface ProfileProps {
   embedded?: boolean;
@@ -25,10 +31,12 @@ interface ProfileProps {
 
 const Profile: React.FC<ProfileProps> = ({ embedded = false, backPath = "/" }) => {
   const { t } = useTranslation();
-  const { fetchJSON, logout, isAuthenticated, authInitialized, userId } = useAuth();
-  const [me, setMe] = useState<Me | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [err, setErr] = useState<string | null>(null);
+  const { fetchJSON, logout, isAuthenticated, authInitialized, userId, account: me,
+    accountLoadFailed, savePortrait, removePortrait } = useAuth();
+  const [portraitBusy, setPortraitBusy] = useState(false);
+  const [portraitError, setPortraitError] = useState<string | null>(null);
+  const portraitOwnerRef = useRef(userId);
+  portraitOwnerRef.current = userId;
   const [resendState, setResendState] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [resendMsg, setResendMsg] = useState<string | null>(null);
   const [issueFormOpen, setIssueFormOpen] = useState(false);
@@ -38,34 +46,34 @@ const Profile: React.FC<ProfileProps> = ({ embedded = false, backPath = "/" }) =
   const [issueMessage, setIssueMessage] = useState<string | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
+  const portraitMessage = (error: unknown, fallback: string) => {
+    if (!(error instanceof Error)) return t(fallback);
+    const detail = error.message.replace(/^HTTP \d+: /, "");
+    return portraitErrorKeys[detail] ? t(portraitErrorKeys[detail]) : error.message;
+  };
 
   useEffect(() => {
-    let active = true;
-    setMe(null); setLoading(true); setErr(null);
-    if (!authInitialized) {
-      return () => { active = false; };
-    }
+    setPortraitBusy(false); setPortraitError(null);
+    setIssueFormOpen(false); setIssueTitle(""); setIssueBody(""); setIssueMessage(null);
+  }, [userId]);
 
-    if (!isAuthenticated) {
-      setLoading(false);
-      setErr(PROFILE_NOT_LOGGED_IN_ERROR);
-      return () => { active = false; };
-    }
-
-    const run = async () => {
-      try {
-        const data = await fetchJSON<Me>(apiUrl("/auth/me"));
-        if (active) setMe(data);
-      } catch {
-        if (active) setErr(PROFILE_LOAD_FAILED_ERROR);
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-
-    void run();
-    return () => { active = false; };
-  }, [fetchJSON, isAuthenticated, authInitialized, userId]);
+  const handlePortraitUpload = async (file: File | undefined) => {
+    if (!file) return;
+    const owner = userId;
+    setPortraitBusy(true); setPortraitError(null);
+    try { await savePortrait(file); }
+    catch (error) { if (portraitOwnerRef.current === owner) setPortraitError(
+      portraitMessage(error, "profile.portraitSaveFailed")); }
+    finally { if (portraitOwnerRef.current === owner) setPortraitBusy(false); }
+  };
+  const handlePortraitRemove = async () => {
+    const owner = userId;
+    setPortraitBusy(true); setPortraitError(null);
+    try { await removePortrait(); }
+    catch (error) { if (portraitOwnerRef.current === owner) setPortraitError(
+      portraitMessage(error, "profile.portraitRemoveFailed")); }
+    finally { if (portraitOwnerRef.current === owner) setPortraitBusy(false); }
+  };
 
   const handleResend = async () => {
     if (!me) return;
@@ -144,7 +152,7 @@ const Profile: React.FC<ProfileProps> = ({ embedded = false, backPath = "/" }) =
     ? "app-card w-full max-w-2xl p-6 shadow-sm"
     : "app-card w-full max-w-lg p-6 shadow";
 
-  if (loading) {
+  if (!authInitialized || (isAuthenticated && !me && !accountLoadFailed)) {
     return (
       <div className={shellClass}>
         <div className="app-text-muted">{t("profile.loading")}</div>
@@ -152,26 +160,12 @@ const Profile: React.FC<ProfileProps> = ({ embedded = false, backPath = "/" }) =
     );
   }
 
-  if (err) {
-    const errorMessage =
-      err === PROFILE_NOT_LOGGED_IN_ERROR
-        ? t("profile.notLoggedIn")
-        : err === PROFILE_LOAD_FAILED_ERROR
-        ? t("profile.loadFailed")
-        : err;
+  if (!isAuthenticated || accountLoadFailed) {
     return (
       <div className={shellClass}>
         <div className="w-full max-w-lg">
-          <StatusMessage tone="error">{errorMessage}</StatusMessage>
+          <StatusMessage tone="error">{t(!isAuthenticated ? "profile.notLoggedIn" : "profile.loadFailed")}</StatusMessage>
         </div>
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return (
-      <div className={shellClass}>
-        {t("profile.checkingAuth")}
       </div>
     );
   }
@@ -187,6 +181,25 @@ const Profile: React.FC<ProfileProps> = ({ embedded = false, backPath = "/" }) =
             {t("profile.logout")}
           </AppButton>
         </div>
+
+        <div className="mb-4 flex items-center gap-4">
+          <AccountPortrait src={me.portrait_data_url} username={me.username} large
+            alt={t("profile.portraitAlt", { username: me.username })} />
+          <div className="space-y-2">
+            <label className={FORM_LABEL_WITH_SPACING_CLASS} htmlFor="profile-portrait">
+              {t("profile.portraitUpload")}</label>
+            <input id="profile-portrait" type="file" accept="image/jpeg,image/png,image/webp"
+              disabled={portraitBusy} onChange={event => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = "";
+                void handlePortraitUpload(file);
+              }} />
+            {me.portrait_data_url && <AppButton size="sm" variant="danger" disabled={portraitBusy}
+              onClick={() => void handlePortraitRemove()}>{t("profile.portraitRemove")}</AppButton>}
+          </div>
+        </div>
+        {portraitBusy && <p role="status" className="app-text-muted text-sm">{t("profile.portraitSaving")}</p>}
+        {portraitError && <StatusMessage tone="error" className="mb-3">{portraitError}</StatusMessage>}
 
         <dl className="app-divide-y">
           <DefinitionListItem term={t("profile.username")}>
@@ -231,6 +244,7 @@ const Profile: React.FC<ProfileProps> = ({ embedded = false, backPath = "/" }) =
         )}
 
         <ConnectionsPanel key={me.id} ownerId={me.id} fetchJSON={fetchJSON} />
+        <LocalRunnerPanel key={`runner-${me.id}`} ownerId={me.id} fetchJSON={fetchJSON} />
 
         <div className="mt-6 border-t pt-5" style={{ borderColor: "var(--app-border)" }}>
           <div className="flex items-center justify-between gap-3">

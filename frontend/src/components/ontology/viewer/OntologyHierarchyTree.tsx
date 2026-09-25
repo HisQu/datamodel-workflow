@@ -34,6 +34,7 @@ export default function OntologyHierarchyTree({
   t,
 }: OntologyHierarchyTreeProps) {
   const selectedNodeRef = useRef<HTMLButtonElement | null>(null);
+  const lastScrolledSelectionRef = useRef<string | null>(null);
   const revealedHighlightedPathsRef = useRef<{ storageKey: string; signature: string } | null>(null);
   const entitiesByIri = useMemo(
     () => new Map(entities.map((entity) => [entity.iri, entity])),
@@ -106,13 +107,14 @@ export default function OntologyHierarchyTree({
     if (!selectedIri || !selectedNodeRef.current) {
       return;
     }
-
+    const selectionKey = JSON.stringify([storageKey, entityType, selectedIri]);
+    if (lastScrolledSelectionRef.current === selectionKey) return;
     selectedNodeRef.current.scrollIntoView({
-      block: "center",
+      block: "nearest",
       inline: "nearest",
-      behavior: "smooth",
     });
-  }, [expanded, entityType, selectedIri]);
+    lastScrolledSelectionRef.current = selectionKey;
+  }, [expanded, entityType, selectedIri, storageKey]);
 
   const renderNode = (entity: OntologyEntity, depth: number, visited: Set<string>) => {
     const childEntities = entity.children

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Thread } from "../../threads/types";
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS } from "../ui/formStyles";
+import ThreadStatusBadge from "./ThreadStatusBadge";
 
 interface Props {
   threads: Thread[];
@@ -18,13 +19,6 @@ interface Props {
   onNew: () => void;
   onRetry: () => void;
   onLoadMore: () => void;
-}
-
-function actionableStatus(thread: Thread): string | null {
-  if (thread.status === "needs_review" || thread.status === "failed" ||
-      thread.status === "queued" || thread.status === "running" ||
-      (thread.status === "needs_input" && thread.current_draft)) return thread.status;
-  return null;
 }
 
 export default function ThreadList({ threads, activeId, documentId, loading, loadingMore, hasMore, error, query,
@@ -45,8 +39,8 @@ export default function ThreadList({ threads, activeId, documentId, loading, loa
         <strong>{thread.intent_preview || t("threads.untitled")}</strong>
         {thread.message_preview && thread.message_preview !== thread.intent_preview && <span>{thread.message_preview}</span>}
         {thread.documents.length > 0 && <small>{thread.documents.map(document => document.document_id).join(", ")}</small>}
-        <small>{new Date(thread.updated_at).toLocaleDateString()}
-          {actionableStatus(thread) && <> · {t(`threads.status.${actionableStatus(thread)}`)}</>}
+        <small className="threads-list-card-meta">{new Date(thread.updated_at).toLocaleDateString()}
+          <ThreadStatusBadge status={thread.status} task={thread.task} compact />
         </small>
       </button>
     </li>)}</ul>

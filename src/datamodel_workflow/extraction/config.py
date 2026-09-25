@@ -35,6 +35,8 @@ class ExtractionLimits(BaseModel):
 class ExtractionConfig(ExtractionLimits):
     """Pinned prompt and one-record draft checking policy; no release authority."""
 
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=False)
+
     prompt_source: SourceRequest
     policy: ValidationPolicy = Field(default_factory=lambda: ValidationPolicy(
         scope="document", require_shapes=True, require_reviewed=False,

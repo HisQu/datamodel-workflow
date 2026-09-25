@@ -184,6 +184,25 @@ test("a persisted modelling draft shows real assistant summaries and a compact s
   expect(screen.queryByRole("button", { name: "threads.saveDraft" })).toBeNull();
 });
 
+test("a valid saved modelling draft offers extraction with its saved source IDs and latest intent before review", () => {
+  const modelThread = { ...thread("A", "model-draft"), task: "datamodel" as const, status: "needs_review" as const };
+  const onTryExtraction = jest.fn();
+  const history: ThreadItem[] = [
+    { item_id: "original", sequence: 1, type: "user_message", created_at: "", body: { text: "Original intent" } },
+    { item_id: "attempt", sequence: 2, type: "attempt", created_at: "", body: { prepared: { inputs: { sources: [
+      { source_id: "s1", document: { ...modelThread.documents[0], document_id: "RG-1" } },
+      { source_id: "s2", document: { ...modelThread.documents[0], document_id: "RG-2" } },
+    ] } } } },
+    { item_id: "correction", sequence: 3, type: "user_message", created_at: "", body: { text: "Latest intent" } },
+    { item_id: "model-draft", sequence: 4, type: "draft", created_at: "", body: { attempt_id: "attempt",
+      content: { kind: "datamodel", schema_version: 1, report: { valid: true, issues: [] } } } },
+  ];
+  render(<ThreadDetail {...actions} thread={modelThread} items={history} onTryExtraction={onTryExtraction} />);
+  fireEvent.click(screen.getByRole("button", { name: "threads.tryExtractionDraft" }));
+  expect(onTryExtraction).toHaveBeenCalledWith(["RG-1", "RG-2"], "Latest intent");
+  expect(screen.getByRole("button", { name: "threads.markReviewed" })).toBeTruthy();
+});
+
 test("source links require the draft's exact attempt identity", () => {
   const attempt: ThreadItem = { item_id: "attempt-old", sequence: 1, type: "attempt", created_at: "",
     body: { prepared: { inputs: { sources: [{ source_id: "s1", document: thread("A", "draft").documents[0] }] } } } };

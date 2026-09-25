@@ -153,3 +153,23 @@ test("catalog request failure remains an error and clears an earlier provider wa
   expect(result.current.models).toEqual([]);
   expect(result.current.selectedEntry).toBeNull();
 });
+
+test("a disabled catalogue makes no request and immediately hides a former selection", async () => {
+  const personal = { ...entry("openai"), connection_id: "mine" };
+  const get = jest.fn().mockResolvedValue({ success: true, models: [personal] });
+  const api: ApiClient = { get, post: jest.fn(), put: jest.fn() };
+  const view = renderHook(({ enabled }) => useModelCatalog({ api, useCase: "ontology",
+    connectionId: "mine", ownerId: "owner", enabled,
+    noModelsError: "No models", loadFailedError: "Load failed" }),
+  { initialProps: { enabled: false } });
+  await act(async () => { await view.result.current.reload(); });
+  expect(get).not.toHaveBeenCalled();
+  view.rerender({ enabled: true });
+  await act(async () => { await view.result.current.reload(); });
+  act(() => view.result.current.setSelectedModel(modelOptionKey(personal)));
+  expect(view.result.current.selectedEntry).toEqual(personal);
+  view.rerender({ enabled: false });
+  expect(view.result.current.selectedEntry).toBeNull();
+  await act(async () => { await view.result.current.reload(); });
+  expect(get).toHaveBeenCalledTimes(1);
+});

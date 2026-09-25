@@ -29,6 +29,12 @@
   color: var(--app-danger);
 }
 
+.app-chip-working {
+  background: var(--app-working);
+  border-color: var(--app-working);
+  color: var(--app-working-contrast);
+}
+
 .app-button {
   border-radius: var(--app-radius-md);
   font-weight: 500;

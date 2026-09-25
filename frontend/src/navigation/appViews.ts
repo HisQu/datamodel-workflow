@@ -2,8 +2,8 @@ export type AppView = "regest" | "ontology" | "split" | "threads" | "sources";
 
 export const APP_VIEWS: ReadonlyArray<{ view: AppView; labelKey: string }> = [
   { view: "regest", labelKey: "app.regestView" },
-  { view: "ontology", labelKey: "app.ontologyView" },
   { view: "split", labelKey: "app.splitView" },
+  { view: "ontology", labelKey: "app.ontologyView" },
   { view: "threads", labelKey: "threads.view" },
   { view: "sources", labelKey: "corpus.sources" },
 ];

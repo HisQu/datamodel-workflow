@@ -5,7 +5,7 @@ import { useAuth } from "../../auth/AuthContext";
 import { createApiClient } from "../../api/client";
 import { useOntologyBranch } from "../../ontologyBranch/OntologyBranchContext";
 import { createThreadApi, currentThreadFromConflict, threadErrorMessage } from "../../threads/api";
-import { Thread, ThreadCapabilities, ThreadTask } from "../../threads/types";
+import { ModelDraftRef, Thread, ThreadCapabilities, ThreadTask } from "../../threads/types";
 import { useThreadEvents } from "../../threads/useThreadEvents";
 import { useThreadList } from "../../threads/useThreadList";
 import AppButton from "../ui/AppButton";
@@ -40,6 +40,12 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
   const selectedId = params.get("thread");
   const filterDocumentId = params.get("thread_document") || undefined;
   const [composing, setComposing] = useState(() => params.get("new_thread") === "1");
+  const [initialExtraction, setInitialExtraction] = useState<{
+    documentIds: string[]; intent: string; task: "extraction"; modelDraft: ModelDraftRef;
+  } | null>(null);
+  const [batchSource, setBatchSource] = useState<{
+    documentIds: string[]; intent: string; modelDraft: ModelDraftRef; ownerId: string | null;
+  } | null>(null);
   const [generatingSaved, setGeneratingSaved] = useState(false);
   const [showMobileList, setShowMobileList] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -47,6 +53,7 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
   const [conflict, setConflict] = useState(false);
   const [capabilities, setCapabilities] = useState<ThreadCapabilities | null>(null);
   const previousBranch = useRef(activeBranch);
+  const previousOwner = useRef(userId);
   const previousSelectedId = useRef(selectedId);
   const pendingCreate = useRef<{ id: string; payload: string } | null>(null);
   const createInFlight = useRef(false);
@@ -75,6 +82,12 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
       return next;
     });
   }, [setParams]);
+  useEffect(() => {
+    if (previousOwner.current === userId) return;
+    previousOwner.current = userId;
+    setBatchSource(null);
+    setQuery({ batch: null });
+  }, [userId, setQuery]);
 
   useEffect(() => {
     if (params.get("new_thread") !== "1") return;
@@ -82,6 +95,8 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
     setBusy(false);
     setComposing(true);
     setGeneratingSaved(false);
+    setInitialExtraction(null);
+    setBatchSource(null);
     setQuery({ thread: null, new_thread: null });
   }, [params, setQuery]);
   useEffect(() => {
@@ -90,6 +105,7 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
     setBusy(false);
     setComposing(false);
     setGeneratingSaved(false);
+    setInitialExtraction(null);
   }, [params]);
   useEffect(() => { void threadApi.capabilities().then(setCapabilities).catch(() => setCapabilities(null)); }, [threadApi]);
   useEffect(() => {
@@ -106,6 +122,8 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
     setQuery({ thread: null });
     setComposing(false);
     setGeneratingSaved(false);
+    setInitialExtraction(null);
+    setBatchSource(null);
   }, [activeBranch, setQuery]);
 
   const select = (id: string) => {
@@ -114,6 +132,8 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
     setShowMobileList(false);
     setComposing(false);
     setGeneratingSaved(false);
+    setInitialExtraction(null);
+    setBatchSource(null);
     setActionError(null);
     setConflict(false);
     setQuery({ thread: id, new_thread: null, batch: null });
@@ -125,20 +145,23 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
     pendingCreate.current = null;
     setComposing(true);
     setGeneratingSaved(false);
+    setInitialExtraction(null);
+    setBatchSource(null);
     setActionError(null);
     setQuery({ thread: null, new_thread: null, batch: null });
   };
-  const saveIntent = async (documentIds: string[], text: string, task: ThreadTask) => {
+  const saveIntent = async (documentIds: string[], text: string, task: ThreadTask, modelDraft?: ModelDraftRef) => {
     if (createInFlight.current) return;
     createInFlight.current = true;
     const serial = ++operationSerial.current;
     const context = viewContext.current;
-    const payload = JSON.stringify([documentIds, text, task, activeBranch]);
+    const payload = JSON.stringify([documentIds, text, task, activeBranch, modelDraft]);
     if (pendingCreate.current?.payload !== payload) pendingCreate.current = { id: threadId(), payload };
     setBusy(true);
     setActionError(null);
     try {
-      const thread = await threadApi.saveIntent({ thread_id: pendingCreate.current.id, document_ids: documentIds, branch: activeBranch, intent: text, task });
+      const thread = await threadApi.saveIntent({ thread_id: pendingCreate.current.id, document_ids: documentIds, branch: activeBranch, intent: text, task,
+        ...(modelDraft ? { model_draft: modelDraft } : {}) });
       if (!isCurrent(serial, context)) return;
       pendingCreate.current = null;
       list.upsert(thread);
@@ -198,6 +221,7 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
     const success = await mutate(async () => (await threadApi.extract(selected._id, {
       expected_revision: selected.revision, document_id: documentId, intent_item_id: intentItemId,
       candidate_sha256: candidateSha256, selection,
+      ...(selected.model_draft ? { model_draft: selected.model_draft } : {}),
     })).thread);
     if (success) setGeneratingSaved(false);
   };
@@ -256,10 +280,14 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
           {filterDocumentId && <AppButton size="sm" onClick={() => setQuery({ thread_document: null })}>{t("threads.showAll")}</AppButton>}
         </div>
         <ThreadBatchPanel key={`${userId ?? ""}:${activeBranch}`} api={api} ownerId={userId} branch={activeBranch} ready={Boolean(capabilities?.annotation_ready)}
+          savedExtractionReady={Boolean(capabilities?.saved_extraction_ready)}
+          extractionSource={batchSource?.ownerId === userId ? batchSource : null}
           onOpenThread={select} expanded={params.get("batch") === "1"}
-          onExpandedChange={expanded => setQuery({ batch: expanded ? "1" : null })} />
+          onExpandedChange={expanded => { if (!expanded) setBatchSource(null); setQuery({ batch: expanded ? "1" : null }); }} />
         {actionError && <p role="alert" className="threads-error">{actionError}</p>}
-        {composing && <ThreadComposer api={api} ownerId={userId} documentId={filterDocumentId ?? selectedDocumentId}
+        {composing && <ThreadComposer key={initialExtraction ? JSON.stringify(initialExtraction.modelDraft) : "new"}
+          api={api} ownerId={userId} documentId={initialExtraction ? null : filterDocumentId ?? selectedDocumentId}
+          initial={initialExtraction ?? undefined}
           onSave={saveIntent} onGenerate={generate} busy={busy} generationReady={Boolean(capabilities?.annotation_ready)} />}
         {!composing && selected && <>
           <ThreadDetail key={`${userId ?? ""}:${selected._id}`} api={api} thread={selected} items={selectedItems} ownerId={selected.owner_id || userId || ""}
@@ -267,6 +295,27 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
             onRetryLoad={() => void events.refresh()} onAddMessage={addNote}
             onOpenDocument={onOpenDocument}
             onOpenThread={select}
+            onTryExtraction={(documentIds, intent) => {
+              if (!selected.current_draft) return;
+              operationSerial.current += 1;
+              setBusy(false); setGeneratingSaved(false); setActionError(null); setConflict(false);
+              pendingCreate.current = null;
+              setInitialExtraction({ documentIds, intent, task: "extraction", modelDraft: {
+                model_thread_id: selected._id, draft_item_id: selected.current_draft.item_id,
+                draft_revision: selected.current_draft.revision,
+              } });
+              setComposing(true); setQuery({ thread: null, new_thread: null, batch: null });
+            }}
+            onOpenExtractionBatch={selected.task === "extraction" && selected.model_draft &&
+              selectedItems.some(item => item.type === "user_message") ? () => {
+                const intent = [...selectedItems].sort((a, b) => b.sequence - a.sequence)
+                  .find(item => item.type === "user_message")?.body.text;
+                if (!intent || !selected.model_draft) return;
+                setBatchSource({ documentIds: selected.documents.map(document => document.document_id),
+                  intent, modelDraft: selected.model_draft, ownerId: userId });
+                setComposing(false);
+                setQuery({ batch: "1", new_thread: null });
+              } : undefined}
             onEdit={draft => mutate(() => threadApi.edit(selected._id, selected.revision, draft))}
             onAccept={accept}
             onRetry={async () => { await mutate(() => threadApi.retry(selected._id, selected.revision)); }}
@@ -323,6 +372,7 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
               (selected.task === "extraction" ?
               <ExtractionRunPanel key={`${selected._id}:extraction`} api={api} ownerId={userId} thread={selected} items={selectedItems}
                 ready={Boolean(capabilities?.extraction_ready)} reasons={capabilities?.extraction_reasons ?? []}
+                savedReady={Boolean(capabilities?.saved_extraction_ready)} savedReasons={capabilities?.saved_extraction_reasons ?? []}
                 busy={busy} onRun={extract} /> : selected.task === "datamodel" ?
               <ModelGenerationPanel key={`${selected._id}:datamodel`} api={api} ownerId={userId} thread={selected} items={selectedItems}
                 ready={Boolean(capabilities?.datamodel_generation_ready)} reasons={capabilities?.datamodel_reasons ?? []}

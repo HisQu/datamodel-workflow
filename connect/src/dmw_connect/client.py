@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 
 import httpx
 from websockets.asyncio.client import connect
-from websockets.exceptions import ConnectionClosed, InvalidStatus
+from websockets.exceptions import ConnectionClosed, InvalidMessage, InvalidStatus
 
 from .dispatch import Dispatch, failure, parse_dispatch, run_dispatch
 from .providers import ProviderReporter
@@ -44,6 +44,12 @@ class RevokedError(Exception):
 
 class IncompatibleGatewayError(ValueError):
     """The deployment's frame budget exceeds this client's configured budget."""
+
+
+def _consume_receive_result(task: asyncio.Task[Any]) -> None:
+    """Observe a receive that finishes after its WebSocket starts closing."""
+    if not task.cancelled():
+        task.exception()
 
 
 class _NoRedirectConnect(connect):
@@ -262,8 +268,13 @@ async def connect_once(
                     finally:
                         if not receive.done():
                             receive.cancel()
-                            with suppress(asyncio.CancelledError, ConnectionClosed):
-                                await receive
+                            current = asyncio.current_task()
+                            if current is not None and current.cancelling():
+                                # Let the WebSocket context close before recv settles.
+                                receive.add_done_callback(_consume_receive_result)
+                            else:
+                                with suppress(asyncio.CancelledError, ConnectionClosed):
+                                    await receive
                     if receive not in done:
                         now = loop.time()
                         if ack_deadline is not None and now >= ack_deadline:
@@ -354,11 +365,14 @@ async def serve(
             OSError,
             TimeoutError,
             ConnectionClosed,
+            InvalidMessage,
             InvalidStatus,
             ValueError,
             TypeError,
-            json.JSONDecodeError,
         ) as error:
+            current = asyncio.current_task()
+            if current is not None and current.cancelling():
+                raise asyncio.CancelledError from None
             failures += 1
             delay = reconnect_delay(
                 failures,

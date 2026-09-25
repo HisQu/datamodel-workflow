@@ -36,7 +36,8 @@ jobs:
           local-client: "true"
 
       - name: Local provider client protocol tests
-        run: uv run --directory connect --no-sync python -m pytest -q
+        timeout-minutes: 3
+        run: uv run --directory connect --no-sync python -m pytest -v
 
       - name: Undefined name guard (F821)
         run: python -m ruff check src tests scripts --select F821

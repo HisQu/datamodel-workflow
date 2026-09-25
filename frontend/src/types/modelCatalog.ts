@@ -4,6 +4,7 @@ export interface ModelCatalogEntry {
   provider: string;
   provider_model_id: string;
   connection_id: string;
+  connection_mode?: "api" | "local";
   connection_label?: string | null;
   context_window_tokens: number | null;
   max_output_tokens: number | null;
@@ -12,12 +13,18 @@ export interface ModelCatalogEntry {
   is_available: boolean | null;
 }
 
-/** A UI-only identity; request routing always uses the selected catalogue entry. */
+/** A UI-only identity; mode is explicit even for legacy API catalogue rows. */
 export function modelOptionKey(model: ModelCatalogEntry): string {
-  return JSON.stringify([model.connection_id, model.provider, model.provider_model_id]);
+  return JSON.stringify([model.connection_mode ?? "api", model.connection_id,
+    model.provider, model.provider_model_id]);
 }
 
-export interface ModelSelection { provider: string; model: string; connection_id: string }
+export interface ModelSelection {
+  provider: string;
+  model: string;
+  connection_id: string;
+  connection_mode?: "api" | "local";
+}
 
 export interface ModelCatalogResponse {
   success: boolean;

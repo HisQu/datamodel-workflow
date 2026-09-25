@@ -16,6 +16,30 @@ export interface ConnectionTestResult {
   checked_at: string;
 }
 export interface ConnectionPage { items: PersonalConnection[]; next_cursor: string | null }
+export interface ConnectionUsagePolicy {
+  max_calls: number;
+  max_estimated_tokens: number;
+  max_output_tokens: number;
+}
+export interface ConnectionUsageSummary {
+  policy: ConnectionUsagePolicy | null;
+  policy_version: number;
+  reserved_calls: number;
+  completed_calls: number;
+  pending_calls: number;
+  unknown_calls: number;
+  guard_tokens: number;
+  reported_input_tokens: number | null;
+  reported_output_tokens: number | null;
+  reported_cached_input_tokens: number | null;
+  reported_input_calls: number;
+  reported_output_calls: number;
+  reported_cached_input_calls: number;
+  source: "local_provider_response";
+  observed_at: string | null;
+  provider_quota_remaining: null;
+  provider_cost: null;
+}
 
 const segment = (id: string) => encodeURIComponent(id);
 const jsonHeaders = { "Content-Type": "application/json" };
@@ -37,4 +61,9 @@ export const createConnectionApi = (fetchJSON: FetchJSON) => ({
     method: "POST", headers: jsonHeaders, body: "{}",
   }),
   revoke: (id: string) => fetchJSON<void>(apiUrl(`/api/connections/${segment(id)}`), { method: "DELETE" }),
+  usage: (id: string) => fetchJSON<ConnectionUsageSummary>(apiUrl(`/api/connections/${segment(id)}/usage`)),
+  setUsagePolicy: (id: string, body: ConnectionUsagePolicy & { expected_version: number }) =>
+    fetchJSON<ConnectionUsageSummary>(apiUrl(`/api/connections/${segment(id)}/usage-policy`), {
+      method: "PUT", headers: jsonHeaders, body: JSON.stringify(body),
+    }),
 });

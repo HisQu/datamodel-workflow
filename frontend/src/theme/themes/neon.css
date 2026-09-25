@@ -28,6 +28,8 @@
   --app-warning-soft: #3a300a;
   --app-info: #8d7dff;
   --app-info-soft: #1b1452;
+  --app-working: #2b4f99;
+  --app-working-contrast: #f7f3ff;
 
   --app-focus-ring: #ff56d8;
   --app-shadow: 0 0 22px rgba(91, 28, 255, 0.34);

@@ -1,7 +1,8 @@
 # WP20/21: frozen extraction candidate and durable draft execution
 
-This implements WP20 candidate preparation and WP21's one-record draft workflow:
-server selection, durable execution, correction and human review in the thread UI.
+This implements WP20 candidate preparation and WP21's one-record and bounded
+draft-batch workflows: server selection, durable execution, correction and human
+review in the thread UI.
 It is not an approved extraction release. Daniel's six-module Core baseline and the local `coreApplied`
 correction are selected; the fictional fixture is independent of them. The
 [saved real Core draft](../workpackage11/RealCoreReview.md) still needs model
@@ -89,12 +90,33 @@ provider spending. Retry retains the frozen candidate and exact source revision.
 These behaviors are exercised with the existing disposable Mongo worker path.
 
 The [server adapter](../../src/datamodel_workflow/runtime/extraction.py) loads the
-configured pinned Core closure, SHACL/CQ artifacts and extraction prompt. The
-[commands](../../src/datamodel_workflow/routes/thread_extraction.py) expose a
+configured pinned Core closure, SHACL/CQ artifacts and extraction prompt. It also
+accepts a saved Mode A modelling proposal as draft input, loading its exact
+persisted owner- and branch-scoped bytes with the same pinned extraction prompt.
+The [commands](../../src/datamodel_workflow/routes/thread_extraction.py) expose a
 candidate summary and enqueue only an owner's saved intent and linked source.
 Changed candidate or source identities require a refresh. Configuration and saved
 attempts share `ExtractionLimits`; execution consumes the attempt directly, and
 its input fingerprint also binds the review receipt.
+
+The saved-draft path freezes `model_draft = {model_thread_id, draft_item_id,
+draft_revision}` on the extraction thread at intent creation. Candidate GET takes
+the same three query fields; extract and pilot registration carry the object.
+The server resolves the persisted proposal and checks thread binding and the
+candidate hash. The existing inbox offers **Try extraction with this draft** on a
+valid saved modelling proposal, preloads its saved source IDs and latest intent
+into the existing extraction composer, and shows draft authority. It does not
+require a final model review before this software trial. The separate configured
+catalogue path remains intact. Neither path grants publication, semantic approval,
+automatic acceptance or export through a draft response.
+
+The initial Core-only proposal may have no approved target SHACL/CQ files in its
+pinned base. Explicit `target_shapes_path` and `target_cqs_path` designate proposed
+owned source files; candidate building validates and hashes their exact bytes,
+using one shared proposal revision across checker, draft extraction and publisher.
+Publication checks a new owned source path is absent at the frozen Git head before
+any write. This closes the first-catalogue software gap without treating proposed
+questions or shapes as approved ontology content.
 
 The existing inbox can create extraction threads, select one of several linked
 records, show the sourced ABox draft and its checks, and record Reviewed or Request
@@ -130,6 +152,28 @@ The projection reuses the stored attempt and extraction input hash; it does not
 load another model, run a checker or grant release/export authority. UI verification
 uses synthetic fixtures. The real Core candidate still needs configured, reviewed
 model/shape/CQ inputs before this becomes a historically meaningful pilot.
+
+## Durable draft extraction batches
+
+The existing [thread batch service](../../src/datamodel_workflow/threads/batches.py)
+also schedules up to 20 extraction drafts from one exact saved Mode A modelling
+draft. The request names that draft, its server-derived candidate hash, source
+IDs, intent and model selection. The server resolves the owner- and branch-scoped
+candidate once, verifies its hash, prepares each exact source revision, and
+publishes the manifest and ordinary queued child threads in one transaction.
+An identical batch ID replays the stored result before resolving the candidate
+or source again. Browser reload does not restart the work.
+
+Each child uses the same extraction executor, limits, audit and review command as
+the one-record pilot. Batch status shows every child, including failures and
+draft IDs; a failed child does not replay or suppress siblings. The manifest
+reports `authority: draft` and `release_authorized: false`. No batch outcome is
+automatically accepted or exported. Tests use fictional documents and GTA's mock
+provider; they prove queue and review mechanics, not real Core quality.
+
+This is a WP20/21 draft batch for exercising software before a release decision.
+It does not restore the former browser workflow that autoaccepted annotation and
+per-record ontology results, and it is not an approved released extraction batch.
 
 ## Remaining release and real-pilot gates
 

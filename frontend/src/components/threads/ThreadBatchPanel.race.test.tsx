@@ -66,6 +66,49 @@ test("starts a durable annotation batch and reopens its result after remount", a
   } finally { if (original) Object.defineProperty(globalThis, "crypto", original); }
 });
 
+test("starts extraction only with the exact saved draft candidate and reopens its draft results", async () => {
+  const modelDraft = { model_thread_id: "model-1", draft_item_id: "draft-2", draft_revision: 3 };
+  const source = { documentIds: ["RG-1", "RG-2"], intent: "Extract source evidence", modelDraft };
+  const result: ThreadBatch = { ...batch("batch_extraction", "main"), task: "extraction",
+    authority: "draft", release_authorized: false, model_draft: modelDraft,
+    candidate_sha256: "a".repeat(64) };
+  const get = jest.fn(async (url: string) => url.startsWith("/api/threads/extraction-candidate?") ? {
+    ready: true, authority: "draft", release_authorized: false, model_draft: modelDraft,
+    candidate_sha256: "a".repeat(64), snapshot_sha256: "b".repeat(64), prompt_sha256: "c".repeat(64),
+    document_scope: "document", has_shapes: true, cq_count: 1,
+  } : [result]);
+  const post = jest.fn(async () => result);
+  const onOpenThread = jest.fn();
+  const api = { get, post, put: jest.fn() } as unknown as ApiClient;
+  const view = render(<ThreadBatchPanel api={api} branch="main" ready={false} savedExtractionReady
+    extractionSource={source} onOpenThread={onOpenThread} expanded onExpandedChange={jest.fn()} />);
+  expect((screen.getByLabelText("threads.batchDocuments") as HTMLTextAreaElement).value).toBe("RG-1\nRG-2");
+  await waitFor(() => expect(screen.getByRole("button", { name: "mock-start" })).toBeTruthy());
+  fireEvent.click(screen.getByRole("button", { name: "mock-start" }));
+  await waitFor(() => expect(post).toHaveBeenCalledWith("/api/thread-batches", expect.objectContaining({
+    task: "extraction", document_ids: ["RG-1", "RG-2"], intent: "Extract source evidence",
+    model_draft: modelDraft, candidate_sha256: "a".repeat(64),
+  })));
+  view.rerender(<ThreadBatchPanel api={api} branch="main" ready={false} onOpenThread={onOpenThread}
+    expanded onExpandedChange={jest.fn()} />);
+  expect(await screen.findByText(/threads\.draftBatchReview/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "batch_extraction-source" }));
+  expect(onOpenThread).toHaveBeenCalledWith("batch_extraction_000");
+});
+
+test("does not offer extraction when the saved draft candidate differs", async () => {
+  const modelDraft = { model_thread_id: "model-1", draft_item_id: "draft-2", draft_revision: 3 };
+  const api = { get: jest.fn(async (url: string) => url.startsWith("/api/threads/extraction-candidate?") ? {
+    ready: true, candidate_sha256: "a".repeat(64), model_draft: { ...modelDraft, draft_revision: 4 },
+  } : []), post: jest.fn(), put: jest.fn() } as unknown as ApiClient;
+  render(<ThreadBatchPanel api={api} branch="main" ready savedExtractionReady
+    extractionSource={{ documentIds: ["RG-1"], intent: "Extract", modelDraft }}
+    onOpenThread={jest.fn()} expanded onExpandedChange={jest.fn()} />);
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "mock-start" })).toBeNull();
+  expect(api.post).not.toHaveBeenCalled();
+});
+
 test("a failed start keeps its idempotency key for retry", async () => {
   const post = jest.fn().mockRejectedValueOnce(new Error("temporary failure"))
     .mockResolvedValue(batch("batch_fixed", "review"));

@@ -59,7 +59,9 @@ async def gateway(app: FastAPI) -> AsyncIterator[str]:
         yield f"http://127.0.0.1:{port}"
     finally:
         server.should_exit = True
-        await asyncio.wait_for(task, 5)
+        done, _ = await asyncio.wait({task}, timeout=5)
+        assert task in done, "gateway shutdown timed out"
+        task.result()
 
 
 def test_origin_and_backoff_contract() -> None:
@@ -135,10 +137,13 @@ async def test_websocket_heartbeat_then_revocation_stops_client() -> None:
 
     async with gateway(app) as origin:
         with pytest.raises(RevokedError):
-            await connect_once(
-                origin,
-                DeviceIdentity("device-one", "b" * 40),
-                options=ConnectionOptions(heartbeat_seconds=0.01),
+            await asyncio.wait_for(
+                connect_once(
+                    origin,
+                    DeviceIdentity("device-one", "b" * 40),
+                    options=ConnectionOptions(heartbeat_seconds=0.01),
+                ),
+                5,
             )
     assert frames == [
         {"version": 1, "type": "authenticate", "credential": "b" * 40},
@@ -191,8 +196,78 @@ async def test_transport_failure_reconnects_without_duplicate_execution() -> Non
             assert attempts == 2
         finally:
             task.cancel()
+            done, _ = await asyncio.wait({task}, timeout=5)
+            assert task in done, "client cancellation timed out"
             with pytest.raises(asyncio.CancelledError):
-                await task
+                task.result()
+
+
+@pytest.mark.asyncio
+async def test_invalid_http_handshake_retries_then_connects(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    app = FastAPI()
+    successful_connections = 0
+    credential = "private-device-credential-" + "x" * 20
+
+    @app.websocket("/api/runners/connect")
+    async def ws_endpoint(ws: WebSocket) -> None:
+        nonlocal successful_connections
+        successful_connections += 1
+        await ws.accept()
+        assert (await ws.receive_json())["credential"] == credential
+        await ws.send_json(
+            {
+                "version": 1,
+                "type": "connected",
+                "device_id": "device-one",
+                "heartbeat_interval_seconds": 10,
+                "max_completion_frame_bytes": 1_000_000,
+            }
+        )
+        assert (await ws.receive_json())["type"] == "heartbeat"
+        await ws.send_json({"version": 1, "type": "heartbeat_ack"})
+        await ws.close(code=1008)
+
+    listener = socket.socket()
+    listener.bind(("127.0.0.1", 0))
+    listener.listen()
+    listener.setblocking(False)
+    origin = f"http://127.0.0.1:{listener.getsockname()[1]}"
+    server = uvicorn.Server(uvicorn.Config(app, log_level="critical", access_log=False))
+    bad_handshakes = 0
+
+    async def first_bad_then_gateway() -> None:
+        nonlocal bad_handshakes
+        connection, _ = await asyncio.get_running_loop().sock_accept(listener)
+        try:
+            bad_handshakes += 1
+            await asyncio.get_running_loop().sock_sendall(
+                connection, b"NOT HTTP\r\n\r\n"
+            )
+        finally:
+            connection.close()
+        await server.serve(sockets=[listener])
+
+    server_task = asyncio.create_task(first_bad_then_gateway())
+    try:
+        with pytest.raises(RevokedError):
+            await asyncio.wait_for(
+                serve(
+                    origin,
+                    DeviceIdentity("device-one", credential),
+                    options=ConnectionOptions(maximum_reconnect_seconds=0.01),
+                ),
+                timeout=5,
+            )
+    finally:
+        server.should_exit = True
+        done, _ = await asyncio.wait({server_task}, timeout=5)
+        assert server_task in done, "gateway shutdown timed out"
+        server_task.result()
+    assert bad_handshakes == successful_connections == 1
+    assert "InvalidMessage" in caplog.text
+    assert credential not in caplog.text
 
 
 @pytest.mark.asyncio
@@ -211,7 +286,10 @@ async def test_websocket_redirect_does_not_receive_device_credential() -> None:
 
     async with gateway(app) as origin:
         with pytest.raises(InvalidStatus):
-            await connect_once(origin, DeviceIdentity("device-one", "d" * 40))
+            await asyncio.wait_for(
+                connect_once(origin, DeviceIdentity("device-one", "d" * 40)),
+                5,
+            )
     assert not redirected.is_set()
 
 
@@ -272,8 +350,13 @@ async def test_one_completion_result_is_acknowledged_on_real_socket() -> None:
 
     async with gateway(app) as origin:
         with pytest.raises(RevokedError):
-            await connect_once(
-                origin, DeviceIdentity("device-one", "e" * 40), executor=executor
+            await asyncio.wait_for(
+                connect_once(
+                    origin,
+                    DeviceIdentity("device-one", "e" * 40),
+                    executor=executor,
+                ),
+                5,
             )
     assert executed == [request_id]
     assert results[0]["type"] == "result"
@@ -325,8 +408,13 @@ async def test_cancel_stops_inflight_completion_without_result() -> None:
 
     async with gateway(app) as origin:
         with pytest.raises(RevokedError):
-            await connect_once(
-                origin, DeviceIdentity("device-one", "f" * 40), executor=executor
+            await asyncio.wait_for(
+                connect_once(
+                    origin,
+                    DeviceIdentity("device-one", "f" * 40),
+                    executor=executor,
+                ),
+                5,
             )
     assert cancelled.is_set()
 
@@ -352,7 +440,10 @@ async def test_advertised_budget_above_local_limit_stops_before_heartbeat() -> N
 
     async with gateway(app) as origin:
         with pytest.raises(IncompatibleGatewayError, match="frame budget"):
-            await connect_once(origin, DeviceIdentity("device-one", "g" * 40))
+            await asyncio.wait_for(
+                connect_once(origin, DeviceIdentity("device-one", "g" * 40)),
+                5,
+            )
 
 
 @pytest.mark.asyncio
@@ -397,7 +488,10 @@ async def test_large_provider_catalog_reports_unknown_within_gateway_budget(
 
     async with gateway(app) as origin:
         with pytest.raises(RevokedError):
-            await connect_once(origin, DeviceIdentity("device-one", "i" * 40))
+            await asyncio.wait_for(
+                connect_once(origin, DeviceIdentity("device-one", "i" * 40)),
+                5,
+            )
     assert reports[0]["reported_providers"] == []
 
 
@@ -473,5 +567,7 @@ async def test_disconnect_cancels_inflight_and_reconnect_does_not_replay() -> No
             assert attempts == 2
         finally:
             task.cancel()
+            done, _ = await asyncio.wait({task}, timeout=5)
+            assert task in done, "client cancellation timed out"
             with pytest.raises(asyncio.CancelledError):
-                await task
+                task.result()

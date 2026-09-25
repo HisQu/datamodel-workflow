@@ -10,6 +10,7 @@ import ExtractionPilotPanel from "./ExtractionPilotPanel";
 import { ApiClient } from "../../api/client";
 import ThreadContinuationPanel from "./ThreadContinuationPanel";
 import ThreadPublicationPanel from "./ThreadPublicationPanel";
+import ThreadStatusBadge from "./ThreadStatusBadge";
 
 interface Props {
   api?: ApiClient;
@@ -42,6 +43,8 @@ interface Props {
   onAddMessage: (text: string) => Promise<boolean>;
   onOpenDocument?: (documentId: string) => void;
   onOpenThread?: (threadId: string) => void;
+  onTryExtraction?: (documentIds: string[], intent: string) => void;
+  onOpenExtractionBatch?: () => void;
   generationPanel?: React.ReactNode;
 }
 
@@ -54,7 +57,7 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
   onEdit, onAccept, onRetry, onStatus, onGenerateSaved, onContinueModel, onPreviewContinuation,
   onCompact, onContinueNew, publicationReady, publicationReason, onPublicationReadiness,
   onPreparePublication, onPublishPublication, onReviewModel, onReviewExtraction,
-  onAddMessage, onOpenDocument, onOpenThread, generationPanel }: Props) {
+  onAddMessage, onOpenDocument, onOpenThread, onTryExtraction, onOpenExtractionBatch, generationPanel }: Props) {
   const { t } = useTranslation();
   const prepared = [...items].reverse().find(item => item.type === "attempt" && item.body.prepared)?.body.prepared;
   const draftItem = [...items].reverse().find(item => item.type === "draft" && item.item_id === thread.current_draft?.item_id);
@@ -70,14 +73,15 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
   const attemptsById = useMemo(() => new Map<string, ThreadItem>(items.filter(item => item.type === "attempt")
     .map(item => [item.item_id, item] as const)), [items]);
   const sourceDocuments = draftItem ? sourceDocumentsForDraft(draftItem, attemptsById) : {};
+  const modelSourceIds = Array.from(new Set(Object.values(sourceDocuments)));
+  const modelIntent = [...items].sort((a, b) => b.sequence - a.sequence)
+    .find(item => item.type === "user_message")?.body.text ?? thread.intent_preview ?? "";
   const report = draftItem?.body.content?.report;
   const [edit, setEdit] = useState<AnnotationDraft | null>(null);
   const [dirty, setDirty] = useState(false);
   useEffect(() => { if (!dirty) setEdit(savedDraft ? cloneDraft(savedDraft) : null); }, [savedDraft, dirty]);
   const labels = useMemo(() => prepared?.allowed_labels ?? [], [prepared]);
   const canEditDraft = (thread.status === "needs_input" || thread.status === "needs_review") && Boolean(thread.current_draft) && !busy;
-  const showStatus = thread.task === "datamodel" || thread.task === "extraction" || thread.status === "needs_review" || thread.status === "failed" ||
-    thread.status === "queued" || thread.status === "running" || Boolean(thread.current_draft && thread.status === "needs_input");
   const updateSection = (index: number, entities: AnnotationEntity[]) => {
     setEdit(previous => {
       if (!previous) return previous;
@@ -88,9 +92,7 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
   };
   return <article className="threads-detail" aria-label={t("threads.detail")}>
     <div className="threads-section-heading"><h2>{thread.intent_preview || t("threads.untitled")}</h2>
-      {showStatus && <span className={`threads-status threads-status-${thread.status}`}>
-        {t(`threads.status.${thread.task !== "annotation" && thread.status === "accepted" ? "reviewed" : thread.status}`)}
-      </span>}</div>
+      <ThreadStatusBadge status={thread.status} task={thread.task} /></div>
     {thread.status === "queued" && <p className="threads-notice">{thread.retry_at ? t("threads.retryAt", { time: new Date(thread.retry_at).toLocaleString() }) : t("threads.queued")}</p>}
     {thread.status === "running" && <p className="threads-notice">{t("threads.running")}</p>}
     {thread.status === "failed" && <p className="threads-error">{t("threads.failed")}{thread.last_error ? `: ${thread.last_error}` : ""}</p>}
@@ -110,8 +112,14 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
         <AppButton onClick={onContinueModel} disabled={busy || !onContinueModel}>{t("threads.continueModel")}</AppButton>}
       {thread.task === "datamodel" && ["needs_input", "needs_review", "failed"].includes(thread.status) &&
         <AppButton variant="primary" onClick={onGenerateSaved} disabled={busy}>{modelDraft ? t("threads.reviseModel") : t("threads.modelGeneration")}</AppButton>}
+      {modelDraft && onTryExtraction && <AppButton onClick={() => onTryExtraction(
+        modelSourceIds.length ? modelSourceIds : thread.documents.map(source => source.document_id), modelIntent,
+      )} disabled={busy || !modelDraft.report?.valid || !modelIntent || !(modelSourceIds.length || thread.documents.length)}>
+        {t("threads.tryExtractionDraft")}</AppButton>}
       {thread.task === "extraction" && thread.status === "needs_input" &&
         <AppButton variant="primary" onClick={onGenerateSaved} disabled={busy}>{t("threads.extractionRun")}</AppButton>}
+      {thread.task === "extraction" && thread.model_draft && onOpenExtractionBatch &&
+        <AppButton onClick={onOpenExtractionBatch} disabled={busy}>{t("threads.draftBatchOpen")}</AppButton>}
       {thread.task !== "datamodel" && thread.status === "failed" && <AppButton onClick={onRetry} disabled={busy}>{t("threads.retryGeneration")}</AppButton>}
       {(thread.status === "queued" || thread.status === "running") &&
         <AppButton variant="danger" onClick={() => onStatus("cancel")} disabled={busy}>{t("threads.cancel")}</AppButton>}
@@ -119,7 +127,7 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
         <AppButton variant="danger" onClick={() => onStatus("reject")} disabled={busy}>{t("threads.reject")}</AppButton>}
     </div>
     {generationPanel}
-    {thread.task === "extraction" && api && <ExtractionPilotPanel key={`${ownerId}:${thread._id}`} api={api} thread={thread} busy={busy} />}
+    {thread.task === "extraction" && api && <ExtractionPilotPanel key={`${ownerId}:${thread._id}:${JSON.stringify(thread.model_draft)}`} api={api} thread={thread} busy={busy} />}
     {thread.task !== "extraction" && onPreviewContinuation && onCompact && onContinueNew && !["queued", "running"].includes(thread.status) &&
       <ThreadContinuationPanel thread={thread} busy={busy} onPreview={onPreviewContinuation}
         onCompact={onCompact} onContinueNew={onContinueNew} />}

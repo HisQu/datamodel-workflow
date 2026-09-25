@@ -1,7 +1,7 @@
 import { APP_VIEWS, appViewUpdates, annotationBatchViewUpdates, linkedDocumentViewUpdates, parseAppView, sourceThreadViewUpdates, threadViewUpdates } from "./appViews";
 
 test("recognizes every view and falls back to the Regest viewer for unknown links", () => {
-  expect(APP_VIEWS.map(option => option.view)).toEqual(["regest", "ontology", "split", "threads", "sources"]);
+  expect(APP_VIEWS.map(option => option.view)).toEqual(["regest", "split", "ontology", "threads", "sources"]);
   for (const option of APP_VIEWS) expect(parseAppView(option.view)).toBe(option.view);
   expect(parseAppView("missing")).toBe("regest");
   expect(parseAppView(null)).toBe("regest");

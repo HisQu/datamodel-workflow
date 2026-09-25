@@ -28,6 +28,22 @@ test("extraction binds the pinned candidate and review to exact thread revisions
   });
 });
 
+test("saved modelling draft identity travels through create, candidate, extraction and pilot requests", async () => {
+  const get = jest.fn().mockResolvedValue({ ready: true });
+  const post = jest.fn().mockResolvedValue({});
+  const api = createThreadApi({ get, post, put: jest.fn() } as unknown as ApiClient);
+  const model_draft = { model_thread_id: "model/1", draft_item_id: "draft 2", draft_revision: 3 };
+  await api.saveIntent({ thread_id: "extract-1", branch: "main", task: "extraction", document_ids: ["RG-1"],
+    intent: "Extract source-backed facts", model_draft });
+  await api.extractionCandidate(model_draft);
+  await api.extract("extract-1", { expected_revision: 1, document_id: "RG-1", intent_item_id: "intent-1",
+    candidate_sha256: "a".repeat(64), selection: { provider: "test", model: "model", connection_id: "installation" }, model_draft });
+  await api.registerExtractionPilot("extract-1", { expected_revision: 2, pilot_id: "pilot-1",
+    candidate_sha256: "a".repeat(64), model_draft });
+  expect(post.mock.calls.map(call => call[1].model_draft)).toEqual([model_draft, model_draft, model_draft]);
+  expect(get).toHaveBeenCalledWith("/api/threads/extraction-candidate?model_thread_id=model%2F1&draft_item_id=draft+2&draft_revision=3");
+});
+
 test("acceptance returns a receipt and the updated thread is fetched separately", async () => {
   const receipt = { operation_id: "accept-1", accepted_revision: 1, scope: {} };
   const updated = { _id: "thread-1", status: "accepted" };
