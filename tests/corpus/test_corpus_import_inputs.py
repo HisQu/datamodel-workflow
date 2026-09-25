@@ -2,6 +2,7 @@
 
 import csv
 import hashlib
+import json
 import subprocess
 import sys
 
@@ -111,18 +112,35 @@ def test_ordered_text_fields_flatten_string_and_list_without_normalization():
             parse_records([row], recipe("json"), ImportLimits())
 
 
-def test_json_nonfinite_deep_nesting_and_bson_integer_range_are_import_errors():
+def test_json_nonfinite_and_bson_integer_range_are_import_errors():
     for number in (b"NaN", b"Infinity", b"-Infinity", b"1e999"):
         raw = b'[{"id":"x","heading":"A","body":"B","date":' + number + b"}]"
         with pytest.raises(ImportInputError, match="nonstandard|nonfinite"):
             parse_import_bytes(raw, recipe("json"), ImportLimits())
-    nested = b"[" * 1500 + b"0" + b"]" * 1500
-    with pytest.raises(ImportInputError, match="nesting"):
-        parse_import_bytes(nested, recipe("json"), ImportLimits())
     huge = (b'[{"id":"x","heading":"A","body":"B","date":'
             + str(2**63).encode() + b"}]")
     with pytest.raises(ImportInputError, match="signed 64-bit range"):
         parse_import_bytes(huge, recipe("json"), ImportLimits())
+
+
+def test_json_allows_deep_unselected_content_until_stdlib_decoder_limit():
+    nested = b"[" * 120 + b"0" + b"]" * 120
+    raw = (b'[{"id":"x","heading":"A","body":"B","date":null,"unused":'
+           + nested + b"}]")
+    assert parse_import_bytes(raw, recipe("json"), ImportLimits()).records[0].document_id == "x"
+
+    depth = sys.getrecursionlimit()
+    while depth <= 16 * sys.getrecursionlimit():
+        too_deep = b"[" * depth + b"0" + b"]" * depth
+        try:
+            json.loads(too_deep)
+        except RecursionError:
+            with pytest.raises(ImportInputError, match="supported nesting"):
+                parse_import_bytes(too_deep, recipe("json"), ImportLimits())
+            break
+        depth *= 2
+    else:
+        pytest.fail("stdlib JSON decoder did not reach its recursion limit")
 
 
 def test_csv_field_over_previous_stdlib_default_is_valid_under_configured_limit():

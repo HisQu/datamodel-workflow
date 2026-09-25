@@ -23,7 +23,6 @@ from ...content_hash import utf8_sha256
 from ..models import valid_id
 
 type MetadataValue = str | int | float | bool | None
-JSON_NESTING_LIMIT = 100
 _CSV_LIMIT_LOCK = threading.Lock()
 
 
@@ -230,30 +229,7 @@ def _finite_json_float(value: str) -> float:
     return parsed
 
 
-def _check_json_nesting(text: str) -> None:
-    depth = 0
-    quoted = False
-    escaped = False
-    for character in text:
-        if quoted:
-            if escaped:
-                escaped = False
-            elif character == "\\":
-                escaped = True
-            elif character == '"':
-                quoted = False
-        elif character == '"':
-            quoted = True
-        elif character in "[{":
-            depth += 1
-            if depth > JSON_NESTING_LIMIT:
-                raise ImportInputError(f"JSON exceeds {JSON_NESTING_LIMIT} nesting levels")
-        elif character in "]}":
-            depth -= 1
-
-
 def _parse_json(text: str, recipe: ImportRecipe, limits: ImportLimits) -> tuple[ParsedRecord, ...]:
-    _check_json_nesting(text)
     try:
         data = json.loads(text, object_pairs_hook=_unique_json_keys,
                           parse_constant=_reject_json_constant,
