@@ -6,12 +6,18 @@ import AppButton from "../ui/AppButton";
 import StatusMessage from "../ui/StatusMessage";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../ui/formStyles";
 import { ApiError } from "../../utils/apiError";
+import CorpusScanControls from "./CorpusScanControls";
 
 interface Props { onActivated: () => void; }
 
 const fields = (value: string): string[] => value.split(",").map(item => item.trim()).filter(Boolean);
 
 export default function CorpusImportPanel({ onActivated }: Props) {
+  const { userId } = useAuth();
+  return <CorpusImportPanelForOwner key={userId ?? "signed-out"} ownerId={userId} onActivated={onActivated} />;
+}
+
+function CorpusImportPanelForOwner({ onActivated, ownerId }: Props & { ownerId: string | null }) {
   const { t } = useTranslation();
   const tRef = useRef(t);
   tRef.current = t;
@@ -65,6 +71,14 @@ export default function CorpusImportPanel({ onActivated }: Props) {
       metadata_fields: fields(metadataFields), ...(format === "csv" ? { csv_delimiter: delimiter } : {}) };
   const validRecipe = format === "text" ? Boolean(documentId.trim()) : Boolean(idField.trim() && fields(textFields).length);
   const chosenConnection = capabilities?.connections.find(item => item.id === connectionId) ?? capabilities?.connections[0];
+  const chosenConnectionRef = useRef(chosenConnection?.id);
+  chosenConnectionRef.current = chosenConnection?.id;
+  const openScanReview = (result: ImportPreview) => {
+    if (result.owner_id !== ownerId || result.source.connection_id !== chosenConnectionRef.current) return;
+    ++requestSerial.current;
+    setBusy(false); setPreview(result); setRecord(null); setSelectedRowId(null); setError("");
+    refreshRecent();
+  };
   const stage = async (kind: "file" | "mongo") => {
     if (busy || (kind === "file" && (!file || !validRecipe)) || (kind === "mongo" && !chosenConnection)) return;
     const key = kind === "file"
@@ -196,10 +210,14 @@ export default function CorpusImportPanel({ onActivated }: Props) {
           {capabilities.connections.length ? <>
             <label className={FORM_LABEL_CLASS} htmlFor="corpus-connection">{t("corpus.connection")}</label>
             <select id="corpus-connection" className={FORM_CONTROL_CLASS} value={chosenConnection?.id ?? ""}
-              onChange={event => { setConnectionId(event.target.value); pending.current = null; }}>
+              onChange={event => { ++requestSerial.current; setConnectionId(event.target.value); pending.current = null;
+                setBusy(false); setPreview(null); setRecord(null); setSelectedRowId(null); }}>
               {capabilities.connections.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
             </select>
             <AppButton disabled={busy} onClick={() => void stage("mongo")}>{t("corpus.reviewImport")}</AppButton>
+            {capabilities.can_scan && ownerId && chosenConnection && <CorpusScanControls
+              key={`${ownerId}:${chosenConnection.id}`} api={api} ownerId={ownerId}
+              connectionId={chosenConnection.id} onReview={openScanReview} />}
           </> : <p className="app-help-text">{t("corpus.noConnections")}</p>}
         </div>
       </div>

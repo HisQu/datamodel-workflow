@@ -53,7 +53,7 @@ class ImportReviewer:
     async def _review(self, manifest: Row) -> Row:
         if manifest.get("kind") == "generation":
             return await self.review_generation(manifest)
-        if manifest.get("kind") == "generation_build":
+        if manifest.get("kind") in {"scan", "generation_build"}:
             raise SourceConflict("generation assembly is incomplete; retry sealing", None)
         receipt = await self.receipts.find_one({"_id": manifest["_id"]})
         if receipt:
@@ -138,7 +138,8 @@ class ImportReviewer:
             "source_key": manifest["source_key"], "generation_id": manifest["_id"],
             "unverified_absence": True,
         })
-        assert version is not None
+        if version is None:
+            version = await self.corpus.visibility_version(scope)
         if await self.corpus.visibility_version(scope) != version:
             raise SourceConflict("corpus changed during generation review", None)
         digest = self._generation_digest(manifest, active, version)
@@ -176,7 +177,7 @@ class ImportReviewer:
         if after_id is not None:
             valid_id(after_id, "review row cursor")
         manifest = await self.manifest(scope, owner_id, import_id)
-        if manifest.get("kind") == "generation_build":
+        if manifest.get("kind") in {"scan", "generation_build"}:
             raise SourceConflict("generation assembly is incomplete; retry sealing", None)
         if manifest.get("kind") != "generation":
             raise ValueError("review rows require a sealed generation")
@@ -261,7 +262,7 @@ class ImportReviewer:
         """Exact proposed/current/common-base text for an owner's three-way review."""
         valid_id(document_id, "document ID")
         manifest = await self.manifest(scope, owner_id, import_id)
-        if manifest.get("kind") == "generation_build":
+        if manifest.get("kind") in {"scan", "generation_build"}:
             raise SourceConflict("generation assembly is incomplete; retry sealing", None)
         activated = False
         if manifest.get("kind") == "generation":

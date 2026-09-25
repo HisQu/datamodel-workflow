@@ -1,14 +1,15 @@
-"""A bounded single-process scheduler. Generation never belongs to API lifecycle."""
+"""Thread claim and execution; the shared worker owns scheduling."""
 
 from __future__ import annotations
 
 import asyncio
 import logging
 import sys
-from collections.abc import Awaitable, Callable, Iterator
+from collections.abc import Awaitable, Callable, Coroutine, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from gta.completion.errors import RateLimitedError
 
@@ -17,6 +18,7 @@ from ..connections.usage import UsageLimitExceeded
 from ..runners.dispatch import RemoteOutcomeUnknown, RunnerNotReady
 from .acceptance import AcceptanceConflict, AcceptanceService
 from .queue import ThreadQueue, WorkerPolicy, scope_of
+from ..runtime.work_scheduler import WorkScheduler, WorkSource
 from .repository import MongoDocument
 
 logger = logging.getLogger(__name__)
@@ -178,37 +180,20 @@ class ThreadWorker:
                 execution.cancel()
                 return
 
+    async def claim_work(self) -> Coroutine[Any, Any, None] | None:
+        claimed = await self.queue.claim(
+            prefer_batch=self._interactive >= self.policy.interactive_burst,
+        )
+        if claimed is None:
+            return None
+        self._interactive = self._interactive + 1 if claimed["lane"] == "interactive" else 0
+        return self._execute(claimed)
+
+    def source(self) -> WorkSource:
+        return WorkSource("threads", self.claim_work, self.policy.concurrency)
+
     async def run(self, *, stop: asyncio.Event, until_idle: bool = False) -> None:
-        active: set[asyncio.Task[None]] = set()
-        try:
-            while not stop.is_set():
-                while len(active) < self.policy.concurrency and not stop.is_set():
-                    claimed = await self.queue.claim(
-                        prefer_batch=self._interactive >= self.policy.interactive_burst,
-                    )
-                    if claimed is None:
-                        break
-                    self._interactive = (
-                        self._interactive + 1 if claimed["lane"] == "interactive" else 0
-                    )
-                    active.add(asyncio.create_task(self._execute(claimed)))
-                if active:
-                    done, active = await asyncio.wait(
-                        active,
-                        timeout=self.policy.poll_seconds,
-                        return_when=asyncio.FIRST_COMPLETED,
-                    )
-                    # Storage failure stops the worker. Restart makes the remaining claims explicit failures.
-                    for task in done:
-                        task.result()
-                elif until_idle:
-                    return
-                else:
-                    try:
-                        await asyncio.wait_for(stop.wait(), self.policy.poll_seconds)
-                    except TimeoutError:
-                        pass
-        finally:
-            for task in active:
-                task.cancel()
-            await asyncio.gather(*active, return_exceptions=True)
+        await WorkScheduler((self.source(),), concurrency=self.policy.concurrency,
+                            poll_seconds=self.policy.poll_seconds).run(
+            stop=stop, until_idle=until_idle,
+        )

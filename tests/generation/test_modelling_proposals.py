@@ -106,6 +106,37 @@ def test_plan_and_model_have_no_model_authored_review_authority() -> None:
     assert invalid_unicode is None and issues[0].code == "invalid_json"
 
 
+def test_plan_and_model_accept_one_whole_json_fence() -> None:
+    plan_json = json.dumps({
+        "summary": "One sourced question",
+        "questions": [{"id": "q1", "question": "Who?", "rationale": "The source names someone."}],
+    })
+    bare, issues = parse_plan(plan_json)
+    assert bare is not None and not issues
+    fenced, issues = parse_plan(f"```json\n{plan_json}\n```")
+    assert fenced == bare and not issues
+    model_json = _proposal().model_dump_json()
+    model, issues = parse_model(f"\n```json\n{model_json}\n```\n")
+    assert model == _proposal() and not issues
+
+
+def test_json_fence_does_not_accept_ambiguous_or_invalid_documents() -> None:
+    valid = '{"summary":"one","questions":[{"id":"q1","question":"Who?","rationale":"why"}]}'
+    invalid = (
+        "Explanation:\n```json\n" + valid + "\n```",
+        "```json\n" + valid + "\n```\nMore text",
+        "```json\n" + valid + "\n```\n```json\n" + valid + "\n```",
+        "```json\n{broken}\n```",
+        "```json\n{\"summary\":\"one\",\"summary\":\"two\"}\n```",
+        "```json\n{\"summary\":NaN,\"questions\":[]}\n```",
+        "```json\n{\"summary\":Infinity,\"questions\":[]}\n```",
+        "```json\n{\"summary\":1e400,\"questions\":[]}\n```",
+    )
+    for raw in invalid:
+        parsed, issues = parse_plan(raw)
+        assert parsed is None and issues[0].code == "invalid_json"
+
+
 def test_source_evidence_uses_exact_codepoint_span_and_assessed_coverage() -> None:
     model = _proposal(evidence=[_evidence()])
     required = AssertionRef(

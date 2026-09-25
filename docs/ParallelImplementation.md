@@ -15,6 +15,11 @@ against the corrected resolver while that integration proceeds; software fixes a
 historian acceptance are distinct. The first saved proposal and correction were
 invalid; earlier suite totals do not establish domain acceptance.
 
+The dedicated [WP30 Pipelines tab](Workpackage30.md) supersedes the separate batch
+interface in the final design. Its flow viewer/editor comes **last**, after the
+immediate workpackages. Continue the saved-draft software trial and durable import
+path now; keep their execution, inputs and result histories reusable by that tab.
+
 The [WP20/21 local extraction preview](workpackage20/Implementation.md) now supplies
 an immutable draft candidate and one-record executor proof while real-source
 review remains open. It shares the existing provider loop/checker and durable

@@ -6,11 +6,14 @@ import { ImportPreview } from "../../api/corpusImports";
 import { ApiError } from "../../utils/apiError";
 
 const mockFetchJSON = jest.fn();
+let mockOwnerId = "u";
 const mockApi = {
   capabilities: jest.fn(), recent: jest.fn(), upload: jest.fn(), mongo: jest.fn(),
   import: jest.fn(), rows: jest.fn(), record: jest.fn(), activate: jest.fn(),
+  scans: jest.fn(), startScan: jest.fn(), scanStatus: jest.fn(), resumeScan: jest.fn(),
+  stopScan: jest.fn(), sealScan: jest.fn(),
 };
-jest.mock("../../auth/AuthContext", () => ({ useAuth: () => ({ fetchJSON: mockFetchJSON }) }));
+jest.mock("../../auth/AuthContext", () => ({ useAuth: () => ({ fetchJSON: mockFetchJSON, userId: mockOwnerId }) }));
 jest.mock("../../api/corpusImports", () => ({ corpusImportApi: () => mockApi }));
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
@@ -27,11 +30,48 @@ const staged: ImportPreview = {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockOwnerId = "u";
   mockApi.capabilities.mockResolvedValue({ can_import: true, formats: ["csv", "json", "text"],
     max_bytes: 4194304, max_records: 500, connections: [] });
   mockApi.recent.mockResolvedValue({ items: [] });
   mockApi.upload.mockResolvedValue(staged);
+  mockApi.scans.mockResolvedValue({ items: [], next_after: null });
   Object.defineProperty(global, "crypto", { configurable: true, value: { randomUUID: () => "operation-1" } });
+});
+
+test("a completed source scan opens the existing review and clears on source change", async () => {
+  mockApi.capabilities.mockResolvedValue({ can_import: true, can_scan: true, formats: ["csv"],
+    max_bytes: 4194304, max_records: 500, connections: [
+      { id: "mongo-1", label: "First source" }, { id: "mongo-2", label: "Second source" }] });
+  mockApi.scans.mockResolvedValueOnce({ items: [{ scan_id: "scan-1", operation_id: "op-1", owner_id: "u",
+    created_at: "2026-09-25T12:00:00Z", connection_id: "mongo-1", status: "terminal", page_count: 3 }], next_after: null })
+    .mockResolvedValue({ items: [], next_after: null });
+  mockApi.sealScan.mockResolvedValue({ ...staged, import_id: "scan-1", owner_id: "u",
+    source: { kind: "installed_mongo", connection_id: "mongo-1", locator: "installed" } });
+  render(<CorpusImportPanel onActivated={jest.fn()} />);
+  fireEvent.click(await screen.findByText("corpus.scanOpenReview"));
+  expect(await screen.findByText("corpus.reviewTitle")).toBeInTheDocument();
+  expect(mockApi.sealScan).toHaveBeenCalledWith("scan-1");
+  expect(mockApi.activate).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText("corpus.connection"), { target: { value: "mongo-2" } });
+  expect(screen.queryByText("corpus.reviewTitle")).not.toBeInTheDocument();
+  expect(screen.queryByText("corpus.scanOpenReview")).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole("button", { name: "corpus.scanStart" })).toBeEnabled());
+});
+
+test("changing installed source discards an in-flight page preview", async () => {
+  let finish!: (value: ImportPreview) => void;
+  mockApi.capabilities.mockResolvedValue({ can_import: true, formats: ["csv"],
+    max_bytes: 4194304, max_records: 500, connections: [
+      { id: "mongo-1", label: "First source" }, { id: "mongo-2", label: "Second source" }] });
+  mockApi.mongo.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+  render(<CorpusImportPanel onActivated={jest.fn()} />);
+  fireEvent.click((await screen.findAllByText("corpus.reviewImport"))[1]);
+  await waitFor(() => expect(mockApi.mongo).toHaveBeenCalledTimes(1));
+  fireEvent.change(screen.getByLabelText("corpus.connection"), { target: { value: "mongo-2" } });
+  await act(async () => { finish(staged); });
+  expect(screen.queryByText("corpus.reviewTitle")).not.toBeInTheDocument();
+  expect((screen.getAllByText("corpus.reviewImport")[1] as HTMLButtonElement)).toBeEnabled();
 });
 
 test("stale record preview cannot replace the newly selected source text", async () => {

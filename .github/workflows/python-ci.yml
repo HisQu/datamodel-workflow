@@ -172,7 +172,7 @@ jobs:
           tests/generation/test_project_modelling_integration.py tests/validation/test_validation_datasets.py
           tests/threads/test_thread_continuations.py tests/threads/test_thread_batches.py tests/publishing/test_publish_atomicity.py tests/publishing/test_publish_cli.py tests/publishing/test_publish_route.py tests/publishing/test_publish_operations_mongo.py
           tests/generation/test_prompt_routes.py tests/generation/test_personal_prompt_selection.py
-          tests/threads/test_thread_worker.py tests/threads/test_thread_worker_runtime.py tests/threads/test_thread_routes.py
+          tests/threads/test_thread_worker.py tests/threads/test_thread_worker_runtime.py tests/application/test_work_scheduler.py tests/threads/test_thread_routes.py
           tests/threads/test_thread_corpus_scope.py
           tests/threads/test_thread_service_boundaries.py tests/validation/test_validation_checker.py
           tests/validation/test_validation_route.py

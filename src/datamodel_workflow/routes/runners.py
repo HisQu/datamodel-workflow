@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSock
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from ..auth import get_authorized_user
+from ..runners.dispatch import RunnerSessionBusy
 from ..runners.service import RunnerService
 
 
@@ -144,7 +145,11 @@ def create_runners_router(
                 socket, timeout=policy.auth_timeout_seconds, max_bytes=policy.max_frame_chars,
             )
             auth = RunnerAuth.model_validate(auth_data)
-            device = await runners.claim_session(auth.credential, session_id)
+            try:
+                device = await runners.claim_session(auth.credential, session_id)
+            except RunnerSessionBusy:
+                await socket.close(code=1013)
+                return
             if device is None:
                 await socket.close(code=1008)
                 return

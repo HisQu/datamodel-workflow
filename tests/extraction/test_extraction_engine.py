@@ -80,6 +80,15 @@ async def test_one_record_preview_uses_frozen_contract_and_source_proof() -> Non
 
 
 @pytest.mark.asyncio
+async def test_whole_json_fence_retains_raw_output_and_validates_extraction() -> None:
+    raw = f"```json\n{_output()}\n```"
+    _candidate, result, _adapter = await _run(raw)
+    assert result.report.valid, result.report.issues
+    assert result.proposal is not None
+    assert result.turns[0].raw_response == raw
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("abox, code", [
     (f"<{EX}alice> a <{EX}InventedClass> .", "unknown_class"),
     (f"<{EX}alice> <{EX}inventedProperty> <{EX}bob> .", "unknown_property"),

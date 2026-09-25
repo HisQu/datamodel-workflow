@@ -5,6 +5,9 @@ Continuation: [current ownership, evidence and next main-path priority](Workpack
 The planned [WP30 CQ workspace and flow view](Workpackage30.md) presents and
 edits this same recipe and versioned CQ contract after its executable bindings
 are validated; it adds no second runtime or prompt store.
+Its dedicated Pipelines tab will replace the separate batch interface and provide
+input/output and result-audit navigation. The flow viewer/editor comes last;
+continue the immediate execution and integration work first.
 Owner: DMW workflow configuration and tool authorization; GTA owns provider execution; Patrick owns the integrated UI.
 Plan mapping: [configurable research pipelines](refactor_plan.md#37-configurable-research-pipelines-and-scoped-skills), sections 3.2, 6.1-6.3 and 7.5.
 Dependencies: WP8/9/11 engine and prompt contracts, WP16 generic project/corpus boundary. WP26/27 supply source preparation and connector capabilities when a pipeline selects them. Do not wait for all connector types or provider installers to prove composition.
@@ -22,7 +25,8 @@ New deterministic stage types, general graph composition, scoped skill/corpus gr
 1. Evolve the existing `PromptSet` into the versioned pipeline contract: named stages from the installed registry, typed input/output artifact bindings, dependencies, prompt-section references, validator policy, allowed tools and resource budgets. Keep one authority for stage order rather than adding a parallel `PipelineDefinition`. Extend its ordered dependencies to support reuse and branching where an actual workflow needs it. Reject cycles, missing inputs and incompatible types before save/run; do not invent a programming language or another scheduler.
 2. Implement one resolver that turns project defaults, chosen pipeline revision and explicit user overrides into a frozen run contract. Record the effective pipeline/prompt/tool-permission hashes in the existing prepared run and attempt. Edits affect new attempts only. Existing annotation/modelling recipes become built-in configurations over these primitives as their replacements pass tests; never execute both recipes for one user action.
 3. Offer in-app stage selection, ordering, input binding and configuration using existing forms and review components. A compact list/step editor is sufficient initially; a node canvas is not required. Users can inspect the resolved pipeline and run one stage or a small sample before a larger batch.
-   WP30 may render the validated stages as a flow, with layout preferences kept
+   WP30 will render the validated stages in the dedicated Pipelines tab after the
+   immediate workpackages, with layout preferences kept
    outside the executable revision; a graph edit must serialize back to this
    same recipe and pass the same checks.
 4. Reuse the prompt service to edit/rewrite named prompt sections with preview, immutable revisions and rollback. Make composition/override order explicit; show the exact effective prompt with source references before a run. User text cannot override code-enforced permissions or budgets. Do not duplicate prompt storage for each stage/provider.

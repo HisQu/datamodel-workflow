@@ -26,7 +26,7 @@ from dmw_connect.client import (
 from dmw_connect.dispatch import Dispatch
 from fastapi import FastAPI, WebSocket, status
 from fastapi.responses import RedirectResponse
-from websockets.exceptions import InvalidStatus
+from websockets.exceptions import ConnectionClosed, InvalidStatus
 
 
 @pytest.fixture(autouse=True)
@@ -114,7 +114,7 @@ async def test_pairing_exchanges_code_in_body_without_following_redirect() -> No
 
 
 @pytest.mark.asyncio
-async def test_websocket_heartbeat_then_revocation_stops_client() -> None:
+async def test_websocket_heartbeat_then_policy_close_is_reconnectable() -> None:
     app = FastAPI()
     frames: list[dict[str, object]] = []
 
@@ -136,7 +136,7 @@ async def test_websocket_heartbeat_then_revocation_stops_client() -> None:
         await ws.close(code=1008)
 
     async with gateway(app) as origin:
-        with pytest.raises(RevokedError):
+        with pytest.raises(ConnectionClosed):
             await asyncio.wait_for(
                 connect_once(
                     origin,
@@ -152,7 +152,7 @@ async def test_websocket_heartbeat_then_revocation_stops_client() -> None:
 
 
 @pytest.mark.asyncio
-async def test_transport_failure_reconnects_without_duplicate_execution() -> None:
+async def test_busy_session_reconnects_without_duplicate_execution() -> None:
     app = FastAPI()
     attempts = 0
     reconnected = asyncio.Event()
@@ -164,7 +164,7 @@ async def test_transport_failure_reconnects_without_duplicate_execution() -> Non
         await ws.receive_json()
         attempts += 1
         if attempts == 1:
-            await ws.close(code=1011)
+            await ws.close(code=1013)
             return
         await ws.send_json(
             {
@@ -203,7 +203,7 @@ async def test_transport_failure_reconnects_without_duplicate_execution() -> Non
 
 
 @pytest.mark.asyncio
-async def test_invalid_http_handshake_retries_then_connects(
+async def test_invalid_http_handshake_retries_then_preauth_rejection_stops(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     app = FastAPI()
@@ -216,6 +216,9 @@ async def test_invalid_http_handshake_retries_then_connects(
         successful_connections += 1
         await ws.accept()
         assert (await ws.receive_json())["credential"] == credential
+        if successful_connections == 2:
+            await ws.close(code=1008)
+            return
         await ws.send_json(
             {
                 "version": 1,
@@ -265,7 +268,8 @@ async def test_invalid_http_handshake_retries_then_connects(
         done, _ = await asyncio.wait({server_task}, timeout=5)
         assert server_task in done, "gateway shutdown timed out"
         server_task.result()
-    assert bad_handshakes == successful_connections == 1
+    assert bad_handshakes == 1
+    assert successful_connections == 2
     assert "InvalidMessage" in caplog.text
     assert credential not in caplog.text
 
@@ -349,7 +353,7 @@ async def test_one_completion_result_is_acknowledged_on_real_socket() -> None:
         await ws.close(code=1008)
 
     async with gateway(app) as origin:
-        with pytest.raises(RevokedError):
+        with pytest.raises(ConnectionClosed):
             await asyncio.wait_for(
                 connect_once(
                     origin,
@@ -407,7 +411,7 @@ async def test_cancel_stops_inflight_completion_without_result() -> None:
         await ws.close(code=1008)
 
     async with gateway(app) as origin:
-        with pytest.raises(RevokedError):
+        with pytest.raises(ConnectionClosed):
             await asyncio.wait_for(
                 connect_once(
                     origin,
@@ -487,7 +491,7 @@ async def test_large_provider_catalog_reports_unknown_within_gateway_budget(
         await ws.close(code=1008)
 
     async with gateway(app) as origin:
-        with pytest.raises(RevokedError):
+        with pytest.raises(ConnectionClosed):
             await asyncio.wait_for(
                 connect_once(origin, DeviceIdentity("device-one", "i" * 40)),
                 5,
@@ -546,7 +550,7 @@ async def test_disconnect_cancels_inflight_and_reconnect_does_not_replay() -> No
                 }
             )
             await asyncio.wait_for(started.wait(), 1)
-            await ws.close(code=1011)
+            await ws.close(code=1008)
         else:
             reconnected.set()
             await asyncio.sleep(1)

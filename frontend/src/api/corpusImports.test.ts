@@ -33,3 +33,23 @@ test("review rows bind the reviewed digest and preserve the document cursor", as
   expect(parsed.searchParams.get("expected_preview_sha256")).toBe("a".repeat(64));
   expect(parsed.searchParams.get("after_id")).toBe("a/b_c");
 });
+
+test("scan routes keep exact source, operation, and cursor identities", async () => {
+  const fetchJSON = jest.fn().mockResolvedValue({ items: [], next_after: null });
+  const api = corpusImportApi(fetchJSON);
+  await api.startScan("source/a", "operation-1");
+  expect(fetchJSON.mock.calls[0][0]).toContain("/api/corpus/imports/scans");
+  expect(JSON.parse(fetchJSON.mock.calls[0][1].body)).toEqual({
+    connection_id: "source/a", operation_id: "operation-1",
+  });
+  await api.scans("scan/a");
+  const listUrl = new URL(String(fetchJSON.mock.calls[1][0]), "http://localhost");
+  expect(listUrl.searchParams.get("after")).toBe("scan/a");
+  expect(listUrl.searchParams.get("limit")).toBe("50");
+  await api.stopScan("scan/a");
+  expect(String(fetchJSON.mock.calls[2][0])).toContain("/scans/scan%2Fa/stop");
+  expect(fetchJSON.mock.calls[2][1].body).toBeUndefined();
+  await api.sealScan("scan/a");
+  expect(String(fetchJSON.mock.calls[3][0])).toContain("/scans/scan%2Fa/seal");
+  expect(fetchJSON.mock.calls[3][1].body).toBeUndefined();
+});

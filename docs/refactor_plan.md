@@ -77,7 +77,10 @@ backend-enforced corpus permissions bound dynamic source access.
 
 **CQ and flow-view continuation (2026-09-25).** [WP30](Workpackage30.md) plans
 automatic display and versioned correction of questions at their draft or module
-catalogue owner, plus a saved visual view of WP29's existing executable recipe.
+catalogue owner, plus a dedicated **Pipelines** tab over WP29's executable recipe.
+The flow viewer/editor comes last, after the immediate workpackages. It replaces
+the separate batch interface and makes input/output relationships and result audits
+visible while reusing the existing execution services.
 The legacy regest CQ list is not a released catalogue. A flow edit creates a
 semantic revision only when executable content changes; layout is separate.
 Single-document draft trials can precede historical approval, while released
@@ -569,9 +572,11 @@ release policy permit, an existing batch. Record exact source, ontology,
 CQ/shape, prompt, model/provider/connection, permission, budget and branch
 identities; replay preserves inputs and audit, not deterministic LLM wording.
 Recipe applicability uses explicit corpus/document-kind bindings so different
-material can reuse appropriate saved pipelines. The flow view exposes existing
-stage controls; it replaces batch controls only after equivalent useful coverage
-is verified, with review and provenance intact.
+material can reuse appropriate saved pipelines. The dedicated Pipelines tab exposes
+existing stage controls and supersedes the separate batch interface. Preserve its
+useful behavior during migration and prove that results trace back to their exact
+inputs, steps and checks before retiring the old controls. Deliver this viewer and
+editor after the immediate workpackages, with review and provenance intact.
 
 ---
 

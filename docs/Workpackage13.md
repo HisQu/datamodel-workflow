@@ -7,6 +7,9 @@ consumer migration, real configuration and integrated staging acceptance are ope
 the browser Batch entry now uses the shared thread panel;
 see the [implementation record](workpackage13/Implementation.md). Patrick retains
 ownership of the final interface direction.
+The final [WP30 Pipelines tab](Workpackage30.md) will supersede the browser Batch
+entry and panel, reusing this scheduling and per-attempt review infrastructure.
+Its flow viewer/editor is deferred until the immediate workpackages are complete.
 Owner: DMW API owner for backend capabilities/contracts; Patrick independently owns frontend delivery, coordinated with the document-search owner.
 Original plan mapping: **WP9; remaining WP8 API integration**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -44,7 +47,7 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - [AnnotationReviewDialog.tsx](../frontend/src/components/ner/AnnotationReviewDialog.tsx) — Annotation review UX.
 - [ThreadBatchPanel.tsx](../frontend/src/components/threads/ThreadBatchPanel.tsx) — Browser annotation batches in the shared inbox.
 - [thread_batches.py](../src/datamodel_workflow/routes/thread_batches.py) — Durable batch start, status and retry routes.
-- [CQ.tsx](../frontend/src/components/CQ.tsx) — Intent input.
+- [CQ.tsx](../frontend/src/components/CQ.tsx) — Read-only saved record questions; modelling intent belongs to the thread composer.
 - [workflowEvents.ts](../frontend/src/utils/workflowEvents.ts) — Event transport.
 
 ## Implementation steps

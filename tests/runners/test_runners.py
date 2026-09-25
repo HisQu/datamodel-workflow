@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import asyncio
 from concurrent.futures import CancelledError
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Any
+from typing import Any, Iterator
 from uuid import uuid4
 
 import pytest
+from anyio.from_thread import BlockingPortal
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from gta.completion import CompletionRequest, CompletionResponse, Message
@@ -21,7 +23,8 @@ from src.datamodel_workflow.auth import get_authorized_user
 from src.datamodel_workflow.routes.runners import create_runners_router
 from src.datamodel_workflow.runners.config import RunnerPolicy
 from src.datamodel_workflow.runners.dispatch import (
-    ExecutionContextLike, RemoteCompletionAdapter, RemoteOutcomeUnknown,
+    ClaimIsCurrent, ExecutionContextLike, RemoteCompletionAdapter, RemoteOutcomeUnknown,
+    RunnerSessionBusy,
 )
 from src.datamodel_workflow.runners.service import RunnerService, _public
 
@@ -54,7 +57,7 @@ async def _current(_context: ExecutionContextLike) -> bool:
 
 
 def _app(database: Any, *, policy: RunnerPolicy = TEST_POLICY,
-         claim_is_current: Any = _current) -> FastAPI:
+         claim_is_current: ClaimIsCurrent = _current) -> FastAPI:
     app = FastAPI()
 
     async def service() -> RunnerService:
@@ -63,6 +66,38 @@ def _app(database: Any, *, policy: RunnerPolicy = TEST_POLICY,
     app.include_router(create_runners_router(service))
     app.dependency_overrides[get_authorized_user] = lambda: {"_id": "alice"}
     return app
+
+
+@contextmanager
+def _socket_harness(*, policy: RunnerPolicy = TEST_POLICY,
+                    claim_is_current: ClaimIsCurrent = _current
+                    ) -> Iterator[tuple[TestClient, BlockingPortal, RunnerService, Any]]:
+    """Keep the disposable Mongo client on TestClient's event-loop portal."""
+    uri = "mongodb://127.0.0.1:27027/?directConnection=true"
+    db_name = f"dmw_test_disposable_{uuid4().hex}"
+    assert db_name.startswith("dmw_test_disposable_")
+    mongo: AsyncMongoClient[dict[str, Any]] = AsyncMongoClient(uri, serverSelectionTimeoutMS=2000)
+    database = mongo[db_name]
+    service = RunnerService(database, policy=policy, claim_is_current=claim_is_current)
+
+    async def cleanup() -> None:
+        await mongo.drop_database(db_name)
+        await mongo.close()
+
+    with TestClient(_app(database, policy=policy, claim_is_current=claim_is_current)) as client:
+        portal = client.portal
+        assert portal is not None
+        try:
+            yield client, portal, service, database
+        finally:
+            portal.call(cleanup)
+
+
+async def _paired(service: RunnerService) -> dict[str, str]:
+    pairing = await service.create_pairing("alice")
+    issued = await service.exchange(pairing["code"], "Laptop")
+    assert issued is not None
+    return issued
 
 
 @pytest.mark.asyncio
@@ -131,79 +166,95 @@ async def test_expired_pairing_fails(disposable_mongo: Any) -> None:
 
 
 @pytest.mark.integration
+def test_busy_device_lease_is_retryable_without_stealing_or_replaying() -> None:
+    with _socket_harness() as (client, portal, service, database):
+        issued = portal.call(_paired, service)
+        portal.call(service.claim_session, issued["credential"], "orphaned-session")
+        portal.call(database.dmw_runner_dispatches.insert_one, {
+            "_id": "delivered-before-crash", "owner_id": "alice",
+            "device_id": issued["device_id"], "session_id": "orphaned-session",
+            "status": "delivered", "request": {"provider": "anthropic"},
+        })
+        with pytest.raises(RunnerSessionBusy):
+            portal.call(service.claim_session, issued["credential"], "competing-session")
+        with client.websocket_connect("/api/runners/connect") as socket:
+            socket.send_json({"version": 1, "type": "authenticate",
+                              "credential": issued["credential"]})
+            with pytest.raises(WebSocketDisconnect) as busy:
+                socket.receive_json()
+            assert busy.value.code == 1013
+        device = portal.call(database.dmw_runner_devices.find_one, {"_id": issued["device_id"]})
+        dispatch = portal.call(database.dmw_runner_dispatches.find_one,
+                                      {"_id": "delivered-before-crash"})
+        assert device is not None and dispatch is not None
+        assert device["session_id"] == "orphaned-session"
+        assert dispatch["status"] == "delivered" and "request" in dispatch
+        with client.websocket_connect("/api/runners/connect") as socket:
+            socket.send_json({"version": 1, "type": "authenticate", "credential": "x" * 40})
+            with pytest.raises(WebSocketDisconnect) as invalid:
+                socket.receive_json()
+            assert invalid.value.code == 1008
+        portal.call(database.dmw_runner_devices.update_one,
+                           {"_id": issued["device_id"]},
+                           {"$set": {"session_expires_at": datetime(2000, 1, 1)}})
+        with client.websocket_connect("/api/runners/connect") as socket:
+            socket.send_json({"version": 1, "type": "authenticate",
+                              "credential": issued["credential"]})
+            assert socket.receive_json()["type"] == "connected"
+            dispatch = portal.call(database.dmw_runner_dispatches.find_one,
+                                          {"_id": "delivered-before-crash"})
+            assert dispatch is not None
+            assert dispatch["status"] == "uncertain" and "request" not in dispatch
+
+
+@pytest.mark.integration
 def test_websocket_accepts_only_status_and_revocation_closes() -> None:
-    uri = "mongodb://127.0.0.1:27027/?directConnection=true"
-    db_name = f"dmw_test_disposable_{uuid4().hex}"
-    assert db_name.startswith("dmw_test_disposable_")
-    mongo = AsyncMongoClient(uri, serverSelectionTimeoutMS=2000)
-    database = mongo[db_name]
-    service = RunnerService(database, policy=TEST_POLICY, claim_is_current=_current)
-    app = _app(database)
-
-    async def setup() -> dict[str, str]:
-        pairing = await service.create_pairing("alice")
-        issued = await service.exchange(pairing["code"], "Laptop")
-        assert issued is not None
-        return issued
-
-    async def cleanup() -> None:
-        await mongo.drop_database(db_name)
-        await mongo.close()
-
-    with TestClient(app) as client:
-        try:
-            issued = client.portal.call(setup)
-            with client.websocket_connect("/api/runners/connect") as socket:
-                socket.send_json({"version": 1, "type": "authenticate",
-                                  "credential": issued["credential"]})
-                connected = socket.receive_json()
-                assert connected["type"] == "connected"
-                assert connected["heartbeat_interval_seconds"] == TEST_POLICY.heartbeat_interval_seconds
-                socket.send_json({"version": 1, "type": "heartbeat", "reported_providers": [
-                    {"provider": "openai", "auth_state": "signed_in", "cli_version": "1.0"},
-                ]})
-                assert socket.receive_json()["type"] == "heartbeat_ack"
-                socket.send_json({"version": 1, "type": "heartbeat", "reported_providers": [
-                    {"provider": "anthropic", "installed": True, "auth_state": "signed_in",
-                     "auth_mode": "subscription", "capability_state": "ready",
-                     "reason_code": "verified_init", "models": [
-                         {"id": f"exact-model-{index:03d}", "label": "Model " + "x" * 80}
-                         for index in range(100)
-                     ]},
-                ]})
-                assert socket.receive_json()["type"] == "heartbeat_ack"
-                item = client.portal.call(service.list_page, "alice")[0][0]
-                assert item["online"] is True and item["ready"] is False
-                assert len(item["reported_providers"][0]["models"]) == 100
-                client.portal.call(service.revoke, "alice", issued["device_id"])
-                with pytest.raises(WebSocketDisconnect) as error:
-                    socket.receive_json()
-                assert error.value.code == 1008
-            with client.websocket_connect("/api/runners/connect") as socket:
-                socket.send_json({"version": 1, "type": "authenticate",
-                                  "credential": issued["credential"]})
-                with pytest.raises(WebSocketDisconnect):
-                    socket.receive_json()
-            fresh = client.portal.call(setup)
-            with client.websocket_connect("/api/runners/connect") as socket:
-                socket.send_json({"version": 1, "type": "authenticate",
-                                  "credential": fresh["credential"]})
-                assert socket.receive_json()["type"] == "connected"
-                socket.send_json({"version": 1, "type": "execute", "command": "shell"})
-                with pytest.raises(WebSocketDisconnect) as error:
-                    socket.receive_json()
-                assert error.value.code == 1008
-        finally:
-            client.portal.call(cleanup)
+    with _socket_harness() as (client, portal, service, _database):
+        issued = portal.call(_paired, service)
+        with client.websocket_connect("/api/runners/connect") as socket:
+            socket.send_json({"version": 1, "type": "authenticate",
+                              "credential": issued["credential"]})
+            connected = socket.receive_json()
+            assert connected["type"] == "connected"
+            assert connected["heartbeat_interval_seconds"] == TEST_POLICY.heartbeat_interval_seconds
+            socket.send_json({"version": 1, "type": "heartbeat", "reported_providers": [
+                {"provider": "openai", "auth_state": "signed_in", "cli_version": "1.0"},
+            ]})
+            assert socket.receive_json()["type"] == "heartbeat_ack"
+            socket.send_json({"version": 1, "type": "heartbeat", "reported_providers": [
+                {"provider": "anthropic", "installed": True, "auth_state": "signed_in",
+                 "auth_mode": "subscription", "capability_state": "ready",
+                 "reason_code": "verified_init", "models": [
+                     {"id": f"exact-model-{index:03d}", "label": "Model " + "x" * 80}
+                     for index in range(100)
+                 ]},
+            ]})
+            assert socket.receive_json()["type"] == "heartbeat_ack"
+            item = portal.call(service.list_page, "alice")[0][0]
+            assert item["online"] is True and item["ready"] is False
+            assert len(item["reported_providers"][0]["models"]) == 100
+            portal.call(service.revoke, "alice", issued["device_id"])
+            with pytest.raises(WebSocketDisconnect) as error:
+                socket.receive_json()
+            assert error.value.code == 1008
+        with client.websocket_connect("/api/runners/connect") as socket:
+            socket.send_json({"version": 1, "type": "authenticate",
+                              "credential": issued["credential"]})
+            with pytest.raises(WebSocketDisconnect):
+                socket.receive_json()
+        fresh = portal.call(_paired, service)
+        with client.websocket_connect("/api/runners/connect") as socket:
+            socket.send_json({"version": 1, "type": "authenticate",
+                              "credential": fresh["credential"]})
+            assert socket.receive_json()["type"] == "connected"
+            socket.send_json({"version": 1, "type": "execute", "command": "shell"})
+            with pytest.raises(WebSocketDisconnect) as error:
+                socket.receive_json()
+            assert error.value.code == 1008
 
 
 @pytest.mark.integration
 def test_completion_transport_delivers_once_and_rejects_stale_result() -> None:
-    uri = "mongodb://127.0.0.1:27027/?directConnection=true"
-    db_name = f"dmw_test_disposable_{uuid4().hex}"
-    assert db_name.startswith("dmw_test_disposable_")
-    mongo = AsyncMongoClient(uri, serverSelectionTimeoutMS=2000)
-    database = mongo[db_name]
     policy = RunnerPolicy(enabled_completion_providers=frozenset({"openai"}),
                           revocation_check_seconds=1, dispatch_poll_seconds=0.01)
     current = True
@@ -211,25 +262,12 @@ def test_completion_transport_delivers_once_and_rejects_stale_result() -> None:
     async def claim_is_current(_context: ExecutionContextLike) -> bool:
         return current
 
-    service = RunnerService(database, policy=policy, claim_is_current=claim_is_current)
-    app = _app(database, policy=policy, claim_is_current=claim_is_current)
     request = CompletionRequest(provider="openai", model="exact-test-model",
                                 connection_mode="local",
                                 messages=(Message(role="user", content="hello"),))
     response = CompletionResponse(message=Message(role="assistant", content="hello back"))
 
-    async def setup() -> dict[str, str]:
-        await service.ensure_indexes()
-        pairing = await service.create_pairing("alice")
-        issued = await service.exchange(pairing["code"], "Laptop")
-        assert issued is not None
-        return issued
-
-    async def cleanup() -> None:
-        await mongo.drop_database(db_name)
-        await mongo.close()
-
-    async def wait_uncertain(request_id: str, device_id: str) -> None:
+    async def wait_uncertain(database: Any, request_id: str, device_id: str) -> None:
         async def settled() -> None:
             while True:
                 row = await database.dmw_runner_dispatches.find_one({"_id": request_id})
@@ -239,79 +277,77 @@ def test_completion_transport_delivers_once_and_rejects_stale_result() -> None:
                 await asyncio.sleep(0.01)
         await asyncio.wait_for(settled(), timeout=5)
 
-    with TestClient(app) as client:
-        try:
-            issued = client.portal.call(setup)
-            adapter = RemoteCompletionAdapter(service.dispatch, context=Context(),
-                                              device_id=issued["device_id"])
-            with client.websocket_connect("/api/runners/connect") as socket:
-                socket.send_json({"version": 1, "type": "authenticate",
-                                  "credential": issued["credential"]})
-                assert socket.receive_json()["type"] == "connected"
-                socket.send_json({"version": 1, "type": "heartbeat", "reported_providers": [
-                    {"provider": "openai", "installed": True, "cli_version": "1.0",
-                     "auth_state": "signed_in", "auth_mode": "subscription",
-                     "capability_state": "ready", "reason_code": "verified_init",
-                     "models": [{"id": "exact-test-model", "label": "Exact test model"}]},
-                ]})
-                assert socket.receive_json()["type"] == "heartbeat_ack"
-                projection = client.portal.call(service.catalogue, "alice", issued["device_id"])
-                assert projection["reported_providers"][0]["ready"] is True
+    with _socket_harness(policy=policy, claim_is_current=claim_is_current) as (client, portal, service, database):
+        portal.call(service.ensure_indexes)
+        issued = portal.call(_paired, service)
+        adapter = RemoteCompletionAdapter(service.dispatch, context=Context(),
+                                          device_id=issued["device_id"])
+        with client.websocket_connect("/api/runners/connect") as socket:
+            socket.send_json({"version": 1, "type": "authenticate",
+                              "credential": issued["credential"]})
+            assert socket.receive_json()["type"] == "connected"
+            socket.send_json({"version": 1, "type": "heartbeat", "reported_providers": [
+                {"provider": "openai", "installed": True, "cli_version": "1.0",
+                 "auth_state": "signed_in", "auth_mode": "subscription",
+                 "capability_state": "ready", "reason_code": "verified_init",
+                 "models": [{"id": "exact-test-model", "label": "Exact test model"}]},
+            ]})
+            assert socket.receive_json()["type"] == "heartbeat_ack"
+            projection = portal.call(service.catalogue, "alice", issued["device_id"])
+            assert projection["reported_providers"][0]["ready"] is True
 
-                first = client.portal.start_task_soon(adapter.complete, request, None)
-                complete = socket.receive_json()
-                assert complete["type"] == "complete"
-                assert complete["request"] == request.to_dict()
-                assert "claim_token" not in complete and "owner_id" not in complete
-                socket.send_json({"version": 1, "type": "result",
-                                  "request_id": complete["request_id"],
-                                  "response": response.to_dict()})
-                ack = socket.receive_json()
-                assert ack == {"version": 1, "type": "result_ack",
-                               "request_id": complete["request_id"],
-                               "accepted": True, "duplicate": False}
-                assert first.result(timeout=5) == response
-                socket.send_json({"version": 1, "type": "result",
-                                  "request_id": complete["request_id"],
-                                  "response": response.to_dict()})
-                assert socket.receive_json()["duplicate"] is True
+            first = portal.start_task_soon(adapter.complete, request, None)
+            complete = socket.receive_json()
+            assert complete["type"] == "complete"
+            assert complete["request"] == request.to_dict()
+            assert "claim_token" not in complete and "owner_id" not in complete
+            socket.send_json({"version": 1, "type": "result",
+                              "request_id": complete["request_id"],
+                              "response": response.to_dict()})
+            ack = socket.receive_json()
+            assert ack == {"version": 1, "type": "result_ack",
+                           "request_id": complete["request_id"],
+                           "accepted": True, "duplicate": False}
+            assert first.result(timeout=5) == response
+            socket.send_json({"version": 1, "type": "result",
+                              "request_id": complete["request_id"],
+                              "response": response.to_dict()})
+            assert socket.receive_json()["duplicate"] is True
 
-                second = client.portal.start_task_soon(adapter.complete, request, None)
-                delivered = socket.receive_json()
-                assert delivered["type"] == "complete"
-                second.cancel()
-                with pytest.raises(CancelledError):
-                    second.result(timeout=5)
-                assert socket.receive_json() == {
-                    "version": 1, "type": "cancel", "request_id": delivered["request_id"],
-                }
-                socket.send_json({"version": 1, "type": "result",
-                                  "request_id": delivered["request_id"],
-                                  "response": response.to_dict()})
-                assert socket.receive_json()["accepted"] is False
+            second = portal.start_task_soon(adapter.complete, request, None)
+            delivered = socket.receive_json()
+            assert delivered["type"] == "complete"
+            second.cancel()
+            with pytest.raises(CancelledError):
+                second.result(timeout=5)
+            assert socket.receive_json() == {
+                "version": 1, "type": "cancel", "request_id": delivered["request_id"],
+            }
+            socket.send_json({"version": 1, "type": "result",
+                              "request_id": delivered["request_id"],
+                              "response": response.to_dict()})
+            assert socket.receive_json()["accepted"] is False
 
-                third = client.portal.start_task_soon(adapter.complete, request, None)
-                lost = socket.receive_json()
-                assert lost["type"] == "complete"
-            client.portal.call(wait_uncertain, lost["request_id"], issued["device_id"])
-            with pytest.raises(RemoteOutcomeUnknown):
-                third.result(timeout=5)
-            stored = client.portal.call(database.dmw_runner_dispatches.find_one,
-                                        {"_id": lost["request_id"]})
-            assert stored["status"] == "uncertain"
-            device_state = client.portal.call(database.dmw_runner_devices.find_one,
-                                              {"_id": issued["device_id"]})
-            assert "session_id" not in device_state, device_state
-            with client.websocket_connect("/api/runners/connect") as socket:
-                socket.send_json({"version": 1, "type": "authenticate",
-                                  "credential": issued["credential"]})
-                assert socket.receive_json()["type"] == "connected"
-                socket.send_json({"version": 1, "type": "result",
-                                  "request_id": lost["request_id"],
-                                  "response": response.to_dict()})
-                assert socket.receive_json()["accepted"] is False
-        finally:
-            client.portal.call(cleanup)
+            third = portal.start_task_soon(adapter.complete, request, None)
+            lost = socket.receive_json()
+            assert lost["type"] == "complete"
+        portal.call(wait_uncertain, database, lost["request_id"], issued["device_id"])
+        with pytest.raises(RemoteOutcomeUnknown):
+            third.result(timeout=5)
+        stored = portal.call(database.dmw_runner_dispatches.find_one,
+                                    {"_id": lost["request_id"]})
+        assert stored["status"] == "uncertain"
+        device_state = portal.call(database.dmw_runner_devices.find_one,
+                                          {"_id": issued["device_id"]})
+        assert "session_id" not in device_state, device_state
+        with client.websocket_connect("/api/runners/connect") as socket:
+            socket.send_json({"version": 1, "type": "authenticate",
+                              "credential": issued["credential"]})
+            assert socket.receive_json()["type"] == "connected"
+            socket.send_json({"version": 1, "type": "result",
+                              "request_id": lost["request_id"],
+                              "response": response.to_dict()})
+            assert socket.receive_json()["accepted"] is False
 
 
 @pytest.mark.asyncio

@@ -1,8 +1,8 @@
 # WP27 whole-import activation contract
 
-Current status and sequencing: [WP26–29 continuation handoff](../Workpackage26-29-Continuation.md). The generation switch is implemented; durable worker paging is pending.
+Current status and sequencing: [WP26–29 continuation handoff](../Workpackage26-29-Continuation.md). The generation switch and durable installed-Mongo scan paging are implemented.
 
-Status: shared visibility fence and atomic generation activation implemented, 2026-09-25. Staged pages remain bounded by installed byte/record limits; the final transaction switches one source pointer regardless of generation page count. A full-source worker and removal-decision flow are not implemented. An installed Mongo scan is not a point-in-time upstream snapshot.
+Status: shared visibility fence, atomic generation activation and shared-worker scan dispatch implemented with disposable-Mongo tests, 2026-09-25. Staged pages remain bounded by installed byte/record limits; the final transaction switches one source pointer regardless of generation page count. A full remote-source run, human review and removal decisions remain open. An installed Mongo scan is not a point-in-time upstream snapshot.
 
 ## Delivered prerequisite
 
@@ -12,7 +12,7 @@ Publication and version-bound reads require MongoDB 5+ with a replica set. Local
 
 ## Decision and ownership
 
-A reviewed full import becomes visible through **one source-generation pointer change**. Page staging stores bytes, immutable WP26 revisions and revision references, but cannot change the effective current corpus. [CorpusRepository](../../src/datamodel_workflow/corpus/repository.py) owns effective-current resolution, manual edit conflict checks, and exact revision/history reads. [ImportService](../../src/datamodel_workflow/corpus/imports/service.py) owns retrieval provenance, page journal, generation sealing and activation; [ImportReviewer](../../src/datamodel_workflow/corpus/imports/review.py) owns owner-scoped review. Manifests are not a text-record store. The existing worker must later dispatch typed import work; thread attempts and drafts must not be used as import jobs.
+A reviewed full import becomes visible through **one source-generation pointer change**. Page staging stores bytes, immutable WP26 revisions and revision references, but cannot change the effective current corpus. [CorpusRepository](../../src/datamodel_workflow/corpus/repository.py) owns effective-current resolution, manual edit conflict checks, and exact revision/history reads. [ImportService](../../src/datamodel_workflow/corpus/imports/service.py) owns retrieval provenance, page journal, generation sealing and activation; [ImportReviewer](../../src/datamodel_workflow/corpus/imports/review.py) owns owner-scoped review. [ScanService](../../src/datamodel_workflow/corpus/imports/scan.py) owns installed-source claims and the durable cursor. Manifests are not a text-record store; thread attempts and drafts are not import jobs.
 
 `activate` rejects raw page IDs. A generation may seal only ordered, distinct pages from one owner/source/recipe and, for installed Mongo, a terminal cursor chain. This avoids both page-by-page partial publication and a giant transaction across 71,503 RG rows.
 
@@ -28,7 +28,7 @@ Current reads, listings, source links and manual-save previews go through reposi
 
 ## Review, edits and publication
 
-Page staging uses deterministic operation IDs, persists original bytes and retrieval metadata in bounded manifests, and inserts candidate revisions idempotently in the WP26 store. A retry with the same ID and different bytes is an error. A lost page response first checks the staged record. The future worker must persist and resume the page cursor; neither page order nor worker retry grants publication authority.
+Page staging uses deterministic operation IDs, persists original bytes and retrieval metadata in bounded manifests, and inserts candidate revisions idempotently in the WP26 store. A retry with the same ID and different bytes is an error. A lost page response first checks the staged record. The scan worker resumes the persisted page cursor; neither page order nor worker retry grants publication authority.
 
 After the terminal page, the backend seals a whole-import digest over ordered page hashes, source identity, parser recipe and the expected source pointer. Review counts additions, changed/unchanged records, conflicts and unresolved absences against the active generation and corpus visibility version. It scans bounded staged pages for counts and returns the first 100 row summaries with a `rows_next_after` cursor; the owner-scoped rows endpoint serves subsequent bounded pages without rescanning the full generation. Any corpus change invalidates a staged review cursor. Activated receipts retain their historical row statuses. The final short transaction does not rescan the source: its pointer/version compare-and-swap proves the reviewed local state has not changed, and the sealed digest binds the staged page set.
 
@@ -43,15 +43,14 @@ array-based local receipts retain read/replay compatibility, but new roots never
 store page arrays. Tests cover crash recovery, competing sequences, gaps and the
 terminal-cursor boundary.
 
-The pending worker slice should reuse the existing worker lifecycle. A typed import handler must claim the import manifest/page cursor and dispatch bounded reads and staging; the manifest is its progress authority. It must not enqueue an annotation thread or add a second scheduler. Rate and size limits apply to safe source reads; activation remains a separate reviewed command. Worker-driven capture/resume and durable empty terminal observations still need implementation and proof.
+The [shared worker scheduler](../../src/datamodel_workflow/runtime/work_scheduler.py) now alternates thread and import claims under one concurrency ceiling. The [scan worker](../../src/datamodel_workflow/corpus/imports/worker.py) dispatches one bounded installed-source page per claim; the scan manifest is its progress authority. Rate and size limits apply to source reads, and activation remains a separate reviewed command. A stop prevents new claims and cursor advancement but can leave an in-flight staged observation for replay on resume.
 
-Continue from `capture_installed_mongo_page`, which already replays a persisted
-deterministic page before reading the source again. Persist each page reference
-before advancing its scoped scan cursor; also persist an empty terminal observation
-so an exact page boundary or empty source can finish without inventing a data page.
-Sealing must consume that journal directly rather than require the browser or
-worker to accumulate all page IDs. Test interruption after capture, after the
-reference write and before cursor advancement, plus source/configuration drift.
+`capture_installed_mongo_page` replays a persisted deterministic page before another
+source read. The scan journals each page reference before advancing its scoped
+cursor and stores an empty terminal observation for exact page boundaries and empty
+sources. Sealing streams that journal instead of accumulating page IDs in the browser
+or generation root. Disposable-Mongo tests cover interruption after capture and
+reference writes, expired claims, empty terminal reads and source/configuration drift.
 
 Review legacy adoption at the shared capture boundary before full traversal:
 `CorpusService.read_current_many` can capture an already visible adapter-backed
@@ -70,6 +69,6 @@ Atomic **local** visibility does not imply an external database snapshot. The in
 1. **Shared visibility fence (implemented):** manual edits/bootstrap and generation activation commit against one corpus version. Listing cursors and reviews bind that version; replay, rollback and concurrent-edit regressions run against disposable Mongo.
 2. **Repository generation migration (implemented):** two staged pages remain inert until one pointer flip. Tests exercise current/many/list, exact pins, history, legacy heads, original evidence and manual corrections. A failed switch leaves the old generation visible.
 3. **Review and concurrency (implemented with an unresolved-absence guard):** sealing checks ordered terminal pages; review preserves unchanged local corrections and identical-original adoption, rejects changed upstream/local conflicts and source collisions, and binds stale previews. Owner-scoped cursor pages expose all generation members, including conflicts beyond the first 100 and unresolved absences. Previously published rows missing from a refresh are retained and block activation. Explicit removal decisions remain open.
-4. **Worker and connector capture (pending):** add typed import dispatch and a durable page cursor on the existing worker, then run a multi-page fictional corpus and read-only installed Mongo fixture through interrupt/restart, rate/size limits and UI review. Test upstream mutation between pages and declare the observed-scan outcome. The 500-record limit applies to staged pages, not the sealed generation transaction.
+4. **Worker and connector capture (implemented; live acceptance pending):** the shared lifecycle dispatches bounded installed-Mongo pages, persists and resumes the cursor, and seals a multi-page or empty-terminal observed scan. Disposable-Mongo tests cover interruption, replay, expired claims, configuration/source drift and unresolved absences. A fresh local UI trial, full remote-source run and human review remain open; upstream mutation between pages cannot be ruled out as a snapshot. The 500-record limit applies to staged pages, not the sealed generation transaction.
 
 WP28 mapping consumes pinned source revisions and a reviewed datamodel release after raw-source activation. It owns semantic assertions and CQ/SHACL integration checks; this pointer switch cannot certify them.

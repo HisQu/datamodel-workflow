@@ -5,7 +5,7 @@ Run one directory to work on that contract; run the whole suite before integrati
 
 | Directory | Responsibility |
 | --- | --- |
-| `application` | Configuration, authentication, application boundaries and logging |
+| `application` | Configuration, authentication, shared runtime lifecycle, application boundaries and logging |
 | `corpus` | Source revisions, import, connector access and visibility |
 | `datamodel_snapshots` | Exact ontology sources, import resolution and snapshot cache |
 | `generation` | Prompt recipes, annotation, model proposals and the shared executor |

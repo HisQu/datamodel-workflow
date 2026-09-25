@@ -45,17 +45,14 @@ historian; machinery tests do not approve historical meaning.
    for its local connection. Reading status or
    the catalogue makes no model request. **Model connections** also shows personal
    API usage and optional limits; unknown cost or quota is not zero.
-5. In the existing record viewer, open synthetic Regest `99992601` → **Source
-   revisions** → **Compare original** to inspect the saved `Petcr` → `Peter`
-   correction. For the draft handoff, start a **Datamodel discussion** and save
-   a request such as: “For this record, propose at most two questions about
-   explicitly named people and relationships stated in the text. Cite exact
-   passages; leave uncertain abbreviations unresolved.” A technically valid saved
-   proposal offers **Try extraction with this draft**. Save its editable extraction
-   request, then use **Prepare extraction draft** and **Register pilot**. The
-   extraction prompt is now pinned locally. Starting generation or extraction makes a model
-   call; the saved real Core proposal is still invalid and cannot serve as this
-   trial draft. No historical approval is needed to test the software path.
+5. Open the [current synthetic model draft](http://127.0.0.1:3012/app?view=threads&thread=thread_saved_draft_trial_20260925)
+   and its [extraction trial](http://127.0.0.1:3012/app?view=threads&thread=thread_saved_extraction_trial_20260925).
+   Check the saved questions, cited fictional source, assistant reply and pilot
+   status. The trial keeps its failed attempts visible. **Try extraction with this
+   draft** prepares a new thread from the exact saved model; it does not approve
+   or publish that model. Opening history and preparing inputs make no model call;
+   starting extraction does. Use this current-format fixture for the handoff,
+   rather than the older synthetic or invalid real Core drafts.
 
 Focus feedback on whether evidence, pending instructions and review decisions are
 clear, and whether continuation preserves what matters. No immediate domain sign-off
@@ -68,8 +65,14 @@ needs its own pinned candidate and prompt. A separate saved-modelling-draft tria
 uses a pinned extraction prompt and the exact saved proposal, without final
 review or publication. The local prompt is pinned to commit `81d11dfb6fe4f825597eb54f505ed6332c1369f0`;
 the snapshot Git cache fetched and parsed its one `extract` stage without a
-provider call. Runtime reports `saved_extraction_ready=true`. No real saved-draft
-extraction has run yet.
+provider call. Runtime reports `saved_extraction_ready=true`. One local Haiku
+extraction attempt on the fictional source passed through HTTP, the durable worker
+and the paired client. Its valid JSON was wrapped in a Markdown code block, which
+the live decoder rejected. The shared decoder now accepts one complete JSON fence.
+An offline replay of that exact stored reply passed the checker without another
+model call; one proposed CQ remains unassessed. The original failed attempt and
+pilot status remain unchanged. This is software-path evidence, not a successful
+reviewed live pilot or historical approval.
 For the Core-only first proposal, explicit new owned
 `target_shapes_path` and `target_cqs_path` supply proposed shape/CQ source paths;
 they are hashed and checked against the frozen Git head before any write. These
@@ -87,9 +90,15 @@ to this website and observed online/ready. The shared model picker received five
 exact Claude model entries from the SDK capability probe with `local` connection
 mode. A neutral Haiku SDK request succeeded with zero tools/MCP; a second neutral
 request passed through the website, paired client and remote adapter with usage.
-A complete DMW modelling thread has not yet called Claude. Restart recovery now
-passes a malformed-HTTP-handshake then valid-WebSocket test and a live restart;
-the client is currently online and ready. These checks are not an uptime claim.
+A saved-draft extraction trial has since called Claude with a fictional source,
+as recorded above; a complete DMW modelling thread has not. Restart recovery
+passes a malformed-HTTP-handshake then valid-WebSocket test.
+The live restart trial exposed an unexpired socket lease being reported as a bad
+credential. The gateway now distinguishes a busy session from revoked credentials;
+the client retries temporary disconnects without replaying delivered calls. A
+controlled API/worker restart then recovered using the same client process and
+pairing after the old lease expired, with a fresh ready heartbeat. These checks
+are not an uptime claim.
 
 For a personal API key, **Profile → Connections** shows owner-scoped usage and
 optional limits. Four personal provider credentials were imported into encrypted,
@@ -100,11 +109,13 @@ Tests cover reservation before each provider attempt, duplicate
 delivery, cancellation, exhausted limits, unknown usage and revoked-key readback.
 Displayed cost depends on provider-reported facts; unknown cost or quota is not
 zero. These tests and the neutral Claude requests do not establish production cost
-or remaining subscription credit. Current verification passes **935 offline backend
-tests, 164 disposable-Mongo tests with two Fuseki skips, 218 frontend tests in 52
+or remaining subscription credit. Full-suite verification passed **945 offline backend
+tests, 174 disposable-Mongo tests with two Fuseki skips, 225 frontend tests in 53
 suites, TypeScript, the production build, 19 independent DMW Connect tests and 13
-configured quality commands**. An additional 84 configuration/extraction tests passed
-after the local prompt pin. GTA `ee3b3d3` in [PR #25](https://github.com/HisQu/GTA/pull/25)
+configured quality commands**. The scan date-label follow-up passed 20 focused
+frontend tests and TypeScript. The subsequent session-lease correction passed all
+eight runner tests and the 19 client tests on Python 3.12 and 3.13.
+GTA `ee3b3d3` in [PR #25](https://github.com/HisQu/GTA/pull/25)
 passed all four CI jobs. Current DMW CI results are attached to
 [the refactor PR](https://github.com/HisQu/datamodel-workflow/pull/183/checks). Real paired
 WebSocket/catalogue and neutral website-to-Claude checks do not replace a full

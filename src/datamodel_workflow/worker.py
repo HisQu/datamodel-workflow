@@ -1,4 +1,4 @@
-"""Standalone annotation and modelling worker; one process per deployment."""
+"""Run durable generation and source-import work under one deployment lifecycle."""
 
 from __future__ import annotations
 
@@ -25,7 +25,12 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
     from .generation.credentials import configured_provider_base_urls
     from .runtime.snapshots import close_snapshot_source
     from .threads.worker import ThreadWorker, singleton_lock
+    from .runtime.work_scheduler import WorkScheduler
     from .threads.batches import BatchService
+    from .corpus.imports.service import ImportService
+    from .corpus.imports.scan import ScanService
+    from .corpus.imports.worker import ScanWorker
+    from .projects.corpus_sources import installed_corpus_source
 
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
@@ -61,7 +66,22 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
                 acceptance=service.acceptance,
             )
             await worker.recover()
-            await worker.run(stop=stop, until_idle=until_idle)
+            sources = [worker.source()]
+            imports_config = settings.project.corpus_imports
+            if imports_config.enabled and imports_config.connections:
+                corpus = installed_corpus_source(
+                    settings.project, service.repository.threads.database,
+                )
+                scans = ScanService(
+                    ImportService(corpus.repository, imports_config.limits),
+                    connections=imports_config.connections,
+                )
+                await scans.ensure_indexes()
+                sources.append(ScanWorker(scans, corpus, imports_config.scans).source())
+            await WorkScheduler(
+                tuple(sources), concurrency=settings.workflow.worker.concurrency,
+                poll_seconds=settings.workflow.worker.poll_seconds,
+            ).run(stop=stop, until_idle=until_idle)
         finally:
             await database_connector.close_mongo_client()
             close_snapshot_source()

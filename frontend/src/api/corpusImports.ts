@@ -27,6 +27,7 @@ export interface ImportConnection {
 
 export interface ImportCapabilities {
   can_import: boolean;
+  can_scan?: boolean;
   formats: Array<ImportRecipe["format"]>;
   max_bytes: number;
   max_records: number;
@@ -90,6 +91,30 @@ export interface ImportRowsPage {
   preview_sha256: string;
 }
 
+export interface ImportScan {
+  scan_id: string;
+  operation_id: string;
+  created_at: string;
+  project_id: string;
+  corpus_id: string;
+  owner_id: string;
+  connection_id: string;
+  status: "running" | "failed" | "stopped" | "terminal" | "sealed";
+  page_count: number;
+  next_after: string | null;
+  terminal: boolean;
+  failure_kind: string | null;
+  first_retrieved_at: string | null;
+  last_retrieved_at: string | null;
+  observed_scan: true;
+  generation_import_id: string | null;
+}
+
+export interface ImportScansPage {
+  items: ImportScan[];
+  next_after: string | null;
+}
+
 export function corpusImportApi(fetchJSON: FetchJSON) {
   const client = createApiClient(fetchJSON);
   return {
@@ -110,6 +135,18 @@ export function corpusImportApi(fetchJSON: FetchJSON) {
         connection_id: connectionId, operation_id: operationId,
         ...(afterId ? { after_id: afterId } : {}),
       }),
+    startScan: (connectionId: string, operationId: string) => client.post<ImportScan>(
+      "/api/corpus/imports/scans", { connection_id: connectionId, operation_id: operationId }),
+    scans: (after?: string) => client.get<ImportScansPage>(
+      `/api/corpus/imports/scans?${new URLSearchParams({ limit: "50", ...(after ? { after } : {}) })}`),
+    scanStatus: (scanId: string) => client.get<ImportScan>(
+      `/api/corpus/imports/scans/${encodeURIComponent(scanId)}`),
+    resumeScan: (scanId: string) => client.post<ImportScan>(
+      `/api/corpus/imports/scans/${encodeURIComponent(scanId)}/resume`),
+    stopScan: (scanId: string) => client.post<ImportScan>(
+      `/api/corpus/imports/scans/${encodeURIComponent(scanId)}/stop`),
+    sealScan: (scanId: string) => client.post<ImportPreview>(
+      `/api/corpus/imports/scans/${encodeURIComponent(scanId)}/seal`),
     import: (id: string) => client.get<ImportPreview>(`/api/corpus/imports/${encodeURIComponent(id)}`),
     rows: (id: string, expectedPreviewSha256: string, afterId?: string) => client.get<ImportRowsPage>(
       `/api/corpus/imports/${encodeURIComponent(id)}/rows?${new URLSearchParams({

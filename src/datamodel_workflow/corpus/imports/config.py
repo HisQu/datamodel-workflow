@@ -56,6 +56,22 @@ class MongoConnection(MongoSourceConfig):
     uri_env: Annotated[str, StringConstraints(pattern=r"^CORPUS_SOURCE_[A-Z0-9_]+$")]
 
 
+class ScanPolicy(BaseModel):
+    """Bound one installed-source page within its durable claim lease."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    page_timeout_seconds: int = Field(default=120, ge=1, le=3600)
+    lease_seconds: int = Field(default=180, ge=2, le=7200)
+    max_concurrent_pages: int = Field(default=1, ge=1, le=4)
+
+    @model_validator(mode="after")
+    def timeout_fits_lease(self) -> "ScanPolicy":
+        if self.page_timeout_seconds >= self.lease_seconds:
+            raise ValueError("source scan page timeout must be shorter than its claim lease")
+        return self
+
+
 class CorpusImportConfig(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -64,6 +80,7 @@ class CorpusImportConfig(BaseModel):
         max_bytes=MAX_IMPORT_BYTES, max_records=MAX_IMPORT_RECORDS,
     ))
     connections: tuple[MongoConnection, ...] = ()
+    scans: ScanPolicy = Field(default_factory=ScanPolicy)
 
     @model_validator(mode="after")
     def bounded_connections(self) -> "CorpusImportConfig":

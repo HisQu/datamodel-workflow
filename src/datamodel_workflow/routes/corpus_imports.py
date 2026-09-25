@@ -15,6 +15,7 @@ from ..corpus.imports.config import CorpusImportConfig, MongoConnection
 from ..corpus.imports.capture import capture_installed_mongo_page
 from ..corpus.imports.inputs import ImportRecipe, parse_import_bytes
 from ..corpus.imports.runtime import read_installed_mongo
+from ..corpus.imports.scan import ScanService
 from ..corpus.imports.service import ImportService
 from ..corpus.models import valid_id
 from ..corpus.imports.mongo_source import MongoReadError, MongoReadResult
@@ -39,6 +40,12 @@ class GenerationSeal(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     operation_id: str = Field(min_length=1, max_length=200)
     page_import_ids: list[str] = Field(min_length=1)
+
+
+class ScanStart(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    operation_id: str = Field(min_length=1, max_length=200)
+    connection_id: str = Field(min_length=1, max_length=120)
 
 
 @contextmanager
@@ -73,6 +80,10 @@ def create_import_router(
         corpus = await service_factory()
         return corpus, ImportService(corpus.repository, config.limits)
 
+    async def scan_services() -> tuple[CorpusService, ScanService]:
+        corpus, imports = await services()
+        return corpus, ScanService(imports, connections=config.connections, reader=mongo_reader)
+
     @router.get("/records")
     async def records(user: Reader, after: str | None = Query(default=None, max_length=MAX_LISTING_CURSOR),
                       limit: int = Query(default=50, ge=1, le=100)) -> dict[str, Any]:
@@ -87,7 +98,8 @@ def create_import_router(
     @router.get("/import-capabilities")
     async def capabilities(user: Reader) -> dict[str, Any]:
         allowed = config.enabled and can_edit(user)
-        return {"can_import": allowed, "formats": ["csv", "json", "text"],
+        return {"can_import": allowed, "can_scan": allowed and bool(config.connections),
+                "formats": ["csv", "json", "text"],
                 "max_bytes": config.limits.max_bytes, "max_records": config.limits.max_records,
                 "connections": [{"id": item.source_id, "label": item.label,
                                  "max_records": item.limits.max_records,
@@ -155,6 +167,46 @@ def create_import_router(
                 corpus.scope, str(user["_id"]), operation_id=body.operation_id,
                 page_import_ids=tuple(body.page_import_ids),
             )
+
+    @router.post("/imports/scans", status_code=202)
+    async def start_scan(body: ScanStart, user: Importer) -> dict[str, Any]:
+        with import_errors():
+            corpus, scans = await scan_services()
+            return await scans.start(corpus.scope, str(user["_id"]), body.operation_id,
+                                     body.connection_id)
+
+    @router.get("/imports/scans")
+    async def list_scans(
+        user: Importer, after: str | None = Query(default=None, min_length=1, max_length=200),
+        limit: int = Query(default=50, ge=1, le=50),
+    ) -> dict[str, Any]:
+        with import_errors():
+            corpus, scans = await scan_services()
+            return await scans.list_for(corpus.scope, str(user["_id"]), after=after, limit=limit)
+
+    @router.get("/imports/scans/{scan_id}")
+    async def scan_status(scan_id: str, user: Importer) -> dict[str, Any]:
+        with import_errors():
+            corpus, scans = await scan_services()
+            return await scans.status(corpus.scope, str(user["_id"]), scan_id)
+
+    @router.post("/imports/scans/{scan_id}/resume", status_code=202)
+    async def resume_scan(scan_id: str, user: Importer) -> dict[str, Any]:
+        with import_errors():
+            corpus, scans = await scan_services()
+            return await scans.resume(corpus.scope, str(user["_id"]), scan_id)
+
+    @router.post("/imports/scans/{scan_id}/stop")
+    async def stop_scan(scan_id: str, user: Importer) -> dict[str, Any]:
+        with import_errors():
+            corpus, scans = await scan_services()
+            return await scans.stop(corpus.scope, str(user["_id"]), scan_id)
+
+    @router.post("/imports/scans/{scan_id}/seal", status_code=201)
+    async def seal_scan(scan_id: str, user: Importer) -> dict[str, Any]:
+        with import_errors():
+            corpus, scans = await scan_services()
+            return await scans.seal(corpus.scope, str(user["_id"]), scan_id)
 
     @router.get("/imports")
     async def recent(user: Importer) -> dict[str, Any]:

@@ -108,7 +108,7 @@ wire-format and storage constraints remain the responsibility of their adapters.
 | Concern | Supported owner/pattern |
 | --- | --- |
 | Provider work and retry budgets | GTA transport through the shared generation executor and `RunBudget` |
-| Durable work and browser batches | Thread service/worker and batch manifest; the browser submits and displays work |
+| Durable work and browser batches | [Shared worker scheduler](../src/datamodel_workflow/runtime/work_scheduler.py) bounds thread and installed-source scan claims in one lifecycle; thread/batch and import manifests keep their own durable state, while the browser submits and displays work |
 | Exact content and source identity | Content-hash/RDF primitives, snapshot manifests and corpus revision contracts |
 | Data and question checking | Validation checker; interpretation/release decisions remain with review/publication |
 | Isolated offline computation | [run_bounded](../src/datamodel_workflow/bounded_execution.py) executes an ordinary function with the caller's timeout; eight parsing/checking/building callers reuse its process lifetime, network restriction and error transport |

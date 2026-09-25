@@ -7,6 +7,8 @@ the caller assigns CQ origin/revision and runs the shared offline contract check
 from __future__ import annotations
 
 import json
+import math
+import re
 from typing import Literal, Self, TypeVar
 
 from pydantic import BaseModel, Field, ValidationError, model_validator
@@ -145,7 +147,24 @@ def _duplicate_free_object(pairs: list[tuple[str, object]]) -> dict[str, object]
     return result
 
 
-def _load(raw: str, stage: str) -> tuple[object | None, tuple[AnnotationIssue, ...]]:
+_JSON_FENCE = re.compile(
+    r"\A[ \t\r\n]*```json[ \t]*\r?\n(?P<document>.*?)\r?\n```[ \t\r\n]*\Z",
+    re.DOTALL | re.IGNORECASE,
+)
+
+
+def _reject_nonfinite(value: str) -> object:
+    raise ValueError(f"non-finite JSON number: {value}")
+
+
+def _finite_float(value: str) -> float:
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError("non-finite JSON number")
+    return number
+
+
+def _load(raw: str, stage: str) -> tuple[str | None, tuple[AnnotationIssue, ...]]:
     try:
         size = len(raw.encode("utf-8"))
     except UnicodeError as error:
@@ -160,8 +179,13 @@ def _load(raw: str, stage: str) -> tuple[object | None, tuple[AnnotationIssue, .
                 message=f"stage JSON exceeds {_MAX_JSON_BYTES} bytes",
             ),
         )
+    fence = _JSON_FENCE.fullmatch(raw)
+    document = fence.group("document") if fence is not None else raw
     try:
-        value = json.loads(raw, object_pairs_hook=_duplicate_free_object)
+        value = json.loads(
+            document, object_pairs_hook=_duplicate_free_object,
+            parse_constant=_reject_nonfinite, parse_float=_finite_float,
+        )
     except (ValueError, UnicodeError) as error:
         return None, (
             AnnotationIssue(
@@ -176,7 +200,7 @@ def _load(raw: str, stage: str) -> tuple[object | None, tuple[AnnotationIssue, .
                 message="stage output must be one JSON object",
             ),
         )
-    return value, ()
+    return document, ()
 
 
 def _parse_error(stage: str, error: ValidationError) -> tuple[AnnotationIssue, ...]:
@@ -193,12 +217,13 @@ def _parse_error(stage: str, error: ValidationError) -> tuple[AnnotationIssue, .
 def parse_proposal(
     raw: str, stage: str, schema: type[Proposal],
 ) -> tuple[Proposal | None, tuple[AnnotationIssue, ...]]:
-    """Bounded duplicate-free JSON for one frozen proposal schema."""
-    _, issues = _load(raw, stage)
+    """Bounded duplicate-free JSON, bare or in one complete JSON code fence."""
+    document, issues = _load(raw, stage)
     if issues:
         return None, issues
+    assert document is not None
     try:
-        return schema.model_validate_json(raw), ()
+        return schema.model_validate_json(document), ()
     except ValidationError as error:
         return None, _parse_error(stage, error)
 

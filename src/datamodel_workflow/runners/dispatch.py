@@ -45,6 +45,10 @@ class RunnerNotReady(RuntimeError):
     """The selected device lacks a verified, enabled local capability."""
 
 
+class RunnerSessionBusy(RuntimeError):
+    """A valid device credential has an unexpired, exclusive socket lease."""
+
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -132,6 +136,14 @@ class DispatchStore:
             projection={"credential_hash": 0}, return_document=ReturnDocument.BEFORE,
         ))
         if previous is None:
+            # Preserve the authentication distinction: a valid credential must
+            # retry after a competing lease, not be treated as revoked.
+            active = await self.devices.find_one(
+                {"credential_hash": credential_hash, "status": "active"},
+                {"_id": 1},
+            )
+            if active is not None:
+                raise RunnerSessionBusy("runner session is already active")
             return None
         old_session = previous.get("session_id")
         if old_session is not None:

@@ -145,6 +145,7 @@ async def connect_once(
     ):
         raise ValueError("Maximum frame budget must be at least 4096 bytes")
     reporter = ProviderReporter()
+    authenticated = False
     try:
         async with _NoRedirectConnect(
             websocket_url(origin),
@@ -197,6 +198,7 @@ async def connect_once(
                 raise IncompatibleGatewayError(
                     "Gateway completion frame budget exceeds this client's configured limit"
                 )
+            authenticated = True
             _LOG.info("Connected to DMW gateway")
             heartbeat_seconds = min(options.heartbeat_seconds, server_interval)
             loop = asyncio.get_running_loop()
@@ -324,7 +326,7 @@ async def connect_once(
                     with suppress(asyncio.CancelledError, ConnectionClosed):
                         await active
     except ConnectionClosed as error:
-        if error.rcvd is not None and error.rcvd.code == 1008:
+        if not authenticated and error.rcvd is not None and error.rcvd.code == 1008:
             raise RevokedError("Runner device was rejected or revoked") from None
         raise
     except InvalidStatus as error:
