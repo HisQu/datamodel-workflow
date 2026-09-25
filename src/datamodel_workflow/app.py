@@ -73,7 +73,7 @@ from .generation.credentials import configured_provider_base_urls
 from .runtime.runners import build_runner_service
 from .corpus.service import CorpusService
 from .corpus.imports.service import ImportService
-from .projects.corpus_sources import installed_corpus_source
+from .projects.corpus_sources import installed_corpus_source, normalize_source_document_id
 
 DB_NAME = os.getenv("MONGO_DB", "UserData")
 RAW_COLLECTION_NAME = os.getenv("RG_RAW_COLLECTION", "RG_raw")
@@ -172,7 +172,9 @@ app.include_router(create_thread_router(
     project_id=application_settings.project.project_id,
     corpus_policy=application_settings.project.corpus_policy,
     service_factory=lambda: thread_service(application_settings),
-    prepare=lambda body, scope: prepare_request(body, scope, application_settings),
+    prepare=lambda body, scope: prepare_request(
+        body, scope, application_settings, context_choice=body.context_choice,
+    ),
     check_branch=check_branch,
     prepare_model=partial(prepare_modelling_request, settings=application_settings),
     extraction_candidate=partial(prepare_extraction_candidate, application_settings),
@@ -180,6 +182,9 @@ app.include_router(create_thread_router(
     prepare_extraction=partial(prepare_extraction_request, application_settings),
     load_documents=lambda document_ids, scope: load_thread_references(
         document_ids, scope, application_settings
+    ),
+    normalize_document_id=lambda document_id: normalize_source_document_id(
+        application_settings.project, document_id
     ),
     corpus_id=application_settings.project.corpus_id,
     capabilities=lambda: thread_capabilities(application_settings),
@@ -189,7 +194,9 @@ app.include_router(create_batch_router(
     project_id=application_settings.project.project_id,
     corpus_policy=application_settings.project.corpus_policy,
     service_factory=lambda: thread_service(application_settings),
-    prepare=lambda body, scope: prepare_request(body, scope, application_settings),
+    prepare=lambda body, scope: prepare_request(
+        body, scope, application_settings, context_choice=body.context_choice,
+    ),
     check_branch=check_branch,
     saved_candidate=partial(prepare_saved_modelling_candidate, application_settings),
     prepare_extraction=partial(prepare_extraction_request, application_settings),

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from difflib import unified_diff
 
-from ..projects.corpus_sources import CorpusSource, SourceRecord, load_current_documents
+from ..projects.corpus_sources import CorpusSource, RgCorpusSource, SourceRecord, load_current_documents
 from .models import CorpusScope, SourceConflict, SourceRevision
 from .repository import CorpusRepository
 
@@ -16,6 +16,11 @@ class CorpusService:
         fallback: CorpusSource | None = None,
     ) -> None:
         self.repository, self.scope, self.fallback = repository, scope, fallback
+
+    def lookup_document_id(self, document_id: str) -> str:
+        if isinstance(self.fallback, RgCorpusSource):
+            return self.fallback.normalize_document_id(document_id)
+        return document_id
 
     async def read_current_many(
         self, document_ids: Sequence[str],

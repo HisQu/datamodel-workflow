@@ -11,6 +11,8 @@ import { ApiClient } from "../../api/client";
 import ThreadContinuationPanel from "./ThreadContinuationPanel";
 import ThreadPublicationPanel from "./ThreadPublicationPanel";
 import ThreadStatusBadge from "./ThreadStatusBadge";
+import RecipeControl from "./RecipeControl";
+import { PersonalRecipeChoice } from "../../threads/recipes";
 
 interface Props {
   api?: ApiClient;
@@ -46,7 +48,7 @@ interface Props {
   onOpenThread?: (threadId: string) => void;
   onTryExtraction?: (documentIds: string[], intent: string) => void;
   onOpenExtractionBatch?: () => void;
-  generationPanel?: React.ReactNode;
+  generationPanel?: (recipe: PersonalRecipeChoice | null, recipePending: boolean) => React.ReactNode;
 }
 
 function cloneDraft(draft: AnnotationDraft): AnnotationDraft {
@@ -84,6 +86,8 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
   const report = draftItem?.body.content?.report;
   const [edit, setEdit] = useState<AnnotationDraft | null>(null);
   const [dirty, setDirty] = useState(false);
+  const [recipe, setRecipe] = useState<PersonalRecipeChoice | null>(null);
+  const [recipePending, setRecipePending] = useState(false);
   useEffect(() => { if (!dirty) setEdit(savedDraft ? cloneDraft(savedDraft) : null); }, [savedDraft, dirty]);
   const labels = useMemo(() => prepared?.allowed_labels ?? [], [prepared]);
   const canEditDraft = (thread.status === "needs_input" || thread.status === "needs_review") && Boolean(thread.current_draft) && !busy;
@@ -107,9 +111,10 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
     {error && <div role="alert" className="threads-error">{error} <AppButton size="xs" onClick={onRetryLoad}>{t("threads.retry")}</AppButton></div>}
     {conflict && <p role="alert" className="threads-error">{t("threads.conflictPreserved")}</p>}
     {(exceptionSource?.source_thread_id || thread.continuation_source) && onOpenThread && <div className="threads-actions">
-      <AppButton size="sm" onClick={() => onOpenThread(exceptionSource?.source_thread_id || thread.continuation_source!.thread_id)}>
+      <AppButton size="sm" title={exceptionSource?.draft_item_id}
+        onClick={() => onOpenThread(exceptionSource?.source_thread_id || thread.continuation_source!.thread_id)}>
         {exceptionSource?.draft_item_id ? t("threads.openSourceExtractionDraft", {
-          id: exceptionSource.draft_item_id, revision: exceptionSource.draft_revision,
+          revision: exceptionSource.draft_revision,
         }) : t("threads.openPreviousConversation")}</AppButton>
     </div>}
     <div className="threads-actions threads-work-actions">
@@ -133,7 +138,10 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
       {thread.task === "annotation" && (thread.status === "needs_review" || thread.status === "needs_input" || thread.status === "failed") && thread.current_draft &&
         <AppButton variant="danger" onClick={() => onStatus("reject")} disabled={busy}>{t("threads.reject")}</AppButton>}
     </div>
-    {generationPanel}
+    {(thread.task === "annotation" || thread.task === "datamodel") && api &&
+      <RecipeControl api={api} task={thread.task} ownerId={ownerId} busy={busy}
+        onChoiceChange={setRecipe} onPendingChange={setRecipePending} />}
+    {generationPanel?.(recipe, recipePending)}
     {thread.task === "extraction" && api && <ExtractionPilotPanel key={`${ownerId}:${thread._id}:${JSON.stringify(thread.model_draft)}`} api={api} thread={thread} busy={busy} />}
     {thread.task !== "extraction" && onPreviewContinuation && onCompact && onContinueNew && !["queued", "running"].includes(thread.status) &&
       <ThreadContinuationPanel thread={thread} busy={busy} onPreview={onPreviewContinuation}

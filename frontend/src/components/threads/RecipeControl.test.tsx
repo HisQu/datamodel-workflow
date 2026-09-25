@@ -19,6 +19,13 @@ const annotationDocument: RecipeDocument = { ...document, prompt_set: { schema_v
     { role: "user", template: "Use {intent} {allowed_labels} {guidelines} {document.header} {document.subentries}" },
   ] },
 ] } };
+const stageTypes = { items: [
+  { type: "annotation", output: "annotations", inputs: [], tools: [] },
+  { type: "plan", output: "plan", inputs: [{ name: "annotations", accepts: "annotations", required: false },
+    { name: "prior_model", accepts: "model", required: false }], tools: [] },
+  { type: "model", output: "model", inputs: [{ name: "plan", accepts: "plan", required: true },
+    { name: "prior_model", accepts: "model", required: false }], tools: ["term_details"] },
+] };
 const deferred = <T,>() => {
   let resolve!: (value: T) => void;
   let reject!: (reason: Error) => void;
@@ -28,11 +35,42 @@ const deferred = <T,>() => {
 const setup = (api: ApiClient) => {
   const onChoiceChange = jest.fn();
   const onPendingChange = jest.fn();
-  const view = render(<RecipeControl api={api} task="datamodel" ownerId="owner" busy={false}
+  const wrapped = { ...api, get: (path: string) => path.includes("/stage-types") ? Promise.resolve(stageTypes) : api.get(path) } as ApiClient;
+  const view = render(<RecipeControl api={wrapped} task="datamodel" ownerId="owner" busy={false}
     onChoiceChange={onChoiceChange} onPendingChange={onPendingChange} />);
   return { ...view, onChoiceChange, onPendingChange };
 };
 const expand = () => fireEvent.click(screen.getByRole("button", { name: "threads.recipeTitle" }));
+
+test("saved recipes can be browsed through an empty catalog page", async () => {
+  const get = jest.fn((path: string) => Promise.resolve(path.startsWith("/api/prompt-sets/default") ? document :
+    path.includes("cursor=next") ? { items: [{ set_id: "my_research", source: { commit_sha: "c".repeat(40) },
+      prompt_sha256: "p".repeat(64), blob_sha: "d".repeat(40) }], next_cursor: null } :
+    path.startsWith("/api/prompt-sets/personal?") ? { items: [], next_cursor: "next" } :
+    { ...document, source: { scope: "personal", commit_sha: "c".repeat(40) },
+      prompt_set: { ...recipe, id: "my_research" }, blob_sha: "d".repeat(40) }));
+  const { onChoiceChange } = setup({ get, post: jest.fn(), put: jest.fn() } as unknown as ApiClient);
+  expand();
+  await screen.findByText("1. plan");
+  fireEvent.click(await screen.findByRole("button", { name: "threads.loadMore" }));
+  fireEvent.change(await screen.findByLabelText("threads.recipeSavedBrowse"), { target: { value: "my_research" } });
+  fireEvent.click(screen.getByRole("button", { name: "threads.recipeLoad" }));
+  await waitFor(() => expect(onChoiceChange).toHaveBeenLastCalledWith({ owner_id: "owner", set_id: "my_research",
+    commit_sha: "c".repeat(40) }));
+  expect(get).toHaveBeenCalledWith("/api/prompt-sets/personal?task=datamodel&cursor=next");
+});
+
+test("catalogued model stages can grow beyond the former fixed cap", async () => {
+  setup({ get: jest.fn().mockResolvedValue(document), post: jest.fn(), put: jest.fn() } as unknown as ApiClient);
+  expand();
+  await screen.findByText("1. plan");
+  fireEvent.click(screen.getByRole("button", { name: "threads.recipeCustomize" }));
+  for (let index = 0; index < 3; index += 1) {
+    fireEvent.click(screen.getAllByRole("button", { name: "threads.recipeAddType" })[2]);
+    await screen.findByText(new RegExp(`${index + 3}\\. model_${index + 2}`));
+  }
+  expect(screen.getByText(/5\. model_4/)).toBeTruthy();
+});
 
 test("composition fetches the installed annotation template, validates and saves one pinned modelling recipe", async () => {
   const get = jest.fn((path: string) => Promise.resolve(path.includes("task=annotation") ? annotationDocument : document));
@@ -42,18 +80,20 @@ test("composition fetches the installed annotation template, validates and saves
   expand();
   await screen.findByText("1. plan");
   fireEvent.click(screen.getByRole("button", { name: "threads.recipeCustomize" }));
-  fireEvent.click(screen.getByRole("button", { name: "threads.recipeAddAnnotationStage" }));
+  fireEvent.click(screen.getAllByRole("button", { name: "threads.recipeAddType" })[0]);
   await screen.findByText((_, element) => element?.tagName === "SUMMARY" &&
-    Boolean(element.textContent?.startsWith("1. annotate")));
+    Boolean(element.textContent?.startsWith("1. annotation_2")));
   expect(get).toHaveBeenCalledWith("/api/prompt-sets/default?task=annotation");
+  fireEvent.change(screen.getAllByLabelText("threads.recipeInput")[0], { target: { value: "annotation_2" } });
   fireEvent.click(screen.getByRole("button", { name: "threads.recipeValidate" }));
   await screen.findByText("threads.recipeValid");
   expect(post.mock.calls[0][0]).toBe("/api/prompt-sets/preview");
-  expect(post.mock.calls[0][1].content).toContain("stage.annotate.output");
-  expect(post.mock.calls[0][1].content).toContain("depends_on:");
+  expect(post.mock.calls[0][1].content).toContain("schema_version: 2");
+  expect(post.mock.calls[0][1].content).toContain("'{input.annotations}'");
+  expect(post.mock.calls[0][1].content).toContain("inputs:");
   fireEvent.click(screen.getByRole("button", { name: "threads.recipeSave" }));
   await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
-  expect(put.mock.calls[0][1].content).toContain("stage.annotate.output");
+  expect(put.mock.calls[0][1].content).toContain("{input.annotations}");
   expect(onChoiceChange).toHaveBeenLastCalledWith({ owner_id: "owner", set_id: "model_default_custom",
     commit_sha: "c".repeat(40) });
 });
@@ -124,7 +164,8 @@ test("loading a saved recipe blocks generation and late load cannot override ins
 
 test("a save response from the previous task cannot select a recipe in the next task", async () => {
   const pending = deferred<{ source: { commit_sha: string }; blob_sha: string }>();
-  const api = { get: jest.fn().mockResolvedValue(document), post: jest.fn().mockResolvedValue(preview),
+  const api = { get: jest.fn((path: string) => Promise.resolve(path.includes("/stage-types") ? stageTypes : document)),
+    post: jest.fn().mockResolvedValue(preview),
     put: jest.fn().mockReturnValue(pending.promise) } as unknown as ApiClient;
   const onChoiceChange = jest.fn();
   const onPendingChange = jest.fn();

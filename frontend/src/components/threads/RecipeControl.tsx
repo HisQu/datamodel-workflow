@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiClient } from "../../api/client";
-import { addAnnotationStage, copyRecipe, PersonalRecipeChoice, recipeApi, recipeContent, RecipeDocument, RecipePreview, RecipeSet, RecipeTask, removeAnnotationStage } from "../../threads/recipes";
+import { copyRecipe, PersonalRecipeChoice, recipeApi, recipeContent, RecipeDocument, RecipePreview, RecipeSet, RecipeStage, RecipeStageType, RecipeTask, upgradeModellingRecipe } from "../../threads/recipes";
 import AppButton from "../ui/AppButton";
 import ExpandableSection from "../ui/ExpandableSection";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../ui/formStyles";
+import RecipeStagesEditor from "./RecipeStagesEditor";
 
 interface Props {
   api: ApiClient; task: RecipeTask; ownerId: string | null; busy: boolean;
@@ -24,11 +25,18 @@ export default function RecipeControl({ api, task, ownerId, busy, onChoiceChange
   const [draft, setDraft] = useState<RecipeSet | null>(null);
   const [loaded, setLoaded] = useState<{ id: string; blob: string | null } | null>(null);
   const [lookupId, setLookupId] = useState("");
+  const [savedRecipes, setSavedRecipes] = useState<Array<{ set_id: string; commit_sha: string }>>([]);
+  const [catalogCursor, setCatalogCursor] = useState<string | null>(null);
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [stageTypes, setStageTypes] = useState<RecipeStageType[]>([]);
+  const [stageTypesError, setStageTypesError] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ content: string; result: RecipePreview } | null>(null);
   const [choice, setChoice] = useState<PersonalRecipeChoice | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
   const generation = useRef(0);
+  const catalogSerial = useRef(0);
   const apiMethods = recipeApi(api);
   const working = phase !== "idle";
   const loading = phase === "loading";
@@ -48,10 +56,12 @@ export default function RecipeControl({ api, task, ownerId, busy, onChoiceChange
     generation.current += 1;
     setDefaultDocument(null); setDraft(null); setLoaded(null);
     setLookupId(""); setPreview(null); setChoice(null); setError(null); setDefaultAttempted(false);
+    setSavedRecipes([]); setCatalogCursor(null); setCatalogLoading(false); setCatalogError(null); catalogSerial.current += 1;
+    setStageTypes([]); setStageTypesError(null);
     setPhase("idle"); setOpen(false);
     onChoiceChange(null);
     onPendingChange(false);
-    return () => { generation.current += 1; };
+    return () => { generation.current += 1; catalogSerial.current += 1; };
   }, [task, ownerId, onChoiceChange, onPendingChange]);
 
   useEffect(() => {
@@ -65,6 +75,37 @@ export default function RecipeControl({ api, task, ownerId, busy, onChoiceChange
       .finally(() => { if (serial === generation.current) setPhase("idle"); });
   }, [open, task, api, defaultAttempted]);
 
+  useEffect(() => {
+    if (!open || task !== "datamodel") return;
+    let current = true;
+    void recipeApi(api).stageTypes(task).then(result => {
+      if (!Array.isArray(result.items)) throw new Error(t("threads.recipeStageTypesUnavailable"));
+      if (current) { setStageTypes(result.items); setStageTypesError(null); }
+    }).catch(cause => { if (current) setStageTypesError(errorText(cause)); });
+    return () => { current = false; };
+  }, [open, task, api, t]);
+
+  const loadCatalog = useCallback((cursor?: string) => {
+    const serial = ++catalogSerial.current;
+    setCatalogLoading(true); setCatalogError(null);
+    void recipeApi(api).catalog(task, cursor).then(page => {
+      if (serial !== catalogSerial.current) return;
+      const received = Array.isArray(page.items) ? page.items.map(item => ({ set_id: item.set_id,
+        commit_sha: item.source.commit_sha })) : [];
+      setSavedRecipes(previous => {
+        const combined = cursor ? [...previous, ...received] : received;
+        return Array.from(new Map(combined.map(item => [item.set_id, item])).values());
+      });
+      setCatalogCursor(page.next_cursor ?? null);
+    }).catch(cause => { if (serial === catalogSerial.current) setCatalogError(errorText(cause)); })
+      .finally(() => { if (serial === catalogSerial.current) setCatalogLoading(false); });
+  }, [api, task]);
+  useEffect(() => {
+    if (!open || !ownerId || !defaultDocument?.can_write) return;
+    loadCatalog();
+    return () => { catalogSerial.current += 1; };
+  }, [ownerId, open, defaultDocument?.can_write, loadCatalog]);
+
   const update = (next: RecipeSet) => { invalidate(); setDraft(next); };
   const editStage = (stageIndex: number, transform: (stage: RecipeSet["stages"][number]) => RecipeSet["stages"][number]) => {
     if (!draft) return;
@@ -72,8 +113,15 @@ export default function RecipeControl({ api, task, ownerId, busy, onChoiceChange
   };
   const useDefault = () => { invalidate(); setDraft(null); setLoaded(null); onPendingChange(false); };
   const customize = () => {
-    if (!defaultDocument) return;
-    update(copyRecipe(defaultDocument.prompt_set));
+    const source = choice && draft ? draft : defaultDocument?.prompt_set;
+    if (!source) return;
+    try {
+      const copied = copyRecipe(source);
+      update(task === "datamodel" ? upgradeModellingRecipe(copied) : copied);
+    } catch (cause) {
+      setError(t(`threads.${cause instanceof Error ? cause.message : "recipeCompositionUnsupported"}`));
+      return;
+    }
     setLoaded(null);
   };
   const loadPersonal = async () => {
@@ -115,46 +163,54 @@ export default function RecipeControl({ api, task, ownerId, busy, onChoiceChange
       const result = await apiMethods.save(task, draft.id, content, loaded?.id === draft.id ? loaded.blob : null);
       if (serial !== generation.current) return;
       setLoaded({ id: draft.id, blob: result.blob_sha });
+      setSavedRecipes(previous => [...previous.filter(item => item.set_id !== draft.id),
+        { set_id: draft.id, commit_sha: result.source.commit_sha }].sort((a, b) => a.set_id.localeCompare(b.set_id)));
       const next = { owner_id: ownerId, set_id: draft.id, commit_sha: result.source.commit_sha };
       setChoice(next); onChoiceChange(next);
       onPendingChange(false);
     } catch (cause) { if (serial === generation.current) { setError(errorText(cause)); onPendingChange(!choice); } }
     finally { if (serial === generation.current) setPhase("idle"); }
   };
-  const addModelStage = () => {
-    if (!draft) return;
-    const models = draft.stages.filter(stage => stage.parser === "model");
-    if (!models.length || models.length >= 3) return;
-    const source = models[models.length - 1];
-    const existingIds = new Set(draft.stages.map(stage => stage.id));
-    let number = 2;
-    while (existingIds.has(`model_${number}`)) number += 1;
-    const id = `model_${number}`;
-    update({ ...draft, stages: [...draft.stages, { ...source, id,
-      depends_on: [...(source.depends_on ?? [])], messages: source.messages.map(message => ({ ...message })) }] });
-  };
-  const addAnnotation = async () => {
-    if (!draft || task !== "datamodel") return;
+  const addStage = async (type: RecipeStage["parser"]) => {
+    if (!draft || draft.schema_version !== 2) return;
+    const definition = stageTypes.find(item => item.type === type);
+    if (!definition) return;
     const serial = ++generation.current;
     setPhase("loading"); setError(null); onPendingChange(true);
     try {
-      const installed = await apiMethods.default("annotation");
+      const installed = type === "annotation" && !draft.stages.some(stage => stage.parser === type) ?
+        (await apiMethods.default("annotation")).prompt_set.stages[0] : undefined;
       if (serial !== generation.current) return;
-      update(addAnnotationStage(draft, installed.prompt_set));
-    } catch (cause) {
-      if (serial === generation.current) {
-        const reason = cause instanceof Error && cause.message.startsWith("recipeComposition") ?
-          t(`threads.${cause.message}`) : errorText(cause);
-        setError(reason); onPendingChange(Boolean(draft && !choice));
+      const source = draft.stages.find(stage => stage.parser === type) ?? installed;
+      if (!source) throw new Error("recipeCompositionUnsupported");
+      const existing = new Set(draft.stages.map(stage => stage.id));
+      let number = 2;
+      while (existing.has(`${type}_${number}`)) number += 1;
+      const firstPlan = draft.stages.findIndex(stage => stage.parser === "plan");
+      const insertion = type === "model" ? draft.stages.length : type === "annotation" && firstPlan >= 0 ?
+        firstPlan : draft.stages.length - 1;
+      const prior = draft.stages.slice(0, insertion);
+      const inputs: Record<string, string> = {};
+      for (const port of definition.inputs) {
+        const producer = [...prior].reverse().find(stage => stageTypes.find(item => item.type === stage.parser)?.output === port.accepts);
+        if (producer && (port.required || source.messages.some(message => message.template.includes(`{input.${port.name}}`))))
+          inputs[port.name] = producer.id;
       }
+      const messages = source.messages.map(message => ({ ...message,
+        template: message.template.replace(/\{input\.([a-z_]+)\}/g, (marker, port: string) => inputs[port] ? marker : ""),
+      }));
+      for (const port of definition.inputs) if (inputs[port.name] && !messages.some(message =>
+        message.template.includes(`{input.${port.name}}`)))
+        messages.push({ role: "user", template: `{input.${port.name}}` });
+      const stage: RecipeStage = { id: `${type}_${number}`, parser: type, validator: type,
+        inputs, tools: [], messages };
+      update({ ...draft, stages: [...prior, stage, ...draft.stages.slice(insertion)] });
+    } catch (cause) {
+      if (serial === generation.current) setError(errorText(cause));
     } finally { if (serial === generation.current) setPhase("idle"); }
   };
-  const removeAnnotation = () => {
-    if (!draft) return;
-    try { update(removeAnnotationStage(draft)); }
-    catch (cause) { setError(t(`threads.${cause instanceof Error ? cause.message : "recipeCompositionUnsupported"}`)); }
-  };
-  const canEdit = Boolean(draft) && !busy && phase !== "loading" && phase !== "saving";
+  const canEdit = Boolean(draft) && (task !== "datamodel" || draft?.schema_version === 2) &&
+    !busy && phase !== "loading" && phase !== "saving";
   const validPreview = Boolean(preview && draft && preview.content === recipeContent(draft));
   const visible = draft ?? defaultDocument?.prompt_set;
 
@@ -164,35 +220,43 @@ export default function RecipeControl({ api, task, ownerId, busy, onChoiceChange
         draft && !choice ? t("threads.recipeUnsavedShort") : choice ? `${choice.set_id} · ${choice.commit_sha.slice(0, 8)}` : t("threads.recipeInstalledShort")}</span>}>
       {loading && <p role="status">{t("threads.recipeLoading")}</p>}
       {error && <p role="alert" className="threads-error">{error}</p>}
+      {stageTypesError && <p role="alert" className="threads-error">{stageTypesError}</p>}
       {!defaultDocument && defaultAttempted && !loading &&
         <AppButton size="sm" onClick={() => { setError(null); setDefaultAttempted(false); }} disabled={busy || working}>
           {t("threads.recipeRetryLoad")}</AppButton>}
       {draft && !choice && <p role="status" className="threads-notice">{t("threads.recipeUnsaved")}</p>}
       <div className="threads-actions">
         <AppButton size="sm" variant={!draft ? "primary" : "secondary"} onClick={useDefault} disabled={busy || saving}>{t("threads.recipeInstalled")}</AppButton>
-        <AppButton size="sm" onClick={customize} disabled={!defaultDocument || busy || working}>{t("threads.recipeCustomize")}</AppButton>
+        <AppButton size="sm" onClick={customize} disabled={!(defaultDocument || (choice && draft)) || busy || working ||
+          (task === "datamodel" && !stageTypes.length)}>{t("threads.recipeCustomize")}</AppButton>
       </div>
       {defaultDocument?.can_write && <div className="threads-actions">
+        {catalogError && <p role="alert" className="threads-error">{catalogError}
+          <AppButton size="xs" onClick={() => loadCatalog()}>{t("threads.retry")}</AppButton></p>}
+        {savedRecipes.length > 0 && <select aria-label={t("threads.recipeSavedBrowse")} className={FORM_CONTROL_CLASS}
+          value={savedRecipes.some(item => item.set_id === lookupId) ? lookupId : ""}
+          onChange={event => setLookupId(event.target.value)} disabled={busy || working}>
+          <option value="">{t("threads.recipeSavedBrowse")}</option>
+          {savedRecipes.map(item => <option key={item.set_id} value={item.set_id}>
+            {item.set_id} · {item.commit_sha.slice(0, 8)}</option>)}
+        </select>}
+        {catalogCursor && <AppButton size="sm" disabled={busy || catalogLoading}
+          onClick={() => loadCatalog(catalogCursor)}>{t("threads.loadMore")}</AppButton>}
         <label className={FORM_LABEL_CLASS} htmlFor="threads-recipe-lookup">{t("threads.recipeSavedId")}</label>
         <input id="threads-recipe-lookup" className={FORM_CONTROL_CLASS} value={lookupId} onChange={event => setLookupId(event.target.value)}
           disabled={busy || working} />
         <AppButton size="sm" onClick={() => void loadPersonal()} disabled={busy || working || loading || !ownerId || !lookupId}>{t("threads.recipeLoad")}</AppButton>
       </div>}
       {visible && <div className="threads-recipe-stages">
+        {task === "datamodel" && visible.schema_version === 1 && draft && <p className="threads-hint">{t("threads.recipeUpgradeToEdit")}</p>}
         {draft && <><label className={FORM_LABEL_CLASS} htmlFor="threads-recipe-id">{t("threads.recipeId")}</label>
           <input id="threads-recipe-id" className={FORM_CONTROL_CLASS} value={draft.id} disabled={!canEdit}
             onChange={event => update({ ...draft, id: event.target.value })} />
           {!setIdPattern.test(draft.id) && <p role="alert" className="threads-error">{t("threads.recipeInvalidId")}</p>}</>}
-        {visible.stages.map((stage, stageIndex) => <details key={`${stage.id}:${stageIndex}`} className="threads-model-detail">
+        {visible.schema_version === 2 && draft && stageTypes.length ?
+          <RecipeStagesEditor recipe={draft} types={stageTypes} busy={!canEdit} onChange={update}
+            onAdd={type => void addStage(type)} /> : visible.stages.map((stage, stageIndex) => <details key={`${stage.id}:${stageIndex}`} className="threads-model-detail">
           <summary>{stageIndex + 1}. {stage.id}{stage.id === stage.parser ? "" : ` (${stage.parser})`}</summary>
-          {draft && stageIndex > 0 && <fieldset className="threads-source-selection"><legend>{t("threads.recipeInputs")}</legend>
-            {draft.stages.slice(0, stageIndex).map(previous => <label key={previous.id}>
-              <input type="checkbox" checked={(stage.depends_on ?? []).includes(previous.id)} disabled={!canEdit}
-                onChange={event => editStage(stageIndex, current => ({ ...current,
-                  depends_on: event.target.checked ? [...(current.depends_on ?? []), previous.id] :
-                    (current.depends_on ?? []).filter(id => id !== previous.id) }))} /> {previous.id}
-            </label>)}
-          </fieldset>}
           {stage.messages.map((message, messageIndex) => <div key={messageIndex} className="threads-recipe-message">
             <label className={FORM_LABEL_CLASS} htmlFor={`threads-recipe-${stageIndex}-${messageIndex}`}>
               {t("threads.recipePromptSection", { role: message.role })}</label>
@@ -201,15 +265,7 @@ export default function RecipeControl({ api, task, ownerId, busy, onChoiceChange
               onChange={event => editStage(stageIndex, current => ({ ...current, messages: current.messages.map((part, index) =>
                 index === messageIndex ? { ...part, template: event.target.value } : part) }))} />
           </div>)}
-          {draft && stage.parser === "model" && draft.stages.filter(item => item.parser === "model").length > 1 &&
-            <AppButton size="xs" disabled={!canEdit} onClick={() => update({ ...draft, stages: draft.stages.filter((_, index) => index !== stageIndex) })}>
-              {t("threads.recipeRemoveStage")}</AppButton>}
         </details>)}
-        {draft && task === "datamodel" && (draft.stages[0]?.parser === "annotation" ?
-          <AppButton size="sm" onClick={removeAnnotation} disabled={!canEdit}>{t("threads.recipeRemoveAnnotationStage")}</AppButton> :
-          <AppButton size="sm" onClick={() => void addAnnotation()} disabled={!canEdit}>{t("threads.recipeAddAnnotationStage")}</AppButton>)}
-        {draft && task === "datamodel" && <AppButton size="sm" onClick={addModelStage} disabled={!canEdit || draft.stages.filter(stage => stage.parser === "model").length >= 3}>
-          {t("threads.recipeAddModelStage")}</AppButton>}
       </div>}
       {draft && <><div className="threads-actions">
         <AppButton size="sm" onClick={() => void validate()} disabled={!canEdit || !setIdPattern.test(draft.id)}>{t("threads.recipeValidate")}</AppButton>

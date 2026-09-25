@@ -22,6 +22,14 @@ class FrozenModel(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
 
+class WorkflowContextChoice(FrozenModel):
+    """Per-attempt choices bounded by installed project and workflow policy."""
+
+    knowledge_mode: Literal["full", "ranked"] = "full"
+    example_count: int | None = Field(default=None, ge=0, le=20, strict=True)
+    interpretation_allowed: bool | None = None
+
+
 class CompletionSelection(FrozenModel):
     """Exact provider, model, and billed connection for a completion run."""
 
@@ -91,6 +99,9 @@ class AnnotationInput(FrozenModel):
     context_identity_sha256: TextSha256 | None = None
     examples: tuple[Example, ...] = ()
     example_selection_reason: str | None = None
+    context_choice: WorkflowContextChoice | None = Field(
+        default=None, exclude_if=lambda value: value is None,
+    )
     feedback_limit: int = Field(default=1, ge=0, le=3, strict=True)
     max_output_tokens: int | None = Field(default=None, gt=0)
     request_token_budget: int | None = Field(default=None, ge=1, strict=True)
@@ -135,6 +146,9 @@ class PreparedRun(FrozenModel):
     context_identity_sha256: TextSha256 | None
     example_documents: tuple[DocumentRef, ...]
     example_selection_reason: str | None
+    context_choice: WorkflowContextChoice | None = Field(
+        default=None, exclude_if=lambda value: value is None,
+    )
     allowed_labels: tuple[str, ...]
     feedback_limit: int = Field(strict=True, ge=0, le=3)
     max_output_tokens: int | None

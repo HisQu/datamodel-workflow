@@ -37,11 +37,14 @@ from ..generation.context import (
     AnnotationInput,
     PreparedRun,
     SourceSection,
+    WorkflowContextChoice,
 )
+from ..generation.examples import Example
 from ..generation.engine import prepare_annotation, run_annotation
 from ..generation.modelling import PreparedModellingRun, run_modelling
 from ..generation.modelling_output import encode_modelling_result
-from ..generation.prompts import read_pinned_prompt, selected_prompt_source
+from ..generation.prompt_repository import read_pinned_prompt
+from ..generation.prompts import selected_prompt_source
 from ..knowledge.loading import full_context_from_snapshot
 from .modelling import rebuild_modelling_tool_context
 from ..projects.context import DatamodelSnapshotRef
@@ -131,11 +134,20 @@ def thread_capabilities(settings: ApplicationSettings) -> dict[str, object]:
         "reasons": reasons,
         "stages": {"intent": True, "annotation": ready, "datamodel": modelling_ready,
                    "extraction": not pilot_reasons},
+        "context_options": {
+            "knowledge_modes": ["full", "ranked"],
+            "default_knowledge_mode": "full",
+            "max_example_count": settings.workflow.max_examples,
+            "default_example_count": settings.workflow.max_examples,
+            "interpretation_allowed": bool(modelling and modelling.interpretation_allowed),
+            "default_interpretation_allowed": bool(modelling and modelling.interpretation_allowed),
+        },
     }
 
 
 async def prepare_request(
-    body: StartAnnotation, scope: ThreadScope, settings: ApplicationSettings
+    body: StartAnnotation, scope: ThreadScope, settings: ApplicationSettings,
+    context_choice: WorkflowContextChoice | None = None,
 ) -> PreparedRun:
     """Only server-loaded documents, prompt bytes and complete configured snapshots enter a run."""
     catalog = settings.snapshot_catalog
@@ -153,6 +165,12 @@ async def prepare_request(
         raise HTTPException(
             409, "Configure knowledge module ownership before new annotation work."
         )
+    if context_choice is not None:
+        if context_choice.interpretation_allowed is not None:
+            raise ValueError("annotation has no interpretation policy choice")
+        if (context_choice.example_count is not None
+                and context_choice.example_count > settings.workflow.max_examples):
+            raise ValueError("example count exceeds installed workflow limit")
     document, texts = await load_thread_document(body.document_id, scope, settings)
     text = "\n".join(texts)
     sections: list[SourceSection] = []
@@ -195,17 +213,28 @@ async def prepare_request(
             build,
             settings.workflow.knowledge,
             token_budget=settings.workflow.context_token_budget,
+            mode=context_choice.knowledge_mode if context_choice else "full",
+            query_text=(body.intent + "\n" + text) if context_choice and context_choice.knowledge_mode == "ranked" else "",
         )
     except ValueError as error:
         raise HTTPException(409, str(error)) from error
-    examples = await load_workflow_examples(
-        queries=((document, text),),
-        branch=body.branch,
-        task="annotation",
-        snapshot_sha256=build.closure_sha256,
-        scope=scope,
-        settings=settings,
-    )
+    selected_examples: tuple[Example, ...]
+    example_reason: str | None
+    if context_choice is not None and context_choice.example_count == 0:
+        selected_examples = ()
+        example_reason = "disabled_by_context_choice"
+    else:
+        examples = await load_workflow_examples(
+            queries=((document, text),),
+            branch=body.branch,
+            task="annotation",
+            snapshot_sha256=build.closure_sha256,
+            scope=scope,
+            settings=settings,
+            max_examples=context_choice.example_count if context_choice else None,
+        )
+        selected_examples = examples.examples
+        example_reason = examples.reason
     inputs = AnnotationInput(
         document=document,
         document_text=text,
@@ -220,8 +249,9 @@ async def prepare_request(
         guidelines="\n\n".join(guidelines),
         context_text=context.text,
         context_identity_sha256=context.identity_sha256,
-        examples=examples.examples,
-        example_selection_reason=examples.reason,
+        examples=selected_examples,
+        example_selection_reason=example_reason,
+        context_choice=context_choice,
         request_token_budget=settings.workflow.request_token_budget,
         feedback_limit=settings.workflow.feedback_limit,
         max_output_tokens=settings.workflow.max_output_tokens,

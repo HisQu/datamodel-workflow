@@ -47,6 +47,20 @@ class StageCall(Protocol):
     def temperature(self) -> float | None: ...
 
 
+def estimated_request_tokens(
+    messages: tuple[Message, ...], definitions: tuple[ToolDefinition, ...] = (),
+) -> int:
+    """Estimate the same initial prompt and tool definition envelope used by run_stage."""
+    definitions_message = (
+        Message(role="system", content=json.dumps(
+            [definition.to_dict() for definition in definitions],
+            ensure_ascii=False, sort_keys=True,
+        )) if definitions else None
+    )
+    budget_messages = (*messages, definitions_message) if definitions_message else messages
+    return estimate_tokens(budget_messages).tokens
+
+
 @dataclass
 class RunBudget:
     """One in-memory aggregate estimate across sequential stages, not a bill."""
@@ -169,12 +183,6 @@ async def run_stage(
     definitions: tuple[ToolDefinition, ...] = (
         tool_definitions(tools.context.enabled_tools) if tools else ()
     )
-    definitions_message = (
-        Message(role="system", content=json.dumps(
-            [definition.to_dict() for definition in definitions],
-            ensure_ascii=False, sort_keys=True,
-        )) if definitions else None
-    )
     feedback_attempts = 0
     provider_calls = 0
     tool_rounds = 0
@@ -185,8 +193,7 @@ async def run_stage(
     max_provider_calls = tools.max_provider_calls if tools else prepared.feedback_limit + 1
 
     while provider_calls < max_provider_calls:
-        budget_messages = (*messages, definitions_message) if definitions_message else messages
-        estimated = estimate_tokens(budget_messages).tokens
+        estimated = estimated_request_tokens(messages, definitions)
         if (prepared.request_token_budget is not None
                 and estimated + (prepared.max_output_tokens or 0)
                 > prepared.request_token_budget):

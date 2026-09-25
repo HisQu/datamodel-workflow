@@ -68,6 +68,13 @@ class ResolvedFile:
         return self.ref.ref_moved
 
 
+@dataclass(frozen=True)
+class PinnedDirectoryFile:
+    name: str
+    path: str
+    blob_sha: str
+
+
 def _sha(value: object, context: str) -> str:
     if not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{40}", value) is None:
         raise SnapshotSourceError(f"Invalid Git commit/blob SHA in {context}")
@@ -220,6 +227,40 @@ class SnapshotSource:
         )
         self.cache.put_source(source)
         return source
+
+    def list_pinned_directory(
+        self, repository: str, commit_sha: str, directory: str,
+    ) -> tuple[PinnedDirectoryFile, ...]:
+        """List one GitHub directory at a verified commit; file bytes remain separate reads."""
+        _sha(commit_sha, "pinned directory")
+        PinnedSource(repository=repository, commit_sha=commit_sha,
+                     path=f"{directory}/_", content=b"")
+        response = self._get(_url(
+            repository, f"contents/{quote(directory, safe='/')}?ref={commit_sha}"
+        ))
+        if response.status_code == 404:
+            return ()
+        response.raise_for_status()
+        entries = response.json()
+        if not isinstance(entries, list) or len(entries) >= 1000:
+            raise SnapshotSourceError(
+                "GitHub directory listing is invalid or reaches its 1000-entry limit"
+            )
+        files: list[PinnedDirectoryFile] = []
+        for entry in entries:
+            if not isinstance(entry, Mapping):
+                raise SnapshotSourceError("Invalid GitHub directory entry")
+            if entry.get("type") != "file":
+                continue
+            name, path = entry.get("name"), entry.get("path")
+            if not isinstance(name, str) or not isinstance(path, str) or path != f"{directory}/{name}":
+                raise SnapshotSourceError("GitHub directory entry has an unexpected path")
+            PinnedSource(repository=repository, commit_sha=commit_sha,
+                         path=path, content=b"")
+            files.append(PinnedDirectoryFile(
+                name=name, path=path, blob_sha=_sha(entry.get("sha"), path),
+            ))
+        return tuple(files)
 
     def resolve_file(
         self, repository: str, ref_type: RefType, ref_name: str, path: str, *,

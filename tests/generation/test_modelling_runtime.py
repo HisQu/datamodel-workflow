@@ -11,7 +11,7 @@ import src.datamodel_workflow.runtime.modelling as runtime
 from src.datamodel_workflow.runtime import generation as generation_runtime
 from src.datamodel_workflow.application_settings import ApplicationSettings
 from src.datamodel_workflow.content_hash import utf8_sha256
-from src.datamodel_workflow.generation.context import CompletionSelection
+from src.datamodel_workflow.generation.context import CompletionSelection, WorkflowContextChoice
 from src.datamodel_workflow.generation.examples import Example, ExampleSelection
 from src.datamodel_workflow.generation.prompts import (
     PersonalPromptChoice,
@@ -49,6 +49,56 @@ async def test_personal_modelling_recipe_is_frozen_at_selected_revision(
     assert prepared.prompt_source.path == "prompts/personal/colleague/rg_modelling_v1.yaml"
     assert prepared.prompt_yaml == content
     assert prepared.prompt_sha256 == utf8_sha256(content)
+
+
+@pytest.mark.asyncio
+async def test_context_choice_is_frozen_without_changing_legacy_input_hash(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings, _ = _fixture(monkeypatch)
+    arguments = dict(
+        document_ids=("first",), intent="Model Person evidence.", branch="main",
+        selection=CompletionSelection(provider="test", model="test"),
+        scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
+    )
+    legacy = await runtime.prepare_modelling_request(**arguments)
+    assert "context_choice" not in legacy.inputs.model_dump(mode="json")
+    assert '"context_choice"' not in legacy.inputs.model_dump_json()
+    assert legacy.input_sha256 == utf8_sha256(legacy.inputs.model_dump_json())
+    choice = WorkflowContextChoice(
+        knowledge_mode="ranked", example_count=0, interpretation_allowed=False,
+    )
+    selected = await runtime.prepare_modelling_request(**arguments, context_choice=choice)
+    assert selected.inputs.context_choice == choice
+    assert selected.inputs.example_selection_reason == "disabled_by_context_choice"
+    assert selected.inputs.interpretation_allowed is False
+    assert "Person" in selected.inputs.context_text
+    assert selected.inputs.model_dump(mode="json")["context_choice"] == choice.model_dump()
+    assert selected.input_sha256 != legacy.input_sha256
+
+
+@pytest.mark.asyncio
+async def test_context_choice_cannot_raise_example_or_interpretation_policy(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings, _ = _fixture(monkeypatch)
+    arguments = dict(
+        document_ids=("first",), intent="Model Person evidence.", branch="main",
+        selection=CompletionSelection(provider="test", model="test"),
+        scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
+    )
+    with pytest.raises(ValueError, match="installed workflow limit"):
+        await runtime.prepare_modelling_request(
+            **arguments, context_choice=WorkflowContextChoice(example_count=6),
+        )
+    with pytest.raises(ValueError, match="not allowed"):
+        await runtime.prepare_modelling_request(
+            **arguments, context_choice=WorkflowContextChoice(interpretation_allowed=True),
+        )
+    with pytest.raises(ValueError, match="does not request accepted examples"):
+        await runtime.prepare_modelling_request(
+            **arguments, context_choice=WorkflowContextChoice(example_count=1),
+        )
 
 
 @pytest.mark.asyncio

@@ -212,6 +212,32 @@ export interface ThreadCapabilities {
   publication_ready?: boolean;
   publication_reason?: string;
   stages: { intent: boolean; annotation: boolean; datamodel?: boolean; extraction?: boolean };
+  context_options?: { knowledge_modes: Array<"full" | "ranked">; max_example_count: number;
+    default_example_count: number; interpretation_allowed: boolean; default_knowledge_mode: "full" | "ranked";
+    default_interpretation_allowed: boolean };
+}
+
+export interface WorkflowContextChoice {
+  knowledge_mode: "full" | "ranked";
+  example_count: number | null;
+  interpretation_allowed: boolean | null;
+}
+
+export interface WorkflowPreview {
+  task: "annotation" | "datamodel";
+  prepared_input_sha256: string;
+  prompt: { source: Record<string, unknown>; sha256: string; set_id: string };
+  selection: Record<string, unknown>;
+  sources: DocumentRef[];
+  examples: DocumentRef[];
+  example_selection_reason: string | null;
+  context: { identity_sha256: string | null; knowledge_mode: "full" | "ranked"; interpretation_allowed: boolean | null };
+  stages: Array<{ stage_id: string; parser: string; depends_on: string[]; inputs?: Record<string, string>;
+    tools?: string[]; status: "ready" | "awaiting_output";
+    messages?: Array<{ role: string; content: string }>; estimated_prompt_tokens?: number;
+    estimated_request_tokens?: number; source_id?: string;
+    sources?: Array<{ source_id: string; messages: Array<{ role: string; content: string }>;
+      estimated_prompt_tokens: number; estimated_request_tokens?: number }> }>;
 }
 
 export interface AcceptanceReceipt {

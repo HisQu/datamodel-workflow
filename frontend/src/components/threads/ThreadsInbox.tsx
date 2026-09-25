@@ -5,7 +5,7 @@ import { useAuth } from "../../auth/AuthContext";
 import { createApiClient } from "../../api/client";
 import { useOntologyBranch } from "../../ontologyBranch/OntologyBranchContext";
 import { createThreadApi, currentThreadFromConflict, threadErrorMessage } from "../../threads/api";
-import { ModelDraftRef, Thread, ThreadCapabilities, ThreadTask } from "../../threads/types";
+import { ModelDraftRef, Thread, ThreadCapabilities, ThreadTask, WorkflowContextChoice } from "../../threads/types";
 import { useThreadEvents } from "../../threads/useThreadEvents";
 import { useThreadList } from "../../threads/useThreadList";
 import AppButton from "../ui/AppButton";
@@ -218,20 +218,26 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
       return false;
     } finally { if (isCurrent(serial, context)) setBusy(false); }
   };
-  const generate = async (thread: Thread, targetDocumentId: string, selection: ModelSelection, recipe: PersonalRecipeChoice | null) => {
+  const generate = async (thread: Thread, targetDocumentId: string, selection: ModelSelection, recipe: PersonalRecipeChoice | null,
+    contextChoice?: WorkflowContextChoice, preparedSha?: string) => {
     const success = await mutate(() => threadApi.generate(thread._id, {
       expected_revision: thread.revision, target_document_id: targetDocumentId, selection,
       ...(recipe ? { personal_prompt: recipe } : {}),
+      ...(contextChoice ? { context_choice: contextChoice } : {}),
+      ...(preparedSha ? { expected_prepared_sha256: preparedSha } : {}),
     }));
     if (success) setGeneratingSaved(false);
   };
   const generateModel = async (selection: ModelSelection, documentIds: string[],
-    intentItemId: string, priorDraftItemId?: string, recipe?: PersonalRecipeChoice | null) => {
+    intentItemId: string, priorDraftItemId?: string, recipe?: PersonalRecipeChoice | null,
+    contextChoice?: WorkflowContextChoice, preparedSha?: string) => {
     if (!selected) return;
     const success = await mutate(() => threadApi.generateModel(selected._id, {
       expected_revision: selected.revision, selection, document_ids: documentIds,
       intent_item_id: intentItemId, ...(priorDraftItemId ? { prior_draft_item_id: priorDraftItemId } : {}),
       ...(recipe ? { personal_prompt: recipe } : {}),
+      ...(contextChoice ? { context_choice: contextChoice } : {}),
+      ...(preparedSha ? { expected_prepared_sha256: preparedSha } : {}),
     }));
     if (success) setGeneratingSaved(false);
   };
@@ -308,7 +314,8 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
         {composing && <ThreadComposer key={initialExtraction ? JSON.stringify(initialExtraction.modelDraft) : "new"}
           api={api} ownerId={userId} documentId={initialExtraction ? null : filterDocumentId ?? selectedDocumentId}
           initial={initialExtraction ?? undefined}
-          onSave={saveIntent} onGenerate={generate} busy={busy} generationReady={Boolean(capabilities?.annotation_ready)} />}
+          onSave={saveIntent} onGenerate={generate} busy={busy} generationReady={Boolean(capabilities?.annotation_ready)}
+          contextOptions={capabilities?.context_options} />}
         {!composing && selected && <>
           <ThreadDetail key={`${userId ?? ""}:${selected._id}`} api={api} thread={selected} items={selectedItems} ownerId={selected.owner_id || userId || ""}
             loading={events.loading} busy={busy} error={events.error} conflict={conflict}
@@ -392,7 +399,7 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
             }}
             onStatus={async action => { await mutate(() => threadApi.changeStatus(selected._id, action, selected.revision)); }}
             onGenerateSaved={() => setGeneratingSaved(true)}
-            generationPanel={generatingSaved && (selected.task === "extraction" ? selected.status === "needs_input" :
+            generationPanel={(recipe, recipePending) => generatingSaved && (selected.task === "extraction" ? selected.status === "needs_input" :
               ["needs_input", "needs_review", "failed"].includes(selected.status)) &&
               (selected.task === "extraction" ?
               <ExtractionRunPanel key={`${selected._id}:extraction`} api={api} ownerId={userId} thread={selected} items={selectedItems}
@@ -401,9 +408,11 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
                 busy={busy} onRun={extract} /> : selected.task === "datamodel" ?
               <ModelGenerationPanel key={`${selected._id}:datamodel`} api={api} ownerId={userId} thread={selected} items={selectedItems}
                 ready={Boolean(capabilities?.datamodel_generation_ready)} reasons={capabilities?.datamodel_reasons ?? []}
-                busy={busy} onRun={generateModel} /> :
+                busy={busy} workflow={{ recipe, pending: recipePending }} contextOptions={capabilities?.context_options}
+                onRun={generateModel} /> :
               <ThreadComposer key={`${selected._id}:annotation`} api={api} ownerId={userId} documentId={null} savedThread={selected} onSave={saveIntent}
-                onGenerate={generate} busy={busy} generationReady={Boolean(capabilities?.annotation_ready)} />)} />
+                onGenerate={generate} busy={busy} workflow={{ recipe, pending: recipePending }}
+                generationReady={Boolean(capabilities?.annotation_ready)} contextOptions={capabilities?.context_options} />)} />
         </>}
         {!composing && !selected && <div className="threads-welcome"><p>{t("threads.chooseThread")}</p>
           <AppButton variant="primary" onClick={begin}>{t("threads.newThread")}</AppButton></div>}

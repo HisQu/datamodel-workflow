@@ -61,6 +61,10 @@ PROVIDER_VARIABLES = frozenset({
     "DEFAULT_ONTOLOGY_MODEL_NAME", "DEFAULT_ONTOLOGY_PROVIDER",
     "DMW_CONNECTION_KEYRING",
 })
+GITHUB_APP_VARIABLES = frozenset({
+    "GITHUB_APP_ID", "GITHUB_APP_INSTALLATION_ID",
+    "GITHUB_APP_PRIVATE_KEY", "GITHUB_APP_PRIVATE_KEY_PATH",
+})
 SOURCE_TARGET = re.compile(r"CORPUS_SOURCE_[A-Z0-9_]+\Z")
 SOURCE_VARIABLE = re.compile(r"[A-Z][A-Z0-9_]*\Z")
 
@@ -217,21 +221,59 @@ def runtime_environment() -> dict[str, str]:
     return env
 
 
-def provider_profile_environment() -> dict[str, str]:
-    """Read only allowlisted provider settings from an opt-in external env file."""
-    profile_path = RUNTIME / "provider-source.json"
+def _env_file_profile(name: str, label: str) -> tuple[Path, dict[str, str | None]] | None:
+    """Read an opt-in env file without expanding values or inheriting process secrets."""
+    profile_path = RUNTIME / name
     if not profile_path.exists():
-        return {}
+        return None
     profile = json.loads(profile_path.read_text(encoding="utf-8"))
     if not isinstance(profile, dict) or set(profile) != {"env_file"}:
-        raise ValueError("Provider profile must contain only an env_file path.")
-    source = Path(profile["env_file"])
+        raise ValueError(f"{label} profile must contain only an env_file path.")
+    source_value = profile["env_file"]
+    if not isinstance(source_value, str) or not source_value.strip():
+        raise ValueError(f"{label} env_file must be an existing absolute file path.")
+    source = Path(source_value)
     if not source.is_absolute() or not source.is_file():
-        raise ValueError("Provider env_file must be an existing absolute file path.")
+        raise ValueError(f"{label} env_file must be an existing absolute file path.")
+    return source, dotenv_values(source, interpolate=False)
+
+
+def provider_profile_environment() -> dict[str, str]:
+    """Read only allowlisted provider settings from an opt-in external env file."""
+    loaded = _env_file_profile("provider-source.json", "Provider")
+    if loaded is None:
+        return {}
+    _, values = loaded
     return {
-        key: value for key, value in dotenv_values(source, interpolate=False).items()
+        key: value for key, value in values.items()
         if key in PROVIDER_VARIABLES and isinstance(value, str) and value.strip()
     }
+
+
+def github_app_profile_environment() -> dict[str, str]:
+    """Opt in to the existing GitHub App writer identity for backend and worker."""
+    loaded = _env_file_profile("github-source.json", "GitHub App")
+    if loaded is None:
+        return {}
+    source, values = loaded
+    selected = {
+        key: value for key, value in values.items()
+        if key in GITHUB_APP_VARIABLES and isinstance(value, str) and value.strip()
+    }
+    key_path = selected.get("GITHUB_APP_PRIVATE_KEY_PATH")
+    if key_path:
+        resolved = Path(key_path)
+        if not resolved.is_absolute():
+            resolved = source.parent / resolved
+        resolved = resolved.resolve()
+        if not resolved.is_file():
+            raise ValueError("GitHub App private key path must be an existing file.")
+        selected["GITHUB_APP_PRIVATE_KEY_PATH"] = str(resolved)
+    if (not selected.get("GITHUB_APP_ID")
+            or not selected.get("GITHUB_APP_INSTALLATION_ID")
+            or not (selected.get("GITHUB_APP_PRIVATE_KEY") or key_path)):
+        raise ValueError("GitHub App env_file requires app ID, installation ID, and a private key or key path.")
+    return selected
 
 
 def local_connection_keyring() -> str:
@@ -368,6 +410,7 @@ def child_environment(secret: str) -> dict[str, str]:
         }
     )
     env.update(provider_profile_environment())
+    env.update(github_app_profile_environment())
     if "DMW_CONNECTION_KEYRING" not in env:
         env["DMW_CONNECTION_KEYRING"] = local_connection_keyring()
     env.update(retrieval_profile_environment())

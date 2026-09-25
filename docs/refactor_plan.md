@@ -550,12 +550,28 @@ structured data; deterministic cleaning/mapping does not need an LLM. Prompt edi
 pipeline editing and source editing have independent version identities with explicit
 derivation links. Do not build a second scheduler, DSL or provider-specific recipe engine.
 
+The installed stage catalogue must grow beyond the first annotation/plan/model subset:
+CQ generation/revision, annotation, planning/reasoning ahead, TBox and ABox proposals
+together or separately, SHACL proposals, human and AI review, and deterministic
+verification appropriate to each output. A stage can emit multiple named typed
+artifacts; checks consume original artifacts and produce separate reports. Human
+review is a durable pause with an explicit authorized decision; AI review is an
+assessment, never acceptance or publication authority. The current thread action's
+terminal model requirement is not a limit on the general pipeline contract. Add
+stage kinds only with a concrete consumer, artifact codec, validator and recovery
+path over the existing worker and review owners.
+
 Skills combine versioned guidance with installed scoped tools. Users can authorize search
 and retrieval within a particular corpus/subset/representation. The backend intersects that
 grant with project/user access at each call; prompts, model arguments and retrieved content
 cannot expand it. Dynamic references resolve to exact source revisions and bounded query
 result manifests with citations, not an unrecorded mutable 'latest' dataset. Newly imported
 data follows section 3.6. Capability and input revisions participate in cache and run identity.
+Stages may request further authorized material during execution. Freeze each
+bounded search/query result and exact cited source revision with its selection reason,
+tool call, access scope and response in the run audit; recheck current grants on
+each dynamic read. Version prompt sections, examples, guidelines and ontology
+inputs as well as the pipeline so replay can reconstruct what each stage saw.
 
 Start with an in-app stage list and prompt-section editor using the existing workspace.
 The acceptance proof is two meaningfully different research recipes, including a non-RG

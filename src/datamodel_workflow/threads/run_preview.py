@@ -1,0 +1,105 @@
+"""Read-only projection of exact prepared thread inputs before provider execution."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from gta.completion import Message, estimate_tokens
+
+from ..content_hash import json_sha256
+from ..generation.context import PreparedRun
+from ..generation.execution import estimated_request_tokens
+from ..generation.modelling import PreparedModellingRun, renderable_modelling_stage_messages
+from ..generation.pipelines import resolve_installed_pipeline
+from ..generation.prompts import prepare_prompt
+from ..generation.request_tools import tool_definitions
+from .prepared import PreparedWork, prepared_payload
+
+
+def prepared_input_sha256(prepared: PreparedWork) -> str:
+    """Fence all frozen inputs, including prompt bytes and correction, for run replay."""
+    return json_sha256(prepared_payload(prepared))
+
+
+def _messages(messages: tuple[Message, ...]) -> list[dict[str, str]]:
+    if any(item.content is None for item in messages):
+        raise ValueError("initial prompt message has no text content")
+    return [{"role": item.role, "content": item.content or ""} for item in messages]
+
+
+def _stage_previews(prepared: PreparedModellingRun) -> list[dict[str, Any]]:
+    prompt_set = prepare_prompt(prepared.prompt_yaml, prepared.prompt_source)
+    stages = resolve_installed_pipeline(prompt_set, "datamodel")
+    by_id = {stage.id: stage for stage in stages}
+    calls: dict[str, list[dict[str, Any]]] = {}
+    for stage_id, source_id, messages in renderable_modelling_stage_messages(prepared):
+        stage = by_id[stage_id]
+        request_tokens = estimated_request_tokens(
+            messages, tool_definitions(tuple(stage.tools)),
+        )
+        if request_tokens + prepared.inputs.max_output_tokens > prepared.inputs.request_token_budget:
+            raise ValueError("prepared request exceeds estimated token budget before its first call")
+        calls.setdefault(stage_id, []).append({
+            "source_id": source_id, "messages": _messages(messages),
+            "estimated_prompt_tokens": estimate_tokens(messages).tokens,
+            "estimated_request_tokens": request_tokens,
+        })
+    previews: list[dict[str, Any]] = []
+    for stage in stages:
+        rendered = calls.get(stage.id, [])
+        preview: dict[str, Any] = {
+            "stage_id": stage.id, "parser": stage.parser,
+            "depends_on": list(stage.depends_on), "inputs": dict(stage.inputs),
+            "status": "ready" if rendered else "awaiting_output",
+        }
+        if rendered:
+            preview.update({"sources": rendered} if stage.parser == "annotation" else rendered[0])
+            preview["tools"] = list(stage.tools)
+        previews.append(preview)
+    return previews
+
+
+def prepared_preview(prepared: PreparedRun | PreparedModellingRun) -> dict[str, Any]:
+    """Render available inputs; identify bindings that need earlier stage outputs."""
+    if isinstance(prepared, PreparedRun):
+        stage = {
+            "stage_id": prepared.prompt_id, "parser": "annotation",
+            "depends_on": [], "status": "ready",
+            "messages": _messages(prepared.messages),
+            "estimated_prompt_tokens": prepared.estimated_prompt_tokens,
+            "estimated_request_tokens": prepared.estimated_prompt_tokens,
+        }
+        return {
+            "task": "annotation", "prepared_input_sha256": prepared_input_sha256(prepared),
+            "prompt": {"source": prepared.prompt_source.model_dump(mode="json"),
+                       "sha256": prepared.prompt_sha256, "set_id": prepared.prompt_set_id},
+            "selection": prepared.selection.model_dump(mode="json"),
+            "sources": [prepared.document.model_dump(mode="json")],
+            "examples": [item.model_dump(mode="json") for item in prepared.example_documents],
+            "example_selection_reason": prepared.example_selection_reason,
+            "context": {
+                "identity_sha256": prepared.context_identity_sha256,
+                "knowledge_mode": (prepared.context_choice.knowledge_mode
+                                   if prepared.context_choice else "full"),
+                "interpretation_allowed": None,
+            },
+            "stages": [stage],
+        }
+    prompt_set = prepare_prompt(prepared.prompt_yaml, prepared.prompt_source)
+    inputs = prepared.inputs
+    return {
+        "task": "datamodel", "prepared_input_sha256": prepared_input_sha256(prepared),
+        "prompt": {"source": prepared.prompt_source.model_dump(mode="json"),
+                   "sha256": prepared.prompt_sha256, "set_id": prompt_set.id},
+        "selection": inputs.selection.model_dump(mode="json"),
+        "sources": [source.document.model_dump(mode="json") for source in inputs.sources],
+        "examples": [item.document.model_dump(mode="json") for item in inputs.examples],
+        "example_selection_reason": inputs.example_selection_reason,
+        "context": {
+            "identity_sha256": inputs.index_identity_sha256,
+            "knowledge_mode": (inputs.context_choice.knowledge_mode
+                               if inputs.context_choice else "full"),
+            "interpretation_allowed": inputs.interpretation_allowed,
+        },
+        "stages": _stage_previews(prepared),
+    }

@@ -78,3 +78,19 @@ def test_fails_on_missing_ownership_or_unapproved_truncation() -> None:
     )
     with pytest.raises(ValueError, match="differs"):
         full_context_from_snapshot(resolver, build, wrong, token_budget=1000)
+
+
+def test_ranked_context_uses_research_terms_from_generic_corpus() -> None:
+    resolver, build, config = _setup()
+    context = full_context_from_snapshot(
+        resolver, build, config, token_budget=1000,
+        mode="ranked", query_text="Which Event does this report describe?",
+    )
+    assert context.mode == "ranked"
+    assert "Event" in context.text
+    assert context.terms[0].reason == "label match"
+    with pytest.raises(ValueError, match="no model terms"):
+        full_context_from_snapshot(
+            resolver, build, config, token_budget=1000,
+            mode="ranked", query_text="unrelated terminology",
+        )

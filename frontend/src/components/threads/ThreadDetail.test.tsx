@@ -7,6 +7,10 @@ import { clearThreadWorkspaceMemory } from "../../threads/workspaceMemory";
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }),
 }));
+jest.mock("./RecipeControl", () => ({ __esModule: true, default: ({ onChoiceChange }: {
+  onChoiceChange: (choice: { owner_id: string; set_id: string; commit_sha: string }) => void;
+}) => <button onClick={() => onChoiceChange({ owner_id: "owner", set_id: "saved", commit_sha: "c".repeat(40) })}>
+  select saved recipe</button> }));
 
 beforeEach(() => {
   clearThreadWorkspaceMemory();
@@ -60,6 +64,19 @@ test("a modelling question links back to the exact extraction draft", () => {
   render(<ThreadDetail {...actions} thread={question} items={history} onOpenThread={onOpenThread} />);
   fireEvent.click(screen.getByRole("button", { name: "threads.openSourceExtractionDraft" }));
   expect(onOpenThread).toHaveBeenCalledWith("extract-source");
+});
+
+test("saved-thread recipe selection remains when the run panel closes", () => {
+  const model = { ...thread("model", "none"), task: "datamodel" as const, current_draft: null, status: "needs_input" as const };
+  const props = { ...actions, api: {} as import("../../api/client").ApiClient, thread: model, items: [] };
+  const panel = (open: boolean) => <ThreadDetail {...props} generationPanel={recipe => open ?
+    <output data-testid="pinned-recipe">{recipe?.set_id ?? "installed"}</output> : null} />;
+  const view = render(panel(true));
+  fireEvent.click(screen.getByRole("button", { name: "select saved recipe" }));
+  expect(screen.getByTestId("pinned-recipe").textContent).toBe("saved");
+  view.rerender(panel(false));
+  view.rerender(panel(true));
+  expect(screen.getByTestId("pinned-recipe").textContent).toBe("saved");
 });
 
 test("a reloaded extraction draft shows evidence and gaps, records review only once, and never offers release", async () => {

@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from ..auth import get_authorized_user
 from ..corpus.config import CorpusPolicy
-from ..generation.context import AnnotationDraft, CompletionSelection
+from ..generation.context import AnnotationDraft, CompletionSelection, WorkflowContextChoice
 from ..generation.prompts import PersonalPromptChoice
 from ..text_references import ReferenceId
 from ..threads.models import ModellingDraftRef, ThreadScope
@@ -47,6 +47,7 @@ class StartAnnotation(RequestModel):
     intent: str = Field(min_length=1, max_length=16000)
     selection: CompletionSelection
     personal_prompt: PersonalPromptChoice | None = None
+    context_choice: WorkflowContextChoice | None = None
     lane: Literal["interactive", "batch"] = "interactive"
 
 
@@ -100,6 +101,8 @@ class RunAnnotation(RevisionRequest):
     target_document_id: str = Field(min_length=1, max_length=120)
     selection: CompletionSelection
     personal_prompt: PersonalPromptChoice | None = None
+    context_choice: WorkflowContextChoice | None = None
+    expected_prepared_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
 
 
 class AddMessage(RevisionRequest):

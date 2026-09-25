@@ -92,7 +92,7 @@ def _example_sections(example: Example) -> tuple[str, ...]:
     return tuple(sections)
 
 
-def _example_block(index: int, example: Example) -> str:
+def format_annotation_example(index: int, example: Example) -> str:
     """Render one reviewed annotation draft with the pinned NER example format."""
     sections = _example_sections(example)
     draft = example.accepted_output.get("draft")
@@ -170,7 +170,7 @@ def prepare_annotation(
         ),
     }
     examples = tuple(
-        _example_block(index, example)
+        format_annotation_example(index, example)
         for index, example in enumerate(inputs.examples, start=1)
     )
     rendered = render_messages(prompt_set, "annotate", values, examples=examples)
@@ -208,6 +208,7 @@ def prepare_annotation(
         context_identity_sha256=inputs.context_identity_sha256,
         example_documents=tuple(example.document for example in inputs.examples),
         example_selection_reason=inputs.example_selection_reason,
+        context_choice=inputs.context_choice,
         feedback_limit=inputs.feedback_limit,
         max_output_tokens=inputs.max_output_tokens,
         request_token_budget=inputs.request_token_budget,

@@ -7,27 +7,32 @@ from collections.abc import Callable
 from typing import Any, Literal
 
 import requests
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..auth import get_authorized_user
 from ..content_hash import utf8_sha256
 from ..datamodel_snapshots.models import SourceRequest
-from ..generation.pipelines import resolve_installed_pipeline
+from ..generation.pipelines import resolve_installed_pipeline, stage_type_catalogue
 from ..generation.prompts import (
     PromptSource,
-    BranchPrompt,
     parse_prompt_set,
     personal_prompt_path,
-    read_personal_branch,
+    selected_prompt_source,
+)
+from ..generation.prompt_repository import (
+    BranchPrompt,
+    PersonalPromptPage,
     PromptWriteReceipt,
+    list_personal_branch,
+    read_personal_branch,
     read_pinned_prompt,
     save_personal_prompt,
-    selected_prompt_source,
     write_personal_branch,
 )
 
 BranchReader = Callable[[str, str, str], BranchPrompt]
+BranchLister = Callable[[str, str, str, str | None, int], PersonalPromptPage]
 BranchWriter = Callable[[str, str, str, str, str | None], PromptWriteReceipt]
 
 
@@ -54,6 +59,7 @@ def create_prompt_router(
     modelling_source: SourceRequest | None,
     write_branch: str | None,
     reader: BranchReader = read_personal_branch,
+    lister: BranchLister = list_personal_branch,
     writer: BranchWriter = write_personal_branch,
 ) -> APIRouter:
     """Keep Git I/O injected; authenticated route chooses all paths and refs."""
@@ -104,6 +110,46 @@ def create_prompt_router(
             "can_write": bool(write_branch),
             "write_reason": None if write_branch else "Configure a personal-prompt write branch.",
         }
+
+    @router.get("/stage-types")
+    async def stage_types(
+        task: Literal["datamodel"] = "datamodel", _: str = Depends(actor),
+    ) -> dict[str, Any]:
+        return {"items": stage_type_catalogue()}
+
+    @router.get("/personal")
+    async def personal_catalogue(
+        task: PromptTask = "annotation", cursor: str | None = None,
+        limit: int = Query(default=50, ge=1, le=100),
+        owner_id: str = Depends(actor),
+    ) -> dict[str, Any]:
+        repo, branch = writable(task)
+        try:
+            page = await asyncio.to_thread(lister, repo, branch, owner_id, cursor, limit)
+        except ValueError as error:
+            raise HTTPException(409, str(error)) from error
+        items: list[dict[str, Any]] = []
+        for set_id, pinned in page.items:
+            if pinned.content is None or pinned.blob_sha is None:
+                raise HTTPException(409, "personal prompt listing lacks verified content")
+            try:
+                prompt_set = parse_prompt_set(pinned.content)
+                resolve_installed_pipeline(prompt_set, task)
+            except ValueError:
+                continue
+            if prompt_set.id != set_id:
+                continue
+            source = PromptSource(
+                repository=repo, commit_sha=pinned.commit_sha,
+                path=personal_prompt_path(owner_id, set_id),
+                scope="personal", owner_id=owner_id,
+            )
+            items.append({
+                "set_id": set_id, "source": source.model_dump(mode="json"),
+                "prompt_sha256": utf8_sha256(pinned.content),
+                "blob_sha": pinned.blob_sha,
+            })
+        return {"items": items, "next_cursor": page.next_cursor}
 
     @router.get("/personal/{owner_id}/{set_id}")
     async def personal_prompt(

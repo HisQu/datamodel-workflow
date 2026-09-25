@@ -1,0 +1,76 @@
+import React from "react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import WorkflowPreparation from "./WorkflowPreparation";
+import { ApiClient } from "../../api/client";
+import { WorkflowPreview } from "../../threads/types";
+import { ModelSelection } from "../../types/modelCatalog";
+
+jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+const selection = { provider: "test" as const, model: "test", connection_id: "installation" };
+jest.mock("./GenerationModelPicker", () => ({ __esModule: true, default: ({ onPreview, onGenerate, disabled }: {
+  onPreview: (selection: ModelSelection) => Promise<void>; onGenerate: (selection: ModelSelection) => Promise<void>;
+  disabled: boolean;
+}) => <div><button onClick={() => void onPreview(selection)}>preview</button>
+  <button disabled={disabled} onClick={() => void onGenerate(selection)}>run</button></div> }));
+
+const result: WorkflowPreview = { task: "datamodel", prepared_input_sha256: "a".repeat(64),
+  prompt: { source: { commit_sha: "b".repeat(40) }, sha256: "c".repeat(64), set_id: "installed" },
+  selection, sources: [], examples: [], example_selection_reason: "none",
+  context: { identity_sha256: "d".repeat(64), knowledge_mode: "full", interpretation_allowed: false },
+  stages: [{ stage_id: "plan", parser: "plan", depends_on: [], status: "ready",
+    messages: [{ role: "user", content: "Rendered source" }], estimated_prompt_tokens: 5 }] };
+const options = { knowledge_modes: ["full", "ranked"] as Array<"full" | "ranked">,
+  max_example_count: 4, default_example_count: 2, interpretation_allowed: true,
+  default_knowledge_mode: "full" as const, default_interpretation_allowed: false };
+
+test("context changes invalidate the prepared run and require a new preview", async () => {
+  const onPreview = jest.fn(async () => result);
+  const onRun = jest.fn(async () => {});
+  render(<WorkflowPreparation api={{} as ApiClient} ownerId="owner" useCase="ontology" selectId="picker"
+    buttonLabel="Run" busy={false} disabled={false} requestKey="thread:1" contextOptions={options}
+    onPreview={onPreview} onRun={onRun} />);
+  expect((screen.getByRole("button", { name: "run" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "preview" }));
+  await waitFor(() => expect((screen.getByRole("button", { name: "run" }) as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "run" }));
+  expect(onRun).toHaveBeenCalledWith(selection, { knowledge_mode: "full", example_count: 2,
+    interpretation_allowed: false }, result.prepared_input_sha256);
+  fireEvent.change(screen.getByLabelText("threads.workflowExamples"), { target: { value: "3" } });
+  expect((screen.getByRole("button", { name: "run" }) as HTMLButtonElement).disabled).toBe(true);
+  expect(onRun).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("button", { name: "preview" }));
+  await waitFor(() => expect((screen.getByRole("button", { name: "run" }) as HTMLButtonElement).disabled).toBe(false));
+  expect(onPreview).toHaveBeenLastCalledWith(selection, { knowledge_mode: "full", example_count: 3,
+    interpretation_allowed: false });
+});
+
+test("late preview from a previous input cannot authorize a run", async () => {
+  let resolveFirst!: (value: WorkflowPreview) => void;
+  const onPreview = jest.fn().mockImplementationOnce(() => new Promise<WorkflowPreview>(resolve => { resolveFirst = resolve; }))
+    .mockResolvedValue(result);
+  const onRun = jest.fn(async () => {});
+  const view = render(<WorkflowPreparation api={{} as ApiClient} ownerId="owner" useCase="ontology" selectId="picker"
+    buttonLabel="Run" busy={false} disabled={false} requestKey="thread:1" contextOptions={options}
+    onPreview={onPreview} onRun={onRun} />);
+  fireEvent.click(screen.getByRole("button", { name: "preview" }));
+  view.rerender(<WorkflowPreparation api={{} as ApiClient} ownerId="owner" useCase="ontology" selectId="picker"
+    buttonLabel="Run" busy={false} disabled={false} requestKey="thread:2" contextOptions={options}
+    onPreview={onPreview} onRun={onRun} />);
+  await act(async () => resolveFirst(result));
+  expect((screen.getByRole("button", { name: "run" }) as HTMLButtonElement).disabled).toBe(true);
+  expect(onRun).not.toHaveBeenCalled();
+});
+
+test("preview explains missing examples without exposing backend reason codes", async () => {
+  const onPreview = jest.fn(async () => ({ ...result, example_selection_reason: "configured_index_missing; no_accepted_examples" }));
+  const view = render(<WorkflowPreparation api={{} as ApiClient} ownerId="owner" useCase="ontology" selectId="picker"
+    buttonLabel="Run" busy={false} disabled={false} requestKey="thread:1" contextOptions={options}
+    onPreview={onPreview} onRun={jest.fn(async () => {})} />);
+  fireEvent.click(screen.getByRole("button", { name: "preview" }));
+  await waitFor(() => expect(screen.getByText("threads.workflowExampleIndexMissing · threads.workflowNoAcceptedExamples")).toBeTruthy());
+  expect(view.container.textContent).not.toContain("configured_index_missing");
+  onPreview.mockResolvedValue({ ...result, example_selection_reason: "disabled_by_context_choice" });
+  fireEvent.click(screen.getByRole("button", { name: "preview" }));
+  await waitFor(() => expect(screen.queryByText("threads.workflowExampleIndexMissing · threads.workflowNoAcceptedExamples")).toBeNull());
+  expect(view.container.textContent).not.toContain("disabled_by_context_choice");
+});

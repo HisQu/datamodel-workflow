@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from dataclasses import asdict, replace
 
+import yaml
+
 from src.datamodel_workflow.content_hash import utf8_sha256
 from src.datamodel_workflow.datamodel_snapshots.models import SnapshotManifest, git_blob_sha
 from src.datamodel_workflow.generation.context import CompletionSelection
@@ -220,5 +222,31 @@ def model_response(**updates: object) -> str:
     }
     value.update(updates)
     return json.dumps(value)
+
+
+def typed_modelling_recipe(*, terminal_plan: str = "replan") -> str:
+    """Four-stage user recipe with explicit plan and prior-model bindings."""
+    from src.datamodel_workflow.generation.prompts import bundled_modelling_prompt
+
+    recipe = yaml.safe_load(bundled_modelling_prompt())
+    recipe["schema_version"] = 2
+    first, model = recipe["stages"]
+    first["inputs"] = {}
+    model.pop("depends_on")
+    model["id"] = "model_a"
+    model["inputs"] = {"plan": "plan"}
+    model["messages"][-1]["template"] = model["messages"][-1]["template"].replace(
+        "{stage.plan.output}", "{input.plan}",
+    )
+    replan = json.loads(json.dumps(first))
+    replan["id"] = "replan"
+    replan["inputs"] = {"prior_model": "model_a"}
+    replan["messages"][-1]["template"] += "\nPrevious model:\n{input.prior_model}\n"
+    final = json.loads(json.dumps(model))
+    final["id"] = "model_b"
+    final["inputs"] = {"plan": terminal_plan, "prior_model": "model_a"}
+    final["messages"][-1]["template"] += "\nPrevious model:\n{input.prior_model}\n"
+    recipe["stages"] = [first, model, replan, final]
+    return yaml.safe_dump(recipe, sort_keys=False, allow_unicode=True)
 
 

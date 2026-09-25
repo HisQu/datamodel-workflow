@@ -138,10 +138,20 @@ async def modelling_context(
     return thread, previous.inputs.intent, corrections, prior
 
 
+def bind_modelling_turn(
+    prepared: PreparedModellingRun, *, correction: str | None,
+    prior: PriorModellingProposal | None,
+) -> PreparedModellingRun:
+    """Freeze the exact review context consumed by preview and queued execution."""
+    return prepare_modelling(
+        prepared.inputs.model_copy(update={"correction": correction, "prior_proposal": prior}),
+        prompt_yaml=prepared.prompt_yaml, source=prepared.prompt_source,
+    )
+
+
 async def enqueue_modelling(
     service: ThreadService, thread_id: str, scope: ThreadScope, *,
     prepared: PreparedModellingRun, expected_revision: int, intent_item_id: str,
-    correction: str | None, prior: PriorModellingProposal | None,
 ) -> MongoDocument:
     thread = await service.repository.get(thread_id, scope)
     if (prepared.inputs.project_id != scope.project_id
@@ -150,10 +160,6 @@ async def enqueue_modelling(
     if any(doc.model_dump(mode="json") not in thread["documents"]
            for doc in prepared_documents(prepared)):
         raise ThreadConflict("source changed since the thread linked it", thread)
-    prepared = prepare_modelling(
-        prepared.inputs.model_copy(update={"correction": correction, "prior_proposal": prior}),
-        prompt_yaml=prepared.prompt_yaml, source=prepared.prompt_source,
-    )
     await service.queue.enqueue(
         thread_id, scope, make_attempt(prepared, (intent_item_id,)),
         prepared_payload(prepared), expected_revision, policy=service.policy,

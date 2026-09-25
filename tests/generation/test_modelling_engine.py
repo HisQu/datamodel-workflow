@@ -24,6 +24,7 @@ from src.datamodel_workflow.generation.examples import Example
 from src.datamodel_workflow.generation.modelling import (
     AnnotationSourceInput,
     PriorModellingProposal,
+    renderable_modelling_stage_messages,
     prepare_modelling,
     run_modelling,
 )
@@ -212,6 +213,135 @@ async def test_configured_refine_stage_receives_plan_and_previous_model() -> Non
 
 
 @pytest.mark.asyncio
+async def test_composed_replan_uses_the_exact_bound_plan_for_each_model() -> None:
+    import yaml
+
+    prompt = yaml.safe_load(bundled_modelling_prompt())
+    prompt["schema_version"] = 2
+    plan, model = prompt["stages"]
+    plan.pop("depends_on", None)
+    plan["inputs"] = {}
+    model["id"] = "model_a"
+    model.pop("depends_on", None)
+    model["inputs"] = {"plan": "plan"}
+    model["messages"][-1]["template"] = model["messages"][-1]["template"].replace(
+        "{stage.plan.output}", "{input.plan}",
+    )
+    replan = json.loads(json.dumps(plan))
+    replan["id"] = "replan"
+    replan["inputs"] = {"prior_model": "model_a"}
+    replan["messages"][-1]["template"] += "\nPrevious model:\n{input.prior_model}"
+    model_b = json.loads(json.dumps(model))
+    model_b["id"] = "model_b"
+    model_b["inputs"] = {"plan": "replan", "prior_model": "model_a"}
+    model_b["messages"][-1]["template"] += "\nPrevious model:\n{input.prior_model}"
+    prompt["stages"] = [plan, model, replan, model_b]
+    prepared = prepare_modelling(
+        _inputs(), prompt_yaml=yaml.safe_dump(prompt), source=SOURCE,
+    )
+    assert [stage_id for stage_id, _, _ in renderable_modelling_stage_messages(prepared)] == ["plan"]
+    revised = json.loads(_plan())
+    revised["questions"][0]["question"] = "Which person filed the revised petition?"
+    adapter = MockAdapter([
+        _response(_plan()), _response(_model()),
+        _response(json.dumps(revised)), _response(_model()),
+    ])
+    result = await run_modelling(prepared, service=CompletionService(adapter))
+    assert result.status == "proposed", result.stages
+    assert [stage.stage_id for stage in result.stages] == [
+        "plan", "model_a", "replan", "model_b",
+    ]
+    model_a_request = "\n".join(message.content or "" for message in adapter.requests[1].messages)
+    model_b_request = "\n".join(message.content or "" for message in adapter.requests[3].messages)
+    assert "Who petitioned?" in model_a_request
+    assert "Which person filed the revised petition?" in model_b_request
+    assert "Which person filed the revised petition?" not in model_a_request
+    assert "Previous model:" in model_b_request
+
+
+@pytest.mark.asyncio
+async def test_composed_annotation_after_plan_feeds_only_its_selected_consumer() -> None:
+    import yaml
+
+    prompt = yaml.safe_load(bundled_modelling_prompt())
+    prompt["schema_version"] = 2
+    first_plan, model = prompt["stages"]
+    first_plan["inputs"] = {}
+    annotation = yaml.safe_load(bundled_annotation_prompt())["stages"][0]
+    second_plan = json.loads(json.dumps(first_plan))
+    second_plan["id"] = "source_plan"
+    second_plan["inputs"] = {"annotations": "annotate"}
+    second_plan["messages"][-1]["template"] += "\nSelected annotations:\n{input.annotations}"
+    model["inputs"] = {"plan": "source_plan"}
+    model.pop("depends_on", None)
+    model["messages"][-1]["template"] = model["messages"][-1]["template"].replace(
+        "{stage.plan.output}", "{input.plan}",
+    )
+    prompt["stages"] = [first_plan, annotation, second_plan, model]
+    sections = tuple(AnnotationSourceInput(
+        source_id=source.source_id,
+        header=SourceSection(text=source.text, start=0, end=len(source.text)),
+        allowed_labels=("Person",),
+    ) for source in _inputs().sources)
+    prepared = prepare_modelling(
+        _inputs(annotation_sources=sections),
+        prompt_yaml=yaml.safe_dump(prompt), source=SOURCE,
+    )
+    assert [stage_id for stage_id, _, _ in renderable_modelling_stage_messages(prepared)] == [
+        "plan", "annotate", "annotate",
+    ]
+    adapter = MockAdapter([
+        _response(_plan()),
+        _response('Header:\nEntities: [Person: "Alice"]\nSubentries:\n'),
+        _response('Header:\nEntities: [Person: "Bob"]\nSubentries:\n'),
+        _response(_plan()), _response(_model()),
+    ])
+    result = await run_modelling(prepared, service=CompletionService(adapter))
+    assert result.status == "proposed", result.stages
+    assert [stage.stage_id for stage in result.stages] == [
+        "plan", "annotate", "annotate", "source_plan", "turtle",
+    ]
+    second_plan_request = "\n".join(message.content or "" for message in adapter.requests[3].messages)
+    assert "Alice" in second_plan_request and "Bob" in second_plan_request
+
+
+@pytest.mark.asyncio
+async def test_composed_stages_stop_on_invalid_plan_or_shared_call_budget() -> None:
+    import yaml
+
+    prompt = yaml.safe_load(bundled_modelling_prompt())
+    prompt["schema_version"] = 2
+    prompt["stages"][1]["inputs"] = {"plan": "plan"}
+    prompt["stages"][1].pop("depends_on", None)
+    prompt["stages"][1]["messages"][-1]["template"] = (
+        prompt["stages"][1]["messages"][-1]["template"].replace(
+            "{stage.plan.output}", "{input.plan}",
+        )
+    )
+    content = yaml.safe_dump(prompt)
+    invalid_adapter = MockAdapter([_response("not a plan")])
+    invalid = await run_modelling(
+        prepare_modelling(_inputs(), prompt_yaml=content, source=SOURCE),
+        service=CompletionService(invalid_adapter),
+    )
+    assert invalid.status == "needs_review"
+    assert [stage.stage_id for stage in invalid.stages] == ["plan"]
+    assert len(invalid_adapter.requests) == 1
+
+    budget_adapter = MockAdapter([_response(_plan())])
+    budgeted = await run_modelling(
+        prepare_modelling(
+            _inputs(max_total_provider_calls=1), prompt_yaml=content, source=SOURCE,
+        ),
+        service=CompletionService(budget_adapter),
+    )
+    assert budgeted.status == "needs_review"
+    assert [stage.stage_id for stage in budgeted.stages] == ["plan", "turtle"]
+    assert budgeted.stages[-1].report.issues[0].code == "run_budget_exceeded"
+    assert len(budget_adapter.requests) == 1
+
+
+@pytest.mark.asyncio
 async def test_annotate_two_exact_sources_before_plan_and_model() -> None:
     import yaml
 
@@ -267,6 +397,37 @@ def test_annotation_configuration_requires_exact_server_sections_and_plan_depend
     )
     with pytest.raises(ValueError, match="must consume configured source annotations"):
         prepare_modelling(_inputs(), prompt_yaml=yaml.safe_dump(prompt), source=SOURCE)
+
+
+def test_composed_annotation_renders_frozen_accepted_examples() -> None:
+    import yaml
+
+    prompt = yaml.safe_load(bundled_modelling_prompt())
+    prompt["stages"].insert(0, yaml.safe_load(bundled_annotation_prompt())["stages"][0])
+    prompt["stages"][1]["depends_on"] = ["annotate"]
+    prompt["stages"][1]["messages"][-1]["template"] += "\n{stage.annotate.output}"
+    sources = _inputs().sources
+    sections = tuple(AnnotationSourceInput(
+        source_id=source.source_id,
+        header=SourceSection(text=source.text, start=0, end=len(source.text)),
+        allowed_labels=("Person",),
+    ) for source in sources)
+    example_source = sources[0]
+    example = Example(
+        document=example_source.document, source_text=example_source.text,
+        accepted_output={
+            "section_spans": [[0, len(example_source.text)]],
+            "draft": {"header": [{"type": "Person", "value": "Alice"}], "subentries": []},
+        },
+        snapshot_sha256=_base().closure_sha256, score=0.9,
+    )
+    prepared = prepare_modelling(
+        _inputs(annotation_sources=sections, examples=(example,), example_task="annotation"),
+        prompt_yaml=yaml.safe_dump(prompt), source=SOURCE,
+    )
+    messages = renderable_modelling_stage_messages(prepared)[0][2]
+    assert any("Alice petitioned." in (message.content or "") and
+               '[Person: "Alice"]' in (message.content or "") for message in messages)
 
 
 @pytest.mark.asyncio

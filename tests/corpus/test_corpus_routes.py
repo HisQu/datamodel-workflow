@@ -27,6 +27,21 @@ def _edit(document_id: str, expected: str | None, operation: str,
 
 @pytest.mark.integration
 @pytest.mark.asyncio
+async def test_rg_source_lookup_accepts_short_id_and_returns_canonical_reference(disposable_mongo):
+    await disposable_mongo["RG_raw"].insert_one(
+        {"id": "10100082", "header": "Regest 82", "subentries": []},
+    )
+    config = ProjectConfig(corpus_policy=CorpusPolicy(read_user_ids=("reader",)))
+    service = installed_corpus_source(config, disposable_mongo)
+    await service.repository.ensure_indexes()
+    async with corpus_client(disposable_mongo, config) as client:
+        found = await client.get("/api/corpus/source", params={"document_id": "1/82"})
+        assert found.status_code == 200, found.text
+        assert found.json()["current"]["document_id"] == "10100082"
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
 async def test_rg_first_read_bootstrap_preview_save_reload_and_old_refs(disposable_mongo):
     identifier = "RG/Ä 14"
     sections = ["Petcr\r\nä", "Second"]

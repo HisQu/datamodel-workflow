@@ -6,8 +6,7 @@ import asyncio
 from datetime import UTC, datetime, timedelta
 
 import pytest
-import pytest_asyncio
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, HTTPException
 from httpx import ASGITransport, AsyncClient
 
 from src.datamodel_workflow.application_settings import ApplicationSettings
@@ -17,7 +16,6 @@ from src.datamodel_workflow.generation.context import (
     CompletionSelection,
     SourceSection,
 )
-from src.datamodel_workflow.generation.prompts import PromptSource
 from src.datamodel_workflow.generation.engine import prepare_annotation
 from src.datamodel_workflow.generation.examples import (
     document_vector_id,
@@ -29,7 +27,6 @@ from src.datamodel_workflow.connections.models import CreateConnection
 from src.datamodel_workflow.connections.secrets import ConnectionKeyring
 from src.datamodel_workflow.connections.service import ConnectionService
 from src.datamodel_workflow.runtime.inputs import load_thread_references
-from src.datamodel_workflow.projects.context import DatamodelSnapshotRef
 from src.datamodel_workflow.routes.threads import StartAnnotation, create_thread_router
 from src.datamodel_workflow.text_references import document_reference
 from src.datamodel_workflow.threads.acceptance import AcceptanceService
@@ -38,101 +35,12 @@ from src.datamodel_workflow.threads.models import (
     ThreadCreate,
     ThreadScope,
 )
-from src.datamodel_workflow.threads.queue import WorkerPolicy
 from src.datamodel_workflow.threads.repository import ThreadRepository
 from src.datamodel_workflow.threads.service import ThreadService, prepared_run
 from src.datamodel_workflow.threads.worker import ThreadWorker
+from tests.support.annotation_routes import POLICY, PROMPT, SNAPSHOT
 
-pytest_plugins = ("tests.support.mongo",)
-POLICY = WorkerPolicy(poll_seconds=0.01)
-SNAPSHOT = DatamodelSnapshotRef(commit_sha="a" * 40, closure_sha256="b" * 64)
-PROMPT = PromptSource(
-    repository="HisQu/Prompts",
-    commit_sha="c" * 40,
-    path="prompts/rg_annotation_v1.yaml",
-    scope="default",
-)
-
-
-@pytest_asyncio.fixture
-async def http_workflow(disposable_mongo):
-    repository = ThreadRepository(disposable_mongo)
-    acceptance = AcceptanceService(disposable_mongo)
-    service = ThreadService(repository, acceptance, policy=POLICY)
-    service.source_versions = {}
-    await acceptance.ensure_indexes()
-    prepared_count = []
-
-    async def prepare(body: StartAnnotation, scope: ThreadScope):
-        prepared_count.append(body.thread_id)
-        header = "😀 Abardus"
-        subentry = "Roma"
-        text = f"{header}\n{subentry}"
-        inputs = AnnotationInput(
-            document=document_reference(
-                project_id=scope.project_id,
-                corpus_id="rg",
-                document_id=body.document_id,
-                revision="source-v1",
-                text=text,
-            ),
-            document_text=text,
-            intent=body.intent,
-            header=SourceSection(text=header, start=0, end=len(header)),
-            subentries=(
-                SourceSection(text=subentry, start=len(header) + 1, end=len(text)),
-            ),
-            snapshot=SNAPSHOT,
-            selection=body.selection,
-            configuration_sha256="d" * 64,
-            guidelines="### Kategorie: Names\n#### Label: Person\n#### Label: Place",
-            feedback_limit=0,
-        )
-        return prepare_annotation(
-            inputs, prompt_yaml=bundled_annotation_prompt(), source=PROMPT
-        )
-
-    async def check_branch(branch: str):
-        if branch not in {"main", "review"}:
-            raise HTTPException(403, "branch access denied")
-
-    async def service_factory():
-        return service
-
-    async def load_documents(document_ids: list[str], scope: ThreadScope):
-        if "missing" in document_ids:
-            raise LookupError("source document not found")
-        return tuple(document_reference(
-            project_id=scope.project_id, corpus_id="rg", document_id=document_id,
-            revision=service.source_versions.get(document_id, "source-v1"),
-            text="😀 Abardus\nRoma" + service.source_versions.get(document_id, ""),
-        ) for document_id in document_ids)
-
-    async def authorized(x_test_owner: str = Header(default="alice")):
-        return {"_id": x_test_owner}
-
-    app = FastAPI()
-    app.dependency_overrides[get_authorized_user] = authorized
-    app.include_router(
-        create_thread_router(
-            project_id="rg",
-            service_factory=service_factory,
-            prepare=prepare,
-            check_branch=check_branch,
-            load_documents=load_documents,
-            corpus_id="rg",
-            capabilities=lambda: {
-                "can_save_intent": True, "annotation_ready": False,
-                "datamodel_generation_ready": False,
-                "reasons": ["core_snapshot_unconfigured"],
-                "stages": {"intent": True, "annotation": False, "datamodel": False},
-            },
-        )
-    )
-    async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://test"
-    ) as client:
-        yield client, service, disposable_mongo, prepared_count
+pytest_plugins = ("tests.support.mongo", "tests.support.annotation_routes")
 
 
 def start_payload(thread_id="t1", branch="main"):

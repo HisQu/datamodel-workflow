@@ -10,6 +10,7 @@ from src.datamodel_workflow.datamodel_snapshots.content_cache import (
 from src.datamodel_workflow.datamodel_snapshots.models import git_blob_sha
 from src.datamodel_workflow.datamodel_snapshots.source import (
     MovedTagError,
+    SnapshotSourceError,
     SnapshotSource,
     StaleSnapshotError,
 )
@@ -93,6 +94,41 @@ def test_bad_blob_and_bad_path_fail_before_cache_population():
     with pytest.raises(ValueError):
         source.read_pinned_file(REPO, A, "../escape.ttl")
     assert len(get.calls) == count
+
+
+def test_pinned_directory_listing_uses_validated_snapshot_source_boundary():
+    directory = "prompts/personal/alice"
+    path = f"{directory}/recipe.yaml"
+    get = FakeGet()
+    get.answers = [Response(200, [
+        {"type": "file", "name": "recipe.yaml", "path": path, "sha": B},
+        {"type": "dir", "name": "nested", "path": f"{directory}/nested"},
+    ]), Response(404)]
+    source = SnapshotSource(cache(), get)
+    listed = source.list_pinned_directory(REPO, A, directory)
+    assert [(item.name, item.path, item.blob_sha) for item in listed] == [
+        ("recipe.yaml", path, B),
+    ]
+    assert get.calls[0][0].endswith(f"contents/{directory}?ref={A}")
+    assert source.list_pinned_directory(REPO, A, "prompts/personal/other") == ()
+    with pytest.raises(ValueError):
+        source.list_pinned_directory(REPO, A, "../escape")
+    assert len(get.calls) == 2
+
+
+def test_pinned_directory_rejects_untrusted_listing_and_github_limit():
+    directory = "prompts/personal/alice"
+    get = FakeGet()
+    get.answers = [
+        Response(200, [{"type": "file", "name": "recipe.yaml",
+                        "path": "prompts/personal/bob/recipe.yaml", "sha": B}]),
+        Response(200, [{"type": "dir"}] * 1000),
+    ]
+    source = SnapshotSource(cache(), get)
+    with pytest.raises(SnapshotSourceError, match="unexpected path"):
+        source.list_pinned_directory(REPO, A, directory)
+    with pytest.raises(SnapshotSourceError, match="1000-entry limit"):
+        source.list_pinned_directory(REPO, A, directory)
 
 
 def test_404_does_not_fall_back_to_stale():

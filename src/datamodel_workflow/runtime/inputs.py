@@ -18,7 +18,7 @@ from ..generation.examples import (
 )
 from ..projects.corpus_sources import (
     CorpusSource, accepted_current_texts, installed_corpus_source,
-    load_current_documents,
+    load_current_documents, normalize_source_document_id,
 )
 from ..text_references import DocumentRef, require_document_text, segment_reference
 from ..threads.acceptance import AcceptanceService
@@ -45,6 +45,8 @@ async def load_thread_documents(
     document_ids: Sequence[str], scope: ThreadScope, settings: ApplicationSettings,
 ) -> tuple[tuple[DocumentRef, tuple[str, ...]], ...]:
     """Resolve selected sources in one bounded query, preserving selection order."""
+    document_ids = tuple(normalize_source_document_id(settings.project, identifier)
+                         for identifier in document_ids)
     if not 1 <= len(document_ids) <= 20 or len(set(document_ids)) != len(document_ids):
         raise ValueError("select one to twenty distinct source documents")
     if scope.project_id != settings.project.project_id:
@@ -85,12 +87,16 @@ async def load_workflow_examples(
     snapshot_sha256: str,
     scope: ThreadScope,
     settings: ApplicationSettings,
+    max_examples: int | None = None,
 ) -> ExampleSelection:
     """Select a bounded accepted set for one or more exact source revisions."""
     if not 1 <= len(queries) <= 20:
         raise ValueError("select one to twenty example queries")
     if scope.project_id != settings.project.project_id:
         raise HTTPException(403, "Project access denied")
+    selected_limit = settings.workflow.max_examples if max_examples is None else max_examples
+    if not 1 <= selected_limit <= settings.workflow.max_examples:
+        raise ValueError("example count exceeds installed workflow limit")
     for document, text in queries:
         if (document.project_id != scope.project_id
                 or document.corpus_id != settings.project.corpus_id):
@@ -153,7 +159,7 @@ async def load_workflow_examples(
             accepted=cached, ranker=ranker, current_loader=current_sources,
             query=document, query_text=text, branch=branch, task=task,
             snapshot_sha256=snapshot_sha256,
-            max_examples=settings.workflow.max_examples,
+            max_examples=selected_limit,
             candidate_limit=settings.workflow.example_candidate_limit,
         )
         if configured_index_missing and selected.reason == "missing_index":
@@ -170,7 +176,7 @@ async def load_workflow_examples(
     chosen = tuple(sorted(
         best.values(), key=lambda item: (-item.score, item.document.document_id,
                                          item.document.revision),
-    )[:settings.workflow.max_examples])
+    )[:selected_limit])
     reasons = tuple(dict.fromkeys(item.reason for item in selections if item.reason))
     warnings = tuple(warning for item in selections for warning in item.warnings)
     return ExampleSelection(chosen, None if chosen else "; ".join(reasons) or "no_accepted_examples", warnings)

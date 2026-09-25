@@ -11,6 +11,7 @@ from gta.completion import Message, Usage
 from ..validation.models import RdfInput
 from .context import AnnotationDraft, FrozenModel, ValidationReport
 from .modelling import ModellingResult, ModellingStageResult, PreparedModellingRun
+from .pipelines import terminal_model_stage_ids
 from .stages.modelling import ModelProposal, PlanProposal, ProposedQuestion
 
 _MAX_OUTPUT_BYTES = 8_000_000
@@ -165,9 +166,12 @@ def _cq_changes(prepared: PreparedModellingRun, result: ModellingResult) -> tupl
     prior = prepared.inputs.prior_proposal
     if prior is None or prior.plan is None:
         return ()
+    plan_id, _ = terminal_model_stage_ids(prepared.prompt_yaml)
     current = next((stage.proposal for stage in result.stages
-                    if isinstance(stage.proposal, PlanProposal)), None)
+                    if stage.stage_id == plan_id and isinstance(stage.proposal, PlanProposal)), None)
     if current is None:
+        if result.status == "proposed":
+            raise ValueError("terminal model's selected plan is absent from the result")
         return ()
     before = {question.id: question for question in prior.plan.questions}
     after = {question.id: question for question in current.questions}

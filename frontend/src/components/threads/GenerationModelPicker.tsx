@@ -19,10 +19,14 @@ interface Props {
   allowPersonal?: boolean;
   ownerId?: string | null;
   onGenerate: (selection: ModelSelection) => Promise<void>;
+  onPreview?: (selection: ModelSelection) => Promise<void>;
+  onSelectionChange?: () => void;
+  previewBusy?: boolean;
+  previewDisabled?: boolean;
 }
 
 export default function GenerationModelPicker({ api, useCase, selectId, buttonLabel, busy, disabled,
-  allowPersonal = false, ownerId = null, onGenerate }: Props) {
+  allowPersonal = false, ownerId = null, onGenerate, onPreview, onSelectionChange, previewBusy, previewDisabled }: Props) {
   const { t } = useTranslation();
   const [connectionId, setConnectionId] = useState(allowPersonal ? "" : "installation");
   const [connections, setConnections] = useState<PersonalConnection[]>([]);
@@ -111,7 +115,7 @@ export default function GenerationModelPicker({ api, useCase, selectId, buttonLa
     {allowPersonal && <>
       <label className={FORM_LABEL_CLASS} htmlFor={`${selectId}-connection`}>{t("threads.connection")}</label>
       <select id={`${selectId}-connection`} className={FORM_SELECT_CLASS} value={visibleConnectionId}
-        disabled={busy} onChange={event => setConnectionId(event.target.value)}>
+        disabled={busy} onChange={event => { onSelectionChange?.(); setConnectionId(event.target.value); }}>
         <option value="">{t("threads.chooseConnection")}</option>
         {(loadedOwner === ownerId ? connections : []).map(item => <option key={item.id} value={item.id}>
           {item.label} ({item.provider})</option>)}
@@ -135,7 +139,7 @@ export default function GenerationModelPicker({ api, useCase, selectId, buttonLa
     </>}
     <label className={FORM_LABEL_CLASS} htmlFor={selectId}>{t("threads.model")}</label>
     <select id={selectId} className={FORM_SELECT_CLASS} value={catalog.selectedModel}
-      onChange={event => catalog.setSelectedModel(event.target.value)}
+      onChange={event => { onSelectionChange?.(); catalog.setSelectedModel(event.target.value); }}
       disabled={busy || catalog.loading || (allowPersonal && !catalogConnectionId)}>
       <option value="">{t("threads.chooseModel")}</option>
       {catalog.models.map(model => <option key={modelOptionKey(model)} value={modelOptionKey(model)}>
@@ -144,6 +148,11 @@ export default function GenerationModelPicker({ api, useCase, selectId, buttonLa
     </select>
     {catalog.error && <p role="alert" className="threads-error">{catalog.error}</p>}
     <ModelProviderNotice providers={catalog.unavailableProviders} />
+    {onPreview && <AppButton disabled={busy || previewBusy || previewDisabled || !catalog.selectedEntry}
+      onClick={() => catalog.selectedEntry && onPreview({ provider: catalog.selectedEntry.provider,
+        model: catalog.selectedEntry.provider_model_id,
+        connection_id: catalog.selectedEntry.connection_id,
+        ...(localRunner ? { connection_mode: "local" as const } : {}) })}>{t("threads.previewWorkflow")}</AppButton>}
     <AppButton variant="primary" disabled={busy || disabled || !catalog.selectedEntry}
       onClick={() => catalog.selectedEntry && onGenerate({ provider: catalog.selectedEntry.provider,
         model: catalog.selectedEntry.provider_model_id,

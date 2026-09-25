@@ -2,52 +2,63 @@
 
 Current combined verification, ownership and next priority: [WP26–29 continuation handoff](../Workpackage26-29-Continuation.md).
 
-This WP29 slice uses the existing generation panels, Git prompt revisions and
+This WP29 slice uses the existing thread panels, Git prompt revisions and
 worker. It adds no provider or prompt store. Core is ready locally for model
-design; annotation remains unavailable until its separate guidelines and prompt
-are configured. The steps below verify the installed slice only. They do not
+design. The annotation starter prompt is pinned, but Core annotation still needs
+reviewed compatible labels and guidelines. The steps below verify the installed slice only. They do not
 sign off replacement of the NER and OPA repository workflows.
 
-1. Open the [local Core review thread](http://127.0.0.1:3012/app?view=threads&thread=thread_core_activation_review).
-2. Open **Generate datamodel proposal**, then **Recipe and prompts**.
+1. Open the [local composed-recipe review thread](http://127.0.0.1:3012/app?view=threads&thread=thread_pipeline_composition_review_20260925).
+2. Open **Workflow and prompts** in the thread before **Generate datamodel proposal**. Inspect the installed recipe, or select `research_workflow_review` under **Browse saved recipes** and choose **Load saved**.
 3. Open a stage to inspect its prompt sections. Choose **Customize copy** and
    change a section. The generation button must stay disabled while edits are
    unsaved.
 4. Choose **Validate recipe**. A valid result checks structure, required source
    markers and dependencies. It makes no model call and does not establish
    historical correctness. Removing `{intent}` from a required stage must fail.
-5. Optionally add a model stage, edit its prompt and dependencies, then validate.
-   Only the installed annotation/plan/model contracts are supported. Removing a
-   referenced stage must fail validation until its references are corrected.
+5. Add/reorder supported stages, bind typed inputs and choose allowed tools; validate
+   a plan → model → replan → model recipe. Only annotation/plan/model stage kinds
+   are installed. Removing a referenced stage must fail validation until its
+   bindings are corrected.
 6. Choose **Use installed recipe** to discard the draft and restore the original
    generation selection. Closing the editor alone must not discard edits or
    silently run the old recipe.
 
-Personal saving is deliberately unset in the local configuration. Editing and
-validation work; **Save and use revision** remains disabled with a short reason.
-To enable saving later, an installation administrator sets the existing
-`workflow.prompt_write_branch` to a real branch in each task's configured prompt
-repository and ensures the existing GitHub App can write there. This is an actual
-Git write destination, not local-only storage. No additional credential or prompt
-database is introduced. Restart the local backend/worker after configuration changes.
+The local installation now sets `workflow.prompt_write_branch` to the existing
+`refactor/prompt-library` branch in the configured prompt repository and uses the
+existing GitHub App. This is a Git write destination, not local-only storage;
+no new credential or prompt database is introduced. A live personal save/reload,
+catalogue lookup and stale-blob conflict succeeded for `research_workflow_review`
+at commit `1338b7517bc52c5325189ef12353cc7b98685741`; see the ignored
+[local evidence](../../.local/workflow-live-evidence.json). This verifies Git
+recipe storage, not annotation guideline compatibility or research quality.
 
-With writing configured, save a named copy and verify that its selected revision
-is visible. Reload it by its saved recipe ID before editing again. Concurrent
+The complete local checks passed 980 offline backend tests, 193 disposable-Mongo
+tests (two unconfigured Fuseki skips), 234 frontend tests and all 13 configured
+lint/type checks. Later focused checks covered exact terminal plan/model selection
+and editor focus; TypeScript and the production build also passed. A browser
+trial loaded a saved recipe, renamed a stage without losing focus, validated it
+and previewed the inputs with no generation call. Core annotation preparation
+currently returns HTTP 409 because its snapshot has no explicit label guidelines;
+configure reviewed guidelines before an annotation trial.
+
+Save a named copy and verify that its selected revision appears in the catalogue.
+Reload it by selection before editing again. Concurrent
 edits must produce a reload conflict rather than overwrite another save. Each new
 attempt uses the selected exact commit; older attempts retain their frozen bytes.
 Saving or validating a recipe does not start generation.
 
 The automated tests cover task-specific repository selection, authentication,
 owner-scoped saving, invalid compositions, stale Git blobs, exact run selection,
-and browser component request races. A browser run against the local service
-checks inspection/edit/validation/reset without paid generation or remote Git
-writes. Live personal saving and a historian's assessment remain separate checks.
+and browser component request races. The local trial also prepared the four-stage
+RG recipe and rejected a mismatched preview hash with HTTP 409 before enqueue or
+provider calls. A completed paid run and historian assessment remain separate checks.
 
 ## Pending thread-path acceptance
 
 The following checks are required before calling the old NER and OPA workflows
-replaced. Keep them pending until there is implementation and local evidence;
-the current recipe validation endpoint checks YAML and stage bindings only.
+replaced. Keep them pending until implementation and local evidence are complete;
+recipe validation and the resolved preview are distinct operations.
 
 1. Open an annotation or modelling thread before selecting Generate. Browse
    authorized saved recipes by task, owner and exact revision, inspect/edit each
@@ -59,7 +70,8 @@ the current recipe validation endpoint checks YAML and stage bindings only.
    with available inputs resolved and future stage outputs explicitly bound,
    plus exact document and ontology revisions, selected
    example IDs and compatibility/selection reasons, and estimated tokens. The
-   preview makes no provider call. Changing source, intent, recipe, context or
+   preview makes no provider call and displays a hash of the resolved prepared
+   input. Changing source, intent, recipe, context or
    access invalidates it. A run uses the same frozen prepared identity or asks
    for a new preview; its first-stage messages reproduce the displayed bytes.
    Later stage messages are recorded after their upstream outputs resolve.
@@ -79,6 +91,7 @@ the current recipe validation endpoint checks YAML and stage bindings only.
    consume a stale preview. Replay an older attempt from its frozen inputs after
    the prompt, examples and source records change.
 
-Implement these with the existing `PromptSet` registry, preparation functions,
-accepted-example selector, bounded knowledge index and worker. Do not create a
-second workflow engine or make the future WP30 canvas a prerequisite.
+Implement these with typed `PromptSet` stage ports and the existing `run_stage`,
+preparation, accepted-example selector, bounded knowledge index and worker. NER
+and OPA are reusable starter compositions, not fixed repository wrappers. Retire
+legacy consumers only after replacement acceptance; the WP30 canvas is last.

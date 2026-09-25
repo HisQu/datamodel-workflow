@@ -14,7 +14,7 @@ from ..rdf import verify_file
 from ..validation.models import RdfInput
 from .config import KnowledgeConfig
 from .index import KnowledgeIndex, build_index
-from .ranking import KnowledgeContext, select_context
+from .ranking import ContextMode, KnowledgeContext, select_context
 
 if TYPE_CHECKING:
     from ..datamodel_snapshots.resolver import SnapshotResolver
@@ -32,6 +32,8 @@ def knowledge_from_snapshot(
     config: KnowledgeConfig,
     *,
     token_budget: int,
+    mode: ContextMode = "full",
+    query_text: str = "",
 ) -> LoadedKnowledge:
     """Render every owned term or fail before generation; no unapproved cutoff."""
     sources = tuple(
@@ -40,6 +42,7 @@ def knowledge_from_snapshot(
     ) + tuple(RdfInput(*item) for item in resolver.dependency_inputs(build.manifest))
     return knowledge_from_frozen_inputs(
         build.manifest, sources, config, token_budget=token_budget,
+        mode=mode, query_text=query_text,
     )
 
 
@@ -49,6 +52,8 @@ def knowledge_from_frozen_inputs(
     config: KnowledgeConfig,
     *,
     token_budget: int,
+    mode: ContextMode = "full",
+    query_text: str = "",
 ) -> LoadedKnowledge:
     """Rebuild request tools from persisted exact bytes without network access."""
     by_path = {item.path: item for item in modules}
@@ -82,7 +87,10 @@ def knowledge_from_frozen_inputs(
             graphs[document.final_url] = Graph().parse(data=source.content, format="turtle")
     if len(graphs) != len(modules):
         raise ValueError("frozen ontology module set differs from pinned manifest")
-    return _from_graphs(graphs, config, manifest.closure_sha256, token_budget)
+    return _from_graphs(
+        graphs, config, manifest.closure_sha256, token_budget,
+        mode=mode, query_text=query_text,
+    )
 
 
 def _from_graphs(
@@ -90,6 +98,9 @@ def _from_graphs(
     config: KnowledgeConfig,
     closure_sha256: str,
     token_budget: int,
+    *,
+    mode: ContextMode = "full",
+    query_text: str = "",
 ) -> LoadedKnowledge:
     index = build_index(
         source_graphs,
@@ -100,17 +111,17 @@ def _from_graphs(
     # budget applies to context alone; the full request is checked separately.
     context = select_context(
         index,
-        "",
-        mode="full",
+        query_text,
+        mode=mode,
         token_budget=token_budget,
         token_counter=lambda text: (
             estimate_tokens((Message(role="user", content=text),)).tokens
         ),
     )
-    if context.truncated:
+    if context.truncated and mode == "full":
         raise ValueError("full knowledge context exceeds the estimated token budget")
     if not context.terms:
-        raise ValueError("configured knowledge ownership yielded no model terms")
+        raise ValueError("selected knowledge context yielded no model terms")
     return LoadedKnowledge(index=index, context=context)
 
 
@@ -120,8 +131,11 @@ def full_context_from_snapshot(
     config: KnowledgeConfig,
     *,
     token_budget: int,
+    mode: ContextMode = "full",
+    query_text: str = "",
 ) -> KnowledgeContext:
     """Retain the annotation API while sharing its verified index with tools."""
     return knowledge_from_snapshot(
-        resolver, build, config, token_budget=token_budget
+        resolver, build, config, token_budget=token_budget,
+        mode=mode, query_text=query_text,
     ).context

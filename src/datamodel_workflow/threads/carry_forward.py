@@ -9,14 +9,17 @@ from __future__ import annotations
 import json
 from typing import Any, cast
 
+from ..generation.pipelines import terminal_model_stage_ids
 from .models import Attempt
 
 Item = dict[str, Any]
 
 
-def _proposal(content: dict[str, Any], kind: str) -> dict[str, Any] | None:
+def _proposal(
+    content: dict[str, Any], kind: str, stage_id: str | None = None,
+) -> dict[str, Any] | None:
     for stage in reversed(content.get("stages", ())):
-        if stage.get("proposal_kind") == kind and isinstance(
+        if (stage_id is None or stage.get("stage_id") == stage_id) and stage.get("proposal_kind") == kind and isinstance(
             stage.get("proposal"), dict
         ):
             return cast(dict[str, Any], stage["proposal"])
@@ -112,8 +115,19 @@ def carry_forward(
     if draft:
         assert current is not None
     content = draft["body"]["content"] if draft else None
-    plan = _proposal(content, "plan") if content else None
-    model = _proposal(content, "model") if content else None
+    selection: tuple[str, str] | None = None
+    if content and draft:
+        selected_attempt = by_id.get(draft["body"].get("attempt_id") or thread.get("current_attempt_id"))
+        prepared = selected_attempt["body"].get("prepared") if selected_attempt else None
+        if isinstance(prepared, dict) and prepared.get("kind") == "datamodel":
+            prompt_yaml = prepared.get("prompt_yaml")
+            if not isinstance(prompt_yaml, str):
+                raise ValueError("modelling draft lacks its frozen recipe")
+            selection = terminal_model_stage_ids(prompt_yaml)
+    plan = _proposal(content, "plan", selection[0] if selection else None) if content else None
+    model = _proposal(content, "model", selection[1] if selection else None) if content else None
+    if selection and content and content.get("status") == "proposed" and (plan is None or model is None):
+        raise ValueError("modelling draft lacks its bound terminal model and plan")
     attempt = by_id.get(thread.get("current_attempt_id"))
     if thread.get("current_attempt_id") and (
         attempt is None or attempt["type"] != "attempt"

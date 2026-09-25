@@ -5,6 +5,7 @@ import pytest
 from fastapi import HTTPException
 import src.datamodel_workflow.runtime.generation as runtime
 import src.datamodel_workflow.runtime.inputs as workflow_inputs
+from src.datamodel_workflow.generation.context import WorkflowContextChoice
 from src.datamodel_workflow.content_hash import utf8_sha256
 from src.datamodel_workflow.projects.config import ProjectConfig
 from src.datamodel_workflow.text_references import document_reference
@@ -26,6 +27,30 @@ async def test_runtime_prepares_real_index_example_and_pinned_context(
     assert "Person <https://example.test/model#Person>" in result.messages[1].content
     assert accepted.eligibility_calls == accepted.batch_calls == 1
     assert collection.calls == 2
+
+
+@pytest.mark.asyncio
+async def test_annotation_context_choice_uses_ranked_terms_and_can_disable_examples(
+    tmp_path, monkeypatch,
+):
+    settings, body, scope, accepted, _ = configure_annotation_runtime(tmp_path, monkeypatch)
+    legacy = await runtime.prepare_request(body, scope, settings)
+    assert "context_choice" not in legacy.model_dump(mode="json")
+    assert '"context_choice"' not in legacy.model_dump_json()
+    selected = await runtime.prepare_request(
+        body.model_copy(update={"intent": "Find Person mentions"}), scope, settings,
+        context_choice=WorkflowContextChoice(knowledge_mode="ranked", example_count=0),
+    )
+    assert selected.context_choice is not None
+    assert selected.example_documents == ()
+    assert selected.example_selection_reason == "disabled_by_context_choice"
+    assert "Person <https://example.test/model#Person>" in selected.messages[1].content
+    assert accepted.eligibility_calls == 1
+    with pytest.raises(ValueError, match="installed workflow limit"):
+        await runtime.prepare_request(
+            body, scope, settings,
+            context_choice=WorkflowContextChoice(example_count=6),
+        )
 
 
 @pytest.mark.asyncio

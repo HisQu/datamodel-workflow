@@ -31,13 +31,15 @@ from .context import (
     GenerationTurn,
     SourceSection,
     ValidationReport,
+    WorkflowContextChoice,
 )
-from .prompts import PromptSource
+from .prompts import PromptSet, PromptSource, PromptStage
 from .examples import Example
 from .execution import StageExecution, run_stage
+from .engine import format_annotation_example
 from .modelling_checks import CandidateCheck, check_candidate
 from .pipelines import resolve_installed_pipeline
-from .prompts import prepare_prompt, render_messages
+from .prompts import placeholders, prepare_prompt, render_messages
 from .request_tools import RequestToolContext
 from .stages.annotate import parse_annotation, validate_annotation
 from .stages.modelling import (
@@ -86,6 +88,9 @@ class ModellingInput(FrozenModel):
     example_task: Literal["annotation"] | None = None
     knowledge_config: KnowledgeConfig | None = None
     example_selection_reason: str = Field(default="not_requested", min_length=1, max_length=500)
+    context_choice: WorkflowContextChoice | None = Field(
+        default=None, exclude_if=lambda value: value is None,
+    )
     correction: str | None = Field(default=None, max_length=16_000)
     prior_proposal: PriorModellingProposal | None = None
     snapshot: DatamodelSnapshotRef
@@ -255,8 +260,18 @@ def prepare_modelling(
     resolve_installed_pipeline(prompt_set, "datamodel")
     if any(stage.tools for stage in prompt_set.stages) and inputs.knowledge_config is None:
         raise ValueError("configured request tools require frozen knowledge configuration")
-    if (prompt_set.stages[0].parser == "annotation") != bool(inputs.annotation_sources):
+    if any(stage.parser == "annotation" for stage in prompt_set.stages) != bool(inputs.annotation_sources):
         raise ValueError("configured annotation requires exact per-source sections and labels")
+    if any(
+        stage.parser == "annotation" and any(
+            source == "examples" for message in stage.messages
+            for source, _ in placeholders(message.template)
+        ) for stage in prompt_set.stages
+    ):
+        if inputs.examples and inputs.example_task != "annotation":
+            raise ValueError("annotation examples require accepted annotation task")
+        for index, example in enumerate(inputs.examples, 1):
+            format_annotation_example(index, example)
     # Detach mutable mappings inside third-party dataclasses from the caller.
     frozen_inputs = ModellingInput.model_validate_json(inputs.model_dump_json())
     return PreparedModellingRun(
@@ -304,6 +319,86 @@ def _values(inputs: ModellingInput) -> dict[str, str]:
     }
 
 
+def render_modelling_stage_messages(
+    prompt_set: PromptSet, stage: PromptStage, inputs: ModellingInput,
+    values: dict[str, str], *, source_id: str | None = None,
+    artifacts: dict[str, PlanProposal | ModelProposal | list[dict[str, object]]] | None = None,
+) -> tuple[Message, ...]:
+    """Render one executable stage from its exact frozen inputs and prior outputs."""
+    selected = dict(values)
+    if prompt_set.schema_version == 2:
+        for port, producer_id in stage.inputs.items():
+            if artifacts is None or producer_id not in artifacts:
+                raise ValueError(f"stage input {port} lacks output from {producer_id}")
+            artifact = artifacts[producer_id]
+            selected[f"input.{port}"] = (
+                artifact.model_dump_json() if isinstance(artifact, (PlanProposal, ModelProposal))
+                else json.dumps(artifact, ensure_ascii=False)
+            )
+    if stage.parser == "annotation":
+        if source_id is None:
+            raise ValueError("annotation stage needs one selected source")
+        sections = next((item for item in inputs.annotation_sources
+                         if item.source_id == source_id), None)
+        if sections is None:
+            raise ValueError("annotation sections are missing for the selected source")
+        selected.update({
+            "allowed_labels": ", ".join(sections.allowed_labels),
+            "category_names": ", ".join(sections.category_names) or "(none)",
+            "document.header": sections.header.text,
+            "document.subentries": "\n".join(
+                f'Subentry {index}: "{item.text}"'
+                for index, item in enumerate(sections.subentries, 1)
+            ) or "(No subentries)",
+            "datamodel.relevant": inputs.context_text,
+        })
+    else:
+        schema = PlanProposal if stage.parser == "plan" else ModelProposal
+        selected["proposal_schema"] = json.dumps(schema.model_json_schema(), ensure_ascii=False)
+    examples = (
+        tuple(format_annotation_example(index, example) for index, example in enumerate(inputs.examples, 1))
+        if stage.parser == "annotation" and inputs.example_task == "annotation"
+        else ()
+    )
+    rendered = render_messages(prompt_set, stage.id, selected, examples=examples)
+    return tuple(Message(role=role, content=content) for role, content in rendered)
+
+
+def first_modelling_stage_messages(
+    prepared: PreparedModellingRun,
+) -> tuple[tuple[str | None, tuple[Message, ...]], ...]:
+    """Preview only stage inputs available before any provider output exists."""
+    prompt_set = prepare_prompt(prepared.prompt_yaml, prepared.prompt_source)
+    first = resolve_installed_pipeline(prompt_set, "datamodel")[0]
+    values = _values(prepared.inputs)
+    source_ids = (tuple(source.source_id for source in prepared.inputs.sources)
+                  if first.parser == "annotation" else (None,))
+    return tuple((source_id, render_modelling_stage_messages(
+        prompt_set, first, prepared.inputs, values, source_id=source_id,
+    )) for source_id in source_ids)
+
+
+def renderable_modelling_stage_messages(
+    prepared: PreparedModellingRun,
+) -> tuple[tuple[str, str | None, tuple[Message, ...]], ...]:
+    """Preview every stage whose typed inputs need no provider output yet."""
+    prompt_set = prepare_prompt(prepared.prompt_yaml, prepared.prompt_source)
+    stages = resolve_installed_pipeline(prompt_set, "datamodel")
+    selected = stages if prompt_set.schema_version == 2 else stages[:1]
+    values = _values(prepared.inputs)
+    result: list[tuple[str, str | None, tuple[Message, ...]]] = []
+    for stage in selected:
+        if stage.inputs:
+            continue
+        source_ids = (tuple(source.source_id for source in prepared.inputs.sources)
+                      if stage.parser == "annotation" else (None,))
+        for source_id in source_ids:
+            result.append((stage.id, source_id, render_modelling_stage_messages(
+                prompt_set, stage, prepared.inputs, values, source_id=source_id,
+            )))
+    return tuple(result)
+
+
 def _feedback(issues: tuple[AnnotationIssue, ...]) -> str:
     details = "\n".join(f"{item.location}: {item.code}: {item.message}" for item in issues)
     return "Correct the issues and return the complete JSON proposal, without approving it.\n" + details
@@ -327,7 +422,7 @@ async def run_modelling(
     ModellingInput.model_validate_json(inputs.model_dump_json())
     prompt_set = prepare_prompt(prepared.prompt_yaml, prepared.prompt_source)
     stages = resolve_installed_pipeline(prompt_set, "datamodel")
-    if (prompt_set.stages[0].parser == "annotation") != bool(inputs.annotation_sources):
+    if any(stage.parser == "annotation" for stage in prompt_set.stages) != bool(inputs.annotation_sources):
         raise ValueError("configured annotation differs from prepared source sections")
     if tool_context is not None and (
         tool_context.project_id != inputs.project_id
@@ -345,27 +440,19 @@ async def run_modelling(
     run_budget = RunBudget(inputs.max_total_provider_calls, inputs.max_total_estimated_tokens)
     results: list[ModellingStageResult] = []
     plan: PlanProposal | None = None
+    artifacts: dict[str, PlanProposal | ModelProposal | list[dict[str, object]]] = {}
     for stage in stages:
         if stage.parser == "annotation":
             annotations: list[dict[str, object]] = []
             for source in inputs.sources:
                 sections = next(item for item in inputs.annotation_sources
                                 if item.source_id == source.source_id)
-                source_values = dict(values)
-                source_values.update({
-                    "allowed_labels": ", ".join(sections.allowed_labels),
-                    "category_names": ", ".join(sections.category_names) or "(none)",
-                    "document.header": sections.header.text,
-                    "document.subentries": "\n".join(
-                        f'Subentry {index}: "{item.text}"'
-                        for index, item in enumerate(sections.subentries, 1)
-                    ) or "(No subentries)",
-                    "datamodel.relevant": inputs.context_text,
-                })
-                rendered = render_messages(prompt_set, stage.id, source_values)
                 call = _StageCall(
                     inputs.selection,
-                    tuple(Message(role=role, content=content) for role, content in rendered),
+                    render_modelling_stage_messages(
+                        prompt_set, stage, inputs, values, source_id=source.source_id,
+                        artifacts=artifacts,
+                    ),
                     inputs.feedback_limit, inputs.max_output_tokens,
                     inputs.request_token_budget, inputs.temperature,
                 )
@@ -401,19 +488,25 @@ async def run_modelling(
                     "annotation": annotation_execution.output.model_dump(mode="json"),
                 })
             values[f"stage.{stage.id}.output"] = json.dumps(annotations, ensure_ascii=False)
+            artifacts[stage.id] = annotations
             continue
-        schema = PlanProposal if stage.parser == "plan" else ModelProposal
-        values["proposal_schema"] = json.dumps(schema.model_json_schema(), ensure_ascii=False)
-        rendered = render_messages(prompt_set, stage.id, values)
         call = _StageCall(
-            inputs.selection, tuple(Message(role=role, content=content) for role, content in rendered),
+            inputs.selection, render_modelling_stage_messages(
+                prompt_set, stage, inputs, values, artifacts=artifacts,
+            ),
             inputs.feedback_limit, inputs.max_output_tokens, inputs.request_token_budget, inputs.temperature,
         )
         candidate: CandidateCheck | None = None
 
+        selected_plan = (
+            artifacts.get(stage.inputs["plan"])
+            if prompt_set.schema_version == 2 and stage.parser == "model"
+            else plan
+        )
+
         async def evaluate(
             raw: str, _stage_parser: str = stage.parser,
-            _plan: PlanProposal | None = plan,
+            _plan: PlanProposal | None = selected_plan if isinstance(selected_plan, PlanProposal) else None,
         ) -> tuple[PlanProposal | ModelProposal | None, ValidationReport]:
             nonlocal candidate
             candidate = None
@@ -461,5 +554,6 @@ async def run_modelling(
             return ModellingResult("needs_review", tuple(results))
         if isinstance(execution.output, PlanProposal):
             plan = execution.output
+        artifacts[stage.id] = execution.output
         values[f"stage.{stage.id}.output"] = execution.output.model_dump_json()
     return ModellingResult("proposed", tuple(results))

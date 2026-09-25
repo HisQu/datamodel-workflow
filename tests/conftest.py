@@ -16,6 +16,8 @@ from typing import Any
 import pytest
 import pytest_socket
 
+pytest.register_assert_rewrite("tests.support")
+
 _ENVIRONMENT = pytest.MonkeyPatch()
 _TEMP: tempfile.TemporaryDirectory[str] | None = None
 

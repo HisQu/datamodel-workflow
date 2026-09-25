@@ -11,16 +11,20 @@ from src.datamodel_workflow.auth import get_authorized_user
 from src.datamodel_workflow.content_hash import utf8_sha256
 from src.datamodel_workflow.datamodel_snapshots.models import git_blob_sha
 from src.datamodel_workflow.datamodel_snapshots.models import SourceRequest
-from src.datamodel_workflow.generation.prompts import (
+from src.datamodel_workflow.datamodel_snapshots.source import PinnedDirectoryFile
+from src.datamodel_workflow.generation.prompt_repository import (
     BranchPrompt,
+    PersonalPromptPage,
     PromptWriteReceipt,
-    bundled_annotation_prompt,
-    bundled_modelling_prompt,
+    list_personal_branch,
+)
+from src.datamodel_workflow.generation.prompts import (
+    bundled_annotation_prompt, bundled_modelling_prompt,
 )
 from src.datamodel_workflow.routes.prompts import create_prompt_router
 
 
-def app_with_git(reader, writer, *, write_branch="main"):
+def app_with_git(reader, writer, *, write_branch="main", lister=None):
     app = FastAPI()
 
     async def authorized(x_test_owner: str = Header(default="alice")):
@@ -38,6 +42,7 @@ def app_with_git(reader, writer, *, write_branch="main"):
             write_branch=write_branch,
             reader=reader,
             writer=writer,
+            **({"lister": lister} if lister is not None else {}),
         )
     )
     return app
@@ -331,3 +336,166 @@ async def test_unauthenticated_preview_and_save_do_not_touch_git():
         )
     assert preview.status_code == 401
     assert saved.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_personal_catalogue_lists_only_valid_owned_task_recipes():
+    annotation = bundled_annotation_prompt()
+    modelling = bundled_modelling_prompt()
+    calls = []
+
+    def lister(repository, branch, owner_id, cursor, limit):
+        calls.append((repository, branch, owner_id, cursor, limit))
+        return PersonalPromptPage((
+            ("rg_annotation_v1", BranchPrompt("a" * 40, annotation, git_blob_sha(annotation.encode()))),
+            ("rg_modelling_v1", BranchPrompt("a" * 40, modelling, git_blob_sha(modelling.encode()))),
+            ("broken", BranchPrompt("a" * 40, "stages: [", "b" * 40)),
+        ), None)
+
+    def forbidden(*args):
+        raise AssertionError("catalogue must not write or read another prompt")
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app_with_git(forbidden, forbidden, lister=lister)),
+        base_url="http://test",
+    ) as client:
+        annotation_response = await client.get("/api/prompt-sets/personal", headers={"x-test-owner": "alice"})
+        modelling_response = await client.get(
+            "/api/prompt-sets/personal?task=datamodel", headers={"x-test-owner": "bob"},
+        )
+        next_response = await client.get(
+            "/api/prompt-sets/personal", params={"cursor": "a" * 40 + ":rg_annotation_v1", "limit": 1},
+            headers={"x-test-owner": "alice"},
+        )
+    assert annotation_response.status_code == modelling_response.status_code == 200
+    item = annotation_response.json()["items"][0]
+    assert [entry["set_id"] for entry in annotation_response.json()["items"]] == ["rg_annotation_v1"]
+    assert item["source"]["path"] == "prompts/personal/alice/rg_annotation_v1.yaml"
+    assert item["source"]["commit_sha"] == "a" * 40
+    assert item["prompt_sha256"] == utf8_sha256(annotation)
+    assert [entry["set_id"] for entry in modelling_response.json()["items"]] == ["rg_modelling_v1"]
+    assert modelling_response.json()["items"][0]["source"]["owner_id"] == "bob"
+    assert next_response.status_code == 200
+    assert calls == [
+        ("HisQu/Prompts", "main", "alice", None, 50),
+        ("HisQu/Models", "main", "bob", None, 50),
+        ("HisQu/Prompts", "main", "alice", "a" * 40 + ":rg_annotation_v1", 1),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_personal_catalogue_requires_configured_branch_and_auth():
+    def forbidden(*args):
+        raise AssertionError("catalogue reached Git")
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app_with_git(
+            forbidden, forbidden, write_branch=None, lister=forbidden,
+        )), base_url="http://test",
+    ) as client:
+        assert (await client.get("/api/prompt-sets/personal")).status_code == 409
+
+    app = FastAPI()
+    app.include_router(create_prompt_router(
+        default_source=SourceRequest("HisQu/Prompts", "commit", "a" * 40, "prompts/default.yaml"),
+        modelling_source=None, write_branch="main", lister=forbidden,
+    ))
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        assert (await client.get("/api/prompt-sets/personal")).status_code == 401
+
+
+def test_personal_catalogue_reads_one_pinned_commit_and_checks_blob(monkeypatch):
+    from types import SimpleNamespace
+
+    content = bundled_annotation_prompt().encode()
+    blob = git_blob_sha(content)
+    path = "prompts/personal/alice/rg_annotation_v1.yaml"
+    second_path = "prompts/personal/alice/rg_annotation_v2.yaml"
+
+    class Source:
+        def __init__(self):
+            self.calls = []
+
+        def resolve_ref(self, repo, kind, branch):
+            self.calls.append(("resolve", repo, kind, branch))
+            return SimpleNamespace(commit_sha="a" * 40)
+
+        def list_pinned_directory(self, repo, commit, directory):
+            self.calls.append(("list", repo, commit, directory))
+            return (
+                PinnedDirectoryFile("rg_annotation_v1.yaml", path, blob),
+                PinnedDirectoryFile("rg_annotation_v2.yaml", second_path, blob),
+            )
+
+        def read_pinned_file(self, repo, commit, filename):
+            self.calls.append(("read", repo, commit, filename))
+            return SimpleNamespace(content=content, expected_blob_sha=blob)
+
+    source = Source()
+    monkeypatch.setattr("src.datamodel_workflow.runtime.snapshots.get_snapshot_source", lambda: source)
+    listed = list_personal_branch("HisQu/Prompts", "refactor/datamodel-workflow", "alice", limit=1)
+    assert listed == PersonalPromptPage((
+        ("rg_annotation_v1", BranchPrompt("a" * 40, content.decode(), blob)),
+    ), "a" * 40 + ":rg_annotation_v1")
+    assert source.calls[1] == ("list", "HisQu/Prompts", "a" * 40, "prompts/personal/alice")
+    assert source.calls[2] == ("read", "HisQu/Prompts", "a" * 40, path)
+    next_page = list_personal_branch(
+        "HisQu/Prompts", "refactor/datamodel-workflow", "alice",
+        cursor=listed.next_cursor, limit=1,
+    )
+    assert next_page.items[0][0] == "rg_annotation_v2"
+    assert next_page.next_cursor is None
+    assert source.calls[-1] == ("read", "HisQu/Prompts", "a" * 40, second_path)
+    assert len([call for call in source.calls if call[0] == "resolve"]) == 1
+
+
+def test_personal_catalogue_skips_invalid_utf8_and_advances_cursor(monkeypatch):
+    from types import SimpleNamespace
+
+    names = ("bad", "good")
+    contents = {"bad": b"\xff", "good": bundled_annotation_prompt().encode()}
+
+    class Source:
+        def resolve_ref(self, repo, kind, branch):
+            return SimpleNamespace(commit_sha="a" * 40)
+
+        def list_pinned_directory(self, repo, commit, directory):
+            return tuple(PinnedDirectoryFile(
+                f"{name}.yaml", f"{directory}/{name}.yaml", git_blob_sha(contents[name]),
+            ) for name in names)
+
+        def read_pinned_file(self, repo, commit, path):
+            body = contents[path.rsplit("/", 1)[-1].removesuffix(".yaml")]
+            return SimpleNamespace(content=body, expected_blob_sha=git_blob_sha(body))
+
+    monkeypatch.setattr("src.datamodel_workflow.runtime.snapshots.get_snapshot_source", Source)
+    first = list_personal_branch("HisQu/Prompts", "main", "alice", limit=1)
+    assert first.items == ()
+    assert first.next_cursor == "a" * 40 + ":bad"
+    second = list_personal_branch("HisQu/Prompts", "main", "alice", first.next_cursor, 1)
+    assert [name for name, _ in second.items] == ["good"]
+    assert second.next_cursor is None
+
+
+@pytest.mark.asyncio
+async def test_stage_type_catalogue_is_authenticated_and_uses_installed_registry():
+    from src.datamodel_workflow.generation.pipelines import stage_type_catalogue
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app_with_git(lambda *_: None, lambda *_: None)),
+        base_url="http://test",
+    ) as client:
+        response = await client.get("/api/prompt-sets/stage-types?task=datamodel")
+        unsupported = await client.get("/api/prompt-sets/stage-types?task=annotation")
+    assert response.status_code == 200
+    assert response.json() == {"items": stage_type_catalogue()}
+    assert unsupported.status_code == 422
+
+    unauthenticated = FastAPI()
+    unauthenticated.include_router(create_prompt_router(
+        default_source=None, modelling_source=None, write_branch=None,
+    ))
+    async with AsyncClient(
+        transport=ASGITransport(app=unauthenticated), base_url="http://test",
+    ) as client:
+        assert (await client.get("/api/prompt-sets/stage-types?task=datamodel")).status_code == 401

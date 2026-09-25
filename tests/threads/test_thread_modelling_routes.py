@@ -9,6 +9,8 @@ import pytest
 from src.datamodel_workflow.generation.prompts import PersonalPromptChoice
 from src.datamodel_workflow.connections.models import ConnectionUnavailable
 from src.datamodel_workflow.threads.worker import ThreadWorker
+from src.datamodel_workflow.threads.models import ThreadCreate
+from src.datamodel_workflow.text_references import document_reference
 from tests.support.modelling import model_response, plan_response, source_document
 from tests.support.modelling_actions import (
     completion_response,
@@ -18,6 +20,58 @@ from tests.support.modelling_actions import (
 
 pytest_plugins = ("tests.support.mongo", "tests.support.modelling_routes")
 SELECTION = {"provider": "test", "model": "test"}
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_rg_short_id_resolves_for_empty_thread_link_and_intent_replay(model_http) -> None:
+    client, service, _database, state = model_http
+    state["sources"]["10100082"] = source_document("10100082", "Regest 82")
+    created = await client.post("/api/threads/intents", json={
+        "thread_id": "rg-alias", "task": "datamodel", "branch": "proposal",
+        "document_ids": [], "intent": "Discuss this source",
+    })
+    assert created.status_code == 201, created.text
+    linked = await client.put("/api/threads/rg-alias/documents", json={
+        "expected_revision": created.json()["revision"], "document_ids": ["1/82"],
+    })
+    assert linked.status_code == 200, linked.text
+    assert [item["document_id"] for item in linked.json()["documents"]] == ["10100082"]
+    duplicate = await client.put("/api/threads/rg-alias/documents", json={
+        "expected_revision": linked.json()["revision"],
+        "document_ids": ["1/82", "10100082"],
+    })
+    assert duplicate.status_code == 422
+
+    intent = {"thread_id": "rg-intent", "task": "annotation", "branch": "proposal",
+              "document_ids": ["1/82"], "intent": "Find people"}
+    saved = await client.post("/api/threads/intents", json=intent)
+    assert saved.status_code == 201, saved.text
+    assert saved.json()["documents"][0]["document_id"] == "10100082"
+    replay = await client.post("/api/threads/intents", json={
+        **intent, "document_ids": ["10100082"],
+    })
+    assert replay.status_code == 201, replay.text
+    assert replay.json()["_id"] == saved.json()["_id"]
+
+    await service.repository.create(ThreadCreate(
+        project_id="rg", owner_id="alice", thread_id="legacy-alias", task="datamodel",
+        branch="proposal", initial_message="Earlier source", initial_status="needs_input",
+        documents=(document_reference(project_id="rg", corpus_id="rg",
+                                      document_id="1/82", revision="v1",
+                                      text="Earlier text"),),
+    ))
+    kept = await client.put("/api/threads/legacy-alias/documents", json={
+        "expected_revision": 1, "document_ids": ["1/82"],
+    })
+    assert kept.status_code == 200, kept.text
+    assert kept.json()["documents"][0]["document_id"] == "1/82"
+    refreshed = await client.put("/api/threads/legacy-alias/documents", json={
+        "expected_revision": kept.json()["revision"], "document_ids": ["1/82"],
+        "refresh_document_ids": ["1/82"],
+    })
+    assert refreshed.status_code == 200, refreshed.text
+    assert refreshed.json()["documents"][0]["document_id"] == "10100082"
 
 
 def _model_run_body(revision: int, *, message_id: str, prior: str | None = None) -> dict[str, object]:

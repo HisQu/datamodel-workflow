@@ -9,7 +9,7 @@ from fastapi import FastAPI, Header, HTTPException
 from httpx import ASGITransport, AsyncClient
 
 from src.datamodel_workflow.auth import get_authorized_user
-from src.datamodel_workflow.generation.context import CompletionSelection
+from src.datamodel_workflow.generation.context import CompletionSelection, WorkflowContextChoice
 from src.datamodel_workflow.generation.modelling import (
     ModellingInput,
     PreparedModellingRun,
@@ -20,6 +20,7 @@ from src.datamodel_workflow.generation.prompts import (
     bundled_modelling_prompt,
 )
 from src.datamodel_workflow.routes.threads import StartAnnotation, create_thread_router
+from src.datamodel_workflow.projects.corpus_sources import RgCorpusSource
 from src.datamodel_workflow.threads.acceptance import AcceptanceService
 from src.datamodel_workflow.threads.models import ThreadScope
 from src.datamodel_workflow.threads.repository import ThreadRepository
@@ -62,6 +63,7 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
         *, document_ids: tuple[str, ...], intent: str, branch: str,
         selection: CompletionSelection, scope: ThreadScope,
         personal_prompt: PersonalPromptChoice | None,
+        context_choice: WorkflowContextChoice | None = None,
     ) -> PreparedModellingRun:
         preparations = state["preparations"]
         assert isinstance(preparations, list)
@@ -74,9 +76,10 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
         inputs: ModellingInput = modelling_inputs(
             intent=intent, branch=branch, selection=selection,
             sources=tuple(sources[item] for item in document_ids),
+            context_choice=context_choice,
         )
         source = SOURCE
-        prompt_yaml = bundled_modelling_prompt()
+        prompt_yaml = state.get("prompt_yaml") or bundled_modelling_prompt()
         if personal_prompt is not None:
             source = SOURCE.model_copy(update={
                 "scope": "personal", "owner_id": personal_prompt.owner_id,
@@ -99,8 +102,8 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
     app.include_router(create_thread_router(
         project_id="rg", service_factory=factory, prepare=prepare_annotation,
         check_branch=check_branch, load_documents=load_documents,
+        normalize_document_id=RgCorpusSource.normalize_document_id,
         prepare_model=prepare_model,
     ))
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield client, service, disposable_mongo, state
-

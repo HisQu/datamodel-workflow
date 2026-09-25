@@ -3,7 +3,9 @@
 import pytest
 import yaml
 
-from src.datamodel_workflow.generation.pipelines import resolve_installed_pipeline
+from src.datamodel_workflow.generation.pipelines import (
+    resolve_installed_pipeline, stage_type_catalogue,
+)
 from src.datamodel_workflow.generation.prompts import (
     bundled_annotation_prompt,
     bundled_modelling_prompt,
@@ -17,6 +19,7 @@ def test_both_installed_recipes_keep_their_single_order_authority() -> None:
     assert resolve_installed_pipeline(annotation, "annotation") == annotation.stages
     assert resolve_installed_pipeline(modelling, "datamodel") == modelling.stages
     assert [stage.parser for stage in modelling.stages] == ["plan", "model"]
+    assert '"inputs"' not in modelling.model_dump_json()  # preserve old frozen recipe projections
 
 
 def test_missing_annotation_evidence_fails_resolution() -> None:
@@ -66,3 +69,72 @@ def test_composed_modelling_recipe_uses_installed_annotation_stage_and_explicit_
     )
     with pytest.raises(ValueError, match="consume configured source annotations"):
         resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(prompt)), "datamodel")
+
+
+def _typed_replanning_recipe() -> dict:
+    prompt = yaml.safe_load(bundled_modelling_prompt())
+    prompt["schema_version"] = 2
+    first_plan, first_model = prompt["stages"]
+    first_model.pop("depends_on")
+    first_model["inputs"] = {"plan": "plan"}
+    first_model["messages"][-1]["template"] = first_model["messages"][-1]["template"].replace(
+        "{stage.plan.output}", "{input.plan}",
+    )
+    revised_plan = yaml.safe_load(yaml.safe_dump(first_plan))
+    revised_plan["id"] = "replan"
+    revised_plan["inputs"] = {"prior_model": "turtle"}
+    revised_plan["messages"][-1]["template"] += "\nPrior model:\n{input.prior_model}"
+    final_model = yaml.safe_load(yaml.safe_dump(first_model))
+    final_model["id"] = "final_model"
+    final_model["inputs"] = {"plan": "replan", "prior_model": "turtle"}
+    final_model["messages"][-1]["template"] += "\nPrior model:\n{input.prior_model}"
+    prompt["stages"] += [revised_plan, final_model]
+    return prompt
+
+
+def test_typed_replanning_uses_exact_producers_and_derived_dependencies() -> None:
+    prompt = parse_prompt_set(yaml.safe_dump(_typed_replanning_recipe()))
+    stages = resolve_installed_pipeline(prompt, "datamodel")
+    assert [stage.parser for stage in stages] == ["plan", "model", "plan", "model"]
+    assert [stage.depends_on for stage in stages] == [
+        (), ("plan",), ("turtle",), ("replan", "turtle"),
+    ]
+    assert prompt.stages[3].depends_on == ()  # source YAML has no second dependency graph
+    assert stage_type_catalogue()[2]["inputs"][0] == {
+        "name": "plan", "accepts": "plan", "required": True,
+    }
+
+
+def test_typed_annotation_binding_selects_named_aggregate() -> None:
+    prompt = _typed_replanning_recipe()
+    annotation = yaml.safe_load(bundled_annotation_prompt())["stages"][0]
+    second = yaml.safe_load(yaml.safe_dump(annotation))
+    second["id"] = "annotate_again"
+    prompt["stages"] = [annotation, second, *prompt["stages"]]
+    first_plan = prompt["stages"][2]
+    first_plan["inputs"] = {"annotations": "annotate_again"}
+    first_plan["messages"][-1]["template"] += "\nAnnotations:\n{input.annotations}"
+    stages = resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(prompt)), "datamodel")
+    assert stages[2].depends_on == ("annotate_again",)
+
+
+def test_typed_bindings_reject_wrong_type_unbound_marker_and_forward_reference() -> None:
+    wrong = _typed_replanning_recipe()
+    wrong["stages"][1]["inputs"] = {"plan": "turtle"}
+    with pytest.raises(ValueError, match="later or unknown"):
+        parse_prompt_set(yaml.safe_dump(wrong))
+
+    wrong_type = _typed_replanning_recipe()
+    wrong_type["stages"][2]["inputs"] = {"prior_model": "plan"}
+    with pytest.raises(ValueError, match="needs model, got plan"):
+        resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(wrong_type)), "datamodel")
+
+    unbound = _typed_replanning_recipe()
+    unbound["stages"][1]["inputs"] = {}
+    with pytest.raises(ValueError, match="unbound stage input"):
+        parse_prompt_set(yaml.safe_dump(unbound))
+
+    cycle = _typed_replanning_recipe()
+    cycle["stages"][2]["inputs"] = {"prior_model": "final_model"}
+    with pytest.raises(ValueError, match="later or unknown"):
+        parse_prompt_set(yaml.safe_dump(cycle))

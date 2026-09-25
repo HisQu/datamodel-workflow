@@ -2,7 +2,13 @@ import { ApiClient } from "../api/client";
 import { ApiError } from "../utils/apiError";
 import { PersonalRecipeChoice } from "./recipes";
 import { ModelSelection } from "../types/modelCatalog";
-import { AcceptanceReceipt, AnnotationDraft, ContinuationPreview, ExtractionCandidate, ExtractionPilot, ExtractionPilotPage, ModelDraftRef, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, Thread, ThreadBatch, ThreadCapabilities, ThreadEvents, ThreadTask } from "./types";
+import { AcceptanceReceipt, AnnotationDraft, ContinuationPreview, ExtractionCandidate, ExtractionPilot, ExtractionPilotPage, ModelDraftRef, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, Thread, ThreadBatch, ThreadCapabilities, ThreadEvents, ThreadTask, WorkflowContextChoice, WorkflowPreview } from "./types";
+
+export interface AnnotationRunRequest { expected_revision: number; target_document_id: string; selection: ModelSelection;
+  personal_prompt?: PersonalRecipeChoice; context_choice?: WorkflowContextChoice; expected_prepared_sha256?: string }
+export interface ModelRunRequest { expected_revision: number; selection: ModelSelection; document_ids: string[];
+  intent_item_id: string; prior_draft_item_id?: string; personal_prompt?: PersonalRecipeChoice;
+  context_choice?: WorkflowContextChoice; expected_prepared_sha256?: string }
 
 const base = "/api/threads";
 const segment = (id: string) => encodeURIComponent(id);
@@ -55,12 +61,14 @@ export function createThreadApi(api: ApiClient) {
       api.post<Thread>(`${base}/${segment(id)}/modelling-exception`, body),
     addNote: (id: string, body: { expected_revision: number; message_id: string; text: string }) =>
       api.post<Thread>(`${base}/${segment(id)}/messages`, body),
-    generate: (id: string, body: { expected_revision: number; target_document_id: string; selection: ModelSelection;
-      personal_prompt?: PersonalRecipeChoice }) =>
+    generate: (id: string, body: AnnotationRunRequest) =>
       api.post<Thread>(`${base}/${segment(id)}/run`, body),
-    generateModel: (id: string, body: { expected_revision: number; selection: ModelSelection; document_ids: string[];
-      intent_item_id: string; prior_draft_item_id?: string; personal_prompt?: PersonalRecipeChoice }) =>
+    annotationPreview: (id: string, body: AnnotationRunRequest) =>
+      api.post<WorkflowPreview>(`${base}/${segment(id)}/annotation-preview`, body),
+    generateModel: (id: string, body: ModelRunRequest) =>
       api.post<Thread>(`${base}/${segment(id)}/model`, body),
+    modelPreview: (id: string, body: ModelRunRequest) =>
+      api.post<WorkflowPreview>(`${base}/${segment(id)}/model-preview`, body),
     continueModel: (id: string, expected_revision: number) =>
       api.post<Thread>(`${base}/${segment(id)}/continue`, { expected_revision }),
     continuationPreview: (id: string) => api.get<ContinuationPreview>(`${base}/${segment(id)}/continuation-preview`),

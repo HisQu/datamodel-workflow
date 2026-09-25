@@ -13,6 +13,8 @@ from src.datamodel_workflow.generation.prompts import (
     placeholders,
     render_messages,
     personal_prompt_path,
+)
+from src.datamodel_workflow.generation.prompt_repository import (
     read_pinned_prompt,
     save_personal_prompt,
     write_personal_branch,

@@ -4,10 +4,11 @@ import { ApiClient } from "../../api/client";
 import { ModelDraftRef, Thread, ThreadTask } from "../../threads/types";
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS, FORM_SELECT_CLASS } from "../ui/formStyles";
-import GenerationModelPicker from "./GenerationModelPicker";
-import RecipeControl from "./RecipeControl";
 import { PersonalRecipeChoice } from "../../threads/recipes";
 import { ModelSelection } from "../../types/modelCatalog";
+import { createThreadApi } from "../../threads/api";
+import { ThreadCapabilities, WorkflowContextChoice } from "../../threads/types";
+import WorkflowPreparation from "./WorkflowPreparation";
 
 interface Props {
   api: ApiClient;
@@ -15,21 +16,22 @@ interface Props {
   documentId: string | null;
   onSave: (documentIds: string[], intent: string, task: ThreadTask, modelDraft?: ModelDraftRef) => Promise<void>;
   initial?: { documentIds: string[]; intent: string; task: ThreadTask; modelDraft: ModelDraftRef };
-  onGenerate: (thread: Thread, targetDocumentId: string, selection: ModelSelection, recipe: PersonalRecipeChoice | null) => Promise<void>;
+  onGenerate: (thread: Thread, targetDocumentId: string, selection: ModelSelection, recipe: PersonalRecipeChoice | null,
+    contextChoice?: WorkflowContextChoice, preparedSha?: string) => Promise<void>;
   savedThread?: Thread | null;
   busy: boolean;
   generationReady: boolean;
+  workflow?: { recipe: PersonalRecipeChoice | null; pending: boolean };
+  contextOptions?: ThreadCapabilities["context_options"];
 }
 
-export default function ThreadComposer({ api, ownerId = null, documentId, onSave, onGenerate, savedThread, initial, busy, generationReady }: Props) {
+export default function ThreadComposer({ api, ownerId = null, documentId, onSave, onGenerate, savedThread, initial, busy, generationReady, workflow, contextOptions }: Props) {
   const { t } = useTranslation();
   const [documentIds, setDocumentIds] = useState<string[]>(initial?.documentIds ?? (documentId ? [documentId] : []));
   const [enteredDocumentId, setEnteredDocumentId] = useState("");
   const [intent, setIntent] = useState(initial?.intent ?? "");
   const [task, setTask] = useState<ThreadTask>(initial?.task ?? (documentId ? "annotation" : "datamodel"));
   const [targetDocumentId, setTargetDocumentId] = useState("");
-  const [recipe, setRecipe] = useState<PersonalRecipeChoice | null>(null);
-  const [recipePending, setRecipePending] = useState(false);
   useEffect(() => { if (documentId && !initial) setDocumentIds(ids => ids.includes(documentId) ? ids : [...ids, documentId]); }, [documentId, initial]);
   const target = useMemo(() => enteredDocumentId.trim(), [enteredDocumentId]);
   const savedIds = useMemo(() => savedThread?.documents.map(document => document.document_id) ?? [], [savedThread?.documents]);
@@ -72,11 +74,18 @@ export default function ThreadComposer({ api, ownerId = null, documentId, onSave
         {savedIds.map(id => <option key={id} value={id}>{id}</option>)}
       </select>
       {!generationReady && <p className="threads-notice">{t("threads.generationUnavailable")}</p>}
-      <RecipeControl api={api} task="annotation" ownerId={ownerId} busy={busy}
-        onChoiceChange={setRecipe} onPendingChange={setRecipePending} />
-      {generationReady && <GenerationModelPicker api={api} useCase="ner" allowPersonal ownerId={ownerId} selectId="threads-model"
-        buttonLabel={t("threads.generateNow")} busy={busy} disabled={recipePending}
-        onGenerate={selection => onGenerate(savedThread!, targetDocumentId, selection, recipe)} />}
+      {generationReady && workflow && <WorkflowPreparation api={api} useCase="ner" ownerId={ownerId} selectId="threads-model"
+        buttonLabel={t("threads.generateNow")} busy={busy} disabled={workflow.pending}
+        contextOptions={contextOptions}
+        requestKey={JSON.stringify([savedThread._id, savedThread.revision, targetDocumentId,
+          workflow.recipe, workflow.pending])}
+        onPreview={(selection, choice) => createThreadApi(api).annotationPreview(savedThread._id, {
+          expected_revision: savedThread.revision, target_document_id: targetDocumentId, selection,
+          ...(workflow.recipe ? { personal_prompt: workflow.recipe } : {}),
+          ...(choice ? { context_choice: choice } : {}),
+        })}
+        onRun={(selection, choice, hash) => onGenerate(savedThread, targetDocumentId, selection,
+          workflow.recipe, choice, hash)} />}
     </div>}
   </section>;
 }

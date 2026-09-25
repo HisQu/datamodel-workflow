@@ -1,34 +1,26 @@
-import { addAnnotationStage, RecipeSet, removeAnnotationStage } from "./recipes";
+import { RecipeSet, upgradeModellingRecipe } from "./recipes";
 
-const annotation: RecipeSet = { schema_version: 1, id: "annotation_default", stages: [
-  { id: "annotate", parser: "annotation", validator: "annotation", messages: [
-    { role: "user", template: "Annotate {intent} {document.header} {document.subentries} {allowed_labels} {guidelines}" },
-  ] },
-] };
-const model: RecipeSet = { schema_version: 1, id: "my_research", stages: [
-  { id: "plan", parser: "plan", validator: "plan", depends_on: [], messages: [
-    { role: "user", template: "Historian wording stays here. {intent}" },
-  ] },
-  { id: "model", parser: "model", validator: "model", depends_on: ["plan"], messages: [
-    { role: "user", template: "Use {stage.plan.output}" },
-  ] },
+const legacy: RecipeSet = { schema_version: 1, id: "historian", stages: [
+  { id: "plan", parser: "plan", validator: "plan", messages: [{ role: "user", template: "Questions {intent}" }] },
+  { id: "model", parser: "model", validator: "model", depends_on: ["plan"],
+    messages: [{ role: "user", template: "Design {stage.plan.output}" }] },
 ] };
 
-test("installed annotation inserts one explicit plan binding and round-trips without losing user text", () => {
-  const composed = addAnnotationStage(model, annotation);
-  expect(composed.stages.map(stage => stage.id)).toEqual(["annotate", "plan", "model"]);
-  expect(composed.stages[1].depends_on).toEqual(["annotate"]);
-  expect(composed.stages[1].messages[0].template).toContain("Historian wording stays here. {intent}");
-  expect(composed.stages[1].messages[0].template).toContain("{stage.annotate.output}");
-  expect(removeAnnotationStage(composed)).toEqual(model);
+test("a v1 preset upgrades to exact typed producer inputs without changing its source text", () => {
+  const upgraded = upgradeModellingRecipe(legacy);
+  expect(upgraded.schema_version).toBe(2);
+  expect(upgraded.stages[0].messages[0].template).toBe("Questions {intent}");
+  expect(upgraded.stages[1].inputs).toEqual({ plan: "plan" });
+  expect(upgraded.stages[1].depends_on).toBeUndefined();
+  expect(upgraded.stages[1].messages[0].template).toBe("Design {input.plan}");
+  expect(legacy.stages[1].messages[0].template).toBe("Design {stage.plan.output}");
 });
 
-test("removal rejects edited or dangling annotation references rather than guessing at user text", () => {
-  const composed = addAnnotationStage(model, annotation);
-  const changed = { ...composed, stages: composed.stages.map((stage, index) => index === 1 ?
-    { ...stage, messages: [{ role: "user" as const, template: stage.messages[0].template + " More notes" }] } : stage) };
-  expect(() => removeAnnotationStage(changed)).toThrow("recipeCompositionBindingChanged");
-  const dangling = { ...composed, stages: composed.stages.map((stage, index) => index === 2 ?
-    { ...stage, messages: [{ role: "user" as const, template: "Also {stage.annotate.output}" }] } : stage) };
-  expect(() => removeAnnotationStage(dangling)).toThrow("recipeCompositionBindingChanged");
+test("migration rejects two producer bindings that would collapse into one typed port", () => {
+  const ambiguous: RecipeSet = { ...legacy, stages: [legacy.stages[0],
+    { ...legacy.stages[0], id: "plan_2" },
+    { ...legacy.stages[1], depends_on: ["plan", "plan_2"],
+      messages: [{ role: "user", template: "{stage.plan.output} and {stage.plan_2.output}" }] },
+  ] };
+  expect(() => upgradeModellingRecipe(ambiguous)).toThrow("recipeCompositionAmbiguous");
 });

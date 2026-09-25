@@ -22,62 +22,66 @@ const items: ThreadItem[] = [
   { item_id: "draft-1", sequence: 2, type: "draft", created_at: "", body: {} },
   { item_id: "correction", sequence: 3, type: "user_message", created_at: "", body: { text: "Correct the source reading" } },
 ];
+const preparedHash = "h".repeat(64);
+const previewResult = { task: "datamodel", prepared_input_sha256: preparedHash,
+  prompt: { source: { commit_sha: "c".repeat(40) }, sha256: "p".repeat(64), set_id: "default" },
+  selection: {}, sources: [], examples: [], example_selection_reason: "none",
+  context: { identity_sha256: null, knowledge_mode: "full", interpretation_allowed: false }, stages: [] };
+const previewApi = { post: jest.fn(async () => previewResult) } as unknown as ApiClient;
+beforeEach(() => { (previewApi.post as jest.Mock).mockResolvedValue(previewResult); });
+const previewThenRun = async (button: string) => {
+  fireEvent.click(screen.getByRole("button", { name: "threads.previewWorkflow" }));
+  await waitFor(() => expect((screen.getByRole("button", { name: button }) as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: button }));
+};
 
-test("revision uses the saved correction and selected linked source records", () => {
+test("revision previews the saved correction and selected linked source records", async () => {
   const onRun = jest.fn(async () => {});
-  render(<ModelGenerationPanel api={{} as ApiClient} thread={thread} items={items} ready reasons={[]}
+  render(<ModelGenerationPanel api={previewApi} thread={thread} items={items} ready reasons={[]}
+    workflow={{ recipe: null, pending: false }}
     busy={false} onRun={onRun} />);
   expect(screen.getByText(/Correct the source reading/)).toBeTruthy();
   fireEvent.click(screen.getByLabelText("RG-2"));
-  fireEvent.click(screen.getByRole("button", { name: "threads.reviseModel" }));
-  expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "test", connection_id: "installation" }, ["RG-1"], "correction", "draft-1");
+  await previewThenRun("threads.reviseModel");
+  expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "test", connection_id: "installation" },
+    ["RG-1"], "correction", "draft-1", null, undefined, preparedHash);
 });
 
-test("both linked records are selected for the first proposal", () => {
+test("both linked records are selected for the first proposal", async () => {
   const onRun = jest.fn(async () => {});
-  render(<ModelGenerationPanel api={{} as ApiClient} thread={{ ...thread, status: "needs_input", current_draft: null }}
-    items={items.slice(0, 1)} ready reasons={[]} busy={false} onRun={onRun} />);
-  fireEvent.click(screen.getByRole("button", { name: "threads.generateModel" }));
-  expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "test", connection_id: "installation" }, ["RG-1", "RG-2"], "request", undefined);
+  render(<ModelGenerationPanel api={previewApi} thread={{ ...thread, status: "needs_input", current_draft: null }}
+    items={items.slice(0, 1)} ready reasons={[]} busy={false} workflow={{ recipe: null, pending: false }} onRun={onRun} />);
+  await previewThenRun("threads.generateModel");
+  expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "test", connection_id: "installation" },
+    ["RG-1", "RG-2"], "request", undefined, null, undefined, preparedHash);
 });
 
 test("a previous draft requires a newly saved correction before another provider call", () => {
   const onRun = jest.fn(async () => {});
   render(<ModelGenerationPanel api={{} as ApiClient} thread={thread} items={items.slice(0, 2)} ready reasons={[]}
-    busy={false} onRun={onRun} />);
+    busy={false} workflow={{ recipe: null, pending: false }} onRun={onRun} />);
   expect(screen.getByText("threads.saveCorrectionFirst")).toBeTruthy();
   expect((screen.getByRole("button", { name: "threads.reviseModel" }) as HTMLButtonElement).disabled).toBe(true);
 });
 
-test("a failed attempt without a current draft does not reuse an older draft as its prior", () => {
+test("a failed attempt without a current draft does not reuse an older draft as its prior", async () => {
   const onRun = jest.fn(async () => {});
   const failedItems: ThreadItem[] = [...items, { item_id: "attempt-2", sequence: 4, type: "attempt", created_at: "", body: {} },
     { item_id: "new-message", sequence: 5, type: "user_message", created_at: "", body: { text: "Try the revised reading" } }];
-  render(<ModelGenerationPanel api={{} as ApiClient} thread={{ ...thread, current_draft: null, status: "failed" }}
-    items={failedItems} ready reasons={[]} busy={false} onRun={onRun} />);
-  fireEvent.click(screen.getByRole("button", { name: "threads.generateModel" }));
-  expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "test", connection_id: "installation" }, ["RG-1", "RG-2"], "new-message", undefined);
+  render(<ModelGenerationPanel api={previewApi} thread={{ ...thread, current_draft: null, status: "failed" }}
+    items={failedItems} ready reasons={[]} busy={false} workflow={{ recipe: null, pending: false }} onRun={onRun} />);
+  await previewThenRun("threads.generateModel");
+  expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "test", connection_id: "installation" },
+    ["RG-1", "RG-2"], "new-message", undefined, null, undefined, preparedHash);
 });
 
-test("a selected saved recipe passes its exact revision to a new model attempt", async () => {
+test("the persistent saved recipe passes its exact revision to a new model attempt", async () => {
   const onRun = jest.fn(async () => {});
-  const saved = { source: { scope: "personal", commit_sha: "c".repeat(40) }, blob_sha: "d".repeat(40),
-    prompt_set: { schema_version: 1, id: "my_recipe", stages: [
-      { id: "plan", parser: "plan", validator: "plan", messages: [{ role: "user", template: "{intent}" }] },
-      { id: "model", parser: "model", validator: "model", depends_on: ["plan"],
-        messages: [{ role: "user", template: "{stage.plan.output}" }] },
-    ] } };
-  const api = { get: jest.fn((path: string) => Promise.resolve(path.startsWith("/api/connections?") ?
-    { items: [], next_cursor: null } : path.includes("/personal/") ? saved :
-    { ...saved, source: { scope: "default", commit_sha: "a".repeat(40) }, can_write: true })), post: jest.fn(), put: jest.fn() } as unknown as ApiClient;
-  render(<ModelGenerationPanel api={api} ownerId="owner" thread={{ ...thread, status: "needs_input", current_draft: null }}
-    items={items.slice(0, 1)} ready reasons={[]} busy={false} onRun={onRun} />);
-  fireEvent.click(screen.getByRole("button", { name: "threads.recipeTitle" }));
-  await screen.findByText("1. plan");
-  fireEvent.change(screen.getByLabelText("threads.recipeSavedId"), { target: { value: "my_recipe" } });
-  fireEvent.click(screen.getByRole("button", { name: "threads.recipeLoad" }));
-  await waitFor(() => expect((screen.getByRole("button", { name: "threads.generateModel" }) as HTMLButtonElement).disabled).toBe(false));
-  fireEvent.click(screen.getByRole("button", { name: "threads.generateModel" }));
+  const choice = { owner_id: "owner", set_id: "my_recipe", commit_sha: "c".repeat(40) };
+  render(<ModelGenerationPanel api={previewApi} ownerId="owner" thread={{ ...thread, status: "needs_input", current_draft: null }}
+    items={items.slice(0, 1)} ready reasons={[]} busy={false} workflow={{ recipe: choice, pending: false }} onRun={onRun} />);
+  await previewThenRun("threads.generateModel");
   expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "test", connection_id: "installation" }, ["RG-1", "RG-2"], "request", undefined,
-    { owner_id: "owner", set_id: "my_recipe", commit_sha: "c".repeat(40) });
+    choice, undefined, preparedHash);
+  expect((previewApi.post as jest.Mock).mock.calls.at(-1)[1].personal_prompt).toEqual(choice);
 });

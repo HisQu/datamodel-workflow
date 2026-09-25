@@ -1,15 +1,103 @@
-"""Resolve the two installed prompt recipes before provider execution.
-
-PromptSet remains the sole ordered stage definition. These checks describe only
-the consumers that can execute it today; they do not create a second pipeline
-configuration or a general graph runner.
-"""
+"""Validate ordered prompt stages and their typed output bindings before execution."""
 
 from __future__ import annotations
 
 from typing import Literal
 
-from .prompts import PromptSet, PromptStage, placeholders
+from .prompts import PromptSet, PromptStage, parse_prompt_set, placeholders
+
+
+# These are the data contracts between installed stage implementations. Text,
+# examples and ontology context remain frozen request inputs, not graph nodes.
+_OUTPUT_KIND = {
+    "annotation": "annotations", "plan": "plan", "model": "model",
+}
+_INPUT_KINDS = {
+    "annotation": {},
+    "plan": {"annotations": "annotations", "prior_model": "model"},
+    "model": {"plan": "plan", "prior_model": "model"},
+}
+_REQUIRED_INPUTS = {"annotation": (), "plan": (), "model": ("plan",)}
+
+
+def stage_output_kind(stage: PromptStage) -> str:
+    """Return the semantic type emitted by an installed composable stage."""
+    try:
+        return _OUTPUT_KIND[stage.parser]
+    except KeyError as error:
+        raise ValueError(f"stage {stage.id} has no composable output contract") from error
+
+
+def stage_type_catalogue() -> list[dict[str, object]]:
+    """Expose the same allowed ports and producer types used by validation."""
+    from .request_tools import available_tool_names
+
+    return [
+        {
+            "type": kind,
+            "output": output,
+            "tools": list(available_tool_names()) if kind != "annotation" else [],
+            "inputs": [
+                {"name": name, "accepts": accepted, "required": name in _REQUIRED_INPUTS[kind]}
+                for name, accepted in _INPUT_KINDS[kind].items()
+            ],
+        }
+        for kind, output in _OUTPUT_KIND.items()
+    ]
+
+
+def terminal_model_stage_ids(prompt_yaml: str) -> tuple[str, str]:
+    """Select the exact plan and terminal model named by a frozen recipe."""
+    prompt_set = parse_prompt_set(prompt_yaml)
+    stages = resolve_installed_pipeline(prompt_set, "datamodel")
+    model = stages[-1]
+    if prompt_set.schema_version == 2:
+        return model.inputs["plan"], model.id
+    plan = next(stage for stage in stages if stage.parser == "plan")
+    return plan.id, model.id
+
+
+def _resolve_composed(prompt_set: PromptSet, task: str) -> tuple[PromptStage, ...]:
+    if task != "datamodel":
+        raise ValueError("typed composition currently produces a reviewed datamodel proposal")
+    from .request_tools import tool_definitions
+
+    if prompt_set.stages[-1].parser != "model":
+        raise ValueError("datamodel composition must end with a model proposal")
+    prior: dict[str, str] = {}
+    resolved: list[PromptStage] = []
+    for stage in prompt_set.stages:
+        kind = stage.parser
+        output = stage_output_kind(stage)
+        allowed = _INPUT_KINDS[kind]
+        unknown = set(stage.inputs) - set(allowed)
+        if unknown:
+            raise ValueError(f"stage {stage.id} has unknown input port: {sorted(unknown)[0]}")
+        missing = set(_REQUIRED_INPUTS[kind]) - set(stage.inputs)
+        if missing:
+            raise ValueError(f"stage {stage.id} lacks required input: {sorted(missing)[0]}")
+        for port, producer in stage.inputs.items():
+            actual = prior.get(producer)
+            if actual is None:
+                raise ValueError(f"stage {stage.id} input {port} refers to a later or unknown stage")
+            if actual != allowed[port]:
+                raise ValueError(
+                    f"stage {stage.id} input {port} needs {allowed[port]}, got {actual}"
+                )
+        tool_definitions(tuple(stage.tools))
+        markers = _markers(stage)
+        if kind == "annotation":
+            if stage.tools:
+                raise ValueError("annotation stage cannot use request tools")
+            _require_annotation_sources(stage)
+        elif not {"intent", "sources", "guidelines", "datamodel.relevant",
+                  "interpretation_policy", "proposal_schema"} <= markers:
+            raise ValueError(
+                "modelling prompts must include intent, sources, model, guidelines, policy and output schema"
+            )
+        prior[stage.id] = output
+        resolved.append(stage.model_copy(update={"depends_on": tuple(dict.fromkeys(stage.inputs.values()))}))
+    return tuple(resolved)
 
 
 def _markers(stage: PromptStage) -> set[str]:
@@ -29,6 +117,8 @@ def resolve_installed_pipeline(
     prompt_set: PromptSet, task: Literal["annotation", "datamodel", "extraction"],
 ) -> tuple[PromptStage, ...]:
     """Validate executable bindings and return the prompt's original stage order."""
+    if prompt_set.schema_version == 2:
+        return _resolve_composed(prompt_set, task)
     stages = prompt_set.stages
     if task == "extraction":
         if (

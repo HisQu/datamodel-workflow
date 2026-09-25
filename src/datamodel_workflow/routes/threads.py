@@ -18,6 +18,7 @@ from ..threads.models import (
 from ..threads.modelling_drafts import load_saved_modelling_draft
 from ..threads.prepared import prepared_run
 from ..threads.repository import MongoDocument, ThreadConflict
+from ..threads.run_preview import prepared_input_sha256, prepared_preview
 from ..threads.service import ThreadService
 from .thread_continuation import create_continuation_router
 from .thread_contracts import (
@@ -49,6 +50,7 @@ def create_thread_router(
     prepare: Callable[[StartAnnotation, ThreadScope], Awaitable[PreparedRun]],
     check_branch: Callable[[str], Awaitable[None]],
     load_documents: Callable[[list[str], ThreadScope], Awaitable[tuple[DocumentRef, ...]]] | None = None,
+    normalize_document_id: Callable[[str], str] | None = None,
     corpus_id: str = "rg",
     capabilities: Callable[[], dict[str, object]] | None = None,
     prepare_model: PrepareModel | None = None,
@@ -60,6 +62,13 @@ def create_thread_router(
 ) -> APIRouter:
     router = APIRouter(prefix="/api/threads", tags=["reviewed annotation workflow"])
     scope = thread_scope_dependency(project_id=project_id, corpus_policy=corpus_policy)
+
+    def canonical_ids(document_ids: list[str]) -> list[str]:
+        resolved = [normalize_document_id(identifier) if normalize_document_id else identifier
+                    for identifier in document_ids]
+        if len(set(resolved)) != len(resolved):
+            raise ValueError("select distinct source documents")
+        return resolved
 
     router.include_router(create_modelling_router(
         scope=scope, service_factory=service_factory,
@@ -125,10 +134,11 @@ def create_thread_router(
     ) -> MongoDocument | None:
         with thread_errors():
             await check_branch(body.branch)
+            document_ids = canonical_ids(body.document_ids)
             service = await service_factory()
             existing = await service.repository.find_existing_intent(
                 body.thread_id, owner, task=body.task, branch=body.branch,
-                document_ids=body.document_ids, initial_message=body.intent,
+                document_ids=document_ids, initial_message=body.intent,
                 model_draft=body.model_draft,
             )
             if existing is not None:
@@ -139,7 +149,7 @@ def create_thread_router(
                 )
             if load_documents is None:
                 raise HTTPException(503, "Source document loader unavailable")
-            documents = await load_documents(body.document_ids, owner)
+            documents = await load_documents(document_ids, owner)
             return public_thread(await service.repository.create(ThreadCreate(
                 **owner.model_dump(), thread_id=body.thread_id,
                 task=body.task, branch=body.branch,
@@ -194,6 +204,8 @@ def create_thread_router(
         owner: ThreadScope = Depends(scope),
     ) -> MongoDocument | None:
         with thread_errors():
+            document_ids = canonical_ids(body.document_ids)
+            refresh_document_ids = canonical_ids(body.refresh_document_ids)
             service = await service_factory()
             thread = await service.repository.get(thread_id, owner)
             if thread["revision"] != body.expected_revision:
@@ -201,16 +213,19 @@ def create_thread_router(
             await check_branch(thread["branch"])
             if load_documents is None:
                 raise HTTPException(503, "Source document loader unavailable")
-            old = {doc["document_id"]: DocumentRef.model_validate(doc)
+            old = {normalize_document_id(doc["document_id"]) if normalize_document_id
+                   else doc["document_id"]: DocumentRef.model_validate(doc)
                    for doc in thread["documents"]}
-            refreshed = set(body.refresh_document_ids)
+            if len(old) != len(thread["documents"]):
+                raise ValueError("linked source aliases are ambiguous")
+            refreshed = set(refresh_document_ids)
             if not refreshed.issubset(old):
                 raise ValueError("only linked sources can be refreshed")
-            new_ids = [identifier for identifier in body.document_ids
+            new_ids = [identifier for identifier in document_ids
                        if identifier not in old or identifier in refreshed]
             loaded = await load_documents(new_ids, owner) if new_ids else ()
             new = {doc.document_id: doc for doc in loaded}
-            documents = tuple((old | new)[identifier] for identifier in body.document_ids)
+            documents = tuple((old | new)[identifier] for identifier in document_ids)
             return public_thread(await service.repository.replace_documents(
                 thread_id, owner, documents, body.expected_revision,
             ))
@@ -230,48 +245,63 @@ def create_thread_router(
             )
             return public_thread(await service.repository.get(thread_id, owner))
 
+    async def prepared_annotation_turn(
+        thread_id: str, body: RunAnnotation, owner: ThreadScope,
+    ) -> tuple[ThreadService, PreparedRun]:
+        service = await service_factory()
+        thread = await service.repository.get(thread_id, owner)
+        if thread["revision"] != body.expected_revision:
+            raise ThreadConflict("stale thread revision", thread)
+        if thread["task"] != "annotation":
+            raise ThreadConflict("datamodel generation is unavailable", thread)
+        if thread["status"] != "needs_input" or (thread.get("work")
+                and not may_reselect_after_connection_failure(thread)):
+            raise ThreadConflict("saved intent already has an annotation run", thread)
+        await check_branch(thread["branch"])
+        targets = [doc for doc in thread["documents"]
+                   if doc["document_id"] == body.target_document_id]
+        if len(targets) != 1:
+            raise ValueError("target document is not linked to this thread")
+        items = await service.repository.items_for(thread_id, owner, limit=1000)
+        if not items or items[0]["type"] != "user_message":
+            raise ThreadConflict("initial intent item is missing", thread)
+        if len(items) == 1000 and await service.repository.items_for(
+            thread_id, owner, after_sequence=items[-1]["sequence"], limit=1
+        ):
+            raise ThreadConflict("thread exceeds the first-run item limit", thread)
+        intent = "\n\n".join(item["body"]["text"] for item in items
+                              if item["type"] == "user_message")
+        if len(intent) > 16000:
+            raise ThreadConflict("saved intent exceeds the annotation input limit", thread)
+        prepared = await prepare(StartAnnotation(
+            thread_id=thread_id, document_id=body.target_document_id,
+            branch=thread["branch"], intent=intent, selection=body.selection,
+            personal_prompt=body.personal_prompt, context_choice=body.context_choice,
+            lane=thread["lane"],
+        ), owner)
+        if prepared.document.model_dump(mode="json") != targets[0]:
+            raise ThreadConflict("source changed since the thread linked it", thread)
+        return service, prepared
+
+    @router.post("/{thread_id}/annotation-preview")
+    async def annotation_preview(
+        thread_id: str, body: RunAnnotation,
+        owner: ThreadScope = Depends(scope),
+    ) -> dict[str, object]:
+        with thread_errors():
+            _, prepared = await prepared_annotation_turn(thread_id, body, owner)
+            return prepared_preview(prepared)
+
     @router.post("/{thread_id}/run", status_code=202)
     async def run_saved(
         thread_id: str, body: RunAnnotation,
         owner: ThreadScope = Depends(scope),
     ) -> MongoDocument | None:
         with thread_errors():
-            service = await service_factory()
-            thread = await service.repository.get(thread_id, owner)
-            if thread["revision"] != body.expected_revision:
-                raise ThreadConflict("stale thread revision", thread)
-            if thread["task"] != "annotation":
-                raise ThreadConflict("datamodel generation is unavailable", thread)
-            if thread["status"] != "needs_input" or (thread.get("work")
-                    and not may_reselect_after_connection_failure(thread)):
-                raise ThreadConflict("saved intent already has an annotation run", thread)
-            await check_branch(thread["branch"])
-            targets = [doc for doc in thread["documents"]
-                       if doc["document_id"] == body.target_document_id]
-            if len(targets) != 1:
-                raise ValueError("target document is not linked to this thread")
-            items = await service.repository.items_for(thread_id, owner, limit=1000)
-            if not items or items[0]["type"] != "user_message":
-                raise ThreadConflict("initial intent item is missing", thread)
-            if len(items) == 1000 and await service.repository.items_for(
-                thread_id, owner, after_sequence=items[-1]["sequence"], limit=1
-            ):
-                raise ThreadConflict("thread exceeds the first-run item limit", thread)
-            intent = "\n\n".join(item["body"]["text"] for item in items
-                                  if item["type"] == "user_message")
-            if len(intent) > 16000:
-                raise ThreadConflict("saved intent exceeds the annotation input limit", thread)
-            prepared = await prepare(StartAnnotation(
-                thread_id=thread_id,
-                document_id=body.target_document_id,
-                branch=thread["branch"],
-                intent=intent,
-                selection=body.selection,
-                personal_prompt=body.personal_prompt,
-                lane=thread["lane"],
-            ), owner)
-            if prepared.document.model_dump(mode="json") != targets[0]:
-                raise ThreadConflict("source changed since the thread linked it", thread)
+            service, prepared = await prepared_annotation_turn(thread_id, body, owner)
+            if (body.expected_prepared_sha256 is not None
+                    and prepared_input_sha256(prepared) != body.expected_prepared_sha256):
+                raise ThreadConflict("prepared annotation changed since preview")
             return public_thread(await service.run_prepared(
                 thread_id, owner, prepared, body.expected_revision,
             ))

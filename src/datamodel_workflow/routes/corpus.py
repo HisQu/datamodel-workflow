@@ -109,6 +109,7 @@ def create_corpus_router(
     ) -> SourceView:
         with source_errors():
             service = await service_factory()
+            document_id = service.lookup_document_id(document_id)
             await service.current(document_id)
             return await view(service, document_id, revision, user)
 
@@ -121,6 +122,7 @@ def create_corpus_router(
         _ = user
         with source_errors():
             service = await service_factory()
+            document_id = service.lookup_document_id(document_id)
             await service.current(document_id)
             items = await service.repository.history(service.scope, document_id, limit=limit, before=before)
             return {"items": jsonable_encoder(items),
@@ -131,18 +133,20 @@ def create_corpus_router(
         _ = user
         with source_errors():
             service = await service_factory()
-            current, diff = await service.preview(body.document_id, body.expected_revision, body.sections)
+            document_id = service.lookup_document_id(body.document_id)
+            current, diff = await service.preview(document_id, body.expected_revision, body.sections)
             return {"diff": diff, "current": current.document.model_dump() if current else None}
 
     @router.post("/revisions", status_code=201)
     async def save(body: SourceSave, user: Editor) -> SourceView:
         with source_errors():
             service = await service_factory()
+            document_id = service.lookup_document_id(body.document_id)
             saved = await service.save(
-                body.document_id, sections=body.sections, expected_revision=body.expected_revision,
+                document_id, sections=body.sections, expected_revision=body.expected_revision,
                 operation_id=body.operation_id, author_id=str(user["_id"]), reason=body.reason,
             )
-            return await view(service, body.document_id, saved.document.revision, user)
+            return await view(service, document_id, saved.document.revision, user)
 
     from .corpus_imports import create_import_router
     router.include_router(create_import_router(

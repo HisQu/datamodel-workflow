@@ -10,7 +10,7 @@ from rdflib import Graph, URIRef
 from ..application_settings import ApplicationSettings
 from ..content_hash import utf8_sha256
 from ..datamodel_snapshots.resolver import SnapshotResolver
-from ..generation.context import CompletionSelection, SourceSection
+from ..generation.context import CompletionSelection, SourceSection, WorkflowContextChoice
 from ..generation.engine import parse_annotation_guidelines
 from ..generation.examples import Example
 from ..generation.modelling import (
@@ -21,6 +21,7 @@ from ..generation.modelling import (
 )
 from ..generation.prompts import (
     PersonalPromptChoice,
+    placeholders,
     prepare_prompt,
     selected_prompt_source,
 )
@@ -58,6 +59,7 @@ async def prepare_modelling_request(
     scope: ThreadScope,
     settings: ApplicationSettings,
     personal_prompt: PersonalPromptChoice | None = None,
+    context_choice: WorkflowContextChoice | None = None,
 ) -> PreparedModellingRun:
     """Authorize sources and freeze exact Core, prompt, and knowledge inputs."""
     if scope.project_id != settings.project.project_id:
@@ -67,6 +69,12 @@ async def prepare_modelling_request(
     knowledge_config = settings.workflow.knowledge
     if config is None or catalog is None or knowledge_config is None:
         raise HTTPException(409, "Configure Core, module ownership and modelling before execution.")
+    if context_choice is not None:
+        if (context_choice.example_count is not None
+                and context_choice.example_count > settings.workflow.max_examples):
+            raise ValueError("example count exceeds installed workflow limit")
+        if context_choice.interpretation_allowed is True and not config.interpretation_allowed:
+            raise ValueError("interpretation is not allowed by installed modelling policy")
     prompt = config.prompt_source
     if prompt.ref_type != "commit":
         raise HTTPException(409, "Configure the modelling prompt at an exact Git commit.")
@@ -108,6 +116,9 @@ async def prepare_modelling_request(
         knowledge_from_frozen_inputs,
         build.manifest, artifacts.base.modules, knowledge_config,
         token_budget=settings.workflow.context_token_budget,
+        mode=context_choice.knowledge_mode if context_choice else "full",
+        query_text=(intent + "\n" + "\n".join(item.text for item in sources))
+        if context_choice and context_choice.knowledge_mode == "ranked" else "",
     )
     if config.target_shapes_path is not None:
         existing = [
@@ -129,7 +140,7 @@ async def prepare_modelling_request(
     prompt_yaml = prompt_bytes.content.decode("utf-8")
     prompt_set = prepare_prompt(prompt_yaml, source)
     annotation_sources: tuple[AnnotationSourceInput, ...] = ()
-    if prompt_set.stages[0].parser == "annotation":
+    if any(stage.parser == "annotation" for stage in prompt_set.stages):
         labels, categories = parse_annotation_guidelines(artifacts.guidelines)
         annotation_sources = tuple(
             _annotation_source(item.source_id, texts, labels, categories)
@@ -137,7 +148,20 @@ async def prepare_modelling_request(
         )
     examples: tuple[Example, ...] = ()
     example_reason = "no_accepted_examples_requested"
-    if any("similar_examples" in stage.tools for stage in prompt_set.stages):
+    uses_examples = any(
+        "similar_examples" in stage.tools
+        or any(source == "examples" for message in stage.messages
+               for source, _ in placeholders(message.template))
+        for stage in prompt_set.stages
+    )
+    if context_choice is not None and (context_choice.example_count or 0) > 0:
+        if not uses_examples:
+            raise ValueError("selected modelling recipe does not request accepted examples")
+        if config.example_task is None:
+            raise ValueError("accepted example task is not configured")
+    if context_choice is not None and context_choice.example_count == 0:
+        example_reason = "disabled_by_context_choice"
+    elif uses_examples:
         if config.example_task is None:
             example_reason = "accepted_example_task_unconfigured"
         else:
@@ -146,6 +170,7 @@ async def prepare_modelling_request(
                 branch=branch, task=config.example_task,
                 snapshot_sha256=build.closure_sha256,
                 scope=scope, settings=settings,
+                max_examples=context_choice.example_count if context_choice else None,
             )
             examples, example_reason = selected.examples, selected.reason or "selected"
     inputs = ModellingInput(
@@ -172,7 +197,12 @@ async def prepare_modelling_request(
         examples=examples,
         example_task=config.example_task,
         example_selection_reason=example_reason,
-        interpretation_allowed=config.interpretation_allowed,
+        context_choice=context_choice,
+        interpretation_allowed=(
+            config.interpretation_allowed if context_choice is None
+            or context_choice.interpretation_allowed is None
+            else context_choice.interpretation_allowed
+        ),
         feedback_limit=settings.workflow.feedback_limit,
         max_output_tokens=settings.workflow.max_output_tokens,
         request_token_budget=settings.workflow.request_token_budget,

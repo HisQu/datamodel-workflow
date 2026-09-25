@@ -79,6 +79,98 @@ def test_opt_in_provider_profile_can_supply_existing_connection_master(monkeypat
     assert "DMW_CONNECTION_KEYRING" not in local_wp2.frontend_environment()
 
 
+def test_github_app_profile_is_opt_in_and_backend_only(monkeypatch, tmp_path):
+    runtime = tmp_path / "wp2"
+    runtime.mkdir()
+    monkeypatch.setattr(local_wp2, "RUNTIME", runtime)
+    source = tmp_path / "existing" / ".env"
+    source.parent.mkdir()
+    source.write_text(
+        "GITHUB_APP_ID=app-123\n"
+        "GITHUB_APP_INSTALLATION_ID=installation-456\n"
+        "GITHUB_APP_PRIVATE_KEY=literal$VALUE\\nsecond-line\n"
+        "MONGO_URI=mongodb://not-local\n"
+        "JWT_SECRET=not-local\n"
+        "OPENAI_API_KEY=not-for-this-profile\n"
+        "GITHUB_READ_TOKEN=not-a-writer\n",
+        encoding="utf-8",
+    )
+    assert local_wp2.github_app_profile_environment() == {}
+    (runtime / "github-source.json").write_text(
+        json.dumps({"env_file": str(source.resolve())}), encoding="utf-8",
+    )
+
+    backend = local_wp2.child_environment("local-jwt")
+    frontend = local_wp2.frontend_environment()
+    assert backend["GITHUB_APP_ID"] == "app-123"
+    assert backend["GITHUB_APP_INSTALLATION_ID"] == "installation-456"
+    assert backend["GITHUB_APP_PRIVATE_KEY"] == "literal$VALUE\\nsecond-line"
+    assert backend["MONGO_URI"] == local_wp2.LOCAL_MONGO_URI
+    assert backend["JWT_SECRET"] == "local-jwt"
+    assert "OPENAI_API_KEY" not in backend
+    assert "GITHUB_READ_TOKEN" not in backend
+    assert local_wp2.GITHUB_APP_VARIABLES.isdisjoint(frontend)
+    assert "literal$VALUE\\nsecond-line" not in frontend.values()
+
+
+def test_github_app_profile_resolves_relative_private_key_from_env_file(monkeypatch, tmp_path):
+    runtime = tmp_path / "wp2"
+    runtime.mkdir()
+    monkeypatch.setattr(local_wp2, "RUNTIME", runtime)
+    source = tmp_path / "existing" / ".env"
+    key = source.parent / "keys" / "app.pem"
+    key.parent.mkdir(parents=True)
+    key.write_text("test-key", encoding="utf-8")
+    source.write_text(
+        "GITHUB_APP_ID=app-123\n"
+        "GITHUB_APP_INSTALLATION_ID=installation-456\n"
+        "GITHUB_APP_PRIVATE_KEY_PATH=keys/app.pem\n",
+        encoding="utf-8",
+    )
+    (runtime / "github-source.json").write_text(
+        json.dumps({"env_file": str(source.resolve())}), encoding="utf-8",
+    )
+
+    backend = local_wp2.child_environment("local-jwt")
+    assert backend["GITHUB_APP_PRIVATE_KEY_PATH"] == str(key.resolve())
+    assert "GITHUB_APP_PRIVATE_KEY_PATH" not in local_wp2.frontend_environment()
+
+
+@pytest.mark.parametrize("profile", [
+    [], {"env_file": 123}, {"env_file": ""},
+    {"env_file": "relative.env"},
+    {"env_file": "C:/missing.env", "MONGO_URI": "mongodb://not-local"},
+])
+def test_github_app_profile_rejects_bad_schema(monkeypatch, tmp_path, profile):
+    runtime = tmp_path / "wp2"
+    runtime.mkdir()
+    monkeypatch.setattr(local_wp2, "RUNTIME", runtime)
+    (runtime / "github-source.json").write_text(json.dumps(profile), encoding="utf-8")
+    with pytest.raises(ValueError, match="GitHub App"):
+        local_wp2.child_environment("local-jwt")
+
+
+@pytest.mark.parametrize("body, error", [
+    ("GITHUB_APP_ID=app-123\nGITHUB_APP_PRIVATE_KEY=test-key\n", "requires app ID"),
+    ("GITHUB_APP_INSTALLATION_ID=installation-456\nGITHUB_APP_PRIVATE_KEY=test-key\n", "requires app ID"),
+    ("GITHUB_APP_ID=app-123\nGITHUB_APP_INSTALLATION_ID=installation-456\n", "requires app ID"),
+    ("GITHUB_APP_ID=app-123\nGITHUB_APP_PRIVATE_KEY_PATH=missing.pem\n", "private key path"),
+])
+def test_github_app_profile_requires_complete_existing_credentials(
+    monkeypatch, tmp_path, body, error,
+):
+    runtime = tmp_path / "wp2"
+    runtime.mkdir()
+    monkeypatch.setattr(local_wp2, "RUNTIME", runtime)
+    source = tmp_path / ".env"
+    source.write_text(body, encoding="utf-8")
+    (runtime / "github-source.json").write_text(
+        json.dumps({"env_file": str(source.resolve())}), encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match=error):
+        local_wp2.child_environment("local-jwt")
+
+
 @pytest.mark.parametrize("profile", [
     {"env_file": "relative.env"},
     {"env_file": "C:/missing.env", "mongo_uri": "mongodb://remote"},

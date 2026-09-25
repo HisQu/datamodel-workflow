@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
 from importlib import resources
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Mapping
 from typing import Literal, Self
 
 import yaml
@@ -64,19 +63,6 @@ def personal_prompt_path(owner_id: str, set_id: str) -> str:
     return f"prompts/personal/{owner_id}/{set_id}.yaml"
 
 
-@dataclass(frozen=True)
-class BranchPrompt:
-    commit_sha: str
-    content: str | None
-    blob_sha: str | None
-
-
-@dataclass(frozen=True)
-class PromptWriteReceipt:
-    commit_sha: str
-    blob_sha: str
-
-
 class PersonalPromptChoice(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
@@ -103,60 +89,6 @@ def selected_prompt_source(
     )
 
 
-def read_personal_branch(repository: str, branch: str, path: str) -> BranchPrompt:
-    """Read a verified branch head and its exact file, or the absent file at that head."""
-    import requests
-
-    from ..runtime.snapshots import get_snapshot_source
-
-    source = get_snapshot_source()
-    resolved = source.resolve_ref(repository, "branch", branch)
-    try:
-        pinned = source.read_pinned_file(repository, resolved.commit_sha, path)
-    except requests.HTTPError as error:
-        if error.response is None or error.response.status_code != 404:
-            raise
-        return BranchPrompt(resolved.commit_sha, None, None)
-    return BranchPrompt(
-        resolved.commit_sha, pinned.content.decode("utf-8"), pinned.expected_blob_sha
-    )
-
-
-def write_personal_branch(
-    repository: str, branch: str, path: str, content: str, expected_blob_sha: str | None
-) -> PromptWriteReceipt:
-    """Use the existing GitHub App writer with explicit branch and blob CAS."""
-    from ..datamodel_snapshots.models import git_blob_sha
-    from ..github_io import REPO_OWNER, _put_github_file
-
-    owner, separator, repo_name = repository.partition("/")
-    if separator != "/" or owner != REPO_OWNER or not repo_name:
-        raise ValueError(
-            "personal prompt repository must use the configured GitHub App owner"
-        )
-    result = _put_github_file(
-        repo_name,
-        path,
-        content,
-        "Update personal workflow prompt",
-        branch=branch,
-        sha=expected_blob_sha,
-    )
-    commit = result.get("commit") if isinstance(result, dict) else None
-    file = result.get("content") if isinstance(result, dict) else None
-    commit_sha = commit.get("sha") if isinstance(commit, dict) else None
-    blob_sha = file.get("sha") if isinstance(file, dict) else None
-    if (
-        not isinstance(commit_sha, str)
-        or re.fullmatch(r"[0-9a-f]{40}", commit_sha) is None
-        or blob_sha != git_blob_sha(content.encode("utf-8"))
-    ):
-        raise RuntimeError(
-            "GitHub write response lacks the exact commit and content identity"
-        )
-    return PromptWriteReceipt(commit_sha=commit_sha, blob_sha=blob_sha)
-
-
 class PromptMessage(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -171,6 +103,7 @@ class PromptStage(BaseModel):
     parser: Literal["annotation", "plan", "model", "extract"]
     validator: Literal["annotation", "plan", "model", "extract"]
     depends_on: tuple[str, ...] = ()
+    inputs: dict[str, str] = Field(default_factory=dict, exclude_if=lambda value: not value)
     tools: tuple[Literal[
         "term_lookup", "accepted_examples", "term_details", "term_neighbors",
         "term_search", "term_contracts", "similar_examples", "source_reference",
@@ -181,7 +114,7 @@ class PromptStage(BaseModel):
 class PromptSet(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    schema_version: Literal[1]
+    schema_version: Literal[1, 2]
     id: str = Field(pattern=r"^[a-z][a-z0-9_-]*$")
     stages: tuple[PromptStage, ...] = Field(min_length=1)
 
@@ -199,9 +132,20 @@ class PromptSet(BaseModel):
                 raise ValueError(
                     f"stage {stage.id} depends on a later or unknown stage"
                 )
+            if self.schema_version == 1 and stage.inputs:
+                raise ValueError("typed stage inputs require prompt schema version 2")
+            if self.schema_version == 2 and stage.depends_on:
+                raise ValueError("version 2 derives dependencies from typed inputs")
+            if self.schema_version == 2 and any(
+                producer not in previous for producer in stage.inputs.values()
+            ):
+                raise ValueError(f"stage {stage.id} has a later or unknown input producer")
+            bound_markers: set[str] = set()
             for message in stage.messages:
                 for source, count in placeholders(message.template):
                     if source.startswith("stage."):
+                        if self.schema_version == 2:
+                            raise ValueError("version 2 uses typed input markers")
                         parts = source.split(".")
                         if (
                             len(parts) != 3
@@ -210,12 +154,21 @@ class PromptSet(BaseModel):
                             or parts[1] not in stage.depends_on
                         ):
                             raise ValueError(f"later or unknown stage output: {source}")
+                    elif source.startswith("input."):
+                        if self.schema_version != 2 or source.count(".") != 1:
+                            raise ValueError(f"unknown prompt source: {source}")
+                        port = source.partition(".")[2]
+                        if port not in stage.inputs:
+                            raise ValueError(f"unbound stage input: {port}")
+                        bound_markers.add(port)
                     elif source not in _SOURCES:
                         raise ValueError(f"unknown prompt source: {source}")
                     if count is not None and (
                         source != "examples" or not 1 <= count <= 20
                     ):
                         raise ValueError("only examples may take a count from 1 to 20")
+            if self.schema_version == 2 and bound_markers != set(stage.inputs):
+                raise ValueError(f"stage {stage.id} has an unused typed input")
             previous.add(stage.id)
         return self
 
@@ -273,18 +226,6 @@ def prepare_prompt(content: str, source: PromptSource) -> PromptSet:
     return prompt_set
 
 
-def read_pinned_prompt(source: PromptSource) -> str:
-    """Read verified bytes through the shared snapshot/Git cache at an exact commit."""
-    from ..runtime.snapshots import get_snapshot_source
-
-    pinned = get_snapshot_source().read_pinned_file(
-        source.repository,
-        source.commit_sha,
-        source.path,
-    )
-    return pinned.content.decode("utf-8")
-
-
 def render_messages(
     prompt_set: PromptSet,
     stage_id: str,
@@ -315,20 +256,3 @@ def render_messages(
         (message.role, _TOKEN.sub(replace, message.template).strip())
         for message in stage.messages
     )
-
-
-async def save_personal_prompt(
-    *,
-    actor_id: str,
-    source: PromptSource,
-    content: str,
-    writer: Callable[[PromptSource, str], Awaitable[None]],
-) -> PromptSet:
-    """Enforce edit ownership before the injected Git/cache writer is invoked."""
-    if source.scope != "personal" or source.owner_id != actor_id:
-        raise PermissionError("only the personal prompt owner may edit this file")
-    prompt_set = parse_prompt_set(content)
-    if source.path != personal_prompt_path(actor_id, prompt_set.id):
-        raise ValueError("personal prompt path must match its owner and set ID")
-    await writer(source, content)
-    return prompt_set

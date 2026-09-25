@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+import re
 from typing import TYPE_CHECKING, Any, Protocol
 
 from ..content_hash import utf8_sha256
@@ -111,6 +112,17 @@ class RgCorpusSource:
     def __init__(self, collection: Any) -> None:
         self.collection = collection
 
+    @staticmethod
+    def normalize_document_id(document_id: str) -> str:
+        """Accept RG short IDs at lookup; preserve canonical and other literal IDs."""
+        value = document_id.strip()
+        if re.fullmatch(r"1[0-9]{7}", value):
+            return value
+        match = re.fullmatch(r"([0-9]{1,2})\s*/\s*([0-9]{1,5})", value)
+        if match is None:
+            return document_id
+        return f"1{int(match[1]):02d}{int(match[2]):05d}"
+
     async def read_current_many(
         self, document_ids: Sequence[str],
     ) -> dict[str, SourceRecord]:
@@ -162,3 +174,11 @@ def installed_corpus_source(config: ProjectConfig, database: Any) -> CorpusServi
                          max_sections=config.corpus_policy.max_sections),
         CorpusScope(config.project_id, config.corpus_id), fallback,
     )
+
+
+def normalize_source_document_id(config: ProjectConfig, document_id: str) -> str:
+    """Use aliases only for the explicitly installed RG project/corpus adapter."""
+    if (config.corpus_adapter == "rg" and config.project_id == "rg"
+            and config.corpus_id == "rg"):
+        return RgCorpusSource.normalize_document_id(document_id)
+    return document_id

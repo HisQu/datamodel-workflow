@@ -39,6 +39,11 @@ _TOOLS = {
 }
 
 
+def available_tool_names() -> tuple[str, ...]:
+    """Names accepted by the installed request-tool runtime."""
+    return tuple(_TOOLS)
+
+
 def tool_definitions(enabled: tuple[str, ...]) -> tuple[ToolDefinition, ...]:
     """Advertise only tools enabled for the current stage."""
     if len(set(enabled)) != len(enabled) or set(enabled) - _TOOLS.keys():

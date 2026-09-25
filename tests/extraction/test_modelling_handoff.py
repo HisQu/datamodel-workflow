@@ -19,7 +19,9 @@ from src.datamodel_workflow.routes.thread_continuation import create_continuatio
 from src.datamodel_workflow.routes.thread_contracts import thread_scope_dependency
 from src.datamodel_workflow.threads.models import ThreadCreate, ThreadScope
 from src.datamodel_workflow.threads.extraction_handoff import extraction_exception_context
-from src.datamodel_workflow.threads.modelling import enqueue_modelling, modelling_context
+from src.datamodel_workflow.threads.modelling import (
+    bind_modelling_turn, enqueue_modelling, modelling_context,
+)
 from src.datamodel_workflow.threads.prepared import make_attempt, prepared_payload
 from src.datamodel_workflow.threads.queue import WorkerPolicy
 from src.datamodel_workflow.threads.repository import ThreadRepository
@@ -188,9 +190,10 @@ async def test_exception_forks_pinned_source_and_survives_retry_after_edits(hand
         prompt_yaml=bundled_modelling_prompt(), source=MODEL_SOURCE,
     )
     queued = await enqueue_modelling(
-        service, "model-target", SCOPE, prepared=prepared,
+        service, "model-target", SCOPE,
+        prepared=bind_modelling_turn(prepared, correction=correction, prior=prior),
         expected_revision=replay.json()["revision"],
-        intent_item_id="model-target:initial", correction=correction, prior=prior,
+        intent_item_id="model-target:initial",
     )
     assert queued["work"]["prepared"]["inputs"]["correction"] == correction
     assert queued["status"] == "queued"

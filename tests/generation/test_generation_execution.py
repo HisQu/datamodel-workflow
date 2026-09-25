@@ -17,7 +17,9 @@ from gta.completion.errors import RateLimitedError
 from src.datamodel_workflow.generation.context import (
     AnnotationIssue, CompletionSelection, ValidationReport,
 )
-from src.datamodel_workflow.generation.execution import RunBudget, ToolRuntime, run_stage
+from src.datamodel_workflow.generation.execution import (
+    RunBudget, ToolRuntime, estimated_request_tokens, run_stage,
+)
 from src.datamodel_workflow.generation.request_tools import ToolContextError, tool_definitions
 from tests.support.knowledge import EX, request_tool_context
 
@@ -291,6 +293,24 @@ def test_tool_runtime_and_feedback_bounds() -> None:
     for value in (True, 1.5):
         with pytest.raises(ValueError, match="bounded"):
             ToolRuntime(request_tool_context(), max_rounds=value)
+
+
+@pytest.mark.asyncio
+async def test_tool_definitions_count_toward_initial_request_budget() -> None:
+    messages = Prepared().messages
+    tools = ToolRuntime(request_tool_context())
+    definitions = tool_definitions(tools.context.enabled_tools)
+    prompt_only = estimate_tokens(messages).tokens
+    full_request = estimated_request_tokens(messages, definitions)
+    assert full_request > prompt_only
+    adapter = MockAdapter([])
+    with pytest.raises(ValueError, match="estimated token budget before its first call"):
+        await run_stage(
+            Prepared(request_token_budget=prompt_only + 1),
+            evaluate=evaluate, feedback=feedback,
+            service=CompletionService(adapter), tools=tools,
+        )
+    assert not adapter.requests
 
 
 @pytest.mark.asyncio
