@@ -37,6 +37,11 @@ async def test_owner_isolation_revocation_and_metadata_projection(disposable_mon
     bob = await service.create("bob", CreateConnection(
         provider="openai", label="Bob key", api_key="bob-secret",
     ))
+    stored = await collection.find_one({"_id": alice.id})
+    assert stored["owner_id"] == "alice"
+    assert "api_key" not in stored
+    assert "alice-secret" not in str(stored)
+    assert set(stored["secret"]) == {"version", "key_id", "nonce", "ciphertext"}
     assert "alice-secret" not in repr(alice)
     assert "alice-secret" not in repr((await service.list_page("alice"))[0][0])
     assert [item.id for item in (await service.list_page("alice"))[0]] == [alice.id]

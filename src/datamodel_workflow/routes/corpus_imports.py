@@ -10,7 +10,6 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
-from starlette.types import Message
 
 from ..corpus.imports.config import CorpusImportConfig, MongoConnection
 from ..corpus.imports.capture import capture_installed_mongo_page
@@ -21,6 +20,7 @@ from ..corpus.models import valid_id
 from ..corpus.imports.mongo_source import MongoReadError, MongoReadResult
 from ..corpus.revision_encoding import MAX_LISTING_CURSOR
 from ..corpus.service import CorpusService
+from .request_body import bounded_request
 
 
 class MongoImportRequest(BaseModel):
@@ -96,17 +96,10 @@ def create_import_router(
 
     @router.post("/imports/upload", status_code=201)
     async def upload(request: Request, user: Importer) -> dict[str, Any]:
-        received = 0
-
-        async def bounded_receive() -> Message:
-            nonlocal received
-            message = await request.receive()
-            received += len(message.get("body", b""))
-            if received > config.limits.max_bytes + 64 * 1024:
-                raise HTTPException(413, "Upload exceeds the installed byte limit")
-            return message
-
-        bounded = Request(request.scope, receive=bounded_receive)
+        bounded = bounded_request(
+            request, max_bytes=config.limits.max_bytes + 64 * 1024,
+            detail="Upload exceeds the installed byte limit",
+        )
         with import_errors():
             async with bounded.form(max_files=1, max_fields=3, max_part_size=16 * 1024) as form:
                 if (set(form) - {"file", "recipe", "operation_id", "rights"}

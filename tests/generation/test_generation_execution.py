@@ -7,6 +7,7 @@ import asyncio
 from dataclasses import dataclass
 
 import pytest
+from pydantic import ValidationError
 from gta.completion import (
     CompletionResponse, CompletionService, Message, MockAdapter, SessionState,
     ToolCall, Usage, RetryPolicy, estimate_tokens,
@@ -51,6 +52,49 @@ def response(text: str | None = None, *, calls: tuple[ToolCall, ...] = (),
                         provider_state=state),
         usage=Usage(input_tokens=4, output_tokens=3),
     )
+
+
+def test_local_selection_requires_device_and_supported_provider() -> None:
+    selected = CompletionSelection(
+        provider="anthropic", model="claude", connection_mode="local",
+        connection_id="opaque-device-ref",
+    )
+    assert selected.connection_id == "opaque-device-ref"
+    for provider, connection in (("anthropic", "installation"),
+                                 ("test", "device"), ("kisski", "device")):
+        with pytest.raises(ValidationError):
+            CompletionSelection(provider=provider, model="test" if provider == "test" else "model",
+                                connection_mode="local", connection_id=connection)
+
+
+@pytest.mark.asyncio
+async def test_local_request_uses_single_completion_contract_and_rejects_unsupported_temperature() -> None:
+    class Service:
+        requests = []
+
+        async def complete(self, request, credentials=None):
+            self.requests.append((request, credentials))
+            return response("final")
+
+    service = Service()
+    selected = CompletionSelection(
+        provider="anthropic", model="claude", connection_mode="local",
+        connection_id="device",
+    )
+    result = await run_stage(
+        Prepared(selection=selected, max_output_tokens=32),
+        evaluate=evaluate, feedback=feedback, service=service,
+    )
+    assert result.report.valid
+    request, credentials = service.requests[0]
+    assert request.connection_mode == "local" and request.max_output_tokens == 32
+    assert request.temperature is None and credentials is None
+    with pytest.raises(ValueError, match="does not support temperature"):
+        await run_stage(
+            Prepared(selection=selected, temperature=0.2),
+            evaluate=evaluate, feedback=feedback, service=service,
+        )
+    assert len(service.requests) == 1
 
 
 @pytest.mark.asyncio

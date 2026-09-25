@@ -45,6 +45,7 @@ def pinned_source(path: str, text: str) -> PinnedSource:
 def modelling_runtime_fixture(monkeypatch: pytest.MonkeyPatch, *, prompt_tools: bool = False,
              similar_examples: bool = False,
              annotate: bool = False, target_shapes_path: str = "shapes.ttl",
+             target_cqs_path: str | None = None, core_only: bool = False,
              personal_prompt: str | None = None):
     tbox = pinned_source("core.ttl", (
         f"@prefix m: <{IRI}> . "
@@ -60,7 +61,7 @@ def modelling_runtime_fixture(monkeypatch: pytest.MonkeyPatch, *, prompt_tools: 
         "### Kategorie: Names\n#### Label: Person" if annotate
         else "Keep unresolved identity explicit."
     ))
-    artifacts = tuple(
+    artifacts = () if core_only else tuple(
         ArtifactSource(role=role, source=source)
         for role, source in (("shapes", shapes), ("cqs", cqs), ("guidelines", guidelines))
     )
@@ -112,7 +113,7 @@ def modelling_runtime_fixture(monkeypatch: pytest.MonkeyPatch, *, prompt_tools: 
             root_module_ids=("core",),
             modules=(ModuleRequest(
                 module_id="core", ontology_iri=IRI, tbox=source("core.ttl"),
-                artifacts=tuple(ArtifactRequest(role, source(item.path))
+                artifacts=() if core_only else tuple(ArtifactRequest(role, source(item.path))
                                 for role, item in (("shapes", shapes), ("cqs", cqs),
                                                    ("guidelines", guidelines))),
             ),),
@@ -124,6 +125,7 @@ def modelling_runtime_fixture(monkeypatch: pytest.MonkeyPatch, *, prompt_tools: 
             ),)),
             modelling=ModellingConfig(
                 target_module_id="core", target_shapes_path=target_shapes_path,
+                target_cqs_path=target_cqs_path,
                 prompt_source=source("modelling.yaml"),
                 example_task="annotation" if similar_examples else None,
             ),

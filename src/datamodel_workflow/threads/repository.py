@@ -13,7 +13,9 @@ from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
 from ..text_references import DocumentRef
-from .models import Attempt, Draft, Status, ThreadCreate, ThreadScope, transition_status
+from .models import (
+    Attempt, Draft, ModellingDraftRef, Status, ThreadCreate, ThreadScope, transition_status,
+)
 
 MongoDocument = dict[str, Any]
 MONGO_DOCUMENT_BUDGET = 15 * 1024 * 1024
@@ -94,6 +96,8 @@ class ThreadRepository:
             "created_at": at,
             "updated_at": at,
         }
+        if request.model_draft is not None:
+            thread["model_draft"] = request.model_draft.model_dump(mode="json")
         return thread, first
 
     @staticmethod
@@ -120,6 +124,7 @@ class ThreadRepository:
     async def find_existing_intent(
         self, thread_id: str, scope: ThreadScope, *, task: str, branch: str,
         document_ids: list[str], initial_message: str, lane: str = "interactive",
+        model_draft: ModellingDraftRef | None = None,
     ) -> MongoDocument | None:
         """Match immutable create identity even after links or source bytes change."""
         existing = await self.threads.find_one(self._scope(thread_id, scope))
@@ -129,7 +134,10 @@ class ThreadRepository:
         if original_ids is None:
             original_ids = [doc["document_id"] for doc in existing["documents"]]
         if (existing["task"] != task or existing["branch"] != branch
-                or existing["lane"] != lane or original_ids != document_ids):
+                or existing["lane"] != lane or original_ids != document_ids
+                or existing.get("model_draft") != (
+                    model_draft.model_dump(mode="json") if model_draft else None
+                )):
             raise ThreadConflict("thread ID reused with different creation data", existing)
         initial_id = f"{thread_id}:initial"
         pending = existing.get("pending_item")
@@ -193,6 +201,7 @@ class ThreadRepository:
                 document_ids=[doc.document_id for doc in request.documents],
                 initial_message=request.initial_message,
                 lane=request.lane,
+                model_draft=request.model_draft,
             )
             if matched is None:
                 raise LookupError("thread not found in owner/project scope")

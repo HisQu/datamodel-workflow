@@ -1,0 +1,477 @@
+"""Real loopback HTTP/WebSocket checks for the isolated runner client."""
+
+from __future__ import annotations
+
+import asyncio
+import socket
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
+
+import pytest
+import uvicorn
+from dmw_connect.client import (
+    ConnectionOptions,
+    DeviceIdentity,
+    IncompatibleGatewayError,
+    RevokedError,
+    connect_once,
+    exchange_code,
+    reconnect_delay,
+    serve,
+    server_origin,
+    websocket_url,
+)
+from dmw_connect.dispatch import Dispatch
+from fastapi import FastAPI, WebSocket, status
+from fastapi.responses import RedirectResponse
+from websockets.exceptions import InvalidStatus
+
+
+@pytest.fixture(autouse=True)
+def no_provider_probe(monkeypatch: pytest.MonkeyPatch) -> None:
+    class EmptyReporter:
+        def current(self, now: float) -> list[dict[str, object]]:
+            return []
+
+        async def close(self) -> None:
+            return None
+
+    monkeypatch.setattr("dmw_connect.client.ProviderReporter", EmptyReporter)
+
+
+@asynccontextmanager
+async def gateway(app: FastAPI) -> AsyncIterator[str]:
+    listener = socket.socket()
+    listener.bind(("127.0.0.1", 0))
+    listener.listen()
+    listener.setblocking(False)
+    port = listener.getsockname()[1]
+    server = uvicorn.Server(uvicorn.Config(app, log_level="critical", access_log=False))
+    task = asyncio.create_task(server.serve(sockets=[listener]))
+    try:
+        for _ in range(100):
+            if server.started:
+                break
+            await asyncio.sleep(0.01)
+        assert server.started
+        yield f"http://127.0.0.1:{port}"
+    finally:
+        server.should_exit = True
+        await asyncio.wait_for(task, 5)
+
+
+def test_origin_and_backoff_contract() -> None:
+    assert (
+        websocket_url("https://example.org") == "wss://example.org/api/runners/connect"
+    )
+    assert reconnect_delay(1) == 1
+    assert reconnect_delay(20) == 30
+    for value in (
+        "http://example.org",
+        "https://example.org/path",
+        "https://user@example.org",
+        "https://example.org?code=secret",
+        "https://example.org#secret",
+    ):
+        with pytest.raises(ValueError):
+            server_origin(value)
+
+
+@pytest.mark.asyncio
+async def test_pairing_exchanges_code_in_body_without_following_redirect() -> None:
+    app = FastAPI()
+    leaked: list[str] = []
+
+    @app.post("/api/runners/pairings/exchange", status_code=status.HTTP_201_CREATED)
+    async def exchange(body: dict[str, str]) -> dict[str, str]:
+        assert body == {"code": "one-time-code", "label": "Laptop"}
+        return {"device_id": "device-one", "credential": "a" * 40}
+
+    async with gateway(app) as origin:
+        assert await exchange_code(origin, "one-time-code", "Laptop") == DeviceIdentity(
+            "device-one",
+            "a" * 40,
+        )
+
+    redirect_app = FastAPI()
+
+    @redirect_app.post("/api/runners/pairings/exchange")
+    async def redirect() -> RedirectResponse:
+        return RedirectResponse("/leak", status_code=307)
+
+    @redirect_app.post("/leak")
+    async def leak(body: dict[str, str]) -> None:
+        leaked.append(body["code"])
+
+    async with gateway(redirect_app) as origin:
+        with pytest.raises(ValueError, match="Pairing failed"):
+            await exchange_code(origin, "one-time-code", "Laptop")
+    assert leaked == []
+
+
+@pytest.mark.asyncio
+async def test_websocket_heartbeat_then_revocation_stops_client() -> None:
+    app = FastAPI()
+    frames: list[dict[str, object]] = []
+
+    @app.websocket("/api/runners/connect")
+    async def ws_endpoint(ws: WebSocket) -> None:
+        await ws.accept()
+        frames.append(await ws.receive_json())
+        await ws.send_json(
+            {
+                "version": 1,
+                "type": "connected",
+                "device_id": "device-one",
+                "heartbeat_interval_seconds": 60,
+                "max_completion_frame_bytes": 1_000_000,
+            }
+        )
+        frames.append(await ws.receive_json())
+        await ws.send_json({"version": 1, "type": "heartbeat_ack"})
+        await ws.close(code=1008)
+
+    async with gateway(app) as origin:
+        with pytest.raises(RevokedError):
+            await connect_once(
+                origin,
+                DeviceIdentity("device-one", "b" * 40),
+                options=ConnectionOptions(heartbeat_seconds=0.01),
+            )
+    assert frames == [
+        {"version": 1, "type": "authenticate", "credential": "b" * 40},
+        {"version": 1, "type": "heartbeat", "reported_providers": []},
+    ]
+
+
+@pytest.mark.asyncio
+async def test_transport_failure_reconnects_without_duplicate_execution() -> None:
+    app = FastAPI()
+    attempts = 0
+    reconnected = asyncio.Event()
+
+    @app.websocket("/api/runners/connect")
+    async def ws_endpoint(ws: WebSocket) -> None:
+        nonlocal attempts
+        await ws.accept()
+        await ws.receive_json()
+        attempts += 1
+        if attempts == 1:
+            await ws.close(code=1011)
+            return
+        await ws.send_json(
+            {
+                "version": 1,
+                "type": "connected",
+                "device_id": "device-one",
+                "heartbeat_interval_seconds": 10,
+                "max_completion_frame_bytes": 1_000_000,
+            }
+        )
+        heartbeat = await ws.receive_json()
+        assert heartbeat["reported_providers"] == []
+        await ws.send_json({"version": 1, "type": "heartbeat_ack"})
+        reconnected.set()
+        await asyncio.sleep(1)
+
+    async with gateway(app) as origin:
+        task = asyncio.create_task(
+            serve(
+                origin,
+                DeviceIdentity("device-one", "c" * 40),
+                options=ConnectionOptions(
+                    heartbeat_seconds=0.01, maximum_reconnect_seconds=0.01
+                ),
+            )
+        )
+        try:
+            await asyncio.wait_for(reconnected.wait(), 3)
+            assert attempts == 2
+        finally:
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+
+
+@pytest.mark.asyncio
+async def test_websocket_redirect_does_not_receive_device_credential() -> None:
+    app = FastAPI()
+    redirected = asyncio.Event()
+
+    @app.websocket("/api/runners/connect")
+    async def redirect(ws: WebSocket) -> None:
+        await ws.send_denial_response(RedirectResponse("/redirected", status_code=307))
+
+    @app.websocket("/redirected")
+    async def destination(ws: WebSocket) -> None:
+        await ws.accept()
+        redirected.set()
+
+    async with gateway(app) as origin:
+        with pytest.raises(InvalidStatus):
+            await connect_once(origin, DeviceIdentity("device-one", "d" * 40))
+    assert not redirected.is_set()
+
+
+@pytest.mark.asyncio
+async def test_one_completion_result_is_acknowledged_on_real_socket() -> None:
+    app = FastAPI()
+    request_id = uuid4().hex
+    results: list[dict[str, object]] = []
+    executed: list[str] = []
+
+    async def executor(dispatch: Dispatch) -> dict[str, object]:
+        executed.append(dispatch.request_id)
+        return {
+            "version": 1,
+            "type": "result",
+            "request_id": dispatch.request_id,
+            "response": {
+                "schema_version": 1,
+                "message": {"role": "assistant", "content": "ok"},
+            },
+        }
+
+    @app.websocket("/api/runners/connect")
+    async def ws_endpoint(ws: WebSocket) -> None:
+        await ws.accept()
+        await ws.receive_json()
+        await ws.send_json(
+            {
+                "version": 1,
+                "type": "connected",
+                "device_id": "device-one",
+                "heartbeat_interval_seconds": 10,
+                "max_completion_frame_bytes": 1_000_000,
+            }
+        )
+        assert (await ws.receive_json())["type"] == "heartbeat"
+        await ws.send_json({"version": 1, "type": "heartbeat_ack"})
+        await ws.send_json(
+            {
+                "version": 1,
+                "type": "complete",
+                "request_id": request_id,
+                "expires_at": (datetime.now(UTC) + timedelta(seconds=10)).isoformat(),
+                "request": {"schema_version": 1},
+            }
+        )
+        results.append(await ws.receive_json())
+        await ws.send_json(
+            {
+                "version": 1,
+                "type": "result_ack",
+                "request_id": request_id,
+                "accepted": True,
+                "duplicate": False,
+            }
+        )
+        await ws.close(code=1008)
+
+    async with gateway(app) as origin:
+        with pytest.raises(RevokedError):
+            await connect_once(
+                origin, DeviceIdentity("device-one", "e" * 40), executor=executor
+            )
+    assert executed == [request_id]
+    assert results[0]["type"] == "result"
+    assert results[0]["request_id"] == request_id
+
+
+@pytest.mark.asyncio
+async def test_cancel_stops_inflight_completion_without_result() -> None:
+    app = FastAPI()
+    request_id = uuid4().hex
+    cancelled = asyncio.Event()
+
+    async def executor(dispatch: Dispatch) -> dict[str, object]:
+        try:
+            await asyncio.Future()
+        except asyncio.CancelledError:
+            cancelled.set()
+            raise
+        raise AssertionError("unreachable")
+
+    @app.websocket("/api/runners/connect")
+    async def ws_endpoint(ws: WebSocket) -> None:
+        await ws.accept()
+        await ws.receive_json()
+        await ws.send_json(
+            {
+                "version": 1,
+                "type": "connected",
+                "device_id": "device-one",
+                "heartbeat_interval_seconds": 10,
+                "max_completion_frame_bytes": 1_000_000,
+            }
+        )
+        await ws.receive_json()
+        await ws.send_json({"version": 1, "type": "heartbeat_ack"})
+        await ws.send_json(
+            {
+                "version": 1,
+                "type": "complete",
+                "request_id": request_id,
+                "expires_at": (datetime.now(UTC) + timedelta(seconds=10)).isoformat(),
+                "request": {"schema_version": 1},
+            }
+        )
+        await asyncio.sleep(0.05)
+        await ws.send_json({"version": 1, "type": "cancel", "request_id": request_id})
+        await asyncio.sleep(0.05)
+        await ws.close(code=1008)
+
+    async with gateway(app) as origin:
+        with pytest.raises(RevokedError):
+            await connect_once(
+                origin, DeviceIdentity("device-one", "f" * 40), executor=executor
+            )
+    assert cancelled.is_set()
+
+
+@pytest.mark.asyncio
+async def test_advertised_budget_above_local_limit_stops_before_heartbeat() -> None:
+    app = FastAPI()
+
+    @app.websocket("/api/runners/connect")
+    async def ws_endpoint(ws: WebSocket) -> None:
+        await ws.accept()
+        await ws.receive_json()
+        await ws.send_json(
+            {
+                "version": 1,
+                "type": "connected",
+                "device_id": "device-one",
+                "heartbeat_interval_seconds": 60,
+                "max_completion_frame_bytes": 2_000_000,
+            }
+        )
+        await asyncio.sleep(0.05)
+
+    async with gateway(app) as origin:
+        with pytest.raises(IncompatibleGatewayError, match="frame budget"):
+            await connect_once(origin, DeviceIdentity("device-one", "g" * 40))
+
+
+@pytest.mark.asyncio
+async def test_large_provider_catalog_reports_unknown_within_gateway_budget(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class LargeReporter:
+        def current(self, now: float) -> list[dict[str, object]]:
+            return [
+                {
+                    "provider": "anthropic",
+                    "models": [
+                        {"id": "model-" + str(index), "label": "x" * 160}
+                        for index in range(100)
+                    ],
+                }
+            ]
+
+        async def close(self) -> None:
+            return None
+
+    monkeypatch.setattr("dmw_connect.client.ProviderReporter", LargeReporter)
+    app = FastAPI()
+    reports: list[dict[str, object]] = []
+
+    @app.websocket("/api/runners/connect")
+    async def ws_endpoint(ws: WebSocket) -> None:
+        await ws.accept()
+        await ws.receive_json()
+        await ws.send_json(
+            {
+                "version": 1,
+                "type": "connected",
+                "device_id": "device-one",
+                "heartbeat_interval_seconds": 10,
+                "max_completion_frame_bytes": 4096,
+            }
+        )
+        reports.append(await ws.receive_json())
+        await ws.send_json({"version": 1, "type": "heartbeat_ack"})
+        await ws.close(code=1008)
+
+    async with gateway(app) as origin:
+        with pytest.raises(RevokedError):
+            await connect_once(origin, DeviceIdentity("device-one", "i" * 40))
+    assert reports[0]["reported_providers"] == []
+
+
+@pytest.mark.asyncio
+async def test_disconnect_cancels_inflight_and_reconnect_does_not_replay() -> None:
+    app = FastAPI()
+    request_id = uuid4().hex
+    attempts = 0
+    started = asyncio.Event()
+    cancelled = asyncio.Event()
+    reconnected = asyncio.Event()
+    execution_count = 0
+
+    async def executor(dispatch: Dispatch) -> dict[str, object]:
+        nonlocal execution_count
+        execution_count += 1
+        started.set()
+        try:
+            await asyncio.Future()
+        except asyncio.CancelledError:
+            cancelled.set()
+            raise
+        raise AssertionError("unreachable")
+
+    @app.websocket("/api/runners/connect")
+    async def ws_endpoint(ws: WebSocket) -> None:
+        nonlocal attempts
+        attempts += 1
+        await ws.accept()
+        await ws.receive_json()
+        await ws.send_json(
+            {
+                "version": 1,
+                "type": "connected",
+                "device_id": "device-one",
+                "heartbeat_interval_seconds": 60,
+                "max_completion_frame_bytes": 1_000_000,
+            }
+        )
+        await ws.receive_json()
+        await ws.send_json({"version": 1, "type": "heartbeat_ack"})
+        if attempts == 1:
+            await ws.send_json(
+                {
+                    "version": 1,
+                    "type": "complete",
+                    "request_id": request_id,
+                    "expires_at": (
+                        datetime.now(UTC) + timedelta(seconds=30)
+                    ).isoformat(),
+                    "request": {"schema_version": 1},
+                }
+            )
+            await asyncio.wait_for(started.wait(), 1)
+            await ws.close(code=1011)
+        else:
+            reconnected.set()
+            await asyncio.sleep(1)
+
+    async with gateway(app) as origin:
+        task = asyncio.create_task(
+            serve(
+                origin,
+                DeviceIdentity("device-one", "h" * 40),
+                options=ConnectionOptions(maximum_reconnect_seconds=0.01),
+                executor=executor,
+            )
+        )
+        try:
+            await asyncio.wait_for(reconnected.wait(), 3)
+            assert cancelled.is_set()
+            assert execution_count == 1
+            assert attempts == 2
+        finally:
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task

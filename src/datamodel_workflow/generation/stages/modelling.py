@@ -105,6 +105,11 @@ class ModelProposal(FrozenModel):
         return self
 
 
+def proposal_revision(plan: PlanProposal, model: ModelProposal) -> str:
+    """Keep proposed CQ IDs stable across checking, extraction and publication prep."""
+    return utf8_sha256(plan.model_dump_json() + model.model_dump_json())
+
+
 class SourceDocument(FrozenModel):
     """Server-assigned short ID binds the model output to one exact source revision."""
 

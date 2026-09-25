@@ -1,0 +1,98 @@
+"""Translate GTA-owned local probes into non-secret runner observations."""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Callable, Coroutine
+from contextlib import suppress
+from dataclasses import replace
+from typing import Any
+
+_PROBE_CLOSE_SECONDS = 2.0
+
+
+async def probe_observations() -> list[dict[str, Any]]:
+    """Observe installed CLIs and proven capabilities without a model request."""
+    try:
+        from gta.completion.local import (
+            probe_claude_capability,
+            probe_local_providers,
+        )
+    except ImportError:
+        # Source-only transport installations have no GTA execution capability.
+        return []
+
+    statuses = list(await probe_local_providers())
+    for index, status in enumerate(statuses):
+        if (
+            status.provider == "anthropic"
+            and status.installed
+            and status.auth_state == "signed_in"
+            and status.auth_mode == "subscription"
+        ):
+            try:
+                statuses[index] = await probe_claude_capability()
+            except Exception:  # noqa: BLE001 - failed probe cannot grant readiness
+                statuses[index] = replace(
+                    status,
+                    capability_state="unverified",
+                    reason_code="capability_probe_failed",
+                )
+    return [
+        {
+            "provider": status.provider,
+            "installed": status.installed,
+            "cli_version": status.version,
+            "auth_state": status.auth_state,
+            "auth_mode": status.auth_mode,
+            "capability_state": status.capability_state,
+            "reason_code": status.reason_code,
+            "models": [
+                {"id": model.id, "label": model.label}
+                for model in getattr(status, "models", ())
+            ],
+        }
+        for status in statuses
+    ]
+
+
+class ProviderReporter:
+    """Refresh probes outside the heartbeat path and keep only observed status."""
+
+    def __init__(
+        self,
+        probe: Callable[
+            [], Coroutine[Any, Any, list[dict[str, Any]]]
+        ] = probe_observations,
+        *,
+        refresh_seconds: float = 60,
+    ) -> None:
+        self.probe = probe
+        self.refresh_seconds = refresh_seconds
+        self.last_start = float("-inf")
+        self.pending: asyncio.Task[list[dict[str, Any]]] | None = None
+        self.observations: list[dict[str, Any]] = []
+
+    def current(self, now: float) -> list[dict[str, Any]]:
+        if self.pending is not None and self.pending.done():
+            try:
+                self.observations = self.pending.result()
+            except Exception:  # noqa: BLE001 - fail closed on probe errors
+                self.observations = []
+            self.pending = None
+        if self.pending is None and now - self.last_start >= self.refresh_seconds:
+            self.pending = asyncio.create_task(self.probe())
+            self.last_start = now
+        return self.observations.copy()
+
+    async def close(self) -> None:
+        if self.pending is not None:
+            self.pending.cancel()
+            done, _ = await asyncio.wait({self.pending}, timeout=_PROBE_CLOSE_SECONDS)
+            if self.pending in done:
+                with suppress(asyncio.CancelledError, Exception):
+                    self.pending.result()
+            else:
+                self.pending.add_done_callback(
+                    lambda task: task.exception() if not task.cancelled() else None
+                )

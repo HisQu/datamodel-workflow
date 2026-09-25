@@ -19,6 +19,7 @@ from ..annotation_entities import (
     transform_pipeline_result_to_entities as _transform_pipeline_result_to_entities,
 )
 from ..api_models import E2ERunRequest
+from ..application_settings import ApplicationSettings
 from ..auth import get_authorized_user
 from .. import branch_storage
 from ..background_workers import submit_ner_generation, submit_ontology_generation
@@ -53,6 +54,7 @@ from ..services.ontology_identity import resolve_tag_ontology_identity
 from ..ontology_refs import OntologyVersionIdentity
 from ..i18n import request_locale as _request_locale
 from ..i18n import tr as _tr
+from .legacy_generation import require_legacy_generation
 logger = logging.getLogger(__name__)
 
 
@@ -81,8 +83,9 @@ def _build_existing_ontology_review_payload(
     }
 
 
-def create_e2e_router() -> APIRouter:
+def create_e2e_router(*, settings: ApplicationSettings | None = None) -> APIRouter:
     router = APIRouter()
+    source_settings = settings if settings is not None else ApplicationSettings()
 
     @router.post("/api/workflow/e2e/run")
     async def run_e2e_workflow(
@@ -97,6 +100,10 @@ def create_e2e_router() -> APIRouter:
         3) Generate ontology
         4) Accept ontology
         """
+        providers = (request.ontology.provider,)
+        if request.ontology.include_annotations:
+            providers += (request.annotation.provider,)
+        require_legacy_generation(source_settings, *providers)
         user_id = str(current_user["_id"])
         regest_id = request.regest_id.strip()
         annotation_version = request.annotation.guideline_version.strip().lstrip("v")

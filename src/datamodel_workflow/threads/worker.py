@@ -7,17 +7,29 @@ import logging
 import sys
 from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 
 from gta.completion.errors import RateLimitedError
 
 from ..connections.models import ConnectionKeyUnavailable, ConnectionUnavailable
+from ..connections.usage import UsageLimitExceeded
+from ..runners.dispatch import RemoteOutcomeUnknown, RunnerNotReady
 from .acceptance import AcceptanceConflict, AcceptanceService
 from .queue import ThreadQueue, WorkerPolicy, scope_of
 from .repository import MongoDocument
 
 logger = logging.getLogger(__name__)
-Execute = Callable[[MongoDocument, str], Awaitable[tuple[MongoDocument, bool]]]
+
+@dataclass(frozen=True, slots=True)
+class ExecutionContext:
+    owner_id: str
+    thread_id: str
+    attempt_id: str
+    claim_token: str
+
+
+Execute = Callable[[MongoDocument, ExecutionContext], Awaitable[tuple[MongoDocument, bool]]]
 
 
 @contextmanager
@@ -89,7 +101,11 @@ class ThreadWorker:
         cancelled_by_owner = asyncio.Event()
         monitor_failed = asyncio.Event()
         execution = asyncio.ensure_future(self.execute(
-            claimed["work"]["prepared"], claimed["owner_id"],
+            claimed["work"]["prepared"], ExecutionContext(
+                owner_id=claimed["owner_id"], thread_id=claimed["_id"],
+                attempt_id=claimed["current_attempt_id"],
+                claim_token=claimed["work"]["token"],
+            ),
         ))
         monitor = asyncio.create_task(
             self._watch_claim(claimed, execution, cancelled_by_owner, monitor_failed)
@@ -109,6 +125,12 @@ class ThreadWorker:
                 )
         except ConnectionUnavailable:
             await self.queue.needs_input(claimed, "connection_unavailable")
+        except UsageLimitExceeded:
+            await self.queue.needs_input(claimed, "connection_usage_limit_exceeded")
+        except RunnerNotReady:
+            await self.queue.needs_input(claimed, "runner_not_ready")
+        except RemoteOutcomeUnknown:
+            await self.queue.fail(claimed, "remote_outcome_unknown")
         except ConnectionKeyUnavailable:
             await self.queue.fail(claimed, "connection_key_unavailable")
         except asyncio.CancelledError:

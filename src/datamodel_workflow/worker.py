@@ -20,6 +20,8 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
 
     from .runtime.generation import WorkflowExecutor, thread_service
     from .connections.service import COLLECTION as CONNECTIONS_COLLECTION, ConnectionService
+    from .connections.usage import ConnectionUsageService
+    from .runtime.runners import build_runner_service
     from .generation.credentials import configured_provider_base_urls
     from .runtime.snapshots import close_snapshot_source
     from .threads.worker import ThreadWorker, singleton_lock
@@ -37,6 +39,13 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
             service = await thread_service(settings)
             batches = BatchService(service)
             await batches.ensure_indexes()
+            usage = ConnectionUsageService(service.repository.threads.database)
+            await usage.ensure_indexes()
+            runner_service = build_runner_service(
+                service.repository.threads.database,
+                policy=settings.runners,
+            )
+            await runner_service.ensure_indexes()
             worker = ThreadWorker(
                 service.queue,
                 WorkflowExecutor(
@@ -45,6 +54,8 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
                         service.repository.threads.database[CONNECTIONS_COLLECTION],
                         provider_base_urls=configured_provider_base_urls(),
                     ),
+                    connection_usage=usage,
+                    runner_dispatch=runner_service.dispatch,
                 ),
                 policy=settings.workflow.worker,
                 acceptance=service.acceptance,

@@ -11,11 +11,14 @@ from ..application_settings import ApplicationSettings
 from ..bounded_execution import run_bounded
 from ..datamodel_snapshots.resolver import SnapshotResolver
 from ..extraction.candidate import ExtractionCandidate, prepare_candidate
+from ..extraction.draft_bundle import candidate_from_modelling
 from ..extraction.prepared import PreparedExtractionRun, prepare_extraction
 from ..generation.context import CompletionSelection
 from ..generation.prompts import selected_prompt_source
 from ..rdf import combined_rdf_input
-from ..threads.models import ThreadScope
+from ..threads.models import ModellingDraftRef, ThreadScope
+from ..threads.modelling_drafts import load_saved_modelling_draft
+from ..threads.service import ThreadService
 from .inputs import load_thread_document, source_document
 from .snapshots import get_snapshot_source, load_snapshot_artifacts
 
@@ -36,6 +39,16 @@ def extraction_reasons(settings: ApplicationSettings) -> list[str]:
     }:
         reasons.append("extraction_contract_unconfigured")
     return reasons
+
+
+def saved_extraction_reasons(settings: ApplicationSettings) -> list[str]:
+    """A saved draft supplies model, SHACL and CQs; only the prompt is configured."""
+    config = settings.workflow.extraction
+    if config is None:
+        return ["extraction_unconfigured"]
+    if config.prompt_source.ref_type != "commit":
+        return ["extraction_prompt_unpinned"]
+    return []
 
 
 async def prepare_extraction_candidate(
@@ -82,6 +95,30 @@ async def prepare_extraction_candidate(
     return prepare_candidate(
         prompt_source=prompt_source,
         prompt_text=prompt_file.content.decode("utf-8"), contract=contract,
+    )
+
+
+async def prepare_saved_modelling_candidate(
+    settings: ApplicationSettings, service: ThreadService, scope: ThreadScope,
+    draft: ModellingDraftRef, branch: str,
+) -> ExtractionCandidate:
+    """Load an exact owner draft and freeze its proposed sources for extraction."""
+    if scope.project_id != settings.project.project_id:
+        raise HTTPException(403, "Project access denied")
+    config = settings.workflow.extraction
+    if config is None or config.prompt_source.ref_type != "commit":
+        raise HTTPException(409, "Configure a pinned extraction prompt before a draft pilot.")
+    prepared, output = await load_saved_modelling_draft(service, scope, draft, branch)
+    source = selected_prompt_source(config.prompt_source)
+    prompt_file = await asyncio.to_thread(
+        get_snapshot_source().read_pinned_file,
+        source.repository, source.commit_sha, source.path,
+    )
+    return await asyncio.to_thread(
+        run_bounded, candidate_from_modelling, (prepared, output),
+        kwargs={"prompt_source": source, "prompt_text": prompt_file.content.decode("utf-8"),
+                "policy": config.policy, "model_draft": draft},
+        seconds=config.policy.max_seconds, label="saved draft extraction candidate",
     )
 
 

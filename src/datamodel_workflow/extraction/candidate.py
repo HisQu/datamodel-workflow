@@ -9,6 +9,7 @@ from typing import Literal
 from ..content_hash import json_sha256, utf8_sha256
 from ..generation.pipelines import resolve_installed_pipeline
 from ..generation.prompts import PromptSet, PromptSource, prepare_prompt
+from ..threads.models import ModellingDraftRef
 from ..validation.catalogue import pinned_cq_catalogue_issue
 from ..validation.identity import report_identity
 from ..validation.models import ValidationInput
@@ -25,20 +26,20 @@ class ExtractionCandidate:
     prompt_sha256: str
     contract_sha256: str
     candidate_sha256: str
+    model_draft: ModellingDraftRef | None = None
     authority: Literal["draft"] = "draft"
 
 
 def _identities(
     prompt_source: PromptSource, prompt_text: str, contract: ValidationInput,
+    model_draft: ModellingDraftRef | None,
 ) -> tuple[PromptSet, str, str, str]:
     if contract.manifest_json is None:
         raise ValueError("extraction candidate requires a pinned snapshot manifest")
-    if (
-        contract.candidate_tree_sha256 is not None
-        or contract.candidate_owned_paths
-        or contract.candidate_source_hashes
+    if contract.candidate_tree_sha256 is None and (
+        contract.candidate_owned_paths or contract.candidate_source_hashes
     ):
-        raise ValueError("extraction candidate cannot contain editable source changes")
+        raise ValueError("extraction candidate source changes need a candidate-tree identity")
     if contract.abox.content:
         raise ValueError("extraction candidate must start with an empty instance graph")
     if not contract.policy.require_shapes or contract.shapes is None:
@@ -63,22 +64,25 @@ def _identities(
         "prompt_source": prompt_source.model_dump(mode="json"),
         "prompt_sha256": prompt_sha256,
         "contract_sha256": contract_sha256,
+        **({"model_draft": model_draft.model_dump(mode="json")} if model_draft else {}),
     })
     return prompt_set, prompt_sha256, contract_sha256, candidate_sha256
 
 
 def prepare_candidate(
     *, prompt_source: PromptSource, prompt_text: str, contract: ValidationInput,
+    model_draft: ModellingDraftRef | None = None,
 ) -> ExtractionCandidate:
     """Freeze the exact contract and prompt as a reviewable extraction candidate."""
     frozen_contract = deepcopy(contract)
     prompt_set, prompt_sha256, contract_sha256, candidate_sha256 = _identities(
-        prompt_source, prompt_text, frozen_contract,
+        prompt_source, prompt_text, frozen_contract, model_draft,
     )
     return ExtractionCandidate(
         prompt_source=prompt_source, prompt_text=prompt_text, prompt_set=prompt_set,
         contract=frozen_contract, prompt_sha256=prompt_sha256,
         contract_sha256=contract_sha256, candidate_sha256=candidate_sha256,
+        model_draft=model_draft,
     )
 
 
@@ -88,6 +92,7 @@ def verify_candidate(candidate: ExtractionCandidate) -> None:
         raise ValueError("extraction candidate has unsupported authority")
     prompt_set, prompt_sha256, contract_sha256, candidate_sha256 = _identities(
         candidate.prompt_source, candidate.prompt_text, candidate.contract,
+        candidate.model_draft,
     )
     if (
         candidate.prompt_set != prompt_set

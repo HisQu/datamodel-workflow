@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from typing import Any
 
@@ -14,27 +13,23 @@ from gta.completion.errors import GTAProviderError
 
 from .connections.models import ConnectionUnavailable
 from .connections.service import ConnectionService
-from .generation.credentials import KEY_VARIABLES, installation_credentials
+from .generation.credentials import KEY_VARIABLES
 from .model_selection import GENERATION_PROVIDERS
-from .settings import (
-    DEFAULT_ANNOTATION_MODEL_NAME, DEFAULT_MODEL_NAME, DEFAULT_ONTOLOGY_MODEL_NAME,
-    get_default_provider,
-)
+from .runners.service import RunnerService
 
 logger = logging.getLogger(__name__)
 ONTOLOGY_TEST_MODEL_NAME = ANNOTATION_TEST_MODEL_NAME = "test"
 async def get_model_context_window(
     model_name: str, *, provider: str, prefer_live: bool = True,
 ) -> tuple[int | None, str]:
+    """Legacy metadata hint from known static facts; never use installation keys."""
     if provider == "test":
         return None, "unknown"
     if provider not in KEY_VARIABLES:
         raise ValueError("Unsupported provider.")
-    credentials = installation_credentials().get(provider)
     try:
         caps = await get_model_capabilities(
-            model_name, provider=provider, prefer_live=prefer_live,
-            credentials=credentials,
+            model_name, provider=provider, prefer_live=False,
         )
         return caps.context_window_tokens, caps.source
     except GTAProviderError as error:
@@ -80,24 +75,10 @@ async def build_model_catalog(
         use_case = "general"
     if connection_id != "installation" and (owner_id is None or personal_connections is None):
         raise ValueError("personal connections require an authorized thread catalogue")
-    connections = installation_credentials() if connection_id == "installation" else {}
     supported = set(KEY_VARIABLES) if use_case == "general" else GENERATION_PROVIDERS
-    selected = [provider for provider in connections if provider in supported]
-    results = await asyncio.gather(*(
-        _provider_catalog(
-            provider, connections[provider], prefer_live=prefer_live_capabilities,
-            text_generation_only=use_case != "general",
-        )
-        for provider in selected
-    ))
     models: list[dict[str, Any]] = []
     status = {provider: {"status": "not_configured"} for provider in sorted(supported)}
     connection_status: dict[str, dict[str, str]] = {}
-    for provider, (entries, state) in zip(selected, results):
-        models.extend({**entry, "connection_id": "installation",
-                       "connection_label": "Installation"} for entry in entries)
-        status[provider] = state
-        connection_status[f"installation:{provider}"] = state
     if connection_id != "installation":
         assert personal_connections is not None and owner_id is not None
         connection = await personal_connections.metadata(owner_id, connection_id)
@@ -129,21 +110,41 @@ async def build_model_catalog(
         })
     models.sort(key=lambda entry: (entry["provider"], entry["provider_model_id"],
                                    entry["connection_id"]))
-    default_model: str | None = {
-        "general": DEFAULT_MODEL_NAME, "ner": DEFAULT_ANNOTATION_MODEL_NAME,
-        "ontology": DEFAULT_ONTOLOGY_MODEL_NAME,
-    }[use_case] if connection_id == "installation" else None
-    default_provider: str | None = (
-        get_default_provider(use_case) if connection_id == "installation" else None
+    default_model = default_provider = (
+        "test" if connection_id == "installation" and use_case != "general" else None
     )
-    if connection_id == "installation" and not any(
-        item["provider"] == default_provider and item["provider_model_id"] == default_model
-        for item in models if item["connection_id"] == "installation"
-    ):
-        # Missing configuration must not silently select another billable connection.
-        default_model = default_provider = "test" if use_case != "general" else None
     return {
         "use_case": use_case, "default_model": default_model,
         "default_provider": default_provider, "models": models,
         "provider_status": status, "connection_status": connection_status,
+    }
+
+
+async def build_local_model_catalog(
+    *, use_case: str, owner_id: str, device_id: str, runners: RunnerService,
+) -> dict[str, Any]:
+    """Present only the selected device's verified provider catalogue."""
+    device = await runners.catalogue(owner_id, device_id)
+    if device is None:
+        raise ConnectionUnavailable("connection_unavailable")
+    models: list[dict[str, Any]] = []
+    status: dict[str, dict[str, str]] = {}
+    for provider in device["reported_providers"]:
+        ready = provider["ready"]
+        status[provider["provider"]] = {"status": "available" if ready else "unavailable"}
+        if not ready:
+            continue
+        models.extend({
+            "input_name": model["id"], "display_name": model.get("label") or model["id"],
+            "provider_model_id": model["id"], "provider": provider["provider"],
+            "connection_id": device_id, "connection_mode": "local",
+            "connection_label": device["label"], "is_available": True,
+            "context_window_tokens": None, "max_output_tokens": None,
+            "supports_tools": False, "capability_source": "local_cli",
+        } for model in provider["models"])
+    return {
+        "use_case": use_case, "default_model": None, "default_provider": None,
+        "models": sorted(models, key=lambda item: (item["provider"], item["provider_model_id"])),
+        "provider_status": status,
+        "connection_status": {device_id: {"status": "available" if models else "unavailable"}},
     }

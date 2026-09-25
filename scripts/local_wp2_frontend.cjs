@@ -19,7 +19,11 @@ function configureLocalFrontend() {
 
   const utils = frontendRequire("react-dev-utils/WebpackDevServerUtils");
   const prepareProxy = utils.prepareProxy;
-  utils.prepareProxy = (_target, ...arguments_) => prepareProxy(api.origin, ...arguments_);
+  utils.prepareProxy = (_target, ...arguments_) => prepareProxy(api.origin, ...arguments_).map((entry) => ({
+    ...entry,
+    // API upgrades have no Accept header; they must not reach the SPA/HMR fallback.
+    context: (pathname, request) => pathname.startsWith("/api/") || entry.context(pathname, request),
+  }));
 
   const configPath = frontendRequire.resolve("react-scripts/config/webpackDevServer.config");
   const makeConfig = frontendRequire(configPath);

@@ -200,6 +200,10 @@ async def run_stage(
             report = _incomplete(report, "run_deadline_exceeded",
                                  "run deadline reached before another provider call")
             break
+        if (prepared.selection.connection_mode == "local"
+                and prepared.selection.provider == "anthropic"
+                and prepared.temperature is not None):
+            raise ValueError("local Anthropic execution does not support temperature")
         if run_budget and not run_budget.reserve(
             estimated + (prepared.max_output_tokens or 0)
         ):
@@ -210,7 +214,10 @@ async def run_stage(
             provider=prepared.selection.provider,
             model=prepared.selection.model,
             messages=messages,
-            connection_mode="mock" if prepared.selection.provider == "test" else "api",
+            connection_mode=(
+                "mock" if prepared.selection.provider == "test"
+                else prepared.selection.connection_mode
+            ),
             tools=definitions, tool_mode=tools.tool_mode if tools else "native",
             max_output_tokens=prepared.max_output_tokens,
             temperature=prepared.temperature,

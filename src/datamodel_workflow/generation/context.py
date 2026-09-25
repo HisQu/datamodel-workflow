@@ -28,6 +28,7 @@ class CompletionSelection(FrozenModel):
     provider: Literal["openai", "google", "kisski", "anthropic", "test"]
     model: str = Field(min_length=1)
     connection_id: str = Field(default="installation", min_length=1, max_length=120)
+    connection_mode: Literal["api", "local"] = "api"
 
     @model_validator(mode="after")
     def consistent_test_mode(self) -> Self:
@@ -37,6 +38,11 @@ class CompletionSelection(FrozenModel):
             raise ValueError("test mode requires provider and model 'test'")
         if self.provider == "test" and self.connection_id != "installation":
             raise ValueError("test mode does not use a personal connection")
+        if self.connection_mode == "local" and (
+            self.provider not in {"openai", "google", "anthropic"}
+            or self.connection_id == "installation"
+        ):
+            raise ValueError("local mode requires a supported provider and exact device ID")
         return self
 
 

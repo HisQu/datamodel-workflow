@@ -164,6 +164,7 @@ async def prepare_modelling_request(
         owned_namespaces=owner.owned_namespaces,
         shape_modules=artifacts.shapes,
         target_shapes_path=config.target_shapes_path,
+        target_cqs_path=config.target_cqs_path,
         guidelines=artifacts.guidelines,
         context_text=knowledge.context.text,
         index_identity_sha256=knowledge.index.identity_sha256,

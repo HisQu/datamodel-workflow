@@ -62,7 +62,7 @@ def test_candidate_rejects_tampering_at_execution_boundary() -> None:
     ({"policy": ValidationPolicy(scope="segment", require_shapes=True)}, "document scope"),
     ({"cqs": ()}, "competency questions"),
     ({"cq_catalogues": {}}, "competency questions"),
-    ({"candidate_owned_paths": ("core.ttl",)}, "editable source"),
+    ({"candidate_owned_paths": ("core.ttl",)}, "candidate-tree identity"),
     ({"abox": rdf_input("draft-abox.nt", b"<https://example.test/a> <https://example.test/p> <https://example.test/b> .")}, "empty instance"),
 ])
 def test_candidate_rejects_unfrozen_or_writable_contract(change: dict[str, object], message: str) -> None:

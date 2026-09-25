@@ -15,7 +15,7 @@ from ..text_references import ReferenceId, TextSha256
 from ..threads.extraction import (
     enqueue_extraction, extraction_intent, review_extraction,
 )
-from ..threads.models import ThreadScope
+from ..threads.models import ModellingDraftRef, ThreadScope
 from ..threads.pilots import ExtractionPilots
 from ..threads.repository import ThreadConflict
 from ..threads.service import ThreadService
@@ -24,6 +24,13 @@ from .thread_contracts import RevisionRequest, public_thread, thread_errors
 
 class CandidateFactory(Protocol):
     async def __call__(self, scope: ThreadScope) -> ExtractionCandidate: ...
+
+
+class SavedCandidateFactory(Protocol):
+    async def __call__(
+        self, service: ThreadService, scope: ThreadScope,
+        draft: ModellingDraftRef, branch: str,
+    ) -> ExtractionCandidate: ...
 
 
 class PrepareExtraction(Protocol):
@@ -38,6 +45,7 @@ class RunExtraction(RevisionRequest):
     intent_item_id: ReferenceId
     candidate_sha256: TextSha256
     selection: CompletionSelection
+    model_draft: ModellingDraftRef | None = None
 
 
 class ReviewExtraction(RevisionRequest):
@@ -49,6 +57,7 @@ class ReviewExtraction(RevisionRequest):
 class RegisterPilot(RevisionRequest):
     pilot_id: str = Field(min_length=1, max_length=120, pattern=r"^[a-zA-Z0-9_-]+$")
     candidate_sha256: TextSha256
+    model_draft: ModellingDraftRef | None = None
 
 
 def create_extraction_router(
@@ -56,9 +65,27 @@ def create_extraction_router(
     service_factory: Callable[[], Awaitable[ThreadService]],
     check_branch: Callable[[str], Awaitable[None]],
     candidate_factory: CandidateFactory,
+    saved_candidate_factory: SavedCandidateFactory | None = None,
     prepare_run: PrepareExtraction,
 ) -> APIRouter:
     router = APIRouter()
+
+    def bound_draft(thread: dict[str, object], requested: ModellingDraftRef | None) -> ModellingDraftRef | None:
+        stored = thread.get("model_draft")
+        bound = ModellingDraftRef.model_validate(stored) if stored is not None else None
+        if bound is not None and requested is not None and requested != bound:
+            raise ThreadConflict("extraction thread is bound to another modelling draft", thread)
+        return bound or requested
+
+    async def selected_candidate(
+        service: ThreadService, owner: ThreadScope,
+        draft: ModellingDraftRef | None, branch: str,
+    ) -> ExtractionCandidate:
+        if draft is None:
+            return await candidate_factory(owner)
+        if saved_candidate_factory is None:
+            raise ValueError("saved modelling draft extraction is not configured")
+        return await saved_candidate_factory(service, owner, draft, branch)
 
     @router.post("/{thread_id}/pilots", status_code=201)
     async def register_pilot(
@@ -68,21 +95,24 @@ def create_extraction_router(
             service = await service_factory()
             thread = await service.repository.get(thread_id, owner)
             await check_branch(thread["branch"])
+            draft = bound_draft(thread, body.model_draft)
             pilots = ExtractionPilots(service.repository.threads.database)
             existing = await pilots.existing(
                 thread_id, owner, pilot_id=body.pilot_id,
                 expected_revision=body.expected_revision,
                 candidate_sha256=body.candidate_sha256,
+                model_draft=draft,
             )
             if existing is not None:
                 return existing
-            selected = await candidate_factory(owner)
+            selected = await selected_candidate(service, owner, draft, thread["branch"])
             if selected.candidate_sha256 != body.candidate_sha256:
                 raise ThreadConflict("extraction candidate changed; refresh its summary", thread)
             return await pilots.register(
                 thread_id, owner, pilot_id=body.pilot_id,
                 expected_revision=body.expected_revision,
                 candidate_sha256=selected.candidate_sha256,
+                model_draft=draft,
             )
 
     @router.get("/{thread_id}/pilots")
@@ -112,9 +142,27 @@ def create_extraction_router(
             )
 
     @router.get("/extraction-candidate")
-    async def candidate(owner: ThreadScope = Depends(scope)) -> dict[str, object]:
+    async def candidate(
+        model_thread_id: str | None = Query(default=None),
+        draft_item_id: str | None = Query(default=None),
+        draft_revision: int | None = Query(default=None, ge=1),
+        owner: ThreadScope = Depends(scope),
+    ) -> dict[str, object]:
         with thread_errors():
-            selected = await candidate_factory(owner)
+            parts = (model_thread_id, draft_item_id, draft_revision)
+            if any(part is not None for part in parts) and not all(part is not None for part in parts):
+                raise ValueError("select model_thread_id, draft_item_id and draft_revision together")
+            if model_thread_id is None or draft_item_id is None or draft_revision is None:
+                selected = await candidate_factory(owner)
+                draft = None
+            else:
+                draft = ModellingDraftRef(model_thread_id=model_thread_id,
+                                         draft_item_id=draft_item_id,
+                                         draft_revision=draft_revision)
+                service = await service_factory()
+                model_thread = await service.repository.get(draft.model_thread_id, owner)
+                await check_branch(model_thread["branch"])
+                selected = await selected_candidate(service, owner, draft, model_thread["branch"])
             return {
                 "ready": True,
                 "authority": "draft",
@@ -125,6 +173,7 @@ def create_extraction_router(
                 "document_scope": selected.contract.policy.scope,
                 "has_shapes": selected.contract.shapes is not None,
                 "cq_count": len(selected.contract.cqs),
+                "model_draft": selected.model_draft.model_dump(mode="json") if selected.model_draft else None,
             }
 
     @router.post("/{thread_id}/extract", status_code=202)
@@ -139,7 +188,8 @@ def create_extraction_router(
                 document_id=body.document_id, intent_item_id=body.intent_item_id,
             )
             await check_branch(thread["branch"])
-            selected = await candidate_factory(owner)
+            draft = bound_draft(thread, body.model_draft)
+            selected = await selected_candidate(service, owner, draft, thread["branch"])
             if selected.candidate_sha256 != body.candidate_sha256:
                 raise ThreadConflict("extraction candidate changed; refresh its summary", thread)
             prepared = await prepare_run(

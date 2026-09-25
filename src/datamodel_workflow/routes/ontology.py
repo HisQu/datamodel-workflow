@@ -9,7 +9,6 @@ from typing import Any, Callable, Literal
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
 from MongoDBAPI.annotated import get_collection
-from MongoDBAPI.database_connector import get_db
 from rdflib import Graph
 from pydantic import ValidationError
 
@@ -33,9 +32,6 @@ from ..api_models import (
     OntologyUploadRequest,
 )
 from ..auth import get_authorized_user, get_authorized_root_user, get_current_user
-from ..connections.service import COLLECTION as CONNECTIONS_COLLECTION, ConnectionService
-from ..connections.models import ConnectionKeyUnavailable, ConnectionUnavailable
-from ..generation.credentials import configured_provider_base_urls
 from ..background_workers import submit_ontology_generation
 from ..env_utils import parse_positive_int
 from ..github_io import (
@@ -73,6 +69,7 @@ from ..ontology_refs import (
     OntologyVersionIdentity,
 )
 from ..application_settings import ApplicationSettings
+from .legacy_generation import require_legacy_generation
 from ..projects.config import DatamodelSourceConfig
 from ..projects.context import ActorRef, DatamodelSelector, RunContext
 from ..services.ontology_files import (
@@ -90,7 +87,6 @@ from ..ontology_helpers import (
 )
 from ..model_catalog import (
     ONTOLOGY_TEST_MODEL_NAME,
-    build_model_catalog,
     get_model_context_window,
 )
 from ..model_selection import GenerationProvider, resolve_generation_selection
@@ -1196,44 +1192,6 @@ def create_ontology_router(
                 "message": _tr(http_request, "ontology.failed_load_content"),
             }
 
-    @router.get("/api/models/catalog")
-    async def get_model_catalog(
-        http_request: Request,
-        use_case: str = "general",
-        connection_id: str = "installation",
-        current_user=Depends(get_current_user),
-    ):
-        """Return GTA-backed model catalog + capabilities for frontend model selection."""
-        if connection_id != "installation":
-            await get_authorized_user(http_request, current_user)
-        try:
-            payload = await build_model_catalog(
-                use_case=use_case,
-                prefer_live_capabilities=False,
-                connection_id=connection_id,
-                owner_id=str(current_user["_id"]),
-                personal_connections=(ConnectionService(
-                    (await get_db(DB_NAME))[CONNECTIONS_COLLECTION],
-                    provider_base_urls=configured_provider_base_urls(),
-                ) if connection_id != "installation" else None),
-            )
-            return {"success": True, **payload}
-        except ConnectionUnavailable as error:
-            raise HTTPException(404, "Connection not found") from error
-        except ConnectionKeyUnavailable as error:
-            raise HTTPException(503, "Connection encryption is unavailable") from error
-        except Exception:
-            logger.exception(
-                "Failed to build model catalog for use_case='%s'.", use_case
-            )
-            return {
-                "success": False,
-                "message": _tr(http_request, "ontology.failed_load_model_catalog"),
-                "use_case": use_case,
-                "default_model": None,
-                "models": [],
-            }
-
     @router.post("/api/ontology/generate", response_model=OntologyGenerateStartResponse)
     async def generate_ontology(
         request: OntologyGenerateRequest,
@@ -1241,6 +1199,7 @@ def create_ontology_router(
         current_user=Depends(get_authorized_user),
     ):
         """Generate ontology snippet using the selected provider or test mode."""
+        require_legacy_generation(source_settings, request.provider)
         if request.provider == "test":
             return await generate_ontology_test(request, http_request, current_user)
         regest_id = request.regest_id

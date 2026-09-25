@@ -51,7 +51,10 @@ from .routes.datamodel_snapshots import create_snapshot_router
 from .routes.threads import create_thread_router
 from .routes.thread_batches import create_batch_router
 from .runtime.modelling import prepare_modelling_request
-from .runtime.extraction import prepare_extraction_candidate, prepare_extraction_request
+from .runtime.extraction import (
+    prepare_extraction_candidate, prepare_extraction_request,
+    prepare_saved_modelling_candidate,
+)
 from functools import partial
 from .routes.prompts import create_prompt_router
 from .routes.validation import create_validation_router
@@ -61,7 +64,13 @@ from .routes.issues import create_issue_router
 from .routes.regests import create_regests_router
 from .routes.corpus import create_corpus_router
 from .routes.connections import create_connections_router
+from .routes.model_catalog import create_model_catalog_router
+from .routes.runners import create_runners_router
+from .routes.profile_portrait import create_profile_portrait_router
 from .connections.service import COLLECTION as CONNECTIONS_COLLECTION, ConnectionService
+from .connections.usage import ConnectionUsageService
+from .generation.credentials import configured_provider_base_urls
+from .runtime.runners import build_runner_service
 from .corpus.service import CorpusService
 from .corpus.imports.service import ImportService
 from .projects.corpus_sources import installed_corpus_source
@@ -92,6 +101,8 @@ async def _app_lifespan(_app: FastAPI):
         limits=application_settings.project.corpus_imports.limits,
     ).ensure_indexes()
     await ConnectionService((await get_db(DB_NAME))[CONNECTIONS_COLLECTION]).ensure_indexes()
+    await ConnectionUsageService(await get_db(DB_NAME)).ensure_indexes()
+    await (await _runner_service()).ensure_indexes()
     try:
         yield
     finally:
@@ -112,6 +123,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(auth.router, prefix="/auth", tags=["auth"])
+app.include_router(create_profile_portrait_router(application_settings.portrait))
 app.include_router(create_validation_router())
 
 
@@ -120,6 +132,22 @@ async def _connection_collection():
 
 
 app.include_router(create_connections_router(_connection_collection))
+
+
+async def _personal_connections() -> ConnectionService:
+    return ConnectionService(
+        await _connection_collection(), provider_base_urls=configured_provider_base_urls(),
+    )
+
+
+async def _runner_service():
+    return build_runner_service(await get_db(DB_NAME), policy=application_settings.runners)
+
+
+app.include_router(create_runners_router(service_factory=_runner_service))
+app.include_router(create_model_catalog_router(
+    connections=_personal_connections, runners=_runner_service,
+))
 
 
 async def _corpus_service() -> CorpusService:
@@ -148,6 +176,7 @@ app.include_router(create_thread_router(
     check_branch=check_branch,
     prepare_model=partial(prepare_modelling_request, settings=application_settings),
     extraction_candidate=partial(prepare_extraction_candidate, application_settings),
+    saved_extraction_candidate=partial(prepare_saved_modelling_candidate, application_settings),
     prepare_extraction=partial(prepare_extraction_request, application_settings),
     load_documents=lambda document_ids, scope: load_thread_references(
         document_ids, scope, application_settings
@@ -162,6 +191,8 @@ app.include_router(create_batch_router(
     service_factory=lambda: thread_service(application_settings),
     prepare=lambda body, scope: prepare_request(body, scope, application_settings),
     check_branch=check_branch,
+    saved_candidate=partial(prepare_saved_modelling_candidate, application_settings),
+    prepare_extraction=partial(prepare_extraction_request, application_settings),
 ))
 app.include_router(create_snapshot_router(
     catalog=application_settings.snapshot_catalog,
@@ -303,7 +334,7 @@ def _schedule_progress_update(
 
 
 app.include_router(
-    create_ner_router(),
+    create_ner_router(settings=application_settings),
     tags=["ner"],
 )
 app.include_router(
@@ -322,7 +353,7 @@ app.include_router(
     tags=["workflow-events"],
 )
 app.include_router(
-    create_e2e_router(),
+    create_e2e_router(settings=application_settings),
     tags=["workflow-e2e"],
 )
 app.include_router(

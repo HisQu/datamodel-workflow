@@ -20,6 +20,7 @@ dependencies = [
     "urllib3>=2,<3",
     "python-dotenv",
     "python-multipart==0.0.32",
+    "Pillow==12.3.0",
     "pydantic[email]",
     "pydantic-settings>=2,<3",
     "pymongo>=4.6",

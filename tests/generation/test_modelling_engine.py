@@ -73,6 +73,12 @@ def test_preparation_rejects_unpinned_module_or_shape_inputs() -> None:
         _inputs(shape_modules=(_rdf("forged-shapes.ttl", ""),))
     with pytest.raises(ValueError, match="must not replace an ontology"):
         _inputs(target_shapes_path="imported.ttl")
+    with pytest.raises(ValueError, match="explicit owned path"):
+        _inputs(target_cqs_path=None)
+    with pytest.raises(ValueError, match="conflicts with pinned sources"):
+        _inputs(target_cqs_path="imported.ttl")
+    with pytest.raises(ValueError, match="conflicts with pinned sources"):
+        _inputs(target_cqs_path="@proposal/cqs.json")
 
 
 def test_accepted_examples_are_exact_frozen_prepared_inputs() -> None:

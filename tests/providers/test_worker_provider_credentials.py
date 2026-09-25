@@ -1,4 +1,4 @@
-"""Worker dispatch uses the same installation connections as model discovery."""
+"""Worker dispatch requires the selected owner's API connection or local device."""
 
 from __future__ import annotations
 
@@ -8,73 +8,58 @@ import pytest
 from gta.completion import Credentials
 
 from src.datamodel_workflow.connections.models import ConnectionUnavailable
+from src.datamodel_workflow.connections.usage import MeteredAdapter
 from src.datamodel_workflow.runtime import generation as generation_runtime
+from src.datamodel_workflow.threads.worker import ExecutionContext
 
-from src.datamodel_workflow.generation.credentials import installation_credentials
+
+
+def _context(owner_id: str) -> ExecutionContext:
+    return ExecutionContext(owner_id, "thread", "attempt", "claim")
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("provider", "environment", "expected_key", "expected_url"),
+    ("provider", "environment"),
     [
-        ("google", {"GEMINI_API_KEY": "google-alias"}, "google-alias", None),
+        ("google", {"GEMINI_API_KEY": "google-alias"}),
         ("kisski", {
             "OPENAI_API_KEY_KISSKI": "kisski-alias",
             "OPENAI_BASE_URL_KISSKI": "https://example.invalid/v1",
-        }, "kisski-alias", "https://example.invalid/v1"),
+        }),
     ],
 )
-async def test_worker_uses_catalogue_connection_alias_and_endpoint(
+async def test_worker_rejects_installation_api_credentials_even_when_configured(
     monkeypatch: pytest.MonkeyPatch,
     provider: str,
     environment: dict[str, str],
-    expected_key: str,
-    expected_url: str | None,
 ) -> None:
-    selected = SimpleNamespace(selection=SimpleNamespace(provider=provider, connection_id="installation"))
+    selected = SimpleNamespace(selection=SimpleNamespace(
+        provider=provider, connection_id="installation", connection_mode="api",
+    ))
     monkeypatch.setattr(generation_runtime, "prepared_run", lambda _payload: selected)
     monkeypatch.setattr(generation_runtime, "GeminiAdapter", lambda: object())
     monkeypatch.setattr(generation_runtime, "KISSKIAdapter", lambda: object())
-    captured = []
-
-    class Service:
-        def __init__(self, _adapter, *, limiter, policy):
-            del limiter, policy
-
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, *_args):
-            return None
-
-    async def run_annotation(_prepared, *, service, credentials):
-        assert isinstance(service, Service)
-        captured.append(credentials)
-        return SimpleNamespace(
-            model_dump=lambda **_kwargs: {"kind": "annotation"},
-            report=SimpleNamespace(valid=True),
-        )
-
-    monkeypatch.setattr(generation_runtime, "CompletionService", Service)
-    monkeypatch.setattr(generation_runtime, "run_annotation", run_annotation)
-    worker = generation_runtime.WorkflowExecutor(
-        1,
-        credentials_provider=lambda: installation_credentials(environment),
-    )
-    assert await worker({}, "owner") == ({"kind": "annotation"}, True)
-    assert captured[0].api_key == expected_key
-    assert captured[0].base_url == expected_url
+    for name, value in environment.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr(generation_runtime, "CompletionService", lambda *_args, **_kwargs:
+                        pytest.fail("provider service launched"))
+    worker = generation_runtime.WorkflowExecutor(1)
+    with pytest.raises(ConnectionUnavailable, match="connection_unavailable"):
+        await worker({}, _context("owner"))
 
 
 @pytest.mark.asyncio
 async def test_worker_rejects_unconfigured_selected_connection(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    selected = SimpleNamespace(selection=SimpleNamespace(provider="openai", connection_id="installation"))
+    selected = SimpleNamespace(selection=SimpleNamespace(
+        provider="openai", connection_id="installation", connection_mode="api",
+    ))
     monkeypatch.setattr(generation_runtime, "prepared_run", lambda _payload: selected)
-    worker = generation_runtime.WorkflowExecutor(1, credentials_provider=dict)
+    worker = generation_runtime.WorkflowExecutor(1)
     with pytest.raises(ValueError, match="connection_unavailable"):
-        await worker({}, "owner")
+        await worker({}, _context("owner"))
 
 
 @pytest.mark.asyncio
@@ -82,7 +67,7 @@ async def test_personal_selection_uses_exact_owner_connection_without_installati
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     selected = SimpleNamespace(selection=SimpleNamespace(
-        provider="openai", connection_id="personal-1",
+        provider="openai", connection_id="personal-1", connection_mode="api",
     ))
     monkeypatch.setattr(generation_runtime, "prepared_run", lambda _payload: selected)
     monkeypatch.setattr(generation_runtime, "OpenAIAdapter", lambda: object())
@@ -91,6 +76,9 @@ async def test_personal_selection_uses_exact_owner_connection_without_installati
     class Service:
         def __init__(self, _adapter, *, limiter, policy):
             del limiter, policy
+            assert isinstance(_adapter, MeteredAdapter)
+            assert _adapter.usage is meter
+            assert (_adapter.owner_id, _adapter.connection_id) == ("alice", "personal-1")
 
         async def __aenter__(self):
             return self
@@ -115,12 +103,82 @@ async def test_personal_selection_uses_exact_owner_connection_without_installati
 
     monkeypatch.setattr(generation_runtime, "CompletionService", Service)
     monkeypatch.setattr(generation_runtime, "run_annotation", run_annotation)
+    monkeypatch.setenv("OPENAI_API_KEY", "instance-key")
+    meter = object()
     executor = generation_runtime.WorkflowExecutor(
-        1, credentials_provider=lambda: {"openai": Credentials(api_key="instance-key")},
-        connections=Connections(),
+        1, connections=Connections(), connection_usage=meter,
     )
-    assert await executor({}, "alice") == ({"kind": "annotation"}, True)
+    assert await executor({}, _context("alice")) == ({"kind": "annotation"}, True)
     assert captured == ["alice-key"]
     with pytest.raises(ConnectionUnavailable):
-        await executor({}, "bob")
+        await executor({}, _context("bob"))
     assert captured == ["alice-key"]
+
+
+@pytest.mark.asyncio
+async def test_personal_connection_requires_durable_meter_before_service(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    selected = SimpleNamespace(selection=SimpleNamespace(
+        provider="openai", connection_id="personal-1", connection_mode="api",
+    ))
+    monkeypatch.setattr(generation_runtime, "prepared_run", lambda _payload: selected)
+    monkeypatch.setattr(generation_runtime, "OpenAIAdapter", lambda: object())
+
+    class Connections:
+        async def credentials(self, owner_id, connection_id, provider):
+            return Credentials(api_key="dummy")
+
+    executor = generation_runtime.WorkflowExecutor(1, connections=Connections())
+    with pytest.raises(ConnectionUnavailable, match="connection_usage_unavailable"):
+        await executor({}, _context("alice"))
+
+
+@pytest.mark.asyncio
+async def test_local_selection_uses_exact_device_and_claim_without_api_credentials(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    selected = SimpleNamespace(selection=SimpleNamespace(
+        provider="anthropic", model="claude", connection_id="device-1",
+        connection_mode="local",
+    ))
+    monkeypatch.setattr(generation_runtime, "prepared_run", lambda _payload: selected)
+    context = _context("alice")
+    observed = []
+
+    class Dispatch:
+        policy = SimpleNamespace(completion_deadline_seconds=120)
+
+    dispatch = Dispatch()
+
+    class RemoteAdapter:
+        def __init__(self, store, *, context, device_id):
+            observed.append((store, context, device_id))
+
+    class Service:
+        def __init__(self, adapter, *, limiter, policy):
+            assert isinstance(adapter, RemoteAdapter)
+            assert policy.max_attempts == 1 and policy.timeout_seconds == 120
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+    async def run_annotation(_prepared, *, service, credentials):
+        assert credentials is None
+        return SimpleNamespace(
+            model_dump=lambda **_kwargs: {"kind": "annotation"},
+            report=SimpleNamespace(valid=True),
+        )
+
+    monkeypatch.setattr(generation_runtime, "RemoteCompletionAdapter", RemoteAdapter)
+    monkeypatch.setattr(generation_runtime, "CompletionService", Service)
+    monkeypatch.setattr(generation_runtime, "run_annotation", run_annotation)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "instance-key")
+    executor = generation_runtime.WorkflowExecutor(
+        1, runner_dispatch=dispatch,
+    )
+    assert await executor({}, context) == ({"kind": "annotation"}, True)
+    assert observed == [(dispatch, context, "device-1")]

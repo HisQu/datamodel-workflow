@@ -175,8 +175,8 @@ async def test_revoked_connection_allows_new_annotation_selection_with_attempt_h
 
     provider_calls = []
 
-    async def unavailable(_payload, owner):
-        await connections.credentials(owner, personal.id, "openai")
+    async def unavailable(_payload, context):
+        await connections.credentials(context.owner_id, personal.id, "openai")
         provider_calls.append("provider-dispatch")
         raise AssertionError("revoked key reached provider dispatch")
 
@@ -471,6 +471,44 @@ async def test_save_intent_discover_and_promote_same_thread(http_workflow):
     attempt = await database.thread_items.find_one({"thread_id": "saved", "type": "attempt"})
     assert attempt["body"]["intent_item_ids"] == ["saved:initial", "saved-note"]
     assert "Also check Roma" in attempt["body"]["prepared"]["messages"][1]["content"]
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_extraction_intent_binds_exact_owner_modelling_draft(http_workflow, monkeypatch):
+    from src.datamodel_workflow.routes import threads as thread_routes
+
+    client, _, database, _ = http_workflow
+    calls = []
+
+    async def exact_draft(_service, scope, draft, branch):
+        calls.append((scope.owner_id, draft.draft_revision, branch))
+        if scope.owner_id != "alice" or draft.draft_revision != 1:
+            raise LookupError("selected modelling draft not found")
+
+    monkeypatch.setattr(thread_routes, "load_saved_modelling_draft", exact_draft)
+    reference = {"model_thread_id": "model-1", "draft_item_id": "draft-1",
+                 "draft_revision": 1}
+    intent = {"thread_id": "draft-extract", "document_ids": ["source-1"],
+              "branch": "main", "intent": "Extract petitioners", "task": "extraction",
+              "model_draft": reference}
+    created = await client.post("/api/threads/intents", json=intent)
+    assert created.status_code == 201, created.text
+    assert created.json()["model_draft"] == reference
+    assert (await database.threads.find_one({"_id": "draft-extract"}))["model_draft"] == reference
+    monkeypatch.setattr(thread_routes, "load_saved_modelling_draft",
+                        lambda *_args: pytest.fail("replay must not recheck mutable draft state"))
+    assert (await client.post("/api/threads/intents", json=intent)).status_code == 201
+    assert calls == [("alice", 1, "main")]
+    assert (await client.post("/api/threads/intents", json={
+        **intent, "model_draft": {**reference, "draft_revision": 2},
+    })).status_code == 409
+    assert (await client.post("/api/threads/intents", json={
+        **intent, "thread_id": "wrong-task", "task": "annotation",
+    })).status_code == 422
+    monkeypatch.setattr(thread_routes, "load_saved_modelling_draft", exact_draft)
+    assert (await client.post("/api/threads/intents", json=intent,
+                              headers={"x-test-owner": "bob"})).status_code == 404
 
 
 @pytest.mark.integration

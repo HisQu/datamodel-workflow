@@ -4,7 +4,7 @@ import hashlib
 import secrets
 import logging
 from datetime import timedelta
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import APIRouter, HTTPException, Depends, Header, Request, Response
 from pydantic import BaseModel, EmailStr, Field
@@ -18,6 +18,7 @@ import resend
 
 from MongoDBAPI.database_connector import get_collection
 from .i18n import resolve_locale, t as _t
+from .profile_portrait import portrait_data_url
 
 try:
     from pymongo.errors import (
@@ -320,6 +321,18 @@ class UserOut(BaseModel):
     email: EmailStr
     email_verified: bool
     permission_level: int = 0
+    portrait_data_url: str | None = None
+
+
+def user_out(user: dict[str, Any], portrait: bytes | None = None) -> UserOut:
+    return UserOut(
+        id=str(user["_id"]),
+        username=user["username"],
+        email=user["email"],
+        email_verified=bool(user.get("email_verified", False)),
+        permission_level=int(user.get("permission_level") or 0),
+        portrait_data_url=portrait_data_url(portrait),
+    )
 
 
 class VerifyEmailRequestIn(BaseModel):
@@ -362,7 +375,7 @@ async def get_current_user(
     user = None
     for attempt in range(1, 3):
         try:
-            user = await users.find_one({"_id": ObjectId(user_id)})
+            user = await users.find_one({"_id": ObjectId(user_id)}, {"portrait_data": 0})
             break
         except TRANSIENT_AUTH_MONGO_ERRORS as exc:
             if attempt >= 2:
@@ -488,13 +501,7 @@ async def register(payload: RegisterIn, request: Request):
         if "duplicate key" in str(e).lower():
             raise HTTPException(409, detail=_t("auth.username_or_email_exists", locale))
         raise
-    return UserOut(
-        id=str(res.inserted_id),
-        username=doc["username"],
-        email=doc["email"],
-        email_verified=doc["email_verified"],
-        permission_level=int(doc.get("permission_level", 0)),
-    )
+    return user_out({**doc, "_id": res.inserted_id})
 
 
 @router.post("/login", response_model=TokenOut)
@@ -584,13 +591,9 @@ async def logout(request: Request, response: Response):
 
 @router.get("/me", response_model=UserOut)
 async def me(current=Depends(get_current_user)):
-    return UserOut(
-        id=str(current["_id"]),
-        username=current["username"],
-        email=current["email"],
-        email_verified=bool(current.get("email_verified", False)),
-        permission_level=int(current.get("permission_level") or 0),
-    )
+    users = await get_collection(DB_NAME, USERS_COLLECTION)
+    portrait = await users.find_one({"_id": current["_id"]}, {"portrait_data": 1})
+    return user_out(current, portrait.get("portrait_data") if portrait else None)
 
 
 @router.post("/verify-email/request")

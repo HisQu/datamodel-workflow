@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 from ..bounded_execution import run_bounded
 from ..content_hash import utf8_sha256
 from ..validation import CompetencyQuestion, RdfInput, ValidationInput, run_check
+from ..validation.catalogue import candidate_cq_catalogue
 from ..validation.identity import candidate_tree_identity
 from ..validation.models import ValidationReport as ContractReport
 from .candidate import CandidateArtifacts, candidate_artifacts
@@ -17,6 +18,7 @@ from .stages.modelling import (
     ModelProposal,
     PlanProposal,
     SourceDocument,
+    proposal_revision,
     validate_evidence,
     validate_model_links,
 )
@@ -42,6 +44,7 @@ def check_candidate(
     owned_namespaces: tuple[str, ...],
     shape_modules: tuple[RdfInput, ...] = (),
     target_shapes_path: str | None = None,
+    target_cqs_path: str | None = None,
     interpretation_allowed: bool = False,
     required_assertions: tuple[AssertionRef, ...] | None = None,
 ) -> CandidateCheck:
@@ -79,21 +82,23 @@ def check_candidate(
         ))
         return CandidateCheck(None, None, ValidationReport(valid=False, issues=tuple(issues)),
                               evidence.coverage_assessed, warnings)
-    revision = utf8_sha256(plan.model_dump_json() + model.model_dump_json())
+    revision = proposal_revision(plan, model)
     queries = {item.question_id: item.query for item in model.queries}
     proposals = tuple(CompetencyQuestion(
         cq_id=f"proposal:{revision}:{question.id}", question=question.question,
         origin="user-intent-proposal", revision=revision, module_id=target_module_id,
         scope=question.scope, query=queries.get(question.id),
     ) for question in plan.questions)
+    catalogue = candidate_cq_catalogue(base, target_module_id, target_cqs_path, proposals)
+    catalogues = {**base.cq_catalogues, target_module_id: catalogue}
     candidate_base = base
     if base.manifest_json is not None:
         source_hashes = {
             item.path: item.sha256
             for item in (*artifacts.modules, *artifacts.shape_modules)
         }
-        source_hashes.update({item.path: item.sha256 for item in base.cq_catalogues.values()})
-        owned_paths = [target_module_path]
+        source_hashes.update({item.path: item.sha256 for item in catalogues.values()})
+        owned_paths = [target_module_path, catalogue.path]
         if target_shapes_path is not None and any(
             item.path == target_shapes_path for item in artifacts.shape_modules
         ):
@@ -103,12 +108,14 @@ def check_candidate(
             candidate_source_hashes=source_hashes,
             candidate_owned_paths=tuple(owned_paths),
             candidate_shape_modules=artifacts.shape_modules,
+            cq_catalogues=catalogues,
         )
     contracts = run_check(replace(
         candidate_base, modules=artifacts.modules,
         abox=RdfInput("@proposal/abox.ttl", model.abox.encode("utf-8"), utf8_sha256(model.abox)),
         shapes=artifacts.shapes,
         cqs=(*base.cqs, *proposals),
+        cq_catalogues=catalogues,
         shapes_origin=f"proposal:{revision}", shapes_review_revision=None,
     ))
     issues.extend(contract_issues(contracts))

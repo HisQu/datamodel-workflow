@@ -4,6 +4,7 @@
 .venv
 .venv_test
 .local
+connect/
 .codex
 venv
 env

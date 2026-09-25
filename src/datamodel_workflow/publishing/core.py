@@ -36,6 +36,21 @@ class PublicationCandidate:
     validation: ValidationInput
     shapes_review_revision: str
 
+    def new_source_paths(self) -> frozenset[str]:
+        """Owned candidate sources absent from the exact pinned base manifest."""
+        if self.validation.manifest_json is None:
+            if self.validation.candidate_owned_paths:
+                raise ValueError("owned publication sources need a pinned manifest")
+            return frozenset()
+        manifest = SnapshotManifest.model_validate_json(self.validation.manifest_json)
+        pinned = set(manifest.ontology_source_hashes)
+        pinned.update(artifact.source.path for module in manifest.modules
+                      for artifact in module.artifacts)
+        created = frozenset(self.validation.candidate_owned_paths) - pinned
+        if not created <= self.source_files.keys():
+            raise ValueError("new owned source is absent from publication files")
+        return created
+
 
 @dataclass(frozen=True)
 class PublicationEvidence:

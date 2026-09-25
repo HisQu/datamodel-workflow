@@ -49,6 +49,14 @@ class FrozenModel(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
 
+class ModellingDraftRef(FrozenModel):
+    """An exact saved modelling result, independent of later thread revisions."""
+
+    model_thread_id: str = Field(min_length=1, max_length=120)
+    draft_item_id: str = Field(min_length=1, max_length=120)
+    draft_revision: int = Field(strict=True, ge=1)
+
+
 class ArtifactRevision(FrozenModel):
     artifact_id: ReferenceId
     revision: ReferenceId
@@ -67,9 +75,12 @@ class ThreadCreate(ThreadScope):
     initial_message: str = Field(min_length=1)
     lane: Literal["interactive", "batch"] = "interactive"
     initial_status: Literal["queued", "needs_input"] = "queued"
+    model_draft: ModellingDraftRef | None = None
 
     @model_validator(mode="after")
     def documents_match_project(self) -> ThreadCreate:
+        if self.model_draft is not None and self.task != "extraction":
+            raise ValueError("only extraction threads can bind a modelling draft")
         if self.task != "datamodel" and not self.documents:
             raise ValueError("annotation thread requires a linked document")
         if any(doc.project_id != self.project_id for doc in self.documents):

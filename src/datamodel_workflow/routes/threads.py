@@ -15,6 +15,7 @@ from ..threads.models import (
     AcceptCommand, Status, ThreadCreate, ThreadScope,
     may_reselect_after_connection_failure,
 )
+from ..threads.modelling_drafts import load_saved_modelling_draft
 from ..threads.prepared import prepared_run
 from ..threads.repository import MongoDocument, ThreadConflict
 from ..threads.service import ThreadService
@@ -36,7 +37,9 @@ from .thread_contracts import (
     StartAnnotation as StartAnnotation,
 )
 from .thread_modelling import PrepareModel, create_modelling_router
-from .thread_extraction import CandidateFactory, PrepareExtraction, create_extraction_router
+from .thread_extraction import (
+    CandidateFactory, PrepareExtraction, SavedCandidateFactory, create_extraction_router,
+)
 
 
 def create_thread_router(
@@ -50,6 +53,7 @@ def create_thread_router(
     capabilities: Callable[[], dict[str, object]] | None = None,
     prepare_model: PrepareModel | None = None,
     extraction_candidate: CandidateFactory | None = None,
+    saved_extraction_candidate: SavedCandidateFactory | None = None,
     prepare_extraction: PrepareExtraction | None = None,
     publication_repository: str | None = None,
     corpus_policy: CorpusPolicy | None = None,
@@ -68,6 +72,7 @@ def create_thread_router(
         router.include_router(create_extraction_router(
             scope=scope, service_factory=service_factory, check_branch=check_branch,
             candidate_factory=extraction_candidate, prepare_run=prepare_extraction,
+            saved_candidate_factory=saved_extraction_candidate,
         ))
     if publication_repository is not None:
         from ..branch_storage import BRANCH_REGISTRY_COLLECTION
@@ -124,9 +129,14 @@ def create_thread_router(
             existing = await service.repository.find_existing_intent(
                 body.thread_id, owner, task=body.task, branch=body.branch,
                 document_ids=body.document_ids, initial_message=body.intent,
+                model_draft=body.model_draft,
             )
             if existing is not None:
                 return public_thread(existing)
+            if body.model_draft is not None:
+                await load_saved_modelling_draft(
+                    service, owner, body.model_draft, body.branch,
+                )
             if load_documents is None:
                 raise HTTPException(503, "Source document loader unavailable")
             documents = await load_documents(body.document_ids, owner)
@@ -135,6 +145,7 @@ def create_thread_router(
                 task=body.task, branch=body.branch,
                 documents=documents, initial_message=body.intent,
                 initial_status="needs_input",
+                model_draft=body.model_draft,
             )))
 
     @router.get("/capabilities")

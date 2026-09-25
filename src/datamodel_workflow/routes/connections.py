@@ -15,6 +15,9 @@ from ..connections.models import (
     ConnectionKeyUnavailable, ConnectionMetadata, ConnectionUnavailable, CreateConnection,
 )
 from ..connections.service import ConnectionService
+from ..connections.usage import (
+    ConnectionUsageService, UsagePolicyConflict, UsagePolicyUpdate, UsageSummary,
+)
 from ..generation.credentials import configured_provider_base_urls
 
 
@@ -27,6 +30,9 @@ def create_connections_router(
         return ConnectionService(
             await collection_factory(), provider_base_urls=configured_provider_base_urls(),
         )
+
+    async def usage_service() -> ConnectionUsageService:
+        return ConnectionUsageService((await collection_factory()).database)
 
     @router.get("")
     async def list_connections(
@@ -91,5 +97,30 @@ def create_connections_router(
             "model_count": None if models is None else len(models),
             "checked_at": datetime.now(timezone.utc),
         }
+
+    @router.get("/{connection_id}/usage")
+    async def connection_usage(
+        connection_id: str,
+        user: dict[str, Any] = Depends(get_authorized_user),
+        usage: ConnectionUsageService = Depends(usage_service),
+    ) -> UsageSummary:
+        try:
+            return await usage.summary(str(user["_id"]), connection_id)
+        except ConnectionUnavailable as error:
+            raise HTTPException(404, "Connection not found") from error
+
+    @router.put("/{connection_id}/usage-policy")
+    async def update_usage_policy(
+        connection_id: str,
+        body: UsagePolicyUpdate,
+        user: dict[str, Any] = Depends(get_authorized_user),
+        usage: ConnectionUsageService = Depends(usage_service),
+    ) -> UsageSummary:
+        try:
+            return await usage.set_policy(str(user["_id"]), connection_id, body)
+        except ConnectionUnavailable as error:
+            raise HTTPException(404, "Connection not found") from error
+        except UsagePolicyConflict as error:
+            raise HTTPException(409, str(error)) from error
 
     return router

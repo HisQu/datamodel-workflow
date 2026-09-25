@@ -9,7 +9,7 @@ from pydantic import TypeAdapter
 
 from ..content_hash import json_sha256
 from .identity import digest
-from .models import CompetencyQuestion, ContentInput
+from .models import CompetencyQuestion, ContentInput, ValidationInput
 
 _QUESTIONS = TypeAdapter(tuple[CompetencyQuestion, ...])
 
@@ -65,6 +65,20 @@ def encode_cq_catalogue(
         sort_keys=True, separators=(",", ":"),
     ).encode("utf-8")
     return ContentInput(path, content, digest(content))
+
+
+def candidate_cq_catalogue(
+    base: ValidationInput, module_id: str, target_path: str | None,
+    proposals: tuple[CompetencyQuestion, ...],
+) -> ContentInput:
+    """Materialize proposed CQs at the pinned or explicit new owned source path."""
+    pinned = base.cq_catalogues.get(module_id)
+    if pinned is not None and target_path is not None and target_path != pinned.path:
+        raise ValueError("target CQ path differs from pinned catalogue")
+    path = pinned.path if pinned is not None else target_path
+    if path is None:
+        raise ValueError("new target CQ catalogue needs an explicit owned path")
+    return encode_cq_catalogue(module_id, (*base.cqs, *proposals), path)
 
 
 def pinned_cq_catalogue_issue(

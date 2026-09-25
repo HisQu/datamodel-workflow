@@ -14,18 +14,24 @@ from gta.completion import Message
 from httpx import ASGITransport, AsyncClient
 
 from src.datamodel_workflow.auth import get_authorized_user
+from src.datamodel_workflow.extraction.candidate import prepare_candidate
+from src.datamodel_workflow.extraction.prepared import prepare_extraction
 from src.datamodel_workflow.generation.context import AnnotationInput, SourceSection
 from src.datamodel_workflow.generation.engine import prepare_annotation
 from src.datamodel_workflow.generation.prompts import PromptSource, bundled_annotation_prompt
+from src.datamodel_workflow.generation.stages.modelling import SourceDocument
 from src.datamodel_workflow.projects.context import DatamodelSnapshotRef
 from src.datamodel_workflow.routes.thread_batches import create_batch_router
-from src.datamodel_workflow.text_references import document_reference
+from src.datamodel_workflow.runtime.generation import WorkflowExecutor
+from src.datamodel_workflow.text_references import document_reference, segment_reference
 from src.datamodel_workflow.threads.acceptance import AcceptanceService
 from src.datamodel_workflow.threads.batches import BatchService
-from src.datamodel_workflow.threads.models import ThreadCreate, ThreadScope
+from src.datamodel_workflow.threads.models import ModellingDraftRef, ThreadCreate, ThreadScope
 from src.datamodel_workflow.threads.queue import WorkerPolicy
 from src.datamodel_workflow.threads.repository import ThreadRepository
 from src.datamodel_workflow.threads.service import ThreadService
+from src.datamodel_workflow.threads.worker import ThreadWorker
+from tests.support.extraction import PROMPT, SOURCE, extraction_contract
 
 pytest_plugins = ("tests.support.mongo",)
 
@@ -53,6 +59,13 @@ async def batch_env(disposable_mongo):
     await BatchService(service).ensure_indexes()
     prepared_calls: list[str] = []
     padding = [0]
+    draft = ModellingDraftRef(model_thread_id="model", draft_item_id="draft", draft_revision=1)
+    candidate = prepare_candidate(
+        prompt_source=SOURCE, prompt_text=PROMPT,
+        contract=extraction_contract(), model_draft=draft,
+    )
+    candidate_calls: list[str] = []
+    extraction_calls: list[str] = []
     allowed_branches = {"review"}
 
     async def prepare(body, owner):
@@ -80,17 +93,43 @@ async def batch_env(disposable_mongo):
     async def service_factory():
         return service
 
+    async def saved_candidate(_service, owner, selected_draft, branch):
+        assert owner == scope() and selected_draft == draft and branch == "review"
+        candidate_calls.append(branch)
+        return candidate
+
+    async def prepare_extraction_item(owner, selected_candidate, document_id, intent, selection):
+        assert owner == scope() and selected_candidate == candidate
+        extraction_calls.append(document_id)
+        text = f"Person {document_id}"
+        document = source(document_id, text=text)
+        item_source = SourceDocument(
+            source_id=document_id, document=document, text=text,
+            segments=(segment_reference(
+                document=document, segment_id="whole", text=text,
+                start=0, end=len(text),
+            ),),
+        )
+        return prepare_extraction(
+            candidate, source=item_source, intent=intent, selection=selection,
+        )
+
     async def authorized(x_test_owner: str = Header(default="alice")):
         return {"_id": x_test_owner}
 
     app = FastAPI()
     app.dependency_overrides[get_authorized_user] = authorized
     app.include_router(create_batch_router(project_id="rg", service_factory=service_factory,
-                                           prepare=prepare, check_branch=check_branch))
+                                           prepare=prepare, check_branch=check_branch,
+                                           saved_candidate=saved_candidate,
+                                           prepare_extraction=prepare_extraction_item))
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield SimpleNamespace(db=disposable_mongo, repository=repository, service=service,
                               client=client, prepared_calls=prepared_calls,
-                              allowed_branches=allowed_branches, padding=padding)
+                              allowed_branches=allowed_branches, padding=padding,
+                              draft=draft, candidate=candidate,
+                              candidate_calls=candidate_calls,
+                              extraction_calls=extraction_calls)
 
 
 @pytest.mark.integration
@@ -125,6 +164,96 @@ async def test_atomic_start_replay_scope_and_audit(batch_env):
     env.allowed_branches.clear()
     assert (await env.client.get("/api/thread-batches?branch=review")).status_code == 403
     env.allowed_branches.add("review")
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_extraction_batch_reuses_frozen_draft_candidate_and_worker(batch_env):
+    env = batch_env
+    body = {
+        **request("extract_1"), "task": "extraction",
+        "model_draft": env.draft.model_dump(mode="json"),
+        "candidate_sha256": env.candidate.candidate_sha256,
+    }
+    started = await env.client.post("/api/thread-batches", json=body)
+    assert started.status_code == 202, started.text
+    result = started.json()
+    assert result["authority"] == "draft" and result["release_authorized"] is False
+    assert result["candidate_sha256"] == env.candidate.candidate_sha256
+    assert env.candidate_calls == ["review"]
+    assert env.extraction_calls == ["source1", "source2"]
+    for position, document_id in enumerate(body["document_ids"]):
+        child = await env.repository.get(f"extract_1_{position:03d}", scope())
+        assert child["task"] == "extraction" and child["lane"] == "batch"
+        assert child["model_draft"] == env.draft.model_dump(mode="json")
+        prepared = child["work"]["prepared"]
+        assert prepared["kind"] == "extraction"
+        assert prepared["source"]["document"]["document_id"] == document_id
+        assert prepared["candidate"]["candidate_sha256"] == env.candidate.candidate_sha256
+
+    replay = await env.client.post("/api/thread-batches", json=body)
+    assert replay.status_code == 202
+    assert env.candidate_calls == ["review"] and len(env.extraction_calls) == 2
+    await ThreadWorker(
+        env.service.queue, WorkflowExecutor(1),
+        policy=WorkerPolicy(poll_seconds=0.01),
+    ).run(stop=asyncio.Event(), until_idle=True)
+    terminal = (await env.client.get("/api/thread-batches/extract_1")).json()
+    assert terminal["finished"] == 2
+    assert all(item["draft_item_id"] for item in terminal["items"])
+    assert all(item["status"] == "needs_input" for item in terminal["items"])
+    assert await env.db.accepted_results.count_documents({}) == 0
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_extraction_batch_rejects_candidate_mismatch_without_children(batch_env):
+    env = batch_env
+    body = {
+        **request("extract_wrong"), "task": "extraction",
+        "model_draft": env.draft.model_dump(mode="json"),
+        "candidate_sha256": "0" * 64,
+    }
+    rejected = await env.client.post("/api/thread-batches", json=body)
+    assert rejected.status_code in {400, 409, 422}
+    assert await env.db.thread_batches.find_one({"_id": "extract_wrong"}) is None
+    assert await env.repository.threads.find_one({"_id": "extract_wrong_000"}) is None
+    assert env.extraction_calls == []
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_extraction_batch_child_failure_does_not_replay_sibling(batch_env):
+    env = batch_env
+    body = {
+        **request("extract_partial"), "task": "extraction",
+        "model_draft": env.draft.model_dump(mode="json"),
+        "candidate_sha256": env.candidate.candidate_sha256,
+    }
+    started = await env.client.post("/api/thread-batches", json=body)
+    assert started.status_code == 202
+    calls: list[str] = []
+
+    async def execute(prepared, context):
+        document_id = prepared["source"]["document"]["document_id"]
+        calls.append(document_id)
+        assert context.owner_id == "alice"
+        if document_id == "source1":
+            raise RuntimeError("injected failure")
+        return {"kind": "extraction", "status": "needs_review"}, False
+
+    worker = ThreadWorker(
+        env.service.queue, execute, policy=WorkerPolicy(poll_seconds=0.01),
+    )
+    await worker.run(stop=asyncio.Event(), until_idle=True)
+    result = (await env.client.get("/api/thread-batches/extract_partial")).json()
+    assert result["finished"] == 2
+    assert [(item["document_id"], item["status"]) for item in result["items"]] == [
+        ("source1", "failed"), ("source2", "needs_input"),
+    ]
+    assert sorted(calls) == ["source1", "source2"]
+    await worker.run(stop=asyncio.Event(), until_idle=True)
+    assert sorted(calls) == ["source1", "source2"]
 
 
 @pytest.mark.integration

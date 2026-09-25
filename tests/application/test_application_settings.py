@@ -31,6 +31,19 @@ def test_foundation_defaults_need_no_future_credentials():
         settings.project = ProjectConfig(corpus_id="changed")
 
 
+def test_local_provider_deadline_must_fit_the_workflow():
+    with pytest.raises(ValidationError, match="local completion deadline"):
+        load_application_settings(environ={}, overrides={
+            "runners": {"enabled_completion_providers": ["anthropic"],
+                        "completion_deadline_seconds": 301},
+        })
+    configured = load_application_settings(environ={
+        "DMW_RUNNERS__ENABLED_COMPLETION_PROVIDERS": '["anthropic"]',
+        "DMW_RUNNERS__COMPLETION_DEADLINE_SECONDS": "150",
+    })
+    assert configured.runners.completion_deadline_seconds == 150
+
+
 def test_sources_merge_nested_fields_in_documented_order(tmp_path):
     base = tmp_path / "base.yml"
     base.write_text(

@@ -33,6 +33,10 @@ jobs:
         with:
           app-id: ${{ vars.APP_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          local-client: "true"
+
+      - name: Local provider client protocol tests
+        run: uv run --directory connect --no-sync python -m pytest -q
 
       - name: Undefined name guard (F821)
         run: python -m ruff check src tests scripts --select F821
@@ -49,6 +53,10 @@ jobs:
           src/datamodel_workflow/application_settings.py src/datamodel_workflow/projects
           src/datamodel_workflow/corpus src/datamodel_workflow/routes/corpus.py
           src/datamodel_workflow/routes/corpus_imports.py
+          src/datamodel_workflow/routes/request_body.py src/datamodel_workflow/routes/profile_portrait.py
+          src/datamodel_workflow/routes/legacy_generation.py
+          src/datamodel_workflow/profile_portrait.py tests/application/test_profile_portrait.py
+          tests/application/test_legacy_generation_access.py
           tests/corpus scripts/verify_corpus_local.py
           tests/tooling/test_mongo_replica_infrastructure.py
           src/datamodel_workflow/content_hash.py src/datamodel_workflow/text_references.py
@@ -70,6 +78,9 @@ jobs:
           src/datamodel_workflow/application_settings.py src/datamodel_workflow/projects
           src/datamodel_workflow/corpus src/datamodel_workflow/routes/corpus.py
           src/datamodel_workflow/routes/corpus_imports.py
+          src/datamodel_workflow/routes/request_body.py src/datamodel_workflow/routes/profile_portrait.py
+          src/datamodel_workflow/routes/legacy_generation.py
+          src/datamodel_workflow/profile_portrait.py
           src/datamodel_workflow/content_hash.py src/datamodel_workflow/text_references.py
           src/datamodel_workflow/rdf.py src/datamodel_workflow/bounded_execution.py
           src/datamodel_workflow/ontology_defaults.py src/datamodel_workflow/ontology_versions.py
@@ -84,6 +95,8 @@ jobs:
           python -m ruff check
           src/datamodel_workflow/model_selection.py src/datamodel_workflow/model_catalog.py
           src/datamodel_workflow/connections src/datamodel_workflow/routes/connections.py
+          src/datamodel_workflow/runners src/datamodel_workflow/routes/runners.py
+          src/datamodel_workflow/routes/model_catalog.py tests/runners
           src/datamodel_workflow/datamodel_snapshots
           tests/providers tests/datamodel_snapshots/test_datamodel_snapshots.py
           tests/datamodel_snapshots/test_snapshot_declarations.py tests/knowledge/test_core_catalog_assets.py
@@ -98,6 +111,8 @@ jobs:
           python -m mypy --strict --follow-imports=silent
           src/datamodel_workflow/model_selection.py src/datamodel_workflow/model_catalog.py
           src/datamodel_workflow/connections src/datamodel_workflow/routes/connections.py
+          src/datamodel_workflow/runners src/datamodel_workflow/routes/runners.py
+          src/datamodel_workflow/routes/model_catalog.py
           src/datamodel_workflow/datamodel_snapshots
 
       - name: Core preview types

@@ -7,6 +7,9 @@ inputs:
   private-key:
     description: Existing App PEM from the APP_PRIVATE_KEY Actions secret.
     required: true
+  local-client:
+    description: Install the independently locked local provider client for its test tier.
+    default: "false"
 runs:
   using: composite
   steps:
@@ -34,3 +37,9 @@ runs:
         gh auth setup-git --hostname github.com
         python -m pip install uv==0.9.17
         uv pip sync --system tests/requirements.txt
+    - name: Install pinned local client dependencies
+      if: inputs.local-client == 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ steps.auth.outputs.token }}
+      run: uv sync --project connect --frozen --extra local --extra test

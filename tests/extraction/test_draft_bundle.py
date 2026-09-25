@@ -1,0 +1,172 @@
+"""A persisted Mode A proposal is sufficient for a draft extraction contract."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter
+
+from src.datamodel_workflow.extraction.candidate import prepare_candidate, verify_candidate
+from src.datamodel_workflow.extraction.draft_bundle import candidate_from_modelling
+from src.datamodel_workflow.extraction.engine import run_extraction
+from src.datamodel_workflow.extraction.prepared import prepare_extraction
+from src.datamodel_workflow.application_settings import ApplicationSettings
+from src.datamodel_workflow.datamodel_snapshots.models import SourceRequest
+from src.datamodel_workflow.extraction.config import ExtractionConfig
+from src.datamodel_workflow.generation.context import CompletionSelection
+from src.datamodel_workflow.generation.modelling import prepare_modelling, run_modelling
+from src.datamodel_workflow.generation.modelling_output import encode_modelling_result
+from src.datamodel_workflow.generation.prompts import PromptSource, bundled_modelling_prompt
+from src.datamodel_workflow.publishing.preparation import build_publication_candidate
+from src.datamodel_workflow.runtime import extraction as runtime_extraction
+from src.datamodel_workflow.threads.config import WorkflowConfig
+from src.datamodel_workflow.threads.modelling_drafts import load_saved_modelling_draft
+from src.datamodel_workflow.threads.models import ModellingDraftRef, ThreadScope
+from src.datamodel_workflow.threads.repository import ThreadConflict
+from src.datamodel_workflow.validation.models import ExpectedAnswer, ValidationPolicy
+from tests.support.modelling import (
+    model_response, modelling_base, modelling_inputs, plan_response,
+    release_inputs, source_document,
+)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("empty_core", [False, True])
+async def test_saved_unreviewed_proposal_forms_draft_candidate(monkeypatch, empty_core: bool) -> None:
+    inputs = (modelling_inputs(base=replace(
+        modelling_base(), cqs=(), accepted_examples=(),
+    )) if empty_core else release_inputs())
+    prepared = prepare_modelling(
+        inputs, prompt_yaml=bundled_modelling_prompt(),
+        source=PromptSource(repository="HisQu/test", commit_sha="a" * 40,
+                            path="prompts/model.yaml", scope="default"),
+    )
+    responses = [CompletionResponse(message=Message(role="assistant", content=text))
+                 for text in (plan_response(), model_response())]
+    async with CompletionService(MockAdapter(responses)) as completion:
+        result = await run_modelling(prepared, service=completion)
+    assert result.status == "proposed"
+    output = encode_modelling_result(prepared, result)
+    class SavedItems:
+        async def find_one(self, query):
+            if query.get("type") == "draft":
+                if query.get("body.revision") != 1 or query.get("item_id") != "draft-1":
+                    return None
+                return {"body": {"revision": 1, "attempt_id": "attempt-1",
+                                 "content": output.model_dump(mode="json")}}
+            assert query["item_id"] == "attempt-1"
+            return {"body": {"prepared": prepared.model_dump(mode="json")}}
+
+    class SavedRepository:
+        items = SavedItems()
+
+        async def get(self, _thread_id, scope):
+            if scope.owner_id != "owner-1":
+                raise LookupError("modelling thread not found")
+            return {"task": "datamodel", "branch": "proposal"}
+
+        async def recover_item(self, _thread_id, _scope):
+            return None
+
+    reference = ModellingDraftRef(model_thread_id="model-1", draft_item_id="draft-1",
+                                  draft_revision=1)
+    service = SimpleNamespace(repository=SavedRepository())
+    loaded_prepared, loaded_output = await load_saved_modelling_draft(
+        service, ThreadScope(project_id="rg", owner_id="owner-1"), reference, "proposal",
+    )
+    assert loaded_prepared.input_sha256 == prepared.input_sha256
+    assert loaded_output.input_sha256 == output.input_sha256
+    with pytest.raises(LookupError):
+        await load_saved_modelling_draft(
+            service, ThreadScope(project_id="rg", owner_id="another"), reference, "proposal",
+        )
+    with pytest.raises(LookupError, match="draft not found"):
+        await load_saved_modelling_draft(
+            service, ThreadScope(project_id="rg", owner_id="owner-1"),
+            reference.model_copy(update={"draft_revision": 2}), "proposal",
+        )
+    with pytest.raises(ThreadConflict, match="branch"):
+        await load_saved_modelling_draft(
+            service, ThreadScope(project_id="rg", owner_id="owner-1"), reference, "other",
+        )
+    prompt = (Path(__file__).parents[2] / "src/datamodel_workflow/generation/prompt_sets/"
+              "extraction_v1.yaml").read_text(encoding="utf-8")
+    monkeypatch.setattr(runtime_extraction, "get_snapshot_source", lambda: SimpleNamespace(
+        read_pinned_file=lambda *_args: SimpleNamespace(content=prompt.encode("utf-8")),
+    ))
+    settings = ApplicationSettings(workflow=WorkflowConfig(extraction=ExtractionConfig(
+        prompt_source=SourceRequest("HisQu/test", "commit", "b" * 40,
+                                    "prompts/extraction_v1.yaml"),
+        policy=ValidationPolicy(require_reviewed=False, require_shapes=True,
+                                scope="document"),
+    )))
+    assert runtime_extraction.saved_extraction_reasons(settings) == []
+    assert "core_snapshot_unconfigured" in runtime_extraction.extraction_reasons(settings)
+    resolved = await runtime_extraction.prepare_saved_modelling_candidate(
+        settings, service, ThreadScope(project_id="rg", owner_id="owner-1"),
+        reference, "proposal",
+    )
+    candidate = candidate_from_modelling(
+        prepared, output, prompt_source=PromptSource(
+            repository="HisQu/test", commit_sha="b" * 40,
+            path="prompts/extraction_v1.yaml", scope="default"),
+        prompt_text=prompt, policy=ValidationPolicy(
+            require_reviewed=False, require_shapes=True, scope="document"),
+        model_draft=reference,
+    )
+    verify_candidate(candidate)
+    assert resolved.candidate_sha256 == candidate.candidate_sha256
+    with pytest.raises(ValueError, match="technically valid"):
+        candidate_from_modelling(
+            prepared, output.model_copy(update={"status": "needs_review"}),
+            prompt_source=candidate.prompt_source, prompt_text=prompt,
+            policy=candidate.contract.policy, model_draft=reference,
+        )
+    assert candidate.authority == "draft" and candidate.model_draft == reference
+    assert any(cq.cq_id.startswith("proposal:") and cq.expected is None
+               for cq in candidate.contract.cqs)
+    assert candidate.contract.candidate_tree_sha256 is not None
+    checked_model = next(stage for stage in output.stages if stage.proposal_kind == "model")
+    assert checked_model.candidate is not None
+    reviewed = build_publication_candidate(
+        prepared=prepared, output=output, durable=checked_model.candidate,
+        repository="HisQu/test", branch="proposal", expected_head="a" * 40,
+        thread_id="model-1", draft_item_id="draft-1", draft_revision=1,
+        owner_id="owner-1", project_id="rg",
+        reviewed_cqs={"q1": ExpectedAnswer("cq:1", ask=True)},
+        shapes_review_revision="shape:1",
+        reviewed_fixtures=({} if empty_core else {
+            "accepted-1": {"q1": ExpectedAnswer("fixture:1", ask=True)},
+        }),
+    )
+    proposed_id = next(cq.cq_id for cq in candidate.contract.cqs if cq.cq_id.startswith("proposal:"))
+    assert proposed_id == next(cq.cq_id for cq in reviewed.validation.cqs
+                               if cq.cq_id.startswith("proposal:"))
+    assert proposed_id in {item["cq_id"] for item in checked_model.candidate.contract_report["cqs"]}
+    if empty_core:
+        assert set(candidate.contract.cq_catalogues) == {"own"}
+        assert candidate.contract.cq_catalogues["own"].path == "own-cqs.json"
+        assert candidate.contract.candidate_owned_paths == (
+            "own.ttl", "own-cqs.json", "own-shapes.ttl",
+        )
+        with pytest.raises(ValueError, match="new candidate CQ paths must be explicitly owned"):
+            prepare_candidate(
+                prompt_source=candidate.prompt_source, prompt_text=prompt,
+                contract=replace(candidate.contract, candidate_owned_paths=(
+                    "own.ttl", "own-shapes.ttl",
+                )), model_draft=reference,
+            )
+    frozen = prepare_extraction(
+        candidate, source=source_document("s1", "Alice petitioned."),
+        intent="Extract petitioners.", selection=CompletionSelection(provider="test", model="test"),
+    )
+    async with CompletionService(MockAdapter([CompletionResponse(message=Message(
+        role="assistant", content='{"summary":"No certain assertions.","abox":"","evidence":[]}',
+    ))])) as completion:
+        extraction = await run_extraction(frozen, service=completion)
+    assert extraction.candidate_sha256 == candidate.candidate_sha256
+    assert extraction.proposal is not None and extraction.proposal.abox == ""
+    assert any(cq.startswith("proposal:") for cq in extraction.unassessed_cqs)

@@ -17,13 +17,13 @@ from ..generation.modelling_output import (
     DurableRdfFile,
     ModellingOutput,
 )
-from ..generation.stages.modelling import ModelProposal, PlanProposal
+from ..generation.stages.modelling import ModelProposal, PlanProposal, proposal_revision
 from ..rdf import canonical_rdf_input, combined_rdf_input, declared_terms
 from ..threads.models import ThreadScope
 from ..threads.prepared import prepared_run
 from ..threads.repository import ThreadConflict
 from ..threads.service import ThreadService
-from ..validation.catalogue import encode_cq_catalogue
+from ..validation.catalogue import candidate_cq_catalogue
 from ..validation.identity import candidate_tree_identity, digest
 from ..validation.models import (
     CompetencyQuestion,
@@ -31,7 +31,7 @@ from ..validation.models import (
     RdfInput,
     ValidationInput,
 )
-from .core import PublicationCandidate, identity
+from .core import PublicationCandidate
 
 
 def _rdf(item: DurableRdfFile) -> RdfInput:
@@ -69,8 +69,7 @@ def build_publication_candidate(
     queries = {query.question_id: query.query for query in model.queries}
     if set(reviewed_cqs) != set(questions) or set(queries) != set(questions):
         raise ValueError("every generated CQ needs an explicit reviewed expectation and query")
-    revision = identity({"plan": plan.model_dump(mode="json"),
-                         "model": model.model_dump(mode="json")})
+    revision = proposal_revision(plan, model)
     new_cqs = tuple(CompetencyQuestion(
         cq_id=f"proposal:{revision}:{question.id}", question=question.question,
         origin="user-intent-proposal", revision=revision,
@@ -113,16 +112,16 @@ def build_publication_candidate(
             or own.tbox.repository != repository
             or own.tbox.commit_sha != expected_head):
         raise ValueError("target module is not owned by expected repository/head")
-    target_catalogue = base.cq_catalogues.get(inputs.target_module_id)
-    if target_catalogue is None:
-        raise ValueError("target module has no pinned CQ catalogue")
+    target_catalogue = candidate_cq_catalogue(
+        base, inputs.target_module_id, inputs.target_cqs_path, new_cqs,
+    )
     owned_artifacts = {artifact.role: artifact.source for artifact in own.artifacts}
     required_artifacts: tuple[tuple[ArtifactRole, str | None], ...] = (
         ("shapes", target_shape), ("cqs", target_catalogue.path))
     for role, path in required_artifacts:
         source = owned_artifacts.get(role)
-        if (source is None or source.path != path or source.repository != repository
-                or source.commit_sha != expected_head):
+        if (source is not None and (source.path != path or source.repository != repository
+                or source.commit_sha != expected_head)):
             raise ValueError(f"target {role} is not owned by expected repository/head")
     all_modules = {item.path: item.content for item in (*modules, *shape_modules)}
     if len(all_modules) != len(modules) + len(shape_modules):
@@ -136,8 +135,7 @@ def build_publication_candidate(
         if path not in sources or digest(sources[path]) != expected:
             raise ValueError(f"imported source differs from frozen snapshot: {path}")
     catalogues = dict(base.cq_catalogues)
-    catalogues[inputs.target_module_id] = encode_cq_catalogue(
-        inputs.target_module_id, (*base.cqs, *new_cqs), target_catalogue.path)
+    catalogues[inputs.target_module_id] = target_catalogue
     for cq_source in catalogues.values():
         if cq_source.path in sources:
             raise ValueError("CQ source path collides with another source")

@@ -4,15 +4,13 @@ from __future__ import annotations
 
 import asyncio
 import os
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 
 from fastapi import HTTPException
-from gta.capabilities import ProviderType
 from gta.completion import (
     CompletionLimiter,
     CompletionResponse,
     CompletionService,
-    Credentials,
     Message,
     RetryPolicy,
 )
@@ -27,6 +25,8 @@ from gta.completion.service import CompletionAdapter
 
 from ..connections.models import ConnectionUnavailable
 from ..connections.service import ConnectionService
+from ..connections.usage import ConnectionUsageService, MeteredAdapter
+from ..runners.dispatch import DispatchStore, RemoteCompletionAdapter, RunnerNotReady
 from ..application_settings import ApplicationSettings
 from ..content_hash import utf8_sha256
 from ..datamodel_snapshots.resolver import SnapshotResolver
@@ -43,7 +43,6 @@ from ..generation.modelling import PreparedModellingRun, run_modelling
 from ..generation.modelling_output import encode_modelling_result
 from ..generation.prompts import read_pinned_prompt, selected_prompt_source
 from ..knowledge.loading import full_context_from_snapshot
-from ..generation.credentials import installation_credentials
 from .modelling import rebuild_modelling_tool_context
 from ..projects.context import DatamodelSnapshotRef
 from ..routes.thread_contracts import StartAnnotation
@@ -53,8 +52,9 @@ from ..threads.models import ThreadScope
 from ..threads.prepared import prepared_run
 from ..threads.repository import MongoDocument, ThreadRepository
 from ..threads.service import ThreadService
+from ..threads.worker import ExecutionContext
 from .inputs import load_thread_document, load_workflow_examples
-from .extraction import extraction_reasons
+from .extraction import extraction_reasons, saved_extraction_reasons
 
 
 async def thread_service(settings: ApplicationSettings) -> ThreadService:
@@ -113,6 +113,7 @@ def thread_capabilities(settings: ApplicationSettings) -> dict[str, object]:
             modelling_reasons.append("modelling_target_unconfigured")
     modelling_ready = not modelling_reasons
     pilot_reasons = extraction_reasons(settings)
+    saved_reasons = saved_extraction_reasons(settings)
     return {
         "can_save_intent": True,
         "annotation_ready": ready,
@@ -120,6 +121,8 @@ def thread_capabilities(settings: ApplicationSettings) -> dict[str, object]:
         "datamodel_reasons": modelling_reasons,
         "extraction_ready": not pilot_reasons,
         "extraction_reasons": pilot_reasons,
+        "saved_extraction_ready": not saved_reasons,
+        "saved_extraction_reasons": saved_reasons,
         "publication_ready": settings.workflow.publication_repository is not None,
         "publication_reason": (
             None if settings.workflow.publication_repository is not None
@@ -233,14 +236,18 @@ class WorkflowExecutor:
         self,
         concurrency: int,
         *,
-        credentials_provider: Callable[[], Mapping[ProviderType, Credentials]] | None = None,
         connections: ConnectionService | None = None,
+        connection_usage: ConnectionUsageService | None = None,
+        runner_dispatch: DispatchStore | None = None,
     ) -> None:
         self.limiter = CompletionLimiter(concurrency)
-        self.credentials_provider = credentials_provider or (lambda: installation_credentials())
         self.connections = connections
+        self.connection_usage = connection_usage
+        self.runner_dispatch = runner_dispatch
 
-    async def __call__(self, payload: MongoDocument, owner_id: str) -> tuple[MongoDocument, bool]:
+    async def __call__(
+        self, payload: MongoDocument, context: ExecutionContext,
+    ) -> tuple[MongoDocument, bool]:
         prepared = prepared_run(payload)
         selection = (prepared.inputs.selection
                      if isinstance(prepared, PreparedModellingRun) else prepared.selection)
@@ -253,6 +260,7 @@ class WorkflowExecutor:
         }
         credentials = None
         adapter: CompletionAdapter
+        retry_policy = RetryPolicy()
         if provider == "test":
             if isinstance(prepared, PreparedModellingRun):
                 # Deterministic invalid proposal exercises durable review, not history.
@@ -273,20 +281,30 @@ class WorkflowExecutor:
                 [CompletionResponse(message=Message(role="assistant", content=output))
                  for _ in range(responses)]
             )
+        elif selection.connection_mode == "local":
+            if self.runner_dispatch is None:
+                raise RunnerNotReady("runner_dispatch_unavailable")
+            adapter = RemoteCompletionAdapter(
+                self.runner_dispatch, context=context, device_id=selection.connection_id,
+            )
+            retry_policy = RetryPolicy(
+                max_attempts=1,
+                timeout_seconds=self.runner_dispatch.policy.completion_deadline_seconds,
+            )
         else:
-            if selection.connection_id == "installation":
-                credentials = self.credentials_provider().get(provider)
-                if credentials is None:
-                    raise ConnectionUnavailable("connection_unavailable")
-            else:
-                if self.connections is None:
-                    raise ConnectionUnavailable("connection_unavailable")
-                credentials = await self.connections.credentials(
-                    owner_id, selection.connection_id, provider,
-                )
+            if selection.connection_id == "installation" or self.connections is None:
+                raise ConnectionUnavailable("connection_unavailable")
+            if self.connection_usage is None:
+                raise ConnectionUnavailable("connection_usage_unavailable")
+            credentials = await self.connections.credentials(
+                context.owner_id, selection.connection_id, provider,
+            )
             adapter = factories[provider]()
+            adapter = MeteredAdapter(
+                adapter, self.connection_usage, context.owner_id, selection.connection_id,
+            )
         async with CompletionService(
-            adapter, limiter=self.limiter, policy=RetryPolicy()
+            adapter, limiter=self.limiter, policy=retry_policy
         ) as service:
             if isinstance(prepared, PreparedExtractionRun):
                 extraction_result = await run_extraction(

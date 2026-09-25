@@ -16,7 +16,7 @@ from ..corpus.config import CorpusPolicy
 from ..generation.context import AnnotationDraft, CompletionSelection
 from ..generation.prompts import PersonalPromptChoice
 from ..text_references import ReferenceId
-from ..threads.models import ThreadScope
+from ..threads.models import ModellingDraftRef, ThreadScope
 from ..threads.repository import MongoDocument, ThreadConflict
 
 
@@ -56,9 +56,12 @@ class StartIntent(RequestModel):
     branch: str = Field(default="main", min_length=1, max_length=120)
     intent: str = Field(min_length=1, max_length=16000)
     task: Literal["annotation", "datamodel", "extraction"] = "annotation"
+    model_draft: ModellingDraftRef | None = None
 
     @model_validator(mode="after")
     def source_task_needs_document(self) -> StartIntent:
+        if self.model_draft is not None and self.task != "extraction":
+            raise ValueError("only extraction intents can bind a modelling draft")
         if self.task != "datamodel" and not self.document_ids:
             raise ValueError("source thread requires a linked document")
         return self

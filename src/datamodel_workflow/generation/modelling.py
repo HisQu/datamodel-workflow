@@ -97,6 +97,7 @@ class ModellingInput(FrozenModel):
     owned_namespaces: tuple[str, ...] = Field(min_length=1)
     shape_modules: tuple[RdfInput, ...] = ()
     target_shapes_path: SourcePath | None = None
+    target_cqs_path: SourcePath | None = None
     guidelines: str = ""
     context_text: str = Field(min_length=1)
     index_identity_sha256: TextSha256
@@ -185,6 +186,24 @@ class ModellingInput(FrozenModel):
         }
         if self.target_shapes_path in protected_paths:
             raise ValueError("shape target must not replace an ontology or CQ catalogue")
+        target = next(module for module in manifest.modules
+                      if module.module_id == self.target_module_id)
+        pinned_cqs = [artifact.source.path for artifact in target.artifacts
+                      if artifact.role == "cqs"]
+        pinned_path = pinned_cqs[0] if len(pinned_cqs) == 1 else None
+        if len(pinned_cqs) > 1:
+            raise ValueError("target module has multiple CQ catalogue sources")
+        cq_path = self.target_cqs_path or pinned_path
+        if cq_path is None:
+            raise ValueError("new target CQ catalogue needs an explicit owned path")
+        if pinned_path is not None:
+            if cq_path != pinned_path or self.target_module_id not in self.base.cq_catalogues:
+                raise ValueError("target CQ path differs from pinned catalogue")
+        elif (cq_path.startswith("@") or cq_path in protected_paths
+              or cq_path in {item.path for item in self.shape_modules}):
+            raise ValueError("new target CQ path conflicts with pinned sources")
+        if cq_path == self.target_shapes_path:
+            raise ValueError("target CQ and shape paths must differ")
         return self
 
 
@@ -411,6 +430,7 @@ async def run_modelling(
                 target_module_path=inputs.target_module_path, target_module_id=inputs.target_module_id,
                 owned_namespaces=inputs.owned_namespaces, shape_modules=inputs.shape_modules,
                 target_shapes_path=inputs.target_shapes_path,
+                target_cqs_path=inputs.target_cqs_path,
                 interpretation_allowed=inputs.interpretation_allowed,
                 required_assertions=inputs.required_assertions,
             )

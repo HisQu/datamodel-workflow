@@ -37,6 +37,15 @@ class GitHubPublisher:
                commit_time: str) -> str:
         parent = self._request("GET", f"/commits/{candidate.expected_head}")
         base_tree = str(parent["tree"]["sha"])
+        created = candidate.new_source_paths()
+        if created:
+            tree = self._request("GET", f"/trees/{base_tree}?recursive=1")
+            entries = tree.get("tree")
+            if tree.get("truncated") is not False or not isinstance(entries, list):
+                raise ValueError("cannot verify new source paths against complete base tree")
+            existing = {entry.get("path") for entry in entries if isinstance(entry, dict)}
+            if created & existing:
+                raise ValueError("new owned source path already exists at expected Git head")
         entries = []
         for path, content in sorted(files.items()):
             if path.startswith("/") or ".." in path.split("/"):

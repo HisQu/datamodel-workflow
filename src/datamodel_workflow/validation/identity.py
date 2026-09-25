@@ -138,6 +138,10 @@ def report_identity(
             artifact.source.path for module in manifest.modules
             for artifact in module.artifacts if artifact.role == "shapes"
         }
+        cq_paths = {
+            artifact.source.path for module in manifest.modules
+            for artifact in module.artifacts if artifact.role == "cqs"
+        }
         new_shape_paths = {item.path for item in value.candidate_shape_modules} - shape_paths
         if not new_shape_paths <= set(value.candidate_owned_paths):
             raise ValueError("new candidate shape paths must be explicitly owned")
@@ -148,7 +152,17 @@ def report_identity(
                 TypeAdapter(SourcePath).validate_python(path)
             except ValueError as exc:
                 raise ValueError("new candidate shape path must be repository-relative") from exc
-        if not set(value.candidate_owned_paths) <= editable_paths | new_shape_paths:
+        new_cq_paths = {item.path for item in value.cq_catalogues.values()} - cq_paths
+        if not new_cq_paths <= set(value.candidate_owned_paths):
+            raise ValueError("new candidate CQ paths must be explicitly owned")
+        for path in new_cq_paths:
+            if path in pinned_paths or path.startswith("@"):
+                raise ValueError("new candidate CQ path conflicts with pinned or reserved source")
+            try:
+                TypeAdapter(SourcePath).validate_python(path)
+            except ValueError as exc:
+                raise ValueError("new candidate CQ path must be repository-relative") from exc
+        if not set(value.candidate_owned_paths) <= editable_paths | new_shape_paths | new_cq_paths:
             raise ValueError("candidate owned paths must be editable Git sources or new shape files")
         candidate_hash = candidate_tree_identity(value.candidate_source_hashes)
         if candidate_hash != value.candidate_tree_sha256:

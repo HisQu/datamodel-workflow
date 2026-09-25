@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import pytest
 
 from src.datamodel_workflow.request_logging import (
     sanitize_request_body_for_logging,
@@ -28,15 +29,24 @@ def test_corpus_validation_never_logs_private_source_inputs():
     ]
 
 
-def test_request_body_is_omitted_for_sensitive_auth_routes():
-    payload = b'{"login":"user@example.org","password":"secret"}'
+@pytest.mark.parametrize("path", ["/auth/login", "/api/runners/pairings/exchange"])
+def test_request_body_is_omitted_for_sensitive_routes(path):
+    payload = b'{"login":"user@example.org","password":"secret","code":"pairing-secret"}'
     sanitized = sanitize_request_body_for_logging(
         payload,
-        path="/auth/login",
+        path=path,
         content_type="application/json",
     )
 
     assert sanitized == "<omitted for sensitive route>"
+
+
+def test_runner_validation_does_not_expose_pairing_credentials():
+    errors = [{"loc": ["body", "code"], "msg": "Invalid code", "type": "invalid",
+               "input": "pairing-secret", "ctx": {"error": "pairing-secret"}}]
+    assert sanitize_validation_errors(errors, "/api/runners/pairings/exchange") == [
+        {"loc": ["body", "code"], "msg": "Invalid code", "type": "invalid"},
+    ]
 
 
 def test_request_body_redacts_sensitive_json_fields():

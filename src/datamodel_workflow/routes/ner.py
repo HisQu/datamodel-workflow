@@ -24,6 +24,7 @@ from ..api_models import (
     AnnotationReviewRequest,
     NERRequest,
 )
+from ..application_settings import ApplicationSettings
 from ..auth import get_authorized_user, get_authorized_root_user
 from ..background_workers import submit_ner_generation
 from ..github_io import (
@@ -47,6 +48,7 @@ from ._shared import (
     finalize_progress_and_emit_event,
     warn_if_terminal_event_missing_for_completed_progress,
 )
+from .legacy_generation import require_legacy_generation
 
 DB_NAME = branch_storage.DB_NAME
 DEFAULT_NER_WORKER_TIMEOUT_MARGIN_SECONDS = 30
@@ -220,9 +222,10 @@ async def _reject_annotation_impl(
     }
 
 
-def create_ner_router() -> APIRouter:
+def create_ner_router(*, settings: ApplicationSettings | None = None) -> APIRouter:
 
     router = APIRouter()
+    source_settings = settings if settings is not None else ApplicationSettings()
 
     # NER
     # ---------------------------------------------------------------
@@ -233,6 +236,7 @@ def create_ner_router() -> APIRouter:
         current_user=Depends(get_authorized_user),
     ):
         """Run NER pipeline to generate annotations for specified regests."""
+        require_legacy_generation(source_settings, request.provider)
         regest_id = request.regest_ids[0] if request.regest_ids else None
         owner_user_id = str(current_user["_id"])
         branch_context = await branch_storage.resolve_branch_context(request.branch)

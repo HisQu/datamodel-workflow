@@ -82,7 +82,7 @@ async def test_mongo_extraction_draft_is_frozen_retryable_and_never_annotation_a
     assert attempt["body"]["snapshot"]["closure_sha256"] == prepared.candidate.contract.closure_sha256
 
     worker = ThreadWorker(
-        ThreadQueue(repository), WorkflowExecutor(1, credentials_provider=dict),
+        ThreadQueue(repository), WorkflowExecutor(1),
         policy=POLICY,
     )
     await worker.recover()
@@ -145,6 +145,7 @@ async def test_extraction_rate_limit_never_auto_replays_partially_spent_run() ->
     )
     worker = ThreadWorker(queue, rate_limited, policy=POLICY)
     await worker._execute({
+        "_id": "thread", "current_attempt_id": "attempt",
         "owner_id": "owner",
         "work": {"prepared": {"kind": "extraction"}, "token": "claim"},
     })

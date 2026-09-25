@@ -20,6 +20,7 @@ class ModellingConfig(BaseModel):
 
     target_module_id: StableId
     target_shapes_path: SourcePath | None = None
+    target_cqs_path: SourcePath | None = None
     prompt_source: SourceRequest
     interpretation_allowed: bool = False
     # Current accepted projection contains reviewed annotations, not approved model bundles.

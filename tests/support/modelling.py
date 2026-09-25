@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import json
+from dataclasses import asdict, replace
 
 from src.datamodel_workflow.content_hash import utf8_sha256
-from src.datamodel_workflow.datamodel_snapshots.models import SnapshotManifest
+from src.datamodel_workflow.datamodel_snapshots.models import SnapshotManifest, git_blob_sha
 from src.datamodel_workflow.generation.context import CompletionSelection
 from src.datamodel_workflow.generation.prompts import PromptSource
 from src.datamodel_workflow.generation.modelling import ModellingInput
@@ -13,6 +14,7 @@ from src.datamodel_workflow.generation.stages.modelling import SourceDocument
 from src.datamodel_workflow.projects.context import DatamodelSnapshotRef
 from src.datamodel_workflow.text_references import document_reference, segment_reference
 from src.datamodel_workflow.validation import (
+    ContentInput,
     CompetencyQuestion,
     ExpectedAnswer,
     RdfInput,
@@ -20,6 +22,7 @@ from src.datamodel_workflow.validation import (
     ValidationInput,
     ValidationPolicy,
 )
+from src.datamodel_workflow.validation.identity import digest
 
 EX = "https://example.org/own#"
 TBOX = f"""@prefix own: <{EX}> .
@@ -113,12 +116,68 @@ def modelling_inputs(**updates: object) -> ModellingInput:
         "configuration_sha256": "c" * 64, "base": base,
         "target_module_path": "own.ttl", "target_module_id": "own",
         "owned_namespaces": (EX,), "target_shapes_path": "own-shapes.ttl",
+        "target_cqs_path": "own-cqs.json",
         "context_text": "Petition is a class in the pinned module.",
         "index_identity_sha256": "d" * 64,
         "feedback_limit": 0, "request_token_budget": 100_000,
     }
     values.update(updates)
     return ModellingInput.model_validate(values)
+
+
+def release_inputs(*, linked: bool = False) -> ModellingInput:
+    """Synthetic pinned shape/CQ closure shared by draft and release contract tests."""
+    base = modelling_base()
+    own_shape = f"@prefix own: <{EX}> . @prefix sh: <http://www.w3.org/ns/shacl#> . own:BaseShape a sh:NodeShape ; sh:targetClass own:Petition .".encode()
+    import_shape = b"<https://external.test/Shape> a <http://www.w3.org/ns/shacl#NodeShape> ."
+    shapes = (RdfInput("own-shapes.ttl", own_shape, digest(own_shape)),
+              RdfInput("import-shapes.ttl", import_shape, digest(import_shape)))
+    def catalogue(module: str) -> ContentInput:
+        content = json.dumps({"schema_version": 1, "module_id": module,
+                              "cqs": [asdict(cq) for cq in base.cqs
+                                      if cq.module_id == module]}).encode()
+        return ContentInput(f"{module}-cqs.json", content, digest(content))
+    catalogues = {module: catalogue(module) for module in ("own", "imported")}
+    source_by_path = {item.path: item for item in base.modules}
+    source_by_path.update({item.path: item for item in shapes})
+    source_by_path.update({item.path: item for item in catalogues.values()})
+    def pin(path: str) -> dict[str, str]:
+        item = source_by_path[path]
+        return {"repository": "HisQu/test", "commit_sha": "a" * 40,
+                "path": path, "sha256": item.sha256,
+                "blob_sha": git_blob_sha(item.content)}
+    manifest_payload = {
+        "root_module_ids": ["own", "imported"], "import_edges": [],
+        "modules": [{"module_id": module, "ontology_iri": iri,
+                     "declaration_present": True, "tbox": pin(tbox),
+                     "artifacts": [{"role": "shapes", "source": pin(shape)},
+                                   {"role": "cqs", "source": pin(cqs)}]}
+                    for module, iri, tbox, shape, cqs in (
+                        ("own", EX + "ontology", "own.ttl", "own-shapes.ttl", "own-cqs.json"),
+                        ("imported", "https://external.test/ontology", "imported.ttl",
+                         "import-shapes.ttl", "imported-cqs.json"))]}
+    if linked:
+        linked_url = "https://linked.test/ontology"
+        linked_bytes = b"<https://linked.test/Term> a <http://www.w3.org/2002/07/owl#Class> .\n"
+        manifest_payload.update({
+            "schema_version": 2,
+            "linked_data": {"policy": {}, "discovery_version": "test",
+                            "canonicalizer": "test", "documents": [{
+                                "requested_url": linked_url, "final_url": linked_url,
+                                "media_type": "text/turtle", "rdf_format": "turtle",
+                                "raw_sha256": digest(linked_bytes),
+                                "canonical_sha256": digest(linked_bytes),
+                                "ontology_iris": []}], "resolutions": []},
+        })
+        base = replace(base, modules=(*base.modules,
+                                      RdfInput(linked_url, linked_bytes, digest(linked_bytes))))
+    manifest = SnapshotManifest.model_validate_json(json.dumps(manifest_payload))
+    base = replace(base, closure_sha256=manifest.closure_sha256,
+                   manifest_json=manifest.model_dump_json().encode(),
+                   shapes=shapes[0], cq_catalogues=catalogues)
+    return modelling_inputs(base=base, shape_modules=shapes,
+                           snapshot=DatamodelSnapshotRef(commit_sha="a" * 40,
+                                                        closure_sha256=base.closure_sha256))
 
 
 def plan_response() -> str:

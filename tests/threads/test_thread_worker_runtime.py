@@ -9,8 +9,10 @@ import pytest
 from gta.completion.errors import RateLimitedError
 
 from src.datamodel_workflow.connections.models import ConnectionKeyUnavailable, ConnectionUnavailable
+from src.datamodel_workflow.connections.usage import UsageLimitExceeded
+from src.datamodel_workflow.runners.dispatch import RemoteOutcomeUnknown, RunnerNotReady
 from src.datamodel_workflow.threads.queue import WorkerPolicy
-from src.datamodel_workflow.threads.worker import ThreadWorker
+from src.datamodel_workflow.threads.worker import ExecutionContext, ThreadWorker
 
 
 class Repository:
@@ -65,14 +67,55 @@ async def test_unavailable_owner_connection_needs_input_without_retry() -> None:
     queue = Queue()
     owners: list[str] = []
 
-    async def execute(_payload: dict[str, Any], owner_id: str) -> tuple[dict[str, Any], bool]:
-        owners.append(owner_id)
+    async def execute(_payload: dict[str, Any], context: ExecutionContext) -> tuple[dict[str, Any], bool]:
+        owners.append(context.owner_id)
         raise ConnectionUnavailable("connection_unavailable")
 
     worker = ThreadWorker(queue, execute, policy=WorkerPolicy())
     await worker._execute(_claim("datamodel"))
     assert owners == ["operator"]
     assert queue.outcomes == ["needs_input:connection_unavailable"]
+
+
+@pytest.mark.asyncio
+async def test_connection_usage_limit_freezes_claim_without_retry() -> None:
+    queue = Queue()
+    calls = 0
+
+    async def execute(_payload: dict[str, Any], _owner_id: str) -> tuple[dict[str, Any], bool]:
+        nonlocal calls
+        calls += 1
+        raise UsageLimitExceeded("connection_usage_limit_exceeded")
+
+    await ThreadWorker(queue, execute, policy=WorkerPolicy())._execute(_claim("datamodel"))
+    assert calls == 1
+    assert queue.outcomes == ["needs_input:connection_usage_limit_exceeded"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("failure", "outcome"),
+    [
+        (RunnerNotReady("offline"), "needs_input:runner_not_ready"),
+        (RemoteOutcomeUnknown("uncertain"), "fail:remote_outcome_unknown"),
+    ],
+)
+async def test_local_dispatch_failure_freezes_claim_without_retry(
+    failure: Exception, outcome: str,
+) -> None:
+    queue = Queue()
+    calls = 0
+
+    async def execute(_payload: dict[str, Any], context: ExecutionContext) -> tuple[dict[str, Any], bool]:
+        nonlocal calls
+        calls += 1
+        assert (context.owner_id, context.thread_id, context.attempt_id, context.claim_token) == (
+            "operator", "t1", "a1", "claim-1",
+        )
+        raise failure
+
+    await ThreadWorker(queue, execute, policy=WorkerPolicy())._execute(_claim("datamodel"))
+    assert calls == 1 and queue.outcomes == [outcome]
 
 
 @pytest.mark.asyncio

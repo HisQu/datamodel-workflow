@@ -83,6 +83,7 @@ colorama==0.4.6 ; sys_platform == 'win32'
 cryptography==49.0.0
     # via
     #   -c .local/test-constraints.txt
+    #   -r .local/test-requirements.in
     #   google-auth
     #   python-jose
 distro==1.9.0
@@ -238,6 +239,10 @@ pathspec==1.1.1
     #   -c .local/test-constraints.txt
     #   black
     #   mypy
+pillow==12.3.0
+    # via
+    #   -c .local/test-constraints.txt
+    #   -r .local/test-requirements.in
 platformdirs==4.10.0
     # via
     #   -c .local/test-constraints.txt
@@ -479,6 +484,7 @@ tzdata==2026.3
 urllib3==2.7.0
     # via
     #   -c .local/test-constraints.txt
+    #   -r .local/test-requirements.in
     #   requests
 uvicorn==0.51.0
     # via

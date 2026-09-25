@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import (
     BaseSettings,
     EnvSettingsSource,
@@ -26,6 +26,8 @@ from pydantic_settings import (
 from .projects.config import ProjectConfig
 from .datamodel_snapshots.config import SnapshotCatalog
 from .threads.config import WorkflowConfig
+from .runners.config import RunnerPolicy
+from .profile_portrait import PortraitPolicy
 
 
 class ApplicationSettings(BaseSettings):
@@ -42,6 +44,15 @@ class ApplicationSettings(BaseSettings):
     project: ProjectConfig = Field(default_factory=ProjectConfig)
     snapshot_catalog: SnapshotCatalog | None = None
     workflow: WorkflowConfig = Field(default_factory=WorkflowConfig)
+    runners: RunnerPolicy = Field(default_factory=RunnerPolicy)
+    portrait: PortraitPolicy = Field(default_factory=PortraitPolicy)
+
+    @model_validator(mode="after")
+    def runner_deadline_fits_workflow(self) -> ApplicationSettings:
+        if (self.runners.enabled_completion_providers
+                and self.runners.completion_deadline_seconds > self.workflow.worker.run_timeout_seconds):
+            raise ValueError("local completion deadline exceeds the worker run timeout")
+        return self
 
     @classmethod
     def settings_customise_sources(

@@ -18,7 +18,7 @@ from src.datamodel_workflow.routes.thread_contracts import thread_scope_dependen
 from src.datamodel_workflow.routes.thread_extraction import create_extraction_router
 from src.datamodel_workflow.runtime.inputs import source_document
 from src.datamodel_workflow.text_references import document_reference
-from src.datamodel_workflow.threads.models import ThreadCreate, ThreadScope
+from src.datamodel_workflow.threads.models import ModellingDraftRef, ThreadCreate, ThreadScope
 from src.datamodel_workflow.threads.pilots import ExtractionPilots
 from src.datamodel_workflow.threads.queue import WorkerPolicy
 from src.datamodel_workflow.threads.prepared import make_attempt, prepared_payload, prepared_run
@@ -30,6 +30,63 @@ from tests.support.extraction import PROMPT, SOURCE, extraction_contract, extrac
 pytest_plugins = ("tests.support.mongo",)
 SCOPE = ThreadScope(project_id="test", owner_id="reviewer")
 SELECTION = {"provider": "test", "model": "test"}
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_bound_saved_draft_is_used_for_candidate_and_pilot(disposable_mongo):
+    repository = ThreadRepository(disposable_mongo)
+    service = ThreadService(repository, object(), policy=WorkerPolicy())
+    draft = ModellingDraftRef(model_thread_id="model-1", draft_item_id="draft-1",
+                              draft_revision=1)
+    source = extraction_source()
+    thread = await repository.create(ThreadCreate(
+        **SCOPE.model_dump(), thread_id="saved-pilot", task="extraction", branch="main",
+        documents=(source.document,), initial_message="Extract named people.",
+        initial_status="needs_input", model_draft=draft,
+    ))
+    selected = prepare_candidate(
+        prompt_source=SOURCE, prompt_text=PROMPT, contract=extraction_contract(),
+        model_draft=draft,
+    )
+    calls: list[ModellingDraftRef] = []
+
+    async def saved_candidate(_service, _scope, requested, branch):
+        assert branch == "main"
+        calls.append(requested)
+        return selected
+
+    async def configured_candidate(_scope):
+        pytest.fail("bound draft must not fall back to configured candidate")
+
+    async def factory():
+        return service
+
+    async def branch(_value):
+        return None
+
+    async def prepare_run(_scope, candidate, _document_id, intent, selection):
+        return prepare_extraction(candidate, source=source, intent=intent, selection=selection)
+
+    app = FastAPI()
+    app.dependency_overrides[get_authorized_user] = lambda: {"_id": "reviewer"}
+    app.include_router(create_extraction_router(
+        scope=thread_scope_dependency(project_id="test"), service_factory=factory,
+        check_branch=branch, candidate_factory=configured_candidate,
+        saved_candidate_factory=saved_candidate, prepare_run=prepare_run,
+    ), prefix="/api/threads")
+    registration = {"pilot_id": "saved-1", "expected_revision": thread["revision"],
+                    "candidate_sha256": selected.candidate_sha256}
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        created = await client.post("/api/threads/saved-pilot/pilots", json=registration)
+        assert created.status_code == 201, created.text
+        assert created.json()["model_draft"] == draft.model_dump(mode="json")
+        assert (await client.post("/api/threads/saved-pilot/pilots", json=registration)).status_code == 201
+        wrong = await client.post("/api/threads/saved-pilot/pilots", json={
+            **registration, "model_draft": {**draft.model_dump(mode="json"), "draft_revision": 2},
+        })
+        assert wrong.status_code == 409
+        assert calls == [draft]
 
 
 @pytest.mark.integration

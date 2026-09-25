@@ -32,6 +32,11 @@ test("real CRA config keeps host checks and directs proxy requests to this insta
     assert.equal(proxy.length, 1);
     assert.equal(proxy[0].target, api);
     assert.equal(config.proxy, proxy);
+    const upgrade = { method: "GET", headers: { upgrade: "websocket" } };
+    assert.equal(proxy[0].ws, true);
+    assert.equal(proxy[0].context("/api/runners/connect", upgrade), true);
+    assert.ok(!proxy[0].context("/app", upgrade));
+    assert.ok(!proxy[0].context("/ws", upgrade));
 
     const headers = new Map([["origin", "http://127.0.0.1:3012"]]);
     proxy[0].onProxyReq({

@@ -9,7 +9,7 @@ from pymongo.errors import DuplicateKeyError
 
 from ..extraction.prepared import extraction_input_sha256
 from ..text_references import DocumentRef
-from .models import ThreadScope
+from .models import ModellingDraftRef, ThreadScope
 from .repository import MongoDocument, ThreadConflict, ThreadRepository
 
 
@@ -21,6 +21,7 @@ class ExtractionPilots:
     async def existing(
         self, thread_id: str, scope: ThreadScope, *, pilot_id: str,
         expected_revision: int, candidate_sha256: str,
+        model_draft: ModellingDraftRef | None = None,
     ) -> MongoDocument | None:
         stored = await self.plans.find_one({"_id": pilot_id})
         if stored is None:
@@ -29,6 +30,7 @@ class ExtractionPilots:
             "thread_id": thread_id, "project_id": scope.project_id,
             "owner_id": scope.owner_id, "expected_revision": expected_revision,
             "candidate_sha256": candidate_sha256,
+            "model_draft": model_draft.model_dump(mode="json") if model_draft else None,
         }.items()):
             raise ThreadConflict("pilot ID belongs to another registration")
         return await self.get(thread_id, pilot_id, scope)
@@ -36,10 +38,12 @@ class ExtractionPilots:
     async def register(
         self, thread_id: str, scope: ThreadScope, *, pilot_id: str,
         expected_revision: int, candidate_sha256: str,
+        model_draft: ModellingDraftRef | None = None,
     ) -> MongoDocument:
         existing = await self.existing(
             thread_id, scope, pilot_id=pilot_id, expected_revision=expected_revision,
             candidate_sha256=candidate_sha256,
+            model_draft=model_draft,
         )
         if existing is not None:
             return existing
@@ -54,6 +58,7 @@ class ExtractionPilots:
             "owner_id": scope.owner_id, "branch": thread["branch"],
             "candidate_sha256": candidate_sha256, "documents": documents,
             "expected_revision": expected_revision,
+            "model_draft": model_draft.model_dump(mode="json") if model_draft else None,
         }
         await self.repository.items.create_index([
             ("type", 1), ("body.prepared.kind", 1),
@@ -67,6 +72,7 @@ class ExtractionPilots:
             return cast(MongoDocument, await self.existing(
                 thread_id, scope, pilot_id=pilot_id,
                 expected_revision=expected_revision, candidate_sha256=candidate_sha256,
+                model_draft=model_draft,
             ))
         return await self.get(thread_id, pilot_id, scope)
 
@@ -95,6 +101,7 @@ class ExtractionPilots:
         page = rows[:limit]
         return {"items": [{"pilot_id": row["_id"], "thread_id": row["thread_id"],
                  "candidate_sha256": row["candidate_sha256"],
+                 "model_draft": row.get("model_draft"),
                  "created_at": row["created_at"].replace(tzinfo=UTC).isoformat()}
                 for row in page],
                 "next_after": page[-1]["_id"] if len(rows) > limit else None}
@@ -116,6 +123,7 @@ class ExtractionPilots:
         return {
             "pilot_id": pilot_id, "thread_id": thread_id,
             "candidate_sha256": plan["candidate_sha256"],
+            "model_draft": plan.get("model_draft"),
             "created_at": plan["created_at"].replace(tzinfo=UTC).isoformat(),
             "authority": "draft",
             "release_authorized": False, "total": len(members), "counts": counts,

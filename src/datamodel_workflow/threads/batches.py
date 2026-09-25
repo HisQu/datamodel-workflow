@@ -9,16 +9,20 @@ from typing import Any, cast
 from pymongo.errors import DuplicateKeyError
 from pymongo.write_concern import WriteConcern
 
+from ..extraction.config import ExtractionLimits
+from ..extraction.prepared import PreparedExtractionRun
 from ..generation.context import PreparedRun
-from .models import ThreadCreate, ThreadScope
-from .prepared import make_attempt, prepared_payload
+from .models import ModellingDraftRef, ThreadCreate, ThreadScope
+from .prepared import make_attempt, prepared_documents, prepared_payload
 from .queue import queued_work
 from .repository import MongoDocument, ThreadConflict, check_document_budget
 from .service import ThreadService
 
-PrepareAnnotation = Callable[[str, str, str, Any, Any, ThreadScope], Awaitable[PreparedRun]]
+BatchPrepared = PreparedRun | PreparedExtractionRun
+PrepareBatch = Callable[[str, str, str, Any, Any, ThreadScope], Awaitable[BatchPrepared]]
 SUMMARY_FIELDS = {"_id": 1, "owner_id": 1, "project_id": 1, "branch": 1,
-                  "task": 1, "document_ids": 1, "created_at": 1}
+                  "task": 1, "document_ids": 1, "created_at": 1,
+                  "candidate_sha256": 1, "model_draft": 1}
 THREAD_STATUS_FIELDS = {"_id": 1, "branch": 1, "status": 1, "current_draft.item_id": 1,
                         "work.last_error": 1, "work.ready": 1}
 
@@ -39,12 +43,28 @@ def batch_state(manifest: MongoDocument, threads: list[MongoDocument | None]) ->
             "draft_item_id": (thread.get("current_draft") or {}).get("item_id"),
             "last_error": (thread.get("work") or {}).get("last_error"),
         })
-    return {
+    result = {
         "batch_id": manifest["_id"], "branch": manifest["branch"],
         "task": manifest["task"], "created_at": manifest["created_at"],
         "items": items, "total": len(items),
         "finished": sum(item["status"] not in {"queued", "running"} for item in items),
     }
+    if manifest["task"] == "extraction":
+        result.update({"authority": "draft", "release_authorized": False,
+                       "candidate_sha256": manifest["candidate_sha256"],
+                       "model_draft": manifest["model_draft"]})
+    return result
+
+
+def _shared_identity(run: BatchPrepared) -> tuple[Any, ...]:
+    """One frozen batch contract; per-document source/input hashes may differ."""
+    if isinstance(run, PreparedExtractionRun):
+        return ("extraction", run.candidate.candidate_sha256,
+                run.candidate.prompt_sha256, run.candidate.contract_sha256,
+                run.candidate.model_draft, run.selection,
+                run.model_dump(include=set(ExtractionLimits.model_fields)))
+    return ("annotation", run.snapshot, run.configuration_sha256,
+            run.prompt_sha256, run.selection)
 
 
 class BatchService:
@@ -70,22 +90,31 @@ class BatchService:
         return cast(MongoDocument, manifest)
 
     @staticmethod
-    def _validate_prepared(prepared: list[PreparedRun], document_ids: list[str],
-                           scope: ThreadScope, intent: str, selection: Any) -> None:
-        if any(run.document.document_id != document_id for run, document_id in zip(prepared, document_ids)):
+    def _validate_prepared(prepared: list[BatchPrepared], document_ids: list[str],
+                           scope: ThreadScope, intent: str, selection: Any,
+                           task: str, model_draft: ModellingDraftRef | None,
+                           candidate_sha256: str | None) -> None:
+        if any(prepared_documents(run)[0].document_id != document_id
+               for run, document_id in zip(prepared, document_ids)):
             raise ValueError("prepared source does not match requested document")
         first = prepared[0]
         if any(
-            run.document.project_id != scope.project_id or run.intent != intent
-            or run.selection != selection or run.snapshot != first.snapshot
-            or run.configuration_sha256 != first.configuration_sha256
-            or run.prompt_sha256 != first.prompt_sha256
+            prepared_documents(run)[0].project_id != scope.project_id or run.intent != intent
+            or run.selection != selection or _shared_identity(run) != _shared_identity(first)
             for run in prepared
         ):
             raise ValueError("batch inputs must share owner scope, intent, model and frozen configuration")
+        if task == "extraction":
+            if (not isinstance(first, PreparedExtractionRun)
+                    or first.candidate.candidate_sha256 != candidate_sha256
+                    or first.candidate.model_draft != model_draft):
+                raise ValueError("batch extraction candidate differs from requested saved draft")
+        elif not isinstance(first, PreparedRun):
+            raise ValueError("batch annotation inputs must be prepared annotations")
 
     def _child_documents(self, batch_id: str, scope: ThreadScope, branch: str,
-                         intent: str, prepared: list[PreparedRun], at: datetime
+                         intent: str, prepared: list[BatchPrepared], at: datetime,
+                         task: str, model_draft: ModellingDraftRef | None,
                          ) -> list[tuple[MongoDocument, MongoDocument, MongoDocument]]:
         repository = self.service.repository
         children = []
@@ -93,9 +122,9 @@ class BatchService:
             payload = prepared_payload(run)
             thread_id = batch_thread_id(batch_id, position)
             request = ThreadCreate(
-                **scope.model_dump(), thread_id=thread_id, task="annotation",
-                branch=branch, documents=(run.document,), initial_message=intent,
-                lane="batch",
+                **scope.model_dump(), thread_id=thread_id, task=task,
+                branch=branch, documents=prepared_documents(run), initial_message=intent,
+                lane="batch", model_draft=model_draft,
             )
             thread, first = repository.initial_documents(request, at)
             attempt = make_attempt(run, (first["item_id"],))
@@ -115,13 +144,17 @@ class BatchService:
     async def start(
         self, *, batch_id: str, scope: ThreadScope, branch: str, intent: str,
         document_ids: list[str], selection: Any, personal_prompt: Any,
-        prepare: PrepareAnnotation,
+        prepare: PrepareBatch, task: str = "annotation",
+        model_draft: ModellingDraftRef | None = None,
+        candidate_sha256: str | None = None,
     ) -> MongoDocument:
         identity = {
-            "branch": branch, "task": "annotation", "intent": intent,
+            "branch": branch, "task": task, "intent": intent,
             "document_ids": document_ids,
             "selection": selection.model_dump(mode="json"),
             "personal_prompt": personal_prompt.model_dump(mode="json") if personal_prompt else None,
+            "model_draft": model_draft.model_dump(mode="json") if model_draft else None,
+            "candidate_sha256": candidate_sha256,
         }
         existing = await self.batches.find_one({"_id": batch_id})
         if existing is not None:
@@ -129,10 +162,12 @@ class BatchService:
             return await self.status(batch_id, scope)
         prepared = [await prepare(document_id, branch, intent, selection, personal_prompt, scope)
                     for document_id in document_ids]
-        self._validate_prepared(prepared, document_ids, scope, intent, selection)
+        self._validate_prepared(prepared, document_ids, scope, intent, selection,
+                                task, model_draft, candidate_sha256)
         repository = self.service.repository
         at = datetime.now(UTC)
-        children = self._child_documents(batch_id, scope, branch, intent, prepared, at)
+        children = self._child_documents(batch_id, scope, branch, intent, prepared, at,
+                                         task, model_draft)
         manifest = {
             "_id": batch_id, **scope.model_dump(), **identity,
             "created_at": at,

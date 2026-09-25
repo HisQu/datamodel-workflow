@@ -75,6 +75,39 @@ async def test_two_sources_empty_cq_catalogue_and_frozen_tools(monkeypatch: pyte
 
 
 @pytest.mark.asyncio
+async def test_core_without_artifacts_uses_explicit_new_shape_and_cq_paths(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings, _ = _fixture(
+        monkeypatch, core_only=True, target_shapes_path="new-shapes.ttl",
+        target_cqs_path="new-cqs.json",
+    )
+    prepared = await runtime.prepare_modelling_request(
+        document_ids=("first",), intent="Model the people.", branch="main",
+        selection=CompletionSelection(provider="test", model="test"),
+        scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
+    )
+    assert prepared.inputs.base.cqs == ()
+    assert prepared.inputs.base.cq_catalogues == {}
+    assert prepared.inputs.shape_modules == ()
+    assert prepared.inputs.target_shapes_path == "new-shapes.ttl"
+    assert prepared.inputs.target_cqs_path == "new-cqs.json"
+
+
+@pytest.mark.asyncio
+async def test_core_without_catalogue_requires_explicit_new_path(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings, _ = _fixture(monkeypatch, core_only=True)
+    with pytest.raises(ValueError, match="explicit owned path"):
+        await runtime.prepare_modelling_request(
+            document_ids=("first",), intent="Model the people.", branch="main",
+            selection=CompletionSelection(provider="test", model="test"),
+            scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
+        )
+
+
+@pytest.mark.asyncio
 async def test_preflight_requires_configured_core(monkeypatch: pytest.MonkeyPatch) -> None:
     del monkeypatch
     with pytest.raises(HTTPException, match="Configure Core"):
@@ -96,8 +129,10 @@ async def test_shared_executor_persists_test_provider_modelling_draft(
         selection=CompletionSelection(provider="test", model="test"),
         scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
     )
+    from src.datamodel_workflow.threads.worker import ExecutionContext
+
     content, valid = await generation_runtime.WorkflowExecutor(1)(
-        prepared.model_dump(mode="json"), "operator",
+        prepared.model_dump(mode="json"), ExecutionContext("operator", "thread", "attempt", "claim"),
     )
     assert content["kind"] == "datamodel"
     assert content["status"] == "needs_review"
@@ -113,6 +148,8 @@ def test_modelling_capability_is_independent_of_annotation_prompt(
     assert capabilities["annotation_ready"] is False
     assert capabilities["datamodel_generation_ready"] is True
     assert capabilities["datamodel_reasons"] == []
+    assert capabilities["saved_extraction_ready"] is False
+    assert capabilities["saved_extraction_reasons"] == ["extraction_unconfigured"]
 
 
 @pytest.mark.asyncio
