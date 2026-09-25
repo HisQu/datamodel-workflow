@@ -1,0 +1,72 @@
+{
+  "status": "local proof of concept; not historian-approved production guidance",
+  "ontology_repository": "Ontology-Development",
+  "ontology_commit": "0147610afa1aa88aba2f2d1293f38295a796650a",
+  "ontology_modules": [
+    {
+      "path": "src/ontology/fco.ttl",
+      "git_blob_sha": "a444f853aef1c1865f6a81073ec5cf3bd50f1030",
+      "sha256": "1a63745503381486a03e69aaee0fa4b804ce5862a5cba3b070086ce97a39f7f2",
+      "bytes": 70907
+    },
+    {
+      "path": "src/ontology/fco_extraction.ttl",
+      "git_blob_sha": "dfbefe9d71ae4ce93d8ed0e1618fe91f7cda985b",
+      "sha256": "b19037137c3eeb53c6d728fd2027ff93503107f34a71f22397fae9c12cf45355",
+      "bytes": 29150
+    },
+    {
+      "path": "src/ontology/rgo_core.ttl",
+      "git_blob_sha": "d500dc52eab0a6472745cca70a0200aeacf78e79",
+      "sha256": "7a1bcc7e1e3cb633bf47584aee5dafa66845867cc838572902cf1eb9869fca7a",
+      "bytes": 14114
+    },
+    {
+      "path": "src/ontology/rgo_bibliography.ttl",
+      "git_blob_sha": "b07ea4225acfc476ef5e2643680e149006e772dc",
+      "sha256": "1f9415006c90b7236eb8b607cb363187def57d9e30e0b2c7ba6775634ab04a74",
+      "bytes": 13696
+    },
+    {
+      "path": "src/ontology/rgo_events.ttl",
+      "git_blob_sha": "5de7900e60f5906aa3a222cc557e0a710894e9ed",
+      "sha256": "df93ab83149531b13471f63042901ae77fa7b81b9f9de99613c82bd0a284b663",
+      "bytes": 19194
+    },
+    {
+      "path": "src/ontology/rgo_geo.ttl",
+      "git_blob_sha": "9c7006b8f8343db31bd4413df8de8d1a9cd509bc",
+      "sha256": "ce37a6f2c2260f19b0574a5fd189d21df565fb459d1b97d27aa889ecffd8fb8e",
+      "bytes": 2008
+    }
+  ],
+  "generator_repository": "Ontology-Development",
+  "generator_commit": "f81074ae75815e36cf5f51fe2431e7eb994f7cad",
+  "generator_api": "rg_ontology_processor.generate_annotation_guidelines.generate_guidelines_with_annotation_labels",
+  "definition_predicates": [
+    "http://purl.obolibrary.org/obo/IAO_0000115",
+    "http://www.w3.org/2004/02/skos/core#definition"
+  ],
+  "inputs": {
+    "class_list": {
+      "path": "docs/workpackage29/core-annotation-label-iris.txt",
+      "sha256": "4a9bbea94189921feab7d29d46662d7129c9cd0b65f7932a53684a964d2b2b90",
+      "bytes": 325
+    },
+    "intro": {
+      "path": "docs/workpackage29/core-annotation-guidelines-intro.md",
+      "sha256": "d61726838296a68a7b06778243af1d7e3bc29889904e3dddb5357152da005b58",
+      "bytes": 1195
+    },
+    "outro": {
+      "path": "docs/workpackage29/core-annotation-guidelines-outro.md",
+      "sha256": "22ba57845da0e217e10e8c960bfa7c4684d7571691dfc5bab0c86c35e0821040",
+      "bytes": 605
+    }
+  },
+  "output": {
+    "path": "resources/annotation/core-poc/guidelines.md",
+    "sha256": "6dd1e5a0dd11f150b183f6f7faa9dddc2622db59f343083ec05d7f98b7967fda",
+    "bytes": 4294
+  }
+}
