@@ -95,6 +95,11 @@ export default function WorkflowPreparation({ api, ownerId, useCase, selectId, b
       {useCase === "ontology" && contextOptions.interpretation_allowed && <label><input type="checkbox" checked={Boolean(choice?.interpretation_allowed)}
         disabled={busy || loading} onChange={event => changeChoice({ ...choice!, interpretation_allowed: event.target.checked })} />
         {t("threads.workflowInterpretation")}</label>}
+      {useCase === "ontology" && contextOptions.schema_term_modes?.includes("existing_only") &&
+        <label><input type="checkbox" checked={choice?.schema_term_mode === "existing_only"}
+          disabled={busy || loading} onChange={event => changeChoice({ ...choice!,
+            schema_term_mode: event.target.checked ? "existing_only" : "extend_owned" })} />
+          {t("threads.workflowExistingTermsOnly")}</label>}
     </details>}
     <GenerationModelPicker api={api} useCase={useCase} allowPersonal ownerId={ownerId} selectId={selectId}
       buttonLabel={buttonLabel} busy={busy} previewBusy={loading} previewDisabled={disabled}

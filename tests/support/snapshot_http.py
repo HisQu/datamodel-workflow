@@ -17,13 +17,13 @@ BODY = b"@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
 
 
 class Response:
-    def __init__(self, status: int, payload: dict[str, Any] | None = None,
+    def __init__(self, status: int, payload: Any | None = None,
                  etag: str | None = None) -> None:
         self.status_code = status
-        self.payload = payload or {}
+        self.payload = payload if payload is not None else {}
         self.headers = {"ETag": etag} if etag else {}
 
-    def json(self) -> dict[str, Any]:
+    def json(self) -> Any:
         return self.payload
 
     def raise_for_status(self) -> None:

@@ -13,7 +13,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from ..auth import get_authorized_user
 from ..content_hash import utf8_sha256
 from ..datamodel_snapshots.models import SourceRequest
+from ..datamodel_snapshots.source import SnapshotSourceError
 from ..generation.pipelines import resolve_installed_pipeline, stage_type_catalogue
+from ..generation.starters import build_starters
 from ..generation.prompts import (
     PromptSource,
     parse_prompt_set,
@@ -27,6 +29,7 @@ from ..generation.prompt_repository import (
     list_personal_branch,
     read_personal_branch,
     read_pinned_prompt,
+    prompt_last_changed_at,
     save_personal_prompt,
     write_personal_branch,
 )
@@ -34,6 +37,7 @@ from ..generation.prompt_repository import (
 BranchReader = Callable[[str, str, str], BranchPrompt]
 BranchLister = Callable[[str, str, str, str | None, int], PersonalPromptPage]
 BranchWriter = Callable[[str, str, str, str, str | None], PromptWriteReceipt]
+PromptDateReader = Callable[[PromptSource], str | None]
 
 
 class PersonalPromptWrite(BaseModel):
@@ -61,6 +65,7 @@ def create_prompt_router(
     reader: BranchReader = read_personal_branch,
     lister: BranchLister = list_personal_branch,
     writer: BranchWriter = write_personal_branch,
+    date_reader: PromptDateReader = prompt_last_changed_at,
 ) -> APIRouter:
     """Keep Git I/O injected; authenticated route chooses all paths and refs."""
     if any(source and source.path.startswith("prompts/personal/")
@@ -87,6 +92,12 @@ def create_prompt_router(
         if not identifier:
             raise HTTPException(401, "Authentication required")
         return identifier
+
+    async def last_changed_at(source: PromptSource) -> str | None:
+        try:
+            return await asyncio.to_thread(date_reader, source)
+        except (requests.RequestException, SnapshotSourceError):
+            return None
 
     @router.get("/default")
     async def default_prompt(
@@ -116,6 +127,55 @@ def create_prompt_router(
         task: Literal["datamodel"] = "datamodel", _: str = Depends(actor),
     ) -> dict[str, Any]:
         return {"items": stage_type_catalogue()}
+
+    @router.get("/starters")
+    async def starters(
+        task: Literal["datamodel"] = "datamodel", _: str = Depends(actor),
+    ) -> dict[str, Any]:
+        try:
+            model_source = selected_prompt_source(configured("datamodel"))
+            model_content = await asyncio.to_thread(read_pinned_prompt, model_source)
+            available = build_starters(model_source, model_content)
+        except (requests.RequestException, SnapshotSourceError) as error:
+            raise HTTPException(503, "configured modelling source is unavailable") from error
+        except ValueError as error:
+            raise HTTPException(409, "configured modelling starter is invalid") from error
+        annotation: tuple[PromptSource, str] | None = None
+        omitted: list[dict[str, str]] = []
+        if default_source is not None:
+            try:
+                ner_source = selected_prompt_source(default_source)
+                ner_content = await asyncio.to_thread(read_pinned_prompt, ner_source)
+                annotation = (ner_source, ner_content)
+                available = build_starters(model_source, model_content, annotation)
+            except (ValueError, requests.RequestException, SnapshotSourceError):
+                omitted.append({"id": "rg_ner_opa_v1", "reason": "annotation_source_unavailable"})
+        else:
+            omitted.append({"id": "rg_ner_opa_v1", "reason": "annotation_source_unconfigured"})
+        component_dates: dict[tuple[str, str, str], str | None] = {}
+        items: list[dict[str, Any]] = []
+        for starter in available:
+            components: list[dict[str, Any]] = []
+            for component in starter.components:
+                source = component.source
+                key = (source.repository, source.commit_sha, source.path)
+                if key not in component_dates:
+                    component_dates[key] = await last_changed_at(source)
+                components.append({
+                    **component.model_dump(mode="json"),
+                    "last_changed_at": component_dates[key],
+                })
+            dates = [value["last_changed_at"] for value in components]
+            verified = all(date is not None for date in dates)
+            items.append({
+                "id": starter.id, "display_name": starter.display_name,
+                "description": starter.description,
+                "last_changed_at": max(date for date in dates if date is not None) if verified else None,
+                "modified_status": "verified" if verified else "unknown",
+                "components": components,
+                "prompt_set": starter.prompt_set.model_dump(mode="json"),
+            })
+        return {"items": items, "omitted": omitted}
 
     @router.get("/personal")
     async def personal_catalogue(
@@ -182,6 +242,7 @@ def create_prompt_router(
             "source": source.model_dump(mode="json"),
             "content": current.content,
             "blob_sha": current.blob_sha,
+            "last_changed_at": await last_changed_at(source),
             "prompt_set": prompt_set.model_dump(mode="json"),
             "can_write": actor_id == owner_id,
             "can_create_copy": True,

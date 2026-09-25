@@ -111,12 +111,30 @@ class PromptStage(BaseModel):
     messages: tuple[PromptMessage, ...] = Field(min_length=1)
 
 
+class PromptBasedOnComponent(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    role: Literal["annotation", "modelling"]
+    source: PromptSource
+    prompt_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class PromptBasedOn(BaseModel):
+    """Starting prompt references, independent of later recipe edits or execution."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    display_name: str = Field(min_length=1, max_length=120)
+    components: tuple[PromptBasedOnComponent, ...] = Field(min_length=1)
+
+
 class PromptSet(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     schema_version: Literal[1, 2]
     id: str = Field(pattern=r"^[a-z][a-z0-9_-]*$")
     stages: tuple[PromptStage, ...] = Field(min_length=1)
+    based_on: PromptBasedOn | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
     def known_sources_and_dependencies(self) -> Self:

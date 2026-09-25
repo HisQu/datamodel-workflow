@@ -35,8 +35,54 @@ def test_generate_annotation_guidelines_rejects_missing_label_classes():
 :Person a owl:Class .
 """
 
-    with pytest.raises(ValueError, match="None of the configured"):
+    with pytest.raises(ValueError, match="Unknown annotation classes: Place"):
         generate_annotation_guidelines(ttl_content, "Place\n")
+
+
+def test_core_iri_selection_uses_supplied_framing_without_legacy_label_rules():
+    ttl_content = """
+@prefix core: <https://example.org/core#> .
+@prefix rg: <https://example.org/rg/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+core:Agent a owl:Class ; rdfs:label "Agent"@en .
+rg:Document a owl:Class ; rdfs:label "Document"@en .
+"""
+    guidelines = generate_annotation_guidelines(
+        ttl_content, "<https://example.org/core#Agent> https://example.org/rg/Document",
+        intro="Core annotation scope", outro="Core-specific decisions",
+    )
+    assert "#### Label: Agent" in guidelines
+    assert "#### Label: Document" in guidelines
+    assert "Class IRI:** `https://example.org/core#Agent`" in guidelines
+    assert "Class IRI:** `https://example.org/rg/Document`" in guidelines
+    assert "Core annotation scope" in guidelines
+    assert "Core-specific decisions" in guidelines
+    assert "Fundstelle" not in guidelines
+    assert "Standard Examples" not in guidelines
+
+
+def test_core_definition_predicate_is_caller_selected():
+    ttl_content = """
+@prefix core: <https://example.org/core#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+core:Agent a owl:Class ; rdfs:label "Agent"@en ;
+    skos:definition "Legacy description."@en ;
+    <http://purl.obolibrary.org/obo/IAO_0000115> "Core description."@en .
+"""
+    guidelines = generate_annotation_guidelines(
+        ttl_content, "https://example.org/core#Agent", intro="Core", outro="End",
+        definition_predicates=(
+            "http://purl.obolibrary.org/obo/IAO_0000115",
+            "http://www.w3.org/2004/02/skos/core#definition",
+        ),
+    )
+    assert "Core description." in guidelines
+    assert "Legacy description." not in guidelines
 
 
 def test_generate_annotation_guidelines_rejects_unmarked_ontology_without_class_list():
@@ -49,3 +95,26 @@ def test_generate_annotation_guidelines_rejects_unmarked_ontology_without_class_
 
     with pytest.raises(ValueError, match="no label headings"):
         generate_annotation_guidelines(ttl_content)
+
+
+@pytest.mark.parametrize("options", [
+    {"intro": "Selected labels"},
+    {"outro": "Review uncertain spans"},
+    {"definition_predicates": ("https://example.org/definition",)},
+])
+def test_custom_options_are_not_silently_ignored_without_selection(options):
+    with pytest.raises(ValueError, match="options require a class list"):
+        generate_annotation_guidelines("", **options)
+
+
+def test_generate_annotation_guidelines_preserves_legacy_marked_labels():
+    ttl_content = """
+@prefix : <http://hisqu.de/rg_ontology/ontology/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+:Person a owl:Class ; rdfs:label "Person"@de ; :AnnotationLabel true .
+"""
+    guidelines = generate_annotation_guidelines(ttl_content)
+    assert "#### Label: Person" in guidelines
+    assert "Class IRI:" not in guidelines

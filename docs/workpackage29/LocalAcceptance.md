@@ -4,8 +4,7 @@ Current combined verification, ownership and next priority: [WP26–29 continuat
 
 This WP29 slice uses the existing thread panels, Git prompt revisions and
 worker. It adds no provider or prompt store. Core is ready locally for model
-design. The annotation starter prompt is pinned, but Core annotation still needs
-reviewed compatible labels and guidelines. The steps below verify the installed slice only. They do not
+design. The annotation starter prompt and the five-label [Core proof of concept](CoreAnnotationLabelsCandidate.md) are pinned in the local snapshot at DMW commit `dd2de105dfba6c5eeeb2e31e53a01848a961655a`; the selected list and generated guidelines are usable for local technical trials but await historian approval. The steps below verify the installed slice only. They do not
 sign off replacement of the NER and OPA repository workflows.
 
 1. Open the [local composed-recipe review thread](http://127.0.0.1:3012/app?view=threads&thread=thread_pipeline_composition_review_20260925).
@@ -16,10 +15,10 @@ sign off replacement of the NER and OPA repository workflows.
 4. Choose **Validate recipe**. A valid result checks structure, required source
    markers and dependencies. It makes no model call and does not establish
    historical correctness. Removing `{intent}` from a required stage must fail.
-5. Add/reorder supported stages, bind typed inputs and choose allowed tools; validate
-   a plan → model → replan → model recipe. Only annotation/plan/model stage kinds
-   are installed. Removing a referenced stage must fail validation until its
-   bindings are corrected.
+5. Use the shared palette and connected overview to add/reorder supported stages,
+   inspect node/edge bindings, choose tools and validate a plan → model → replan →
+   model recipe. Only annotation/plan/model stage kinds are installed. Removing a
+   referenced stage must fail validation until its bindings are corrected.
 6. Choose **Use installed recipe** to discard the draft and restore the original
    generation selection. Closing the editor alone must not discard edits or
    silently run the old recipe.
@@ -33,20 +32,27 @@ at commit `1338b7517bc52c5325189ef12353cc7b98685741`; see the ignored
 [local evidence](../../.local/workflow-live-evidence.json). This verifies Git
 recipe storage, not annotation guideline compatibility or research quality.
 
-The complete local checks passed 980 offline backend tests, 193 disposable-Mongo
-tests (two unconfigured Fuseki skips), 234 frontend tests and all 13 configured
-lint/type checks. Later focused checks covered exact terminal plan/model selection
-and editor focus; TypeScript and the production build also passed. A browser
-trial loaded a saved recipe, renamed a stage without losing focus, validated it
-and previewed the inputs with no generation call. Core annotation preparation
-currently returns HTTP 409 because its snapshot has no explicit label guidelines;
-configure reviewed guidelines before an annotation trial.
+The complete local checks passed 1,011 offline backend tests and 195
+disposable-Mongo tests (two unconfigured Fuseki skips); 30 focused
+dependency/script/strict-policy tests passed afterward. The frontend passed 241
+tests, TypeScript and a production build. Browser trials opened **NER & OPA** and
+**CQ & SHACL**, showed their actual nodes and typed edges, renamed a stage without
+losing focus, validated and saved each recipe to personal Git, and obtained real
+prepared previews without paid provider calls. The NER preview included the
+selected Core IRIs and German label headings. These trials establish technical
+preparation, not domain approval or generated-result quality.
 
 Save a named copy and verify that its selected revision appears in the catalogue.
 Reload it by selection before editing again. Concurrent
 edits must produce a reload conflict rather than overwrite another save. Each new
 attempt uses the selected exact commit; older attempts retain their frozen bytes.
 Saving or validating a recipe does not start generation.
+The verified account contains `core_ner_opa_review_20260925` and
+`core_cq_design_review_20260925`. The [benefice-petition example](BeneficePetitionPipelineExample.md)
+also has a tailored saved plan → model recipe, `benefice_petition_design_20260925`
+at Git commit `c04eca775bcb5ae8a640f9a1ebbc8f3d760bd3a5`, using the installed
+`term_search` and `term_details` tools. Manual CQ consolidation still precedes
+that run; the recipe has no human-pause stage or team approval.
 
 The automated tests cover task-specific repository selection, authentication,
 owner-scoped saving, invalid compositions, stale Git blobs, exact run selection,
@@ -94,4 +100,8 @@ recipe validation and the resolved preview are distinct operations.
 Implement these with typed `PromptSet` stage ports and the existing `run_stage`,
 preparation, accepted-example selector, bounded knowledge index and worker. NER
 and OPA are reusable starter compositions, not fixed repository wrappers. Retire
-legacy consumers only after replacement acceptance; the WP30 canvas is last.
+legacy consumers only after replacement acceptance. The shared palette and
+connected overview are delivered; the current per-stage forms remain interim
+until reusable text-first prompt components and `@document` autocomplete arrive.
+Full graph authoring remains the final
+interface slice; see [WP29](../Workpackage29.md) and [WP30](../Workpackage30.md).

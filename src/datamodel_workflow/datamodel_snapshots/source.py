@@ -6,6 +6,7 @@ import base64
 import binascii
 import re
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Any, Callable, Literal, Mapping, Protocol
 from urllib.parse import quote
 
@@ -227,6 +228,39 @@ class SnapshotSource:
         )
         self.cache.put_source(source)
         return source
+
+    def last_pinned_file_change(
+        self, repository: str, commit_sha: str, path: str,
+    ) -> str | None:
+        """Return the last commit date touching a file at or before its pinned commit."""
+        _sha(commit_sha, "pinned file history")
+        PinnedSource(repository=repository, commit_sha=commit_sha, path=path, content=b"")
+        response = self._get(_url(
+            repository,
+            f"commits?sha={commit_sha}&path={quote(path, safe='')}&per_page=1",
+        ))
+        response.raise_for_status()
+        commits = response.json()
+        if not isinstance(commits, list) or len(commits) > 1:
+            raise SnapshotSourceError("Invalid pinned file history response")
+        if not commits:
+            return None
+        entry = commits[0]
+        if not isinstance(entry, Mapping) or not isinstance(entry.get("commit"), Mapping):
+            raise SnapshotSourceError("Invalid pinned file history entry")
+        _sha(entry.get("sha"), "pinned file history entry")
+        details = entry["commit"]
+        committer = details.get("committer") if isinstance(details, Mapping) else None
+        date = committer.get("date") if isinstance(committer, Mapping) else None
+        if not isinstance(date, str):
+            raise SnapshotSourceError("Pinned file history lacks a commit date")
+        try:
+            parsed = datetime.fromisoformat(date.replace("Z", "+00:00"))
+        except ValueError as error:
+            raise SnapshotSourceError("Invalid pinned file history date") from error
+        if parsed.tzinfo is None:
+            raise SnapshotSourceError("Pinned file history date lacks a timezone")
+        return parsed.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
     def list_pinned_directory(
         self, repository: str, commit_sha: str, directory: str,

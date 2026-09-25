@@ -70,13 +70,19 @@ async def test_model_preview_matches_the_guarded_frozen_run_and_first_provider_c
     thread = await start_model_thread(client, "preview-model")
     body = model_body(thread, thread_id="preview-model", context_choice={
         "knowledge_mode": "full", "example_count": 0,
+        "schema_term_mode": "existing_only",
     })
     before = await db.thread_items.count_documents({"thread_id": "preview-model"})
+    permissive = await client.post("/api/threads/preview-model/model-preview", json={
+        **body, "context_choice": {"knowledge_mode": "full", "example_count": 0},
+    })
+    assert permissive.status_code == 200, permissive.text
     preview = await client.post("/api/threads/preview-model/model-preview", json=body)
     assert preview.status_code == 200, preview.text
     view = preview.json()
     assert view["task"] == "datamodel"
     assert len(view["prepared_input_sha256"]) == 64
+    assert view["prepared_input_sha256"] != permissive.json()["prepared_input_sha256"]
     assert view["sources"] and len(view["sources"]) == 2
     assert view["prompt"]["sha256"]
     assert view["context"]["knowledge_mode"] == "full"
@@ -94,6 +100,7 @@ async def test_model_preview_matches_the_guarded_frozen_run_and_first_provider_c
     frozen = (await db.threads.find_one({"_id": "preview-model"}))["work"]["prepared"]
     assert prepared_input_sha256(prepared_run(frozen)) == view["prepared_input_sha256"]
     assert frozen["inputs"]["context_choice"]["knowledge_mode"] == "full"
+    assert frozen["inputs"]["context_choice"]["schema_term_mode"] == "existing_only"
     assert frozen["inputs"]["examples"] == []
 
     state["fixtures"].append([completion_response("not a JSON plan")])

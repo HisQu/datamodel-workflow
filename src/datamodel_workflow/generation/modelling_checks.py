@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from typing import Literal
 
 from ..bounded_execution import run_bounded
 from ..content_hash import utf8_sha256
@@ -47,6 +48,7 @@ def check_candidate(
     target_cqs_path: str | None = None,
     interpretation_allowed: bool = False,
     required_assertions: tuple[AssertionRef, ...] | None = None,
+    schema_term_mode: Literal["extend_owned", "existing_only"] = "extend_owned",
 ) -> CandidateCheck:
     """New CQs have no oracle. Reviewed base CQs and regression examples stay intact.
 
@@ -73,7 +75,8 @@ def check_candidate(
             label="candidate artifact build",
             kwargs={"base_modules": base.modules, "target_module_path": target_module_path,
                     "owned_namespaces": owned_namespaces, "shape_modules": shape_modules,
-                    "target_shapes_path": target_shapes_path},
+                    "target_shapes_path": target_shapes_path,
+                    "schema_term_mode": schema_term_mode},
         )
     except (ValueError, TimeoutError) as error:
         issues.append(AnnotationIssue(

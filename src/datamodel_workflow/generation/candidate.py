@@ -17,7 +17,10 @@ from rdflib.compare import isomorphic
 from rdflib.namespace import OWL, RDF
 from rdflib.term import Node
 
-from ..rdf import canonical_rdf_input, combined_rdf_input, parse_rdf, verify_file
+from ..rdf import (
+    canonical_rdf_input, combined_rdf_input, declared_terms,
+    is_schema_axiom_predicate, parse_rdf, verify_file,
+)
 from ..validation.models import RdfInput
 from .stages.modelling import ModelProposal
 
@@ -223,6 +226,7 @@ def candidate_artifacts(
     owned_namespaces: tuple[str, ...],
     shape_modules: tuple[RdfInput, ...] = (),
     target_shapes_path: str | None = None,
+    schema_term_mode: Literal["extend_owned", "existing_only"] = "extend_owned",
 ) -> CandidateArtifacts:
     """Compose a candidate without mutating input bytes or approving a patch.
 
@@ -243,6 +247,22 @@ def candidate_artifacts(
         "proposed-tbox-removals.nt", model.tbox_removals_nt, format="nt"
     )
     tbox_patch = _plan(target, others, snippet, removals, owned_namespaces)
+    if schema_term_mode == "existing_only":
+        base_terms = set().union(*(declared_terms(graph) for graph in (target, *others)))
+        new_terms = declared_terms(tbox_patch.apply_to_copy(target)) - base_terms
+        # A class/property can appear as the subject of a schema axiom without
+        # an rdf:type declaration. Do not let that evade the pinned vocabulary.
+        new_terms.update(
+            str(subject) for subject, predicate, obj in tbox_patch.staged_additions
+            if isinstance(subject, URIRef) and str(subject) not in base_terms
+            and (is_schema_axiom_predicate(predicate)
+                 or (predicate == RDF.type and obj == OWL.Restriction))
+        )
+        if new_terms:
+            raise ValueError(
+                "existing-only schema policy forbids new schema term: "
+                + ", ".join(sorted(new_terms))
+            )
     candidate_modules = list(base_modules)
     if tbox_patch.has_changes():
         candidate_modules[index] = canonical_rdf_input(

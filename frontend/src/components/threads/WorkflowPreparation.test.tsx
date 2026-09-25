@@ -61,6 +61,25 @@ test("late preview from a previous input cannot authorize a run", async () => {
   expect(onRun).not.toHaveBeenCalled();
 });
 
+test("existing-schema policy requires a fresh preview and is sent with the run", async () => {
+  const onPreview = jest.fn(async () => result);
+  const onRun = jest.fn(async () => {});
+  render(<WorkflowPreparation api={{} as ApiClient} ownerId="owner" useCase="ontology" selectId="picker"
+    buttonLabel="Run" busy={false} disabled={false} requestKey="thread:1"
+    contextOptions={{ ...options, schema_term_modes: ["extend_owned", "existing_only"],
+      default_schema_term_mode: "extend_owned" }} onPreview={onPreview} onRun={onRun} />);
+  fireEvent.click(screen.getByRole("button", { name: "preview" }));
+  await waitFor(() => expect((screen.getByRole("button", { name: "run" }) as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(screen.getByLabelText("threads.workflowExistingTermsOnly"));
+  expect((screen.getByRole("button", { name: "run" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "preview" }));
+  await waitFor(() => expect((screen.getByRole("button", { name: "run" }) as HTMLButtonElement).disabled).toBe(false));
+  expect(onPreview).toHaveBeenLastCalledWith(selection, expect.objectContaining({ schema_term_mode: "existing_only" }));
+  fireEvent.click(screen.getByRole("button", { name: "run" }));
+  expect(onRun).toHaveBeenCalledWith(selection, expect.objectContaining({ schema_term_mode: "existing_only" }),
+    result.prepared_input_sha256);
+});
+
 test("preview explains missing examples without exposing backend reason codes", async () => {
   const onPreview = jest.fn(async () => ({ ...result, example_selection_reason: "configured_index_missing; no_accepted_examples" }));
   const view = render(<WorkflowPreparation api={{} as ApiClient} ownerId="owner" useCase="ontology" selectId="picker"

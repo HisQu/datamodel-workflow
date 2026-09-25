@@ -52,6 +52,9 @@
 .threads-model-detail { border-top: 1px solid var(--app-border); margin-top: .5rem; padding: .5rem 0; }
 .threads-model-detail summary { cursor: pointer; color: var(--app-accent); }
 .threads-model-detail pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 25rem; overflow: auto; font-size: .8rem; }
+.threads-workflow-overview { height: 190px; min-width: 0; margin-top: .75rem; border: 1px solid var(--app-border); border-radius: var(--app-radius-md); }
+.threads-workflow-overview .react-flow__node { border: 1px solid var(--app-border); border-radius: var(--app-radius-md); font-size: .8rem; }
+.threads-workflow-overview .react-flow__node.selected { border-color: var(--app-accent); box-shadow: 0 0 0 2px var(--app-accent); }
 .threads-artifact, .threads-activity { font-size: .85rem; color: var(--app-text-muted); }
 .threads-artifact summary, .threads-activity summary { display: flex; justify-content: space-between; gap: .5rem; cursor: pointer; }
 .threads-activity-line { display: flex; justify-content: space-between; gap: .5rem; border-left: 2px solid var(--app-border); padding: .25rem .6rem; }

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiClient } from "../../api/client";
-import { copyRecipe, PersonalRecipeChoice, recipeApi, recipeContent, RecipeDocument, RecipePreview, RecipeSet, RecipeStage, RecipeStageType, RecipeTask, upgradeModellingRecipe } from "../../threads/recipes";
+import { copyRecipe, insertRecipeStage, PersonalRecipeChoice, recipeApi, recipeContent, RecipeDocument, RecipePreview, RecipeSet, RecipeStage, RecipeStageType, RecipeStarter, RecipeStarterOmission, RecipeTask, upgradeModellingRecipe } from "../../threads/recipes";
 import AppButton from "../ui/AppButton";
 import ExpandableSection from "../ui/ExpandableSection";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../ui/formStyles";
@@ -31,6 +31,10 @@ export default function RecipeControl({ api, task, ownerId, busy, onChoiceChange
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [stageTypes, setStageTypes] = useState<RecipeStageType[]>([]);
   const [stageTypesError, setStageTypesError] = useState<string | null>(null);
+  const [starters, setStarters] = useState<RecipeStarter[]>([]);
+  const [starterOmissions, setStarterOmissions] = useState<RecipeStarterOmission[]>([]);
+  const [starterId, setStarterId] = useState("");
+  const [starterError, setStarterError] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ content: string; result: RecipePreview } | null>(null);
   const [choice, setChoice] = useState<PersonalRecipeChoice | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
@@ -58,6 +62,7 @@ export default function RecipeControl({ api, task, ownerId, busy, onChoiceChange
     setLookupId(""); setPreview(null); setChoice(null); setError(null); setDefaultAttempted(false);
     setSavedRecipes([]); setCatalogCursor(null); setCatalogLoading(false); setCatalogError(null); catalogSerial.current += 1;
     setStageTypes([]); setStageTypesError(null);
+    setStarters([]); setStarterOmissions([]); setStarterId(""); setStarterError(null);
     setPhase("idle"); setOpen(false);
     onChoiceChange(null);
     onPendingChange(false);
@@ -79,11 +84,21 @@ export default function RecipeControl({ api, task, ownerId, busy, onChoiceChange
     if (!open || task !== "datamodel") return;
     let current = true;
     void recipeApi(api).stageTypes(task).then(result => {
-      if (!Array.isArray(result.items)) throw new Error(t("threads.recipeStageTypesUnavailable"));
+      if (!Array.isArray(result.items)) throw new Error("recipeStageTypesUnavailable");
       if (current) { setStageTypes(result.items); setStageTypesError(null); }
     }).catch(cause => { if (current) setStageTypesError(errorText(cause)); });
     return () => { current = false; };
-  }, [open, task, api, t]);
+  }, [open, task, api]);
+
+  useEffect(() => {
+    if (!open || task !== "datamodel") return;
+    let current = true;
+    void recipeApi(api).starters(task).then(result => {
+      if (!Array.isArray(result.items)) throw new Error("recipeStartersUnavailable");
+      if (current) { setStarters(result.items); setStarterOmissions(result.omitted ?? []); setStarterError(null); }
+    }).catch(cause => { if (current) setStarterError(errorText(cause)); });
+    return () => { current = false; };
+  }, [open, task, api]);
 
   const loadCatalog = useCallback((cursor?: string) => {
     const serial = ++catalogSerial.current;
@@ -117,12 +132,17 @@ export default function RecipeControl({ api, task, ownerId, busy, onChoiceChange
     if (!source) return;
     try {
       const copied = copyRecipe(source);
-      update(task === "datamodel" ? upgradeModellingRecipe(copied) : copied);
+      update(task === "datamodel" ? upgradeModellingRecipe(copied, stageTypes) : copied);
     } catch (cause) {
       setError(t(`threads.${cause instanceof Error ? cause.message : "recipeCompositionUnsupported"}`));
       return;
     }
     setLoaded(null);
+  };
+  const useStarter = () => {
+    const starter = starters.find(item => item.id === starterId);
+    if (!starter) return;
+    invalidate(); setDraft(copyRecipe(starter.prompt_set)); setLoaded(null);
   };
   const loadPersonal = async () => {
     if (!ownerId || !setIdPattern.test(lookupId)) { setError(t("threads.recipeInvalidId")); return; }
@@ -178,35 +198,16 @@ export default function RecipeControl({ api, task, ownerId, busy, onChoiceChange
     const serial = ++generation.current;
     setPhase("loading"); setError(null); onPendingChange(true);
     try {
-      const installed = type === "annotation" && !draft.stages.some(stage => stage.parser === type) ?
-        (await apiMethods.default("annotation")).prompt_set.stages[0] : undefined;
+      const cached = draft.stages.find(stage => stage.parser === type) ??
+        starters.flatMap(starter => starter.prompt_set.stages).find(stage => stage.parser === type);
+      const source = cached ?? (type === "annotation" ?
+        (await apiMethods.default("annotation")).prompt_set.stages[0] : undefined);
       if (serial !== generation.current) return;
-      const source = draft.stages.find(stage => stage.parser === type) ?? installed;
       if (!source) throw new Error("recipeCompositionUnsupported");
-      const existing = new Set(draft.stages.map(stage => stage.id));
-      let number = 2;
-      while (existing.has(`${type}_${number}`)) number += 1;
-      const firstPlan = draft.stages.findIndex(stage => stage.parser === "plan");
-      const insertion = type === "model" ? draft.stages.length : type === "annotation" && firstPlan >= 0 ?
-        firstPlan : draft.stages.length - 1;
-      const prior = draft.stages.slice(0, insertion);
-      const inputs: Record<string, string> = {};
-      for (const port of definition.inputs) {
-        const producer = [...prior].reverse().find(stage => stageTypes.find(item => item.type === stage.parser)?.output === port.accepts);
-        if (producer && (port.required || source.messages.some(message => message.template.includes(`{input.${port.name}}`))))
-          inputs[port.name] = producer.id;
-      }
-      const messages = source.messages.map(message => ({ ...message,
-        template: message.template.replace(/\{input\.([a-z_]+)\}/g, (marker, port: string) => inputs[port] ? marker : ""),
-      }));
-      for (const port of definition.inputs) if (inputs[port.name] && !messages.some(message =>
-        message.template.includes(`{input.${port.name}}`)))
-        messages.push({ role: "user", template: `{input.${port.name}}` });
-      const stage: RecipeStage = { id: `${type}_${number}`, parser: type, validator: type,
-        inputs, tools: [], messages };
-      update({ ...draft, stages: [...prior, stage, ...draft.stages.slice(insertion)] });
+      update(insertRecipeStage(draft, source, definition, stageTypes));
     } catch (cause) {
-      if (serial === generation.current) setError(errorText(cause));
+      if (serial === generation.current) setError(cause instanceof Error && cause.message === "recipeCompositionUnsupported" ?
+        t("threads.recipeCompositionUnsupported") : errorText(cause));
     } finally { if (serial === generation.current) setPhase("idle"); }
   };
   const canEdit = Boolean(draft) && (task !== "datamodel" || draft?.schema_version === 2) &&
@@ -220,14 +221,35 @@ export default function RecipeControl({ api, task, ownerId, busy, onChoiceChange
         draft && !choice ? t("threads.recipeUnsavedShort") : choice ? `${choice.set_id} · ${choice.commit_sha.slice(0, 8)}` : t("threads.recipeInstalledShort")}</span>}>
       {loading && <p role="status">{t("threads.recipeLoading")}</p>}
       {error && <p role="alert" className="threads-error">{error}</p>}
-      {stageTypesError && <p role="alert" className="threads-error">{stageTypesError}</p>}
+      {stageTypesError && <p role="alert" className="threads-error">{stageTypesError === "recipeStageTypesUnavailable" ?
+        t("threads.recipeStageTypesUnavailable") : stageTypesError}</p>}
+      {starterError && <p role="alert" className="threads-error">{starterError === "recipeStartersUnavailable" ?
+        t("threads.recipeStartersUnavailable") : starterError}</p>}
       {!defaultDocument && defaultAttempted && !loading &&
         <AppButton size="sm" onClick={() => { setError(null); setDefaultAttempted(false); }} disabled={busy || working}>
           {t("threads.recipeRetryLoad")}</AppButton>}
       {draft && !choice && <p role="status" className="threads-notice">{t("threads.recipeUnsaved")}</p>}
+      {starters.length > 0 && <div className="threads-actions">
+        <select className={FORM_CONTROL_CLASS} aria-label={t("threads.recipeStarterBrowse")} value={starterId}
+          disabled={busy || working} onChange={event => setStarterId(event.target.value)}>
+          <option value="">{t("threads.recipeStarterBrowse")}</option>
+          {starters.map(item => <option key={item.id} value={item.id}>{item.display_name}</option>)}
+        </select>
+        <AppButton size="sm" disabled={busy || working || !starterId} onClick={useStarter}>
+          {t("threads.recipeUseStarter")}</AppButton>
+        {starters.filter(item => item.id === starterId).map(item => <span key={item.id} className="threads-hint">
+          {item.description} · {item.modified_status === "verified" && item.last_changed_at ?
+            t("threads.recipeModified", { date: new Date(item.last_changed_at).toLocaleDateString() }) :
+            t("threads.recipeModifiedUnknown")}</span>)}
+      </div>}
+      {starterOmissions.map(item => <p key={item.id} className="threads-hint">
+        {t("threads.recipeStarterOmitted", { name: item.id === "rg_ner_opa_v1" ? "NER & OPA" : item.id,
+          reason: t(`threads.${item.reason === "annotation_source_unconfigured" ? "recipeAnnotationUnconfigured" :
+            item.reason === "annotation_source_unavailable" ? "recipeAnnotationUnavailable" : "recipeStarterUnknownReason"}`) })}
+      </p>)}
       <div className="threads-actions">
         <AppButton size="sm" variant={!draft ? "primary" : "secondary"} onClick={useDefault} disabled={busy || saving}>{t("threads.recipeInstalled")}</AppButton>
-        <AppButton size="sm" onClick={customize} disabled={!(defaultDocument || (choice && draft)) || busy || working ||
+        <AppButton size="sm" onClick={customize} disabled={!(defaultDocument || (choice && draft)) || (Boolean(draft) && !choice) || busy || working ||
           (task === "datamodel" && !stageTypes.length)}>{t("threads.recipeCustomize")}</AppButton>
       </div>
       {defaultDocument?.can_write && <div className="threads-actions">

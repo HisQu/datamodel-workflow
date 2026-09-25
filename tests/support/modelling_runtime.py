@@ -46,7 +46,8 @@ def modelling_runtime_fixture(monkeypatch: pytest.MonkeyPatch, *, prompt_tools: 
              similar_examples: bool = False,
              annotate: bool = False, target_shapes_path: str = "shapes.ttl",
              target_cqs_path: str | None = None, core_only: bool = False,
-             personal_prompt: str | None = None):
+             personal_prompt: str | None = None,
+             guidelines_text: str | None = None):
     tbox = pinned_source("core.ttl", (
         f"@prefix m: <{IRI}> . "
         "@prefix owl: <http://www.w3.org/2002/07/owl#> . "
@@ -57,10 +58,9 @@ def modelling_runtime_fixture(monkeypatch: pytest.MonkeyPatch, *, prompt_tools: 
     cqs = pinned_source("cqs.json", json.dumps({
         "schema_version": 1, "module_id": "core", "cqs": [],
     }))
-    guidelines = pinned_source("guidelines.md", (
-        "### Kategorie: Names\n#### Label: Person" if annotate
-        else "Keep unresolved identity explicit."
-    ))
+    guidelines = pinned_source("guidelines.md", guidelines_text if guidelines_text is not None
+                               else ("### Kategorie: Names\n#### Label: Person" if annotate
+                                     else "Keep unresolved identity explicit."))
     artifacts = () if core_only else tuple(
         ArtifactSource(role=role, source=source)
         for role, source in (("shapes", shapes), ("cqs", cqs), ("guidelines", guidelines))

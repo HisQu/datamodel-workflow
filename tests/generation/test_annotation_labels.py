@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from src.datamodel_workflow import annotation_labels
+from src.datamodel_workflow import github_io
 from src.datamodel_workflow.auth import get_current_user
 from src.datamodel_workflow.github_errors import MovedReleaseTagError
 from src.datamodel_workflow.routes import github_annotation
@@ -31,13 +32,13 @@ def test_label_source_reports_distinct_commit_and_blob(monkeypatch):
         calls.append((repo_name, file_path, ref_type, ref_name))
         return "Person Ort\nPatrozinium", "a" * 40, "b" * 40
 
-    monkeypatch.setattr(annotation_labels, "_get_file_from_ref", fetch)
+    monkeypatch.setattr(github_io, "_get_file_from_ref", fetch)
     payload = annotation_labels.get_relevant_annotation_labels_from_github(
         ref_type="tag", ref_name="other_v1.2.3"
     )
     assert payload["labels"] == ["Person", "Ort", "Patrozinium"]
     assert payload["source"] == {
-        "repo": f"{annotation_labels.REPO_OWNER}/{annotation_labels.ONTOLOGY_REPO_NAME}",
+        "repo": f"{github_io.REPO_OWNER}/{github_io.ONTOLOGY_REPO_NAME}",
         "path": annotation_labels.ANNOTATION_RELEVANT_LABELS_PATH,
         "ref": "other_v1.2.3",
         "ref_type": "tag",
@@ -46,7 +47,7 @@ def test_label_source_reports_distinct_commit_and_blob(monkeypatch):
         "sha": "b" * 40,
     }
     assert calls == [(
-        annotation_labels.ONTOLOGY_REPO_NAME,
+        github_io.ONTOLOGY_REPO_NAME,
         annotation_labels.ANNOTATION_RELEVANT_LABELS_PATH,
         "tag", "other_v1.2.3",
     )]

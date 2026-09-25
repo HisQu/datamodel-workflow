@@ -306,13 +306,20 @@ def _values(inputs: ModellingInput) -> dict[str, str]:
         intent += "\n\nPrior draft for comparison, not an active instruction:\n" + json.dumps(
             inputs.prior_proposal.model_dump(mode="json"), ensure_ascii=False
         )
+    schema_term_policy = (
+        "\nExisting classes, properties and datatypes only: use declarations from the "
+        "pinned base closure. Do not propose new schema terms. New source-grounded "
+        "ABox individuals may still be proposed."
+        if inputs.context_choice is not None
+        and inputs.context_choice.schema_term_mode == "existing_only" else ""
+    )
     return {
         "intent": intent,
         "sources": json.dumps([item.model_dump(mode="json") for item in inputs.sources], ensure_ascii=False),
         "guidelines": (
             f"{inputs.guidelines}\nWritable module: {inputs.target_module_path}\n"
             f"Writable shape file: {inputs.target_shapes_path or '(none)'}\n"
-            f"Owned namespaces: {', '.join(inputs.owned_namespaces)}"
+            f"Owned namespaces: {', '.join(inputs.owned_namespaces)}{schema_term_policy}"
         ),
         "datamodel.relevant": inputs.context_text,
         "interpretation_policy": policy,
@@ -526,6 +533,10 @@ async def run_modelling(
                 target_cqs_path=inputs.target_cqs_path,
                 interpretation_allowed=inputs.interpretation_allowed,
                 required_assertions=inputs.required_assertions,
+                schema_term_mode=(
+                    inputs.context_choice.schema_term_mode or "extend_owned"
+                    if inputs.context_choice is not None else "extend_owned"
+                ),
             )
             return model, candidate.report
 

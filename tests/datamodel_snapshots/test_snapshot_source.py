@@ -116,6 +116,26 @@ def test_pinned_directory_listing_uses_validated_snapshot_source_boundary():
     assert len(get.calls) == 2
 
 
+def test_pinned_file_history_reports_last_touch_date_or_unknown() -> None:
+    get = FakeGet()
+    get.answers = [
+        Response(200, [{"sha": B, "commit": {"committer": {"date": "2026-06-29T09:01:24Z"}}}]),
+        Response(200, []),
+        Response(200, [{"sha": B, "commit": {"committer": {"date": "bad"}}}]),
+    ]
+    source = SnapshotSource(cache(), get)
+    assert source.last_pinned_file_change(REPO, A, "prompts/annotation.yaml") == "2026-06-29T09:01:24Z"
+    assert get.calls[0][0].endswith(
+        f"commits?sha={A}&path=prompts%2Fannotation.yaml&per_page=1"
+    )
+    assert source.last_pinned_file_change(REPO, A, "prompts/annotation.yaml") is None
+    with pytest.raises(SnapshotSourceError, match="date"):
+        source.last_pinned_file_change(REPO, A, "prompts/annotation.yaml")
+    with pytest.raises(ValueError):
+        source.last_pinned_file_change(REPO, A, "../escape.yaml")
+    assert len(get.calls) == 3
+
+
 def test_pinned_directory_rejects_untrusted_listing_and_github_limit():
     directory = "prompts/personal/alice"
     get = FakeGet()

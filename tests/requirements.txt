@@ -392,7 +392,7 @@ resend==2.33.0
     # via
     #   -c .local/test-constraints.txt
     #   -r .local/test-requirements.in
-rg-ontology-processor @ git+https://github.com/HisQu/Ontology-Development.git@87c48afdbaff2ccdb2b22da36e1807d06dd694b1
+rg-ontology-processor @ git+https://github.com/HisQu/Ontology-Development.git@f81074ae75815e36cf5f51fe2431e7eb994f7cad
     # via
     #   -c .local/test-constraints.txt
     #   -r .local/test-requirements.in

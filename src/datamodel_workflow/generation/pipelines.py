@@ -28,6 +28,15 @@ def stage_output_kind(stage: PromptStage) -> str:
         raise ValueError(f"stage {stage.id} has no composable output contract") from error
 
 
+def input_port_for_output(consumer: PromptStage, output_kind: str) -> str:
+    """Find the unique typed input slot accepting a producer's output."""
+    ports = _INPUT_KINDS.get(consumer.parser, {})
+    matches = [name for name, accepted in ports.items() if accepted == output_kind]
+    if len(matches) != 1:
+        raise ValueError(f"stage {consumer.id} cannot consume {output_kind}")
+    return matches[0]
+
+
 def stage_type_catalogue() -> list[dict[str, object]]:
     """Expose the same allowed ports and producer types used by validation."""
     from .request_tools import available_tool_names

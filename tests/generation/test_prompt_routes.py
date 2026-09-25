@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+import requests
 import yaml
 from fastapi import FastAPI, Header
 from httpx import ASGITransport, AsyncClient
@@ -11,7 +12,7 @@ from src.datamodel_workflow.auth import get_authorized_user
 from src.datamodel_workflow.content_hash import utf8_sha256
 from src.datamodel_workflow.datamodel_snapshots.models import git_blob_sha
 from src.datamodel_workflow.datamodel_snapshots.models import SourceRequest
-from src.datamodel_workflow.datamodel_snapshots.source import PinnedDirectoryFile
+from src.datamodel_workflow.datamodel_snapshots.source import PinnedDirectoryFile, SnapshotSourceError
 from src.datamodel_workflow.generation.prompt_repository import (
     BranchPrompt,
     PersonalPromptPage,
@@ -24,7 +25,7 @@ from src.datamodel_workflow.generation.prompts import (
 from src.datamodel_workflow.routes.prompts import create_prompt_router
 
 
-def app_with_git(reader, writer, *, write_branch="main", lister=None):
+def app_with_git(reader, writer, *, write_branch="main", lister=None, date_reader=None):
     app = FastAPI()
 
     async def authorized(x_test_owner: str = Header(default="alice")):
@@ -43,9 +44,98 @@ def app_with_git(reader, writer, *, write_branch="main", lister=None):
             reader=reader,
             writer=writer,
             **({"lister": lister} if lister is not None else {}),
+            date_reader=date_reader or (lambda source: None),
         )
     )
     return app
+
+
+@pytest.mark.asyncio
+async def test_starter_catalogue_pins_components_and_uses_file_change_dates(monkeypatch):
+    monkeypatch.setattr(
+        "src.datamodel_workflow.routes.prompts.read_pinned_prompt",
+        lambda source: bundled_annotation_prompt() if source.path == "prompts/default.yaml"
+        else bundled_modelling_prompt(),
+    )
+    dates = {"prompts/default.yaml": "2026-06-29T09:01:24Z",
+             "prompts/modelling.yaml": "2026-09-23T10:47:26Z"}
+    app = app_with_git(lambda *args: BranchPrompt("a" * 40, None, None),
+                       lambda *args: None, date_reader=lambda source: dates[source.path])
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.get("/api/prompt-sets/starters?task=datamodel")
+    assert response.status_code == 200, response.text
+    combined, modern = response.json()["items"]
+    assert combined["display_name"] == "NER & OPA"
+    assert modern["display_name"] == "CQ & SHACL"
+    assert combined["last_changed_at"] == modern["last_changed_at"] == dates["prompts/modelling.yaml"]
+    assert [component["last_changed_at"] for component in combined["components"]] == list(dates.values())
+    assert [stage["parser"] for stage in combined["prompt_set"]["stages"]] == [
+        "annotation", "plan", "model",
+    ]
+    assert combined["prompt_set"]["based_on"]["components"][0]["source"]["commit_sha"] == "a" * 40
+
+
+@pytest.mark.asyncio
+async def test_starter_date_failure_is_explicit_and_personal_date_is_selected_only(monkeypatch):
+    monkeypatch.setattr(
+        "src.datamodel_workflow.routes.prompts.read_pinned_prompt",
+        lambda source: bundled_annotation_prompt() if source.path == "prompts/default.yaml"
+        else bundled_modelling_prompt(),
+    )
+    reads = []
+    def date_reader(source):
+        reads.append(source.path)
+        return None
+    app = app_with_git(
+        lambda *args: BranchPrompt("a" * 40, bundled_annotation_prompt(), "b" * 40),
+        lambda *args: None, date_reader=date_reader,
+        lister=lambda *args: PersonalPromptPage((), None),
+    )
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        catalogue = await client.get("/api/prompt-sets/personal")
+        assert catalogue.status_code == 200
+        assert reads == []
+        starter = await client.get("/api/prompt-sets/starters")
+        assert all(item["modified_status"] == "unknown" and item["last_changed_at"] is None
+                   for item in starter.json()["items"])
+        selected = await client.get("/api/prompt-sets/personal/alice/rg_annotation_v1")
+    assert selected.status_code == 200
+    assert selected.json()["last_changed_at"] is None
+    assert reads.count("prompts/personal/alice/rg_annotation_v1.yaml") == 1
+
+
+@pytest.mark.asyncio
+async def test_missing_annotation_starter_preserves_modern_choice(monkeypatch):
+    def read_pinned(source):
+        if source.path == "prompts/default.yaml":
+            raise ValueError("annotation prompt unavailable")
+        return bundled_modelling_prompt()
+
+    monkeypatch.setattr("src.datamodel_workflow.routes.prompts.read_pinned_prompt", read_pinned)
+    app = app_with_git(lambda *args: BranchPrompt("a" * 40, None, None),
+                       lambda *args: None)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.get("/api/prompt-sets/starters")
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()["items"]] == ["rg_cq_shacl_v1"]
+    assert response.json()["omitted"] == [
+        {"id": "rg_ner_opa_v1", "reason": "annotation_source_unavailable"},
+    ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failure", [requests.ConnectionError("offline"), SnapshotSourceError("unavailable")])
+async def test_required_modelling_starter_source_failure_is_explicit(monkeypatch, failure):
+    def read_pinned(_source):
+        raise failure
+
+    monkeypatch.setattr("src.datamodel_workflow.routes.prompts.read_pinned_prompt", read_pinned)
+    app = app_with_git(lambda *args: BranchPrompt("a" * 40, None, None),
+                       lambda *args: None)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.get("/api/prompt-sets/starters")
+    assert response.status_code == 503
+    assert response.json()["detail"] == "configured modelling source is unavailable"
 
 
 @pytest.mark.asyncio

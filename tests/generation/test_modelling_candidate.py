@@ -69,6 +69,54 @@ def test_one_target_changes_and_unchanged_sources_keep_exact_bytes() -> None:
     assert not result.tbox_patch.staged_removals
 
 
+@pytest.mark.parametrize("declaration", ["owl:Class", "owl:ObjectProperty", "owl:DatatypeProperty"])
+def test_existing_only_rejects_new_owned_schema_terms(declaration: str) -> None:
+    with pytest.raises(ValueError, match="existing-only schema policy forbids new"):
+        candidate_artifacts(
+            _model(tbox=PREFIXES + f"own:NewTerm a {declaration} .\n"),
+            base_modules=(_source("own.ttl", BASE),),
+            target_module_path="own.ttl", owned_namespaces=(OWN,),
+            schema_term_mode="existing_only",
+        )
+
+
+def test_existing_only_keeps_existing_schema_and_new_abox_individuals() -> None:
+    model = _model(abox=PREFIXES + "own:newPetition a own:Petition .\n")
+    result = candidate_artifacts(
+        model, base_modules=(_source("own.ttl", BASE),),
+        target_module_path="own.ttl", owned_namespaces=(OWN,),
+        schema_term_mode="existing_only",
+    )
+    assert result.modules[0].content == _source("own.ttl", BASE).content
+    assert "own:newPetition" in model.abox
+
+
+@pytest.mark.parametrize("statement", [
+    "own:NewClass rdfs:subClassOf own:Petition .",
+    "own:newProperty rdfs:subPropertyOf own:parent .",
+    "own:NewRestriction a owl:Restriction .",
+])
+def test_existing_only_rejects_undeclared_schema_axiom_subject(statement: str) -> None:
+    base = BASE + "own:parent a owl:ObjectProperty .\n"
+    with pytest.raises(ValueError, match="existing-only schema policy forbids new schema term"):
+        candidate_artifacts(
+            _model(tbox=PREFIXES + statement),
+            base_modules=(_source("own.ttl", base),),
+            target_module_path="own.ttl", owned_namespaces=(OWN,),
+            schema_term_mode="existing_only",
+        )
+
+
+def test_existing_only_allows_annotation_on_an_existing_schema_subject() -> None:
+    result = candidate_artifacts(
+        _model(tbox=PREFIXES + 'own:Petition rdfs:comment "review note" .'),
+        base_modules=(_source("own.ttl", BASE),),
+        target_module_path="own.ttl", owned_namespaces=(OWN,),
+        schema_term_mode="existing_only",
+    )
+    assert (URIRef(OWN + "Petition"), RDFS.comment, None) in _graph(result.modules[0])
+
+
 def test_changed_existing_value_needs_explicit_owned_removal() -> None:
     target = _source("own.ttl", BASE)
     model = _model(

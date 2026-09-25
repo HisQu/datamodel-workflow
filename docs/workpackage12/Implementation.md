@@ -97,8 +97,57 @@ call was made. The Git database sequence follows the official
 [GitHub Git database documentation](https://docs.github.com/en/rest/guides/using-the-rest-api-to-interact-with-your-git-database)
 and [non-force reference update contract](https://docs.github.com/en/rest/git/refs).
 
-Remaining release gates: run a disposable staging GitHub repository test for
-the exact authenticated API sequence; resolve semantic release issues in the selected
+The developer-only `scripts/verify_publication_staging.py` harness now prepares
+that authenticated staging test. Its input is the strict check's **synthetic**
+`tests/support/publication.py` fixture, not the RG Core closure or a domain
+release decision. First write its six seed files locally:
+
+```powershell
+.venv_test/Scripts/python.exe scripts/verify_publication_staging.py --write-seed .local/wp12-publication-seed
+```
+
+Seed those exact files into a dedicated nonproduction branch under the
+configured GitHub App owner, then record the resulting full branch commit SHA.
+The staging branch should contain no release tag for the chosen version. The
+default invocation reads the Git head, tag, and all six pinned seed blobs and
+runs the real strict publication checker; it makes no Git or Mongo writes:
+
+```powershell
+.venv_test/Scripts/python.exe scripts/verify_publication_staging.py --repository HisQu/datamodel-workflow --branch staging-wp12 --expected-head YOUR_40_CHARACTER_SEED_COMMIT_SHA --version 0.0.1 --operation-id wp12-staging-1
+```
+
+After reviewing that preflight output, the same command with `--execute`,
+`--mongo-uri mongodb://localhost:<port>/`, and
+`--mongo-db dmw_publication_staging` calls the existing GitHub App publisher
+and Mongo publication journal. It writes the owned synthetic files, generated
+output and receipt in one Git commit, advances the staging ref without force,
+creates `staging-wp12_v0.0.1`, records the operation and latest version, and
+replays the same operation ID. It reports the commit, ref, tag, journal flags,
+and replay commit and requires them to agree. Repeating the execution command
+with the same operation ID can resume an operation whose commit was recorded
+before the ref/tag/latest steps completed. Keep the Mongo database isolated;
+the harness creates its staging branch-registry row there if absent. It uses
+the existing `github_io` GitHub App environment credentials and does not print
+them. Never
+point this synthetic verification at a production ontology branch.
+
+On 2026-09-25 the authenticated staging gate passed in
+`HisQu/datamodel-workflow`, using new branch `staging-wp12-20260925` and the
+six synthetic fixture paths only. The seed commit was
+`3f236668a081604203e66586762256ef071b83eb`. Read-only preflight verified
+that exact head and all six blobs; strict checker report SHA-256 was
+`6637d033026fba58f965e46efcfd3a3c00a16ff219741fa3291bf8352a917db3`.
+Execution with operation `wp12-staging-20260925`, isolated local database
+`dmw_publication_staging_20260925`, and version `0.0.1` created commit
+`4f2769556ff0a52822448fc21c473a1aa7e5678a`. The branch head and
+`staging-wp12-20260925_v0.0.1` tag both pointed to that commit; the operation
+journal recorded its commit and tag, and the branch registry recorded latest
+version `0.0.1`. Both the immediate replay and a separate fresh-process replay
+returned the same commit with no new Git commit or tag. No production ontology
+branch or domain release was changed. The staging branch, tag, and local
+database remain available for inspection.
+
+Remaining release gates: resolve semantic release issues in the selected
 Core closure and confirm the shape destination; complete historian review through
 the implemented contract review interface of real CQ outcomes, shapes and accepted fixtures;
 wire the shared checker CLI into

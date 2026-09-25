@@ -220,6 +220,23 @@ async def test_annotation_first_prepares_each_exact_source(
 
 
 @pytest.mark.asyncio
+async def test_annotation_starter_cannot_prepare_without_installed_core_labels(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings, _ = _fixture(
+        monkeypatch, annotate=True,
+        guidelines_text="Keep unresolved identity explicit.",
+    )
+    with pytest.raises(ValueError, match="annotation guidelines contain no label headings"):
+        await runtime.prepare_modelling_request(
+            document_ids=("first",), intent="Model the people.", branch="main",
+            selection=CompletionSelection(provider="test", model="test"),
+            scope=ThreadScope(project_id="rg", owner_id="operator"),
+            settings=settings,
+        )
+
+
+@pytest.mark.asyncio
 async def test_explicit_new_shape_path_can_create_first_owned_rules(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

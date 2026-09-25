@@ -141,6 +141,8 @@ def thread_capabilities(settings: ApplicationSettings) -> dict[str, object]:
             "default_example_count": settings.workflow.max_examples,
             "interpretation_allowed": bool(modelling and modelling.interpretation_allowed),
             "default_interpretation_allowed": bool(modelling and modelling.interpretation_allowed),
+            "schema_term_modes": ["extend_owned", "existing_only"],
+            "default_schema_term_mode": "extend_owned",
         },
     }
 
@@ -168,6 +170,8 @@ async def prepare_request(
     if context_choice is not None:
         if context_choice.interpretation_allowed is not None:
             raise ValueError("annotation has no interpretation policy choice")
+        if context_choice.schema_term_mode is not None:
+            raise ValueError("annotation has no schema term policy choice")
         if (context_choice.example_count is not None
                 and context_choice.example_count > settings.workflow.max_examples):
             raise ValueError("example count exceeds installed workflow limit")

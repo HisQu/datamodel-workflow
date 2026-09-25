@@ -11,7 +11,7 @@ modules rather than maintaining separate implementations of their rules.
 | Verify the running local application | `verify_wp2_local.py`, `verify_wp3_local.py`, `verify_workflow_local.py`, `verify_corpus_local.py` |
 | Explicit live provider smoke checks | `verify_wp3_providers.py` |
 | Check model inputs or replay supplied extraction output | `check_datamodel.py`, `preview_extraction.py` |
-| Evaluate context and reference examples | `benchmark_context.py`, `inspect_core_context.py`, `evaluation_baseline.py` |
+| Evaluate context and reference examples | `benchmark_context.py`, `inspect_core_context.py`, `evaluation_baseline.py`, `evaluate_generation.py` |
 | Reproduce CI setup and offline tests | `test_dependencies.py`, `run_tests.py` |
 | Maintain existing data or run existing batches | `backfill_annotation_spans.py`, `run_e2e_batch.py`, the two sample shell commands |
 

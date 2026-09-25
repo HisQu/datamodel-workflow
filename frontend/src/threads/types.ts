@@ -214,13 +214,15 @@ export interface ThreadCapabilities {
   stages: { intent: boolean; annotation: boolean; datamodel?: boolean; extraction?: boolean };
   context_options?: { knowledge_modes: Array<"full" | "ranked">; max_example_count: number;
     default_example_count: number; interpretation_allowed: boolean; default_knowledge_mode: "full" | "ranked";
-    default_interpretation_allowed: boolean };
+    default_interpretation_allowed: boolean; schema_term_modes?: Array<"extend_owned" | "existing_only">;
+    default_schema_term_mode?: "extend_owned" | "existing_only" };
 }
 
 export interface WorkflowContextChoice {
   knowledge_mode: "full" | "ranked";
   example_count: number | null;
   interpretation_allowed: boolean | null;
+  schema_term_mode?: "extend_owned" | "existing_only";
 }
 
 export interface WorkflowPreview {

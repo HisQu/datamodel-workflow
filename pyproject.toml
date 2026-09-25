@@ -36,7 +36,7 @@ dependencies = [
     "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@9e5321a",
     "gta[anthropic] @ git+https://github.com/HisQu/GTA.git@e20de8e7d20c98b15b4790cd1a5a9c6caa66a002",
     "ner @ git+https://github.com/HisQu/NER.git@ea049def872c2566c45dff5d214d29ee60fe04b0",
-    "rg_ontology_processor @ git+https://github.com/HisQu/Ontology-Development.git@87c48afdbaff2ccdb2b22da36e1807d06dd694b1",
+    "rg_ontology_processor @ git+https://github.com/HisQu/Ontology-Development.git@f81074ae75815e36cf5f51fe2431e7eb994f7cad",
     "opa @ git+https://github.com/HisQu/OPA.git@2e3e8625593ad25896806247d88a08692cb0040e",
     "embedding @ git+https://github.com/HisQu/Embedding.git@22cc250dd4d81fdbd8792136f711e0a1398031ca",
     "ontology_merging @ git+https://github.com/HisQu/ontology-merging.git@d9893887a11f269b5c4b7e323c2e5fad98ba5661",

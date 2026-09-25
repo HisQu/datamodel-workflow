@@ -573,7 +573,15 @@ tool call, access scope and response in the run audit; recheck current grants on
 each dynamic read. Version prompt sections, examples, guidelines and ontology
 inputs as well as the pipeline so replay can reconstruct what each stage saw.
 
-Start with an in-app stage list and prompt-section editor using the existing workspace.
+The composition interface uses one searchable palette, a connected workflow overview
+and a text-first editor for the selected step. The palette presents installed stages,
+reusable prompt components and available materials/tools from their existing registries;
+it owns no execution or storage. Adding a step supplies a useful versioned starter prompt
+that can be rewritten and composed freely, rather than imposing fixed prose sections.
+Compatible tools inherit the project's authorized defaults; do not repeat the entire
+tool catalogue or require the same checkboxes on every step. Inspect or narrow effective
+capabilities on demand, and freeze them at preparation under existing server policy.
+Threads retain conversation and run history and link to the same pipeline revision.
 The acceptance proof is two meaningfully different research recipes, including a non-RG
 corpus, created/configured without changing the engine. A generic abstraction counts only
 when both recipes exercise it; unsupported stage/tool types fail explicitly.
@@ -591,8 +599,10 @@ Recipe applicability uses explicit corpus/document-kind bindings so different
 material can reuse appropriate saved pipelines. The dedicated Pipelines tab exposes
 existing stage controls and supersedes the separate batch interface. Preserve its
 useful behavior during migration and prove that results trace back to their exact
-inputs, steps and checks before retiring the old controls. Deliver this viewer and
-editor after the immediate workpackages, with review and provenance intact.
+inputs, steps and checks before retiring the old controls. Bring a connected overview
+and text-first prompt editing into the next composition slice; full graph authoring
+and batch-interface replacement remain the final interface slice. The current stage
+forms are an implemented interim surface, not acceptance of this intended UX.
 
 ---
 
@@ -824,7 +834,8 @@ Where the material allows unification:
 A task is a validated stage dependency graph; an ordered list is the first supported recipe. Each stage names:
 - a prompt
 - a parser and a validator
-- the request tools it may use
+- its effective request tools, inherited from compatible authorized project defaults
+  with any explicit recipe restriction recorded
 - whether a human has to accept before the next stage runs
 
 RG today is annotate → plan → turtle. With the contracts (3.4), the default RG modelling task
@@ -847,8 +858,10 @@ add, remove or reorder compatible stages in DMW (execution WP29). Earlier output
 available through typed artifact bindings/placeholders; prompt storage has no second scheduler.
 
 Execution WP11 proves this with the RG modelling task and an annotation-free variant,
-validating stage dependencies before a provider call. The first pass may use validated
-the existing configuration/engine. WP29 now requires in-app stage and prompt-section composition over that same schema; a separate visual graph canvas is optional. Full project setup is WP16/24.
+validating stage dependencies before a provider call. WP29 requires in-app stage and
+prompt-section composition over the existing configuration/engine; WP30 provides the
+connected overview and subsequent graph editor for that same contract. Full project
+setup is WP16/24.
 
 ### 6.3 Prompts
 
@@ -869,6 +882,12 @@ the existing configuration/engine. WP29 now requires in-app stage and prompt-sec
   - Sets are referenced by stable ids, never by position.
 - **The template is data too.** A prompt is an ordered list of messages made of text parts and
   placeholders, with no fixed section structure, so any prompting style can be expressed.
+- **Useful starters, free composition.** The shared palette resolves starter prompts and
+  reusable named components through the existing prompt revision owner. Users edit text,
+  reorder or replace components and place source/example references where needed. A saved
+  recipe pins component revisions; adopting an updated component is an explicit new
+  revision, never a silent change to an existing run. Output schemas and authorization
+  remain executable contracts, not mandatory prose scaffolding repeated in the UI.
 - **Placeholders reference data sources with parameters.** Examples: `{examples:5}`,
   `{datamodel.relevant}`, `{document}`, `{stage.plan.output}`. A registry in code describes each
   source: name, meaning, parameters, example output. The UI can offer the sources and explain what
@@ -1376,7 +1395,7 @@ Each row states what would be lost without the part. Decided rows stay as a reco
 | C16 | Hosted runners | runs for users without their own PC setup | **Decided: remove** (non-goal) |
 | C17 | Duplicate-generation lock (placeholder documents, unique open thread per document) | a hard block against accidental duplicate runs; a warning replaces it, since several threads per document are wanted | Remove |
 | C18 | Legacy data migration and a "legacy" review state | nothing; there's a clean start on the core ontology | **Decided: remove** (D3) |
-| C19 | Ongoing sync with the question database / CQ-Manager (roles, groups, terminology) | its collaboration UI for CQ review rounds; DMW's catalogue with review, versioning and executable queries covers the use in modelling | No sync. Import once after the current review round, keeping the UUIDs as origin ids; from then on the catalogue in the ontology repository is the source |
+| C19 | Ongoing sync with the question database / CQ-Manager (roles, groups, terminology) | its collaboration UI for CQ review rounds; DMW's catalogue with review, versioning and executable queries covers the use in modelling | Reuse assessment pending: check with Daniel Motz how CQ-Manager exports questions, UUIDs, revisions and decisions before choosing a narrow import/link adapter. A manual export first retains external UUIDs and export hash as unreviewed origins; private thread messages do not establish team approval. The reviewed Git catalogue remains the executable release source. Do not duplicate the board or assume bidirectional sync. |
 
 ---
 

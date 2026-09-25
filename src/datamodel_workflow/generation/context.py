@@ -28,6 +28,9 @@ class WorkflowContextChoice(FrozenModel):
     knowledge_mode: Literal["full", "ranked"] = "full"
     example_count: int | None = Field(default=None, ge=0, le=20, strict=True)
     interpretation_allowed: bool | None = None
+    schema_term_mode: Literal["extend_owned", "existing_only"] | None = Field(
+        default=None, exclude_if=lambda value: value is None,
+    )
 
 
 class CompletionSelection(FrozenModel):

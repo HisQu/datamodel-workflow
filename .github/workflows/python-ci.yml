@@ -159,6 +159,8 @@ jobs:
           src/datamodel_workflow/routes/validation.py src/datamodel_workflow/routes/prompts.py
           scripts/benchmark_context.py scripts/inspect_core_context.py
           scripts/check_datamodel.py scripts/verify_workflow_local.py scripts/preview_extraction.py
+          scripts/evaluate_generation.py scripts/verify_publication_staging.py
+          tests/tooling/test_evaluate_generation.py tests/tooling/test_verify_publication_staging.py
           src/datamodel_workflow/extraction
           tests/extraction tests/export tests/validation tests/application/test_module_boundaries.py tests/tooling/test_test_layout.py
           tests/generation/test_example_retrieval.py tests/knowledge/test_knowledge_index.py
@@ -198,6 +200,7 @@ jobs:
           python -m mypy --strict --follow-imports=silent
           scripts/benchmark_context.py scripts/inspect_core_context.py
           scripts/check_datamodel.py scripts/verify_workflow_local.py scripts/preview_extraction.py
+          scripts/evaluate_generation.py scripts/verify_publication_staging.py
 
       - name: Evaluation candidate structure
         run: python scripts/evaluation_baseline.py validate tests/fixtures/evaluation/manifest.json

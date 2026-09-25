@@ -14,6 +14,7 @@ from typing import Any, TypeGuard
 SPLITS = ("development", "held_out")
 WORKFLOW_MODES = ("expert_modelling", "batch_extraction")
 REFERENCES = ("ontology", "prompt_set", "cq_catalogue")
+REVIEW_ROLES = ("johannes", "historian")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 COMMIT = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")
 
@@ -40,7 +41,7 @@ def _hash(value: object) -> bool:
     return isinstance(value, str) and SHA256.fullmatch(value) is not None
 
 
-def _local_file(base: Path, relative: object) -> Path:
+def local_evidence_file(base: Path, relative: object) -> Path:
     if not isinstance(relative, str) or not relative.strip():
         raise ValueError("source path must be a nonempty relative path")
     path = Path(relative)
@@ -64,7 +65,7 @@ def _source_text(
     if not _hash(source.get("sha256")):
         errors.append(f"{label}: source.sha256 must be a lowercase SHA-256")
     try:
-        raw = _local_file(base, source.get("path")).read_bytes()
+        raw = local_evidence_file(base, source.get("path")).read_bytes()
         text = raw.decode("utf-8")
     except (OSError, UnicodeError, ValueError) as exc:
         errors.append(f"{label}: source cannot be read as UTF-8 ({exc})")
@@ -192,7 +193,7 @@ def _approvals(
             errors.append(f"{label}: must be an object")
             continue
         role = approval.get("role")
-        if role not in ("johannes", "historian") or not _text(approval.get("name")):
+        if role not in REVIEW_ROLES or not _text(approval.get("name")):
             errors.append(f"{label}: named Johannes/historian reviewer required")
             continue
         try:
@@ -206,7 +207,7 @@ def _approvals(
             )
             continue
         roles.add(role)
-    for role in ("johannes", "historian"):
+    for role in REVIEW_ROLES:
         if role not in roles:
             pending.append(
                 f"named {role} approval of this exact fixture content is missing"
@@ -319,7 +320,7 @@ def candidate_document(
 ) -> dict[str, Any]:
     """Describe a supplied real text file without copying its content or inventing labels."""
     relative = source.resolve().relative_to(root.resolve()).as_posix()
-    raw = _local_file(root, relative).read_bytes()
+    raw = local_evidence_file(root, relative).read_bytes()
     source_text = raw.decode("utf-8")
     if not source_text.strip():
         raise ValueError("source is empty")

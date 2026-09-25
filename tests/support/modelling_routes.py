@@ -9,9 +9,11 @@ from fastapi import FastAPI, Header, HTTPException
 from httpx import ASGITransport, AsyncClient
 
 from src.datamodel_workflow.auth import get_authorized_user
-from src.datamodel_workflow.generation.context import CompletionSelection, WorkflowContextChoice
+from src.datamodel_workflow.generation.context import (
+    CompletionSelection, SourceSection, WorkflowContextChoice,
+)
 from src.datamodel_workflow.generation.modelling import (
-    ModellingInput,
+    AnnotationSourceInput, ModellingInput,
     PreparedModellingRun,
     prepare_modelling,
 )
@@ -73,9 +75,19 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
         choices.append(personal_prompt)
         sources = state["sources"]
         assert isinstance(sources, dict)
+        selected_sources = tuple(sources[item] for item in document_ids)
+        labels = state.get("annotation_labels")
+        annotation_sources = (
+            tuple(AnnotationSourceInput(
+                source_id=item.source_id,
+                header=SourceSection(text=item.text, start=0, end=len(item.text)),
+                allowed_labels=labels,
+            ) for item in selected_sources)
+            if labels else ()
+        )
         inputs: ModellingInput = modelling_inputs(
             intent=intent, branch=branch, selection=selection,
-            sources=tuple(sources[item] for item in document_ids),
+            sources=selected_sources, annotation_sources=annotation_sources,
             context_choice=context_choice,
         )
         source = SOURCE
@@ -83,10 +95,11 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
         if personal_prompt is not None:
             source = SOURCE.model_copy(update={
                 "scope": "personal", "owner_id": personal_prompt.owner_id,
+                "repository": state.get("personal_prompt_repository", SOURCE.repository),
                 "path": f"prompts/personal/{personal_prompt.owner_id}/{personal_prompt.set_id}.yaml",
                 "commit_sha": personal_prompt.commit_sha,
             })
-            prompt_yaml = prompt_yaml.replace(
+            prompt_yaml = state.get("personal_prompt_bytes") or prompt_yaml.replace(
                 "Help a historian develop a model", "Help a researcher develop a model",
             )
         return prepare_modelling(inputs, prompt_yaml=prompt_yaml, source=source)

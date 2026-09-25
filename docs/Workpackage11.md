@@ -130,7 +130,8 @@ Implemented tests include [modelling engine](../tests/generation/test_modelling_
 [proposal evidence](../tests/generation/test_modelling_proposals.py),
 [shared execution](../tests/generation/test_generation_execution.py) and
 [request tools](../tests/generation/test_request_tools.py). The proposed
-`scripts/evaluate_generation.py` and held-out quality comparison remain pending.
+The [offline comparison command](workpackage11/Evaluation.md) is implemented;
+the reviewed held-out corpus, real paired grading and quality decision remain pending.
 Human quality sign-off is separate from passing parser tests.
 
 ## Scope, cleanup and rollout

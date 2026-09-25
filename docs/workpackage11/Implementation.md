@@ -120,8 +120,10 @@ cutting source context silently.
    draft, not reasons to rewrite or approve the historical audit item. Provisional
    identities and the proposed owned shape destination remain explicit.
 2. Run the held-out model/quality comparison with frozen model, prompt and snapshot
-   revisions. The planned evaluation runner and reviewed grading are still pending;
-   contract tests and synthetic browser examples do not establish historical quality.
+   revisions. The [offline comparison command](Evaluation.md) now verifies saved
+   run identities, checker results and explicitly supplied paired grades; the
+   reviewed held-out corpus and real grading are still pending. Contract tests
+   and synthetic browser examples do not establish historical quality.
 3. Review the real two-source correction scenario with Johannes as operator and
    historian. Confirm the intended CQ meaning, evidence interpretation and data
    requirements before publication or extraction.

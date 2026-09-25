@@ -148,6 +148,15 @@ def read_pinned_prompt(source: PromptSource) -> str:
     return pinned.content.decode("utf-8")
 
 
+def prompt_last_changed_at(source: PromptSource) -> str | None:
+    """Read the pinned file's last Git change date through the source adapter."""
+    from ..runtime.snapshots import get_snapshot_source
+
+    return get_snapshot_source().last_pinned_file_change(
+        source.repository, source.commit_sha, source.path,
+    )
+
+
 async def save_personal_prompt(
     *, actor_id: str, source: PromptSource, content: str,
     writer: Callable[[PromptSource, str], Awaitable[None]],

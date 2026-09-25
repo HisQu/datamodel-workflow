@@ -8,13 +8,18 @@ export interface RecipeStage {
   id: string; parser: "annotation" | "plan" | "model"; validator: "annotation" | "plan" | "model";
   depends_on?: string[]; inputs?: Record<string, string>; tools?: string[]; messages: RecipeMessage[];
 }
-export interface RecipeSet { schema_version: 1 | 2; id: string; stages: RecipeStage[] }
+export interface RecipeBasedOn { display_name: string; components: Array<{
+  role: "annotation" | "modelling"; source: RecipeSource; prompt_sha256: string }> }
+export interface RecipeSet { schema_version: 1 | 2; id: string; stages: RecipeStage[]; based_on?: RecipeBasedOn }
 export interface RecipeStageType { type: RecipeStage["parser"]; output: string;
   inputs: Array<{ name: string; accepts: string; required: boolean }>; tools: string[] }
+export interface RecipeSource { repository: string; commit_sha: string; path: string; scope: string; owner_id?: string | null }
+export interface RecipeStarter { id: string; display_name: string; description: string; last_changed_at: string | null;
+  modified_status: "verified" | "unknown"; components: Array<{ role: "annotation" | "modelling";
+    source: RecipeSource; prompt_sha256: string; last_changed_at: string | null }>; prompt_set: RecipeSet }
+export interface RecipeStarterOmission { id: string; reason: string }
 
-const outputPort = { annotation: "annotations", plan: "plan", model: "prior_model" } as const;
-
-export function upgradeModellingRecipe(recipe: RecipeSet): RecipeSet {
+export function upgradeModellingRecipe(recipe: RecipeSet, types: RecipeStageType[]): RecipeSet {
   if (recipe.schema_version === 2) return copyRecipe(recipe, false);
   const previous = new Map<string, RecipeStage>();
   const stages = recipe.stages.map(stage => {
@@ -23,7 +28,9 @@ export function upgradeModellingRecipe(recipe: RecipeSet): RecipeSet {
       /\{stage\.([a-z][a-z0-9_-]*)\.output\}/g, (_marker, id: string) => {
         const producer = previous.get(id);
         if (!producer || !stage.depends_on?.includes(id)) throw new Error("recipeCompositionUnsupported");
-        const port = outputPort[producer.parser];
+        const output = types.find(type => type.type === producer.parser)?.output;
+        const port = types.find(type => type.type === stage.parser)?.inputs.find(input => input.accepts === output)?.name;
+        if (!port) throw new Error("recipeCompositionUnsupported");
         if (inputs[port] && inputs[port] !== id) throw new Error("recipeCompositionAmbiguous");
         inputs[port] = id;
         return `{input.${port}}`;
@@ -38,7 +45,7 @@ export function upgradeModellingRecipe(recipe: RecipeSet): RecipeSet {
 }
 
 export interface RecipeDocument {
-  source: { commit_sha: string; scope: string; owner_id?: string } | null;
+  source: Partial<RecipeSource> & { commit_sha: string; scope: string } | null;
   content: string; prompt_set: RecipeSet; blob_sha?: string | null;
   can_write?: boolean; write_reason?: string | null;
 }
@@ -54,8 +61,36 @@ export function copyRecipe(recipe: RecipeSet, rename = true): RecipeSet {
     messages: stage.messages.map(message => ({ ...message })),
   })) };
 }
+export function insertRecipeStage(recipe: RecipeSet, source: RecipeStage, definition: RecipeStageType,
+  types: RecipeStageType[]): RecipeSet {
+  if (recipe.schema_version !== 2) throw new Error("recipeCompositionUnsupported");
+  const existing = new Set(recipe.stages.map(stage => stage.id));
+  let number = 2;
+  while (existing.has(`${definition.type}_${number}`)) number += 1;
+  const firstPlan = recipe.stages.findIndex(stage => stage.parser === "plan");
+  const insertion = definition.type === "model" ? recipe.stages.length :
+    definition.type === "annotation" && firstPlan >= 0 ? firstPlan : recipe.stages.length - 1;
+  const prior = recipe.stages.slice(0, insertion);
+  const inputs: Record<string, string> = {};
+  for (const port of definition.inputs) {
+    const producer = [...prior].reverse().find(stage =>
+      types.find(type => type.type === stage.parser)?.output === port.accepts);
+    const used = source.messages.some(message => message.template.includes(`{input.${port.name}}`));
+    if (producer && (port.required || used)) inputs[port.name] = producer.id;
+    else if (port.required || used) throw new Error("recipeCompositionUnsupported");
+  }
+  const stage: RecipeStage = { ...source, id: `${definition.type}_${number}`, parser: definition.type,
+    validator: definition.type, depends_on: undefined, inputs, tools: [...(source.tools ?? [])],
+    messages: source.messages.map(message => ({ ...message })) };
+  for (const port of definition.inputs) if (inputs[port.name] && !stage.messages.some(message =>
+    message.template.includes(`{input.${port.name}}`)))
+    stage.messages.push({ role: "user", template: `{input.${port.name}}` });
+  return { ...recipe, stages: [...prior, stage, ...recipe.stages.slice(insertion)] };
+}
 export const recipeApi = (api: ApiClient) => ({
   default: (task: RecipeTask) => api.get<RecipeDocument>(`/api/prompt-sets/default?task=${task}`),
+  starters: (task: RecipeTask) => api.get<{ items: RecipeStarter[]; omitted?: RecipeStarterOmission[] }>(
+    `/api/prompt-sets/starters?task=${task}`),
   catalog: (task: RecipeTask, cursor?: string) => {
     const params = new URLSearchParams({ task });
     if (cursor) params.set("cursor", cursor);
