@@ -33,9 +33,10 @@ editor uses thread revisions or reviewed module Git changes. Separate software
 readiness for a draft trial from historian CQ expectations and release approval.
 The [benefice-petition example](workpackage29/BeneficePetitionPipelineExample.md)
 starts with manual CQ consolidation and source evidence before proposing any Core
-term or annotation-label change. Check CQ-Manager export and decision identities
-with Daniel Motz before an adapter; retain origin UUIDs and discussion links in
-the existing thread while the reviewed Git catalogue owns executable releases.
+term or annotation-label change. The linked source review now confirms CQ-Manager's
+consolidation API and the export/history gaps. Confirm Daniel Motz's intended version
+and address project-access checks before live integration; capture exact result and
+discussion snapshots while the reviewed Git catalogue owns executable releases.
 Its tailored plan → model recipe `benefice_petition_design_20260925` was saved
 to personal Git at `c04eca775bcb5ae8a640f9a1ebbc8f3d760bd3a5` with the
 installed `term_search` and `term_details` tools; this is a recipe artifact,

@@ -15,3 +15,62 @@ For a manual trial, after importing HYP-001 as a clearly fictional source and co
 | 5. Review labels and test consequences | Separately decide whether any text span needs a change to the explicitly authored label list or guidelines. A petition modelling term may need no new NER label at all. Review a candidate source/shape/CQ bundle, then test held-out cases: petition without grant or possession, explicitly recorded grant, missing source link, and unsupported possession. Keep expected empty answers distinct from missing expectations. | **Manual label and historical review; existing deterministic checker for supported artifacts.** Promotion of CQs, guideline changes, release and held-out evaluation require their own reviewed revisions. Do not tune against the held-out cases or silently weaken a CQ or rule to make a check pass. |
 
 For an actionable trial today, the historian places the manually consolidated CQ decisions in the selected saved intent message, selects an authorized imported document, and uses the real `rg_cq_shacl_v1` starter. Earlier discussion and optional external references remain traceable but are not implicitly supplied to the model. The thread's preview, attempt, draft, correction and review identities preserve what the model actually saw and what its owner decided; they do not prove team consensus or external discussion content. The current `model_review` receipt reviews the draft as a whole, not a checkpoint between arbitrary stages. A future shared decision reference should tie rationale, reviewer, result, supersession and optional CQ-Manager/issue discussion snapshot to the exact artifact revision. Do not automatically post private thread material to an issue. Before any CQ-Manager sync, inspect its API/export and manually map external UUIDs and an export hash as **unreviewed origins**; only explicit review can promote them into the pinned Git CQ catalogue, the executable release source.
+
+## CQ-Manager reuse: inspected source and integration boundary
+
+Source review on 2026-09-25 inspected backend `main` at
+[`046b1c7`](https://github.com/HisQu/CQ-Manager-Backend/tree/046b1c73dc7bfd819481d88fb23bbdbf9d96a662)
+and frontend `main` at
+[`c5a3732`](https://github.com/HisQu/CQ-Manager-Frontend/tree/c5a37324e44747e91e12e1a0b5c2c8827300ca20).
+This is a code review, not a deployed-service test or confirmation that these are
+the versions Daniel intends to supply. Neither upstream repository was changed.
+
+Reuse the existing consolidation workspace. It already links several source
+questions to a resulting question and records the engineer. Question detail
+includes UUID, version number, author/editor, comments, ratings, references,
+example answer and optional SPARQL. The Vue frontend should remain independently
+owned; copying it into DMW's React frontend would create a second implementation.
+Relevant owners are the backend
+[consolidation API](https://github.com/HisQu/CQ-Manager-Backend/blob/046b1c73dc7bfd819481d88fb23bbdbf9d96a662/src/app/domain/consolidations/controllers.py),
+[question DTOs](https://github.com/HisQu/CQ-Manager-Backend/blob/046b1c73dc7bfd819481d88fb23bbdbf9d96a662/src/app/domain/questions/dtos.py)
+and frontend
+[consolidation view](https://github.com/HisQu/CQ-Manager-Frontend/blob/c5a37324e44747e91e12e1a0b5c2c8827300ca20/src/views/ConsolidationDetailView.vue).
+
+The [current export dialog](https://github.com/HisQu/CQ-Manager-Frontend/blob/c5a37324e44747e91e12e1a0b5c2c8827300ca20/src/components/ExportCqModal.vue)
+writes selectable Markdown/CSV fields. IDs are optional; revision, SPARQL,
+discussion history and consolidation links are not export fields. This is a
+reading exchange, not a complete provenance bundle. Prefer a deliberately
+captured JSON/API snapshot of selected question details and their consolidation
+over trying to reconstruct that information from Markdown.
+
+The first adapter should preserve the source instance, project/group, question
+and consolidation UUIDs, current question version, source-to-result links,
+selected discussion evidence and attribution, plus exact captured bytes/hash.
+An explicit DMW review selects the wording, scope and mapping to an owned module;
+existing `validation/catalogue.py` remains the executable catalogue codec.
+Natural-language example answers stay proposals until translated into reviewed
+expected outcomes. Missing queries or expectations remain unassessed. Re-imports
+create explicit new revisions; no silent synchronization or second CQ registry.
+
+Two source-level gaps must be resolved for the integration:
+
+- [Question history](https://github.com/HisQu/CQ-Manager-Backend/blob/046b1c73dc7bfd819481d88fb23bbdbf9d96a662/src/app/domain/versions/models.py)
+  retains old wording, version number and editor, but not the old query,
+  references or example answer. Consolidations refer to mutable question rows,
+  not frozen source versions; comments are attached to the question rather than
+  an exact question revision. The adapter must capture current content and state
+  this limit, not invent missing historical provenance. A rating or consolidation
+  record is not a version-bound team approval.
+- The inspected question/consolidation controllers have no project-membership
+  guards, while their permission middleware only adds response headers.
+  Consolidation creation also selects source questions by ID without constraining
+  them to the target project. Before shared live integration, verify and fix these
+  boundaries upstream with cross-project tests. DMW must independently authorize
+  its import destination and must not forward private threads or provider credentials.
+
+Acceptance for the adapter: a captured consolidation retains every selected source
+ID and its result; later remote edits do not change a prepared run; missing lineage
+is visible; replaying an identical capture does not duplicate questions; a foreign
+project cannot read or contribute questions; an imported rating/example never
+becomes approval or a passing regression automatically. Until that adapter exists,
+the manual selected-intent checkpoint above remains the working path.
