@@ -1,0 +1,51 @@
+"""Extraction policy without execution, provider or storage dependencies."""
+
+from __future__ import annotations
+
+import math
+from typing import Self
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from ..datamodel_snapshots.models import SourceRequest
+from ..validation.models import ValidationPolicy
+
+
+class ExtractionLimits(BaseModel):
+    """Caller-owned limits frozen with each extraction attempt."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    max_source_characters: int = Field(default=100_000, ge=1)
+    max_intent_characters: int = Field(default=16_000, ge=1)
+    feedback_limit: int = Field(default=0, ge=0)
+    max_output_tokens: int = Field(default=4096, ge=1)
+    request_token_budget: int = Field(default=32_000, ge=1)
+    max_total_provider_calls: int = Field(default=1, ge=1)
+    max_total_estimated_tokens: int = Field(default=32_000, ge=1)
+    deadline_seconds: float = Field(default=120.0, gt=0, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def feedback_fits_call_budget(self) -> Self:
+        if self.feedback_limit + 1 > self.max_total_provider_calls:
+            raise ValueError("extraction feedback exceeds the provider call budget")
+        return self
+
+
+class ExtractionConfig(ExtractionLimits):
+    """Pinned prompt and one-record draft checking policy; no release authority."""
+
+    prompt_source: SourceRequest
+    policy: ValidationPolicy = Field(default_factory=lambda: ValidationPolicy(
+        scope="document", require_shapes=True, require_reviewed=False,
+    ))
+
+    @model_validator(mode="after")
+    def draft_contract(self) -> Self:
+        if (self.policy.scope != "document" or not self.policy.require_shapes
+                or self.policy.require_reviewed):
+            raise ValueError("extraction pilot needs document scope and required shapes without release review")
+        if (not math.isfinite(self.policy.max_seconds) or self.policy.max_seconds <= 0
+                or self.policy.max_triples <= 0):
+            raise ValueError("extraction checker needs positive finite seconds and triple limit")
+        return self

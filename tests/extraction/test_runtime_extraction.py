@@ -14,7 +14,8 @@ from src.datamodel_workflow.datamodel_snapshots.models import (
 )
 from src.datamodel_workflow.generation.context import CompletionSelection
 from src.datamodel_workflow.runtime import extraction as runtime
-from src.datamodel_workflow.threads.config import ExtractionConfig, WorkflowConfig
+from src.datamodel_workflow.extraction.config import ExtractionConfig
+from src.datamodel_workflow.threads.config import WorkflowConfig
 from src.datamodel_workflow.threads.models import ThreadScope
 from src.datamodel_workflow.threads.queue import WorkerPolicy
 from src.datamodel_workflow.validation.models import ValidationPolicy

@@ -2,16 +2,14 @@
 
 from __future__ import annotations
 
-import math
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..datamodel_snapshots.models import SourceRequest
-from ..extraction.prepared import ExtractionLimits
+from ..extraction.config import ExtractionConfig
 from ..knowledge.config import KnowledgeConfig
 from ..projects.context import SourcePath, StableId
-from ..validation.models import ValidationPolicy
 from .queue import WorkerPolicy
 
 
@@ -28,27 +26,6 @@ class ModellingConfig(BaseModel):
     example_task: Literal["annotation"] | None = None
     max_total_provider_calls: int = Field(default=16, ge=1, le=128)
     max_total_estimated_tokens: int = Field(default=120000, ge=1, le=2000000)
-
-
-class ExtractionConfig(ExtractionLimits):
-    """Pinned prompt and one-record draft pilot budget; no release authority."""
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-    prompt_source: SourceRequest
-    policy: ValidationPolicy = Field(default_factory=lambda: ValidationPolicy(
-        scope="document", require_shapes=True, require_reviewed=False,
-    ))
-
-    @model_validator(mode="after")
-    def draft_contract(self) -> ExtractionConfig:
-        if (self.policy.scope != "document" or not self.policy.require_shapes
-                or self.policy.require_reviewed):
-            raise ValueError("extraction pilot needs document scope and required shapes without release review")
-        if (not math.isfinite(self.policy.max_seconds) or self.policy.max_seconds <= 0
-                or self.policy.max_triples <= 0):
-            raise ValueError("extraction checker needs positive finite seconds and triple limit")
-        return self
 
 
 class WorkflowConfig(BaseModel):

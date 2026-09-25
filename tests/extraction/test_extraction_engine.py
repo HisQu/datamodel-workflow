@@ -10,7 +10,8 @@ from gta.completion import CompletionResponse, CompletionService, Message, MockA
 
 from src.datamodel_workflow.extraction.candidate import prepare_candidate
 from src.datamodel_workflow.extraction.engine import run_extraction
-from src.datamodel_workflow.extraction.prepared import ExtractionLimits, prepare_extraction
+from src.datamodel_workflow.extraction.config import ExtractionLimits
+from src.datamodel_workflow.extraction.prepared import prepare_extraction
 from src.datamodel_workflow.generation.context import CompletionSelection
 from src.datamodel_workflow.generation.checks import contract_issues
 from src.datamodel_workflow.generation.execution import RunBudget

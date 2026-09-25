@@ -10,7 +10,8 @@ import pytest
 from src.datamodel_workflow.extraction.candidate import prepare_candidate
 from src.datamodel_workflow.extraction.engine import ExtractionResult
 from src.datamodel_workflow.extraction.output import ExtractionOutput, encode_extraction_result
-from src.datamodel_workflow.extraction.prepared import ExtractionLimits, prepare_extraction
+from src.datamodel_workflow.extraction.config import ExtractionLimits
+from src.datamodel_workflow.extraction.prepared import prepare_extraction
 from src.datamodel_workflow.generation.context import CompletionSelection
 from src.datamodel_workflow.generation.context import ValidationReport
 from src.datamodel_workflow.runtime.generation import WorkflowExecutor
