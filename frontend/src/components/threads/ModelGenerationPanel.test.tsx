@@ -8,7 +8,7 @@ jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) =>
 jest.mock("../../hooks/useModelCatalog", () => {
   const reload = jest.fn(async () => {});
   return { useModelCatalog: () => ({ models: [{ provider: "test", provider_model_id: "test", display_name: "Test" }],
-    selectedModel: "test:test", selectedEntry: { provider: "test", provider_model_id: "test" },
+    selectedModel: "test:test", selectedEntry: { provider: "test", provider_model_id: "test", connection_id: "installation" },
     setSelectedModel: jest.fn(), loading: false, error: null, unavailableProviders: [], reload }) };
 });
 
@@ -30,7 +30,7 @@ test("revision uses the saved correction and selected linked source records", ()
   expect(screen.getByText(/Correct the source reading/)).toBeTruthy();
   fireEvent.click(screen.getByLabelText("RG-2"));
   fireEvent.click(screen.getByRole("button", { name: "threads.reviseModel" }));
-  expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "test" }, ["RG-1"], "correction", "draft-1");
+  expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "test", connection_id: "installation" }, ["RG-1"], "correction", "draft-1");
 });
 
 test("both linked records are selected for the first proposal", () => {
@@ -38,7 +38,7 @@ test("both linked records are selected for the first proposal", () => {
   render(<ModelGenerationPanel api={{} as ApiClient} thread={{ ...thread, status: "needs_input", current_draft: null }}
     items={items.slice(0, 1)} ready reasons={[]} busy={false} onRun={onRun} />);
   fireEvent.click(screen.getByRole("button", { name: "threads.generateModel" }));
-  expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "test" }, ["RG-1", "RG-2"], "request", undefined);
+  expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "test", connection_id: "installation" }, ["RG-1", "RG-2"], "request", undefined);
 });
 
 test("a previous draft requires a newly saved correction before another provider call", () => {
@@ -56,7 +56,7 @@ test("a failed attempt without a current draft does not reuse an older draft as 
   render(<ModelGenerationPanel api={{} as ApiClient} thread={{ ...thread, current_draft: null, status: "failed" }}
     items={failedItems} ready reasons={[]} busy={false} onRun={onRun} />);
   fireEvent.click(screen.getByRole("button", { name: "threads.generateModel" }));
-  expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "test" }, ["RG-1", "RG-2"], "new-message", undefined);
+  expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "test", connection_id: "installation" }, ["RG-1", "RG-2"], "new-message", undefined);
 });
 
 test("a selected saved recipe passes its exact revision to a new model attempt", async () => {
@@ -67,7 +67,8 @@ test("a selected saved recipe passes its exact revision to a new model attempt",
       { id: "model", parser: "model", validator: "model", depends_on: ["plan"],
         messages: [{ role: "user", template: "{stage.plan.output}" }] },
     ] } };
-  const api = { get: jest.fn((path: string) => Promise.resolve(path.includes("/personal/") ? saved :
+  const api = { get: jest.fn((path: string) => Promise.resolve(path.startsWith("/api/connections?") ?
+    { items: [], next_cursor: null } : path.includes("/personal/") ? saved :
     { ...saved, source: { scope: "default", commit_sha: "a".repeat(40) }, can_write: true })), post: jest.fn(), put: jest.fn() } as unknown as ApiClient;
   render(<ModelGenerationPanel api={api} ownerId="owner" thread={{ ...thread, status: "needs_input", current_draft: null }}
     items={items.slice(0, 1)} ready reasons={[]} busy={false} onRun={onRun} />);
@@ -77,6 +78,6 @@ test("a selected saved recipe passes its exact revision to a new model attempt",
   fireEvent.click(screen.getByRole("button", { name: "threads.recipeLoad" }));
   await waitFor(() => expect((screen.getByRole("button", { name: "threads.generateModel" }) as HTMLButtonElement).disabled).toBe(false));
   fireEvent.click(screen.getByRole("button", { name: "threads.generateModel" }));
-  expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "test" }, ["RG-1", "RG-2"], "request", undefined,
+  expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "test", connection_id: "installation" }, ["RG-1", "RG-2"], "request", undefined,
     { owner_id: "owner", set_id: "my_recipe", commit_sha: "c".repeat(40) });
 });

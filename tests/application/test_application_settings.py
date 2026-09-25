@@ -91,6 +91,16 @@ def test_existing_launcher_option_is_outside_application_settings():
     assert environment == {"DMW_DEV_LOG_DIR": "launcher-logs"}
 
 
+def test_connection_encryption_key_is_outside_public_settings():
+    environment = {"DMW_CONNECTION_KEYRING": "private-keyring-material"}
+
+    settings = load_application_settings(environ=environment)
+
+    assert settings.model_dump() == load_application_settings(environ={}).model_dump()
+    assert "private-keyring-material" not in settings.model_dump_json()
+    assert environment == {"DMW_CONNECTION_KEYRING": "private-keyring-material"}
+
+
 def test_captured_process_values_survive_legacy_environment_mutation(monkeypatch):
     monkeypatch.setenv("DMW_PROJECT__CORPUS_ID", "process")
     captured = dict(os.environ)
@@ -207,11 +217,17 @@ class BlockLegacy(importlib.abc.MetaPathFinder):
             raise AssertionError('Foundation imported legacy runtime: ' + fullname)
 sys.meta_path.insert(0, BlockLegacy())
 from src.datamodel_workflow.settings import load_application_settings
-assert load_application_settings(environ={}).project.project_id == 'rg'
+settings = load_application_settings()
+assert settings.project.project_id == 'rg'
+assert 'private-keyring-material' not in settings.model_dump_json()
 """
+    environment = {name: value for name, value in os.environ.items()
+                   if not name.upper().startswith("DMW_")}
+    environment["DMW_CONNECTION_KEYRING"] = "private-keyring-material"
     result = subprocess.run(
         [sys.executable, "-c", script],
         cwd=Path(__file__).resolve().parents[2],
+        env=environment,
         capture_output=True,
         text=True,
         timeout=30,

@@ -11,12 +11,13 @@ from pathlib import Path
 
 from gta.completion.errors import RateLimitedError
 
+from ..connections.models import ConnectionKeyUnavailable, ConnectionUnavailable
 from .acceptance import AcceptanceConflict, AcceptanceService
 from .queue import ThreadQueue, WorkerPolicy, scope_of
 from .repository import MongoDocument
 
 logger = logging.getLogger(__name__)
-Execute = Callable[[MongoDocument], Awaitable[tuple[MongoDocument, bool]]]
+Execute = Callable[[MongoDocument, str], Awaitable[tuple[MongoDocument, bool]]]
 
 
 @contextmanager
@@ -89,7 +90,9 @@ class ThreadWorker:
     async def _execute(self, claimed: MongoDocument) -> None:
         cancelled_by_owner = asyncio.Event()
         monitor_failed = asyncio.Event()
-        execution = asyncio.ensure_future(self.execute(claimed["work"]["prepared"]))
+        execution = asyncio.ensure_future(self.execute(
+            claimed["work"]["prepared"], claimed["owner_id"],
+        ))
         monitor = asyncio.create_task(
             self._watch_claim(claimed, execution, cancelled_by_owner, monitor_failed)
         )
@@ -106,6 +109,10 @@ class ThreadWorker:
                 await self.queue.defer(
                     claimed, policy=self.policy, retry_after=error.retry_after
                 )
+        except ConnectionUnavailable:
+            await self.queue.needs_input(claimed, "connection_unavailable")
+        except ConnectionKeyUnavailable:
+            await self.queue.fail(claimed, "connection_key_unavailable")
         except asyncio.CancelledError:
             if cancelled_by_owner.is_set():
                 return

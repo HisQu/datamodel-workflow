@@ -23,6 +23,9 @@ class CorpusService:
         """Managed revisions win; never refresh them implicitly from upstream."""
         stored = await self.repository.current_many(self.scope, document_ids)
         missing = [identifier for identifier in document_ids if identifier not in stored]
+        if missing:
+            removed = await self.repository.generations.removed_ids(self.scope, tuple(missing))
+            missing = [identifier for identifier in missing if identifier not in removed]
         if missing and self.fallback is not None:
             found = await load_current_documents(
                 self.fallback, missing, project_id=self.scope.project_id,

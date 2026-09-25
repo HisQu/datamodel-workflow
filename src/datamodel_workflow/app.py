@@ -36,7 +36,7 @@ from .ontology_helpers import OPA_FULL_ONTOLOGY_MAX_CHARS
 from .request_logging import (
     sanitize_request_body_for_logging,
     should_omit_request_body_logging,
-    validation_errors_for_logging,
+    sanitize_validation_errors,
 )
 from .background_workers import shutdown_background_workers
 from MongoDBAPI.database_connector import close_mongo_client, get_db
@@ -60,8 +60,10 @@ from .runtime.inputs import load_thread_references
 from .routes.issues import create_issue_router
 from .routes.regests import create_regests_router
 from .routes.corpus import create_corpus_router
+from .routes.connections import create_connections_router
+from .connections.service import COLLECTION as CONNECTIONS_COLLECTION, ConnectionService
 from .corpus.service import CorpusService
-from .corpus.import_service import ImportService
+from .corpus.imports.service import ImportService
 from .projects.corpus_sources import installed_corpus_source
 
 DB_NAME = os.getenv("MONGO_DB", "UserData")
@@ -85,7 +87,11 @@ async def _app_lifespan(_app: FastAPI):
     await branch_storage.ensure_main_branch()
     await ensure_progress_indexes()
     await ensure_workflow_event_indexes()
-    await ImportService((await _corpus_service()).repository).ensure_indexes()
+    await ImportService(
+        (await _corpus_service()).repository,
+        limits=application_settings.project.corpus_imports.limits,
+    ).ensure_indexes()
+    await ConnectionService((await get_db(DB_NAME))[CONNECTIONS_COLLECTION]).ensure_indexes()
     try:
         yield
     finally:
@@ -107,6 +113,13 @@ app.add_middleware(
 )
 app.include_router(auth.router, prefix="/auth", tags=["auth"])
 app.include_router(create_validation_router())
+
+
+async def _connection_collection():
+    return (await get_db(DB_NAME))[CONNECTIONS_COLLECTION]
+
+
+app.include_router(create_connections_router(_connection_collection))
 
 
 async def _corpus_service() -> CorpusService:
@@ -198,13 +211,15 @@ async def handle_request_validation_error(
         "Request validation failed for %s %s: errors=%s body=%s",
         request.method,
         request.url.path,
-        validation_errors_for_logging(exc.errors(), request.url.path),
+        sanitize_validation_errors(exc.errors(), request.url.path),
         sanitized_body,
     )
     return JSONResponse(
         status_code=422,
         content={
-            "detail": jsonable_encoder(exc.errors()),
+            "detail": jsonable_encoder(sanitize_validation_errors(
+                exc.errors(), request.url.path,
+            )),
             "message": _tr(request, "common.request_validation_failed"),
         },
     )

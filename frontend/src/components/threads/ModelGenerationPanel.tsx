@@ -6,6 +6,7 @@ import { FORM_CONTROL_CLASS } from "../ui/formStyles";
 import GenerationModelPicker from "./GenerationModelPicker";
 import RecipeControl from "./RecipeControl";
 import { PersonalRecipeChoice } from "../../threads/recipes";
+import { ModelSelection } from "../../types/modelCatalog";
 
 interface Props {
   api: ApiClient;
@@ -15,7 +16,7 @@ interface Props {
   ready: boolean;
   reasons: string[];
   busy: boolean;
-  onRun: (selection: { provider: string; model: string }, documentIds: string[], intentItemId: string,
+  onRun: (selection: ModelSelection, documentIds: string[], intentItemId: string,
     priorDraftItemId?: string, recipe?: PersonalRecipeChoice | null) => Promise<void>;
 }
 
@@ -50,7 +51,7 @@ export default function ModelGenerationPanel({ api, ownerId = null, thread, item
         {t(`threads.modelReason.${reason}`, { defaultValue: reason })}</li>)}</ul>}</div> : <>
       <RecipeControl api={api} task="datamodel" ownerId={ownerId} busy={busy}
         onChoiceChange={setRecipe} onPendingChange={setRecipePending} />
-      <GenerationModelPicker api={api} useCase="ontology" selectId="threads-model-design" busy={busy}
+      <GenerationModelPicker api={api} useCase="ontology" allowPersonal ownerId={ownerId} selectId="threads-model-design" busy={busy}
         buttonLabel={priorDraftId ? t("threads.reviseModel") : t("threads.generateModel")}
         disabled={recipePending || needsCorrection || !latestMessage || !selectedIds.length}
         onGenerate={selection => latestMessage ? recipe ?

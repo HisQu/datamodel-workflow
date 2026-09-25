@@ -74,7 +74,7 @@ def make_attempt(prepared: PreparedWork, intent_ids: tuple[str, ...]) -> Attempt
                       for item in contract.cq_catalogues.values()),
             shapes=tuple(ArtifactRevision(artifact_id=item.path, revision=item.sha256)
                          for item in shapes),
-            connection_id=prepared.selection.provider,
+            connection_id=prepared.selection.connection_id,
             model_id=prepared.selection.model,
         )
     if isinstance(prepared, PreparedModellingRun):
@@ -88,7 +88,7 @@ def make_attempt(prepared: PreparedWork, intent_ids: tuple[str, ...]) -> Attempt
                       for value in inputs.base.cq_catalogues.values()),
             shapes=tuple(ArtifactRevision(artifact_id=value.path, revision=value.sha256)
                          for value in inputs.shape_modules),
-            connection_id=inputs.selection.provider, model_id=inputs.selection.model,
+            connection_id=inputs.selection.connection_id, model_id=inputs.selection.model,
             context_identity_sha256=inputs.index_identity_sha256,
             example_documents=tuple(example.document for example in inputs.examples),
             example_selection_reason=inputs.example_selection_reason,
@@ -97,7 +97,7 @@ def make_attempt(prepared: PreparedWork, intent_ids: tuple[str, ...]) -> Attempt
         attempt_id=uuid4().hex, intent_item_ids=intent_ids,
         documents=(prepared.document,), snapshot=prepared.snapshot,
         prompt=ArtifactRevision(artifact_id=prepared.prompt_id, revision=prepared.prompt_sha256),
-        connection_id=prepared.selection.provider, model_id=prepared.selection.model,
+        connection_id=prepared.selection.connection_id, model_id=prepared.selection.model,
         context_identity_sha256=prepared.context_identity_sha256,
         example_documents=prepared.example_documents,
         example_selection_reason=prepared.example_selection_reason,

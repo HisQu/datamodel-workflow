@@ -18,6 +18,7 @@ import ExtractionRunPanel from "./ExtractionRunPanel";
 import ThreadBatchPanel from "./ThreadBatchPanel";
 import { setThreadWorkspaceOwner } from "../../threads/workspaceMemory";
 import { PersonalRecipeChoice } from "../../threads/recipes";
+import { ModelSelection } from "../../types/modelCatalog";
 import "./threads.css";
 
 interface Props {
@@ -174,14 +175,14 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
       return false;
     } finally { if (isCurrent(serial, context)) setBusy(false); }
   };
-  const generate = async (thread: Thread, targetDocumentId: string, selection: { provider: string; model: string }, recipe: PersonalRecipeChoice | null) => {
+  const generate = async (thread: Thread, targetDocumentId: string, selection: ModelSelection, recipe: PersonalRecipeChoice | null) => {
     const success = await mutate(() => threadApi.generate(thread._id, {
       expected_revision: thread.revision, target_document_id: targetDocumentId, selection,
       ...(recipe ? { personal_prompt: recipe } : {}),
     }));
     if (success) setGeneratingSaved(false);
   };
-  const generateModel = async (selection: { provider: string; model: string }, documentIds: string[],
+  const generateModel = async (selection: ModelSelection, documentIds: string[],
     intentItemId: string, priorDraftItemId?: string, recipe?: PersonalRecipeChoice | null) => {
     if (!selected) return;
     const success = await mutate(() => threadApi.generateModel(selected._id, {
@@ -191,7 +192,7 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
     }));
     if (success) setGeneratingSaved(false);
   };
-  const extract = async (selection: { provider: string; model: string }, documentId: string,
+  const extract = async (selection: ModelSelection, documentId: string,
     intentItemId: string, candidateSha256: string) => {
     if (!selected) return;
     const success = await mutate(async () => (await threadApi.extract(selected._id, {
@@ -254,7 +255,7 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
             aria-controls="threads-inbox-list" onClick={() => setShowMobileList(value => !value)}>{t("threads.listTitle")}</AppButton>
           {filterDocumentId && <AppButton size="sm" onClick={() => setQuery({ thread_document: null })}>{t("threads.showAll")}</AppButton>}
         </div>
-        <ThreadBatchPanel api={api} branch={activeBranch} ready={Boolean(capabilities?.annotation_ready)}
+        <ThreadBatchPanel key={`${userId ?? ""}:${activeBranch}`} api={api} ownerId={userId} branch={activeBranch} ready={Boolean(capabilities?.annotation_ready)}
           onOpenThread={select} expanded={params.get("batch") === "1"}
           onExpandedChange={expanded => setQuery({ batch: expanded ? "1" : null })} />
         {actionError && <p role="alert" className="threads-error">{actionError}</p>}
@@ -320,7 +321,7 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
             generationPanel={generatingSaved && (selected.task === "extraction" ? selected.status === "needs_input" :
               ["needs_input", "needs_review", "failed"].includes(selected.status)) &&
               (selected.task === "extraction" ?
-              <ExtractionRunPanel key={`${selected._id}:extraction`} api={api} thread={selected} items={selectedItems}
+              <ExtractionRunPanel key={`${selected._id}:extraction`} api={api} ownerId={userId} thread={selected} items={selectedItems}
                 ready={Boolean(capabilities?.extraction_ready)} reasons={capabilities?.extraction_reasons ?? []}
                 busy={busy} onRun={extract} /> : selected.task === "datamodel" ?
               <ModelGenerationPanel key={`${selected._id}:datamodel`} api={api} ownerId={userId} thread={selected} items={selectedItems}

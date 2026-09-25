@@ -11,6 +11,8 @@ interface UseModelCatalogOptions {
   noModelsError: string;
   loadFailedError: string;
   fallbackDefaultModel?: string;
+  connectionId?: string;
+  ownerId?: string | null;
 }
 
 interface UseModelCatalogResult {
@@ -31,8 +33,11 @@ export function useModelCatalog({
   noModelsError,
   loadFailedError,
   fallbackDefaultModel = "",
+  connectionId = "installation",
+  ownerId = null,
 }: UseModelCatalogOptions): UseModelCatalogResult {
   const [models, setModels] = useState<ModelCatalogEntry[]>([]);
+  const [loadedContext, setLoadedContext] = useState("");
   const [selectedModel, setSelectedModel] = useState("");
   const [defaultModel, setDefaultModel] = useState("");
   const [loading, setLoading] = useState(false);
@@ -40,6 +45,8 @@ export function useModelCatalog({
   const [unavailableProviders, setUnavailableProviders] = useState<string[]>([]);
   const noModelsErrorRef = useRef(noModelsError);
   const loadFailedErrorRef = useRef(loadFailedError);
+  const requestSerial = useRef(0);
+  const context = JSON.stringify([ownerId, connectionId, useCase]);
 
   useEffect(() => {
     noModelsErrorRef.current = noModelsError;
@@ -49,22 +56,32 @@ export function useModelCatalog({
     loadFailedErrorRef.current = loadFailedError;
   }, [loadFailedError]);
 
+  useEffect(() => {
+    requestSerial.current += 1;
+    setModels([]); setSelectedModel(""); setLoadedContext("");
+    setError(null); setUnavailableProviders([]);
+  }, [context]);
+
   const reload = useCallback(async () => {
+    const serial = ++requestSerial.current;
     try {
       setLoading(true);
       setError(null);
       setUnavailableProviders([]);
 
       const response = await api.get<ModelCatalogResponse>(
-        `/api/models/catalog?use_case=${encodeURIComponent(useCase)}`
+        `/api/models/catalog?use_case=${encodeURIComponent(useCase)}&connection_id=${encodeURIComponent(connectionId)}`
       );
-      const nextModels = Array.isArray(response?.models) ? response.models : [];
+      if (serial !== requestSerial.current) return;
+      const received = Array.isArray(response?.models) ? response.models : [];
+      const nextModels = received.filter(item => item.connection_id === connectionId);
       const requestedDefault = String(
         response?.default_model || fallbackDefaultModel
       ).trim();
       const requestedProvider = String(response?.default_provider || "").trim();
 
       setModels(nextModels);
+      setLoadedContext(context);
       setDefaultModel(requestedDefault);
 
       if (nextModels.length === 0) {
@@ -82,27 +99,33 @@ export function useModelCatalog({
         }
         const defaultEntry = nextModels.find((item) =>
           item.provider_model_id === requestedDefault &&
-          item.provider === requestedProvider
+          item.provider === requestedProvider && item.connection_id === "installation"
         );
         if (defaultEntry) {
           return modelOptionKey(defaultEntry);
         }
         const testEntry = nextModels.find((item) =>
-          item.provider === "test" && item.provider_model_id === "test"
+          item.provider === "test" && item.provider_model_id === "test" && item.connection_id === "installation"
         );
         return testEntry ? modelOptionKey(testEntry) : "";
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : loadFailedErrorRef.current);
+      if (serial === requestSerial.current) {
+        setModels([]); setSelectedModel(""); setLoadedContext("");
+        setError(err instanceof Error ? err.message : loadFailedErrorRef.current);
+      }
     } finally {
-      setLoading(false);
+      if (serial === requestSerial.current) setLoading(false);
     }
-  }, [api, fallbackDefaultModel, useCase]);
+  }, [api, connectionId, context, fallbackDefaultModel, useCase]);
+
+  const visibleModels = loadedContext === context ? models : [];
+  const visibleSelection = loadedContext === context ? selectedModel : "";
 
   return {
-    models,
-    selectedModel,
-    selectedEntry: models.find((item) => modelOptionKey(item) === selectedModel) ?? null,
+    models: visibleModels,
+    selectedModel: visibleSelection,
+    selectedEntry: visibleModels.find((item) => modelOptionKey(item) === visibleSelection) ?? null,
     setSelectedModel,
     defaultModel,
     loading,

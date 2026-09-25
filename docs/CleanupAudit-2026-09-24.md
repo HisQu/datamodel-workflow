@@ -14,7 +14,7 @@ This is a focused corrective audit, not a claim that all historical code is clea
 | CI introduced a separate permanent-token requirement despite existing GitHub App authentication. Its dependency-install commands were duplicated across jobs. | Both jobs use one [install action](../.github/actions/install-test-dependencies/action.yml) and the existing App credentials. The action derives repository scope from the actual test lock via [test_dependencies.py](../scripts/test_dependencies.py), requests Contents read only, and revokes its temporary token at job end. | [Dependency scope tests](../tests/application/test_dependency_scope.py): deduplication, comments/index packages excluded, wrong owner and empty scope fail closed. Live App access inspection described below. |
 | Worker repeated the catalogue's provider-key aliases and endpoint resolution. | [WorkflowExecutor](../src/datamodel_workflow/runtime/generation.py) consumes [installation_credentials](../src/datamodel_workflow/model_catalog.py); GTA retains transport, retries and SDK ownership. | [Worker connection tests](../tests/providers/test_worker_provider_credentials.py): Gemini alias, KISSKI alias/endpoint and missing selected connection. Existing provider/engine tests retained. |
 | Publisher repeated candidate-shape union checking already present in the validator, but uniquely supplied a process deadline. Simply deleting it would weaken checking. | The bounded, network-disabled proof moves to [validation/rdf.py](../src/datamodel_workflow/validation/rdf.py), invoked by the [shared checker](../src/datamodel_workflow/validation/checker.py) before candidate graph loading. [Publishing](../src/datamodel_workflow/publishing/core.py) consumes its fresh report. | [Checker tests](../tests/validation/test_validation_checker.py) and [publication tests](../tests/publishing/test_publish_atomicity.py): mismatches and failed/timed-out proofs block; exact candidate bytes and publication acknowledgement remain required. |
-| Reviewing an import identical to an existing original left its upstream relationship unrecorded. Future changed pages then conflicted unnecessarily. | [ImportService](../src/datamodel_workflow/corpus/import_service.py) adopts an unclaimed, unmodified original only during explicit atomic activation. Its current/original evidence references do not change. | [Real Mongo regressions](../tests/corpus/test_corpus_import_service.py): adoption, unchanged repeat, changed follow-up, historical reference preservation, local-correction protection and no source takeover. |
+| Reviewing an import identical to an existing original left its upstream relationship unrecorded. Future changed pages then conflicted unnecessarily. | [ImportService](../src/datamodel_workflow/corpus/imports/service.py) adopts an unclaimed, unmodified original only during explicit atomic activation. Its current/original evidence references do not change. | [Real Mongo regressions](../tests/corpus/test_corpus_import_service.py): adoption, unchanged repeat, changed follow-up, historical reference preservation, local-correction protection and no source takeover. |
 | Partial provider outages were presented as catalogue failures across several screens. Some source/import reads silently hid failures. | [useModelCatalog](../frontend/src/hooks/useModelCatalog.ts) separates failed providers from fatal errors; one [notice](../frontend/src/components/ui/ModelProviderNotice.tsx) serves existing forms. Source panels use existing status/button primitives for retry without discarding edits. | Hook/form tests preserve exact provider/model identity and prevent paid-model fallback. Source-panel tests cover failed reads and successful retry. |
 
 ## Existing paths intentionally retained
@@ -259,3 +259,33 @@ one-record pages to exercise pagination without a large fixture; all responses c
 from the real local API. Only three explicitly fictional local records were used.
 Ignored evidence: `.local/wp27/visibility-browser-result.json` and the desktop/mobile
 screenshots. No paid generation, original Mongo writes or ontology publication.
+
+## Personal connections and whole-import review (2026-09-25)
+
+The current slice replaces per-record import publication with one reviewed
+generation pointer, while keeping text in the existing revision store. Raw pages
+cannot activate. All review rows are reachable through one ordered query; missing
+upstream rows stay unresolved and cannot silently remove evidence. Corpus import
+code is grouped under `corpus/imports`, and the old flat modules are removed.
+
+Root and independent Sol reviews rejected eager model discovery for every saved
+key, a separate fake Mongo collection, duplicate row classification, hidden rows
+after the first hundred, and deeply nested parser/review recovery. The final code
+discovers only the chosen personal connection, uses the existing Mongo fixture,
+shares row classification and review refresh, and scopes CSV capacity to its parser
+instead of changing process configuration on import. The installed Mongo capture
+operation now owns replay/read/staging; the HTTP route delegates to it.
+
+Verification: **912 offline tests, 134 Mongo integration tests, 174 frontend tests
+and two explicit local Fuseki tests pass**. All configured Ruff/strict-mypy checks,
+TypeScript 5.9.3 and the production frontend build pass. Live local HTTP checks
+exercise secret projection/revocation and staged upload visibility/activation.
+The current browser bridge is unavailable, so a new visual browser pass remains
+manual; previous screenshots are not evidence for this new UI.
+
+The next upstream cleanup is batch input ownership: the root manifest and child
+threads currently retain the same full prepared payloads. Removing the root copies
+after exact child persistence is possible, but does not remove the initial combined
+document-size limit. A design using dormant child work plus a small batch barrier
+must prove crash recovery, visibility and configuration-drift behavior first. No
+new temporary payload store or scheduling engine has been introduced to mask it.

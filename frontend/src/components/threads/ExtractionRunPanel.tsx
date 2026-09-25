@@ -6,19 +6,21 @@ import { ExtractionCandidate, Thread, ThreadItem } from "../../threads/types";
 import AppButton from "../ui/AppButton";
 import { FORM_LABEL_CLASS, FORM_SELECT_CLASS } from "../ui/formStyles";
 import GenerationModelPicker from "./GenerationModelPicker";
+import { ModelSelection } from "../../types/modelCatalog";
 
 interface Props {
   api: ApiClient;
+  ownerId?: string | null;
   thread: Thread;
   items: ThreadItem[];
   ready: boolean;
   reasons: string[];
   busy: boolean;
-  onRun: (selection: { provider: string; model: string }, documentId: string, intentItemId: string,
+  onRun: (selection: ModelSelection, documentId: string, intentItemId: string,
     candidateSha256: string) => Promise<void>;
 }
 
-export default function ExtractionRunPanel({ api, thread, items, ready, reasons, busy, onRun }: Props) {
+export default function ExtractionRunPanel({ api, ownerId = null, thread, items, ready, reasons, busy, onRun }: Props) {
   const { t } = useTranslation();
   const threadApi = useMemo(() => createThreadApi(api), [api]);
   const [candidate, setCandidate] = useState<ExtractionCandidate | null>(null);
@@ -69,7 +71,7 @@ export default function ExtractionRunPanel({ api, thread, items, ready, reasons,
     })}</p>}
     {ready && <AppButton size="sm" onClick={refreshCandidate} disabled={busy || loading}>
       {t("threads.refreshCandidate")}</AppButton>}
-    <GenerationModelPicker api={api} useCase="ontology" selectId="threads-extraction-model" busy={busy}
+    <GenerationModelPicker api={api} useCase="ontology" allowPersonal ownerId={ownerId} selectId="threads-extraction-model" busy={busy}
       buttonLabel={t("threads.startExtraction")}
       disabled={loading || Boolean(unavailable) || needsCorrection || !latestMessage || !documentId}
       onGenerate={selection => latestMessage && candidate?.ready ?

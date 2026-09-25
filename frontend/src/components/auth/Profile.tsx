@@ -6,6 +6,7 @@ import { apiUrl } from "../../config/api";
 import AppButton from "../ui/AppButton";
 import DefinitionListItem from "../ui/DefinitionListItem";
 import StatusMessage from "../ui/StatusMessage";
+import ConnectionsPanel from "./ConnectionsPanel";
 import {
   FORM_CONTROL_CLASS,
   FORM_HELP_TEXT_CLASS,
@@ -24,7 +25,7 @@ interface ProfileProps {
 
 const Profile: React.FC<ProfileProps> = ({ embedded = false, backPath = "/" }) => {
   const { t } = useTranslation();
-  const { fetchJSON, logout, isAuthenticated, authInitialized } = useAuth();
+  const { fetchJSON, logout, isAuthenticated, authInitialized, userId } = useAuth();
   const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
@@ -39,29 +40,32 @@ const Profile: React.FC<ProfileProps> = ({ embedded = false, backPath = "/" }) =
   const location = useLocation();
 
   useEffect(() => {
+    let active = true;
+    setMe(null); setLoading(true); setErr(null);
     if (!authInitialized) {
-      return;
+      return () => { active = false; };
     }
 
     if (!isAuthenticated) {
       setLoading(false);
       setErr(PROFILE_NOT_LOGGED_IN_ERROR);
-      return;
+      return () => { active = false; };
     }
 
     const run = async () => {
       try {
         const data = await fetchJSON<Me>(apiUrl("/auth/me"));
-        setMe(data);
+        if (active) setMe(data);
       } catch {
-        setErr(PROFILE_LOAD_FAILED_ERROR);
+        if (active) setErr(PROFILE_LOAD_FAILED_ERROR);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
     void run();
-  }, [fetchJSON, isAuthenticated, authInitialized]);
+    return () => { active = false; };
+  }, [fetchJSON, isAuthenticated, authInitialized, userId]);
 
   const handleResend = async () => {
     if (!me) return;
@@ -172,7 +176,7 @@ const Profile: React.FC<ProfileProps> = ({ embedded = false, backPath = "/" }) =
     );
   }
 
-  if (!me) return null;
+  if (!me || (userId && me.id !== userId)) return null;
 
   return (
     <div className={shellClass}>
@@ -225,6 +229,8 @@ const Profile: React.FC<ProfileProps> = ({ embedded = false, backPath = "/" }) =
             ) : null}
           </div>
         )}
+
+        <ConnectionsPanel key={me.id} ownerId={me.id} fetchJSON={fetchJSON} />
 
         <div className="mt-6 border-t pt-5" style={{ borderColor: "var(--app-border)" }}>
           <div className="flex items-center justify-between gap-3">

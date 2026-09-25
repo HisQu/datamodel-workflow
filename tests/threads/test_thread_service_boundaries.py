@@ -30,8 +30,9 @@ def _document(name: str):
 
 
 @pytest.mark.asyncio
-async def test_retry_rejects_prepared_document_outside_exact_thread():
+async def test_new_run_rejects_prepared_document_outside_exact_thread():
     thread = {
+        "_id": "thread",
         "task": "annotation",
         "documents": [_document("original").model_dump(mode="json")],
         "status": "failed",
@@ -40,13 +41,13 @@ async def test_retry_rejects_prepared_document_outside_exact_thread():
     repository = SimpleNamespace(get=AsyncMock(return_value=thread))
     service = ThreadService(repository, object(), policy=WorkerPolicy())
     with pytest.raises(ThreadConflict, match="prepared input does not match"):
-        await service.retry(
+        await service.run_prepared(
             "thread", SCOPE, SimpleNamespace(document=_document("other")), 3
         )
 
 
 @pytest.mark.asyncio
-async def test_retry_freezes_context_and_selected_examples_into_attempt():
+async def test_new_run_freezes_context_and_selected_examples_into_attempt():
     source = prepared_annotation()
     example = _document("reviewed")
     source = source.model_copy(
@@ -57,6 +58,7 @@ async def test_retry_freezes_context_and_selected_examples_into_attempt():
         }
     )
     thread = {
+        "_id": "thread",
         "task": "annotation",
         "documents": [source.document.model_dump(mode="json")],
         "status": "failed",
@@ -70,7 +72,7 @@ async def test_retry_freezes_context_and_selected_examples_into_attempt():
     )
     service = ThreadService(repository, object(), policy=WorkerPolicy())
     service.queue.enqueue = AsyncMock()
-    await service.retry("thread", SCOPE, source, expected_revision=3)
+    await service.run_prepared("thread", SCOPE, source, expected_revision=3)
     attempt = service.queue.enqueue.await_args.args[2]
     assert attempt.context_identity_sha256 == "d" * 64
     assert attempt.example_documents == (example,)

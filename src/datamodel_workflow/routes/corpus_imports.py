@@ -1,6 +1,5 @@
 """Bounded transport for one shared source-import review and activation flow."""
 
-import hashlib
 import json
 from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
@@ -13,13 +12,14 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.types import Message
 
-from ..corpus.import_config import CorpusImportConfig, MongoConnection
-from ..corpus.import_inputs import ImportRecipe, ParsedImport, parse_import_bytes
-from ..corpus.import_runtime import read_installed_mongo
-from ..corpus.import_service import ImportService
+from ..corpus.imports.config import CorpusImportConfig, MongoConnection
+from ..corpus.imports.capture import capture_installed_mongo_page
+from ..corpus.imports.inputs import ImportRecipe, parse_import_bytes
+from ..corpus.imports.runtime import read_installed_mongo
+from ..corpus.imports.service import ImportService
 from ..corpus.models import valid_id
-from ..corpus.mongo_source import MongoReadError, MongoReadResult
-from ..corpus.repository import MAX_LISTING_CURSOR
+from ..corpus.imports.mongo_source import MongoReadError, MongoReadResult
+from ..corpus.revision_encoding import MAX_LISTING_CURSOR
 from ..corpus.service import CorpusService
 
 
@@ -33,6 +33,12 @@ class MongoImportRequest(BaseModel):
 class ImportActivation(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     expected_preview_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class GenerationSeal(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    operation_id: str = Field(min_length=1, max_length=200)
+    page_import_ids: list[str] = Field(min_length=1)
 
 
 @contextmanager
@@ -65,7 +71,7 @@ def create_import_router(
 
     async def services() -> tuple[CorpusService, ImportService]:
         corpus = await service_factory()
-        return corpus, ImportService(corpus.repository)
+        return corpus, ImportService(corpus.repository, config.limits)
 
     @router.get("/records")
     async def records(user: Reader, after: str | None = Query(default=None, max_length=MAX_LISTING_CURSOR),
@@ -123,10 +129,14 @@ def create_import_router(
             # Resolve existing adapter-backed IDs before deciding whether an
             # import adds a record. The same facade protects manual corrections.
             await corpus.read_current_many(tuple(row.document_id for row in parsed.records))
-            return await imports.stage(
+            page = await imports.stage(
                 scope=corpus.scope, owner_id=str(user["_id"]), operation_id=operation,
                 source={"kind": "upload", "connection_id": f"upload:{user['_id']}", "locator": filename},
                 raw=raw, recipe=recipe, parsed=parsed, rights=rights,
+            )
+            return await imports.assemble_generation(
+                corpus.scope, str(user["_id"]), operation_id=f"{operation}-generation",
+                page_import_ids=(page["import_id"],),
             )
 
     @router.post("/imports/mongo", status_code=201)
@@ -136,25 +146,21 @@ def create_import_router(
             if connection is None:
                 raise HTTPException(404, "Source connection is not installed")
             corpus, imports = await services()
-            source = {"kind": "installed_mongo", "connection_id": connection.source_id,
-                      "locator": f"{connection.database}.{connection.collection}"}
-            request_hash = hashlib.sha256(json.dumps(
-                {"selection": connection.model_dump(mode="json", exclude={"uri_env", "label"}),
-                 "after_id": body.after_id}, sort_keys=True, separators=(",", ":"),
-            ).encode()).hexdigest()
-            owner = str(user["_id"])
-            previous = await imports.resume(corpus.scope, owner, body.operation_id, request_hash)
-            if previous is not None:
-                return previous
-            page = await mongo_reader(connection, body.after_id)
-            if not page.parsed:
+            page = await capture_installed_mongo_page(
+                corpus, imports, connection, owner_id=str(user["_id"]),
+                operation_id=body.operation_id, after_id=body.after_id, reader=mongo_reader,
+            )
+            if page is None:
                 raise ValueError("No source records in this page")
-            await corpus.read_current_many(tuple(row.document_id for row in page.parsed))
-            return await imports.stage(
-                scope=corpus.scope, owner_id=owner, operation_id=body.operation_id,
-                source=source, raw=page.raw, recipe=connection.recipe,
-                parsed=ParsedImport(hashlib.sha256(page.raw).hexdigest(), page.parsed),
-                request_sha256=request_hash,
+            return page
+
+    @router.post("/imports/generations", status_code=201)
+    async def seal_generation(body: GenerationSeal, user: Importer) -> dict[str, Any]:
+        with import_errors():
+            corpus, imports = await services()
+            return await imports.assemble_generation(
+                corpus.scope, str(user["_id"]), operation_id=body.operation_id,
+                page_import_ids=tuple(body.page_import_ids),
             )
 
     @router.get("/imports")
@@ -168,6 +174,21 @@ def create_import_router(
         with import_errors():
             corpus, imports = await services()
             return await imports.preview(corpus.scope, str(user["_id"]), import_id)
+
+    @router.get("/imports/{import_id}/rows")
+    async def review_rows(
+        import_id: str, user: Importer,
+        expected_preview_sha256: str = Query(pattern=r"^[0-9a-f]{64}$"),
+        after_id: str | None = Query(default=None, min_length=1, max_length=200),
+        limit: int = Query(default=100, ge=1, le=100),
+    ) -> dict[str, Any]:
+        with import_errors():
+            corpus, imports = await services()
+            return await imports.rows(
+                corpus.scope, str(user["_id"]), import_id,
+                expected_preview_sha256=expected_preview_sha256,
+                after_id=after_id, limit=limit,
+            )
 
     @router.get("/imports/{import_id}/record")
     async def record(import_id: str, user: Importer,

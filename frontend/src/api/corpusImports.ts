@@ -44,16 +44,20 @@ export interface RecentImport {
 export interface ImportRow {
   document_id: string;
   row_locator: string;
-  text_sha256: string;
+  text_sha256?: string;
   revision: string;
-  base_revision: string | null;
+  base_revision?: string | null;
   current_revision: string | null;
-  status: "added" | "changed" | "unchanged" | "conflict";
-  metadata: Record<string, unknown>;
+  status: "added" | "changed" | "unchanged" | "conflict" | "unresolved_removal";
+  metadata?: Record<string, unknown>;
 }
 
 export interface ImportPreview {
   import_id: string;
+  activation_ready: boolean;
+  next_after?: string | null;
+  rows_truncated?: boolean;
+  rows_next_after?: string | null;
   project_id: string;
   corpus_id: string;
   owner_id: string;
@@ -66,7 +70,7 @@ export interface ImportPreview {
   rights?: { license?: string; attribution?: string };
   state: "staged" | "activated";
   preview_sha256: string;
-  counts: { added: number; changed: number; unchanged: number; conflict: number };
+  counts: { added: number; changed: number; unchanged: number; conflict: number; unresolved_removal?: number };
   rows: ImportRow[];
   conflicts: unknown[];
 }
@@ -78,6 +82,12 @@ export interface ImportRecordPreview {
   current: { document: DocumentRef; sections: string[] } | null;
   base: { document: DocumentRef; sections: string[] } | null;
   metadata: Record<string, unknown>;
+}
+
+export interface ImportRowsPage {
+  items: ImportRow[];
+  next_after: string | null;
+  preview_sha256: string;
 }
 
 export function corpusImportApi(fetchJSON: FetchJSON) {
@@ -101,6 +111,11 @@ export function corpusImportApi(fetchJSON: FetchJSON) {
         ...(afterId ? { after_id: afterId } : {}),
       }),
     import: (id: string) => client.get<ImportPreview>(`/api/corpus/imports/${encodeURIComponent(id)}`),
+    rows: (id: string, expectedPreviewSha256: string, afterId?: string) => client.get<ImportRowsPage>(
+      `/api/corpus/imports/${encodeURIComponent(id)}/rows?${new URLSearchParams({
+        expected_preview_sha256: expectedPreviewSha256,
+        ...(afterId ? { after_id: afterId } : {}),
+      })}`),
     record: (id: string, documentId: string) => client.get<ImportRecordPreview>(
       `/api/corpus/imports/${encodeURIComponent(id)}/record?${new URLSearchParams({ document_id: documentId })}`),
     activate: (id: string, expectedPreviewSha256: string) => client.post<ImportPreview>(

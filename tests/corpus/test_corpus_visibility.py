@@ -8,8 +8,8 @@ from pymongo.errors import OperationFailure
 
 from src.datamodel_workflow.corpus.models import CorpusScope, SourceConflict
 from src.datamodel_workflow.corpus.repository import CorpusRepository
-from src.datamodel_workflow.corpus.import_inputs import ImportLimits, ImportRecipe, parse_import_bytes
-from src.datamodel_workflow.corpus.import_service import ImportService
+from src.datamodel_workflow.corpus.imports.inputs import ImportLimits, ImportRecipe, parse_import_bytes
+from src.datamodel_workflow.corpus.imports.service import ImportService
 from src.datamodel_workflow.corpus.visibility import CorpusUnavailable
 from src.datamodel_workflow.projects.corpus_sources import SourceRecord
 
@@ -19,11 +19,15 @@ pytest_plugins = ("tests.support.mongo",)
 async def _stage(imports, scope, operation, rows):
     raw = json.dumps(rows).encode()
     recipe = ImportRecipe(version=1, format="json", id_field="id", text_fields=("text",))
-    return await imports.stage(
+    page = await imports.stage(
         scope=scope, owner_id="owner", operation_id=operation,
         source={"kind": "upload", "connection_id": "upload-1", "locator": "records.json"},
         raw=raw, recipe=recipe,
         parsed=parse_import_bytes(raw, recipe, ImportLimits(max_bytes=4_000_000)),
+    )
+    return await imports.assemble_generation(
+        scope, "owner", operation_id=f"{operation}-generation",
+        page_import_ids=(page["import_id"],),
     )
 
 
@@ -168,7 +172,7 @@ async def test_pending_repair_does_not_publish_again(disposable_mongo):
 @pytest.mark.asyncio
 async def test_bounded_import_advances_once_and_replay_does_not(disposable_mongo):
     repo = CorpusRepository(disposable_mongo)
-    imports = ImportService(repo)
+    imports = ImportService(repo, ImportLimits())
     await imports.ensure_indexes()
     scope = CorpusScope("project", "corpus")
     for identifier in ("a", "b"):
@@ -193,7 +197,7 @@ async def test_bounded_import_advances_once_and_replay_does_not(disposable_mongo
 @pytest.mark.asyncio
 async def test_unrelated_edit_after_import_review_blocks_activation(disposable_mongo):
     repo = CorpusRepository(disposable_mongo)
-    imports = ImportService(repo)
+    imports = ImportService(repo, ImportLimits())
     await imports.ensure_indexes()
     scope = CorpusScope("project", "corpus")
     preview = await _stage(imports, scope, "first", [{"id": "a", "text": "A"}])
@@ -238,7 +242,9 @@ async def test_publication_requires_transaction_capable_mongo(disposable_mongo, 
         await repo.save(scope, "a", sections=("text",), expected_revision=None,
                         operation_id="create", author_id="editor", reason="new")
     assert await repo.visibility_version(scope) == 0
-    assert await repo.current(scope, "a") is None
+    with pytest.raises(CorpusUnavailable, match="replica set"):
+        await repo.current(scope, "a")
+    assert await repo.heads.count_documents({"project_id": "project", "corpus_id": "corpus"}) == 0
 
 
 @pytest.mark.integration

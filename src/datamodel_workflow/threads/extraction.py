@@ -6,7 +6,7 @@ from typing import Literal
 from uuid import uuid4
 
 from ..extraction.prepared import PreparedExtractionRun
-from .models import ThreadScope
+from .models import ThreadScope, may_reselect_after_connection_failure
 from .prepared import make_attempt, prepared_payload, prepared_run
 from .repository import MongoDocument, ThreadConflict
 from .service import ThreadService
@@ -34,7 +34,9 @@ async def extraction_intent(
     if thread.get("work"):
         current = thread.get("current_draft")
         if current is None:
-            raise ThreadConflict("retry the frozen attempt before starting a correction", thread)
+            if not may_reselect_after_connection_failure(thread):
+                raise ThreadConflict("retry the frozen attempt before starting a correction", thread)
+            return thread, str(message["body"]["text"])
         review = await repository.items.find_one({
             "thread_id": thread_id, "type": "extraction_review",
             "body.draft_item_id": current["item_id"],

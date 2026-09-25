@@ -8,14 +8,15 @@ import pytest
 
 from src.datamodel_workflow.content_hash import utf8_sha256
 from src.datamodel_workflow.corpus.models import CorpusScope, SourceConflict
-from src.datamodel_workflow.corpus.repository import CorpusRepository, history_cursor
+from src.datamodel_workflow.corpus.repository import CorpusRepository
+from src.datamodel_workflow.corpus.revision_encoding import history_cursor
 from src.datamodel_workflow.projects.corpus_sources import SourceRecord
 
 pytest_plugins = ("tests.support.mongo",)
 
 
 def test_validation_rejects_oversized_or_invalid_exact_text():
-    from src.datamodel_workflow.corpus.repository import _validate_sections
+    from src.datamodel_workflow.corpus.revision_encoding import _validate_sections
 
     assert _validate_sections(("A\r\n", "ä"), 2, 5) == ("A\r\n", "ä")
     for parts in ((), ("",), ("abc", "def"), ("\ud800",)):

@@ -5,7 +5,7 @@ from typing import Any
 
 from pymongo import AsyncMongoClient
 
-from .import_config import MongoConnection, MongoSourceConfig
+from .config import MongoConnection, MongoSourceConfig
 from .mongo_source import MongoReadError, MongoReadResult, read_mongo_page
 
 

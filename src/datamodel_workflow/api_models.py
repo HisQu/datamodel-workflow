@@ -26,6 +26,8 @@ class GenerationModelRequest(BaseModel):
         if not isinstance(value, dict):
             return value
         data = dict(value)
+        if data.get("connection_id", "installation") != "installation":
+            raise ValueError("personal connections require the thread workflow")
         default = (
             DEFAULT_ANNOTATION_MODEL_NAME if cls.model_use_case == "ner"
             else DEFAULT_ONTOLOGY_MODEL_NAME

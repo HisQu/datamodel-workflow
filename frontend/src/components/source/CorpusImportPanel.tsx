@@ -5,6 +5,7 @@ import { corpusImportApi, ImportCapabilities, ImportPreview, ImportRecipe, Impor
 import AppButton from "../ui/AppButton";
 import StatusMessage from "../ui/StatusMessage";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../ui/formStyles";
+import { ApiError } from "../../utils/apiError";
 
 interface Props { onActivated: () => void; }
 
@@ -83,10 +84,24 @@ export default function CorpusImportPanel({ onActivated }: Props) {
     } catch (cause) { if (serial === requestSerial.current) setError(cause instanceof Error ? cause.message : t("corpus.stageFailed")); }
     finally { if (serial === requestSerial.current) setBusy(false); }
   };
+  const refreshReview = async (id: string, serial: number): Promise<ImportPreview | null> => {
+    const latest = await api.import(id);
+    if (serial !== requestSerial.current) return null;
+    setPreview(latest); setRecord(null); setSelectedRowId(null);
+    return latest;
+  };
+  const recoverStaleReviewRows = async (id: string, serial: number) => {
+    try {
+      if (await refreshReview(id, serial)) setError(t("corpus.reviewRowsStale"));
+    } catch (cause) {
+      if (serial === requestSerial.current)
+        setError(cause instanceof Error ? cause.message : t("corpus.loadFailed"));
+    }
+  };
   const resume = async (id: string) => {
     const serial = ++requestSerial.current;
     setBusy(true); setError(""); setPreview(null); setRecord(null); setSelectedRowId(null);
-    try { const result = await api.import(id); if (serial === requestSerial.current) setPreview(result); }
+    try { await refreshReview(id, serial); }
     catch (cause) { if (serial === requestSerial.current) setError(cause instanceof Error ? cause.message : t("corpus.loadFailed")); }
     finally { if (serial === requestSerial.current) setBusy(false); }
   };
@@ -97,8 +112,30 @@ export default function CorpusImportPanel({ onActivated }: Props) {
     try { const result = await api.record(preview.import_id, id); if (serial === requestSerial.current) setRecord(result); }
     catch (cause) { if (serial === requestSerial.current) setError(cause instanceof Error ? cause.message : t("corpus.loadFailed")); }
   };
+  const loadMoreRows = async () => {
+    const after = preview?.rows_next_after;
+    if (!after || busy) return;
+    const reviewed = preview;
+    const serial = ++requestSerial.current;
+    setBusy(true); setError("");
+    try {
+      const page = await api.rows(reviewed.import_id, reviewed.preview_sha256, after);
+      if (serial !== requestSerial.current) return;
+      setPreview(current => current?.import_id === reviewed.import_id &&
+        current.preview_sha256 === reviewed.preview_sha256 ? {
+          ...current, rows: [...current.rows, ...page.items],
+          rows_next_after: page.next_after, rows_truncated: page.next_after !== null,
+        } : current);
+    } catch (cause) {
+      if (serial !== requestSerial.current) return;
+      if (cause instanceof ApiError && cause.status === 409)
+        await recoverStaleReviewRows(reviewed.import_id, serial);
+      else setError(cause instanceof Error ? cause.message : t("corpus.loadFailed"));
+    } finally { if (serial === requestSerial.current) setBusy(false); }
+  };
   const activate = async () => {
-    if (!preview || preview.state !== "staged" || preview.counts.conflict || busy) return;
+    if (!preview || !preview.activation_ready || preview.state !== "staged" ||
+      preview.counts.conflict || preview.counts.unresolved_removal || busy) return;
     const reviewed = preview;
     const serial = ++requestSerial.current;
     setBusy(true); setError("");
@@ -108,10 +145,10 @@ export default function CorpusImportPanel({ onActivated }: Props) {
       setPreview(result); pending.current = null; refreshRecent(); onActivated();
     } catch (cause) {
       try {
-        const latest = await api.import(reviewed.import_id);
-        if (serial !== requestSerial.current) return;
-        if (latest.state === "activated") { setPreview(latest); pending.current = null; refreshRecent(); onActivated(); }
-        else { setPreview(latest); setRecord(null); setSelectedRowId(null);
+        const latest = await refreshReview(reviewed.import_id, serial);
+        if (!latest) return;
+        if (latest.state === "activated") { pending.current = null; refreshRecent(); onActivated(); }
+        else {
           setError(cause instanceof Error ? cause.message : t("corpus.activateFailed")); }
       } catch { if (serial === requestSerial.current) setError(cause instanceof Error ? cause.message : t("corpus.activateFailed")); }
     } finally { if (serial === requestSerial.current) setBusy(false); }
@@ -180,6 +217,14 @@ export default function CorpusImportPanel({ onActivated }: Props) {
       {preview && <div className="space-y-3 app-divider-top pt-4">
         <h3 className="app-title font-semibold">{t("corpus.reviewTitle")}</h3>
         <p>{t("corpus.reviewCounts", preview.counts)}</p>
+        {Boolean(preview.counts.unresolved_removal) && <StatusMessage tone="warning">{t("corpus.unresolvedRemovals", {
+          count: preview.counts.unresolved_removal,
+        })}</StatusMessage>}
+        {!preview.activation_ready && <StatusMessage tone="warning">{t("corpus.incompleteSourcePage")}</StatusMessage>}
+        {preview.rows_truncated && <p className="app-help-text">{t(
+          preview.activation_ready ? "corpus.rowsTruncated" : "corpus.pageRowsTruncated",
+          { count: preview.rows.length }
+        )}</p>}
         <details className="app-help-text"><summary className="cursor-pointer">{t("corpus.sourceDetails")}</summary>
           <dl className="mt-2 space-y-1">
             <div><dt className="inline font-semibold">{t("corpus.sourceLocator")}: </dt><dd className="inline break-all">{preview.source.locator}</dd></div>
@@ -197,11 +242,14 @@ export default function CorpusImportPanel({ onActivated }: Props) {
         <p className="app-help-text">{t("corpus.reviewNote")}</p>
         {preview.counts.conflict > 0 && <StatusMessage tone="warning" title={t("corpus.conflicts")}>{t("corpus.conflictHelp")}</StatusMessage>}
         <div className="max-h-64 overflow-auto app-divide-y">
-          {preview.rows.map(row => <button type="button" key={row.document_id} disabled={busy} onClick={() => void inspect(row.document_id)}
-            className="block w-full py-2 text-left app-text" aria-pressed={selectedRowId === row.document_id}>
-            <strong>{row.document_id}</strong> · {t(`corpus.${row.status}`)}
-          </button>)}
+          {preview.rows.map(row => row.status === "unresolved_removal" ?
+            <p key={row.document_id} className="py-2 app-text"><strong>{row.document_id}</strong> · {t("corpus.unresolvedRemoval")}</p> :
+            <button type="button" key={row.document_id} disabled={busy} onClick={() => void inspect(row.document_id)}
+              className="block w-full py-2 text-left app-text" aria-pressed={selectedRowId === row.document_id}>
+              <strong>{row.document_id}</strong> · {t(`corpus.${row.status}`)}
+            </button>)}
         </div>
+        {preview.rows_next_after && <AppButton disabled={busy} onClick={() => void loadMoreRows()}>{t("corpus.loadMoreReviewRows")}</AppButton>}
         {record && <div className="space-y-2" aria-label={t("corpus.recordPreview")}>
           <h4 className="app-title font-semibold">{record.document_id}</h4>
           <p className="app-help-text">{t("corpus.proposed")}</p>
@@ -214,8 +262,9 @@ export default function CorpusImportPanel({ onActivated }: Props) {
             </div>)}</dl>
           </details>}
         </div>}
-        {preview.state === "staged" ? <AppButton variant="primary" disabled={busy || preview.counts.conflict > 0 || !record}
-          onClick={() => void activate()}>{t("corpus.activate")}</AppButton> : <StatusMessage tone="success">{t("corpus.activated")}</StatusMessage>}
+        {preview.state === "staged" && preview.activation_ready ? <AppButton variant="primary" disabled={busy || preview.counts.conflict > 0 || Boolean(preview.counts.unresolved_removal) || !record}
+          onClick={() => void activate()}>{t("corpus.activate")}</AppButton> :
+          preview.state === "activated" ? <StatusMessage tone="success">{t("corpus.activated")}</StatusMessage> : null}
       </div>}
     </>}
   </section>;

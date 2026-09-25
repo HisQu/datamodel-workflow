@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
 from types import SimpleNamespace
 
 
@@ -201,8 +202,7 @@ def configure_annotation_runtime(tmp_path, monkeypatch, *, guidelines=True, know
     from MongoDBAPI import database_connector
 
     async def database(name):
-        return {"RG_raw": collection, "corpus_heads": None,
-                "corpus_revisions": None, "corpus_visibility": None}
+        return defaultdict(lambda: None, {"RG_raw": collection})
 
     # These preparation tests inject source persistence; actual first-read
     # capture and managed revisions are verified against Mongo in corpus tests.

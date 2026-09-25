@@ -148,7 +148,7 @@ async def test_non_rg_revision_flows_through_modelling_review_and_explicit_refre
             "rationale": "The request asks for people.",
         }]}
 
-        async def execute(payload):
+        async def execute(payload, _owner_id):
             prepared = PreparedModellingRun.model_validate_json(json.dumps(payload))
             replies = [CompletionResponse(message=Message(role="assistant", content=json.dumps(item)))
                        for item in (plan, *([model] * 5))]

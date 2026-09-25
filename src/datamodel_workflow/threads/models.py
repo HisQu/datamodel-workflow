@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -31,6 +32,17 @@ def transition_status(current: Status, target: Status) -> Status:
     if target not in _TRANSITIONS[current]:
         raise ValueError(f"invalid thread transition: {current} -> {target}")
     return target
+
+
+def may_reselect_after_connection_failure(thread: Mapping[str, Any]) -> bool:
+    """A credential failure before any draft permits a newly prepared attempt."""
+    work = thread.get("work")
+    return (
+        thread.get("status") == "needs_input"
+        and thread.get("current_draft") is None
+        and isinstance(work, Mapping)
+        and work.get("last_error") == "connection_unavailable"
+    )
 
 
 class FrozenModel(BaseModel):

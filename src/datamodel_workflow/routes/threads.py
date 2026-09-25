@@ -11,7 +11,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from ..corpus.config import CorpusPolicy
 from ..generation.context import PreparedRun
 from ..text_references import DocumentRef
-from ..threads.models import AcceptCommand, Status, ThreadCreate, ThreadScope
+from ..threads.models import (
+    AcceptCommand, Status, ThreadCreate, ThreadScope,
+    may_reselect_after_connection_failure,
+)
 from ..threads.prepared import prepared_run
 from ..threads.repository import MongoDocument, ThreadConflict
 from ..threads.service import ThreadService
@@ -228,7 +231,8 @@ def create_thread_router(
                 raise ThreadConflict("stale thread revision", thread)
             if thread["task"] != "annotation":
                 raise ThreadConflict("datamodel generation is unavailable", thread)
-            if thread["status"] != "needs_input" or thread.get("work"):
+            if thread["status"] != "needs_input" or (thread.get("work")
+                    and not may_reselect_after_connection_failure(thread)):
                 raise ThreadConflict("saved intent already has an annotation run", thread)
             await check_branch(thread["branch"])
             targets = [doc for doc in thread["documents"]
@@ -257,7 +261,7 @@ def create_thread_router(
             ), owner)
             if prepared.document.model_dump(mode="json") != targets[0]:
                 raise ThreadConflict("source changed since the thread linked it", thread)
-            return public_thread(await service.retry(
+            return public_thread(await service.run_prepared(
                 thread_id, owner, prepared, body.expected_revision,
             ))
 

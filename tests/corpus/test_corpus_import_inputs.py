@@ -1,11 +1,14 @@
 """Pure file and connector-page import validation."""
 
+import csv
 import hashlib
+import subprocess
+import sys
 
 import pytest
 from pydantic import ValidationError
 
-from src.datamodel_workflow.corpus.import_inputs import (
+from src.datamodel_workflow.corpus.imports.inputs import (
     ImportInputError,
     ImportLimits,
     ImportRecipe,
@@ -127,3 +130,29 @@ def test_csv_field_over_previous_stdlib_default_is_valid_under_configured_limit(
     raw = f"id,heading,body,date\n1,{field},B,1492\n".encode()
     parsed = parse_import_bytes(raw, recipe(), ImportLimits())
     assert parsed.records[0].sections[0] == field
+
+
+def test_importing_csv_parser_does_not_change_process_field_limit():
+    result = subprocess.run(
+        [sys.executable, "-c", (
+            "import csv; before = csv.field_size_limit(); "
+            "import src.datamodel_workflow.corpus.imports.inputs; "
+            "assert csv.field_size_limit() == before"
+        )], capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def test_csv_limit_is_restored_after_success_and_validation_error():
+    original = csv.field_size_limit()
+    csv.field_size_limit(64)
+    try:
+        field = "x" * 150_000
+        raw = f"id,heading,body,date\n1,{field},B,1492\n".encode()
+        assert parse_import_bytes(raw, recipe(), ImportLimits()).records[0].sections[0] == field
+        assert csv.field_size_limit() == 64
+        with pytest.raises(ImportInputError, match="source text requires 1 to 10 characters"):
+            parse_import_bytes(raw, recipe(), ImportLimits(max_text_characters=10))
+        assert csv.field_size_limit() == 64
+    finally:
+        csv.field_size_limit(original)

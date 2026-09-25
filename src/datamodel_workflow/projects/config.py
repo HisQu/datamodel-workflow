@@ -18,7 +18,7 @@ from ..ontology_defaults import (
 )
 from .context import SourcePath, StableId
 from ..corpus.config import CorpusPolicy
-from ..corpus.import_config import CorpusImportConfig
+from ..corpus.imports.config import CorpusImportConfig
 
 
 

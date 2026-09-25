@@ -11,9 +11,9 @@ from pymongo.errors import PyMongoError
 
 from ..auth import get_current_user
 from ..corpus.config import CorpusPolicy
-from ..corpus.import_config import CorpusImportConfig
+from ..corpus.imports.config import CorpusImportConfig
 from ..corpus.models import SourceConflict, SourceRevision, valid_id
-from ..corpus.repository import history_cursor
+from ..corpus.revision_encoding import history_cursor
 from ..corpus.service import CorpusService
 from ..corpus.visibility import CorpusUnavailable
 from ..text_references import DocumentRef
@@ -90,20 +90,16 @@ def create_corpus_router(
     DocumentId = Annotated[str, Query(min_length=1, max_length=200)]
 
     async def view(
-        service: CorpusService, revision: SourceRevision, user: dict[str, Any],
+        service: CorpusService, document_id: str, revision: str | None,
+        user: dict[str, Any],
     ) -> SourceView:
-        identifier = revision.document.document_id
-        current = await service.current(identifier)
-        original = await service.repository.original(service.scope, identifier)
-        if original is None:
-            raise LookupError("original source not found")
-        activated = await service.repository.is_activated(
-            service.scope, identifier, revision.document.revision,
+        selected, current, original, activated = await service.repository.source_view(
+            service.scope, document_id, revision,
         )
         editable = can_edit(user)
         if not activated and not editable:
             raise HTTPException(404, "source revision not found")
-        return SourceView(revision=revision, current=current.document,
+        return SourceView(revision=selected, current=current.document,
                           original=original, can_edit=editable, activated=activated)
 
     @router.get("/source")
@@ -113,12 +109,8 @@ def create_corpus_router(
     ) -> SourceView:
         with source_errors():
             service = await service_factory()
-            current = await service.current(document_id)
-            selected = (await service.repository.read_revision(service.scope, document_id, revision)
-                        if revision is not None else current)
-            if selected is None:
-                raise LookupError("source revision not found")
-            return await view(service, selected, user)
+            await service.current(document_id)
+            return await view(service, document_id, revision, user)
 
     @router.get("/history")
     async def history(
@@ -150,7 +142,7 @@ def create_corpus_router(
                 body.document_id, sections=body.sections, expected_revision=body.expected_revision,
                 operation_id=body.operation_id, author_id=str(user["_id"]), reason=body.reason,
             )
-            return await view(service, saved, user)
+            return await view(service, body.document_id, saved.document.revision, user)
 
     from .corpus_imports import create_import_router
     router.include_router(create_import_router(

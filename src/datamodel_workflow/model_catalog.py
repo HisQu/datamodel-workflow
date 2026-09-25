@@ -1,11 +1,9 @@
-"""Present GTA discovery using explicit installation-owned connections."""
+"""Present GTA discovery for explicitly selected connection identities."""
 
 from __future__ import annotations
 
 import asyncio
 import logging
-import os
-from collections.abc import Mapping
 from typing import Any
 
 from gta.capabilities import (
@@ -14,6 +12,9 @@ from gta.capabilities import (
 from gta.completion import Credentials
 from gta.completion.errors import GTAProviderError
 
+from .connections.models import ConnectionUnavailable
+from .connections.service import ConnectionService
+from .generation.credentials import KEY_VARIABLES, installation_credentials
 from .model_selection import GENERATION_PROVIDERS
 from .settings import (
     DEFAULT_ANNOTATION_MODEL_NAME, DEFAULT_MODEL_NAME, DEFAULT_ONTOLOGY_MODEL_NAME,
@@ -22,36 +23,12 @@ from .settings import (
 
 logger = logging.getLogger(__name__)
 ONTOLOGY_TEST_MODEL_NAME = ANNOTATION_TEST_MODEL_NAME = "test"
-_KEY_VARIABLES: dict[ProviderType, tuple[str, ...]] = {
-    "kisski": ("KISSKI_API_KEY", "OPENAI_API_KEY_KISSKI"),
-    "google": ("GOOGLE_API_KEY", "GEMINI_API_KEY"),
-    "openai": ("OPENAI_API_KEY",),
-    "anthropic": ("ANTHROPIC_API_KEY",),
-}
-
-
-def installation_credentials(
-    environ: Mapping[str, str] | None = None,
-) -> dict[ProviderType, Credentials]:
-    """Capture credentials at the app boundary; never mutate process variables."""
-    source = os.environ if environ is None else environ
-    result: dict[ProviderType, Credentials] = {}
-    for provider, names in _KEY_VARIABLES.items():
-        key = next((source[name] for name in names if source.get(name, "").strip()), None)
-        if key is not None:
-            base_url = (
-                source.get("KISSKI_BASE_URL") or source.get("OPENAI_BASE_URL_KISSKI")
-            ) if provider == "kisski" else None
-            result[provider] = Credentials(api_key=key, base_url=base_url)
-    return result
-
-
 async def get_model_context_window(
     model_name: str, *, provider: str, prefer_live: bool = True,
 ) -> tuple[int | None, str]:
     if provider == "test":
         return None, "unknown"
-    if provider not in _KEY_VARIABLES:
+    if provider not in KEY_VARIABLES:
         raise ValueError("Unsupported provider.")
     credentials = installation_credentials().get(provider)
     try:
@@ -95,12 +72,16 @@ async def _provider_catalog(
 
 async def build_model_catalog(
     *, use_case: str = "general", prefer_live_capabilities: bool = False,
+    connection_id: str = "installation", owner_id: str | None = None,
+    personal_connections: ConnectionService | None = None,
 ) -> dict[str, Any]:
     use_case = use_case.strip().lower()
     if use_case not in {"general", "ontology", "ner"}:
         use_case = "general"
-    connections = installation_credentials()
-    supported = set(_KEY_VARIABLES) if use_case == "general" else GENERATION_PROVIDERS
+    if connection_id != "installation" and (owner_id is None or personal_connections is None):
+        raise ValueError("personal connections require an authorized thread catalogue")
+    connections = installation_credentials() if connection_id == "installation" else {}
+    supported = set(KEY_VARIABLES) if use_case == "general" else GENERATION_PROVIDERS
     selected = [provider for provider in connections if provider in supported]
     results = await asyncio.gather(*(
         _provider_catalog(
@@ -111,30 +92,58 @@ async def build_model_catalog(
     ))
     models: list[dict[str, Any]] = []
     status = {provider: {"status": "not_configured"} for provider in sorted(supported)}
+    connection_status: dict[str, dict[str, str]] = {}
     for provider, (entries, state) in zip(selected, results):
-        models.extend(entries)
+        models.extend({**entry, "connection_id": "installation",
+                       "connection_label": "Installation"} for entry in entries)
         status[provider] = state
-    if use_case != "general":
+        connection_status[f"installation:{provider}"] = state
+    if connection_id != "installation":
+        assert personal_connections is not None and owner_id is not None
+        connection = await personal_connections.metadata(owner_id, connection_id)
+        if connection is None or connection.status != "active":
+            raise ConnectionUnavailable("connection_unavailable")
+        if connection.provider in supported:
+            credential = await personal_connections.credentials(
+                owner_id, connection.id, connection.provider,
+            )
+            entries, state = await _provider_catalog(
+                connection.provider, credential, prefer_live=prefer_live_capabilities,
+                text_generation_only=use_case != "general",
+            )
+            current = await personal_connections.metadata(owner_id, connection.id)
+            if current is None or current.status != "active":
+                raise ConnectionUnavailable("connection_unavailable")
+            connection_status[connection.id] = state
+            status[connection.provider] = state
+            models.extend({**entry, "connection_id": connection.id,
+                           "connection_label": connection.label} for entry in entries)
+    if use_case != "general" and connection_id == "installation":
         models.append({
             "input_name": "test", "provider_model_id": "test", "provider": "test",
+            "connection_id": "installation", "connection_label": "Installation",
             "display_name": "Test mode (dummy annotations)" if use_case == "ner"
             else "Test mode (dummy ontology)",
             "context_window_tokens": None, "max_output_tokens": None,
             "supports_tools": False, "capability_source": "synthetic", "is_available": True,
         })
-    models.sort(key=lambda entry: (entry["provider"], entry["provider_model_id"]))
+    models.sort(key=lambda entry: (entry["provider"], entry["provider_model_id"],
+                                   entry["connection_id"]))
     default_model: str | None = {
         "general": DEFAULT_MODEL_NAME, "ner": DEFAULT_ANNOTATION_MODEL_NAME,
         "ontology": DEFAULT_ONTOLOGY_MODEL_NAME,
-    }[use_case]
-    default_provider: str | None = get_default_provider(use_case)
-    if not any(
+    }[use_case] if connection_id == "installation" else None
+    default_provider: str | None = (
+        get_default_provider(use_case) if connection_id == "installation" else None
+    )
+    if connection_id == "installation" and not any(
         item["provider"] == default_provider and item["provider_model_id"] == default_model
-        for item in models
+        for item in models if item["connection_id"] == "installation"
     ):
         # Missing configuration must not silently select another billable connection.
         default_model = default_provider = "test" if use_case != "general" else None
     return {
         "use_case": use_case, "default_model": default_model,
-        "default_provider": default_provider, "models": models, "provider_status": status,
+        "default_provider": default_provider, "models": models,
+        "provider_status": status, "connection_status": connection_status,
     }

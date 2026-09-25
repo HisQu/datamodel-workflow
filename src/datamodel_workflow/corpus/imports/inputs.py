@@ -11,19 +11,20 @@ import hashlib
 import io
 import json
 import math
-from collections.abc import Mapping, Sequence
+import threading
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Literal, cast
+from typing import Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from ..content_hash import utf8_sha256
-from .models import valid_id
+from ...content_hash import utf8_sha256
+from ..models import valid_id
 
 type MetadataValue = str | int | float | bool | None
-CSV_FIELD_LIMIT = 200_000
 JSON_NESTING_LIMIT = 100
-csv.field_size_limit(CSV_FIELD_LIMIT)
+_CSV_LIMIT_LOCK = threading.Lock()
 
 
 class ImportRecipe(BaseModel):
@@ -162,32 +163,51 @@ def _record(
                         text_sha256)
 
 
+@contextmanager
+def _csv_field_capacity(max_bytes: int) -> Iterator[None]:
+    # csv.field_size_limit is process-wide. Serialize our CSV reads while a
+    # bounded input temporarily raises the limit, then restore its prior value.
+    with _CSV_LIMIT_LOCK:
+        previous_limit = csv.field_size_limit()
+        csv.field_size_limit(max(previous_limit, max_bytes))
+        try:
+            yield
+        finally:
+            csv.field_size_limit(previous_limit)
+
+
+def _csv_records(reader: Any, recipe: ImportRecipe,
+                 limits: ImportLimits) -> tuple[ParsedRecord, ...]:
+    header = next(reader)
+    if len(header) != len(set(header)):
+        raise ImportInputError("CSV header contains duplicate field names")
+    if not header or any(not field for field in header):
+        raise ImportInputError("CSV header contains an empty field name")
+    records: list[ParsedRecord] = []
+    seen: dict[str, str] = {}
+    for cells in reader:
+        locator = f"CSV line {reader.line_num}"
+        if len(records) >= limits.max_records:
+            raise ImportInputError(f"{locator}: exceeds {limits.max_records} records")
+        if len(cells) != len(header):
+            raise ImportInputError(f"{locator}: expected {len(header)} columns, got {len(cells)}")
+        record = _record(dict(zip(header, cells)), locator, recipe, limits)
+        _append_unique(records, seen, record)
+    if not records:
+        raise ImportInputError("CSV contains no records")
+    return tuple(records)
+
+
 def _parse_csv(text: str, recipe: ImportRecipe, limits: ImportLimits) -> tuple[ParsedRecord, ...]:
-    reader = csv.reader(io.StringIO(text, newline=""), delimiter=recipe.csv_delimiter,
-                        strict=True)
-    try:
-        header = next(reader)
-        if len(header) != len(set(header)):
-            raise ImportInputError("CSV header contains duplicate field names")
-        if not header or any(not field for field in header):
-            raise ImportInputError("CSV header contains an empty field name")
-        records: list[ParsedRecord] = []
-        seen: dict[str, str] = {}
-        for cells in reader:
-            locator = f"CSV line {reader.line_num}"
-            if len(records) >= limits.max_records:
-                raise ImportInputError(f"{locator}: exceeds {limits.max_records} records")
-            if len(cells) != len(header):
-                raise ImportInputError(f"{locator}: expected {len(header)} columns, got {len(cells)}")
-            record = _record(dict(zip(header, cells)), locator, recipe, limits)
-            _append_unique(records, seen, record)
-        if not records:
-            raise ImportInputError("CSV contains no records")
-        return tuple(records)
-    except csv.Error as error:
-        raise ImportInputError(f"CSV line {reader.line_num}: {error}") from error
-    except StopIteration as error:
-        raise ImportInputError("CSV requires a header and records") from error
+    with _csv_field_capacity(limits.max_bytes):
+        reader = csv.reader(io.StringIO(text, newline=""), delimiter=recipe.csv_delimiter,
+                            strict=True)
+        try:
+            return _csv_records(reader, recipe, limits)
+        except csv.Error as error:
+            raise ImportInputError(f"CSV line {reader.line_num}: {error}") from error
+        except StopIteration as error:
+            raise ImportInputError("CSV requires a header and records") from error
 
 
 def _unique_json_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:

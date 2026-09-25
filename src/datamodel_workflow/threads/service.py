@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 from ..generation.context import AnnotationDraft, PreparedRun
 from ..extraction.prepared import PreparedExtractionRun
 from ..generation.modelling import PreparedModellingRun
@@ -12,6 +14,7 @@ from .models import (
     Draft,
     ThreadCreate,
     ThreadScope,
+    may_reselect_after_connection_failure,
 )
 from .prepared import (
     PreparedWork,
@@ -52,11 +55,11 @@ class ThreadService:
                     "thread ID reused with different prepared input", thread
                 )
             return thread
-        return await self.retry(
+        return await self.run_prepared(
             request.thread_id, request, prepared, thread["revision"], schedule=schedule
         )
 
-    async def retry(
+    async def run_prepared(
         self,
         thread_id: str,
         scope: ThreadScope,
@@ -66,15 +69,60 @@ class ThreadService:
         schedule: bool = True,
     ) -> MongoDocument:
         thread = await self.repository.get(thread_id, scope)
-        if thread.get("work"):
-            pinned = prepared_run(thread["work"]["prepared"])
-            if prepared.model_dump(mode="json") != pinned.model_dump(mode="json"):
-                raise ThreadConflict("retry must use the frozen prepared run", thread)
-        elif any(doc.model_dump(mode="json") not in thread["documents"]
-                 for doc in prepared_documents(prepared)):
+        if thread.get("current_draft"):
+            raise ThreadConflict("resolve the current draft before a new attempt", thread)
+        if thread.get("work") and not may_reselect_after_connection_failure(thread):
+            raise ThreadConflict("this thread already has a prepared attempt", thread)
+        if any(doc.model_dump(mode="json") not in thread["documents"]
+               for doc in prepared_documents(prepared)):
             raise ThreadConflict(
                 "prepared input does not match this annotation thread", thread
             )
+        if thread.get("work"):
+            await self._prior_attempt(thread_id, thread)
+        messages = await self.repository.items_for(thread_id, scope, limit=1000)
+        if len(messages) == 1000 and await self.repository.items_for(
+            thread_id, scope, after_sequence=messages[-1]["sequence"], limit=1
+        ):
+            raise ThreadConflict("thread exceeds the first-run item limit", thread)
+        intent_ids = tuple(
+            item["item_id"] for item in messages if item["type"] == "user_message"
+        )
+        return await self._enqueue_prepared(
+            thread, scope, prepared, expected_revision, intent_ids, schedule=schedule,
+        )
+
+    async def retry(
+        self, thread_id: str, scope: ThreadScope, prepared: PreparedWork,
+        expected_revision: int, *, schedule: bool = True,
+    ) -> MongoDocument:
+        thread = await self.repository.get(thread_id, scope)
+        if not thread.get("work"):
+            raise ThreadConflict("thread has no prepared attempt to retry", thread)
+        pinned = prepared_run(thread["work"]["prepared"])
+        if prepared.model_dump(mode="json") != pinned.model_dump(mode="json"):
+            raise ThreadConflict("retry must use the frozen prepared run", thread)
+        previous = await self._prior_attempt(thread_id, thread)
+        return await self._enqueue_prepared(
+            thread, scope, prepared, expected_revision,
+            tuple(previous["body"]["intent_item_ids"]), schedule=schedule,
+        )
+
+    async def _prior_attempt(self, thread_id: str, thread: MongoDocument) -> MongoDocument:
+        previous = await self.repository.items.find_one({
+            "thread_id": thread_id,
+            "item_id": thread["current_attempt_id"],
+            "type": "attempt",
+        })
+        if previous is None:
+            raise ThreadConflict("frozen attempt audit is missing", thread)
+        return cast(MongoDocument, previous)
+
+    async def _enqueue_prepared(
+        self, thread: MongoDocument, scope: ThreadScope, prepared: PreparedWork,
+        expected_revision: int, intent_ids: tuple[str, ...], *, schedule: bool,
+    ) -> MongoDocument:
+        thread_id = thread["_id"]
         task = (
             "datamodel" if isinstance(prepared, PreparedModellingRun)
             else "extraction" if isinstance(prepared, PreparedExtractionRun)
@@ -88,24 +136,6 @@ class ThreadService:
             raise ThreadConflict("this thread cannot start another attempt", thread)
         if thread["status"] == "queued" and thread.get("work"):
             raise ThreadConflict("this thread already has a queued attempt", thread)
-        if thread.get("work"):
-            previous = await self.repository.items.find_one({
-                "thread_id": thread_id,
-                "item_id": thread["current_attempt_id"],
-                "type": "attempt",
-            })
-            if previous is None:
-                raise ThreadConflict("frozen attempt audit is missing", thread)
-            intent_ids = tuple(previous["body"]["intent_item_ids"])
-        else:
-            messages = await self.repository.items_for(thread_id, scope, limit=1000)
-            if len(messages) == 1000 and await self.repository.items_for(
-                thread_id, scope, after_sequence=messages[-1]["sequence"], limit=1
-            ):
-                raise ThreadConflict("thread exceeds the first-run item limit", thread)
-            intent_ids = tuple(
-                item["item_id"] for item in messages if item["type"] == "user_message"
-            )
         attempt = make_attempt(prepared, intent_ids)
         await self.queue.enqueue(
             thread_id,

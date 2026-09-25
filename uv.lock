@@ -853,6 +853,7 @@ version = "1.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "argon2-cffi" },
+    { name = "cryptography" },
     { name = "embedding" },
     { name = "fastapi" },
     { name = "gta", extra = ["anthropic"] },
@@ -911,6 +912,7 @@ test = [
 requires-dist = [
     { name = "argon2-cffi" },
     { name = "black", marker = "extra == 'dev'" },
+    { name = "cryptography", specifier = ">=42" },
     { name = "embedding", git = "https://github.com/HisQu/Embedding.git?rev=22cc250dd4d81fdbd8792136f711e0a1398031ca" },
     { name = "fastapi", specifier = ">=0.100.0" },
     { name = "flake8", marker = "extra == 'dev'" },

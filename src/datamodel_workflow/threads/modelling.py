@@ -14,7 +14,7 @@ from ..generation.modelling import (
 from ..generation.stages.modelling import ModelProposal, PlanProposal
 from .carry_forward import carry_forward
 from .context_items import context_items
-from .models import ThreadScope
+from .models import ThreadScope, may_reselect_after_connection_failure
 from .prepared import make_attempt, prepared_documents, prepared_payload, prepared_run
 from .repository import MongoDocument, ThreadConflict
 from .service import ThreadService
@@ -91,14 +91,15 @@ async def modelling_context(
                 "type": "attempt",
             }
         )
-        if attempt is None or message["sequence"] <= attempt["sequence"]:
+        if attempt is None or (message["sequence"] <= attempt["sequence"]
+                               and not may_reselect_after_connection_failure(thread)):
             raise ValueError(
                 "save a new instruction after the failed attempt, or retry it"
             )
         return (
             thread,
             previous.inputs.intent,
-            corrections,
+            corrections or None,
             previous.inputs.prior_proposal,
         )
     if current["item_id"] != prior_draft_item_id:

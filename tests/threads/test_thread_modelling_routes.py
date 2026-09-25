@@ -7,6 +7,8 @@ import json
 import pytest
 
 from src.datamodel_workflow.generation.prompts import PersonalPromptChoice
+from src.datamodel_workflow.connections.models import ConnectionUnavailable
+from src.datamodel_workflow.threads.worker import ThreadWorker
 from tests.support.modelling import model_response, plan_response, source_document
 from tests.support.modelling_actions import (
     completion_response,
@@ -24,6 +26,41 @@ def _model_run_body(revision: int, *, message_id: str, prior: str | None = None)
         "document_ids": ["s1", "s2"], "intent_item_id": message_id,
         "prior_draft_item_id": prior,
     }
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_revoked_connection_can_start_new_model_attempt_without_new_message(model_http) -> None:
+    client, service, database, state = model_http
+    thread = await start_model_thread(client, "revoked-model")
+    first = await client.post("/api/threads/revoked-model/model", json={
+        **_model_run_body(thread["revision"], message_id="revoked-model:initial"),
+        "selection": {"provider": "openai", "model": "same-model", "connection_id": "revoked-key"},
+    })
+    assert first.status_code == 202, first.text
+    old_attempt = first.json()["current_attempt_id"]
+    claimed = await service.queue.claim()
+    assert claimed is not None
+
+    async def unavailable(_payload, _owner):
+        raise ConnectionUnavailable("connection_unavailable")
+
+    await ThreadWorker(service.queue, unavailable, policy=service.policy)._execute(claimed)
+    failed = (await client.get("/api/threads/revoked-model")).json()
+    assert failed["status"] == "needs_input" and failed["current_draft"] is None
+    assert failed["last_error"] == "connection_unavailable"
+    second = await client.post("/api/threads/revoked-model/model", json={
+        **_model_run_body(failed["revision"], message_id="revoked-model:initial"),
+        "selection": {"provider": "test", "model": "test", "connection_id": "installation"},
+    })
+    assert second.status_code == 202, second.text
+    assert second.json()["current_attempt_id"] != old_attempt
+    attempts = await database.thread_items.find({
+        "thread_id": "revoked-model", "type": "attempt",
+    }).to_list(None)
+    assert len(attempts) == 2
+    assert {item["body"]["connection_id"] for item in attempts} == {"revoked-key", "installation"}
+    assert state["calls"] == []
 
 
 @pytest.mark.integration

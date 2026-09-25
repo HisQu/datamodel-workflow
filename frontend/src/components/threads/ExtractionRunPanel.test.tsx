@@ -9,7 +9,7 @@ jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: mockT }) }));
 jest.mock("../../hooks/useModelCatalog", () => {
   const reload = jest.fn(async () => {});
   return { useModelCatalog: () => ({ models: [{ provider: "test", provider_model_id: "model", display_name: "Test" }],
-    selectedModel: "test:model", selectedEntry: { provider: "test", provider_model_id: "model" },
+    selectedModel: "test:model", selectedEntry: { provider: "test", provider_model_id: "model", connection_id: "installation" },
     setSelectedModel: jest.fn(), loading: false, error: null, unavailableProviders: [], reload }) };
 });
 
@@ -27,7 +27,7 @@ test("a draft run binds one selected linked record, latest saved intent and cand
   await waitFor(() => expect((screen.getByRole("button", { name: "threads.startExtraction" }) as HTMLButtonElement).disabled).toBe(false));
   fireEvent.change(screen.getByLabelText("threads.extractionSource"), { target: { value: "RG-2" } });
   fireEvent.click(screen.getByRole("button", { name: "threads.startExtraction" }));
-  expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "model" }, "RG-2", "intent-1", "a".repeat(64));
+  expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "model", connection_id: "installation" }, "RG-2", "intent-1", "a".repeat(64));
 });
 
 test("a new draft requires a saved correction after the last attempt", async () => {
@@ -55,7 +55,7 @@ test("changes requested require a message newer than the review receipt", async 
       body: { text: "After review" } }]} ready reasons={[]} busy={false} onRun={onRun} />);
   await waitFor(() => expect((screen.getByRole("button", { name: "threads.startExtraction" }) as HTMLButtonElement).disabled).toBe(false));
   fireEvent.click(screen.getByRole("button", { name: "threads.startExtraction" }));
-  expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "model" }, "RG-1", "correction", "a".repeat(64));
+  expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "model", connection_id: "installation" }, "RG-1", "correction", "a".repeat(64));
 });
 
 test("missing configuration or candidate verification blocks provider calls", async () => {
@@ -87,5 +87,5 @@ test("refresh recovers a failed candidate read and replaces a stale hash without
   await waitFor(() => expect((screen.getByRole("button", { name: "threads.startExtraction" }) as HTMLButtonElement).disabled).toBe(false));
   expect(get).toHaveBeenCalledTimes(3);
   fireEvent.click(screen.getByRole("button", { name: "threads.startExtraction" }));
-  expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "model" }, "RG-2", "intent-1", "d".repeat(64));
+  expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "model", connection_id: "installation" }, "RG-2", "intent-1", "d".repeat(64));
 });

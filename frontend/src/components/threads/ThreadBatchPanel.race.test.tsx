@@ -11,9 +11,10 @@ jest.mock("react-i18next", () => {
 jest.mock("./GenerationModelPicker", () => {
   const React = require("react");
   return { __esModule: true, default: ({ onGenerate, busy, disabled }: {
-    onGenerate: (selection: { provider: string; model: string }) => void;
+    onGenerate: (selection: { provider: string; model: string; connection_id: string }) => void;
     busy: boolean; disabled: boolean }) => React.createElement("button", {
-      disabled: busy || disabled, onClick: () => onGenerate({ provider: "test", model: "test" }),
+      disabled: busy || disabled, onClick: () => onGenerate({ provider: "openai", model: "same",
+        connection_id: "personal-a" }),
     }, "mock-start") };
 });
 
@@ -53,6 +54,7 @@ test("starts a durable annotation batch and reopens its result after remount", a
     fireEvent.click(screen.getByRole("button", { name: "mock-start" }));
     await waitFor(() => expect(post).toHaveBeenCalledWith("/api/thread-batches", expect.objectContaining({
       batch_id: "batch_fixed", task: "annotation", document_ids: ["source1"], intent: "Find people",
+      selection: { provider: "openai", model: "same", connection_id: "personal-a" },
     })));
     expect(await screen.findByText("batch_fixed")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "batch_fixed-source" }));
@@ -171,5 +173,33 @@ test("late start failure from an old branch does not appear in the new branch", 
     await act(async () => { rejectOld(new Error("old branch failed")); });
     expect(screen.queryByText("old branch failed")).toBeNull();
     expect(screen.getByRole("button", { name: "mock-start" })).toBeTruthy();
+  } finally { if (original) Object.defineProperty(globalThis, "crypto", original); }
+});
+
+test("switching owners discards a pending batch ID and old-owner results", async () => {
+  let rejectOld: (reason: Error) => void = () => {};
+  const oldRequest = new Promise<ThreadBatch>((_, reject) => { rejectOld = reject; });
+  const post = jest.fn().mockReturnValueOnce(oldRequest).mockResolvedValue(batch("batch_second", "main"));
+  const api = { get: jest.fn().mockResolvedValue([]), post, put: jest.fn() } as unknown as ApiClient;
+  const original = Object.getOwnPropertyDescriptor(globalThis, "crypto");
+  const uuid = jest.fn().mockReturnValueOnce("first").mockReturnValueOnce("second");
+  Object.defineProperty(globalThis, "crypto", { configurable: true, value: { randomUUID: uuid } });
+  const panel = (ownerId: string) => <ThreadBatchPanel key={`${ownerId}:main`} api={api} ownerId={ownerId}
+    branch="main" ready onOpenThread={jest.fn()} expanded={true} onExpandedChange={jest.fn()} />;
+  try {
+    const view = render(panel("alice"));
+    fireEvent.change(screen.getByLabelText("threads.batchDocuments"), { target: { value: "source1" } });
+    fireEvent.change(screen.getByLabelText("threads.intent"), { target: { value: "Find people" } });
+    fireEvent.click(screen.getByRole("button", { name: "mock-start" }));
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    view.rerender(panel("bob"));
+    expect((screen.getByLabelText("threads.batchDocuments") as HTMLTextAreaElement).value).toBe("");
+    fireEvent.change(screen.getByLabelText("threads.batchDocuments"), { target: { value: "source1" } });
+    fireEvent.change(screen.getByLabelText("threads.intent"), { target: { value: "Find people" } });
+    fireEvent.click(screen.getByRole("button", { name: "mock-start" }));
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    expect(post.mock.calls.map(([, body]) => body.batch_id)).toEqual(["batch_first", "batch_second"]);
+    await act(async () => { rejectOld(new Error("alice-only failure")); });
+    expect(screen.queryByText("alice-only failure")).toBeNull();
   } finally { if (original) Object.defineProperty(globalThis, "crypto", original); }
 });

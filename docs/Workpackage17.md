@@ -1,6 +1,6 @@
 # Workpackage17: Personal API connections, policy and usage
 
-Status: implementation specification; not implemented. Reviewed 2026-09-22.
+Status: personal API connection slice implemented; aggregate usage/budget policy remains open. Updated 2026-09-25.
 Owner: DMW connection owner and GTA usage owner.
 Original plan mapping: **server-side portion of WP11; GTA-12**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -20,12 +20,17 @@ Relevant findings: **R6, R7, R13** in the [implementation review](Implementation
 
 ## Code and test entry points
 
-Links identify existing files; proposed modules named below do not exist yet. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
+The connection slice reuses existing auth, catalogue, worker and profile boundaries.
+Sibling-repository links must be checked against the eventual dependency pin.
 
 - [auth.py](../src/datamodel_workflow/auth.py) — Existing user identity/authorization.
 - [request_logging.py](../src/datamodel_workflow/request_logging.py) — Sensitive request redaction.
 - [runtime_bootstrap.py](../src/datamodel_workflow/runtime_bootstrap.py) — Global log redaction.
 - [model_catalog.py](../src/datamodel_workflow/model_catalog.py) — Model availability projection.
+- [connections](../src/datamodel_workflow/connections) — Owner metadata/storage and separate authenticated-encryption boundary.
+- [connection routes](../src/datamodel_workflow/routes/connections.py) — Create/list/test/revoke API; never returns stored keys.
+- [credentials.py](../src/datamodel_workflow/generation/credentials.py) — Shared installation key aliases and configured provider endpoints.
+- [connection tests](../tests/providers/test_connections.py) — Real disposable-Mongo isolation/pagination/revocation and pure encryption tests.
 - [Profile.tsx](../frontend/src/components/auth/Profile.tsx) — Existing profile UI.
 - [AuthContext.tsx](../frontend/src/auth/AuthContext.tsx) — Current frontend auth.
 - [test_auth_resilience.py](../tests/application/test_auth_resilience.py) — Auth regressions.
@@ -67,6 +72,36 @@ Land the bounded steps in reviewable PRs. Keep existing consumers on their teste
 ## Decisions and external dependencies
 
 Select the deployment's encryption-key management and billing fallback rules before production. This package does not claim subscription/provider terms approval.
+
+## Delivered slice and remaining work
+
+The profile manages personal OpenAI, Gemini, KISSKI and Anthropic API connections.
+The thread model picker carries the exact connection ID alongside provider and
+model; the worker resolves that owner's active credentials at dispatch. Existing
+legacy generation dialogs remain installation-only because they cannot yet consume
+personal connections. Discovery, execution and public run records never use a
+model alias as credential identity. No implicit fallback changes the billed party.
+The picker pages active connection metadata and discovers models for the selected
+connection only. It does not enumerate every saved key on each request. Personal
+models require an explicit selection; an unavailable connection cannot activate
+an installation default. Profile and picker share the connection-list API.
+
+Keys use versioned AES-GCM encryption with a fresh nonce and authenticated
+owner/connection/provider identity. The master remains outside Mongo and public
+configuration. Revoke removes the stored encrypted key. Missing deployment keys
+remain an operator failure with frozen retry; an unavailable owner connection
+requires an explicit new selection. An already dispatched provider call may finish.
+
+The [local guide](workpackage17/LocalAcceptance.md) covers setup, rotation/restore
+and the manual checks. Local automated checks cover owner switches, discovery
+revocation races, two keys for the same model and actual Mongo projection/cursors.
+The bespoke in-memory collection fake was removed in favor of the existing
+disposable-Mongo test boundary.
+
+Usage aggregation, pending-call budget reservations, project routing/fallback
+policy and production key-management/restore rehearsal remain open. This slice
+does not implement subscription/CLI connections (WP18/19), infer remaining credit,
+or guarantee a provider billing ceiling.
 
 ## Architecture alignment (2026-09-24)
 

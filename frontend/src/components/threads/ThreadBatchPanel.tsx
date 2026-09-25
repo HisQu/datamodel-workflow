@@ -6,9 +6,11 @@ import { ApiClient } from "../../api/client";
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../ui/formStyles";
 import GenerationModelPicker from "./GenerationModelPicker";
+import { ModelSelection } from "../../types/modelCatalog";
 
 interface Props {
   api: ApiClient;
+  ownerId?: string | null;
   branch: string;
   ready: boolean;
   onOpenThread: (threadId: string) => void;
@@ -24,7 +26,7 @@ export function parseBatchDocuments(input: string): string[] {
   return ids;
 }
 
-export default function ThreadBatchPanel({ api, branch, ready, onOpenThread, expanded, onExpandedChange }: Props) {
+export default function ThreadBatchPanel({ api, ownerId = null, branch, ready, onOpenThread, expanded, onExpandedChange }: Props) {
   const { t } = useTranslation();
   const threadApi = useMemo(() => createThreadApi(api), [api]);
   const [documents, setDocuments] = useState("");
@@ -68,12 +70,12 @@ export default function ThreadBatchPanel({ api, branch, ready, onOpenThread, exp
     return () => { window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh); };
   }, [expanded, load]);
-  const start = async (selection: { provider: string; model: string }) => {
+  const start = async (selection: ModelSelection) => {
     const submittedBranch = branch;
     const serial = ++submitSerial.current;
     try {
       const document_ids = parseBatchDocuments(documents);
-      const request = JSON.stringify([branch, document_ids, intent.trim(), selection]);
+      const request = JSON.stringify([ownerId, branch, document_ids, intent.trim(), selection]);
       if (pending.current?.request !== request) pending.current = {
         id: `batch_${crypto.randomUUID().replace(/-/g, "")}`, request,
       };
@@ -114,7 +116,7 @@ export default function ThreadBatchPanel({ api, branch, ready, onOpenThread, exp
       <textarea id="threads-batch-intent" className={FORM_CONTROL_CLASS} rows={3} maxLength={16000}
         value={intent} onChange={event => setIntent(event.target.value)} disabled={busy} />
       {!ready && <p className="threads-notice">{t("threads.generationUnavailable")}</p>}
-      {ready && <GenerationModelPicker api={api} useCase="ner" selectId="threads-batch-model"
+      {ready && <GenerationModelPicker api={api} useCase="ner" allowPersonal ownerId={ownerId} selectId="threads-batch-model"
         buttonLabel={t("threads.batchStart")} busy={busy}
         disabled={!documents.trim() || !intent.trim()} onGenerate={start} />}
       {error && <p role="alert" className="threads-error">{error}</p>}

@@ -9,6 +9,7 @@ from typing import Any, Callable, Literal
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
 from MongoDBAPI.annotated import get_collection
+from MongoDBAPI.database_connector import get_db
 from rdflib import Graph
 from pydantic import ValidationError
 
@@ -32,6 +33,9 @@ from ..api_models import (
     OntologyUploadRequest,
 )
 from ..auth import get_authorized_user, get_authorized_root_user, get_current_user
+from ..connections.service import COLLECTION as CONNECTIONS_COLLECTION, ConnectionService
+from ..connections.models import ConnectionKeyUnavailable, ConnectionUnavailable
+from ..generation.credentials import configured_provider_base_urls
 from ..background_workers import submit_ontology_generation
 from ..env_utils import parse_positive_int
 from ..github_io import (
@@ -1196,15 +1200,28 @@ def create_ontology_router(
     async def get_model_catalog(
         http_request: Request,
         use_case: str = "general",
+        connection_id: str = "installation",
         current_user=Depends(get_current_user),
     ):
         """Return GTA-backed model catalog + capabilities for frontend model selection."""
+        if connection_id != "installation":
+            await get_authorized_user(http_request, current_user)
         try:
             payload = await build_model_catalog(
                 use_case=use_case,
                 prefer_live_capabilities=False,
+                connection_id=connection_id,
+                owner_id=str(current_user["_id"]),
+                personal_connections=(ConnectionService(
+                    (await get_db(DB_NAME))[CONNECTIONS_COLLECTION],
+                    provider_base_urls=configured_provider_base_urls(),
+                ) if connection_id != "installation" else None),
             )
             return {"success": True, **payload}
+        except ConnectionUnavailable as error:
+            raise HTTPException(404, "Connection not found") from error
+        except ConnectionKeyUnavailable as error:
+            raise HTTPException(503, "Connection encryption is unavailable") from error
         except Exception:
             logger.exception(
                 "Failed to build model catalog for use_case='%s'.", use_case

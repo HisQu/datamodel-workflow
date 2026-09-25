@@ -3,10 +3,17 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 from gta.capabilities import ModelCapabilities
 from gta.completion.errors import AuthenticationError
+from gta.completion import Credentials
 
 from src.datamodel_workflow import model_catalog
+from src.datamodel_workflow.connections.models import ConnectionUnavailable
+from src.datamodel_workflow.generation.credentials import installation_credentials
+from src.datamodel_workflow.auth import get_current_user
+from src.datamodel_workflow.routes.ontology import create_ontology_router
 
 
 @pytest.fixture
@@ -24,7 +31,7 @@ def catalogue(monkeypatch):
 
 def test_credentials_capture_is_explicit_and_does_not_mutate_environment():
     before = dict(os.environ)
-    credentials = model_catalog.installation_credentials({
+    credentials = installation_credentials({
         "OPENAI_API_KEY_KISSKI": "legacy-test-key",
         "OPENAI_BASE_URL_KISSKI": "https://example.invalid/v1",
         "GEMINI_API_KEY": "google-test-key",
@@ -33,7 +40,7 @@ def test_credentials_capture_is_explicit_and_does_not_mutate_environment():
     assert credentials["kisski"].base_url == "https://example.invalid/v1"
     assert credentials["google"].api_key == "google-test-key"
     assert dict(os.environ) == before
-    assert model_catalog.installation_credentials({}) == {}
+    assert installation_credentials({}) == {}
 
 
 @pytest.mark.asyncio
@@ -170,3 +177,85 @@ async def test_provider_inventory_is_filtered_only_for_generation(monkeypatch, u
     assert actual == expected
     assert client.models.list.call_count == 2
     assert client.close.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_personal_catalogue_discovers_only_selected_connection(
+    monkeypatch, catalogue,
+):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("KISSKI_API_KEY", raising=False)
+
+    class OwnerConnections:
+        async def credentials(self, owner_id, connection_id, provider):
+            assert (owner_id, connection_id, provider) == ("alice", "first", "openai")
+            return Credentials(api_key="personal-secret")
+
+        async def metadata(self, owner_id, connection_id):
+            assert owner_id == "alice"
+            if connection_id == "revoked":
+                return SimpleNamespace(status="revoked")
+            return SimpleNamespace(id="first", provider="openai", label="Project key", status="active")
+
+    installation = await model_catalog.build_model_catalog(use_case="ner")
+    assert all(item["connection_id"] == "installation" for item in installation["models"])
+    result = await model_catalog.build_model_catalog(
+        use_case="ner", connection_id="first", owner_id="alice",
+        personal_connections=OwnerConnections(),
+    )
+    personal = [item for item in result["models"] if item["connection_id"] == "first"]
+    assert [(item["provider_model_id"], item["connection_label"]) for item in personal] == [
+        ("same-new-id", "Project key"),
+    ]
+    assert result["connection_status"]["first"] == {"status": "available"}
+    assert result["provider_status"]["openai"] == {"status": "available"}
+    assert result["default_model"] is None and result["default_provider"] is None
+    assert catalogue == [("openai", "personal-secret", False, True)]
+    with pytest.raises(ConnectionUnavailable):
+        await model_catalog.build_model_catalog(
+            use_case="ner", connection_id="revoked", owner_id="alice",
+            personal_connections=OwnerConnections(),
+        )
+    assert len(catalogue) == 1
+
+
+@pytest.mark.asyncio
+async def test_personal_catalogue_drops_connection_revoked_during_discovery(
+    monkeypatch, catalogue,
+):
+    class RevokedDuringDiscovery:
+        async def credentials(self, owner_id, connection_id, provider):
+            return Credentials(api_key="key")
+
+        async def metadata(self, owner_id, connection_id):
+            self.calls += 1
+            return SimpleNamespace(id=connection_id, provider="openai", label="Old",
+                                   status="active" if self.calls == 1 else "revoked")
+
+        calls = 0
+
+    with pytest.raises(ConnectionUnavailable):
+        await model_catalog.build_model_catalog(
+            use_case="ontology", connection_id="formerly-active", owner_id="alice",
+            personal_connections=RevokedDuringDiscovery(),
+        )
+
+
+def test_personal_catalogue_requires_authorized_account(monkeypatch):
+    app = FastAPI()
+    app.include_router(create_ontology_router(schedule_progress_update=lambda *_: None))
+    app.dependency_overrides[get_current_user] = lambda: {"_id": "unapproved", "permission_level": 0}
+    called = []
+
+    async def catalog(**kwargs):
+        called.append(kwargs)
+        return {"models": []}
+
+    monkeypatch.setattr("src.datamodel_workflow.routes.ontology.build_model_catalog", catalog)
+    with TestClient(app) as client:
+        denied = client.get("/api/models/catalog?connection_id=personal")
+        assert denied.status_code == 403
+        assert called == []
+        installation = client.get("/api/models/catalog")
+        assert installation.status_code == 200
+        assert len(called) == 1

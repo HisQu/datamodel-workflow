@@ -23,3 +23,13 @@ test("record preview query preserves slashes and opaque IDs", async () => {
   expect(String(url)).toContain("/imports/stage%2F1/record?");
   expect(new URL(String(url), "http://localhost").searchParams.get("document_id")).toBe("a/b_c");
 });
+
+test("review rows bind the reviewed digest and preserve the document cursor", async () => {
+  const fetchJSON = jest.fn().mockResolvedValue({ items: [], next_after: null });
+  await corpusImportApi(fetchJSON).rows("generation/1", "a".repeat(64), "a/b_c");
+  const [url] = fetchJSON.mock.calls[0];
+  const parsed = new URL(String(url), "http://localhost");
+  expect(parsed.pathname).toContain("/imports/generation%2F1/rows");
+  expect(parsed.searchParams.get("expected_preview_sha256")).toBe("a".repeat(64));
+  expect(parsed.searchParams.get("after_id")).toBe("a/b_c");
+});

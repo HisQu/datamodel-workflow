@@ -5,12 +5,13 @@ import json
 from src.datamodel_workflow.request_logging import (
     sanitize_request_body_for_logging,
     should_omit_request_body_logging,
-    validation_errors_for_logging,
+    sanitize_validation_errors,
 )
 
 
 def test_should_omit_request_body_for_auth_routes():
     assert should_omit_request_body_logging("/auth/login") is True
+    assert should_omit_request_body_logging("/api/connections") is True
     assert should_omit_request_body_logging("/api/ontology/generate") is False
 
 
@@ -18,10 +19,13 @@ def test_corpus_validation_never_logs_private_source_inputs():
     errors = [{"loc": ["body", "sections"], "type": "invalid", "msg": "Invalid text",
                "input": "private source", "ctx": {"error": "private details"}}]
     assert should_omit_request_body_logging("/api/corpus/revisions")
-    assert validation_errors_for_logging(errors, "/api/corpus/revisions") == [
+    assert sanitize_validation_errors(errors, "/api/corpus/revisions") == [
         {"loc": ["body", "sections"], "type": "invalid", "msg": "Invalid text"},
     ]
     assert errors[0]["input"] == "private source"
+    assert sanitize_validation_errors(errors, "/api/connections") == [
+        {"loc": ["body", "sections"], "type": "invalid", "msg": "Invalid text"},
+    ]
 
 
 def test_request_body_is_omitted_for_sensitive_auth_routes():

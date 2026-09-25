@@ -17,8 +17,10 @@ microservice or generic plugin framework is needed to establish these boundaries
 | [RDF primitives](../src/datamodel_workflow/rdf.py) | Exact content inputs, canonical graphs, parsing and schema references | RDFlib and supplied bytes; no project configuration, snapshots, checker, storage or provider |
 | [Snapshot builder](../src/datamodel_workflow/datamodel_snapshots/builder.py) | Source/module requests and bytes → immutable manifest and closure identity | Pure assembly; Git/HTTP retrieval and Mongo cache remain separate adapters in the snapshot package |
 | [Corpus](../src/datamodel_workflow/corpus) | Original/current revisions, exact source references and scoped edits/imports | Parsing and revision models are reusable independently; repositories/connectors own database effects |
+| [Corpus imports](../src/datamodel_workflow/corpus/imports) | Bounded capture, immutable page evidence, generation review and explicit activation | Reuses corpus revisions for text; generation members contain references. A transaction changes the published pointer and receipt together. Connector paging does not publish data. |
 | [Knowledge](../src/datamodel_workflow/knowledge) | Fixed ontology graphs and ownership → index and selected context | Index/ranking are independent of application storage; loading binds supplied snapshot inputs |
 | [Generation](../src/datamodel_workflow/generation) | Validated prompt/stage inputs → proposal, evidence, usage and checks | One completion loop through GTA; server preparation supplies authorized material and credentials |
+| [Personal connections](../src/datamodel_workflow/connections) | Owner-scoped connection metadata, encrypted secrets and explicit revocation | Mongo and keyring are adapters; prepared work stores only the connection identity. Runtime resolves credentials after claiming work, without silently switching to an installation key. |
 | [Validation](../src/datamodel_workflow/validation) | `ValidationInput` → `ValidationReport`; prospective dataset → checked composition | Offline bounded execution; owns CQ/SHACL policy and results, never acceptance or publication |
 | [Publication](../src/datamodel_workflow/publishing) | `PublicationCandidate` → checked evidence → recoverable Git publication | Core uses `GitPublisher` and `PublicationOperations` protocols; GitHub, Mongo and thread preparation are separate adapters |
 | [Extraction](../src/datamodel_workflow/extraction) | Frozen candidate + exact document + run settings → sourced instance-data draft | Reuses generation and validation; cannot change schema or confer release/acceptance authority |
@@ -137,6 +139,33 @@ The application adapters now live together under `runtime`; their old root-level
 modules were removed, with imports migrated rather than compatibility wrappers.
 New slices must migrate a real caller and remove its superseded path and tests
 where possible, rather than defer all deletion until the final workpackage.
+
+Import implementation now lives under `corpus/imports`; the former flat modules
+were removed and callers migrated. Staged revisions remain in the existing corpus
+revision store. Generation membership, manual corrections and source identity have
+separate owners: one published generation pointer replaces per-record head writes,
+while manual edits remain explicit overlays. Missing records in a live Mongo scan
+are uncertain observations, not deletion instructions. Durable traversal and
+explicit removal decisions remain unfinished contracts.
+Review rows use the same ordered membership query for the first and subsequent
+pages. Their cursor is checked against the source pointer and corpus visibility
+version; historical receipts derive statuses from their frozen pre-activation
+references. They do not reinterpret an old review against today's source text.
+
+Personal provider selection reuses the catalogue and prepared-attempt contract.
+Revocation before dispatch yields a request for a new selection. A newly prepared
+attempt and a retry of frozen inputs are explicit separate operations sharing the
+same queue write. The profile only reports discovery status/count; model options
+remain owned by the catalogue. Connection tests use the existing disposable Mongo
+fixture instead of another database imitation.
+
+The next batch-storage refinement is explicit: `BatchService` currently retains
+full prepared inputs in its manifest after copying them into child threads. The
+manifest's size guard therefore limits a batch even when each child fits its own
+budget. Resolve ownership at the durable child-work boundary and prove interrupted
+start/recovery before removing those copies. Moving the size constant into a
+shared helper would not fix this layout; another temporary payload store would
+add a new lifetime to manage. This remains engineering work, not a release claim.
 
 ## Backward audit and assigned refactoring
 

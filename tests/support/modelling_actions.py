@@ -21,7 +21,7 @@ POLICY = WorkerPolicy(poll_seconds=0.01)
 
 
 async def run_model_worker(service: ThreadService, state: dict[str, object]) -> None:
-    async def execute(payload: dict[str, object]) -> tuple[dict[str, object], bool]:
+    async def execute(payload: dict[str, object], _owner_id: str) -> tuple[dict[str, object], bool]:
         prepared = PreparedModellingRun.model_validate_json(json.dumps(payload))
         fixtures = state["fixtures"]
         assert isinstance(fixtures, list)

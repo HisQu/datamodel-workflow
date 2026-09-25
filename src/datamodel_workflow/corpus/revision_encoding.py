@@ -1,0 +1,120 @@
+"""Revision identity, validated text and opaque corpus cursors."""
+
+from __future__ import annotations
+
+import base64
+import json
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from typing import Any
+
+from ..content_hash import utf8_sha256
+from ..text_references import DocumentRef, require_document_text
+from .models import CorpusScope, SourceRevision, SourceRevisionSummary, utc_timestamp, valid_id
+from .visibility import scope_key
+
+Row = dict[str, Any]
+MAX_LISTING_CURSOR = 2048
+
+
+def _now() -> datetime:
+    now = datetime.now(UTC)
+    return now.replace(microsecond=now.microsecond // 1000 * 1000)
+
+
+def _digest(parts: Sequence[Any]) -> str:
+    return utf8_sha256(json.dumps(parts, ensure_ascii=False, separators=(",", ":")))
+
+
+def _head_key(scope: CorpusScope, document_id: str) -> str:
+    return _digest((scope.project_id, scope.corpus_id, document_id))
+
+
+def _revision_key(scope: CorpusScope, document_id: str, revision: str) -> str:
+    return _digest((scope.project_id, scope.corpus_id, document_id, revision))
+
+
+def _validate_sections(sections: Sequence[str], maximum_sections: int,
+                       maximum_characters: int) -> tuple[str, ...]:
+    if isinstance(sections, (str, bytes)) or not isinstance(sections, Sequence):
+        raise TypeError("sections must be a sequence of strings")
+    parts = tuple(sections)
+    if not 1 <= len(parts) <= maximum_sections or any(not isinstance(part, str) for part in parts):
+        raise ValueError(f"source requires 1 to {maximum_sections} text sections")
+    text = "\n".join(parts)
+    if not text or len(text) > maximum_characters:
+        raise ValueError(f"source text requires 1 to {maximum_characters} characters")
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError as error:
+        raise ValueError("source text must be valid UTF-8") from error
+    return parts
+
+
+def _as_revision(row: Row) -> SourceRevision:
+    created = utc_timestamp(row["created_at"])
+    document = DocumentRef.model_validate(row["document"])
+    sections = tuple(row["sections"])
+    require_document_text(document, "\n".join(sections))
+    return SourceRevision(
+        document=document, sections=sections,
+        parent=DocumentRef.model_validate(row["parent"]) if row["parent"] else None,
+        author_id=row["author_id"], reason=row["reason"], created_at=created,
+        origin=row["origin"],
+    )
+
+
+def _as_summary(row: Row) -> SourceRevisionSummary:
+    created = utc_timestamp(row["created_at"])
+    return SourceRevisionSummary(
+        document=DocumentRef.model_validate(row["document"]),
+        parent=DocumentRef.model_validate(row["parent"]) if row["parent"] else None,
+        author_id=row["author_id"], reason=row["reason"], created_at=created,
+        origin=row["origin"], sequence=row["sequence"],
+    )
+
+
+def history_cursor(summary: SourceRevisionSummary) -> str:
+    """Stable cursor for history's per-document commit sequence."""
+    scope = CorpusScope(summary.document.project_id, summary.document.corpus_id)
+    key = _revision_key(scope, summary.document.document_id, summary.document.revision)
+    value = json.dumps((summary.sequence, key), separators=(",", ":"))
+    return base64.urlsafe_b64encode(value.encode("ascii")).decode("ascii").rstrip("=")
+
+
+def _parse_cursor(value: str) -> tuple[int, str]:
+    if not isinstance(value, str) or not 1 <= len(value) <= 512:
+        raise ValueError("invalid history cursor")
+    try:
+        decoded = base64.b64decode(value + "=" * (-len(value) % 4), altchars=b"-_", validate=True)
+        sequence, key = json.loads(decoded)
+        if (type(sequence) is not int or sequence < 1
+                or not isinstance(key, str) or len(key) != 64):
+            raise ValueError
+        int(key, 16)
+        return sequence, key
+    except (ValueError, TypeError, UnicodeError) as error:
+        raise ValueError("invalid history cursor") from error
+
+
+def _listing_cursor(scope: CorpusScope, version: int, document_id: str) -> str:
+    value = json.dumps((scope_key(scope), version, document_id),
+                       ensure_ascii=False, separators=(",", ":"))
+    return base64.urlsafe_b64encode(value.encode("utf-8")).decode("ascii").rstrip("=")
+
+
+def _parse_listing_cursor(value: str, scope: CorpusScope) -> tuple[int, str]:
+    if not isinstance(value, str) or not 1 <= len(value) <= MAX_LISTING_CURSOR:
+        raise ValueError("invalid source listing cursor")
+    try:
+        raw = base64.b64decode(value + "=" * (-len(value) % 4), altchars=b"-_", validate=True)
+        encoded_scope, version, document_id = json.loads(raw.decode("utf-8"))
+        if (encoded_scope != scope_key(scope)
+                or type(version) is not int or version < 0):
+            raise ValueError
+        valid_id(document_id, "document ID")
+        if _listing_cursor(scope, version, document_id) != value:
+            raise ValueError
+        return version, document_id
+    except (ValueError, TypeError, UnicodeError) as error:
+        raise ValueError("invalid source listing cursor") from error

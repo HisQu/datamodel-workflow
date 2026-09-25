@@ -14,7 +14,7 @@ def _parse_request_log_max_body_chars() -> int:
 
 
 REQUEST_LOG_MAX_BODY_CHARS = _parse_request_log_max_body_chars()
-SENSITIVE_PATH_PREFIXES = ("/auth", "/api/corpus")
+SENSITIVE_PATH_PREFIXES = ("/auth", "/api/corpus", "/api/connections")
 
 _REDACTED = "***REDACTED***"
 _SENSITIVE_KEY_MARKERS = (
@@ -35,7 +35,7 @@ def should_omit_request_body_logging(path: str) -> bool:
     return _is_sensitive_path(path)
 
 
-def validation_errors_for_logging(errors: list[Any], path: str) -> list[Any]:
+def sanitize_validation_errors(errors: list[Any], path: str) -> list[Any]:
     """Pydantic inputs can contain the same private content as the request body."""
     if not _is_sensitive_path(path):
         return errors

@@ -1,8 +1,14 @@
 # Workpackage22: Idempotent RDF export and store-side CQ verification
 
-Status: implementation specification; not implemented. Reviewed 2026-09-22.
+Status: local Fuseki protocol/SHACL configuration verified; accepted-release exporter not implemented. Updated 2026-09-25.
 Owner: DMW export owner and selected triple-store operator.
 Original plan mapping: **WP15; store verification from WP14**. Workpackage numbers intentionally differ from the draft's WP numbers.
+
+Target decision, 2026-09-25: Johannes selected a disposable local Fuseki instance
+for the first export integration test and confirmed QLever as a required additional
+target. The production ResearchSpace choice remains open. A separate agent is
+evaluating the local OWL-RS repository under `MEPHISTO`; consume that evaluation
+before implementing store-specific support rather than duplicate or alter its work.
 
 Accepted immutable artifacts and provenance reach the selected store reliably, and post-export CQs check the exact exported release/batch.
 
@@ -25,6 +31,8 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - [branch_storage.py](../src/datamodel_workflow/branch_storage.py) — Accepted source data access.
 - [ontology_payloads.py](../src/datamodel_workflow/ontology_payloads.py) — RDF artifact boundary.
 - [pyproject.toml](../pyproject.toml) — HTTP/RDF dependencies.
+- [fuseki.ttl](../config/fuseki.ttl) — Local persistent dataset and explicit SHACL endpoint.
+- [test_fuseki_shacl.py](../tests/export/test_fuseki_shacl.py) — Real store graph replacement, shape revisions and SHACL reports.
 
 ## Implementation steps
 
@@ -38,8 +46,8 @@ Links identify existing files; proposed modules named below do not exist yet. Si
    unavailable rather than claiming cross-record safety from a document-only check.
 3. Persist export attempts/checkpoints separately from acceptance. A store outage leaves the internally accepted result intact and retryable; never make the external store the source of truth.
 4. Export required datamodel/provenance graphs and accepted artifacts, then execute corpus CQs against a defined dataset/default-graph view. Record inference expectations and differences from local validation.
-5. Generate deterministic N-Quads/Turtle dumps with a specified blank-node canonicalization/skolemization policy where byte identity is required. Store hashes and a manifest for QLever indexing.
-6. Test the selected ResearchSpace store first, then the plan's Fuseki, OWL-RS and QLever paths using real supported versions. A generic protocol implementation is not proof of compatibility.
+5. Generate deterministic N-Quads/Turtle dumps with a specified blank-node canonicalization/skolemization policy where byte identity is required. Store hashes and a manifest for reproducible ingestion, including QLever index builds.
+6. Test local Fuseki first, then a pinned QLever version. Current QLever supports SPARQL Update and Graph Store HTTP Protocol after an initial index build; reuse the same graph-replacement adapter where verified. Test authentication, update persistence across restart, named-graph query scope and replay semantics explicitly. Keep the dump/index path for reproducible bulk loading. OWL-RS follows the separate evaluation; the eventual ResearchSpace store still needs its own evidence. A generic protocol implementation is not proof of compatibility.
 7. For batch failures, expose per-target progress and allow retry of unfinished graph replacements without republishing the datamodel.
 
 ## Acceptance and verification
@@ -48,11 +56,16 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - **W22-AC2:** A timeout after a successful remote write followed by retry is harmless. Failure halfway through a batch does not mark unexported items complete.
 - **W22-AC3:** Old release graphs remain available; no draft/rejected data is exported.
 - **W22-AC4:** Released corpus CQs run over the intended union/named graph dataset and produce the agreed expectations after export.
-- **W22-AC5:** Each claimed store has recorded integration evidence; QLever successfully builds/queries the generated dump, rather than being treated as a mutable endpoint.
+- **W22-AC5:** Each claimed store has recorded integration evidence. Fuseki passes graph-replacement and query checks; QLever builds/queries the generated dump and, for a version supporting updates, passes the same replacement, authenticated-write, restart-persistence and query checks. Do not assume that updates are persistent or that multi-graph promotion is transactional without proof.
 - **W22-AC6:** A target change between SHACL checking and promotion causes a
   conflict/recheck, never a stale validated write. A lost successful promotion
   response is reconciled by exact operation/artifact identity. File exports record
   the checked dataset manifest and make no assertion about an unrelated live store.
+- **W22-AC7:** Fuseki exposes SHACL validation for the exact versioned shapes
+  developed with the TBox. Valid and invalid examples exercise SHACL Core and
+  SPARQL constraints on the declared data graph. A report is not write enforcement:
+  DMW must block invalid promotion and bind the report to the checked shape/data
+  revisions. Never validate a union containing unrelated releases, drafts or shapes.
 
 Add proposed tests/export/test_export.py with HTTP fault injection and container/staging integration matrices per store. Keep network-free serialization tests in normal CI.
 
@@ -69,7 +82,21 @@ Land the bounded steps in reviewable PRs. Keep existing consumers on their teste
 
 ## Decisions and external dependencies
 
-D17's store selection and its operator access are needed for the primary integration gate. Unsupported stores stay explicitly pending, not silently claimed.
+The local integration target is decided: Fuseki first, QLever also required. D17's
+production ResearchSpace selection and operator access remain a later deployment
+gate, not a blocker for local implementation. OWL-RS compatibility follows the
+separate evaluation. Unsupported or untested versions stay explicitly pending.
+
+Protocol references: [Apache Jena releases](https://jena.apache.org/download/) and
+[QLever update configuration](https://docs.qlever.dev/update/). QLever requires an
+update access token by default and explicit update persistence; use authorization
+headers rather than putting tokens in URLs. Integration records pin the actual
+binary version or container digest and configuration used.
+
+Local Fuseki 6.2.0 is available at `http://127.0.0.1:3032/dmw`; query, Graph Store
+and SHACL endpoints are `/query`, `/data`, `/shacl`. SHACL is explicitly enabled
+by the committed configuration; it is not part of the default command-line dataset.
+The [local store guide](workpackage22/LocalStores.md) records setup and verification.
 
 ## Architecture alignment (2026-09-24)
 

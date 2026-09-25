@@ -25,6 +25,8 @@ from gta.completion.providers import (
 )
 from gta.completion.service import CompletionAdapter
 
+from ..connections.models import ConnectionUnavailable
+from ..connections.service import ConnectionService
 from ..application_settings import ApplicationSettings
 from ..content_hash import utf8_sha256
 from ..datamodel_snapshots.resolver import SnapshotResolver
@@ -41,7 +43,7 @@ from ..generation.modelling import PreparedModellingRun, run_modelling
 from ..generation.modelling_output import encode_modelling_result
 from ..generation.prompts import read_pinned_prompt, selected_prompt_source
 from ..knowledge.loading import full_context_from_snapshot
-from ..model_catalog import installation_credentials
+from ..generation.credentials import installation_credentials
 from .modelling import rebuild_modelling_tool_context
 from ..projects.context import DatamodelSnapshotRef
 from ..routes.thread_contracts import StartAnnotation
@@ -232,11 +234,13 @@ class WorkflowExecutor:
         concurrency: int,
         *,
         credentials_provider: Callable[[], Mapping[ProviderType, Credentials]] | None = None,
+        connections: ConnectionService | None = None,
     ) -> None:
         self.limiter = CompletionLimiter(concurrency)
         self.credentials_provider = credentials_provider or (lambda: installation_credentials())
+        self.connections = connections
 
-    async def __call__(self, payload: MongoDocument) -> tuple[MongoDocument, bool]:
+    async def __call__(self, payload: MongoDocument, owner_id: str) -> tuple[MongoDocument, bool]:
         prepared = prepared_run(payload)
         selection = (prepared.inputs.selection
                      if isinstance(prepared, PreparedModellingRun) else prepared.selection)
@@ -270,9 +274,16 @@ class WorkflowExecutor:
                  for _ in range(responses)]
             )
         else:
-            credentials = self.credentials_provider().get(provider)
-            if credentials is None:
-                raise ValueError("provider_credentials_missing")
+            if selection.connection_id == "installation":
+                credentials = self.credentials_provider().get(provider)
+                if credentials is None:
+                    raise ConnectionUnavailable("connection_unavailable")
+            else:
+                if self.connections is None:
+                    raise ConnectionUnavailable("connection_unavailable")
+                credentials = await self.connections.credentials(
+                    owner_id, selection.connection_id, provider,
+                )
             adapter = factories[provider]()
         async with CompletionService(
             adapter, limiter=self.limiter, policy=RetryPolicy()

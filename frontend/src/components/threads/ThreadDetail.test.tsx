@@ -92,6 +92,15 @@ test("a failed extraction offers retry of its frozen attempt, without a new run 
   expect(screen.queryByRole("button", { name: "threads.extractionRun" })).toBeNull();
 });
 
+test("revoked connection returns to new-attempt selection instead of frozen retry", () => {
+  const unavailable: Thread = { ...thread("RG-1", "old"), task: "extraction", status: "needs_input",
+    current_draft: null, last_error: "connection_unavailable" };
+  render(<ThreadDetail {...actions} thread={unavailable} items={[]} />);
+  expect(screen.getByText("threads.connectionUnavailable")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "threads.extractionRun" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "threads.retryGeneration" })).toBeNull();
+});
+
 test("switching threads preserves each unsent message without mixing drafts", () => {
   const view = render(<ThreadDetail key="A" {...actions} thread={thread("A", "draft-A")} items={items("draft-A", "Alice")} />);
   fireEvent.change(screen.getByLabelText("threads.addMessage"), { target: { value: "Unsaved A" } });

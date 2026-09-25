@@ -81,7 +81,7 @@ async def test_twenty_jobs_bounded_concurrency_and_both_lanes(disposable_mongo):
     order = []
     first_wave = asyncio.Event()
 
-    async def execute(payload):
+    async def execute(payload, _owner_id):
         nonlocal running, peak
         running += 1
         peak = max(peak, running)
@@ -147,7 +147,7 @@ async def test_rate_limit_defers_without_busy_loop_and_honours_deadline(
     queue = ThreadQueue(repository)
     count = 0
 
-    async def execute(_):
+    async def execute(_, _owner_id):
         nonlocal count
         count += 1
         raise RateLimitedError(retry_after=60.0)
@@ -206,7 +206,7 @@ async def test_recovery_finishes_accepted_write_without_generation(disposable_mo
     with pytest.raises(RuntimeError, match="crash"):
         await acceptance.accept(command, after_step=crash)
 
-    async def execute(_):
+    async def execute(_, _owner_id):
         pytest.fail("recovery cannot call provider")
 
     worker = ThreadWorker(

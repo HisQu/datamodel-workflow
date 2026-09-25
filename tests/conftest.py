@@ -30,6 +30,13 @@ _SYSTEM_VARIABLES = frozenset(
 )
 
 
+def pytest_addoption(parser: pytest.Parser) -> None:
+    parser.addoption(
+        "--fuseki-endpoint", default=None,
+        help="Explicit disposable loopback Fuseki dataset URL for store integration tests",
+    )
+
+
 def pytest_configure(config: pytest.Config) -> None:
     global _TEMP
     for name in tuple(os.environ):

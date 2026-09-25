@@ -98,7 +98,7 @@ def test_caller_limits_survive_storage_and_bind_result_identity() -> None:
 @pytest.mark.asyncio
 async def test_test_adapter_persists_only_invalid_review_draft() -> None:
     prepared = _prepared()
-    content, valid = await WorkflowExecutor(1)(prepared_payload(prepared))
+    content, valid = await WorkflowExecutor(1)(prepared_payload(prepared), "owner")
     output = ExtractionOutput.model_validate_json(json.dumps(content))
     assert output.kind == "extraction"
     assert output.status == "needs_review"
@@ -121,5 +121,5 @@ async def test_mutated_frozen_contract_fails_before_credentials() -> None:
         return {}
 
     with pytest.raises(ValueError, match="SHA-256 mismatch"):
-        await WorkflowExecutor(1, credentials_provider=credentials)(payload)
+        await WorkflowExecutor(1, credentials_provider=credentials)(payload, "owner")
     assert not called

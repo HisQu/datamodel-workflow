@@ -4,8 +4,8 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from .import_inputs import ImportLimits, ImportRecipe
-from .models import valid_id
+from .inputs import ImportLimits, ImportRecipe
+from ..models import valid_id
 
 MAX_IMPORT_BYTES = 4 * 1024 * 1024
 MAX_IMPORT_RECORDS = 500

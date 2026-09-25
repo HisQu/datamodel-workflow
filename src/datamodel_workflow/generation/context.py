@@ -23,10 +23,11 @@ class FrozenModel(BaseModel):
 
 
 class CompletionSelection(FrozenModel):
-    """One explicit provider and exact model ID for a completion run."""
+    """Exact provider, model, and billed connection for a completion run."""
 
     provider: Literal["openai", "google", "kisski", "anthropic", "test"]
     model: str = Field(min_length=1)
+    connection_id: str = Field(default="installation", min_length=1, max_length=120)
 
     @model_validator(mode="after")
     def consistent_test_mode(self) -> Self:
@@ -34,6 +35,8 @@ class CompletionSelection(FrozenModel):
             raise ValueError("use the exact model ID")
         if (self.provider == "test") != (self.model == "test"):
             raise ValueError("test mode requires provider and model 'test'")
+        if self.provider == "test" and self.connection_id != "installation":
+            raise ValueError("test mode does not use a personal connection")
         return self
 
 

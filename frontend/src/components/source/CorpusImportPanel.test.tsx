@@ -3,11 +3,12 @@ import "@testing-library/jest-dom";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import CorpusImportPanel from "./CorpusImportPanel";
 import { ImportPreview } from "../../api/corpusImports";
+import { ApiError } from "../../utils/apiError";
 
 const mockFetchJSON = jest.fn();
 const mockApi = {
   capabilities: jest.fn(), recent: jest.fn(), upload: jest.fn(), mongo: jest.fn(),
-  import: jest.fn(), record: jest.fn(), activate: jest.fn(),
+  import: jest.fn(), rows: jest.fn(), record: jest.fn(), activate: jest.fn(),
 };
 jest.mock("../../auth/AuthContext", () => ({ useAuth: () => ({ fetchJSON: mockFetchJSON }) }));
 jest.mock("../../api/corpusImports", () => ({ corpusImportApi: () => mockApi }));
@@ -15,6 +16,7 @@ jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) =>
 
 const staged: ImportPreview = {
   import_id: "import-1", project_id: "p", corpus_id: "c", owner_id: "u",
+  activation_ready: true,
   source: { kind: "upload", locator: "data.csv" }, source_sha256: "source", recipe_sha256: "recipe",
   created_at: "2026-09-24T00:00:00Z", state: "staged", preview_sha256: "preview",
   counts: { added: 2, changed: 0, unchanged: 0, conflict: 0 }, conflicts: [],
@@ -114,4 +116,96 @@ test("a successful stage can be refreshed as a new reviewed operation", async ()
   fireEvent.click(screen.getByText("corpus.reviewImport"));
   await waitFor(() => expect(mockApi.upload).toHaveBeenCalledTimes(2));
   expect(mockApi.upload.mock.calls.map(call => call[2])).toEqual(["operation-1", "operation-2"]);
+});
+
+test("an incomplete Mongo page cannot be activated even after inspecting a record", async () => {
+  mockApi.capabilities.mockResolvedValue({ can_import: true, formats: ["csv", "json", "text"],
+    max_bytes: 4194304, max_records: 500, connections: [{ id: "mongo-1", label: "Installed source" }] });
+  mockApi.mongo.mockResolvedValue({ ...staged, import_id: "page-1", activation_ready: false,
+    next_after: "cursor", source: { kind: "installed_mongo", locator: "installed" } });
+  mockApi.record.mockResolvedValue({ document_id: "a/b", row_locator: "1", metadata: {},
+    proposed: { document: { project_id: "p", corpus_id: "c", document_id: "a/b", revision: "r1", text_sha256: "text" },
+      sections: ["Source A"] }, current: null, base: null });
+  render(<CorpusImportPanel onActivated={jest.fn()} />);
+  fireEvent.click((await screen.findAllByText("corpus.reviewImport"))[1]);
+  fireEvent.click(await screen.findByText("a/b"));
+  await screen.findByText("Source A");
+  expect(screen.getByText("corpus.incompleteSourcePage")).toBeInTheDocument();
+  expect(screen.queryByText("corpus.activate")).not.toBeInTheDocument();
+  expect(mockApi.activate).not.toHaveBeenCalled();
+});
+
+test("a sealed generation resumed from recent imports uses the existing review and activation path", async () => {
+  mockApi.recent.mockResolvedValue({ items: [{ import_id: "generation-1",
+    source: { kind: "installed_mongo", locator: "installed" }, source_sha256: "source",
+    created_at: "2026-09-24T00:00:00Z", state: "staged" }] });
+  mockApi.import.mockResolvedValue({ ...staged, import_id: "generation-1", activation_ready: true,
+    rows_truncated: true, source: { kind: "installed_mongo", locator: "installed" } });
+  mockApi.record.mockResolvedValue({ document_id: "a/b", row_locator: "1", metadata: {},
+    proposed: { document: { project_id: "p", corpus_id: "c", document_id: "a/b", revision: "r1", text_sha256: "text" },
+      sections: ["Source A"] }, current: null, base: null });
+  mockApi.activate.mockResolvedValue({ ...staged, import_id: "generation-1", state: "activated" });
+  const onActivated = jest.fn();
+  render(<CorpusImportPanel onActivated={onActivated} />);
+  fireEvent.click(await screen.findByText(/installed/));
+  expect(await screen.findByText("corpus.rowsTruncated")).toBeInTheDocument();
+  fireEvent.click(screen.getByText("a/b"));
+  await screen.findByText("Source A");
+  fireEvent.click(screen.getByText("corpus.activate"));
+  await waitFor(() => expect(mockApi.activate).toHaveBeenCalledWith("generation-1", "preview"));
+  expect(onActivated).toHaveBeenCalledTimes(1);
+});
+
+test("unresolved source removals are visible but cannot be inspected or activated", async () => {
+  mockApi.upload.mockResolvedValue({ ...staged,
+    counts: { ...staged.counts, unresolved_removal: 1 },
+    rows: [...staged.rows, { document_id: "missing", row_locator: "old", revision: "r0",
+      current_revision: "r0", status: "unresolved_removal" }],
+  });
+  render(<CorpusImportPanel onActivated={jest.fn()} />);
+  await screen.findByText("corpus.fileUpload");
+  fireEvent.change(screen.getByLabelText("corpus.file"), { target: { files: [new File(["id,text\na/b,A"], "data.csv")] } });
+  fireEvent.click(screen.getByText("corpus.reviewImport"));
+  expect(await screen.findByText("corpus.unresolvedRemovals")).toBeInTheDocument();
+  expect(screen.getByText("missing").closest("p")).toHaveTextContent("corpus.unresolvedRemoval");
+  expect(screen.queryByRole("button", { name: /missing/ })).not.toBeInTheDocument();
+  expect(screen.getByText("corpus.activate")).toBeDisabled();
+});
+
+test("load more reaches a conflict after the first review summaries", async () => {
+  mockApi.upload.mockResolvedValue({ ...staged, rows: [{ ...staged.rows[0], document_id: "d099" }],
+    rows_next_after: "d099", rows_truncated: true,
+    counts: { ...staged.counts, conflict: 1 } });
+  mockApi.rows.mockResolvedValue({ preview_sha256: "preview", next_after: null,
+    items: [{ ...staged.rows[0], document_id: "d100", status: "conflict" }] });
+  mockApi.record.mockResolvedValue({ document_id: "d100", row_locator: "101", metadata: {},
+    proposed: { document: { project_id: "p", corpus_id: "c", document_id: "d100",
+      revision: "r1", text_sha256: "text" }, sections: ["conflicting source"] },
+    current: null, base: null });
+  render(<CorpusImportPanel onActivated={jest.fn()} />);
+  await screen.findByText("corpus.fileUpload");
+  fireEvent.change(screen.getByLabelText("corpus.file"), { target: { files: [new File(["data"], "data.csv")] } });
+  fireEvent.click(screen.getByText("corpus.reviewImport"));
+  fireEvent.click(await screen.findByText("corpus.loadMoreReviewRows"));
+  expect(await screen.findByText("d100")).toBeInTheDocument();
+  expect(mockApi.rows).toHaveBeenCalledWith("import-1", "preview", "d099");
+  fireEvent.click(screen.getByText("d100"));
+  expect(await screen.findByText("conflicting source")).toBeInTheDocument();
+  expect(screen.queryByText("corpus.loadMoreReviewRows")).not.toBeInTheDocument();
+  expect(screen.getByText("corpus.activate")).toBeDisabled();
+});
+
+test("stale review rows refresh the preview and clear the selected record", async () => {
+  mockApi.upload.mockResolvedValue({ ...staged, rows_next_after: "x_y", rows_truncated: true });
+  mockApi.rows.mockRejectedValue(new ApiError("stale", 409, "{}", "application/json"));
+  mockApi.import.mockResolvedValue({ ...staged, preview_sha256: "new-preview",
+    rows: [{ ...staged.rows[0], document_id: "new-row" }], rows_next_after: null });
+  render(<CorpusImportPanel onActivated={jest.fn()} />);
+  await screen.findByText("corpus.fileUpload");
+  fireEvent.change(screen.getByLabelText("corpus.file"), { target: { files: [new File(["data"], "data.csv")] } });
+  fireEvent.click(screen.getByText("corpus.reviewImport"));
+  fireEvent.click(await screen.findByText("corpus.loadMoreReviewRows"));
+  expect(await screen.findByText("corpus.reviewRowsStale")).toBeInTheDocument();
+  expect(screen.getByText("new-row")).toBeInTheDocument();
+  expect(screen.queryByText("a/b")).not.toBeInTheDocument();
 });

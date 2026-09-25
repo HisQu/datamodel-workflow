@@ -91,6 +91,8 @@ export default function ThreadDetail({ thread, items, ownerId, loading, busy, er
     {thread.status === "queued" && <p className="threads-notice">{thread.retry_at ? t("threads.retryAt", { time: new Date(thread.retry_at).toLocaleString() }) : t("threads.queued")}</p>}
     {thread.status === "running" && <p className="threads-notice">{t("threads.running")}</p>}
     {thread.status === "failed" && <p className="threads-error">{t("threads.failed")}{thread.last_error ? `: ${thread.last_error}` : ""}</p>}
+    {thread.status === "needs_input" && thread.last_error === "connection_unavailable" &&
+      <p className="threads-notice">{t("threads.connectionUnavailable")}</p>}
     {loading && !items.length && <p role="status">{t("threads.loadingHistory")}</p>}
     {error && <div role="alert" className="threads-error">{error} <AppButton size="xs" onClick={onRetryLoad}>{t("threads.retry")}</AppButton></div>}
     {conflict && <p role="alert" className="threads-error">{t("threads.conflictPreserved")}</p>}

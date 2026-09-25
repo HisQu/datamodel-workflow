@@ -9,6 +9,7 @@ const entry = (provider: string): ModelCatalogEntry => ({
   display_name: "Shared model",
   provider,
   provider_model_id: "shared-id",
+  connection_id: "installation",
   context_window_tokens: null,
   max_output_tokens: null,
   supports_tools: null,
@@ -49,6 +50,50 @@ test("selects duplicate raw model IDs by provider and retains unknown limits", a
 
   act(() => result.current.setSelectedModel("missing"));
   expect(result.current.selectedEntry).toBeNull();
+});
+
+test("exact selected connection is requested while legacy remains installed", async () => {
+  const installed = entry("openai");
+  const first = { ...installed, connection_id: "personal-a", connection_label: "Research A" };
+  const second = { ...installed, connection_id: "personal-b", connection_label: "Research B" };
+  const get = jest.fn().mockImplementation(async (url: string) => ({ success: true,
+    default_model: "shared-id", default_provider: "openai",
+    models: url.includes("personal-b") ? [second] : [installed] }));
+  const api: ApiClient = { get, post: jest.fn(), put: jest.fn() };
+  const { result } = renderHook(() => useModelCatalog({ api, useCase: "ontology", connectionId: "personal-b",
+    noModelsError: "No models", loadFailedError: "Load failed" }));
+  await act(async () => { await result.current.reload(); });
+  expect(get).toHaveBeenCalledWith("/api/models/catalog?use_case=ontology&connection_id=personal-b");
+  expect(result.current.models).toEqual([second]);
+  expect(new Set([installed, first, second].map(modelOptionKey)).size).toBe(3);
+  act(() => result.current.setSelectedModel(modelOptionKey(second)));
+  expect(result.current.selectedEntry).toEqual(second);
+  await act(async () => { await result.current.reload(); });
+  expect(result.current.selectedEntry).toEqual(second);
+  const legacy = renderHook(() => useModelCatalog({ api, useCase: "ner", noModelsError: "No models",
+    loadFailedError: "Load failed" }));
+  await act(async () => { await legacy.result.current.reload(); });
+  expect(get).toHaveBeenLastCalledWith("/api/models/catalog?use_case=ner&connection_id=installation");
+  expect(legacy.result.current.models).toEqual([installed]);
+});
+
+test("owner change hides old personal models immediately and discards a late old-owner response", async () => {
+  let finishOld!: (value: ModelCatalogResponse) => void;
+  const oldResponse = new Promise<ModelCatalogResponse>(resolve => { finishOld = resolve; });
+  const newEntry = { ...entry("openai"), connection_id: "owner-b-connection" };
+  const oldEntry = { ...entry("openai"), connection_id: "owner-a-connection" };
+  const get = jest.fn().mockReturnValueOnce(oldResponse).mockResolvedValue({ success: true, models: [newEntry] });
+  const api: ApiClient = { get, post: jest.fn(), put: jest.fn() };
+  const view = renderHook(({ ownerId, connectionId }) => useModelCatalog({ api, useCase: "ner", connectionId, ownerId,
+    noModelsError: "No models", loadFailedError: "Load failed" }),
+  { initialProps: { ownerId: "owner-a", connectionId: "owner-a-connection" } });
+  await act(async () => { void view.result.current.reload(); });
+  view.rerender({ ownerId: "owner-b", connectionId: "owner-b-connection" });
+  expect(view.result.current.models).toEqual([]);
+  await act(async () => { await view.result.current.reload(); });
+  expect(view.result.current.models).toEqual([newEntry]);
+  await act(async () => { finishOld({ success: true, models: [oldEntry] }); });
+  expect(view.result.current.models).toEqual([newEntry]);
 });
 
 test("does not choose a paid provider when the server default pair is missing", async () => {
@@ -105,4 +150,6 @@ test("catalog request failure remains an error and clears an earlier provider wa
   await act(async () => { await result.current.reload(); });
   expect(result.current.error).toBe("catalog offline");
   expect(result.current.unavailableProviders).toEqual([]);
+  expect(result.current.models).toEqual([]);
+  expect(result.current.selectedEntry).toBeNull();
 });

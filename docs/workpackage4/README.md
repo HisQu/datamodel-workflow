@@ -114,13 +114,15 @@ This is a technical draft closure, not an ontology publication or release approv
 The schema-1 evidence above remains historical; do not rewrite its old receipts.
 [Core PR #68](https://github.com/HisQu/Ontology-Development/pull/68) contains the one-line fix. The local workflow stays on `coreApplied` until it is merged.
 
-Verification for this correction: 821 offline backend tests and 113 disposable-Mongo
+Earlier resolver verification: 821 offline backend tests and 113 disposable-Mongo
 integration tests passed. Ruff and strict mypy passed across the changed Python
 boundaries; 21 focused consumer/runtime tests also passed after the final typing
 cleanup. The live local runtime prepared regest `10100081` without a provider call,
 replayed the new closure from cached bytes, and retained access to its schema-1
-predecessor. DOAP's TLS retrieval failure remains visible; this is not a release
-sign-off or a reason to invent a Core declaration.
+predecessor. That replay retained DOAP's TLS retrieval failure; the mapped-source
+replay above now resolves it without inventing a Core declaration. Neither replay
+confers release approval. The local project configuration now contains the pinned
+source map and import alias; the next verified runtime restart loads them.
 
 The cleanup shares one verified snapshot reader and frozen-input loader across
 modelling, generation and knowledge retrieval, one candidate-tree identity helper

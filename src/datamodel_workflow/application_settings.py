@@ -93,6 +93,9 @@ def load_application_settings(
     }
     # scripts/dev_server.py owns this existing launcher option, not the backend.
     captured.pop("dmw_dev_log_dir", None)
+    # The connection secret owner reads this only when encrypting/decrypting keys.
+    # It must never enter the serializable project configuration or its identity.
+    captured.pop("dmw_connection_keyring", None)
     configured_path = captured.pop("dmw_project_config", "")
     paths = (
         tuple(config_files)

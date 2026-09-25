@@ -9,6 +9,7 @@ from fastapi import FastAPI, Header, HTTPException
 from httpx import ASGITransport, AsyncClient
 
 from src.datamodel_workflow.auth import get_authorized_user
+from src.datamodel_workflow.connections.models import ConnectionUnavailable
 from src.datamodel_workflow.corpus.config import CorpusPolicy
 from src.datamodel_workflow.extraction.candidate import prepare_candidate
 from src.datamodel_workflow.extraction.prepared import prepare_extraction
@@ -22,11 +23,79 @@ from src.datamodel_workflow.threads.queue import WorkerPolicy
 from src.datamodel_workflow.threads.prepared import prepared_run
 from src.datamodel_workflow.threads.repository import ThreadRepository
 from src.datamodel_workflow.threads.service import ThreadService
+from src.datamodel_workflow.threads.worker import ThreadWorker
 from tests.support.extraction import PROMPT, SOURCE, extraction_contract, extraction_source
 
 pytest_plugins = ("tests.support.mongo",)
 SCOPE = ThreadScope(project_id="test", owner_id="reviewer")
 SELECTION = {"provider": "test", "model": "test"}
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_revoked_connection_allows_new_extraction_attempt_without_draft(disposable_mongo):
+    repository = ThreadRepository(disposable_mongo)
+    service = ThreadService(repository, object(), policy=WorkerPolicy())
+    candidate = prepare_candidate(
+        prompt_source=SOURCE, prompt_text=PROMPT, contract=extraction_contract(),
+    )
+    source = extraction_source()
+    thread = await repository.create(ThreadCreate(
+        **SCOPE.model_dump(), thread_id="revoked-extraction", task="extraction",
+        branch="main", documents=(source.document,), initial_message="Extract people.",
+        initial_status="needs_input",
+    ))
+
+    async def prepare_run(_scope, selected, _document_id, intent, selection):
+        return prepare_extraction(selected, source=source, intent=intent, selection=selection)
+
+    async def service_factory():
+        return service
+
+    async def check_branch(_branch):
+        return None
+
+    async def candidate_factory(_scope):
+        return candidate
+
+    app = FastAPI()
+    app.dependency_overrides[get_authorized_user] = lambda: {"_id": "reviewer"}
+    app.include_router(create_extraction_router(
+        scope=thread_scope_dependency(
+            project_id="test", corpus_policy=CorpusPolicy(read_user_ids=("reviewer",)),
+        ), service_factory=service_factory, check_branch=check_branch,
+        candidate_factory=candidate_factory, prepare_run=prepare_run,
+    ), prefix="/api/threads")
+    body = {
+        "expected_revision": thread["revision"], "document_id": "record-1",
+        "intent_item_id": "revoked-extraction:initial",
+        "candidate_sha256": candidate.candidate_sha256,
+        "selection": {"provider": "openai", "model": "same-model", "connection_id": "revoked-key"},
+    }
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        first = await client.post("/api/threads/revoked-extraction/extract", json=body)
+        assert first.status_code == 202, first.text
+        old_attempt = first.json()["thread"]["current_attempt_id"]
+        claimed = await service.queue.claim()
+        assert claimed is not None
+
+        async def unavailable(_payload, _owner):
+            raise ConnectionUnavailable("connection_unavailable")
+
+        await ThreadWorker(service.queue, unavailable, policy=service.policy)._execute(claimed)
+        failed = await repository.get("revoked-extraction", SCOPE)
+        assert failed["status"] == "needs_input" and failed["current_draft"] is None
+        assert failed["work"]["last_error"] == "connection_unavailable"
+        second = await client.post("/api/threads/revoked-extraction/extract", json={
+            **body, "expected_revision": failed["revision"], "selection": SELECTION,
+        })
+        assert second.status_code == 202, second.text
+        assert second.json()["thread"]["current_attempt_id"] != old_attempt
+    attempts = await disposable_mongo.thread_items.find({
+        "thread_id": "revoked-extraction", "type": "attempt",
+    }).to_list(None)
+    assert len(attempts) == 2
+    assert {item["body"]["connection_id"] for item in attempts} == {"revoked-key", "installation"}
 
 
 @pytest.mark.integration

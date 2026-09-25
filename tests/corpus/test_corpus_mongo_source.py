@@ -3,9 +3,9 @@
 import pytest
 from pydantic import ValidationError
 
-from src.datamodel_workflow.corpus.import_config import MongoSourceConfig
-from src.datamodel_workflow.corpus.import_inputs import ImportLimits, ImportRecipe
-from src.datamodel_workflow.corpus.mongo_source import (
+from src.datamodel_workflow.corpus.imports.config import MongoSourceConfig
+from src.datamodel_workflow.corpus.imports.inputs import ImportLimits, ImportRecipe
+from src.datamodel_workflow.corpus.imports.mongo_source import (
     MongoReadError,
     read_mongo_page,
 )

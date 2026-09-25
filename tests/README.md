@@ -10,6 +10,7 @@ Run one directory to work on that contract; run the whole suite before integrati
 | `datamodel_snapshots` | Exact ontology sources, import resolution and snapshot cache |
 | `generation` | Prompt recipes, annotation, model proposals and the shared executor |
 | `extraction` | Frozen extraction inputs, evidence and draft worker results |
+| `export` | RDF-store protocol and versioned SHACL integration |
 | `knowledge` | Source-aware indexing, context selection and examples |
 | `validation` | RDF, SHACL, competency questions and combined dataset checks |
 | `publishing` | Reviewed publication, exact commits and recovery |
@@ -23,7 +24,9 @@ Run one directory to work on that contract; run the whole suite before integrati
 
 An **offline** test can exercise pure functions or a router with injected adapters;
 it cannot use live services. A test marked **`integration`** uses the explicitly
-provisioned disposable local MongoDB. Resource tiers remain pytest markers so a
+provisioned disposable local service. Mongo tests use the existing local replica
+set; Fuseki tests require an explicit dataset URL and skip when it is absent.
+Resource tiers remain pytest markers so a
 module's behavior and persistence contracts can be found in the same directory.
 Frontend interaction tests stay alongside their React components.
 
@@ -36,6 +39,9 @@ Frontend interaction tests stay alongside their React components.
 
 # Disposable local MongoDB must be running on port 27027
 .venv_test/Scripts/python.exe -m pytest -q -m integration --allow-hosts=127.0.0.1,::1
+
+# Explicit disposable Fuseki dataset with config/fuseki.ttl loaded
+.venv_test/Scripts/python.exe -m pytest -q tests/export --fuseki-endpoint=http://127.0.0.1:3032/dmw
 ```
 
 Put a reusable builder in its domain's `support` module. Keep single-use setup

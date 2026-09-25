@@ -67,7 +67,7 @@ async def test_mongo_extraction_draft_is_frozen_retryable_and_never_annotation_a
         branch="main", documents=(prepared.source.document,),
         initial_message=prepared.intent, initial_status="needs_input",
     ))
-    queued = await service.retry(
+    queued = await service.run_prepared(
         "extract-one", SCOPE, prepared, thread["revision"],
     )
     stored = prepared_run(queued["work"]["prepared"])
@@ -136,7 +136,7 @@ async def test_mongo_extraction_draft_is_frozen_retryable_and_never_annotation_a
 
 @pytest.mark.asyncio
 async def test_extraction_rate_limit_never_auto_replays_partially_spent_run() -> None:
-    async def rate_limited(_payload: dict[str, object]):
+    async def rate_limited(_payload: dict[str, object], _owner_id: str):
         raise RateLimitedError(retry_after=1.0)
 
     queue = SimpleNamespace(
@@ -145,6 +145,7 @@ async def test_extraction_rate_limit_never_auto_replays_partially_spent_run() ->
     )
     worker = ThreadWorker(queue, rate_limited, policy=POLICY)
     await worker._execute({
+        "owner_id": "owner",
         "work": {"prepared": {"kind": "extraction"}, "token": "claim"},
     })
     queue.fail.assert_awaited_once()

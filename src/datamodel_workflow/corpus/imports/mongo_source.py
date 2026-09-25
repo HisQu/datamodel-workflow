@@ -13,13 +13,13 @@ from bson import json_util
 from pymongo.collation import Collation
 from pymongo.errors import ExecutionTimeout, NetworkTimeout, PyMongoError
 
-from .import_config import MongoSourceConfig
-from .import_inputs import (
+from .config import MongoSourceConfig
+from .inputs import (
     ImportInputError,
     ParsedRecord,
     parse_records,
 )
-from .models import valid_id
+from ..models import valid_id
 
 
 @dataclass(frozen=True)

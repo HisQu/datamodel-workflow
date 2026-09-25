@@ -184,7 +184,6 @@ def verify_access_token(token: str, *, locale: str = "en") -> dict:
         return decoded
     except JWTError:
         # print(f"DEBUG: JWT decode error: {e}")
-        # print(f"DEBUG: Token: {token[:50]}...")
         # print(f"DEBUG: Secret: {JWT_SECRET[:10]}...")
         # print(f"DEBUG: Expected issuer: {ISSUER}")
         raise HTTPException(
@@ -345,13 +344,11 @@ async def get_current_user(
     request: Request, Authorization: Optional[str] = Header(default=None)
 ):
     locale = resolve_locale(request.headers.get("accept-language"))
-    # print(f"DEBUG: Authorization header: {Authorization}")
     if not Authorization or not Authorization.lower().startswith("bearer "):
         raise HTTPException(
             status_code=401, detail=_t("auth.missing_bearer_token", locale)
         )
     token = Authorization.split(" ", 1)[1]
-    # print(f"DEBUG: Extracted token: {token[:50]}...")
     claims = verify_access_token(token, locale=locale)
     user_id = claims.get("sub")
     if not user_id:

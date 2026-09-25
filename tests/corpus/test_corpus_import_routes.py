@@ -6,17 +6,17 @@ from functools import partial
 import pytest
 from pymongo.errors import PyMongoError
 
-from src.datamodel_workflow.corpus.import_config import (
+from src.datamodel_workflow.corpus.imports.config import (
     CorpusImportConfig,
     MongoConnection,
 )
-from src.datamodel_workflow.corpus.import_inputs import (
+from src.datamodel_workflow.corpus.imports.inputs import (
     ImportLimits,
     ImportRecipe,
     parse_import_bytes,
 )
-from src.datamodel_workflow.corpus.import_service import ImportService
-from src.datamodel_workflow.corpus.mongo_source import (
+from src.datamodel_workflow.corpus.imports.service import ImportService
+from src.datamodel_workflow.corpus.imports.mongo_source import (
     MongoReadResult,
     MongoSourceDescriptor,
 )
@@ -43,7 +43,7 @@ async def upload(client, raw, *, operation="upload", recipe=None, headers=None):
 async def test_upload_private_review_activate_reload_and_opaque_record(disposable_mongo):
     config = ProjectConfig(project_id="archive", corpus_id="sources", corpus_adapter="versioned")
     service = installed_corpus_source(config, disposable_mongo)
-    await ImportService(service.repository).ensure_indexes()
+    await ImportService(service.repository, ImportLimits()).ensure_indexes()
     raw = json.dumps([{"id": "archive/Ä 42", "text": "Petcr\r\nSecond"}], ensure_ascii=False).encode()
     async with corpus_client(disposable_mongo, config) as client:
         staged = await upload(client, raw)
@@ -68,6 +68,65 @@ async def test_upload_private_review_activate_reload_and_opaque_record(disposabl
         source = await client.get("/api/corpus/source", params={"document_id": "archive/Ä 42"})
         assert source.json()["revision"]["sections"] == ["Petcr\r\nSecond"]
         assert "original_bytes" not in (await client.get(path, headers=EDITOR)).text
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_review_rows_route_is_scoped_bounded_and_stale_after_edit(disposable_mongo):
+    config = ProjectConfig(project_id="archive", corpus_id="sources", corpus_adapter="versioned")
+    service = installed_corpus_source(config, disposable_mongo)
+    await ImportService(service.repository, ImportLimits()).ensure_indexes()
+    raw = json.dumps([{"id": f"d{index:03d}", "text": str(index)}
+                      for index in range(102)]).encode()
+    async with corpus_client(disposable_mongo, config) as client:
+        staged = await upload(client, raw)
+        assert staged.status_code == 201, staged.text
+        preview = staged.json()
+        assert preview["rows_next_after"] == "d099"
+        path = f"/api/corpus/imports/{preview['import_id']}/rows"
+        query = {"expected_preview_sha256": preview["preview_sha256"],
+                 "after_id": preview["rows_next_after"]}
+        assert (await client.get(path, params=query, headers={
+            "x-owner": "bob", "x-level": "1",
+        })).status_code == 404
+        assert (await client.get(path, params={**query, "limit": 101}, headers=EDITOR)).status_code == 422
+        later = await client.get(path, params=query, headers=EDITOR)
+        assert later.status_code == 200, later.text
+        assert [row["document_id"] for row in later.json()["items"]] == ["d100", "d101"]
+        assert later.json()["next_after"] is None
+        await service.repository.save(
+            service.scope, "unrelated", sections=("local",), expected_revision=None,
+            operation_id="local", author_id="editor", reason="new",
+        )
+        assert (await client.get(path, params=query, headers=EDITOR)).status_code == 409
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_unresolved_absence_has_no_proposed_record_route(disposable_mongo):
+    config = ProjectConfig(project_id="archive", corpus_id="sources", corpus_adapter="versioned")
+    service = installed_corpus_source(config, disposable_mongo)
+    await ImportService(service.repository, ImportLimits()).ensure_indexes()
+    async with corpus_client(disposable_mongo, config) as client:
+        first = await upload(client, b'[{"id":"a","text":"A"},{"id":"b","text":"B"}]',
+                             operation="first")
+        assert first.status_code == 201, first.text
+        preview = first.json()
+        activated = await client.post(
+            f"/api/corpus/imports/{preview['import_id']}/activate", headers=EDITOR,
+            json={"expected_preview_sha256": preview["preview_sha256"]},
+        )
+        assert activated.status_code == 200, activated.text
+        refresh = await upload(client, b'[{"id":"a","text":"A"}]', operation="refresh")
+        assert refresh.status_code == 201, refresh.text
+        stage = refresh.json()
+        assert stage["counts"]["unresolved_removal"] == 1
+        record = await client.get(
+            f"/api/corpus/imports/{stage['import_id']}/record",
+            params={"document_id": "b"}, headers=EDITOR,
+        )
+        assert record.status_code == 404
+        assert "record not found in import" in record.text
 
 
 @pytest.mark.integration

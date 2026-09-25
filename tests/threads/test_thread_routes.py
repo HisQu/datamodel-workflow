@@ -25,6 +25,9 @@ from src.datamodel_workflow.generation.examples import (
 )
 from src.datamodel_workflow.generation.prompts import bundled_annotation_prompt
 from src.datamodel_workflow.runtime.generation import WorkflowExecutor
+from src.datamodel_workflow.connections.models import CreateConnection
+from src.datamodel_workflow.connections.secrets import ConnectionKeyring
+from src.datamodel_workflow.connections.service import ConnectionService
 from src.datamodel_workflow.runtime.inputs import load_thread_references
 from src.datamodel_workflow.projects.context import DatamodelSnapshotRef
 from src.datamodel_workflow.routes.threads import StartAnnotation, create_thread_router
@@ -140,6 +143,66 @@ def start_payload(thread_id="t1", branch="main"):
         "intent": "Find the named people and places",
         "selection": {"provider": "test", "model": "test"},
     }
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_revoked_connection_allows_new_annotation_selection_with_attempt_history(
+    http_workflow,
+):
+    client, service, database, _ = http_workflow
+    connections = ConnectionService(
+        database.dmw_api_connections,
+        keyring=ConnectionKeyring(active="v1", keys={"v1": b"a" * 32}),
+    )
+    personal = await connections.create("alice", CreateConnection(
+        provider="openai", label="Revoked test key", api_key="private-fixture",
+    ))
+    saved = await client.post("/api/threads/intents", json={
+        "thread_id": "revoked-annotation", "branch": "main", "task": "annotation",
+        "document_ids": ["source-1"], "intent": "Find people",
+    })
+    assert saved.status_code == 201, saved.text
+    first = await client.post("/api/threads/revoked-annotation/run", json={
+        "expected_revision": saved.json()["revision"], "target_document_id": "source-1",
+        "selection": {"provider": "openai", "model": "same-model", "connection_id": personal.id},
+    })
+    assert first.status_code == 202, first.text
+    old_attempt = first.json()["current_attempt_id"]
+    assert await connections.revoke("alice", personal.id)
+    claimed = await service.queue.claim()
+    assert claimed is not None
+
+    provider_calls = []
+
+    async def unavailable(_payload, owner):
+        await connections.credentials(owner, personal.id, "openai")
+        provider_calls.append("provider-dispatch")
+        raise AssertionError("revoked key reached provider dispatch")
+
+    await ThreadWorker(service.queue, unavailable, policy=service.policy)._execute(claimed)
+    failed = (await client.get("/api/threads/revoked-annotation")).json()
+    assert failed["status"] == "needs_input" and failed["current_draft"] is None
+    assert failed["last_error"] == "connection_unavailable"
+    assert provider_calls == []
+    note = await client.post("/api/threads/revoked-annotation/messages", json={
+        "expected_revision": failed["revision"], "message_id": "new-guidance",
+        "text": "Also include the witness.",
+    })
+    assert note.status_code == 200, note.text
+    second = await client.post("/api/threads/revoked-annotation/run", json={
+        "expected_revision": note.json()["revision"], "target_document_id": "source-1",
+        "selection": {"provider": "test", "model": "test", "connection_id": "installation"},
+    })
+    assert second.status_code == 202, second.text
+    assert second.json()["current_attempt_id"] != old_attempt
+    attempts = await database.thread_items.find({
+        "thread_id": "revoked-annotation", "type": "attempt",
+    }).to_list(None)
+    assert len(attempts) == 2
+    assert {item["body"]["connection_id"] for item in attempts} == {personal.id, "installation"}
+    latest = next(item for item in attempts if item["item_id"] == second.json()["current_attempt_id"])
+    assert latest["body"]["intent_item_ids"] == ["revoked-annotation:initial", "new-guidance"]
 
 
 @pytest.mark.integration

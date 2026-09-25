@@ -97,7 +97,7 @@ async def test_shared_executor_persists_test_provider_modelling_draft(
         scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
     )
     content, valid = await generation_runtime.WorkflowExecutor(1)(
-        prepared.model_dump(mode="json")
+        prepared.model_dump(mode="json"), "operator",
     )
     assert content["kind"] == "datamodel"
     assert content["status"] == "needs_review"

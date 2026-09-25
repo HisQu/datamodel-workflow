@@ -614,10 +614,14 @@ Every accepted result must be traceable to:
 
 DMW's internal store stays the platform's source of truth: MongoDB plus the GitHub datamodel
 repository. Accepted data and datamodel versions are exported from it:
-- **Main target.** The triple store used together with ResearchSpace (D17, still being decided).
-- **Compatibility.** Fuseki, QLever and our own OWL-RS (NRESE) stay supported. The exporter uses
-  the standard protocols (SPARQL 1.1 Update, Graph Store HTTP Protocol), plus N-Quads/Turtle dumps
-  for index-based stores such as QLever. Store-specific code is added only where a store deviates.
+- **First integration target.** A disposable local Fuseki instance; QLever is also required.
+  The production triple store used with ResearchSpace is still being decided (D17).
+- **Compatibility.** Fuseki, QLever and our own OWL-RS (NRESE) are intended targets, with support
+  claimed only after version-specific integration checks. The exporter uses the standard
+  protocols (SPARQL 1.1 Update, Graph Store HTTP Protocol), plus reproducible N-Quads/Turtle dumps.
+  Current QLever supports updates after indexing; verify its authentication and persistent-update
+  settings rather than treating it as dump-only. Store-specific code is added only for a verified
+  deviation. OWL-RS integration follows the separate store evaluation.
 - **Integration with ResearchSpace (later):** the same triple store, links between a DMW
   document or thread and the corresponding ResearchSpace entity, and shared login through the
   installation's identity provider where both sides support it (verify).
@@ -1589,8 +1593,11 @@ pass but target 4 fails, the ranking is tuned. If target 4 passes with lower off
 target 4 wins, and the offline targets are adjusted to match.
 
 **D17: Which triple store does ResearchSpace use?**
-The team is still deciding. The exporter stays standard-based, so Fuseki, QLever and OWL-RS remain
-possible. Needed before WP15.
+Johannes selected local Fuseki for the first export test and requires QLever as an additional
+target (2026-09-25). The production ResearchSpace choice remains open; it does not block local
+implementation. The exporter stays standards-based and consumes the separate OWL-RS evaluation
+before claiming compatibility. See execution [Workpackage22](Workpackage22.md) for the versioned
+integration evidence and release prerequisites.
 
 **D18: How strict is validation, and does the triple store validate too?**
 Already decided: shapes are generated alongside the modelling output and updated with every TBox

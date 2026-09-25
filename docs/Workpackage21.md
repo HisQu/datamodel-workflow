@@ -1,7 +1,8 @@
 # Workpackage21: Mode B batches, acceptance policy and measurable quality
 
-Status: prospective dataset checking and one-record draft execution through the
-shared worker implemented, 2026-09-25; real-source pilot UI, batches and acceptance remain open.
+Status: prospective dataset checking, server-authorized one-record execution and
+inbox correction/review implemented, 2026-09-25; reviewed real pilot, released batches
+and semantic acceptance remain open.
 See the [dataset checking record](workpackage21/Implementation.md) and
 [WP20 candidate/executor preview](workpackage20/Implementation.md).
 Owner: DMW worker owner and first extraction project's reviewers.

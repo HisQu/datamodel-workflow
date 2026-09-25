@@ -7,6 +7,7 @@ secrets, caches and process records are separate from other development instance
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import re
@@ -58,6 +59,7 @@ PROVIDER_VARIABLES = frozenset({
     "OPENAI_BASE_URL_KISSKI", "DEFAULT_MODEL_NAME", "DEFAULT_MODEL_PROVIDER",
     "DEFAULT_ANNOTATION_MODEL_NAME", "DEFAULT_ANNOTATION_PROVIDER",
     "DEFAULT_ONTOLOGY_MODEL_NAME", "DEFAULT_ONTOLOGY_PROVIDER",
+    "DMW_CONNECTION_KEYRING",
 })
 SOURCE_TARGET = re.compile(r"CORPUS_SOURCE_[A-Z0-9_]+\Z")
 SOURCE_VARIABLE = re.compile(r"[A-Z][A-Z0-9_]*\Z")
@@ -232,6 +234,20 @@ def provider_profile_environment() -> dict[str, str]:
     }
 
 
+def local_connection_keyring() -> str:
+    """Keep one local encryption master across backend and worker restarts."""
+    path = RUNTIME / "connection-keyring.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not path.exists():
+        keyring = {"active": "local-v1", "keys": {
+            "local-v1": base64.b64encode(secrets.token_bytes(32)).decode("ascii"),
+        }}
+        with path.open("x", encoding="utf-8") as stream:
+            os.chmod(path, 0o600)
+            stream.write(json.dumps(keyring))
+    return path.read_text(encoding="utf-8")
+
+
 def retrieval_profile_environment() -> dict[str, str]:
     """Expose one existing, read-only FAISS source to the backend on request."""
     profile_path = RUNTIME / "retrieval-source.json"
@@ -352,6 +368,8 @@ def child_environment(secret: str) -> dict[str, str]:
         }
     )
     env.update(provider_profile_environment())
+    if "DMW_CONNECTION_KEYRING" not in env:
+        env["DMW_CONNECTION_KEYRING"] = local_connection_keyring()
     env.update(retrieval_profile_environment())
     env.update(corpus_source_profile_environment())
     return env

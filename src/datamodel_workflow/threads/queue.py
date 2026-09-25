@@ -157,6 +157,9 @@ class ThreadQueue:
     async def fail(self, claimed: MongoDocument, reason: str) -> bool:
         return await self._outcome(claimed, "failed", reason, {})
 
+    async def needs_input(self, claimed: MongoDocument, reason: str) -> bool:
+        return await self._outcome(claimed, "needs_input", reason, {})
+
     async def defer(
         self,
         claimed: MongoDocument,
@@ -199,7 +202,7 @@ class ThreadQueue:
     async def _outcome(
         self,
         claimed: MongoDocument,
-        status: Literal["queued", "failed"],
+        status: Literal["queued", "failed", "needs_input"],
         reason: str,
         changes: MongoDocument,
     ) -> bool:

@@ -1,6 +1,7 @@
 import { ApiClient } from "../api/client";
 import { ApiError } from "../utils/apiError";
 import { PersonalRecipeChoice } from "./recipes";
+import { ModelSelection } from "../types/modelCatalog";
 import { AcceptanceReceipt, AnnotationDraft, ContinuationPreview, ExtractionCandidate, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, Thread, ThreadBatch, ThreadCapabilities, ThreadEvents, ThreadTask } from "./types";
 
 const base = "/api/threads";
@@ -23,13 +24,13 @@ export function createThreadApi(api: ApiClient) {
     retryBatchScheduling: (batchId: string) =>
       api.post<ThreadBatch>(`/api/thread-batches/${segment(batchId)}/retry-scheduling`, {}),
     startBatch: (body: { batch_id: string; branch: string; task: "annotation"; document_ids: string[];
-      intent: string; selection: { provider: string; model: string } }) =>
+      intent: string; selection: ModelSelection }) =>
       api.post<ThreadBatch>("/api/thread-batches", body),
     saveIntent: (body: { thread_id: string; document_ids: string[]; branch: string; intent: string; task: ThreadTask }) =>
       api.post<Thread>(`${base}/intents`, body),
     extractionCandidate: () => api.get<ExtractionCandidate>(`${base}/extraction-candidate`),
     extract: (id: string, body: { expected_revision: number; document_id: string; intent_item_id: string;
-      candidate_sha256: string; selection: { provider: string; model: string } }) =>
+      candidate_sha256: string; selection: ModelSelection }) =>
       api.post<{ thread: Thread; authority: "draft"; release_authorized: false }>(`${base}/${segment(id)}/extract`, body),
     reviewExtraction: (id: string, body: { expected_revision: number; draft_item_id: string; draft_revision: number;
       decision: "reviewed" | "changes_requested" }) =>
@@ -37,10 +38,10 @@ export function createThreadApi(api: ApiClient) {
         `${base}/${segment(id)}/extraction-review`, body),
     addNote: (id: string, body: { expected_revision: number; message_id: string; text: string }) =>
       api.post<Thread>(`${base}/${segment(id)}/messages`, body),
-    generate: (id: string, body: { expected_revision: number; target_document_id: string; selection: { provider: string; model: string };
+    generate: (id: string, body: { expected_revision: number; target_document_id: string; selection: ModelSelection;
       personal_prompt?: PersonalRecipeChoice }) =>
       api.post<Thread>(`${base}/${segment(id)}/run`, body),
-    generateModel: (id: string, body: { expected_revision: number; selection: { provider: string; model: string }; document_ids: string[];
+    generateModel: (id: string, body: { expected_revision: number; selection: ModelSelection; document_ids: string[];
       intent_item_id: string; prior_draft_item_id?: string; personal_prompt?: PersonalRecipeChoice }) =>
       api.post<Thread>(`${base}/${segment(id)}/model`, body),
     continueModel: (id: string, expected_revision: number) =>

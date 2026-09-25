@@ -138,3 +138,31 @@ Generated undeclared FCO/RGO names are model-output defects, not requests to inv
 matching Core declarations. Ontology examples must not satisfy corpus CQs.
 See the WP4/WP10 amendments. Preserve this original receipt and produce new checks
 under a new closure/checker identity rather than relabelling previous evidence.
+
+## Reduced review draft after linked-vocabulary resolution (2026-09-25)
+
+The inherited vocabulary gap has now been resolved through the shared linked-data
+resolver and the one-line owned reference correction on `coreApplied`. The frozen
+run above remains unchanged. A new, **offline and unaccepted** review draft for the
+same source is under the ignored `.local/wp11-correction/` directory:
+`candidate.json`, `validation.json` and `REVIEW.md`. It uses closure
+`ef0720b4b9423353daf80e35721469b1abc845198d61baee09e544cd7937d0b8`.
+
+The draft records two explicit name mentions and their exact source passages,
+without claiming canonical person identities or a relationship. It removes the
+12 generated undeclared names, uses declared provenance terms and corrects the
+quoted spans. No new TBox declarations, shape requirements or historical
+interpretations were invented to make the checker pass.
+
+The existing checker reports zero technical issues for its 13 triples and one
+document-scoped query. The query produces two rows; independently reviewed expected
+answers, SHACL requirements, catalogue review, evidence coverage and reasoning are
+still unassessed or skipped. This is material for review, not a validated release
+or a replacement for the saved UI attempt. No model call, acceptance, publication
+or source/database change was made.
+
+Johannes still needs to decide what the abbreviation `v.` means in this record,
+how to interpret the middle entry, and whether any relationship is actually
+asserted. Those decisions determine the CQs and data requirements; they cannot be
+inferred from a technically successful query. The two-source quality comparison
+and staging publication rehearsal remain open.

@@ -20,6 +20,8 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
     from MongoDBAPI import database_connector  # type: ignore[import-untyped]
 
     from .runtime.generation import WorkflowExecutor, thread_service
+    from .connections.service import COLLECTION as CONNECTIONS_COLLECTION, ConnectionService
+    from .generation.credentials import configured_provider_base_urls
     from .runtime.snapshots import close_snapshot_source
     from .threads.worker import ThreadWorker, singleton_lock
     from .threads.batches import BatchService
@@ -38,7 +40,13 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
             await batches.ensure_indexes()
             worker = ThreadWorker(
                 service.queue,
-                WorkflowExecutor(settings.workflow.worker.concurrency),
+                WorkflowExecutor(
+                    settings.workflow.worker.concurrency,
+                    connections=ConnectionService(
+                        service.repository.threads.database[CONNECTIONS_COLLECTION],
+                        provider_base_urls=configured_provider_base_urls(),
+                    ),
+                ),
                 policy=settings.workflow.worker,
                 acceptance=service.acceptance,
                 reconcile_batches=partial(

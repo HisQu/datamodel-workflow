@@ -1,6 +1,7 @@
 """The local launcher must not reuse other instances' credentials or processes."""
 
 import hashlib
+import base64
 import json
 import os
 import subprocess
@@ -45,6 +46,37 @@ def test_provider_profile_is_opt_in_allowlisted_and_backend_only(monkeypatch, tm
     assert "GITHUB_APP_PRIVATE_KEY" not in backend
     assert backend["HAIU_STORAGE"] != "forbidden"
     assert not local_wp2.PROVIDER_VARIABLES.intersection(frontend)
+
+
+def test_local_connection_master_persists_without_reaching_frontend(monkeypatch, tmp_path):
+    runtime = tmp_path / "wp2"
+    monkeypatch.setattr(local_wp2, "RUNTIME", runtime)
+    first = local_wp2.child_environment("jwt-one")
+    second = local_wp2.child_environment("jwt-two")
+    assert first["DMW_CONNECTION_KEYRING"] == second["DMW_CONNECTION_KEYRING"]
+    keyring = json.loads(first["DMW_CONNECTION_KEYRING"])
+    assert keyring["active"] == "local-v1"
+    assert len(base64.b64decode(keyring["keys"]["local-v1"])) == 32
+    assert (runtime / "connection-keyring.json").is_file()
+    assert "DMW_CONNECTION_KEYRING" not in local_wp2.frontend_environment()
+
+
+def test_opt_in_provider_profile_can_supply_existing_connection_master(monkeypatch, tmp_path):
+    runtime = tmp_path / "wp2"
+    runtime.mkdir()
+    monkeypatch.setattr(local_wp2, "RUNTIME", runtime)
+    keyring = json.dumps({"active": "v1", "keys": {
+        "v1": base64.b64encode(b"a" * 32).decode(),
+    }})
+    source = tmp_path / "provider.env"
+    source.write_text(f"DMW_CONNECTION_KEYRING='{keyring}'\n", encoding="utf-8")
+    (runtime / "provider-source.json").write_text(
+        json.dumps({"env_file": str(source.resolve())}), encoding="utf-8",
+    )
+    backend = local_wp2.child_environment("jwt")
+    assert backend["DMW_CONNECTION_KEYRING"] == keyring
+    assert not (runtime / "connection-keyring.json").exists()
+    assert "DMW_CONNECTION_KEYRING" not in local_wp2.frontend_environment()
 
 
 @pytest.mark.parametrize("profile", [

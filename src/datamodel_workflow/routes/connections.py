@@ -1,0 +1,95 @@
+"""Owner-only metadata and on-demand checks for personal API connections."""
+
+from __future__ import annotations
+
+from collections.abc import Awaitable, Callable
+from datetime import datetime, timezone
+from typing import Any, Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from gta.capabilities import list_registered_model_capabilities
+from gta.completion.errors import GTAProviderError
+
+from ..auth import get_authorized_user
+from ..connections.models import (
+    ConnectionKeyUnavailable, ConnectionMetadata, ConnectionUnavailable, CreateConnection,
+)
+from ..connections.service import ConnectionService
+from ..generation.credentials import configured_provider_base_urls
+
+
+def create_connections_router(
+    collection_factory: Callable[[], Awaitable[Any]],
+) -> APIRouter:
+    router = APIRouter(prefix="/api/connections", tags=["personal API connections"])
+
+    async def service() -> ConnectionService:
+        return ConnectionService(
+            await collection_factory(), provider_base_urls=configured_provider_base_urls(),
+        )
+
+    @router.get("")
+    async def list_connections(
+        after: str | None = None,
+        limit: int = Query(default=100, ge=1, le=100),
+        status: Literal["active"] | None = None,
+        user: dict[str, Any] = Depends(get_authorized_user),
+        connections: ConnectionService = Depends(service),
+    ) -> dict[str, Any]:
+        items, next_cursor = await connections.list_page(
+            str(user["_id"]), after=after, limit=limit, status=status,
+        )
+        return {"items": items, "next_cursor": next_cursor}
+
+    @router.post("", status_code=201)
+    async def create_connection(
+        body: CreateConnection,
+        user: dict[str, Any] = Depends(get_authorized_user),
+        connections: ConnectionService = Depends(service),
+    ) -> ConnectionMetadata:
+        try:
+            return await connections.create(str(user["_id"]), body)
+        except ConnectionKeyUnavailable as error:
+            raise HTTPException(503, "Connection encryption is unavailable") from error
+
+    @router.delete("/{connection_id}", status_code=204)
+    async def revoke_connection(
+        connection_id: str,
+        user: dict[str, Any] = Depends(get_authorized_user),
+        connections: ConnectionService = Depends(service),
+    ) -> None:
+        if not await connections.revoke(str(user["_id"]), connection_id):
+            raise HTTPException(404, "Connection not found")
+
+    @router.post("/{connection_id}/test")
+    async def test_connection(
+        connection_id: str,
+        user: dict[str, Any] = Depends(get_authorized_user),
+        connections: ConnectionService = Depends(service),
+    ) -> dict[str, Any]:
+        owner_id = str(user["_id"])
+        metadata = await connections.metadata(owner_id, connection_id)
+        if metadata is None or metadata.status != "active":
+            raise HTTPException(404, "Connection not found")
+        try:
+            credentials = await connections.credentials(owner_id, connection_id, metadata.provider)
+            models = await list_registered_model_capabilities(
+                credentials_by_provider={metadata.provider: credentials},
+                prefer_live=True, text_generation_only=True,
+            )
+        except ConnectionUnavailable as error:
+            raise HTTPException(404, "Connection not found") from error
+        except ConnectionKeyUnavailable as error:
+            raise HTTPException(503, "Connection encryption is unavailable") from error
+        except GTAProviderError:
+            models = None
+        current = await connections.metadata(owner_id, connection_id)
+        if current is None or current.status != "active":
+            raise HTTPException(404, "Connection not found")
+        return {
+            "status": "unavailable" if models is None else "available",
+            "model_count": None if models is None else len(models),
+            "checked_at": datetime.now(timezone.utc),
+        }
+
+    return router

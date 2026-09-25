@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
     ("datamodel_snapshots", ("validation", "projects.config")),
     ("validation", ("projects.config",)),
     ("knowledge", ("validation", "projects.config")),
-    ("corpus.import_inputs", ("projects.config",)),
+    ("corpus.imports.inputs", ("projects.config",)),
     ("publishing", ("publishing.github", "publishing.operations", "publishing.preparation")),
     ("extraction.candidate", ("application_settings", "runtime")),
 ])

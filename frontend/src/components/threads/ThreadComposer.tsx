@@ -7,13 +7,14 @@ import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS, FORM_SELECT_CLASS } from "../ui/f
 import GenerationModelPicker from "./GenerationModelPicker";
 import RecipeControl from "./RecipeControl";
 import { PersonalRecipeChoice } from "../../threads/recipes";
+import { ModelSelection } from "../../types/modelCatalog";
 
 interface Props {
   api: ApiClient;
   ownerId?: string | null;
   documentId: string | null;
   onSave: (documentIds: string[], intent: string, task: ThreadTask) => Promise<void>;
-  onGenerate: (thread: Thread, targetDocumentId: string, selection: { provider: string; model: string }, recipe: PersonalRecipeChoice | null) => Promise<void>;
+  onGenerate: (thread: Thread, targetDocumentId: string, selection: ModelSelection, recipe: PersonalRecipeChoice | null) => Promise<void>;
   savedThread?: Thread | null;
   busy: boolean;
   generationReady: boolean;
@@ -68,7 +69,7 @@ export default function ThreadComposer({ api, ownerId = null, documentId, onSave
       {!generationReady && <p className="threads-notice">{t("threads.generationUnavailable")}</p>}
       <RecipeControl api={api} task="annotation" ownerId={ownerId} busy={busy}
         onChoiceChange={setRecipe} onPendingChange={setRecipePending} />
-      {generationReady && <GenerationModelPicker api={api} useCase="ner" selectId="threads-model"
+      {generationReady && <GenerationModelPicker api={api} useCase="ner" allowPersonal ownerId={ownerId} selectId="threads-model"
         buttonLabel={t("threads.generateNow")} busy={busy} disabled={recipePending}
         onGenerate={selection => onGenerate(savedThread!, targetDocumentId, selection, recipe)} />}
     </div>}

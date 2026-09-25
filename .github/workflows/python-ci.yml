@@ -49,9 +49,7 @@ jobs:
           src/datamodel_workflow/application_settings.py src/datamodel_workflow/projects
           src/datamodel_workflow/corpus src/datamodel_workflow/routes/corpus.py
           src/datamodel_workflow/routes/corpus_imports.py
-          tests/corpus/test_corpus_repository.py tests/corpus/test_corpus_visibility.py tests/corpus/test_corpus_routes.py scripts/verify_corpus_local.py
-          tests/corpus/test_corpus_import_inputs.py tests/corpus/test_corpus_import_service.py
-          tests/corpus/test_corpus_import_routes.py tests/corpus/test_corpus_mongo_source.py
+          tests/corpus scripts/verify_corpus_local.py
           tests/tooling/test_mongo_replica_infrastructure.py
           src/datamodel_workflow/content_hash.py src/datamodel_workflow/text_references.py
           src/datamodel_workflow/rdf.py src/datamodel_workflow/bounded_execution.py
@@ -81,12 +79,13 @@ jobs:
       - name: Syntax compile guard
         run: python -m compileall -q src tests scripts
 
-      - name: WP3 provider selection and WP4 snapshot lint
+      - name: Provider selection and snapshot lint
         run: >-
           python -m ruff check
           src/datamodel_workflow/model_selection.py src/datamodel_workflow/model_catalog.py
+          src/datamodel_workflow/connections src/datamodel_workflow/routes/connections.py
           src/datamodel_workflow/datamodel_snapshots
-          tests/providers/test_model_selection.py tests/providers/test_model_catalog.py tests/datamodel_snapshots/test_datamodel_snapshots.py
+          tests/providers tests/datamodel_snapshots/test_datamodel_snapshots.py
           tests/datamodel_snapshots/test_snapshot_declarations.py tests/knowledge/test_core_catalog_assets.py
           tests/knowledge/test_linked_data.py tests/knowledge/test_linked_data_http.py
           tests/datamodel_snapshots/test_snapshot_linked_data.py tests/knowledge/test_linked_data_consumers.py
@@ -94,10 +93,11 @@ jobs:
           scripts/verify_wp3_providers.py tests/tooling/test_verify_wp3_providers.py
           tests/application/test_request_validation_handler.py
 
-      - name: WP3 provider selection and WP4 snapshot types
+      - name: Provider selection and snapshot types
         run: >-
           python -m mypy --strict --follow-imports=silent
           src/datamodel_workflow/model_selection.py src/datamodel_workflow/model_catalog.py
+          src/datamodel_workflow/connections src/datamodel_workflow/routes/connections.py
           src/datamodel_workflow/datamodel_snapshots
 
       - name: Core preview types
@@ -144,7 +144,7 @@ jobs:
           scripts/benchmark_context.py scripts/inspect_core_context.py
           scripts/check_datamodel.py scripts/verify_workflow_local.py scripts/preview_extraction.py
           src/datamodel_workflow/extraction
-          tests/extraction tests/validation tests/application/test_module_boundaries.py tests/tooling/test_test_layout.py
+          tests/extraction tests/export tests/validation tests/application/test_module_boundaries.py tests/tooling/test_test_layout.py
           tests/generation/test_example_retrieval.py tests/knowledge/test_knowledge_index.py
           tests/knowledge/test_knowledge_loading.py tests/generation/test_generation_source_texts.py
           tests/generation/test_generation_runtime_loading.py tests/generation/test_benchmark_context.py

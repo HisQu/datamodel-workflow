@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 from gta.completion.errors import RateLimitedError
 
+from src.datamodel_workflow.connections.models import ConnectionKeyUnavailable, ConnectionUnavailable
 from src.datamodel_workflow.threads.queue import WorkerPolicy
 from src.datamodel_workflow.threads.worker import ThreadWorker
 
@@ -41,6 +42,10 @@ class Queue:
         self.outcomes.append("fail:" + reason)
         return True
 
+    async def needs_input(self, claimed: dict[str, Any], reason: str) -> bool:
+        self.outcomes.append("needs_input:" + reason)
+        return True
+
     async def defer(self, claimed: dict[str, Any], *, policy: WorkerPolicy,
                     retry_after: float | None) -> bool:
         self.outcomes.append("defer")
@@ -56,12 +61,39 @@ def _claim(kind: str | None = None) -> dict[str, Any]:
 
 
 @pytest.mark.asyncio
+async def test_unavailable_owner_connection_needs_input_without_retry() -> None:
+    queue = Queue()
+    owners: list[str] = []
+
+    async def execute(_payload: dict[str, Any], owner_id: str) -> tuple[dict[str, Any], bool]:
+        owners.append(owner_id)
+        raise ConnectionUnavailable("connection_unavailable")
+
+    worker = ThreadWorker(queue, execute, policy=WorkerPolicy())
+    await worker._execute(_claim("datamodel"))
+    assert owners == ["operator"]
+    assert queue.outcomes == ["needs_input:connection_unavailable"]
+
+
+@pytest.mark.asyncio
+async def test_missing_deployment_key_fails_with_stable_operator_reason() -> None:
+    queue = Queue()
+
+    async def execute(_payload: dict[str, Any], _owner_id: str) -> tuple[dict[str, Any], bool]:
+        raise ConnectionKeyUnavailable("private keyring detail")
+
+    worker = ThreadWorker(queue, execute, policy=WorkerPolicy())
+    await worker._execute(_claim("datamodel"))
+    assert queue.outcomes == ["fail:connection_key_unavailable"]
+
+
+@pytest.mark.asyncio
 async def test_owner_cancel_interrupts_pending_execution() -> None:
     queue = Queue()
     started = asyncio.Event()
     cancelled = asyncio.Event()
 
-    async def execute(payload: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+    async def execute(payload: dict[str, Any], _owner_id: str) -> tuple[dict[str, Any], bool]:
         started.set()
         try:
             await asyncio.Event().wait()
@@ -86,7 +118,7 @@ async def test_lost_claim_monitor_stops_pending_execution() -> None:
     queue = Queue()
     queue.repository.fail_reads = True
 
-    async def execute(payload: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+    async def execute(payload: dict[str, Any], _owner_id: str) -> tuple[dict[str, Any], bool]:
         await asyncio.Event().wait()
         return {}, True
 
@@ -108,7 +140,7 @@ async def test_only_annotation_auto_defers_rate_limit(
 ) -> None:
     queue = Queue()
 
-    async def execute(payload: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+    async def execute(payload: dict[str, Any], _owner_id: str) -> tuple[dict[str, Any], bool]:
         raise RateLimitedError(retry_after=2)
 
     worker = ThreadWorker(
@@ -129,7 +161,7 @@ async def test_idle_worker_reconciles_durable_batches_before_claiming() -> None:
         queue.outcomes.append("materialized")
         return 1
 
-    async def execute(payload: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+    async def execute(payload: dict[str, Any], _owner_id: str) -> tuple[dict[str, Any], bool]:
         raise AssertionError("empty queue must not execute")
 
     async def claim(**kwargs):
