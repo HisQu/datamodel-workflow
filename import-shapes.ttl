@@ -1,0 +1,1 @@
+<https://other.test/S> a <http://www.w3.org/ns/shacl#NodeShape> .

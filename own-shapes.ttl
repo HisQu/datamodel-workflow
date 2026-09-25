@@ -1,0 +1,1 @@
+@prefix ex: <https://example.test/> . @prefix sh: <http://www.w3.org/ns/shacl#> . ex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person .
