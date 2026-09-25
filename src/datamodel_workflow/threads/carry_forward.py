@@ -218,6 +218,7 @@ def carry_forward(
         if inherited
         else None,
         "lineage": lineage,
+        "extraction_exception": inherited.get("extraction_exception") if inherited else None,
     }
     if len(json.dumps(context, ensure_ascii=False).encode("utf-8")) > 8_000_000:
         raise ValueError("effective context exceeds the carry-forward size limit")

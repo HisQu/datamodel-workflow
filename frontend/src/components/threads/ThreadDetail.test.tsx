@@ -49,6 +49,19 @@ const actions = {
   onAddMessage: jest.fn(async () => true),
 };
 
+test("a modelling question links back to the exact extraction draft", () => {
+  const onOpenThread = jest.fn();
+  const question = { ...thread("question", "none"), task: "datamodel" as const, current_draft: null,
+    continuation_source: { thread_id: "extract-source", revision: 7 } };
+  const history: ThreadItem[] = [{ item_id: "carry", sequence: 1, type: "carry_forward", created_at: "",
+    body: { source_thread_id: "extract-source", context: { extraction_exception: {
+      source_thread_id: "extract-source", draft_item_id: "saved-extraction", draft_revision: 3,
+    } } } }];
+  render(<ThreadDetail {...actions} thread={question} items={history} onOpenThread={onOpenThread} />);
+  fireEvent.click(screen.getByRole("button", { name: "threads.openSourceExtractionDraft" }));
+  expect(onOpenThread).toHaveBeenCalledWith("extract-source");
+});
+
 test("a reloaded extraction draft shows evidence and gaps, records review only once, and never offers release", async () => {
   const onReviewExtraction = jest.fn(async () => {});
   const onOpenDocument = jest.fn();

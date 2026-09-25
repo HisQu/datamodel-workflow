@@ -1,8 +1,8 @@
 # Workpackage21: Mode B batches, acceptance policy and measurable quality
 
 Status: prospective dataset checking, server-authorized one-record execution,
-inbox correction/review, registered draft-pilot membership and durable draft
-extraction batches implemented, 2026-09-25; reviewed real pilot, released batches
+inbox correction/review, registered draft-pilot membership, durable draft
+extraction batches and source-grounded modelling handoff implemented, 2026-09-25; reviewed real pilot, released batches
 and semantic acceptance remain open.
 See the [dataset checking record](workpackage21/Implementation.md) and
 [WP20 candidate/executor preview](workpackage20/Implementation.md).
@@ -76,6 +76,13 @@ to a corrected or refreshed source silently.
    and artifact references. WP11 handles any proposed question/model/shape/prompt
    revision; the extraction engine cannot weaken contracts to clear a failure.
    A provider failure alone is not evidence of a modelling defect.
+
+   The first implemented path creates a **new** modelling discussion from a saved
+   extraction draft, selected source evidence and the reviewer's reason. The
+   existing continuation lifecycle retains exact source, attempt, draft and
+   candidate references; it neither runs a model nor changes the extraction.
+   Linking into an existing discussion and a real historian-reviewed correction
+   remain open. See the [handoff record](workpackage21/Implementation.md#return-extraction-evidence-to-model-design).
 
 ## Acceptance and verification
 

@@ -14,6 +14,7 @@ from ..generation.modelling import (
 from ..generation.stages.modelling import ModelProposal, PlanProposal
 from .carry_forward import carry_forward
 from .context_items import context_items
+from .extraction_handoff import render_exception_diagnostic
 from .models import ThreadScope, may_reselect_after_connection_failure
 from .prepared import make_attempt, prepared_documents, prepared_payload, prepared_run
 from .repository import MongoDocument, ThreadConflict
@@ -56,6 +57,9 @@ async def modelling_context(
     )
     context = carry_forward(thread, items, selected_message_id=intent_item_id)
     corrections = "\n\n".join(entry["text"] for entry in context["active_corrections"])
+    exception = context.get("extraction_exception")
+    if exception is not None:
+        corrections = "\n\n".join(filter(None, (render_exception_diagnostic(exception), corrections)))
     if len(corrections) > 16_000:
         raise ValueError("active corrections exceed the modelling input limit")
     if not thread.get("work"):

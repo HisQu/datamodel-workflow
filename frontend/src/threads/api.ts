@@ -50,6 +50,9 @@ export function createThreadApi(api: ApiClient) {
       decision: "reviewed" | "changes_requested" }) =>
       api.post<{ thread: Thread; authority: "draft"; release_authorized: false }>(
         `${base}/${segment(id)}/extraction-review`, body),
+    discussExtractionModel: (id: string, body: { expected_revision: number; new_thread_id: string;
+      draft_item_id: string; draft_revision: number; evidence_index: number; reason: string }) =>
+      api.post<Thread>(`${base}/${segment(id)}/modelling-exception`, body),
     addNote: (id: string, body: { expected_revision: number; message_id: string; text: string }) =>
       api.post<Thread>(`${base}/${segment(id)}/messages`, body),
     generate: (id: string, body: { expected_revision: number; target_document_id: string; selection: ModelSelection;

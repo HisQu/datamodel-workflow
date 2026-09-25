@@ -58,13 +58,27 @@ Configured-catalog extraction remains available. This trial grants draft authori
 only; historical acceptance and extraction release remain separate gates.
 WP26–29 reuse that worker and checker rather than implement another extraction loop.
 
-Next independent software slice: WP21's reviewed extraction-to-modelling handoff.
-Create a new datamodel discussion from a selected saved extraction attempt and a
-reviewer reason, preserving its exact source revision, draft, candidate and input
-identities. Reuse thread creation and audit items; retry must resolve to the same
-thread without a provider call or changing the extraction history. Existing
-datamodel-to-datamodel continuation does not yet supply this reverse handoff.
+Delivered next software slice: WP21's reviewed extraction-to-modelling handoff.
+A new datamodel discussion preserves the selected saved extraction attempt,
+reviewer reason, exact source revision, draft, candidate and input identities.
+Retries resolve to the same thread without a provider call or changing the
+extraction history. Existing
+datamodel-to-datamodel continuation now shares its recovery lifecycle with this
+[new-discussion handoff](workpackage21/Implementation.md#return-extraction-evidence-to-model-design).
+The current extraction draft can supply one verified source passage and a reviewer
+reason; exact attempt/candidate/check references survive compaction and the next
+Mode A preparation. Existing-discussion linking and the real historian-reviewed
+correction/release decision remain open. Do not add a second handoff engine.
 This can be exercised on fictional evidence before a real model release.
+
+Verification: 945 offline tests, 187 disposable-Mongo tests (two unconfigured
+Fuseki tests skipped), 228 frontend tests, all 13 configured lint/type checks,
+TypeScript and the production build passed. The local browser created a discussion
+from the labelled fictional extraction trial, reloaded it and returned to the exact
+source draft; only the handoff command was sent, with no generation call.
+Next immediate work is [WP29's NER/OPA replacement](Workpackage29.md): expose
+templates directly in threads, make saved recipes usable, and prepare selectable
+context with a resolved preview. The visual pipeline editor remains last.
 
 Current implementation lanes (2026-09-25): WP27 has migrated repository reads and
 activation to atomic whole-import generations, with current/pinned/history/manual-edit

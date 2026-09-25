@@ -39,10 +39,12 @@ jest.mock("./LinkedRecordsPanel", () => ({ __esModule: true, default: () => null
 jest.mock("./ThreadBatchPanel", () => ({ __esModule: true, default: ({ extractionSource }: {
   extractionSource: { modelDraft: typeof model_draft; documentIds: string[]; intent: string } | null;
 }) => extractionSource ? <output data-testid="batch-source">{JSON.stringify(extractionSource)}</output> : null }));
-jest.mock("./ThreadDetail", () => ({ __esModule: true, default: ({ thread, onTryExtraction, onOpenExtractionBatch }: {
+jest.mock("./ThreadDetail", () => ({ __esModule: true, default: ({ thread, onTryExtraction, onOpenExtractionBatch, onDiscussExtractionModel }: {
   thread: Thread; onTryExtraction: (ids: string[], intent: string) => void; onOpenExtractionBatch?: () => void;
+  onDiscussExtractionModel?: (index: number, reason: string, stillCurrent: () => boolean) => Promise<void>;
 }) => <div>{thread.task === "datamodel" ? <button onClick={() => onTryExtraction(["RG-1", "RG-2"], "Source intent")}>try draft</button> :
   <><output data-testid="selected-ref">{JSON.stringify(thread.model_draft)}</output>
+    {onDiscussExtractionModel && <button onClick={() => void onDiscussExtractionModel(1, "Missing relationship", () => true)}>discuss model</button>}
     {onOpenExtractionBatch && <button onClick={onOpenExtractionBatch}>open draft batch</button>}</>}</div> }));
 jest.mock("./ThreadComposer", () => ({ __esModule: true, default: ({ initial, onSave }: {
   initial: { documentIds: string[]; intent: string; task: "extraction"; modelDraft: typeof model_draft };
@@ -74,4 +76,27 @@ test("the existing create flow freezes model draft identity on the new extractio
   mockUserId = "owner-2";
   view.rerender(<Router />);
   await waitFor(() => expect(screen.queryByTestId("batch-source")).toBeNull());
+});
+
+test("modelling exception retries with the same target and selects the created thread", async () => {
+  const source = { ...extraction, revision: 6, current_draft: { item_id: "extract-draft", revision: 2 } };
+  mockRows = [source]; mockUserId = "owner-1"; mockPost.mockClear();
+  mockApi.get.mockImplementation(async () => ({ annotation_ready: false }));
+  const created: Thread = { ...model, _id: "question-1", continuation_source: { thread_id: source._id, revision: 6 } };
+  mockPost.mockRejectedValueOnce(new Error("network interrupted")).mockResolvedValueOnce(created);
+  Object.defineProperty(global, "crypto", { configurable: true, value: { randomUUID: () => "question-1" } });
+  function Router() {
+    const state = React.useState(() => new URLSearchParams("thread=extraction-1"));
+    return <mockRouterContext.Provider value={state}><ThreadsInbox selectedDocumentId={null} onOpenDocument={jest.fn()} /></mockRouterContext.Provider>;
+  }
+  render(<Router />);
+  fireEvent.click(screen.getByRole("button", { name: "discuss model" }));
+  await screen.findByRole("alert");
+  fireEvent.click(screen.getByRole("button", { name: "discuss model" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "try draft" })).toBeTruthy());
+  expect(mockPost).toHaveBeenCalledTimes(2);
+  expect(mockPost.mock.calls[0]).toEqual(mockPost.mock.calls[1]);
+  expect(mockPost.mock.calls[0][0]).toBe("/api/threads/extraction-1/modelling-exception");
+  expect(mockPost.mock.calls[0][1]).toEqual({ expected_revision: 6, new_thread_id: "thread_question1",
+    draft_item_id: "extract-draft", draft_revision: 2, evidence_index: 1, reason: "Missing relationship" });
 });

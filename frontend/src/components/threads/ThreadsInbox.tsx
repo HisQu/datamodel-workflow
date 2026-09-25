@@ -61,9 +61,10 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
   const noteOperation = useRef<{ threadId: string; text: string; messageId: string } | null>(null);
   const compactOperation = useRef<{ threadId: string; revision: number; id: string } | null>(null);
   const continuationTarget = useRef<{ threadId: string; revision: number; id: string } | null>(null);
+  const exceptionTarget = useRef<{ payload: string; id: string } | null>(null);
   const operationSerial = useRef(0);
   const viewContext = useRef("");
-  viewContext.current = JSON.stringify([activeBranch, selectedId, composing]);
+  viewContext.current = JSON.stringify([userId, activeBranch, selectedId, composing]);
   const isCurrent = (serial: number, context: string) => operationSerial.current === serial && viewContext.current === context;
   const list = useThreadList(threadApi, filterDocumentId, activeBranch);
   const events = useThreadEvents(threadApi, selectedId);
@@ -170,6 +171,25 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
     } catch (cause) {
       if (isCurrent(serial, context)) setActionError(cause instanceof Error ? cause.message : t("threads.actionFailed"));
     } finally { if (isCurrent(serial, context)) setBusy(false); createInFlight.current = false; }
+  };
+  const createLinkedThread = async (work: () => Promise<Thread>, stillCurrent: () => boolean = () => true) => {
+    const serial = ++operationSerial.current;
+    const context = viewContext.current;
+    setBusy(true); setActionError(null); setConflict(false);
+    try {
+      const created = await work();
+      if (!isCurrent(serial, context) || !stillCurrent()) return false;
+      list.upsert(created);
+      select(created._id);
+      void list.reload();
+      return true;
+    } catch (cause) {
+      if (!isCurrent(serial, context) || !stillCurrent()) return false;
+      const current = currentThreadFromConflict(cause);
+      if (current) { events.adopt(current); list.upsert(current); setConflict(true); void events.refresh(); }
+      setActionError(threadErrorMessage(cause) ?? t("threads.actionFailed"));
+      return false;
+    } finally { if (isCurrent(serial, context)) setBusy(false); }
   };
   const mutate = async (work: () => Promise<Thread>): Promise<boolean> => {
     const serial = ++operationSerial.current;
@@ -332,19 +352,8 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
               if (continuationTarget.current?.threadId !== selected._id || continuationTarget.current.revision !== selected.revision)
                 continuationTarget.current = { threadId: selected._id, revision: selected.revision, id: threadId() };
               const id = continuationTarget.current.id;
-              const serial = ++operationSerial.current;
-              const context = viewContext.current;
-              setBusy(true); setActionError(null);
-              try {
-                const created = await threadApi.continueInNewThread(selected._id, selected.revision, id);
-                if (!isCurrent(serial, context)) return;
-                list.upsert(created);
+              if (await createLinkedThread(() => threadApi.continueInNewThread(selected._id, selected.revision, id)))
                 continuationTarget.current = null;
-                select(created._id);
-                void list.reload();
-              } catch (cause) {
-                if (isCurrent(serial, context)) setActionError(cause instanceof Error ? cause.message : t("threads.actionFailed"));
-              } finally { if (isCurrent(serial, context)) setBusy(false); }
             }}
             publicationReady={Boolean(capabilities?.publication_ready)}
             publicationReason={capabilities?.publication_reason}
@@ -364,6 +373,22 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
                 expected_revision: selected.revision, draft_item_id: selected.current_draft!.item_id,
                 draft_revision: selected.current_draft!.revision, decision,
               })).thread);
+            }}
+            onDiscussExtractionModel={async (evidenceIndex, reason, stillCurrent) => {
+              const draft = selected.current_draft;
+              if (!draft || selected.task !== "extraction" || !reason.trim()) return;
+              const payload = JSON.stringify([userId, selected._id, selected.revision,
+                draft.item_id, draft.revision, evidenceIndex, reason.trim()]);
+              if (exceptionTarget.current?.payload !== payload)
+                exceptionTarget.current = { payload, id: threadId() };
+              const id = exceptionTarget.current.id;
+              if (await createLinkedThread(() => threadApi.discussExtractionModel(selected._id, {
+                  expected_revision: selected.revision, new_thread_id: id,
+                  draft_item_id: draft.item_id,
+                  draft_revision: draft.revision, evidence_index: evidenceIndex,
+                  reason: reason.trim(),
+                }), stillCurrent))
+                exceptionTarget.current = null;
             }}
             onStatus={async action => { await mutate(() => threadApi.changeStatus(selected._id, action, selected.revision)); }}
             onGenerateSaved={() => setGeneratingSaved(true)}

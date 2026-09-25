@@ -102,3 +102,44 @@ draft endpoint is not evidence that those release or write gates are satisfied.
 Design rule: retain one checker, serializer, queue and source store. Keep the
 deterministic dataset transformation below I/O and make authority explicit rather
 than introducing parallel workflow state or downstream exemptions.
+
+## Return extraction evidence to model design
+
+The thread's current extraction draft now offers **Discuss model**. A reviewer
+selects one source passage and explains what needs reconsideration. The command
+opens a new Mode A discussion at Needs input, with the exact document revision,
+source span, extraction attempt/draft, candidate and observed check outcomes.
+Its backlink opens the original draft. This is a question for review, not a finding
+that the ontology is wrong. A provider-only failure without source evidence cannot
+use this path.
+
+[Extraction handoff](../../src/datamodel_workflow/threads/extraction_handoff.py)
+owns evidence selection and diagnostic projection. The shared
+[thread fork](../../src/datamodel_workflow/threads/fork.py) now serves both this
+command and ordinary modelling continuation, replacing the route's duplicated
+creation/recovery sequence. [Modelling context](../../src/datamodel_workflow/threads/modelling.py)
+uses the reviewer's reason and labelled diagnostic data in the next prepared run;
+compaction and further continuation retain the provenance. Full check details
+remain in the original draft rather than being copied into every prompt.
+
+The server verifies owner, branch and exact immutable attempt/source identities.
+Interrupted creation and repeated requests recover the same target; a changed
+reason or evidence selection cannot reuse that identity. Source extraction history,
+accepted graphs and release authority remain unchanged. The command performs no
+model call. A later modelling run still requires explicit source/configuration
+preparation, and a changed source requires deliberate refresh rather than silent
+rebinding. Context exceeding the existing modelling input limit is rejected
+before creation.
+
+[Handoff tests](../../tests/extraction/test_modelling_handoff.py) exercise HTTP,
+actual Mode A preparation, compaction, access boundaries, differing evidence,
+concurrent creation and recovery on either side of the audit append. Frontend
+tests cover explicit selection/reason, retry identity and stale navigation. This
+implements WP21 step 8's new-discussion path, not W21-AC7's full historical
+interpretation/release acceptance.
+
+For local software review, open the [fictional extraction example](http://127.0.0.1:3012/app?view=threads&thread=thread_extraction_handoff_trial_20260925),
+expand **Discuss model**, select a passage and enter a question. Opening the new
+discussion should make no provider call. Reload it and use the original-draft
+link to inspect its evidence. This example is an explicitly labelled offline
+reply replay, not a new paid run or historical validation.

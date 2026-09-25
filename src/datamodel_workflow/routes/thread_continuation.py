@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
-from typing import Any, cast
+from typing import Any
 
 from fastapi import APIRouter, Depends
 from pydantic import Field
@@ -12,6 +12,8 @@ from pydantic import Field
 from ..text_references import DocumentRef
 from ..threads.carry_forward import carry_forward
 from ..threads.context_items import context_items
+from ..threads.extraction_handoff import extraction_exception_context
+from ..threads.fork import fork_thread
 from ..threads.models import ThreadCreate, ThreadScope
 from ..threads.repository import MongoDocument, ThreadConflict
 from ..threads.service import ThreadService
@@ -26,6 +28,13 @@ class ContinueInNewThread(RevisionRequest):
     new_thread_id: str = Field(
         min_length=1, max_length=120, pattern=r"^[a-zA-Z0-9_-]+$"
     )
+
+
+class ModellingException(ContinueInNewThread):
+    draft_item_id: str = Field(min_length=1, max_length=120)
+    draft_revision: int = Field(strict=True, ge=1)
+    evidence_index: int = Field(strict=True, ge=0)
+    reason: str = Field(min_length=1, max_length=16000)
 
 
 async def _context(
@@ -99,7 +108,6 @@ def create_continuation_router(
     ) -> MongoDocument | None:
         with thread_errors():
             service = await service_factory()
-            repository = service.repository
             source, context = await _context(service, thread_id, owner)
             await check_branch(source["branch"])
             if source["task"] != "datamodel":
@@ -108,100 +116,58 @@ def create_continuation_router(
                 )
             if body.new_thread_id == thread_id:
                 raise ValueError("new thread ID must differ from source")
+            request = ThreadCreate(
+                **owner.model_dump(), thread_id=body.new_thread_id,
+                task="datamodel", branch=source["branch"],
+                documents=tuple(DocumentRef.model_validate(doc)
+                                for doc in context["source_refs"]),
+                initial_message=context["original_intent"]["text"],
+                initial_status="queued",
+            )
+            return public_thread(await fork_thread(
+                service, source, owner, source_revision=body.expected_revision,
+                new_thread_id=body.new_thread_id, request=request, context=context,
+            ))
+
+    @router.post("/{thread_id}/modelling-exception", status_code=201)
+    async def modelling_exception(
+        thread_id: str, body: ModellingException,
+        owner: ThreadScope = Depends(scope),
+    ) -> MongoDocument | None:
+        with thread_errors():
+            if body.new_thread_id == thread_id:
+                raise ValueError("new thread ID must differ from source")
+            service = await service_factory()
+            repository = service.repository
+            await repository.recover_item(thread_id, owner)
+            source = await repository.get(thread_id, owner)
+            await check_branch(source["branch"])
+            identity: dict[str, object] = {
+                "source_thread_id": thread_id,
+                "source_revision": body.expected_revision,
+                "draft_item_id": body.draft_item_id,
+                "draft_revision": body.draft_revision,
+                "evidence_index": body.evidence_index,
+                "reason": body.reason.strip(),
+            }
             existing = await repository.threads.find_one(
                 repository._scope(body.new_thread_id, owner)
             )
-            carry_id = f"{body.new_thread_id}:carry"
-            if existing is not None:
-                await repository.recover_item(body.new_thread_id, owner)
-                existing = await repository.get(body.new_thread_id, owner)
-                carried = await repository.items.find_one(
-                    {
-                        "thread_id": body.new_thread_id,
-                        "item_id": carry_id,
-                        "type": "carry_forward",
-                    }
-                )
-                if (
-                    carried is not None
-                    and carried["body"].get("source_thread_id") == thread_id
-                    and carried["body"].get("source_revision") == body.expected_revision
-                ):
-                    return public_thread(existing)
-                if existing.get("continuation_source") != {
-                    "thread_id": thread_id,
-                    "revision": body.expected_revision,
-                }:
-                    raise ThreadConflict(
-                        "new thread ID already belongs to another continuation",
-                        existing,
-                    )
-                pending_context = existing.get("continuation_pending")
-                if pending_context is None:
-                    raise ThreadConflict("continuation audit is incomplete", existing)
-                context = cast(dict[str, Any], pending_context)
-            elif source["revision"] != body.expected_revision:
-                raise ThreadConflict("stale thread revision", source)
+            request: ThreadCreate | None = None
+            context: dict[str, Any] | None = None
             if existing is None:
-                if source["status"] in {"queued", "running"}:
-                    raise ThreadConflict(
-                        "finish the current attempt before continuing", source
-                    )
-                original = context["original_intent"]
-                existing = await repository.create(
-                    ThreadCreate(
-                        **owner.model_dump(),
-                        thread_id=body.new_thread_id,
-                        task="datamodel",
-                        branch=source["branch"],
-                        documents=tuple(
-                            DocumentRef.model_validate(doc)
-                            for doc in context["source_refs"]
-                        ),
-                        initial_message=original["text"],
-                        initial_status="queued",
-                    ),
-                    continuation=(thread_id, body.expected_revision, context),
+                if source["revision"] != body.expected_revision:
+                    raise ThreadConflict("stale thread revision", source)
+                request, context = await extraction_exception_context(
+                    repository, source, owner, new_thread_id=body.new_thread_id,
+                    draft_item_id=body.draft_item_id,
+                    draft_revision=body.draft_revision,
+                    evidence_index=body.evidence_index, reason=body.reason,
                 )
-                carried = await repository.items.find_one(
-                    {
-                        "thread_id": body.new_thread_id,
-                        "item_id": carry_id,
-                        "type": "carry_forward",
-                    }
-                )
-                if carried is not None:
-                    if (
-                        carried["body"].get("source_thread_id") == thread_id
-                        and carried["body"].get("source_revision")
-                        == body.expected_revision
-                    ):
-                        return public_thread(existing)
-                    raise ThreadConflict("continuation identity changed", existing)
-            await repository._record(
-                body.new_thread_id,
-                owner,
-                item_id=carry_id,
-                kind="carry_forward",
-                body={
-                    "source_thread_id": thread_id,
-                    "source_revision": body.expected_revision,
-                    "context": context,
-                },
-                expected_revision=existing["revision"],
-                changes={"status": "needs_input"},
-                required={
-                    "status": "queued",
-                    "continuation_source": {
-                        "thread_id": thread_id,
-                        "revision": body.expected_revision,
-                    },
-                },
-            )
-            await repository.threads.update_one(
-                repository._scope(body.new_thread_id, owner),
-                {"$unset": {"continuation_pending": ""}},
-            )
-            return public_thread(await repository.get(body.new_thread_id, owner))
+            return public_thread(await fork_thread(
+                service, source, owner, source_revision=body.expected_revision,
+                new_thread_id=body.new_thread_id, request=request, context=context,
+                exception_identity=identity,
+            ))
 
     return router

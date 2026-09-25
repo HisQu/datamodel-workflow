@@ -164,7 +164,9 @@ class ThreadRepository:
                 or request.initial_status != "queued"
                 or source["revision"] != source_revision
                 or source["branch"] != request.branch
-                or source["task"] != request.task
+                or not (source["task"] == request.task == "datamodel"
+                        or (source["task"] == "extraction"
+                            and context.get("extraction_exception") is not None))
                 or context.get("project_id") != request.project_id
                 or context.get("owner_id") != request.owner_id
                 or context.get("branch") != request.branch

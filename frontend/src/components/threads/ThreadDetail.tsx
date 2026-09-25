@@ -40,6 +40,7 @@ interface Props {
     Promise<{ commit_sha: string; tag: string }>;
   onReviewModel?: (decision: "reviewed" | "changes_requested") => Promise<void>;
   onReviewExtraction?: (decision: "reviewed" | "changes_requested") => Promise<void>;
+  onDiscussExtractionModel?: (evidenceIndex: number, reason: string, stillCurrent: () => boolean) => Promise<void>;
   onAddMessage: (text: string) => Promise<boolean>;
   onOpenDocument?: (documentId: string) => void;
   onOpenThread?: (threadId: string) => void;
@@ -56,7 +57,7 @@ function cloneDraft(draft: AnnotationDraft): AnnotationDraft {
 export default function ThreadDetail({ api, thread, items, ownerId, loading, busy, error, conflict, onRetryLoad,
   onEdit, onAccept, onRetry, onStatus, onGenerateSaved, onContinueModel, onPreviewContinuation,
   onCompact, onContinueNew, publicationReady, publicationReason, onPublicationReadiness,
-  onPreparePublication, onPublishPublication, onReviewModel, onReviewExtraction,
+  onPreparePublication, onPublishPublication, onReviewModel, onReviewExtraction, onDiscussExtractionModel,
   onAddMessage, onOpenDocument, onOpenThread, onTryExtraction, onOpenExtractionBatch, generationPanel }: Props) {
   const { t } = useTranslation();
   const prepared = [...items].reverse().find(item => item.type === "attempt" && item.body.prepared)?.body.prepared;
@@ -65,6 +66,10 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
   const savedDraft = thread.task === "annotation" && content?.kind === undefined ? content?.draft : undefined;
   const modelDraft = thread.task === "datamodel" && content?.kind === "datamodel" ? content : null;
   const extractionDraft = thread.task === "extraction" && content?.kind === "extraction" ? content : null;
+  const exceptionContext = items.find(item => item.type === "carry_forward" &&
+    Boolean((item.body.context as { extraction_exception?: unknown } | undefined)?.extraction_exception))?.body.context as
+    { extraction_exception?: { source_thread_id?: string; draft_item_id?: string; draft_revision?: number } } | undefined;
+  const exceptionSource = exceptionContext?.extraction_exception;
   const modelReviewRecorded = hasCurrentModelReview(thread, items);
   const extractionReviewRecorded = hasCurrentExtractionReview(thread, items);
   const modelStage = [...(modelDraft?.stages ?? [])].reverse().find(stage => stage.proposal_kind === "model");
@@ -101,9 +106,11 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
     {loading && !items.length && <p role="status">{t("threads.loadingHistory")}</p>}
     {error && <div role="alert" className="threads-error">{error} <AppButton size="xs" onClick={onRetryLoad}>{t("threads.retry")}</AppButton></div>}
     {conflict && <p role="alert" className="threads-error">{t("threads.conflictPreserved")}</p>}
-    {thread.continuation_source && onOpenThread && <div className="threads-actions">
-      <AppButton size="sm" onClick={() => onOpenThread(thread.continuation_source!.thread_id)}>
-        {t("threads.openPreviousConversation")}</AppButton>
+    {(exceptionSource?.source_thread_id || thread.continuation_source) && onOpenThread && <div className="threads-actions">
+      <AppButton size="sm" onClick={() => onOpenThread(exceptionSource?.source_thread_id || thread.continuation_source!.thread_id)}>
+        {exceptionSource?.draft_item_id ? t("threads.openSourceExtractionDraft", {
+          id: exceptionSource.draft_item_id, revision: exceptionSource.draft_revision,
+        }) : t("threads.openPreviousConversation")}</AppButton>
     </div>}
     <div className="threads-actions threads-work-actions">
       {thread.task === "annotation" && thread.status === "needs_input" && !thread.current_draft &&
@@ -148,9 +155,11 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
         <span className="threads-hint">{t("threads.reviewDoesNotPublish")}</span>
       </div>}
     </>}
-    {extractionDraft && <ExtractionDraftReview content={extractionDraft} revision={thread.current_draft?.revision}
+    {extractionDraft && <ExtractionDraftReview key={`${ownerId}:${thread._id}:${thread.current_draft?.item_id}:${thread.current_draft?.revision}`}
+      content={extractionDraft} revision={thread.current_draft?.revision}
       reviewed={extractionReviewRecorded} busy={busy} sourceDocuments={sourceDocuments} onOpenDocument={onOpenDocument}
-      onReview={["needs_review", "needs_input"].includes(thread.status) ? onReviewExtraction : undefined} />}
+      onReview={["needs_review", "needs_input"].includes(thread.status) ? onReviewExtraction : undefined}
+      onDiscussModel={!["queued", "running"].includes(thread.status) ? onDiscussExtractionModel : undefined} />}
     {edit && <section className="threads-review">
       <div className="threads-section-heading"><h3>{t("threads.draftReview")}</h3>
         <span>{t("threads.revision", { revision: thread.current_draft?.revision })}</span></div>
