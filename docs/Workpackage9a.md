@@ -225,7 +225,7 @@ silently replacing it. No paid completion or ontology publication was performed.
   [service](../src/datamodel_workflow/threads/service.py),
   [repository](../src/datamodel_workflow/threads/repository.py),
   [models](../src/datamodel_workflow/threads/models.py),
-  [runtime](../src/datamodel_workflow/generation_runtime.py),
+  [runtime](../src/datamodel_workflow/runtime/generation.py),
   [HTTP integration tests](../tests/threads/test_thread_routes.py).
 
 ## Design requirements

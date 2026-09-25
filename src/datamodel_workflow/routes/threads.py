@@ -33,6 +33,7 @@ from .thread_contracts import (
     StartAnnotation as StartAnnotation,
 )
 from .thread_modelling import PrepareModel, create_modelling_router
+from .thread_extraction import CandidateFactory, PrepareExtraction, create_extraction_router
 
 
 def create_thread_router(
@@ -45,6 +46,8 @@ def create_thread_router(
     corpus_id: str = "rg",
     capabilities: Callable[[], dict[str, object]] | None = None,
     prepare_model: PrepareModel | None = None,
+    extraction_candidate: CandidateFactory | None = None,
+    prepare_extraction: PrepareExtraction | None = None,
     publication_repository: str | None = None,
     corpus_policy: CorpusPolicy | None = None,
 ) -> APIRouter:
@@ -58,6 +61,11 @@ def create_thread_router(
     router.include_router(create_continuation_router(
         scope=scope, service_factory=service_factory, check_branch=check_branch,
     ))
+    if extraction_candidate is not None and prepare_extraction is not None:
+        router.include_router(create_extraction_router(
+            scope=scope, service_factory=service_factory, check_branch=check_branch,
+            candidate_factory=extraction_candidate, prepare_run=prepare_extraction,
+        ))
     if publication_repository is not None:
         from ..branch_storage import BRANCH_REGISTRY_COLLECTION
         from ..publishing.github import GitHubPublisher

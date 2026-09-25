@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 
 import pytest
 
 from src.datamodel_workflow.extraction.candidate import prepare_candidate
-from src.datamodel_workflow.extraction.output import ExtractionOutput
-from src.datamodel_workflow.extraction.prepared import prepare_extraction
+from src.datamodel_workflow.extraction.engine import ExtractionResult
+from src.datamodel_workflow.extraction.output import ExtractionOutput, encode_extraction_result
+from src.datamodel_workflow.extraction.prepared import ExtractionLimits, prepare_extraction
 from src.datamodel_workflow.generation.context import CompletionSelection
-from src.datamodel_workflow.generation_runtime import WorkflowExecutor
+from src.datamodel_workflow.generation.context import ValidationReport
+from src.datamodel_workflow.runtime.generation import WorkflowExecutor
 from src.datamodel_workflow.threads.prepared import (
     make_attempt,
     prepared_documents,
@@ -69,6 +72,26 @@ def test_prepared_extraction_detaches_mutable_candidate_contract() -> None:
     prepared.candidate.contract.unconstrained_terms["https://example.test/Person"] = "changed"  # type: ignore[index]
     with pytest.raises(ValueError, match="inputs changed"):
         prepared_payload(prepared)
+
+
+def test_caller_limits_survive_storage_and_bind_result_identity() -> None:
+    original = _prepared()
+    configured = prepare_extraction(
+        original.candidate, source=original.source, intent=original.intent,
+        selection=original.selection,
+        limits=ExtractionLimits(feedback_limit=4, max_total_provider_calls=5,
+                                request_token_budget=300_000),
+    )
+    restored = prepared_run(prepared_payload(configured))
+    assert restored == configured
+    assert restored.input_sha256 != original.input_sha256
+    result = ExtractionResult(
+        configured.candidate.candidate_sha256, configured.input_sha256, None,
+        ValidationReport(valid=False, issues=()), None, (), False, (), (), (),
+    )
+    assert encode_extraction_result(configured, result).run_input_sha256 == configured.input_sha256
+    with pytest.raises(ValueError, match="another frozen run"):
+        encode_extraction_result(configured, replace(result, run_input_sha256=original.input_sha256))
 
 
 @pytest.mark.asyncio

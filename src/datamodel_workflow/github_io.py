@@ -27,7 +27,7 @@ from .ontology_versions import (
     normalize_ontology_version as normalize_ontology_version,
     strip_scoped_tag_name as strip_scoped_tag_name,
 )
-from .snapshot_runtime import get_snapshot_source
+from .runtime.snapshots import get_snapshot_source
 from .datamodel_snapshots.content_cache import SnapshotIntegrityError
 from .datamodel_snapshots.source import SnapshotSourceError
 from .github_errors import MovedReleaseTagError

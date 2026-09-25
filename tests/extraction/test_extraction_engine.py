@@ -10,6 +10,7 @@ from gta.completion import CompletionResponse, CompletionService, Message, MockA
 
 from src.datamodel_workflow.extraction.candidate import prepare_candidate
 from src.datamodel_workflow.extraction.engine import run_extraction
+from src.datamodel_workflow.extraction.prepared import ExtractionLimits, prepare_extraction
 from src.datamodel_workflow.generation.context import CompletionSelection
 from src.datamodel_workflow.generation.checks import contract_issues
 from src.datamodel_workflow.generation.execution import RunBudget
@@ -49,10 +50,11 @@ def _service(output: str) -> tuple[CompletionService, MockAdapter]:
 async def _run(output: str):
     candidate = prepare_candidate(prompt_source=SOURCE, prompt_text=PROMPT, contract=extraction_contract())
     service, adapter = _service(output)
-    result = await run_extraction(
+    prepared = prepare_extraction(
         candidate, source=extraction_source(), intent="Extract named people.",
-        selection=SELECTION, service=service,
+        selection=SELECTION,
     )
+    result = await run_extraction(prepared, service=service)
     return candidate, result, adapter
 
 
@@ -137,10 +139,11 @@ async def test_empty_record_passes_reviewed_expected_absence() -> None:
         contract=extraction_contract(expected=ExpectedAnswer("review:1", ask=False)),
     )
     service, _ = _service(_output(abox="", evidence=[]))
-    result = await run_extraction(
+    prepared = prepare_extraction(
         candidate, source=extraction_source(), intent="Extract named people.",
-        selection=SELECTION, service=service,
+        selection=SELECTION,
     )
+    result = await run_extraction(prepared, service=service)
     assert result.report.valid, result.report.issues
     assert result.checker_report is not None
     assert result.checker_report.cqs[0].comparison.status == "passed"
@@ -174,10 +177,11 @@ async def test_meta_class_declaration_cannot_be_disguised_as_instance_data() -> 
     service, _ = _service(_output(abox=(
         f"<{EX}InventedClass> a <http://www.w3.org/2002/07/owl#Class> ."
     )))
-    result = await run_extraction(
+    prepared = prepare_extraction(
         candidate, source=extraction_source(), intent="Extract named people.",
-        selection=SELECTION, service=service,
+        selection=SELECTION,
     )
+    result = await run_extraction(prepared, service=service)
     assert not result.report.valid
     assert "unknown_class" in {issue.code for issue in result.report.issues}
 
@@ -194,10 +198,11 @@ async def test_aggregate_budget_stops_before_provider_call(
         monkeypatch.setattr(RunBudget, "remaining_seconds", lambda _self: -1.0)
     candidate = prepare_candidate(prompt_source=SOURCE, prompt_text=PROMPT, contract=extraction_contract())
     service, adapter = _service(_output())
-    result = await run_extraction(
+    prepared = prepare_extraction(
         candidate, source=extraction_source(), intent="Extract named people.",
-        selection=SELECTION, service=service, **limits,  # type: ignore[arg-type]
+        selection=SELECTION, limits=ExtractionLimits.model_validate(limits),
     )
+    result = await run_extraction(prepared, service=service)
     assert not result.report.valid
     assert not adapter.requests
 
@@ -225,17 +230,18 @@ async def test_shared_contract_feedback_rejects_unavailable_sections_and_cqs() -
 @pytest.mark.asyncio
 async def test_mutated_candidate_is_rejected_before_provider_call() -> None:
     candidate = prepare_candidate(prompt_source=SOURCE, prompt_text=PROMPT, contract=extraction_contract())
-    candidate.contract.unconstrained_terms[EX + "Person"] = "changed"  # type: ignore[index]
+    prepared = prepare_extraction(
+        candidate, source=extraction_source(), intent="Extract named people.",
+        selection=SELECTION,
+    )
+    prepared.candidate.contract.unconstrained_terms[EX + "Person"] = "changed"  # type: ignore[index]
     service, adapter = _service(_output())
     with pytest.raises(ValueError, match="inputs changed"):
-        await run_extraction(
-            candidate, source=extraction_source(), intent="Extract named people.",
-            selection=SELECTION, service=service,
-        )
+        await run_extraction(prepared, service=service)
     assert not adapter.requests
     with pytest.raises(ValueError, match="inputs changed"):
-        await run_extraction(
+        prepare_extraction(
             replace(candidate, prompt_text=PROMPT + "\n# changed"),
             source=extraction_source(), intent="Extract named people.",
-            selection=SELECTION, service=service,
+            selection=SELECTION,
         )

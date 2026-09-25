@@ -3,124 +3,35 @@
 from __future__ import annotations
 
 import asyncio
-import hashlib
-from dataclasses import dataclass
 
 from fastapi import HTTPException
 from rdflib import Graph, URIRef
 
-from .application_settings import ApplicationSettings
-from .content_hash import utf8_sha256
-from .datamodel_snapshots.builder import SnapshotBuild
-from .datamodel_snapshots.resolver import SnapshotResolver
-from .generation.context import CompletionSelection, SourceSection
-from .generation.engine import parse_annotation_guidelines
-from .generation.examples import Example
-from .generation.modelling import (
+from ..application_settings import ApplicationSettings
+from ..content_hash import utf8_sha256
+from ..datamodel_snapshots.resolver import SnapshotResolver
+from ..generation.context import CompletionSelection, SourceSection
+from ..generation.engine import parse_annotation_guidelines
+from ..generation.examples import Example
+from ..generation.modelling import (
     AnnotationSourceInput,
     ModellingInput,
     PreparedModellingRun,
     prepare_modelling,
 )
-from .generation.prompts import (
+from ..generation.prompts import (
     PersonalPromptChoice,
     prepare_prompt,
     selected_prompt_source,
 )
-from .generation.request_tools import RequestToolContext
-from .generation.stages.modelling import SourceDocument
-from .knowledge.loading import knowledge_from_frozen_inputs
-from .projects.context import DatamodelSnapshotRef
-from .snapshot_runtime import get_snapshot_source
-from .text_references import DocumentRef, segment_reference
-from .threads.models import ThreadScope
-from .threads.prepared import prepared_payload
-from .validation import (
-    CompetencyQuestion,
-    ContentInput,
-    RdfInput,
-    ValidationInput,
-    ValidationPolicy,
-)
-from .validation.catalogue import parse_cq_catalogue
-from .validation.identity import report_identity
-from .workflow_inputs import load_thread_documents, load_workflow_examples
-
-_EMPTY_ABOX = b""
-
-
-@dataclass(frozen=True)
-class _ArtifactInputs:
-    base: ValidationInput
-    shapes: tuple[RdfInput, ...]
-    guidelines: str
-
-
-def _artifact_inputs(resolver: SnapshotResolver, build: SnapshotBuild) -> _ArtifactInputs:
-    modules: list[RdfInput] = []
-    shapes: list[RdfInput] = []
-    catalogues: dict[str, ContentInput] = {}
-    cqs: list[CompetencyQuestion] = []
-    guidelines: list[str] = []
-    for module in build.manifest.modules:
-        content = resolver.read_manifest_source(module.tbox)
-        modules.append(RdfInput(
-            module.tbox.path, content, module.tbox.sha256,
-        ))
-        for artifact in module.artifacts:
-            source = artifact.source
-            content = resolver.read_manifest_source(source)
-            if artifact.role == "shapes":
-                shapes.append(RdfInput(source.path, content, source.sha256))
-            elif artifact.role == "cqs":
-                if module.module_id in catalogues:
-                    raise ValueError(f"multiple CQ catalogues for {module.module_id}")
-                catalogues[module.module_id] = ContentInput(
-                    source.path, content, source.sha256,
-                )
-                cqs.extend(parse_cq_catalogue(content, module.module_id))
-            elif artifact.role == "guidelines":
-                guidelines.append(content.decode("utf-8"))
-    modules.extend(RdfInput(*item) for item in resolver.dependency_inputs(build.manifest))
-    base = ValidationInput(
-        closure_sha256=build.closure_sha256,
-        modules=tuple(modules),
-        abox=RdfInput("@pinned/empty-abox.ttl", _EMPTY_ABOX, hashlib.sha256(_EMPTY_ABOX).hexdigest()),
-        shapes=None,
-        cqs=tuple(cqs),
-        policy=ValidationPolicy(require_reviewed=False),
-        manifest_json=build.manifest.model_dump_json().encode("utf-8"),
-        cq_catalogues=catalogues,
-    )
-    report_identity(base)
-    return _ArtifactInputs(base, tuple(shapes), "\n\n".join(guidelines))
-
-
-def _source_document(
-    source_id: str, document: DocumentRef, texts: tuple[str, ...],
-) -> SourceDocument:
-    text = "\n".join(texts)
-    segments = []
-    offset = 0
-    for index, part in enumerate(texts):
-        if part:
-            segments.append(segment_reference(
-                document=document,
-                segment_id="header" if index == 0 else f"subentry-{index}",
-                text=text, start=offset, end=offset + len(part),
-            ))
-        offset += len(part) + 1
-    if not segments:
-        raise ValueError(f"selected source has no text: {document.document_id}")
-    return SourceDocument(
-        source_id=source_id, document=document, text=text, segments=tuple(segments),
-    )
-
-
-def _source_id(document: DocumentRef) -> str:
-    """Keep evidence aliases bound to one exact document revision across turns."""
-    return "source-" + utf8_sha256(document.model_dump_json())[:32]
-
+from ..generation.request_tools import RequestToolContext
+from ..knowledge.loading import knowledge_from_frozen_inputs
+from ..projects.context import DatamodelSnapshotRef
+from .snapshots import get_snapshot_source, load_snapshot_artifacts
+from ..threads.models import ThreadScope
+from ..threads.prepared import prepared_payload
+from ..validation import ValidationPolicy
+from .inputs import load_thread_documents, load_workflow_examples, source_document
 
 def _annotation_source(
     source_id: str, texts: tuple[str, ...],
@@ -165,7 +76,7 @@ async def prepare_modelling_request(
         raise ValueError("modelling needs explicit intent and branch")
     loaded = await load_thread_documents(document_ids, scope, settings)
     sources = tuple(
-        _source_document(_source_id(document), document, texts)
+        source_document(document, texts)
         for document, texts in loaded
     )
     resolver = SnapshotResolver(get_snapshot_source())
@@ -190,7 +101,9 @@ async def prepare_modelling_request(
                 target.ontology_iri, target.tbox.repository, target.tbox.path
             )):
         raise HTTPException(409, "Writable module lacks matching pinned ownership.")
-    artifacts = await asyncio.to_thread(_artifact_inputs, resolver, build)
+    artifacts = await asyncio.to_thread(
+        load_snapshot_artifacts, resolver, build, policy=ValidationPolicy(require_reviewed=False),
+    )
     knowledge = await asyncio.to_thread(
         knowledge_from_frozen_inputs,
         build.manifest, artifacts.base.modules, knowledge_config,
@@ -285,7 +198,7 @@ def rebuild_modelling_tool_context(
     config = inputs.knowledge_config
     if config is None or inputs.base.manifest_json is None:
         raise ValueError("request tools need frozen knowledge configuration and manifest")
-    from .datamodel_snapshots.models import SnapshotManifest
+    from ..datamodel_snapshots.models import SnapshotManifest
 
     manifest = SnapshotManifest.model_validate_json(inputs.base.manifest_json)
     knowledge = knowledge_from_frozen_inputs(

@@ -15,7 +15,7 @@ from src.datamodel_workflow.generation.context import (
     AnnotationDraft,
     CompletionSelection,
 )
-from src.datamodel_workflow.generation_runtime import WorkflowExecutor
+from src.datamodel_workflow.runtime.generation import WorkflowExecutor
 from src.datamodel_workflow.threads.acceptance import (
     AcceptanceConflict,
     AcceptanceService,

@@ -8,8 +8,8 @@ from types import SimpleNamespace
 from tests.support.snapshots import cached_resolver
 from embedding.document_index import write_index
 
-import src.datamodel_workflow.generation_runtime as runtime
-import src.datamodel_workflow.workflow_inputs as workflow_inputs
+import src.datamodel_workflow.runtime.generation as runtime
+import src.datamodel_workflow.runtime.inputs as workflow_inputs
 from src.datamodel_workflow.application_settings import ApplicationSettings
 from src.datamodel_workflow.content_hash import utf8_sha256
 from src.datamodel_workflow.datamodel_snapshots.builder import build_snapshot

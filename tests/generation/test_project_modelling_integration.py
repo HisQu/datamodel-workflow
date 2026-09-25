@@ -10,7 +10,9 @@ from fastapi import FastAPI, Header
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter
 from httpx import ASGITransport, AsyncClient
 
-from src.datamodel_workflow import modelling_runtime, workflow_inputs
+from src.datamodel_workflow.runtime import modelling as modelling_runtime
+
+from src.datamodel_workflow.runtime import inputs as workflow_inputs
 from src.datamodel_workflow.auth import get_authorized_user
 from src.datamodel_workflow.corpus.config import CorpusPolicy
 from src.datamodel_workflow.generation.modelling import (

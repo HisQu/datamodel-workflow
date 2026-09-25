@@ -9,7 +9,7 @@ from src.datamodel_workflow.generation.prompts import (
     bundled_annotation_prompt,
 )
 from tests.support.annotation_runtime import configure_annotation_runtime
-import src.datamodel_workflow.generation_runtime as runtime
+import src.datamodel_workflow.runtime.generation as runtime
 
 
 @pytest.mark.asyncio

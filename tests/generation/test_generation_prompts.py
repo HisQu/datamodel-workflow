@@ -126,7 +126,7 @@ def test_pinned_git_prompt_uses_exact_commit_and_verified_bytes(monkeypatch):
             )
 
     monkeypatch.setattr(
-        "src.datamodel_workflow.snapshot_runtime.get_snapshot_source", lambda: Reader()
+        "src.datamodel_workflow.runtime.snapshots.get_snapshot_source", lambda: Reader()
     )
     assert parse_prompt_set(read_pinned_prompt(source())).id == "rg_annotation_v1"
     assert requested == [

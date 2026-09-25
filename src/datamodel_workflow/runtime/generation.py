@@ -25,33 +25,34 @@ from gta.completion.providers import (
 )
 from gta.completion.service import CompletionAdapter
 
-from .application_settings import ApplicationSettings
-from .content_hash import utf8_sha256
-from .datamodel_snapshots.resolver import SnapshotResolver
-from .extraction.engine import run_extraction
-from .extraction.output import encode_extraction_result
-from .extraction.prepared import PreparedExtractionRun
-from .generation.context import (
+from ..application_settings import ApplicationSettings
+from ..content_hash import utf8_sha256
+from ..datamodel_snapshots.resolver import SnapshotResolver
+from ..extraction.engine import run_extraction
+from ..extraction.output import encode_extraction_result
+from ..extraction.prepared import PreparedExtractionRun
+from ..generation.context import (
     AnnotationInput,
     PreparedRun,
     SourceSection,
 )
-from .generation.engine import prepare_annotation, run_annotation
-from .generation.modelling import PreparedModellingRun, run_modelling
-from .generation.modelling_output import encode_modelling_result
-from .generation.prompts import read_pinned_prompt, selected_prompt_source
-from .knowledge.loading import full_context_from_snapshot
-from .model_catalog import installation_credentials
-from .modelling_runtime import rebuild_modelling_tool_context
-from .projects.context import DatamodelSnapshotRef
-from .routes.threads import StartAnnotation
-from .snapshot_runtime import get_snapshot_source
-from .threads.acceptance import AcceptanceService
-from .threads.models import ThreadScope
-from .threads.prepared import prepared_run
-from .threads.repository import MongoDocument, ThreadRepository
-from .threads.service import ThreadService
-from .workflow_inputs import load_thread_document, load_workflow_examples
+from ..generation.engine import prepare_annotation, run_annotation
+from ..generation.modelling import PreparedModellingRun, run_modelling
+from ..generation.modelling_output import encode_modelling_result
+from ..generation.prompts import read_pinned_prompt, selected_prompt_source
+from ..knowledge.loading import full_context_from_snapshot
+from ..model_catalog import installation_credentials
+from .modelling import rebuild_modelling_tool_context
+from ..projects.context import DatamodelSnapshotRef
+from ..routes.thread_contracts import StartAnnotation
+from .snapshots import get_snapshot_source
+from ..threads.acceptance import AcceptanceService
+from ..threads.models import ThreadScope
+from ..threads.prepared import prepared_run
+from ..threads.repository import MongoDocument, ThreadRepository
+from ..threads.service import ThreadService
+from .inputs import load_thread_document, load_workflow_examples
+from .extraction import extraction_reasons
 
 
 async def thread_service(settings: ApplicationSettings) -> ThreadService:
@@ -66,7 +67,7 @@ async def thread_service(settings: ApplicationSettings) -> ThreadService:
 
 
 async def check_branch(branch: str) -> None:
-    from .branch_storage import resolve_branch_context
+    from ..branch_storage import resolve_branch_context
 
     await resolve_branch_context(branch)
 
@@ -109,18 +110,22 @@ def thread_capabilities(settings: ApplicationSettings) -> dict[str, object]:
                 )):
             modelling_reasons.append("modelling_target_unconfigured")
     modelling_ready = not modelling_reasons
+    pilot_reasons = extraction_reasons(settings)
     return {
         "can_save_intent": True,
         "annotation_ready": ready,
         "datamodel_generation_ready": modelling_ready,
         "datamodel_reasons": modelling_reasons,
+        "extraction_ready": not pilot_reasons,
+        "extraction_reasons": pilot_reasons,
         "publication_ready": settings.workflow.publication_repository is not None,
         "publication_reason": (
             None if settings.workflow.publication_repository is not None
             else "publication_repository_unconfigured"
         ),
         "reasons": reasons,
-        "stages": {"intent": True, "annotation": ready, "datamodel": modelling_ready},
+        "stages": {"intent": True, "annotation": ready, "datamodel": modelling_ready,
+                   "extraction": not pilot_reasons},
     }
 
 
@@ -274,14 +279,7 @@ class WorkflowExecutor:
         ) as service:
             if isinstance(prepared, PreparedExtractionRun):
                 extraction_result = await run_extraction(
-                    prepared.candidate, source=prepared.source, intent=prepared.intent,
-                    selection=prepared.selection, service=service,
-                    credentials=credentials, feedback_limit=prepared.feedback_limit,
-                    max_output_tokens=prepared.max_output_tokens,
-                    request_token_budget=prepared.request_token_budget,
-                    max_total_provider_calls=prepared.max_total_provider_calls,
-                    max_total_estimated_tokens=prepared.max_total_estimated_tokens,
-                    deadline_seconds=prepared.deadline_seconds,
+                    prepared, service=service, credentials=credentials,
                 )
                 extraction_output = encode_extraction_result(prepared, extraction_result)
                 return extraction_output.model_dump(mode="json"), extraction_output.report.valid

@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from datamodel_workflow.extraction.candidate import prepare_candidate  # noqa: E402
 from datamodel_workflow.extraction.engine import ExtractionResult, run_extraction  # noqa: E402
+from datamodel_workflow.extraction.prepared import prepare_extraction  # noqa: E402
 from datamodel_workflow.generation.context import CompletionSelection  # noqa: E402
 from datamodel_workflow.generation.prompts import PromptSource  # noqa: E402
 from datamodel_workflow.generation.stages.modelling import SourceDocument  # noqa: E402
@@ -48,11 +49,11 @@ def main(argv: list[str] | None = None) -> int:
             MockAdapter([CompletionResponse(message=Message(role="assistant", content=reply))]),
             policy=RetryPolicy(max_attempts=1),
         )
-        result = asyncio.run(run_extraction(
+        prepared = prepare_extraction(
             candidate, source=source, intent=job["intent"],
             selection=CompletionSelection(provider="test", model="test"),
-            service=service,
-        ))
+        )
+        result = asyncio.run(run_extraction(prepared, service=service))
     except (KeyError, TypeError, ValueError, OSError) as error:
         print(json.dumps({"error": str(error)}, ensure_ascii=False), file=sys.stderr)
         return 2

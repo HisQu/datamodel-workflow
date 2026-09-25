@@ -13,6 +13,7 @@ from src.datamodel_workflow.datamodel_snapshots.http_rdf import HttpRdfResponse,
 from src.datamodel_workflow.datamodel_snapshots.linked_data import (
     LinkedDataPolicy, canonicalize_linked_document, discover_linked_data,
 )
+from src.datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
 
 
 ROOT = """@prefix ex: <https://example.org/core#> .
@@ -67,6 +68,59 @@ def test_retrieved_rdf_without_exact_declaration_does_not_resolve_term() -> None
     term = next(item for item in result.resolutions if item.kind == "term")
     assert term.status == "retrieval_failed"  # The fallback document is unavailable.
     assert term.document_sha256 is None
+
+
+def test_configured_document_source_retains_requested_term_and_requires_its_declaration() -> None:
+    root = Graph().parse(data="""@prefix owl: <http://www.w3.org/2002/07/owl#> .
+        @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+        <https://example.org/core> a owl:Ontology .
+        <https://example.org/core#Item> a owl:Class ;
+            rdfs:subClassOf <http://example.org/vocab#Term> .
+    """, format="turtle")
+    source = "https://raw.example.org/pinned/schema.rdf"
+    policy = LinkedDataPolicy(enabled=True, document_sources=(("http://example.org/vocab", source),))
+    calls: list[str] = []
+    resolved = discover_linked_data(
+        root, owned_ontology_iris={"https://example.org/core"}, import_map={},
+        policy=policy,
+        reader=_reader({source: b"<http://example.org/vocab#Term> a <http://www.w3.org/2000/01/rdf-schema#Class> ."}, calls),
+    )
+    assert calls == [source]
+    assert resolved.documents[0].requested_url == source
+    assert [(item.iri, item.status) for item in resolved.resolutions] == [
+        ("http://example.org/vocab#Term", "resolved")
+    ]
+
+    missing = discover_linked_data(
+        root, owned_ontology_iris={"https://example.org/core"}, import_map={},
+        policy=policy,
+        reader=_reader({source: b"<http://example.org/vocab#Other> a <http://www.w3.org/2000/01/rdf-schema#Class> ."}, []),
+    )
+    assert missing.resolutions[0].status != "resolved"
+
+
+def test_document_source_config_is_sorted_immutable_and_records_nonempty_mapping() -> None:
+    config = SnapshotCatalog.model_validate({
+        "root_module_ids": ["core"],
+        "modules": [{"module_id": "core", "ontology_iri": "https://example.org/core",
+                     "tbox": {"repository": "owner/repo", "ref_type": "commit",
+                              "ref_name": "a" * 40, "path": "core.ttl"}}],
+        "linked_data": {"enabled": True, "document_sources": {
+            "https://example.org/z": "https://raw.example.org/z.rdf",
+            "https://example.org/a": "https://raw.example.org/a.rdf",
+        }},
+    })
+    assert config.linked_data.document_sources == (
+        ("https://example.org/a", "https://raw.example.org/a.rdf"),
+        ("https://example.org/z", "https://raw.example.org/z.rdf"),
+    )
+    assert config.model_dump(mode="json")["linked_data"]["document_sources"] == {
+        "https://example.org/a": "https://raw.example.org/a.rdf",
+        "https://example.org/z": "https://raw.example.org/z.rdf",
+    }
+    assert "document_sources" not in LinkedDataPolicy(enabled=True).recorded_policy()
+    with pytest.raises(ValueError, match="anonymous HTTP"):
+        LinkedDataPolicy(document_sources=(("https://example.org/a", "http://127.0.0.1/private#x"),))
 
 
 def test_import_map_to_owned_module_requires_no_http_fetch() -> None:

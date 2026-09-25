@@ -2,81 +2,65 @@
 
 from __future__ import annotations
 
-import math
 from copy import deepcopy
 from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
+from ..content_hash import json_sha256
 from ..generation.context import CompletionSelection, FrozenModel
 from ..generation.stages.modelling import SourceDocument
 from .candidate import ExtractionCandidate, verify_candidate
 
 
-class PreparedExtractionRun(FrozenModel):
-    kind: Literal["extraction"] = "extraction"
-    candidate: ExtractionCandidate
-    source: SourceDocument
-    intent: str = Field(min_length=1, max_length=16_000)
-    selection: CompletionSelection
-    feedback_limit: int = 0
-    max_output_tokens: int = 4096
-    request_token_budget: int = 32_000
-    max_total_provider_calls: int = 1
-    max_total_estimated_tokens: int = 32_000
-    deadline_seconds: float = 120.0
+class ExtractionLimits(FrozenModel):
+    """Caller-owned limits frozen with each extraction attempt."""
+
+    max_source_characters: int = Field(default=100_000, strict=True, ge=1)
+    max_intent_characters: int = Field(default=16_000, strict=True, ge=1)
+    feedback_limit: int = Field(default=0, strict=True, ge=0)
+    max_output_tokens: int = Field(default=4096, strict=True, ge=1)
+    request_token_budget: int = Field(default=32_000, strict=True, ge=1)
+    max_total_provider_calls: int = Field(default=1, strict=True, ge=1)
+    max_total_estimated_tokens: int = Field(default=32_000, strict=True, ge=1)
+    deadline_seconds: float = Field(default=120.0, gt=0, allow_inf_nan=False)
 
     @model_validator(mode="after")
-    def bounded_frozen_inputs(self) -> Self:
-        validate_extraction_limits(
-            source_text=self.source.text, intent=self.intent,
-            feedback_limit=self.feedback_limit,
-            max_output_tokens=self.max_output_tokens,
-            request_token_budget=self.request_token_budget,
-            max_total_provider_calls=self.max_total_provider_calls,
-            max_total_estimated_tokens=self.max_total_estimated_tokens,
-            deadline_seconds=self.deadline_seconds,
-        )
-        verify_candidate(self.candidate)
+    def feedback_fits_call_budget(self) -> Self:
+        if self.feedback_limit + 1 > self.max_total_provider_calls:
+            raise ValueError("extraction feedback exceeds the provider call budget")
         return self
 
 
-def validate_extraction_limits(
-    *, source_text: str, intent: str, feedback_limit: int,
-    max_output_tokens: int, request_token_budget: int,
-    max_total_provider_calls: int, max_total_estimated_tokens: int,
-    deadline_seconds: float,
-) -> None:
-    """One pure bound for direct previews and persisted worker runs."""
-    if (
-        not intent.strip() or len(intent) > 16_000 or len(source_text) > 100_000
-        or type(feedback_limit) is not int or not 0 <= feedback_limit <= 3
-        or type(max_output_tokens) is not int or not 1 <= max_output_tokens <= 16_384
-        or type(request_token_budget) is not int or not 1 <= request_token_budget <= 200_000
-        or type(max_total_provider_calls) is not int or not 1 <= max_total_provider_calls <= 4
-        or feedback_limit + 1 > max_total_provider_calls
-        or type(max_total_estimated_tokens) is not int
-        or not 1 <= max_total_estimated_tokens <= 400_000
-        or isinstance(deadline_seconds, bool)
-        or not isinstance(deadline_seconds, (int, float))
-        or not math.isfinite(deadline_seconds) or not 0 < deadline_seconds <= 86_400
-    ):
-        raise ValueError("extraction run inputs exceed bounded one-record limits")
+class PreparedExtractionRun(ExtractionLimits):
+    kind: Literal["extraction"] = "extraction"
+    candidate: ExtractionCandidate
+    source: SourceDocument
+    intent: str = Field(min_length=1)
+    selection: CompletionSelection
+
+    @model_validator(mode="after")
+    def bounded_frozen_inputs(self) -> Self:
+        if (not self.intent.strip() or len(self.intent) > self.max_intent_characters
+                or len(self.source.text) > self.max_source_characters):
+            raise ValueError("extraction inputs exceed configured text limits")
+        verify_candidate(self.candidate)
+        return self
+
+    @property
+    def input_sha256(self) -> str:
+        return json_sha256({
+            **self.model_dump(mode="json", exclude={"candidate", "kind"}),
+            "candidate_sha256": self.candidate.candidate_sha256,
+        })
 
 
 def prepare_extraction(
     candidate: ExtractionCandidate, *, source: SourceDocument, intent: str,
-    selection: CompletionSelection, feedback_limit: int = 0,
-    max_output_tokens: int = 4096, request_token_budget: int = 32_000,
-    max_total_provider_calls: int = 1, max_total_estimated_tokens: int = 32_000,
-    deadline_seconds: float = 120.0,
+    selection: CompletionSelection, limits: ExtractionLimits = ExtractionLimits(),
 ) -> PreparedExtractionRun:
     """Freeze the validated candidate and run limits in one serializable envelope."""
     return deepcopy(PreparedExtractionRun(
         candidate=candidate, source=source, intent=intent, selection=selection,
-        feedback_limit=feedback_limit, max_output_tokens=max_output_tokens,
-        request_token_budget=request_token_budget,
-        max_total_provider_calls=max_total_provider_calls,
-        max_total_estimated_tokens=max_total_estimated_tokens,
-        deadline_seconds=deadline_seconds,
+        **limits.model_dump(include=set(ExtractionLimits.model_fields)),
     ))

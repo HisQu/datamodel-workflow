@@ -194,7 +194,7 @@ class ManifestLinkedGitEdge(SnapshotModel):
 
 
 class ManifestLinkedData(SnapshotModel):
-    policy: dict[str, bool | int | float]
+    policy: dict[str, bool | int | float | dict[str, str]]
     discovery_version: str
     canonicalizer: str
     documents: tuple[ManifestLinkedDocument, ...]

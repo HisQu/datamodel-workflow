@@ -3,8 +3,10 @@
 Delivered 2026-09-24 on `refactor/datamodel-workflow`. This is a draft checking
 boundary, not completion of [WP21](../Workpackage21.md) batches or
 [WP28](../Workpackage28.md) mapping. It implements the checking prerequisite in
-WP21 step 5 / W21-AC8 and WP28 step 5 while the real Core vocabulary review remains
-open. [The overall plan](../refactor_plan.md#36-source-preparation-and-integration)
+WP21 step 5 / W21-AC8 and WP28 step 5. The six-module Core selection and local
+`coreApplied` correction are settled; the saved real draft still fails exact
+evidence spans and proposed-term checks. A newer local [WP4 resolver replay](../workpackage4/README.md#linked-data-correction-and-core-review-candidate)
+clears its inherited DOAP vocabulary failure. [The overall plan](../refactor_plan.md#36-source-preparation-and-integration)
 keeps source cleaning, semantic mapping and accepted integration separate.
 
 ## What works
@@ -42,7 +44,7 @@ therefore changes the applicable identity even when graph bytes stay the same.
   and time, not an operating-system memory quota.
 - [WP10 checker](../../src/datamodel_workflow/validation/checker.py) remains the
   sole vocabulary, CQ and SHACL authority. The canonical RDF serializer now lives
-  in [validation/rdf.py](../../src/datamodel_workflow/validation/rdf.py), reused by
+  in [rdf.py](../../src/datamodel_workflow/rdf.py), reused by
   [model candidates](../../src/datamodel_workflow/generation/candidate.py),
   [publication](../../src/datamodel_workflow/publishing/preparation.py) and dataset
   composition instead of repeating graph serialization.
@@ -86,11 +88,13 @@ page errors, horizontal overflow or workflow writes during inspection.
 
 ## Next boundary
 
-[WP20](../Workpackage20.md) must establish the immutable extraction candidate tied
-to a completed WP12 publication. WP21 must connect frozen inputs, extraction,
-per-record and prospective-dataset checks, persisted pilot evidence and human
-review through the existing executor and queue. Approved releases, mapping
-recipes, batch accounting and semantic acceptance are still open.
+[WP20](../workpackage20/Implementation.md) has established the immutable draft candidate,
+server-authorized source selection, durable execution and inbox correction/review.
+These carry draft authority only. After a reviewed WP12 publication, the release
+path must select that receipt's exact inputs. WP21 still needs a bounded real
+pilot with recorded membership, per-record and prospective-dataset results,
+reviewed quality evidence and an explicit release decision. Approved releases,
+mapping recipes, batch accounting and semantic acceptance remain open.
 [WP22](../Workpackage22.md) owns authoritative destination loading and conditional
 integration: recheck when the destination changes before writing. The current
 draft endpoint is not evidence that those release or write gates are satisfied.

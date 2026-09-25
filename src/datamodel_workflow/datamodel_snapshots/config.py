@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Self
 
-from pydantic import BaseModel, ConfigDict, Field, field_serializer, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator, model_validator
 
 from .models import PinnedSource, SnapshotManifest, _iri, validate_ontology_declarations
 from .linked_data import LinkedDataPolicy
@@ -23,6 +23,17 @@ class SnapshotCatalog(BaseModel):
     modules: tuple[ModuleRequest, ...] = Field(min_length=1)
     import_map: Mapping[str, str] = Field(default_factory=dict)
     linked_data: LinkedDataPolicy = Field(default_factory=LinkedDataPolicy)
+
+    @field_validator("linked_data", mode="before")
+    @classmethod
+    def normalize_document_sources(cls, value: object) -> object:
+        if isinstance(value, dict) and isinstance(value.get("document_sources"), dict):
+            return {**value, "document_sources": tuple(value["document_sources"].items())}
+        return value
+
+    @field_serializer("linked_data")
+    def serialize_linked_data(self, value: LinkedDataPolicy) -> Mapping[str, object]:
+        return value.recorded_policy()
 
     @model_validator(mode="after")
     def validate_inventory(self) -> Self:

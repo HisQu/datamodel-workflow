@@ -9,6 +9,43 @@ export interface RecipeStage {
   depends_on?: string[]; tools?: string[]; messages: RecipeMessage[];
 }
 export interface RecipeSet { schema_version: 1; id: string; stages: RecipeStage[] }
+
+const annotationBinding = (id: string) => `\n\nSelected source annotations:\n{stage.${id}.output}`;
+const annotationReference = (id: string) => `{stage.${id}.output}`;
+
+export function addAnnotationStage(recipe: RecipeSet, installed: RecipeSet): RecipeSet {
+  const annotation = installed.stages[0];
+  const plan = recipe.stages[0];
+  if (installed.stages.length !== 1 || annotation.parser !== "annotation" || annotation.validator !== "annotation" ||
+      annotation.depends_on?.length || annotation.tools?.length || plan?.parser !== "plan" || plan.depends_on?.length ||
+      recipe.stages.some(stage => stage.id === annotation.id)) throw new Error("recipeCompositionUnsupported");
+  const userIndex = plan.messages.map(message => message.role).lastIndexOf("user");
+  if (userIndex < 0 || recipe.stages.some(stage => stage.messages.some(message =>
+    message.template.includes(annotationReference(annotation.id))))) throw new Error("recipeCompositionUnsupported");
+  const messages = plan.messages.map((message, index) => index === userIndex ?
+    { ...message, template: message.template + annotationBinding(annotation.id) } : { ...message });
+  return { ...recipe, stages: [{ ...annotation, messages: annotation.messages.map(message => ({ ...message })) },
+    { ...plan, depends_on: [annotation.id], messages }, ...recipe.stages.slice(1)] };
+}
+
+export function removeAnnotationStage(recipe: RecipeSet): RecipeSet {
+  const annotation = recipe.stages[0];
+  const plan = recipe.stages[1];
+  if (annotation?.parser !== "annotation" || plan?.parser !== "plan" ||
+      plan.depends_on?.length !== 1 || plan.depends_on[0] !== annotation.id) throw new Error("recipeCompositionUnsupported");
+  const binding = annotationBinding(annotation.id);
+  const userIndex = plan.messages.map(message => message.role).lastIndexOf("user");
+  if (userIndex < 0 || !plan.messages[userIndex].template.endsWith(binding) ||
+      plan.messages[userIndex].template.slice(0, -binding.length).includes(annotationReference(annotation.id)) ||
+      plan.messages.some((message, index) => index !== userIndex && message.template.includes(annotationReference(annotation.id))) ||
+      recipe.stages.slice(2).some(stage => stage.depends_on?.includes(annotation.id) ||
+        stage.messages.some(message => message.template.includes(annotationReference(annotation.id))))) {
+    throw new Error("recipeCompositionBindingChanged");
+  }
+  const messages = plan.messages.map((message, index) => index === userIndex ?
+    { ...message, template: message.template.slice(0, -binding.length) } : { ...message });
+  return { ...recipe, stages: [{ ...plan, depends_on: [], messages }, ...recipe.stages.slice(2)] };
+}
 export interface RecipeDocument {
   source: { commit_sha: string; scope: string; owner_id?: string } | null;
   content: string; prompt_set: RecipeSet; blob_sha?: string | null;

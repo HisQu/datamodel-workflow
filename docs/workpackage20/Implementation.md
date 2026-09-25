@@ -1,9 +1,11 @@
 # WP20/21: frozen extraction candidate and durable draft execution
 
-This implements WP20 step 4 and the first executor boundary in step 5, together
-with WP21 step 1. It is a local one-record preview, not the queued, historically
-reviewed pilot or an extraction release. Daniel's Core baseline remains pinned
-through `coreApplied`; the included fictional fixture is independent of it.
+This implements WP20 candidate preparation and WP21's one-record draft workflow:
+server selection, durable execution, correction and human review in the thread UI.
+It is not an approved extraction release. Daniel's six-module Core baseline and the local `coreApplied`
+correction are selected; the fictional fixture is independent of them. The
+[saved real Core draft](../workpackage11/RealCoreReview.md) still needs model
+correction and review before a WP12 publication can supply the extraction release.
 
 ## Implemented boundary
 
@@ -71,29 +73,7 @@ of provenance, so they cannot authorize publication or acceptance.
   node assertions are explicitly unsupported here. User-configured tools, corpus
   search and grants remain WP29, not an implicit permission from a prompt.
 
-## Remaining gates and next slice
-
-Verification for this slice: **864 offline backend tests and 113 disposable-Mongo
-integration tests passed**. Ruff, undefined-name checks and strict typing passed
-for the changed boundaries (43 source files and both CLI adapters). The actual
-local HTTP workflow checks and the supplied-reply preview passed with checker
-`wp10-checker-8`. The source/fixture hash tests preserve byte identity across
-platforms; pytest now configures its source path explicitly so focused test files
-do not depend on collection order. No frontend files changed.
-
-The next integration must prepare candidates from authorized server-side reviewed
-artifacts, use existing source loading and the existing durable thread queue, then
-show results in the current review workspace. A direct CLI does not prove these.
-Aggregate pilot membership and reviewed quality evidence remain open. Generic
-thread acceptance currently has no extraction task registration.
-
-The approved provenance RDF mapping, D18 acceptance/breaking-version policy,
-historian review, WP12 staging publication rehearsal and explicit release decision
-are still required. No provenance vocabulary IRIs were invented. The local Core
-DOAP endpoint diagnostic remains in [Core inputs](../workpackage4/CoreReleaseInputs.md).
-No Core or original Mongo data was mutated by this slice.
-
-## Durable worker boundary and architecture review (2026-09-25)
+## Durable worker and review boundary
 
 The [prepared extraction contract](../../src/datamodel_workflow/extraction/prepared.py)
 now survives serialization through the existing thread work envelope. The shared
@@ -108,13 +88,39 @@ authority. A rate-limited extraction is not automatically replayed after possibl
 provider spending. Retry retains the frozen candidate and exact source revision.
 These behaviors are exercised with the existing disposable Mongo worker path.
 
-This is an internal integration boundary, not a user-facing real Core pilot.
-There is no extraction preparation HTTP endpoint or new review screen yet. The
-next slice must select authorized exact model artifacts on the server and connect
-the existing UI. A modelling review and a precommit publication candidate do not
-constitute an approved extraction closure. No release, automatic acceptance or
-export was enabled.
+The [server adapter](../../src/datamodel_workflow/runtime/extraction.py) loads the
+configured pinned Core closure, SHACL/CQ artifacts and extraction prompt. The
+[commands](../../src/datamodel_workflow/routes/thread_extraction.py) expose a
+candidate summary and enqueue only an owner's saved intent and linked source.
+Changed candidate or source identities require a refresh. Configuration and saved
+attempts share `ExtractionLimits`; execution consumes the attempt directly, and
+its input fingerprint also binds the review receipt.
 
-Feature expansion paused for the requested [architecture review](../ArchitectureAlignment.md#module-contracts-and-independent-use).
-It removed shared-rule duplication, enforced independent module imports, grouped
-publication code and categorized the tests before another workflow is activated.
+The existing inbox can create extraction threads, select one of several linked
+records, show the sourced ABox draft and its checks, and record Reviewed or Request
+changes. A new saved instruction after Request changes can start another attempt;
+previous drafts remain in history. A failed run uses the existing frozen retry.
+Technical output stays in expandable details, with source evidence shared by the
+modelling and extraction review components. Reviewed is a draft decision, not
+semantic acceptance, release or export.
+
+Behavioral proof covers owner isolation, stale candidate/source rejection, queued
+input identity, corrections, immutable history, frozen retry and draft-only review.
+Frontend tests cover selection, failed requests, correction/retry, and review.
+The free CLI fixture remains a mechanics test; no fictional result is presented
+as a historically reviewed Core extraction.
+
+## Remaining release and real-pilot gates
+
+The installed Core configuration still needs the reviewed modelling outputs and
+pinned extraction prompt/shapes/CQs before a real pilot can run. Server readiness
+reports missing configuration instead of constructing a substitute baseline.
+The release path must consume a reviewed WP12 publication receipt; the current
+configured candidate carries draft authority only.
+
+Aggregate pilot membership, reviewed quality evidence, the approved provenance
+RDF mapping, D18 acceptance/breaking-version policy, historian review, WP12 staging
+publication rehearsal and an explicit release decision remain open. Generic
+thread acceptance remains annotation-only. No Core or original Mongo data was
+mutated. The [architecture contract](../ArchitectureAlignment.md#module-contracts-and-independent-use)
+continues to require one checker, source store, completion loop and durable queue.

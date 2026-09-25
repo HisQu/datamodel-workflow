@@ -30,7 +30,7 @@ Use the [interface inventory](workpackage1/InterfaceInventory.md) to distinguish
 Implemented entry points:
 
 - [queue](../src/datamodel_workflow/threads/queue.py), [worker](../src/datamodel_workflow/threads/worker.py) and [service](../src/datamodel_workflow/threads/service.py) — scheduling, execution and owner actions over the WP5 repository.
-- [thread routes](../src/datamodel_workflow/routes/threads.py), [runtime composition](../src/datamodel_workflow/generation_runtime.py) and [worker process](../src/datamodel_workflow/worker.py) — explicit capability boundary and separate deployment.
+- [thread routes](../src/datamodel_workflow/routes/threads.py), [runtime composition](../src/datamodel_workflow/runtime/generation.py) and [worker process](../src/datamodel_workflow/worker.py) — explicit capability boundary and separate deployment.
 - [worker integration tests](../tests/threads/test_thread_worker.py), [HTTP integration tests](../tests/threads/test_thread_routes.py) and [service boundary tests](../tests/threads/test_thread_service_boundaries.py).
 
 The following legacy consumers stay on their existing path until Patrick switches

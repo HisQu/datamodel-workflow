@@ -55,12 +55,12 @@ class StartIntent(RequestModel):
     document_ids: list[ReferenceId] = Field(default_factory=list, max_length=20)
     branch: str = Field(default="main", min_length=1, max_length=120)
     intent: str = Field(min_length=1, max_length=16000)
-    task: Literal["annotation", "datamodel"] = "annotation"
+    task: Literal["annotation", "datamodel", "extraction"] = "annotation"
 
     @model_validator(mode="after")
-    def annotation_needs_document(self) -> StartIntent:
-        if self.task == "annotation" and not self.document_ids:
-            raise ValueError("annotation thread requires a linked document")
+    def source_task_needs_document(self) -> StartIntent:
+        if self.task != "datamodel" and not self.document_ids:
+            raise ValueError("source thread requires a linked document")
         return self
 
     @field_validator("document_ids")

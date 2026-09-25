@@ -5,16 +5,18 @@ This is the execution split for the current refactor branches, reviewed on
 remains the full dependency list. Package independence means separate contracts
 and code ownership, not simply different filenames.
 
-**Current priority:** retain the delivered contracts in the
-[WP26–29 continuation handoff](Workpackage26-29-Continuation.md), finish the
-[real-source WP11/12 path](workpackage11/RealCoreReview.md), then implement WP20/21's
-candidate and bounded extraction pilot. The first real Core proposal and correction
-are saved but invalid; no domain acceptance is implied by earlier suite totals.
+**Current priority:** connect WP20/21's existing candidate and durable extraction
+worker to server-authorized preparation and the current review workspace. Reuse the
+delivered contracts in the [WP26–29 continuation handoff](Workpackage26-29-Continuation.md).
+Recheck the [saved real-source WP11/12 proposal](workpackage11/RealCoreReview.md)
+against the corrected resolver while that integration proceeds; software fixes and
+historian acceptance are distinct. The first saved proposal and correction were
+invalid; earlier suite totals do not establish domain acceptance.
 
 The [WP20/21 local extraction preview](workpackage20/Implementation.md) now supplies
 an immutable draft candidate and one-record executor proof while real-source
-review remains open. It shares the existing provider loop/checker; durable queue,
-frontend pilot review and release approval are the next integration boundary.
+review remains open. It shares the existing provider loop/checker and durable
+worker; server selection, frontend pilot review and release approval remain open.
 Do not start another extraction engine or treat this local fixture as a real pilot.
 
 2026-09-25: internal extraction drafts use the shared durable worker. The

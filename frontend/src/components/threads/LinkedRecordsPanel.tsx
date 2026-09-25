@@ -34,7 +34,7 @@ export default function LinkedRecordsPanel({ thread, items = [], busy, onOpenDoc
     {thread && canEdit && <details className="threads-link-editor">
       <summary>{t("threads.manageRecords")}</summary>
       <ul>{ids.map(id => <li key={id}><span title={JSON.stringify(referenceFor(id))}>{id} · {t("threads.sourceRevision", { revision: briefRevision(referenceFor(id)?.revision ?? "") })}</span>
-        {ids.length > (thread.task === "annotation" ? 1 : 0) && <AppButton size="xs" variant="ghost" disabled={busy}
+        {ids.length > (thread.task === "datamodel" ? 0 : 1) && <AppButton size="xs" variant="ghost" disabled={busy}
           aria-label={t("threads.removeRecord", { id })}
           onClick={() => onUpdateDocuments(ids.filter(value => value !== id))}>×</AppButton>}
       </li>)}</ul>

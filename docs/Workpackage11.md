@@ -47,13 +47,13 @@ Links identify existing files. Sibling-repository links refer to the local works
 - [OntologyGenerationForm.tsx](../frontend/src/components/ontology/OntologyGenerationForm.tsx) — Generation input.
 - [test_generation_request_contract.py](../tests/generation/test_generation_request_contract.py) — Contract to preserve.
 - [engine.py](../src/datamodel_workflow/generation/engine.py), [prompts.py](../src/datamodel_workflow/generation/prompts.py) — Extend the existing annotation-only implementation and validated prompt schema, not a second executor.
-- [project config](../src/datamodel_workflow/projects/config.py), [runtime](../src/datamodel_workflow/generation_runtime.py) — Existing configuration and explicit preparation boundary.
+- [project config](../src/datamodel_workflow/projects/config.py), [runtime](../src/datamodel_workflow/runtime/generation.py) — Existing configuration and explicit preparation boundary.
 - [thread service](../src/datamodel_workflow/threads/service.py), [models](../src/datamodel_workflow/threads/models.py), [ThreadDetail](../frontend/src/components/threads/ThreadDetail.tsx) — Persist/replay conversation and link revisions through existing items.
 - [modelling](../src/datamodel_workflow/generation/modelling.py), [shared execution](../src/datamodel_workflow/generation/execution.py) — Prepared multi-source proposals and bounded execution reused by annotation.
 - [proposal parsing/evidence](../src/datamodel_workflow/generation/stages/modelling.py), [candidate composition](../src/datamodel_workflow/generation/candidate.py), [shared checker adapter](../src/datamodel_workflow/generation/modelling_checks.py) — Typed proposed artifacts, owned file changes and WP10 checks.
 - [request tools](../src/datamodel_workflow/generation/request_tools.py), [versioned prompt](../src/datamodel_workflow/generation/prompt_sets/rg_modelling_v1.yaml) — Fixed scoped operations and the explicit JSON prompt revision.
 
-- [modelling runtime](../src/datamodel_workflow/modelling_runtime.py), [durable output](../src/datamodel_workflow/generation/modelling_output.py) — Freeze authorized sources and persist bounded, replayable proposals.
+- [modelling runtime](../src/datamodel_workflow/runtime/modelling.py), [durable output](../src/datamodel_workflow/generation/modelling_output.py) — Freeze authorized sources and persist bounded, replayable proposals.
 - [modelling commands](../src/datamodel_workflow/threads/modelling.py), [HTTP routes](../src/datamodel_workflow/routes/thread_modelling.py) — Explicit generation, correction, continuation and immutable review receipts.
 - [model review](../frontend/src/components/threads/ModelDraftReview.tsx), [conversation](../frontend/src/components/threads/ThreadConversation.tsx) — Actual model summaries, questions and navigable cited source records.
 - [thread modelling integration tests](../tests/threads/test_thread_modelling_routes.py), [runtime tests](../tests/generation/test_modelling_runtime.py) — Two-source correction/review with disposable Mongo and frozen input preparation.

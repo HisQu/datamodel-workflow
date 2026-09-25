@@ -12,7 +12,7 @@ from rdflib import BNode, Graph, Literal, URIRef
 from rdflib.namespace import RDF
 
 from ..bounded_execution import run_bounded
-from ..content_hash import json_sha256, utf8_sha256
+from ..content_hash import utf8_sha256
 from ..generation.checks import contract_issues
 from ..generation.context import (
     AnnotationIssue,
@@ -41,7 +41,7 @@ from ..validation.checker import run_check
 from ..validation.models import RdfInput, RdfTerm
 from ..validation.models import ValidationReport as ContractReport
 from .candidate import ExtractionCandidate, verify_candidate
-from .prepared import validate_extraction_limits
+from .prepared import PreparedExtractionRun
 
 
 class ExtractionProposal(FrozenModel):
@@ -186,28 +186,16 @@ def _precheck_proposal(
 
 
 async def run_extraction(
-    candidate: ExtractionCandidate, *, source: SourceDocument, intent: str,
-    selection: CompletionSelection, service: CompletionService,
-    credentials: Credentials | None = None, feedback_limit: int = 0,
-    max_output_tokens: int = 4096, request_token_budget: int = 32_000,
-    max_total_provider_calls: int = 1,
-    max_total_estimated_tokens: int = 32_000,
-    deadline_seconds: float = 120.0,
+    prepared: PreparedExtractionRun, *, service: CompletionService,
+    credentials: Credentials | None = None,
 ) -> ExtractionResult:
     """Spend one bounded stage on one source; return a draft and offline checks."""
+    candidate, source = prepared.candidate, prepared.source
     verify_candidate(candidate)
-    validate_extraction_limits(
-        source_text=source.text, intent=intent, feedback_limit=feedback_limit,
-        max_output_tokens=max_output_tokens,
-        request_token_budget=request_token_budget,
-        max_total_provider_calls=max_total_provider_calls,
-        max_total_estimated_tokens=max_total_estimated_tokens,
-        deadline_seconds=deadline_seconds,
-    )
     stage = resolve_installed_pipeline(candidate.prompt_set, "extraction")[0]
     ontology_context, frozen_constraints = _contract_context(candidate)
     values = {
-        "intent": intent,
+        "intent": prepared.intent,
         "sources": json.dumps(source.model_dump(mode="json"), ensure_ascii=False),
         "datamodel.relevant": ontology_context,
         "frozen_constraints": frozen_constraints,
@@ -215,24 +203,13 @@ async def run_extraction(
     }
     rendered = render_messages(candidate.prompt_set, stage.id, values)
     call = _StageCall(
-        selection, tuple(Message(role=role, content=content) for role, content in rendered),
-        feedback_limit, max_output_tokens, request_token_budget,
+        prepared.selection, tuple(Message(role=role, content=content) for role, content in rendered),
+        prepared.feedback_limit, prepared.max_output_tokens, prepared.request_token_budget,
     )
     run_budget = RunBudget(
-        max_total_provider_calls, max_total_estimated_tokens, deadline_seconds,
+        prepared.max_total_provider_calls, prepared.max_total_estimated_tokens,
+        prepared.deadline_seconds,
     )
-    run_input_sha256 = json_sha256({
-        "candidate_sha256": candidate.candidate_sha256,
-        "source": source.model_dump(mode="json"),
-        "intent": intent,
-        "selection": selection.model_dump(mode="json"),
-        "feedback_limit": feedback_limit,
-        "max_output_tokens": max_output_tokens,
-        "request_token_budget": request_token_budget,
-        "max_total_provider_calls": max_total_provider_calls,
-        "max_total_estimated_tokens": max_total_estimated_tokens,
-        "deadline_seconds": deadline_seconds,
-    })
     checker_report: ContractReport | None = None
 
     async def evaluate(raw: str) -> tuple[ExtractionProposal | None, ValidationReport]:
@@ -269,7 +246,7 @@ async def run_extraction(
     )
     verify_candidate(candidate)
     return ExtractionResult(
-        candidate.candidate_sha256, run_input_sha256, execution.output,
+        candidate.candidate_sha256, prepared.input_sha256, execution.output,
         execution.report, checker_report,
         tuple(cq.cq_id for cq in checker_report.cqs if cq.comparison.status == "skipped")
         if checker_report else (),

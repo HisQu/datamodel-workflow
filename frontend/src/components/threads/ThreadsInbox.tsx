@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/AuthContext";
 import { createApiClient } from "../../api/client";
 import { useOntologyBranch } from "../../ontologyBranch/OntologyBranchContext";
-import { createThreadApi, currentThreadFromConflict } from "../../threads/api";
-import { Thread, ThreadCapabilities } from "../../threads/types";
+import { createThreadApi, currentThreadFromConflict, threadErrorMessage } from "../../threads/api";
+import { Thread, ThreadCapabilities, ThreadTask } from "../../threads/types";
 import { useThreadEvents } from "../../threads/useThreadEvents";
 import { useThreadList } from "../../threads/useThreadList";
 import AppButton from "../ui/AppButton";
@@ -14,6 +14,7 @@ import ThreadDetail from "./ThreadDetail";
 import ThreadList from "./ThreadList";
 import LinkedRecordsPanel from "./LinkedRecordsPanel";
 import ModelGenerationPanel from "./ModelGenerationPanel";
+import ExtractionRunPanel from "./ExtractionRunPanel";
 import ThreadBatchPanel from "./ThreadBatchPanel";
 import { setThreadWorkspaceOwner } from "../../threads/workspaceMemory";
 import { PersonalRecipeChoice } from "../../threads/recipes";
@@ -126,7 +127,7 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
     setActionError(null);
     setQuery({ thread: null, new_thread: null, batch: null });
   };
-  const saveIntent = async (documentIds: string[], text: string, task: "annotation" | "datamodel") => {
+  const saveIntent = async (documentIds: string[], text: string, task: ThreadTask) => {
     if (createInFlight.current) return;
     createInFlight.current = true;
     const serial = ++operationSerial.current;
@@ -169,7 +170,7 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
         setConflict(true);
         await events.refresh();
       }
-      setActionError(cause instanceof Error ? cause.message : t("threads.actionFailed"));
+      setActionError(threadErrorMessage(cause) ?? t("threads.actionFailed"));
       return false;
     } finally { if (isCurrent(serial, context)) setBusy(false); }
   };
@@ -188,6 +189,15 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
       intent_item_id: intentItemId, ...(priorDraftItemId ? { prior_draft_item_id: priorDraftItemId } : {}),
       ...(recipe ? { personal_prompt: recipe } : {}),
     }));
+    if (success) setGeneratingSaved(false);
+  };
+  const extract = async (selection: { provider: string; model: string }, documentId: string,
+    intentItemId: string, candidateSha256: string) => {
+    if (!selected) return;
+    const success = await mutate(async () => (await threadApi.extract(selected._id, {
+      expected_revision: selected.revision, document_id: documentId, intent_item_id: intentItemId,
+      candidate_sha256: candidateSha256, selection,
+    })).thread);
     if (success) setGeneratingSaved(false);
   };
   const replaceDocuments = async (ids: string[], refreshIds: string[] = []) => {
@@ -298,10 +308,21 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
                 draft_revision: selected.current_draft!.revision, decision,
               }));
             }}
+            onReviewExtraction={async decision => {
+              if (!selected.current_draft) return;
+              await mutate(async () => (await threadApi.reviewExtraction(selected._id, {
+                expected_revision: selected.revision, draft_item_id: selected.current_draft!.item_id,
+                draft_revision: selected.current_draft!.revision, decision,
+              })).thread);
+            }}
             onStatus={async action => { await mutate(() => threadApi.changeStatus(selected._id, action, selected.revision)); }}
             onGenerateSaved={() => setGeneratingSaved(true)}
-            generationPanel={generatingSaved && (selected.task === "annotation" || ["needs_input", "needs_review", "failed"].includes(selected.status)) &&
-              (selected.task === "datamodel" ?
+            generationPanel={generatingSaved && (selected.task === "extraction" ? selected.status === "needs_input" :
+              ["needs_input", "needs_review", "failed"].includes(selected.status)) &&
+              (selected.task === "extraction" ?
+              <ExtractionRunPanel key={`${selected._id}:extraction`} api={api} thread={selected} items={selectedItems}
+                ready={Boolean(capabilities?.extraction_ready)} reasons={capabilities?.extraction_reasons ?? []}
+                busy={busy} onRun={extract} /> : selected.task === "datamodel" ?
               <ModelGenerationPanel key={`${selected._id}:datamodel`} api={api} ownerId={userId} thread={selected} items={selectedItems}
                 ready={Boolean(capabilities?.datamodel_generation_ready)} reasons={capabilities?.datamodel_reasons ?? []}
                 busy={busy} onRun={generateModel} /> :

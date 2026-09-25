@@ -1,7 +1,7 @@
 import { ApiClient } from "../api/client";
 import { ApiError } from "../utils/apiError";
 import { PersonalRecipeChoice } from "./recipes";
-import { AcceptanceReceipt, AnnotationDraft, ContinuationPreview, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, Thread, ThreadBatch, ThreadCapabilities, ThreadEvents } from "./types";
+import { AcceptanceReceipt, AnnotationDraft, ContinuationPreview, ExtractionCandidate, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, Thread, ThreadBatch, ThreadCapabilities, ThreadEvents, ThreadTask } from "./types";
 
 const base = "/api/threads";
 const segment = (id: string) => encodeURIComponent(id);
@@ -25,8 +25,16 @@ export function createThreadApi(api: ApiClient) {
     startBatch: (body: { batch_id: string; branch: string; task: "annotation"; document_ids: string[];
       intent: string; selection: { provider: string; model: string } }) =>
       api.post<ThreadBatch>("/api/thread-batches", body),
-    saveIntent: (body: { thread_id: string; document_ids: string[]; branch: string; intent: string; task: "annotation" | "datamodel" }) =>
+    saveIntent: (body: { thread_id: string; document_ids: string[]; branch: string; intent: string; task: ThreadTask }) =>
       api.post<Thread>(`${base}/intents`, body),
+    extractionCandidate: () => api.get<ExtractionCandidate>(`${base}/extraction-candidate`),
+    extract: (id: string, body: { expected_revision: number; document_id: string; intent_item_id: string;
+      candidate_sha256: string; selection: { provider: string; model: string } }) =>
+      api.post<{ thread: Thread; authority: "draft"; release_authorized: false }>(`${base}/${segment(id)}/extract`, body),
+    reviewExtraction: (id: string, body: { expected_revision: number; draft_item_id: string; draft_revision: number;
+      decision: "reviewed" | "changes_requested" }) =>
+      api.post<{ thread: Thread; authority: "draft"; release_authorized: false }>(
+        `${base}/${segment(id)}/extraction-review`, body),
     addNote: (id: string, body: { expected_revision: number; message_id: string; text: string }) =>
       api.post<Thread>(`${base}/${segment(id)}/messages`, body),
     generate: (id: string, body: { expected_revision: number; target_document_id: string; selection: { provider: string; model: string };
@@ -78,4 +86,13 @@ export function currentThreadFromConflict(error: unknown): Thread | null {
   } catch {
     return null;
   }
+}
+
+export function threadErrorMessage(error: unknown): string | null {
+  if (!(error instanceof ApiError)) return error instanceof Error ? error.message : null;
+  try {
+    const body = JSON.parse(error.body);
+    const detail = body?.detail;
+    return typeof detail === "string" ? detail : typeof detail?.message === "string" ? detail.message : error.message;
+  } catch { return error.message; }
 }

@@ -1,10 +1,11 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { DatamodelDraft, sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
+import { sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
 import { getThreadWorkspace, threadWorkspaceGeneration, updateThreadWorkspace } from "../../threads/workspaceMemory";
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS } from "../ui/formStyles";
 import ModelDraftReview from "./ModelDraftReview";
+import ExtractionDraftReview from "./ExtractionDraftReview";
 
 interface Props {
   thread: Thread;
@@ -74,12 +75,14 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
         </li>;
         if (item.type === "draft") {
           const modelling = item.body.content?.kind === "datamodel" ? item.body.content : null;
-          const sourceDocuments = modelling ? sourceDocumentsForDraft(item, attemptsById) : {};
+          const extraction = item.body.content?.kind === "extraction" ? item.body.content : null;
+          const sourceDocuments = modelling || extraction ? sourceDocumentsForDraft(item, attemptsById) : {};
           const report = item.body.content?.report;
           const revision = typeof item.body.revision === "number" ? item.body.revision : null;
           const heading = <>{t("threads.draftActivity", { revision: revision ?? "?" })} ·
             {report ? (modelling ?
-              (report.valid ? t("threads.modelChecksPassed") : t("threads.modelChecksNeedWork")) :
+              (report.valid ? t("threads.modelChecksPassed") : t("threads.modelChecksNeedWork")) : extraction ?
+              (report.valid ? t("threads.extractionChecksPassed") : t("threads.extractionChecksNeedWork")) :
               (report.valid ? t("threads.validDraft") : t("threads.invalidDraft"))) : t("threads.draftSaved")}
             <time dateTime={item.created_at}>{time}</time></>;
           return <li className="threads-artifact" key={item.item_id}>
@@ -92,10 +95,14 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
                   <p>{message.text}</p>}
                 {message.truncated && <small>{t("threads.assistantSummaryTruncated")}</small>}
               </div>)}
-            {modelling ? <details><summary>{heading}</summary>
+            {extraction ? <details><summary>{heading}</summary>
+              {item.item_id === thread.current_draft?.item_id ? <p>{extraction.proposal?.summary || t("threads.extractionNoProposal")}</p> :
+                <ExtractionDraftReview content={extraction} revision={revision ?? undefined} reviewed busy={busy}
+                  sourceDocuments={sourceDocuments} onOpenDocument={onOpenDocument} />}
+            </details> : modelling ? <details><summary>{heading}</summary>
               {item.item_id === thread.current_draft?.item_id ?
                 <p>{modelling.stages?.find(stage => stage.proposal_kind === "model")?.proposal?.summary || t("threads.draftSaved")}</p> :
-                <ModelDraftReview content={modelling as DatamodelDraft} revision={revision ?? undefined}
+                <ModelDraftReview content={modelling} revision={revision ?? undefined}
                   sourceDocuments={sourceDocuments} onOpenDocument={onOpenDocument} />}
             </details> : report?.issues?.length ?
             <details><summary>{heading}</summary><ul>{report.issues.map((issue, index) =>
@@ -104,7 +111,7 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
         }
         const heading = <>{t(`threads.item.${item.type}`, { defaultValue: item.type })}<time dateTime={item.created_at}>{time}</time></>;
         const detail = item.type === "status" ? String(item.body.to ?? "") :
-          item.type === "model_review" ? t(`threads.reviewDecision.${String(item.body.decision ?? "")}`) :
+          item.type === "model_review" || item.type === "extraction_review" ? t(`threads.reviewDecision.${String(item.body.decision ?? "")}`) :
           item.type === "carry_forward" ? t("threads.carriedFromThread", { id: String(item.body.source_thread_id ?? "") }) :
           item.type === "attempt" && item.body.prepared?.document ?
             `${item.body.prepared.document.document_id} · ${item.body.prepared.document.revision}` : "";
@@ -122,7 +129,7 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
           updateThreadWorkspace(ownerId, thread.branch, thread._id, { draft: event.target.value });
         }} />
       <div className="threads-actions"><AppButton variant="primary" disabled={busy || !draft.trim()} onClick={post}>{t("threads.saveMessage")}</AppButton>
-        <span className="threads-hint">{thread.task === "datamodel" ? t("threads.modelMessageOnly") : t("threads.messageOnly")}</span></div>
+        <span className="threads-hint">{thread.task === "datamodel" || thread.task === "extraction" ? t("threads.modelMessageOnly") : t("threads.messageOnly")}</span></div>
     </div>}
   </section>;
 }

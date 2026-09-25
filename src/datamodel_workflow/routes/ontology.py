@@ -91,7 +91,7 @@ from ..model_catalog import (
 )
 from ..model_selection import GenerationProvider, resolve_generation_selection
 from ..settings import DEFAULT_ONTOLOGY_MODEL_NAME, get_default_provider
-from ..snapshot_runtime import get_snapshot_source
+from ..runtime.snapshots import get_snapshot_source
 from ..datamodel_snapshots.source import SnapshotSourceError
 from ..mock_ontology_generation import build_mock_ontology_generated_data
 from ..ontology_merge_review import (

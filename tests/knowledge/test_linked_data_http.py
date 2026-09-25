@@ -79,3 +79,15 @@ def test_redirect_to_private_host_is_checked_on_next_request(monkeypatch: pytest
     with pytest.raises(http_rdf.LinkedDataRetrievalError):
         http_rdf.fetch_http_rdf("https://public.example/start", LinkedDataPolicy(enabled=True))
     assert calls == 2
+
+
+def test_text_plain_rdf_extension_uses_existing_xml_parser(monkeypatch: pytest.MonkeyPatch) -> None:
+    raw = b'<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"/>'
+    monkeypatch.setattr(http_rdf, "_get", lambda *_args, **_kwargs: (
+        200, {"content-type": "text/plain; charset=utf-8"}, raw,
+    ))
+    response = http_rdf.fetch_http_rdf(
+        "https://raw.example.org/pinned/schema.rdf", LinkedDataPolicy(enabled=True),
+    )
+    assert response.rdf_format == "xml"
+    assert response.raw == raw

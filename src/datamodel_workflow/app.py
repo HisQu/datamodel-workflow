@@ -30,7 +30,7 @@ from . import branch_storage
 from .progress_sessions import ensure_progress_indexes, update_progress
 from .workflow_events import ensure_workflow_event_indexes
 from .github_io import is_github_auth_configured
-from .snapshot_runtime import close_snapshot_source, get_snapshot_source
+from .runtime.snapshots import close_snapshot_source, get_snapshot_source
 from .i18n import tr as _tr
 from .ontology_helpers import OPA_FULL_ONTOLOGY_MAX_CHARS
 from .request_logging import (
@@ -50,12 +50,13 @@ from .routes.github_webhook import create_github_webhook_router
 from .routes.datamodel_snapshots import create_snapshot_router
 from .routes.threads import create_thread_router
 from .routes.thread_batches import create_batch_router
-from .modelling_runtime import prepare_modelling_request
+from .runtime.modelling import prepare_modelling_request
+from .runtime.extraction import prepare_extraction_candidate, prepare_extraction_request
 from functools import partial
 from .routes.prompts import create_prompt_router
 from .routes.validation import create_validation_router
-from .generation_runtime import check_branch, prepare_request, thread_capabilities, thread_service
-from .workflow_inputs import load_thread_references
+from .runtime.generation import check_branch, prepare_request, thread_capabilities, thread_service
+from .runtime.inputs import load_thread_references
 from .routes.issues import create_issue_router
 from .routes.regests import create_regests_router
 from .routes.corpus import create_corpus_router
@@ -133,6 +134,8 @@ app.include_router(create_thread_router(
     prepare=lambda body, scope: prepare_request(body, scope, application_settings),
     check_branch=check_branch,
     prepare_model=partial(prepare_modelling_request, settings=application_settings),
+    extraction_candidate=partial(prepare_extraction_candidate, application_settings),
+    prepare_extraction=partial(prepare_extraction_request, application_settings),
     load_documents=lambda document_ids, scope: load_thread_references(
         document_ids, scope, application_settings
     ),

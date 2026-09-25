@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Collection, Mapping
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 
 import rdflib
 from rdflib import Graph, URIRef
@@ -267,7 +267,7 @@ def build_snapshot(
                 if prior != resolution.document_sha256:
                     raise SnapshotBuildError(f"Conflicting linked-data import: {resolution.iri}")
         linked_manifest = ManifestLinkedData(
-            policy=asdict(linked_data_policy or LinkedDataPolicy(enabled=True)),
+            policy=(linked_data_policy or LinkedDataPolicy(enabled=True)).recorded_policy(),
             discovery_version=linked_data_discovery_version or DISCOVERY_VERSION,
             canonicalizer=linked_data_canonicalizer or f"rdflib/{rdflib.__version__}:canonical-nt-v1",
             documents=tuple(sorted(documents, key=lambda item: (

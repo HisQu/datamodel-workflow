@@ -174,7 +174,14 @@ def fetch_http_rdf(url: str, policy: object) -> HttpRdfResponse:
             raise LinkedDataRetrievalError(f"HTTP status {status}")
         media = headers.get("content-type", "").split(";", 1)[0].lower().strip()
         if media in _FORMATS:
-            return HttpRdfResponse(requested, url, media, _FORMATS[media], raw)
+            rdf_format = _FORMATS[media]
+            if media == "text/plain":
+                suffix = urlsplit(url).path.lower()
+                if suffix.endswith(".rdf"):
+                    rdf_format = "xml"
+                elif suffix.endswith(".ttl"):
+                    rdf_format = "turtle"
+            return HttpRdfResponse(requested, url, media, rdf_format, raw)
         if media in {"text/html", "application/xhtml+xml"} and alternates < 1:
             parser = _Alternates()
             parser.feed(raw.decode("utf-8", errors="replace"))

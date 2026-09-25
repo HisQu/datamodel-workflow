@@ -63,7 +63,7 @@ transport retries remain separate from these completion-call counts.
 
 ## Saved conversation and review
 
-[Preparation](../../src/datamodel_workflow/modelling_runtime.py) freezes exact source
+[Preparation](../../src/datamodel_workflow/runtime/modelling.py) freezes exact source
 revisions, the verified import closure, module ownership, prompt and knowledge
 configuration. Retries rebuild tools from these bytes, without fetching a newer
 configuration. Stable source aliases bind to exact document revisions, so changing
@@ -110,10 +110,15 @@ cutting source context silently.
 ## Remaining work before full WP11 acceptance
 
 1. Finish semantic release review of the [selected Core import/artifact contract](../workpackage4/CoreActivationDraft.md).
-   Daniel's six-module baseline and pinned external closure now run locally; no repeat
-   ontology-selection approval is requested. Provisional identities, inherited
-   vocabulary gaps and the proposed owned shape destination remain explicit. The
-   first real draft/correction is technically invalid, not a release candidate.
+   Daniel's six-module baseline and `coreApplied` correction already run locally;
+   no repeat ontology-selection approval is requested. A configured, pinned DOAP
+   document source now clears the remaining inherited vocabulary failure in the
+   local [WP4 replay](../workpackage4/README.md#linked-data-correction-and-core-review-candidate).
+   The exact saved correction remains technically invalid: five evidence quotes
+   omit the source's final period, and its model proposes twelve undeclared terms
+   (four `fco` and eight `rgo`). These are model-content corrections for a new
+   draft, not reasons to rewrite or approve the historical audit item. Provisional
+   identities and the proposed owned shape destination remain explicit.
 2. Run the held-out model/quality comparison with frozen model, prompt and snapshot
    revisions. The planned evaluation runner and reviewed grading are still pending;
    contract tests and synthetic browser examples do not establish historical quality.

@@ -7,7 +7,7 @@ import json
 import time
 from collections import deque
 from collections.abc import Callable, Collection, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from typing import Literal
 from urllib.parse import urldefrag, urlsplit
 
@@ -32,6 +32,7 @@ class LinkedDataPolicy:
     max_attempts: int = 48
     max_total_seconds: float = 90.0
     refresh_seconds: int = 3600
+    document_sources: tuple[tuple[str, str], ...] = ()
 
     def __post_init__(self) -> None:
         if (self.max_documents < 1 or self.max_total_bytes < 1 or self.max_document_bytes < 1
@@ -39,6 +40,37 @@ class LinkedDataPolicy:
                 or self.max_redirects < 0 or self.max_attempts < 1
                 or self.max_total_seconds <= 0 or self.refresh_seconds < 0):
             raise ValueError("Linked Data bounds must be positive (depth and redirects may be zero)")
+        sources = self.document_sources
+        if isinstance(sources, Mapping):
+            sources = tuple(sources.items())
+        if not isinstance(sources, (tuple, list)):
+            raise ValueError("document_sources must map document IRIs to retrieval URLs")
+        entries: list[tuple[str, str]] = []
+        for entry in sources:
+            if not isinstance(entry, (tuple, list)) or len(entry) != 2:
+                raise ValueError("document_sources entries must pair a document IRI and retrieval URL")
+            document_iri, retrieval_url = entry
+            if not isinstance(document_iri, str) or not isinstance(retrieval_url, str):
+                raise ValueError("document_sources entries must contain URL strings")
+            for url in (document_iri, retrieval_url):
+                parts = urlsplit(url)
+                if (url != url.strip() or any(character.isspace() for character in url)
+                        or parts.scheme not in {"http", "https"} or not parts.hostname
+                        or parts.username or parts.password or parts.fragment):
+                    raise ValueError("document_sources require anonymous HTTP(S) document URLs")
+            entries.append((document_iri, retrieval_url))
+        if len({document_iri for document_iri, _ in entries}) != len(entries):
+            raise ValueError("document_sources document IRIs must be distinct")
+        object.__setattr__(self, "document_sources", tuple(sorted(entries)))
+
+    def recorded_policy(self) -> dict[str, bool | int | float | dict[str, str]]:
+        """Serialize source selection only when configured to preserve old closure identities."""
+        result = asdict(self)
+        if self.document_sources:
+            result["document_sources"] = dict(self.document_sources)
+        else:
+            result.pop("document_sources")
+        return result
 
 
 @dataclass(frozen=True)
@@ -182,10 +214,13 @@ def discover_linked_data(
     total_triples = 0
     deadline = time.monotonic() + policy.max_total_seconds
 
+    document_sources = dict(policy.document_sources)
+
     def fetch(url: str) -> tuple[LinkedDataDocument | None, str]:
         nonlocal total_bytes, total_triples
-        if url in attempted:
-            identity = attempted[url]
+        retrieval_url = document_sources.get(url, url)
+        if retrieval_url in attempted:
+            identity = attempted[retrieval_url]
             return documents.get(identity) if identity else None, "previous retrieval failed" if not identity else ""
         if len(documents) >= policy.max_documents:
             return None, "Linked Data document limit reached"
@@ -199,7 +234,7 @@ def discover_linked_data(
                 raise LinkedDataRetrievalError("Linked Data discovery deadline reached")
             bounded_policy = replace(policy, timeout_seconds=min(policy.timeout_seconds, remaining),
                                      max_total_seconds=remaining)
-            response = reader(url, bounded_policy)
+            response = reader(retrieval_url, bounded_policy)
             doc = canonicalize_linked_document(response, bounded_policy)
             if total_bytes + len(doc.raw) + len(doc.canonical_turtle) > policy.max_total_bytes:
                 raise LinkedDataRetrievalError("Linked Data total byte limit reached")
@@ -210,10 +245,10 @@ def discover_linked_data(
                    for prior in documents.values()):
                 raise LinkedDataRetrievalError("same final URL returned conflicting RDF bytes")
         except (LinkedDataRetrievalError, TimeoutError, ValueError) as exc:
-            attempted[url] = None
+            attempted[retrieval_url] = None
             return None, str(exc)[:500]
         identity = (doc.canonical_sha256, doc.final_url)
-        attempted[url] = identity
+        attempted[retrieval_url] = identity
         if identity not in documents:
             documents[identity] = doc
             total_bytes += len(doc.raw) + len(doc.canonical_turtle)

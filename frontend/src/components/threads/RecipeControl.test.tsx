@@ -14,6 +14,11 @@ const recipe: RecipeSet = { schema_version: 1, id: "model_default", stages: [
 const document: RecipeDocument = { source: { scope: "default", commit_sha: "a".repeat(40) },
   content: "unused", prompt_set: recipe, can_write: true };
 const preview: RecipePreview = { task: "datamodel", prompt_sha256: "b".repeat(64), prompt_set: recipe };
+const annotationDocument: RecipeDocument = { ...document, prompt_set: { schema_version: 1, id: "annotation_default", stages: [
+  { id: "annotate", parser: "annotation", validator: "annotation", messages: [
+    { role: "user", template: "Use {intent} {allowed_labels} {guidelines} {document.header} {document.subentries}" },
+  ] },
+] } };
 const deferred = <T,>() => {
   let resolve!: (value: T) => void;
   let reject!: (reason: Error) => void;
@@ -28,6 +33,30 @@ const setup = (api: ApiClient) => {
   return { ...view, onChoiceChange, onPendingChange };
 };
 const expand = () => fireEvent.click(screen.getByRole("button", { name: "threads.recipeTitle" }));
+
+test("composition fetches the installed annotation template, validates and saves one pinned modelling recipe", async () => {
+  const get = jest.fn((path: string) => Promise.resolve(path.includes("task=annotation") ? annotationDocument : document));
+  const post = jest.fn().mockResolvedValue(preview);
+  const put = jest.fn().mockResolvedValue({ source: { commit_sha: "c".repeat(40) }, blob_sha: "d".repeat(40) });
+  const { onChoiceChange } = setup({ get, post, put } as unknown as ApiClient);
+  expand();
+  await screen.findByText("1. plan");
+  fireEvent.click(screen.getByRole("button", { name: "threads.recipeCustomize" }));
+  fireEvent.click(screen.getByRole("button", { name: "threads.recipeAddAnnotationStage" }));
+  await screen.findByText((_, element) => element?.tagName === "SUMMARY" &&
+    Boolean(element.textContent?.startsWith("1. annotate")));
+  expect(get).toHaveBeenCalledWith("/api/prompt-sets/default?task=annotation");
+  fireEvent.click(screen.getByRole("button", { name: "threads.recipeValidate" }));
+  await screen.findByText("threads.recipeValid");
+  expect(post.mock.calls[0][0]).toBe("/api/prompt-sets/preview");
+  expect(post.mock.calls[0][1].content).toContain("stage.annotate.output");
+  expect(post.mock.calls[0][1].content).toContain("depends_on:");
+  fireEvent.click(screen.getByRole("button", { name: "threads.recipeSave" }));
+  await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+  expect(put.mock.calls[0][1].content).toContain("stage.annotate.output");
+  expect(onChoiceChange).toHaveBeenLastCalledWith({ owner_id: "owner", set_id: "model_default_custom",
+    commit_sha: "c".repeat(40) });
+});
 
 test("a failed default read is attempted once and retry is explicit", async () => {
   const get = jest.fn().mockRejectedValue(new Error("unconfigured"));

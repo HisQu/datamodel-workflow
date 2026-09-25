@@ -19,8 +19,8 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
 
     from MongoDBAPI import database_connector  # type: ignore[import-untyped]
 
-    from .generation_runtime import WorkflowExecutor, thread_service
-    from .snapshot_runtime import close_snapshot_source
+    from .runtime.generation import WorkflowExecutor, thread_service
+    from .runtime.snapshots import close_snapshot_source
     from .threads.worker import ThreadWorker, singleton_lock
     from .threads.batches import BatchService
 

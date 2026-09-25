@@ -115,6 +115,40 @@ def test_disabled_policy_preserves_v1_identity_and_dynamic_term_uses_no_catalog_
     assert repeated.closure_sha256 == resolved.closure_sha256
 
 
+def test_configured_document_source_changes_identity_and_replays_offline():
+    own = (f"@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
+           f"@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n"
+           f"<{OWN}> a owl:Ontology .\n"
+           f"<https://project.test/Local> a owl:Class; rdfs:subClassOf <{TERM}> .\n").encode()
+    external = f"<{TERM}> a <http://www.w3.org/2002/07/owl#Class> .".encode()
+    store = _store()
+    resolver = SnapshotResolver(GitSource(store, own))
+    document_iri = "https://vocabulary.test/terms"
+    source_url = "https://raw.example.org/exact/schema.rdf"
+    policy = LinkedDataPolicy(enabled=True, document_sources=((document_iri, source_url),))
+    mapped = resolver.resolve(
+        root_module_ids=("own",), modules=(_request(),), linked_data_policy=policy,
+        linked_data_reader=_reader({source_url: external}),
+    )
+    assert mapped.build.manifest.linked_data is not None
+    linked = mapped.build.manifest.linked_data
+    assert linked.policy["document_sources"] == {document_iri: source_url}
+    assert linked.documents[0].requested_url == source_url
+    assert linked.resolutions[0].iri == TERM
+    assert linked.resolutions[0].status == "resolved"
+    replay = resolver.load(mapped.closure_sha256)
+    assert replay is not None and replay.manifest == mapped.build.manifest
+
+    original = resolver.resolve(
+        root_module_ids=("own",), modules=(_request(),),
+        linked_data_policy=LinkedDataPolicy(enabled=True),
+        linked_data_reader=_reader({document_iri: external}),
+    )
+    assert original.closure_sha256 != mapped.closure_sha256
+    assert original.build.manifest.linked_data is not None
+    assert "document_sources" not in original.build.manifest.linked_data.policy
+
+
 def test_transitive_imports_replay_offline_and_detect_blob_tampering():
     own = (f"@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
            f"<{OWN}> a owl:Ontology; owl:imports <{IMPORT}> .\n").encode()

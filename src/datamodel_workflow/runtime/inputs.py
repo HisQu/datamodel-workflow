@@ -10,17 +10,19 @@ from typing import Any
 
 from fastapi import HTTPException
 
-from .application_settings import ApplicationSettings
-from .generation.examples import (
+from ..content_hash import utf8_sha256
+from ..generation.stages.modelling import SourceDocument
+from ..application_settings import ApplicationSettings
+from ..generation.examples import (
     Example, ExampleSelection, load_document_index, select_examples,
 )
-from .projects.corpus_sources import (
+from ..projects.corpus_sources import (
     CorpusSource, accepted_current_texts, installed_corpus_source,
     load_current_documents,
 )
-from .text_references import DocumentRef, require_document_text
-from .threads.acceptance import AcceptanceService
-from .threads.models import AcceptedScope, ThreadScope
+from ..text_references import DocumentRef, require_document_text, segment_reference
+from ..threads.acceptance import AcceptanceService
+from ..threads.models import AcceptedScope, ThreadScope
 
 
 def _runtime_corpus_source(
@@ -172,3 +174,26 @@ async def load_workflow_examples(
     reasons = tuple(dict.fromkeys(item.reason for item in selections if item.reason))
     warnings = tuple(warning for item in selections for warning in item.warnings)
     return ExampleSelection(chosen, None if chosen else "; ".join(reasons) or "no_accepted_examples", warnings)
+
+
+def source_document(
+    document: DocumentRef, texts: tuple[str, ...],
+) -> SourceDocument:
+    """Build exact source sections and a stable evidence alias for a prepared run."""
+    source_id = "source-" + utf8_sha256(document.model_dump_json())[:32]
+    text = "\n".join(texts)
+    segments = []
+    offset = 0
+    for index, part in enumerate(texts):
+        if part:
+            segments.append(segment_reference(
+                document=document,
+                segment_id="header" if index == 0 else f"subentry-{index}",
+                text=text, start=offset, end=offset + len(part),
+            ))
+        offset += len(part) + 1
+    if not segments:
+        raise ValueError(f"selected source has no text: {document.document_id}")
+    return SourceDocument(
+        source_id=source_id, document=document, text=text, segments=tuple(segments),
+    )

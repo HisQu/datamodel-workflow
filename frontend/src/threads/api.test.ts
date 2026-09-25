@@ -1,5 +1,32 @@
 import { ApiClient } from "../api/client";
-import { createThreadApi } from "./api";
+import { createThreadApi, currentThreadFromConflict, threadErrorMessage } from "./api";
+import { ApiError } from "../utils/apiError";
+
+test("stale candidate and source conflicts expose the server reason and current thread", () => {
+  const current = { _id: "t1", revision: 5 };
+  const error = new ApiError("HTTP 409", 409, JSON.stringify({ detail: {
+    message: "source changed since the thread linked it", current,
+  } }), "application/json");
+  expect(threadErrorMessage(error)).toBe("source changed since the thread linked it");
+  expect(currentThreadFromConflict(error)).toEqual(current);
+});
+
+test("extraction binds the pinned candidate and review to exact thread revisions", async () => {
+  const get = jest.fn().mockResolvedValue({ ready: true, authority: "draft" });
+  const post = jest.fn().mockResolvedValue({ thread: { _id: "t1" }, authority: "draft", release_authorized: false });
+  const api = createThreadApi({ get, post, put: jest.fn() } as unknown as ApiClient);
+  const request = { expected_revision: 4, document_id: "RG-2", intent_item_id: "message-1",
+    candidate_sha256: "a".repeat(64), selection: { provider: "test", model: "model" } };
+  await api.extractionCandidate();
+  await api.extract("t1", request);
+  await api.reviewExtraction("t1", { expected_revision: 5, draft_item_id: "draft-1", draft_revision: 1,
+    decision: "reviewed" });
+  expect(get).toHaveBeenCalledWith("/api/threads/extraction-candidate");
+  expect(post).toHaveBeenNthCalledWith(1, "/api/threads/t1/extract", request);
+  expect(post).toHaveBeenNthCalledWith(2, "/api/threads/t1/extraction-review", {
+    expected_revision: 5, draft_item_id: "draft-1", draft_revision: 1, decision: "reviewed",
+  });
+});
 
 test("acceptance returns a receipt and the updated thread is fetched separately", async () => {
   const receipt = { operation_id: "accept-1", accepted_revision: 1, scope: {} };

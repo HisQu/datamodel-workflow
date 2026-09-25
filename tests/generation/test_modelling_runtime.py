@@ -7,8 +7,8 @@ from dataclasses import replace
 import pytest
 from fastapi import HTTPException
 
-import src.datamodel_workflow.modelling_runtime as runtime
-from src.datamodel_workflow import generation_runtime
+import src.datamodel_workflow.runtime.modelling as runtime
+from src.datamodel_workflow.runtime import generation as generation_runtime
 from src.datamodel_workflow.application_settings import ApplicationSettings
 from src.datamodel_workflow.content_hash import utf8_sha256
 from src.datamodel_workflow.generation.context import CompletionSelection

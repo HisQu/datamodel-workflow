@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+import yaml
 from fastapi import FastAPI, Header
 from httpx import ASGITransport, AsyncClient
 
@@ -250,6 +251,41 @@ async def test_preview_and_default_read_work_without_write_branch(monkeypatch):
     assert default.json()["can_write"] is False
     assert default.json()["write_reason"]
     assert preview.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_composed_annotation_then_model_recipe_previews_through_existing_route(monkeypatch):
+    monkeypatch.setattr(
+        "src.datamodel_workflow.routes.prompts.read_pinned_prompt",
+        lambda source: bundled_annotation_prompt() if source.repository == "HisQu/Prompts"
+        else bundled_modelling_prompt(),
+    )
+
+    def forbidden(*args):
+        raise AssertionError("preview must not write to Git")
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app_with_git(forbidden, forbidden, write_branch=None)),
+        base_url="http://test",
+    ) as client:
+        annotation = await client.get("/api/prompt-sets/default?task=annotation")
+        modelling = await client.get("/api/prompt-sets/default?task=datamodel")
+        assert annotation.status_code == modelling.status_code == 200
+        composed = yaml.safe_load(modelling.json()["content"])
+        stage = yaml.safe_load(annotation.json()["content"])["stages"][0]
+        composed["stages"].insert(0, stage)
+        plan = composed["stages"][1]
+        plan["depends_on"] = [stage["id"]]
+        plan["messages"][-1]["template"] += (
+            "\n\nSelected source annotations:\n{stage.annotate.output}"
+        )
+        preview = await client.post("/api/prompt-sets/preview", json={
+            "task": "datamodel", "content": yaml.safe_dump(composed),
+        })
+        assert preview.status_code == 200, preview.text
+        assert [item["parser"] for item in preview.json()["prompt_set"]["stages"]] == [
+            "annotation", "plan", "model",
+        ]
 
 
 @pytest.mark.asyncio

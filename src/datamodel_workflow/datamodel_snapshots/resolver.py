@@ -6,7 +6,6 @@ import hashlib
 import json
 import time
 from dataclasses import dataclass
-from dataclasses import asdict
 from collections.abc import Callable
 from typing import Any, Mapping, cast
 
@@ -104,7 +103,7 @@ class SnapshotResolver:
             payload = json.dumps({
                 "roots": sorted(root_module_ids), "sources": sorted(source_inventory),
                 "import_map": sorted((import_map or {}).items()),
-                "policy": asdict(linked_data_policy),
+                "policy": linked_data_policy.recorded_policy(),
                 "discovery_version": DISCOVERY_VERSION,
                 "bucket": int(time.time() // linked_data_policy.refresh_seconds),
             }, sort_keys=True, separators=(",", ":")).encode()

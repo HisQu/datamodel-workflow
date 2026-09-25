@@ -5,7 +5,7 @@ from unittest.mock import Mock
 import pytest
 
 from src.datamodel_workflow import github_io
-from src.datamodel_workflow.snapshot_runtime import _github_request
+from src.datamodel_workflow.runtime.snapshots import _github_request
 
 
 @pytest.fixture

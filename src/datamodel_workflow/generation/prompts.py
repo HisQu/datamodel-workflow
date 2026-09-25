@@ -107,7 +107,7 @@ def read_personal_branch(repository: str, branch: str, path: str) -> BranchPromp
     """Read a verified branch head and its exact file, or the absent file at that head."""
     import requests
 
-    from ..snapshot_runtime import get_snapshot_source
+    from ..runtime.snapshots import get_snapshot_source
 
     source = get_snapshot_source()
     resolved = source.resolve_ref(repository, "branch", branch)
@@ -275,7 +275,7 @@ def prepare_prompt(content: str, source: PromptSource) -> PromptSet:
 
 def read_pinned_prompt(source: PromptSource) -> str:
     """Read verified bytes through the shared snapshot/Git cache at an exact commit."""
-    from ..snapshot_runtime import get_snapshot_source
+    from ..runtime.snapshots import get_snapshot_source
 
     pinned = get_snapshot_source().read_pinned_file(
         source.repository,

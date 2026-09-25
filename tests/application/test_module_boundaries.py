@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
     ("knowledge", ("validation", "projects.config")),
     ("corpus.import_inputs", ("projects.config",)),
     ("publishing", ("publishing.github", "publishing.operations", "publishing.preparation")),
-    ("extraction.candidate", ("application_settings", "generation_runtime")),
+    ("extraction.candidate", ("application_settings", "runtime")),
 ])
 def test_domain_api_imports_without_application_or_storage(module, forbidden):
     # A fresh process catches eager imports that a shared pytest process can hide.

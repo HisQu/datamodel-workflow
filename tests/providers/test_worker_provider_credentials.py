@@ -6,7 +6,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from src.datamodel_workflow import generation_runtime, model_catalog
+from src.datamodel_workflow.runtime import generation as generation_runtime
+
+from src.datamodel_workflow import model_catalog
 
 
 @pytest.mark.asyncio

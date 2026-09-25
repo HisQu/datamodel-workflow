@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiClient } from "../../api/client";
-import { Thread } from "../../threads/types";
+import { Thread, ThreadTask } from "../../threads/types";
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS, FORM_SELECT_CLASS } from "../ui/formStyles";
 import GenerationModelPicker from "./GenerationModelPicker";
@@ -12,7 +12,7 @@ interface Props {
   api: ApiClient;
   ownerId?: string | null;
   documentId: string | null;
-  onSave: (documentIds: string[], intent: string, task: "annotation" | "datamodel") => Promise<void>;
+  onSave: (documentIds: string[], intent: string, task: ThreadTask) => Promise<void>;
   onGenerate: (thread: Thread, targetDocumentId: string, selection: { provider: string; model: string }, recipe: PersonalRecipeChoice | null) => Promise<void>;
   savedThread?: Thread | null;
   busy: boolean;
@@ -24,7 +24,7 @@ export default function ThreadComposer({ api, ownerId = null, documentId, onSave
   const [documentIds, setDocumentIds] = useState<string[]>(documentId ? [documentId] : []);
   const [enteredDocumentId, setEnteredDocumentId] = useState("");
   const [intent, setIntent] = useState("");
-  const [task, setTask] = useState<"annotation" | "datamodel">(documentId ? "annotation" : "datamodel");
+  const [task, setTask] = useState<ThreadTask>(documentId ? "annotation" : "datamodel");
   const [targetDocumentId, setTargetDocumentId] = useState("");
   const [recipe, setRecipe] = useState<PersonalRecipeChoice | null>(null);
   const [recipePending, setRecipePending] = useState(false);
@@ -40,6 +40,8 @@ export default function ThreadComposer({ api, ownerId = null, documentId, onSave
         onClick={() => setTask("annotation")}>{t("threads.recordWork")}</AppButton>
       <AppButton variant={task === "datamodel" ? "primary" : "secondary"} aria-pressed={task === "datamodel"}
         onClick={() => setTask("datamodel")}>{t("threads.datamodelDiscussion")}</AppButton>
+      <AppButton variant={task === "extraction" ? "primary" : "secondary"} aria-pressed={task === "extraction"}
+        onClick={() => setTask("extraction")}>{t("threads.extractionTask")}</AppButton>
     </div>}
     {!savedThread && <><label className={FORM_LABEL_CLASS} htmlFor="threads-document">{t("threads.documentId")}</label>
       <div className="threads-actions"><input id="threads-document" className={FORM_CONTROL_CLASS} value={enteredDocumentId}
@@ -54,7 +56,7 @@ export default function ThreadComposer({ api, ownerId = null, documentId, onSave
       value={intent} onChange={event => setIntent(event.target.value)} disabled={busy || Boolean(savedThread)}
       placeholder={t("threads.intentPlaceholder")} /></>}
     <div className="threads-actions">
-      {!savedThread && <AppButton variant="primary" disabled={busy || (task === "annotation" && documentIds.length === 0) || !intent.trim()}
+      {!savedThread && <AppButton variant="primary" disabled={busy || ((task === "annotation" || task === "extraction") && documentIds.length === 0) || !intent.trim()}
         onClick={() => onSave(documentIds, intent.trim(), task)}>{t("threads.saveIntent")}</AppButton>}
     </div>
     {savedThread?.task === "annotation" && <div className="threads-generation">

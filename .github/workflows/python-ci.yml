@@ -108,7 +108,7 @@ jobs:
       - name: Snapshot integration and thread storage lint
         run: >-
           python -m ruff check
-          src/datamodel_workflow/snapshot_runtime.py src/datamodel_workflow/github_errors.py
+          src/datamodel_workflow/github_errors.py
           src/datamodel_workflow/routes/datamodel_snapshots.py src/datamodel_workflow/routes/github_webhook.py
           src/datamodel_workflow/annotation_labels.py src/datamodel_workflow/routes/github_annotation.py
           src/datamodel_workflow/ontology_merge src/datamodel_workflow/threads
@@ -120,7 +120,7 @@ jobs:
       - name: Snapshot integration and thread storage types
         run: >-
           python -m mypy --strict --follow-imports=silent
-          src/datamodel_workflow/snapshot_runtime.py src/datamodel_workflow/github_errors.py
+          src/datamodel_workflow/github_errors.py
           src/datamodel_workflow/routes/datamodel_snapshots.py src/datamodel_workflow/routes/github_webhook.py
           src/datamodel_workflow/annotation_labels.py src/datamodel_workflow/routes/github_annotation.py
           src/datamodel_workflow/ontology_merge src/datamodel_workflow/threads
@@ -132,9 +132,9 @@ jobs:
         run: >-
           python -m ruff check
           src/datamodel_workflow/generation src/datamodel_workflow/knowledge
-          src/datamodel_workflow/validation src/datamodel_workflow/generation_runtime.py src/datamodel_workflow/workflow_inputs.py
+          src/datamodel_workflow/validation src/datamodel_workflow/runtime
           src/datamodel_workflow/worker.py src/datamodel_workflow/routes/threads.py
-          src/datamodel_workflow/modelling_runtime.py src/datamodel_workflow/routes/thread_modelling.py
+          src/datamodel_workflow/routes/thread_modelling.py src/datamodel_workflow/routes/thread_extraction.py
           src/datamodel_workflow/routes/thread_contracts.py
           src/datamodel_workflow/routes/thread_continuation.py src/datamodel_workflow/routes/thread_batches.py
           src/datamodel_workflow/routes/thread_publishing.py
@@ -152,7 +152,7 @@ jobs:
           tests/generation/test_generation_pipelines.py
           tests/generation/test_generation_execution.py tests/generation/test_request_tools.py
           tests/generation/test_modelling_engine.py tests/generation/test_modelling_candidate.py tests/generation/test_modelling_proposals.py
-          tests/generation/test_modelling_runtime.py tests/threads/test_thread_modelling_routes.py
+          tests/generation/test_modelling_runtime.py tests/threads/test_thread_modelling_routes.py tests/threads/test_thread_extraction_routes.py
           tests/generation/test_project_modelling_integration.py tests/validation/test_validation_datasets.py
           tests/threads/test_thread_continuations.py tests/threads/test_thread_batches.py tests/publishing/test_publish_atomicity.py tests/publishing/test_publish_cli.py tests/publishing/test_publish_route.py tests/publishing/test_publish_operations_mongo.py
           tests/generation/test_prompt_routes.py tests/generation/test_personal_prompt_selection.py
@@ -165,9 +165,9 @@ jobs:
         run: >-
           python -m mypy --strict --follow-imports=silent
           src/datamodel_workflow/generation src/datamodel_workflow/knowledge src/datamodel_workflow/extraction
-          src/datamodel_workflow/validation src/datamodel_workflow/generation_runtime.py src/datamodel_workflow/workflow_inputs.py
+          src/datamodel_workflow/validation src/datamodel_workflow/runtime
           src/datamodel_workflow/worker.py src/datamodel_workflow/routes/threads.py
-          src/datamodel_workflow/modelling_runtime.py src/datamodel_workflow/routes/thread_modelling.py
+          src/datamodel_workflow/routes/thread_modelling.py src/datamodel_workflow/routes/thread_extraction.py
           src/datamodel_workflow/routes/thread_contracts.py
           src/datamodel_workflow/routes/thread_continuation.py src/datamodel_workflow/routes/thread_batches.py
           src/datamodel_workflow/routes/thread_publishing.py

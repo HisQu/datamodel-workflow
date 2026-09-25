@@ -2,11 +2,12 @@ import { DocumentRef } from "../types/documentRef";
 export type { DocumentRef } from "../types/documentRef";
 
 export type ThreadStatus = "queued" | "running" | "needs_review" | "needs_input" | "failed" | "accepted" | "discarded" | "cancelled";
+export type ThreadTask = "annotation" | "datamodel" | "extraction";
 
 export interface Thread {
   _id: string;
   owner_id?: string;
-  task: "annotation" | "datamodel";
+  task: ThreadTask;
   branch: string;
   documents: DocumentRef[];
   status: ThreadStatus;
@@ -38,7 +39,7 @@ export interface DatamodelDraft {
   kind: "datamodel";
   schema_version: number;
   status?: string;
-  report?: { valid?: boolean; issues?: Array<{ code?: string; location?: string; message: string }> };
+  report?: DraftReport;
   stages?: Array<{
     stage_id: string;
     source_id?: string | null;
@@ -51,7 +52,7 @@ export interface DatamodelDraft {
       abox?: string;
       shapes?: string;
       queries?: Array<{ question_id: string; query: string }>;
-      evidence?: Array<{ source_id: string; segment_id: string; quote: string; basis: string; rationale?: string }>;
+      evidence?: SourceEvidence[];
     };
     candidate?: {
       modules?: Array<{ path: string; content: string }>;
@@ -71,6 +72,56 @@ export interface DatamodelDraft {
   [key: string]: unknown;
 }
 
+export interface DraftReport {
+  valid: boolean;
+  issues: Array<{ code?: string; location?: string; message: string }>;
+}
+
+export interface SourceEvidence {
+  source_id: string;
+  segment_id: string;
+  quote: string;
+  basis: "explicit" | "interpretation" | "unresolved";
+  rationale?: string | null;
+}
+
+export interface ExtractionDraft {
+  kind: "extraction";
+  schema_version: 1;
+  status: "proposed" | "needs_review";
+  candidate_sha256: string;
+  run_input_sha256: string;
+  proposal: { summary: string; abox: string; evidence: Array<SourceEvidence & {
+    subject_iri: string; predicate_iri: string; object: { kind: string; value: string; datatype?: string | null; language?: string | null };
+    start: number; end: number;
+  }> } | null;
+  report: DraftReport;
+  checker_report: Record<string, unknown> | null;
+  unassessed_cqs: string[];
+  interpretation_present: boolean;
+}
+
+export interface ExtractionCandidate {
+  ready: boolean;
+  authority: "draft";
+  release_authorized: false;
+  candidate_sha256: string;
+  snapshot_sha256: string;
+  prompt_sha256: string;
+  document_scope: "document";
+  has_shapes: boolean;
+  cq_count: number;
+  reason?: string;
+}
+
+export interface AnnotationDraftContent {
+  kind?: undefined;
+  draft?: AnnotationDraft;
+  report?: DraftReport;
+}
+
+export type ThreadDraftContent = AnnotationDraftContent | DatamodelDraft | ExtractionDraft;
+
 export interface ThreadItem {
   item_id: string;
   sequence: number;
@@ -79,20 +130,11 @@ export interface ThreadItem {
   body: {
     text?: string;
     attempt_id?: string;
-    content?: {
-      draft?: AnnotationDraft;
-      report?: { valid: boolean; issues: Array<{ code: string; location: string; message: string }> };
-      kind?: "datamodel";
-      schema_version?: number;
-      stages?: DatamodelDraft["stages"];
-      assistant_messages?: DatamodelDraft["assistant_messages"];
-      cq_changes?: DatamodelDraft["cq_changes"];
-      status?: string;
-      [key: string]: unknown;
-    };
+    content?: ThreadDraftContent;
     prepared?: {
       document?: DocumentRef;
       inputs?: { sources?: Array<{ source_id: string; document: DocumentRef }> };
+      source?: { source_id: string; document: DocumentRef };
       header?: { text: string };
       subentries?: Array<{ text: string }>;
       allowed_labels?: string[];
@@ -107,9 +149,17 @@ export function hasCurrentModelReview(thread: Thread, items: readonly ThreadItem
     item.body.draft_revision === thread.current_draft?.revision));
 }
 
+export function hasCurrentExtractionReview(thread: Thread, items: readonly ThreadItem[]): boolean {
+  return Boolean(thread.task === "extraction" && thread.current_draft && items.some(item =>
+    item.type === "extraction_review" && item.body.draft_item_id === thread.current_draft?.item_id &&
+    item.body.draft_revision === thread.current_draft?.revision));
+}
+
 export function sourceDocumentsForDraft(draft: ThreadItem, attemptsById: ReadonlyMap<string, ThreadItem>): Record<string, string> {
   const attempt = draft.body.attempt_id ? attemptsById.get(draft.body.attempt_id) : undefined;
-  return Object.fromEntries((attempt?.body.prepared?.inputs?.sources ?? [])
+  const prepared = attempt?.body.prepared;
+  const sources = prepared?.source ? [prepared.source] : prepared?.inputs?.sources ?? [];
+  return Object.fromEntries(sources
     .map(source => [source.source_id, source.document.document_id]));
 }
 
@@ -125,9 +175,11 @@ export interface ThreadCapabilities {
   reasons: string[];
   datamodel_generation_ready?: boolean;
   datamodel_reasons?: string[];
+  extraction_ready?: boolean;
+  extraction_reasons?: string[];
   publication_ready?: boolean;
   publication_reason?: string;
-  stages: { intent: boolean; annotation: boolean; datamodel?: boolean };
+  stages: { intent: boolean; annotation: boolean; datamodel?: boolean; extraction?: boolean };
 }
 
 export interface AcceptanceReceipt {

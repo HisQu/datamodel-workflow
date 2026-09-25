@@ -14,7 +14,7 @@ PR, with one [local acceptance guide](../RefactorLocalAcceptance.md).
 2. [Shared Mongo cache](../../src/datamodel_workflow/datamodel_snapshots/content_cache.py)
    separates ref metadata from immutable content and manifests. Generation checks
    prevent an in-flight fetch from undoing invalidation. API and worker processes
-   use the same store through the lazy [runtime adapter](../../src/datamodel_workflow/snapshot_runtime.py).
+   use the same store through the lazy [runtime adapter](../../src/datamodel_workflow/runtime/snapshots.py).
 3. [Resolver](../../src/datamodel_workflow/datamodel_snapshots/resolver.py)
    passes verified bytes to the [pure builder](../../src/datamodel_workflow/datamodel_snapshots/builder.py).
    Each Turtle module has separate blank-node scope. Only configured imports are
@@ -95,8 +95,22 @@ for newly created work so future Core changes cannot silently reinterpret it.
 The Git-only implementation has been extended through the same resolver/cache,
 with external schema documents frozen as read-only dependencies. The unchanged
 Core re-audit resolved genuine standard definitions before preparing the one-line
-`coreApplied` correction. Current pins, live evidence and the remaining DOAP
-endpoint diagnostic are recorded in [CoreReleaseInputs](CoreReleaseInputs.md).
+`coreApplied` correction. [CoreReleaseInputs](CoreReleaseInputs.md) records that
+candidate and its original DOAP endpoint diagnostic. The resolver now accepts an
+administrator-supplied `linked_data.document_sources` map from a document IRI to
+an exact HTTP(S) retrieval URL. The URL still passes the existing public-address,
+redirect, TLS, byte and parse checks; only RDF declaring the original requested
+term resolves it. The recorded policy and manifest bind the source URL and exact
+raw/canonical hashes, and historical closures remain replayable offline.
+
+For the local DOAP repair, map `http://usefulinc.com/ns/doap` to the maintainer's
+pinned `schema/doap.rdf` at
+[`ewilderj/doap@a0683cbd`](https://github.com/ewilderj/doap/blob/a0683cbd8b18cfc23963615d3df7f79d9640d7c3/schema/doap.rdf).
+That schema imports `http://xmlns.com/foaf/0.1/index.rdf`, whose RDF declares
+`http://xmlns.com/foaf/0.1/`; record this exact alias in the existing `import_map`.
+The local cache-only Git replay resolved `doap:repository` in closure
+`ef0720b4b9423353daf80e35721469b1abc845198d61baee09e544cd7937d0b8`.
+This is a technical draft closure, not an ontology publication or release approval.
 The schema-1 evidence above remains historical; do not rewrite its old receipts.
 [Core PR #68](https://github.com/HisQu/Ontology-Development/pull/68) contains the one-line fix. The local workflow stays on `coreApplied` until it is merged.
 

@@ -1,24 +1,13 @@
-import React, { useState } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
 import { DatamodelDraft } from "../../threads/types";
+import { CodeDetails, ReportDetails, SourceEvidenceList } from "./DraftReviewDetails";
 
 interface Props {
   content: DatamodelDraft;
   revision?: number;
   sourceDocuments?: Record<string, string>;
   onOpenDocument?: (documentId: string) => void;
-}
-
-function CodeDetails({ title, content }: { title: string; content?: string | null }) {
-  const [open, setOpen] = useState(false);
-  return content?.trim() ? <details className="threads-model-detail" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>{title}</summary>{open && <pre>{content}</pre>}</details> : null;
-}
-
-function ReportDetails({ report, title }: { report: unknown; title: string }) {
-  const [open, setOpen] = useState(false);
-  return <details className="threads-model-detail" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>{title}</summary>{open && <pre>{JSON.stringify(report, null, 2)}</pre>}</details>;
 }
 
 function countTriples(content?: string): number {
@@ -56,13 +45,7 @@ export default function ModelDraftReview({ content, revision, sourceDocuments = 
           removed: countTriples(candidate.shape_patch?.removals_nt) })}</li>
       </ul></>}
     {Boolean(model?.evidence?.length) && <><h4>{t("threads.sourceEvidence")}</h4>
-      <ul className="threads-evidence">{model!.evidence!.map((evidence, index) => <li key={index}>
-        <span>{sourceDocuments[evidence.source_id] && onOpenDocument ?
-          <button type="button" className="threads-evidence-link" onClick={() => onOpenDocument(sourceDocuments[evidence.source_id])}>
-            {evidence.source_id} ({sourceDocuments[evidence.source_id]})</button> : evidence.source_id} · {evidence.segment_id} · {t(`threads.evidenceBasis.${evidence.basis}`)}</span>
-        <blockquote>{evidence.quote}</blockquote>
-        {evidence.rationale && <p className="threads-hint">{evidence.rationale}</p>}
-      </li>)}</ul></>}
+      <SourceEvidenceList evidence={model!.evidence!} sourceDocuments={sourceDocuments} onOpenDocument={onOpenDocument} /></>}
     <div className={content.report?.valid ? "threads-notice" : "threads-error"}>
       {content.report?.valid ? t("threads.modelChecksPassed") : t("threads.modelChecksNeedWork")}
       {issues.length > 0 && <ul>{issues.map((issue, index) => <li key={index}>

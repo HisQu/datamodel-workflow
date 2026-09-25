@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
-import src.datamodel_workflow.modelling_runtime as runtime
+import src.datamodel_workflow.runtime.modelling as runtime
 from src.datamodel_workflow.application_settings import ApplicationSettings
 from src.datamodel_workflow.content_hash import utf8_sha256
 from src.datamodel_workflow.datamodel_snapshots.builder import build_snapshot

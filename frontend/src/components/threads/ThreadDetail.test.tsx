@@ -49,6 +49,49 @@ const actions = {
   onAddMessage: jest.fn(async () => true),
 };
 
+test("a reloaded extraction draft shows evidence and gaps, records review only once, and never offers release", async () => {
+  const onReviewExtraction = jest.fn(async () => {});
+  const onOpenDocument = jest.fn();
+  const extractionThread: Thread = { ...thread("RG-1", "draft-extract"), task: "extraction", status: "needs_review" };
+  const extractionItems: ThreadItem[] = [{ item_id: "attempt-extract", sequence: 1, type: "attempt", created_at: "",
+    body: { prepared: { source: { source_id: "source-1", document: extractionThread.documents[0] } } } },
+    { item_id: "draft-extract", sequence: 2, type: "draft", created_at: "",
+    body: { attempt_id: "attempt-extract", revision: 1, content: { kind: "extraction", schema_version: 1, status: "proposed",
+      candidate_sha256: "a".repeat(64), run_input_sha256: "b".repeat(64),
+      proposal: { summary: "One person named", abox: "<s> <p> <o> .", evidence: [{ source_id: "source-1", segment_id: "header",
+        start: 0, end: 5, quote: "Alice", subject_iri: "s", predicate_iri: "p", object: { kind: "uri", value: "o" },
+        basis: "explicit" }] }, report: { valid: true, issues: [] }, checker_report: null,
+      unassessed_cqs: ["cq_missing"], interpretation_present: false } } }];
+  const view = render(<ThreadDetail {...actions} thread={extractionThread} items={extractionItems}
+    onReviewExtraction={onReviewExtraction} onOpenDocument={onOpenDocument} />);
+  expect(screen.getAllByText("One person named")).toHaveLength(2);
+  expect(screen.queryByText("<s> <p> <o> .")).toBeNull();
+  fireEvent.click(screen.getByText("threads.extractionAbox"));
+  expect(await screen.findByText("<s> <p> <o> .")).toBeTruthy();
+  expect(screen.getByText("Alice")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "RG-1" }));
+  expect(onOpenDocument).toHaveBeenCalledWith("RG-1");
+  expect(screen.getByText("cq_missing")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "threads.markReviewed" }));
+  expect(onReviewExtraction).toHaveBeenCalledWith("reviewed");
+  expect(screen.queryByRole("button", { name: "threads.accept" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /publish/i })).toBeNull();
+  view.rerender(<ThreadDetail {...actions} thread={{ ...extractionThread, status: "accepted" }}
+    items={[...extractionItems, { item_id: "review-1", sequence: 3, type: "extraction_review", created_at: "",
+      body: { draft_item_id: "draft-extract", draft_revision: 1, decision: "reviewed", authority: "draft" } }]}
+    onReviewExtraction={onReviewExtraction} onOpenDocument={onOpenDocument} />);
+  expect(screen.getByText("threads.extractionReviewRecorded")).toBeTruthy();
+  expect(screen.getByText("threads.status.reviewed")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "threads.markReviewed" })).toBeNull();
+});
+
+test("a failed extraction offers retry of its frozen attempt, without a new run form", () => {
+  const failed: Thread = { ...thread("RG-1", "old-draft"), task: "extraction", status: "failed", current_draft: null };
+  render(<ThreadDetail {...actions} thread={failed} items={[]} />);
+  expect(screen.getByRole("button", { name: "threads.retryGeneration" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "threads.extractionRun" })).toBeNull();
+});
+
 test("switching threads preserves each unsent message without mixing drafts", () => {
   const view = render(<ThreadDetail key="A" {...actions} thread={thread("A", "draft-A")} items={items("draft-A", "Alice")} />);
   fireEvent.change(screen.getByLabelText("threads.addMessage"), { target: { value: "Unsaved A" } });
@@ -82,7 +125,9 @@ test("the conversation keeps the original request and later messages in order", 
 test("an accepted annotation remains visible without draft editing actions", () => {
   const accepted = { ...thread("A", "draft-A"), status: "accepted" as const };
   const draft = items("draft-A", "Bob");
-  draft[0].body.content!.draft!.header[0] = { type: "Person", value: "Bob", start: 0, end: 3 };
+  const content = draft[0].body.content;
+  if (!content || content.kind !== undefined || !content.draft) throw new Error("expected annotation draft");
+  content.draft.header[0] = { type: "Person", value: "Bob", start: 0, end: 3 };
   const history: ThreadItem[] = [{
     item_id: "attempt-A", sequence: 1, type: "attempt", created_at: "2026-09-23T00:00:00Z",
     body: { prepared: { header: { text: "Bob" }, subentries: [], allowed_labels: ["Person"] } },
@@ -122,7 +167,7 @@ test("a persisted modelling draft shows real assistant summaries and a compact s
   expect(screen.getByText("I read both sources as separate requests.")).toBeTruthy();
   expect(screen.getByText("Who requested the indulgence?")).toBeTruthy();
   expect(screen.getByText("Johannes asks")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "source-1 (A)" }));
+  fireEvent.click(screen.getByRole("button", { name: "A" }));
   expect(onOpenDocument).toHaveBeenCalledWith("A");
   expect(screen.getByText("threads.ontologyChanges")).toBeTruthy();
   expect(screen.getByText("threads.proposedTbox").closest("details")?.open).toBe(false);

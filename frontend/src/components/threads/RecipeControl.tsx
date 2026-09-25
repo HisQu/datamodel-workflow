@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiClient } from "../../api/client";
-import { copyRecipe, PersonalRecipeChoice, recipeApi, recipeContent, RecipeDocument, RecipePreview, RecipeSet, RecipeTask } from "../../threads/recipes";
+import { addAnnotationStage, copyRecipe, PersonalRecipeChoice, recipeApi, recipeContent, RecipeDocument, RecipePreview, RecipeSet, RecipeTask, removeAnnotationStage } from "../../threads/recipes";
 import AppButton from "../ui/AppButton";
 import ExpandableSection from "../ui/ExpandableSection";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../ui/formStyles";
@@ -133,6 +133,27 @@ export default function RecipeControl({ api, task, ownerId, busy, onChoiceChange
     update({ ...draft, stages: [...draft.stages, { ...source, id,
       depends_on: [...(source.depends_on ?? [])], messages: source.messages.map(message => ({ ...message })) }] });
   };
+  const addAnnotation = async () => {
+    if (!draft || task !== "datamodel") return;
+    const serial = ++generation.current;
+    setPhase("loading"); setError(null); onPendingChange(true);
+    try {
+      const installed = await apiMethods.default("annotation");
+      if (serial !== generation.current) return;
+      update(addAnnotationStage(draft, installed.prompt_set));
+    } catch (cause) {
+      if (serial === generation.current) {
+        const reason = cause instanceof Error && cause.message.startsWith("recipeComposition") ?
+          t(`threads.${cause.message}`) : errorText(cause);
+        setError(reason); onPendingChange(Boolean(draft && !choice));
+      }
+    } finally { if (serial === generation.current) setPhase("idle"); }
+  };
+  const removeAnnotation = () => {
+    if (!draft) return;
+    try { update(removeAnnotationStage(draft)); }
+    catch (cause) { setError(t(`threads.${cause instanceof Error ? cause.message : "recipeCompositionUnsupported"}`)); }
+  };
   const canEdit = Boolean(draft) && !busy && phase !== "loading" && phase !== "saving";
   const validPreview = Boolean(preview && draft && preview.content === recipeContent(draft));
   const visible = draft ?? defaultDocument?.prompt_set;
@@ -184,6 +205,9 @@ export default function RecipeControl({ api, task, ownerId, busy, onChoiceChange
             <AppButton size="xs" disabled={!canEdit} onClick={() => update({ ...draft, stages: draft.stages.filter((_, index) => index !== stageIndex) })}>
               {t("threads.recipeRemoveStage")}</AppButton>}
         </details>)}
+        {draft && task === "datamodel" && (draft.stages[0]?.parser === "annotation" ?
+          <AppButton size="sm" onClick={removeAnnotation} disabled={!canEdit}>{t("threads.recipeRemoveAnnotationStage")}</AppButton> :
+          <AppButton size="sm" onClick={() => void addAnnotation()} disabled={!canEdit}>{t("threads.recipeAddAnnotationStage")}</AppButton>)}
         {draft && task === "datamodel" && <AppButton size="sm" onClick={addModelStage} disabled={!canEdit || draft.stages.filter(stage => stage.parser === "model").length >= 3}>
           {t("threads.recipeAddModelStage")}</AppButton>}
       </div>}

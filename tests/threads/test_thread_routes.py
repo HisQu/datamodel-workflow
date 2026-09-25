@@ -24,8 +24,8 @@ from src.datamodel_workflow.generation.examples import (
     select_examples,
 )
 from src.datamodel_workflow.generation.prompts import bundled_annotation_prompt
-from src.datamodel_workflow.generation_runtime import WorkflowExecutor
-from src.datamodel_workflow.workflow_inputs import load_thread_references
+from src.datamodel_workflow.runtime.generation import WorkflowExecutor
+from src.datamodel_workflow.runtime.inputs import load_thread_references
 from src.datamodel_workflow.projects.context import DatamodelSnapshotRef
 from src.datamodel_workflow.routes.threads import StartAnnotation, create_thread_router
 from src.datamodel_workflow.text_references import document_reference
