@@ -1,6 +1,6 @@
 # Workpackage27: External sources and bring-your-own corpus
 
-Status: atomic generation activation implemented and locally tested, 2026-09-25; durable worker paging and removal decisions remain open.
+Status: atomic generation activation and bounded page journals implemented, 2026-09-25; durable worker paging and removal decisions remain open.
 Continuation: [current ownership, evidence and next main-path priority](Workpackage26-29-Continuation.md); [whole-import activation contract](workpackage27/WholeImportActivation.md).
 Owner: DMW corpus/connectors; source owners define access and refresh permissions.
 Plan mapping: [source preparation and integration](refactor_plan.md#36-source-preparation-and-integration), section 3.2 project configuration.
@@ -21,6 +21,14 @@ Both inputs use the [same import service](../src/datamodel_workflow/corpus/impor
 The installed upload limit remains 4 MiB and 500 records per staged page; generation activation is no longer limited to one page. The full durable worker page loop, explicit decisions for absent upstream rows and connector administration permission are not yet delivered. Missing prior source rows are carried forward as unresolved evidence and block activation; an observed live scan cannot silently delete them. Johannes authorized the existing Mongo account for read-only testing; its real five-record preview passed in the browser without source writes. A dedicated read-only account remains a release gate. Human historical review is still pending. See [local acceptance steps](workpackage27/LocalAcceptance.md).
 
 The backend now seals ordered pages into one generation and publishes them by one source-pointer change. Direct page activation is rejected. The existing worker still needs durable source-page dispatch and resume before a full installed corpus can use this path end to end.
+
+The [page journal](../src/datamodel_workflow/corpus/imports/page_journal.py) keeps
+ordered, immutable page references outside the generation root. Assembly reserves
+one page sequence before writing membership, then streams pages for sealing and
+review. Interrupted assembly resumes that same sequence; another request cannot mix
+its pages into the generation. Existing local receipts retain their original hashes
+and replay behavior. A second page after a terminal Mongo cursor is rejected.
+This removes the growing root array; it does not yet provide worker-driven capture.
 
 The [whole-import activation contract](workpackage27/WholeImportActivation.md) describes the delivered repository generation switch and upstream capture limits. One [corpus visibility version](../src/datamodel_workflow/corpus/visibility.py) spans manual edits, initial source capture and generation activation. Reviews and listing cursors bind that version; stale reviews cannot activate. Snapshot reads resolve effective current, exact pins and history through heads plus published generation references. Publication/version-bound reads require a MongoDB 5+ replica set. Background paging remains pending.
 

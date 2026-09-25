@@ -19,8 +19,9 @@ from src.datamodel_workflow.routes.thread_extraction import create_extraction_ro
 from src.datamodel_workflow.runtime.inputs import source_document
 from src.datamodel_workflow.text_references import document_reference
 from src.datamodel_workflow.threads.models import ThreadCreate, ThreadScope
+from src.datamodel_workflow.threads.pilots import ExtractionPilots
 from src.datamodel_workflow.threads.queue import WorkerPolicy
-from src.datamodel_workflow.threads.prepared import prepared_run
+from src.datamodel_workflow.threads.prepared import make_attempt, prepared_payload, prepared_run
 from src.datamodel_workflow.threads.repository import ThreadRepository
 from src.datamodel_workflow.threads.service import ThreadService
 from src.datamodel_workflow.threads.worker import ThreadWorker
@@ -168,6 +169,21 @@ async def test_extraction_route_pins_owner_candidate_and_reviews_only_draft(disp
         assert summary.json()["candidate_sha256"] == candidate.candidate_sha256
         assert summary.json()["authority"] == "draft"
         assert summary.json()["cq_count"] == 1
+        registration = {"pilot_id": "pilot-round-1", "expected_revision": thread["revision"],
+                        "candidate_sha256": candidate.candidate_sha256}
+        assert (await client.post("/api/threads/pilot/pilots", json={
+            **registration, "candidate_sha256": "0" * 64,
+        })).status_code == 409
+        enrolled = await client.post("/api/threads/pilot/pilots", json=registration)
+        assert enrolled.status_code == 201, enrolled.text
+        assert enrolled.json()["total"] == 1
+        assert enrolled.json()["members"][0]["status"] == "missing"
+        assert enrolled.json()["counts"] == {"missing": 1}
+        assert enrolled.json()["created_at"].endswith("+00:00")
+        assert enrolled.json()["release_authorized"] is False
+        assert (await client.get("/api/threads/pilot/pilots")).json()[0]["pilot_id"] == "pilot-round-1"
+        assert (await client.get("/api/threads/pilot/pilots/pilot-round-1",
+                                 headers={"x-test-owner": "stranger"})).status_code == 403
         forged = await client.post("/api/threads/pilot/extract", json={
             **body, "candidate_sha256": "0" * 64,
         })
@@ -247,6 +263,33 @@ async def test_extraction_route_pins_owner_candidate_and_reviews_only_draft(disp
         })
         assert final_review.status_code == 200, final_review.text
         assert final_review.json()["thread"]["status"] == "accepted"
+        facts = (await client.get("/api/threads/pilot/pilots/pilot-round-1")).json()
+        assert facts["members"][0]["status"] == "reviewed"
+        assert facts["counts"] == {"reviewed": 1}
+        assert facts["members"][0]["review_item_id"]
+        assert facts["release_authorized"] is False
+        # A lost registration response replays the original frozen plan after
+        # the thread has advanced; a new ID may register a new candidate later.
+        assert (await client.post("/api/threads/pilot/pilots", json=registration)).json() == facts
+
+        later = await repository.create(ThreadCreate(
+            **SCOPE.model_dump(), thread_id="pilot-later", task="extraction",
+            branch="main", documents=(source.document,), initial_message="Try again.",
+            initial_status="needs_input",
+        ))
+        later_prepared = prepare_extraction(candidate, source=source, intent="Try again.",
+                                            selection=CompletionSelection.model_validate(SELECTION))
+        await service.queue.enqueue(
+            "pilot-later", SCOPE, make_attempt(later_prepared, ("pilot-later:initial",)),
+            prepared_payload(later_prepared), later["revision"], policy=service.policy,
+        )
+        later_claim = await service.queue.claim()
+        assert later_claim is not None
+        assert await service.queue.fail(later_claim, "provider_unavailable")
+        superseded = (await client.get("/api/threads/pilot/pilots/pilot-round-1")).json()
+        assert superseded["members"][0]["status"] == "failed"
+        assert superseded["counts"] == {"failed": 1}
+        assert superseded["members"][0]["thread_id"] == "pilot-later"
     receipt = await repository.items.find_one({"thread_id": "pilot", "type": "extraction_review"})
     assert receipt["body"]["release_authorized"] is False
     assert await disposable_mongo.accepted_results.count_documents({}) == 0
@@ -266,3 +309,52 @@ async def test_unconfigured_candidate_is_actionable_conflict():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         response = await client.get("/api/threads/extraction-candidate")
     assert response.status_code == 409
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_pilot_membership_survives_link_refresh_and_is_owner_scoped(disposable_mongo):
+    repository = ThreadRepository(disposable_mongo)
+    source = extraction_source().document
+    second = document_reference(project_id="test", corpus_id="records",
+                                document_id="record-2", revision="1", text="Second source")
+    created = await repository.create(ThreadCreate(
+        **SCOPE.model_dump(), thread_id="membership", task="extraction",
+        branch="main", documents=(source, second), initial_message="Pilot source.",
+        initial_status="needs_input",
+    ))
+    pilots = ExtractionPilots(disposable_mongo)
+    candidate = prepare_candidate(prompt_source=SOURCE, prompt_text=PROMPT,
+                                  contract=extraction_contract())
+    candidate_hash = candidate.candidate_sha256
+    first = await pilots.register("membership", SCOPE, pilot_id="membership-1",
+                                  expected_revision=created["revision"],
+                                  candidate_sha256=candidate_hash)
+    changed = document_reference(project_id="test", corpus_id="records",
+                                 document_id="record-1", revision="2",
+                                 text="Revised source text")
+    refreshed = await repository.replace_documents(
+        "membership", SCOPE, (changed,), created["revision"],
+    )
+    prepared = prepare_extraction(
+        candidate, source=source_document(changed, ("Revised source text",)),
+        intent="Pilot source.", selection=CompletionSelection.model_validate(SELECTION),
+    )
+    service = ThreadService(repository, object(), policy=WorkerPolicy())
+    await service.queue.enqueue(
+        "membership", SCOPE, make_attempt(prepared, ("membership:initial",)),
+        prepared_payload(prepared), refreshed["revision"], policy=service.policy,
+    )
+    claimed = await service.queue.claim()
+    assert claimed is not None and await service.queue.fail(claimed, "provider_unavailable")
+    replay = await pilots.register("membership", SCOPE, pilot_id="membership-1",
+                                   expected_revision=created["revision"],
+                                   candidate_sha256=candidate_hash)
+    assert replay == first
+    assert replay["total"] == 2 and replay["counts"] == {"missing": 2}
+    assert replay["members"][0]["source"] == source.model_dump(mode="json")
+    assert replay["members"][1]["source"] == second.model_dump(mode="json")
+    assert replay["members"][0]["status"] == "missing"
+    with pytest.raises(LookupError):
+        await pilots.get("membership", "membership-1",
+                         ThreadScope(project_id="test", owner_id="other"))

@@ -159,13 +159,21 @@ same queue write. The profile only reports discovery status/count; model options
 remain owned by the catalogue. Connection tests use the existing disposable Mongo
 fixture instead of another database imitation.
 
-The next batch-storage refinement is explicit: `BatchService` currently retains
-full prepared inputs in its manifest after copying them into child threads. The
-manifest's size guard therefore limits a batch even when each child fits its own
-budget. Resolve ownership at the durable child-work boundary and prove interrupted
-start/recovery before removing those copies. Moving the size constant into a
-shared helper would not fix this layout; another temporary payload store would
-add a new lifetime to manage. This remains engineering work, not a release claim.
+`BatchService` now commits a compact manifest, ready child threads and their audit
+items atomically. Prepared input remains in the existing child work/attempt history;
+the root no longer copies it. Single and batch creation reuse document, attempt,
+queue and BSON-budget functions. The partial-scheduling reconciler, repair route,
+UI and obsolete tests are removed. Tests prove rollback, visibility before commit,
+lost-response replay and aggregate inputs above the former parent limit. This
+requires the replica-set Mongo already used by corpus publication. The local
+refactor database had no old batch rows at migration; any other deployment must
+check for pre-migration partial batches before cutover.
+
+Draft extraction pilots pin a source cohort and candidate, then project existing
+attempt/draft/review evidence. They do not infer release authority from a thread's
+status. The input hash has one implementation for execution and projected review.
+Generation page journals likewise store references rather than a growing root
+array or another copy of source text.
 
 ## Backward audit and assigned refactoring
 

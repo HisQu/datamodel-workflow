@@ -1,7 +1,8 @@
 # Workpackage20: Provenance and an explicit extraction release
 
 Status: immutable draft candidate, server-authorized preparation, durable execution
-and inbox correction/review implemented 2026-09-25. Provenance RDF mapping, reviewed
+and inbox correction/review implemented 2026-09-25. Draft pilots now pin selected
+source membership and show persisted results/reviews. Provenance RDF mapping, reviewed
 real pilot and release approval remain open. See the [implementation and local preview](workpackage20/Implementation.md).
 Owner: DMW contracts/export owner and ontology team.
 Original plan mapping: **release/provenance portion of WP14**. Workpackage numbers intentionally differ from the draft's WP numbers.

@@ -1,0 +1,197 @@
+"""Frozen draft-pilot membership and facts from existing extraction audits."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import Any, cast
+
+from pymongo.errors import DuplicateKeyError
+
+from ..extraction.prepared import extraction_input_sha256
+from ..text_references import DocumentRef
+from .models import ThreadScope
+from .repository import MongoDocument, ThreadConflict, ThreadRepository
+
+
+class ExtractionPilots:
+    def __init__(self, database: Any) -> None:
+        self.repository = ThreadRepository(database)
+        self.plans: Any = database["extraction_pilots"]
+
+    async def existing(
+        self, thread_id: str, scope: ThreadScope, *, pilot_id: str,
+        expected_revision: int, candidate_sha256: str,
+    ) -> MongoDocument | None:
+        stored = await self.plans.find_one({"_id": pilot_id})
+        if stored is None:
+            return None
+        if any((stored.get(key) != value) for key, value in {
+            "thread_id": thread_id, "project_id": scope.project_id,
+            "owner_id": scope.owner_id, "expected_revision": expected_revision,
+            "candidate_sha256": candidate_sha256,
+        }.items()):
+            raise ThreadConflict("pilot ID belongs to another registration")
+        return await self.get(thread_id, pilot_id, scope)
+
+    async def register(
+        self, thread_id: str, scope: ThreadScope, *, pilot_id: str,
+        expected_revision: int, candidate_sha256: str,
+    ) -> MongoDocument:
+        existing = await self.existing(
+            thread_id, scope, pilot_id=pilot_id, expected_revision=expected_revision,
+            candidate_sha256=candidate_sha256,
+        )
+        if existing is not None:
+            return existing
+        thread = await self.repository.get(thread_id, scope)
+        if thread["task"] != "extraction" or thread["revision"] != expected_revision:
+            raise ThreadConflict("pilot needs the observed extraction thread revision", thread)
+        documents = thread["documents"]
+        if not documents:
+            raise ValueError("pilot needs linked sources")
+        plan = {
+            "_id": pilot_id, "thread_id": thread_id, "project_id": scope.project_id,
+            "owner_id": scope.owner_id, "branch": thread["branch"],
+            "candidate_sha256": candidate_sha256, "documents": documents,
+            "expected_revision": expected_revision,
+        }
+        await self.repository.items.create_index([
+            ("type", 1), ("body.prepared.kind", 1),
+            ("body.prepared.candidate.candidate_sha256", 1),
+            ("body.prepared.source.document.document_id", 1),
+            ("created_at", -1),
+        ])
+        try:
+            await self.plans.insert_one({**plan, "created_at": datetime.now(UTC)})
+        except DuplicateKeyError:
+            return cast(MongoDocument, await self.existing(
+                thread_id, scope, pilot_id=pilot_id,
+                expected_revision=expected_revision, candidate_sha256=candidate_sha256,
+            ))
+        return await self.get(thread_id, pilot_id, scope)
+
+    async def list(
+        self, thread_id: str, scope: ThreadScope, *, after: str | None = None,
+    ) -> list[MongoDocument]:
+        await self.repository.get(thread_id, scope)
+        query: MongoDocument = {
+            "thread_id": thread_id, "project_id": scope.project_id,
+            "owner_id": scope.owner_id,
+        }
+        if after is not None:
+            anchor = await self.plans.find_one({**query, "_id": after})
+            if anchor is None:
+                raise LookupError("pilot cursor not found in owner/project/thread scope")
+            query["$or"] = [
+                {"created_at": {"$lt": anchor["created_at"]}},
+                {"created_at": anchor["created_at"], "_id": {"$lt": after}},
+            ]
+        rows = await self.plans.find(query, {"documents": 0}).sort(
+            [("created_at", -1), ("_id", -1)]
+        ).limit(20).to_list(20)
+        return [{"pilot_id": row["_id"], "thread_id": row["thread_id"],
+                 "candidate_sha256": row["candidate_sha256"],
+                 "created_at": row["created_at"].replace(tzinfo=UTC).isoformat()}
+                for row in rows]
+
+    async def get(self, thread_id: str, pilot_id: str, scope: ThreadScope) -> MongoDocument:
+        await self.repository.get(thread_id, scope)
+        plan = await self.plans.find_one({
+            "_id": pilot_id, "thread_id": thread_id,
+            "project_id": scope.project_id, "owner_id": scope.owner_id,
+        })
+        if plan is None:
+            raise LookupError("pilot not found in owner/project/thread scope")
+        members = [await self._member(plan, DocumentRef.model_validate(value))
+                   for value in plan["documents"]]
+        counts: dict[str, int] = {}
+        for member in members:
+            status = str(member["status"])
+            counts[status] = counts.get(status, 0) + 1
+        return {
+            "pilot_id": pilot_id, "thread_id": thread_id,
+            "candidate_sha256": plan["candidate_sha256"],
+            "created_at": plan["created_at"].replace(tzinfo=UTC).isoformat(),
+            "authority": "draft",
+            "release_authorized": False, "total": len(members), "counts": counts,
+            "unassessed_cq_count": sum(len(member.get("unassessed_cqs", [])) for member in members),
+            "members": members,
+        }
+
+    async def _member(self, plan: MongoDocument, document: DocumentRef) -> MongoDocument:
+        source = document.model_dump(mode="json")
+        cursor = await self.repository.items.aggregate([{
+            "$match": {
+            "type": "attempt",
+            "body.prepared.kind": "extraction",
+            "body.prepared.candidate.candidate_sha256": plan["candidate_sha256"],
+            "body.prepared.source.document": source,
+            },
+        }, {"$lookup": {
+            "from": "threads", "localField": "thread_id", "foreignField": "_id",
+            "pipeline": [{"$match": {
+                "project_id": plan["project_id"], "owner_id": plan["owner_id"],
+                "branch": plan["branch"], "task": "extraction",
+            }}, {"$project": {"status": 1, "current_attempt_id": 1}}],
+            "as": "thread",
+        }}, {"$match": {"thread.0": {"$exists": True}}},
+        {"$project": {"thread_id": 1, "item_id": 1, "sequence": 1,
+                      "created_at": 1, "thread": 1}},
+        {"$sort": {"created_at": -1, "thread_id": -1, "sequence": -1, "_id": -1}},
+        {"$limit": 1},
+        ])
+        attempts = await cursor.to_list(1)
+        if not attempts:
+            return {"source": source, "status": "missing"}
+        attempt = attempts[0]
+        thread = attempt["thread"][0]
+        frozen = await self.repository.items.find_one(
+            {"_id": attempt["_id"]}, projection={"body.prepared.candidate": 0},
+        )
+        if frozen is None:
+            raise ValueError("pilot attempt disappeared during projection")
+        input_sha256 = extraction_input_sha256(
+            frozen["body"]["prepared"], plan["candidate_sha256"],
+        )
+        fact: MongoDocument = {
+            "source": source, "thread_id": attempt["thread_id"],
+            "attempt_id": attempt["item_id"],
+        }
+        draft = await self.repository.items.find_one({
+            "thread_id": attempt["thread_id"], "type": "draft",
+            "body.attempt_id": attempt["item_id"],
+        }, projection={"item_id": 1, "body.revision": 1,
+                       "body.content.kind": 1, "body.content.candidate_sha256": 1,
+                       "body.content.run_input_sha256": 1,
+                       "body.content.report.valid": 1,
+                       "body.content.unassessed_cqs": 1}, sort=[("sequence", -1)])
+        if draft is None:
+            fact["status"] = (thread["status"] if thread.get("current_attempt_id") == attempt["item_id"]
+                              else "no_draft")
+            return fact
+        content = draft["body"].get("content", {})
+        fact.update({
+            "draft_item_id": draft["item_id"], "draft_revision": draft["body"]["revision"],
+            "unassessed_cqs": content.get("unassessed_cqs", []),
+            "technical_valid": content.get("report", {}).get("valid") is True,
+        })
+        if (content.get("kind") != "extraction"
+                or content.get("candidate_sha256") != plan["candidate_sha256"]
+                or content.get("run_input_sha256") != input_sha256):
+            fact["status"] = "identity_mismatch"
+            return fact
+        review = await self.repository.items.find_one({
+            "thread_id": attempt["thread_id"], "type": "extraction_review",
+            "body.draft_item_id": draft["item_id"],
+            "body.draft_revision": draft["body"]["revision"],
+            "body.candidate_sha256": content["candidate_sha256"],
+            "body.run_input_sha256": content.get("run_input_sha256"),
+            "body.authority": "draft", "body.release_authorized": False,
+        }, projection={"item_id": 1, "body.decision": 1})
+        if review is None:
+            fact["status"] = "technical_failed" if not fact["technical_valid"] else "needs_review"
+        else:
+            fact["review_item_id"] = review["item_id"]
+            fact["status"] = ("reviewed" if review["body"]["decision"] == "reviewed"
+                              else "changes_requested")
+        return fact

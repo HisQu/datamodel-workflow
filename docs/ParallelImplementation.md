@@ -1,13 +1,15 @@
 # Parallel implementation and review gates
 
 This is the execution split for the current refactor branches, reviewed on
-2026-09-24. The [implementation map](ImplementationReview.md#implementation-order)
+2026-09-25. The [implementation map](ImplementationReview.md#implementation-order)
 remains the full dependency list. Package independence means separate contracts
 and code ownership, not simply different filenames.
 
-**Current priority:** connect WP20/21's existing candidate and durable extraction
-worker to server-authorized preparation and the current review workspace. Reuse the
-delivered contracts in the [WP26–29 continuation handoff](Workpackage26-29-Continuation.md).
+**Current priority:** complete the extraction pilot/release boundary and durable
+whole-source import, while removing duplicated batch inputs. Server-authorized
+extraction preparation and the existing review workspace are connected; do not
+implement them again. Reuse the delivered contracts in the
+[WP26–29 continuation handoff](Workpackage26-29-Continuation.md).
 Recheck the [saved real-source WP11/12 proposal](workpackage11/RealCoreReview.md)
 against the corrected resolver while that integration proceeds; software fixes and
 historian acceptance are distinct. The first saved proposal and correction were
@@ -16,7 +18,8 @@ invalid; earlier suite totals do not establish domain acceptance.
 The [WP20/21 local extraction preview](workpackage20/Implementation.md) now supplies
 an immutable draft candidate and one-record executor proof while real-source
 review remains open. It shares the existing provider loop/checker and durable
-worker; server selection, frontend pilot review and release approval remain open.
+worker. Server selection and frontend draft review are implemented; real pilot
+approval and the extraction release remain open.
 Do not start another extraction engine or treat this local fixture as a real pilot.
 
 2026-09-25: internal extraction drafts use the shared durable worker. The
@@ -25,8 +28,8 @@ leads into caller migration: the browser Batch action uses the existing durable
 annotation batch panel, and its old scheduler/endpoints/tests are removed.
 Synchronous ontology batch diagnostics remain on the CLI until their distinct
 capability moves. Continue migrating existing consumers before adding more broad
-capabilities. Server-authorized extraction candidates and the existing review UI
-remain the next extraction slice; real historical acceptance is still open.
+capabilities. The next extraction slice must bind selected pilot evidence to the
+exact candidate before release; real historical acceptance is still open.
 
 The Git-only dependency gap is corrected in WP4/WP10; remaining endpoint diagnostics
 are engineering evidence, while Johannes reviews model meaning. Independent slices are

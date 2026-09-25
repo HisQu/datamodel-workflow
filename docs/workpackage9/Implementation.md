@@ -29,6 +29,24 @@ require a distributed ownership design before they are enabled; the current
 configuration deliberately runs one container. Restarting only the API leaves the
 worker independent.
 
+Annotation batch start prepares each requested source, then publishes one compact
+batch manifest, its child threads, and their initial-message and frozen-attempt
+audit items in a single MongoDB transaction with majority write concern. Each
+child thread owns its prepared work; the manifest stores request identity and
+source IDs, not copies of those payloads. Children are ready for the ordinary
+thread worker at commit. A failed transaction leaves no visible batch or child;
+repeating the same batch ID and frozen request after a lost response returns the
+committed batch without preparing again. A different request with that ID
+conflicts. There is no partial-scheduling or repair state.
+
+Batch creation therefore requires a MongoDB replica set (or a sharded deployment
+that supports transactions); a standalone MongoDB server cannot run this path.
+Before deploying over an installation that used an earlier partial-batch build,
+check `thread_batches` for old incomplete manifests and resolve them with their
+child threads before cutover. The local development database checked for this
+change had no batch manifests or batch child threads. No compatibility repair
+path is retained in the worker or API.
+
 ## Frontend handoff
 
 Authenticated routes are visible in `/docs` under **reviewed annotation workflow**.

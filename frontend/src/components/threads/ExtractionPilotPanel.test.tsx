@@ -1,0 +1,77 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { ApiClient } from "../../api/client";
+import { Thread } from "../../threads/types";
+import ExtractionPilotPanel from "./ExtractionPilotPanel";
+
+jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+
+const document = { project_id: "test", corpus_id: "records", document_id: "record-1",
+  revision: "1", text_sha256: "a".repeat(64) };
+const thread = { _id: "t1", task: "extraction", branch: "main", status: "needs_input",
+  revision: 4, documents: [document], current_draft: null } as Thread;
+const candidate = { ready: true, candidate_sha256: "b".repeat(64) };
+const pilot = { pilot_id: "pilot1", thread_id: "t1", candidate_sha256: candidate.candidate_sha256,
+  created_at: "2026-09-25T00:00:00Z", authority: "draft", release_authorized: false,
+  total: 1, counts: { missing: 1 }, unassessed_cq_count: 0,
+  members: [{ source: document, status: "missing" }] };
+
+test("registration retries one ID and shows persisted draft facts", async () => {
+  Object.defineProperty(global, "crypto", { configurable: true, value: { randomUUID: () => "pilot-1" } });
+  const get = jest.fn(async (path: string) => {
+    if (path.endsWith("/extraction-candidate")) return candidate;
+    if (path.endsWith("/pilots")) return [];
+    return pilot;
+  });
+  const post = jest.fn().mockRejectedValueOnce(new Error("response lost")).mockResolvedValue(pilot);
+  const api = { get, post, put: jest.fn() } as unknown as ApiClient;
+  render(<ExtractionPilotPanel api={api} thread={thread} busy={false} />);
+  fireEvent.click(screen.getByRole("button", { name: "threads.pilotRegister" }));
+  await screen.findByRole("alert");
+  fireEvent.click(screen.getByRole("button", { name: "threads.pilotRetryRegistration" }));
+  await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+  expect(post.mock.calls[0][1]).toEqual(post.mock.calls[1][1]);
+  await screen.findByText(/record-1/);
+  expect(screen.getByText("threads.pilotNotice")).toBeTruthy();
+});
+
+test("a late pilot list from the prior owner/thread cannot replace the selected context", async () => {
+  let finishOld: ((value: unknown) => void) | undefined;
+  const oldList = new Promise<unknown>(resolve => { finishOld = resolve; });
+  const next = { ...pilot, pilot_id: "pilot2", thread_id: "t2", members: [{
+    source: { ...document, document_id: "record-2" }, status: "reviewed",
+  }] };
+  const get = jest.fn(async (path: string) => {
+    if (path === "/api/threads/t1/pilots") return oldList;
+    if (path === "/api/threads/t2/pilots") return [{ pilot_id: "pilot2", thread_id: "t2",
+      candidate_sha256: next.candidate_sha256, created_at: next.created_at }];
+    return next;
+  });
+  const api = { get, post: jest.fn(), put: jest.fn() } as unknown as ApiClient;
+  const view = render(<ExtractionPilotPanel key="owner1:t1" api={api} thread={thread} busy={false} />);
+  view.rerender(<ExtractionPilotPanel key="owner2:t2" api={api} thread={{ ...thread, _id: "t2" }} busy={false} />);
+  await screen.findByText(/record-2/);
+  finishOld?.([{ pilot_id: "pilot1" }]);
+  await waitFor(() => expect(screen.queryByText(/record-1/)).toBeNull());
+});
+
+test("changing the selected pilot hides prior facts until the matching result arrives", async () => {
+  let finishSecond: ((value: unknown) => void) | undefined;
+  const secondResult = new Promise<unknown>(resolve => { finishSecond = resolve; });
+  const newer = { ...pilot, pilot_id: "pilot2", members: [{
+    source: { ...document, document_id: "record-2" }, status: "reviewed",
+  }] };
+  const get = jest.fn(async (path: string) => {
+    if (path.endsWith("/pilots")) return [
+      { pilot_id: "pilot1", candidate_sha256: pilot.candidate_sha256, created_at: pilot.created_at },
+      { pilot_id: "pilot2", candidate_sha256: pilot.candidate_sha256, created_at: pilot.created_at },
+    ];
+    return path.endsWith("/pilot1") ? pilot : secondResult;
+  });
+  const api = { get, post: jest.fn(), put: jest.fn() } as unknown as ApiClient;
+  render(<ExtractionPilotPanel api={api} thread={thread} busy={false} />);
+  await screen.findByText(/record-1/);
+  fireEvent.change(screen.getByLabelText("threads.pilotPrevious"), { target: { value: "pilot2" } });
+  expect(screen.queryByText(/record-1/)).toBeNull();
+  finishSecond?.(newer);
+  await screen.findByText(/record-2/);
+});

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from typing import Literal, Protocol
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import Field
 
 from ..extraction.candidate import ExtractionCandidate
@@ -16,6 +16,7 @@ from ..threads.extraction import (
     enqueue_extraction, extraction_intent, review_extraction,
 )
 from ..threads.models import ThreadScope
+from ..threads.pilots import ExtractionPilots
 from ..threads.repository import ThreadConflict
 from ..threads.service import ThreadService
 from .thread_contracts import RevisionRequest, public_thread, thread_errors
@@ -45,6 +46,11 @@ class ReviewExtraction(RevisionRequest):
     decision: Literal["reviewed", "changes_requested"]
 
 
+class RegisterPilot(RevisionRequest):
+    pilot_id: str = Field(min_length=1, max_length=120, pattern=r"^[a-zA-Z0-9_-]+$")
+    candidate_sha256: TextSha256
+
+
 def create_extraction_router(
     *, scope: Callable[..., ThreadScope],
     service_factory: Callable[[], Awaitable[ThreadService]],
@@ -53,6 +59,56 @@ def create_extraction_router(
     prepare_run: PrepareExtraction,
 ) -> APIRouter:
     router = APIRouter()
+
+    @router.post("/{thread_id}/pilots", status_code=201)
+    async def register_pilot(
+        thread_id: str, body: RegisterPilot, owner: ThreadScope = Depends(scope),
+    ) -> dict[str, object]:
+        with thread_errors():
+            service = await service_factory()
+            thread = await service.repository.get(thread_id, owner)
+            await check_branch(thread["branch"])
+            pilots = ExtractionPilots(service.repository.threads.database)
+            existing = await pilots.existing(
+                thread_id, owner, pilot_id=body.pilot_id,
+                expected_revision=body.expected_revision,
+                candidate_sha256=body.candidate_sha256,
+            )
+            if existing is not None:
+                return existing
+            selected = await candidate_factory(owner)
+            if selected.candidate_sha256 != body.candidate_sha256:
+                raise ThreadConflict("extraction candidate changed; refresh its summary", thread)
+            return await pilots.register(
+                thread_id, owner, pilot_id=body.pilot_id,
+                expected_revision=body.expected_revision,
+                candidate_sha256=selected.candidate_sha256,
+            )
+
+    @router.get("/{thread_id}/pilots")
+    async def list_pilots(
+        thread_id: str, after: str | None = Query(default=None, max_length=120),
+        owner: ThreadScope = Depends(scope),
+    ) -> list[dict[str, object]]:
+        with thread_errors():
+            service = await service_factory()
+            thread = await service.repository.get(thread_id, owner)
+            await check_branch(thread["branch"])
+            return await ExtractionPilots(service.repository.threads.database).list(
+                thread_id, owner, after=after,
+            )
+
+    @router.get("/{thread_id}/pilots/{pilot_id}")
+    async def pilot(
+        thread_id: str, pilot_id: str, owner: ThreadScope = Depends(scope),
+    ) -> dict[str, object]:
+        with thread_errors():
+            service = await service_factory()
+            thread = await service.repository.get(thread_id, owner)
+            await check_branch(thread["branch"])
+            return await ExtractionPilots(service.repository.threads.database).get(
+                thread_id, pilot_id, owner,
+            )
 
     @router.get("/extraction-candidate")
     async def candidate(owner: ThreadScope = Depends(scope)) -> dict[str, object]:

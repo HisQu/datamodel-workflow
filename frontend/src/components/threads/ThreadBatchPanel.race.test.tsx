@@ -20,8 +20,8 @@ jest.mock("./GenerationModelPicker", () => {
 
 function batch(id: string, branch: string): ThreadBatch {
   return { batch_id: id, branch, task: "annotation", created_at: "", total: 1,
-    scheduling_state: "complete", scheduled: 1, finished: 1,
-    items: [{ document_id: id + "-source", thread_id: id + "_000", scheduled: true, scheduling_error: false,
+    finished: 1,
+    items: [{ document_id: id + "-source", thread_id: id + "_000",
       status: "needs_review", draft_item_id: "draft", last_error: null }] };
 }
 
@@ -66,40 +66,10 @@ test("starts a durable annotation batch and reopens its result after remount", a
   } finally { if (original) Object.defineProperty(globalThis, "crypto", original); }
 });
 
-test("reloaded partial batch retries stored scheduling and cannot open a missing child", async () => {
-  const partial: ThreadBatch = { ...batch("partial", "review"), scheduling_state: "complete_with_errors",
-    total: 2, scheduled: 1, finished: 1, items: [
-      { document_id: "missing", thread_id: "partial_000", scheduled: false, scheduling_error: true,
-        status: "failed", draft_item_id: null, last_error: "collision" },
-      { document_id: "ready", thread_id: "partial_001", scheduled: true, scheduling_error: false,
-        status: "queued", draft_item_id: null, last_error: null },
-    ] };
-  const completed: ThreadBatch = { ...partial, scheduling_state: "complete", scheduled: 2,
-    items: [{ ...partial.items[0], scheduled: true, scheduling_error: false,
-      status: "queued", last_error: null }, partial.items[1]] };
-  let current = partial;
-  const get = jest.fn().mockImplementation(async () => [current]);
-  const post = jest.fn().mockImplementation(async () => { current = completed; return completed; });
-  const onOpenThread = jest.fn();
-  const api = { get, post, put: jest.fn() } as unknown as ApiClient;
-  render(<ThreadBatchPanel api={api} branch="review" ready={false} onOpenThread={onOpenThread} expanded={true} onExpandedChange={jest.fn()} />);
-  const missing = await screen.findByRole("button", { name: "missing" });
-  expect((missing as HTMLButtonElement).disabled).toBe(true);
-  fireEvent.click(missing);
-  expect(onOpenThread).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "threads.batchRetryScheduling" }));
-  await waitFor(() => expect(post).toHaveBeenCalledWith("/api/thread-batches/partial/retry-scheduling", {}));
-  await waitFor(() => expect((screen.getByRole("button", { name: "missing" }) as HTMLButtonElement).disabled).toBe(false));
-  expect(post).toHaveBeenCalledTimes(1);
-});
-
-test("a partial start keeps its idempotency key for another submit", async () => {
-  const partial: ThreadBatch = { ...batch("batch_fixed", "review"),
-    scheduling_state: "complete_with_errors", scheduled: 0,
-    items: [{ document_id: "source1", thread_id: "batch_fixed_000", scheduled: false, scheduling_error: true,
-      status: "failed", draft_item_id: null, last_error: "collision" }] };
-  const post = jest.fn().mockResolvedValue(partial);
-  const api = { get: jest.fn().mockResolvedValue([partial]), post, put: jest.fn() } as unknown as ApiClient;
+test("a failed start keeps its idempotency key for retry", async () => {
+  const post = jest.fn().mockRejectedValueOnce(new Error("temporary failure"))
+    .mockResolvedValue(batch("batch_fixed", "review"));
+  const api = { get: jest.fn().mockResolvedValue([]), post, put: jest.fn() } as unknown as ApiClient;
   const original = Object.getOwnPropertyDescriptor(globalThis, "crypto");
   Object.defineProperty(globalThis, "crypto", { configurable: true,
     value: { randomUUID: jest.fn().mockReturnValue("fixed") } });

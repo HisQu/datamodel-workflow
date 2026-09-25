@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import signal
-from functools import partial
 from pathlib import Path
 
 
@@ -49,9 +48,6 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
                 ),
                 policy=settings.workflow.worker,
                 acceptance=service.acceptance,
-                reconcile_batches=partial(
-                    batches.reconcile_pending, project_id=settings.project.project_id,
-                ),
             )
             await worker.recover()
             await worker.run(stop=stop, until_idle=until_idle)

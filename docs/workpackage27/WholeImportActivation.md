@@ -34,7 +34,16 @@ After the terminal page, the backend seals a whole-import digest over ordered pa
 
 Manual saves and first-read RG bootstrap participate in the visibility fence transactionally with their head update. A save compares the **effective** revision the editor saw, not a stale physical head field; a concurrent generation flip or another editor causes an explicit conflict. The pending-save journal and idempotency behavior remain in use. Import activation and manual save both advance the corpus visibility version, so a save after review and before the flip makes the review stale. Activation never writes upstream changes over a local overlay. Source identity collisions across connectors remain review conflicts, not implicit merges.
 
-The pending worker slice should reuse the existing worker lifecycle. A typed import handler must claim the import manifest/page cursor and dispatch bounded reads and staging; the manifest is its progress authority. It must not enqueue an annotation thread or add a second scheduler. Rate and size limits apply to safe source reads; activation remains a separate reviewed command. Interruption/resume from the page journal still needs implementation and proof.
+The [page journal](../../src/datamodel_workflow/corpus/imports/page_journal.py)
+stores one scoped reference per ordinal, with a fixed sequence digest/count in the
+generation root. Assembly reserves that identity before member writes. Sealing and
+review stream the journal; interrupted reference or member writes replay without
+mixing another sequence. Builds stay unavailable for review until sealed. Existing
+array-based local receipts retain read/replay compatibility, but new roots never
+store page arrays. Tests cover crash recovery, competing sequences, gaps and the
+terminal-cursor boundary.
+
+The pending worker slice should reuse the existing worker lifecycle. A typed import handler must claim the import manifest/page cursor and dispatch bounded reads and staging; the manifest is its progress authority. It must not enqueue an annotation thread or add a second scheduler. Rate and size limits apply to safe source reads; activation remains a separate reviewed command. Worker-driven capture/resume and durable empty terminal observations still need implementation and proof.
 
 ## Upstream capture guarantee
 

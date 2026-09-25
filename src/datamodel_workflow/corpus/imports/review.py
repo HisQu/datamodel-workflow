@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, cast
 
+from .page_journal import PageJournal
 from ..models import CorpusScope, SourceConflict, utc_timestamp, valid_id
 from ..repository import CorpusRepository
 from ..revision_encoding import _digest
@@ -31,6 +32,7 @@ class ImportReviewer:
     def __init__(self, corpus: CorpusRepository) -> None:
         self.corpus = corpus
         database = corpus.heads.database
+        self.journal = PageJournal(database)
         self.manifests: Any = database["corpus_import_manifests"]
         self.receipts: Any = database["corpus_import_receipts"]
         self.sources: Any = database["corpus_import_sources"]
@@ -51,6 +53,8 @@ class ImportReviewer:
     async def _review(self, manifest: Row) -> Row:
         if manifest.get("kind") == "generation":
             return await self.review_generation(manifest)
+        if manifest.get("kind") == "generation_build":
+            raise SourceConflict("generation assembly is incomplete; retry sealing", None)
         receipt = await self.receipts.find_one({"_id": manifest["_id"]})
         if receipt:
             review = receipt["review"]
@@ -115,8 +119,7 @@ class ImportReviewer:
             "added", "changed", "unchanged", "conflict", "unresolved_removal",
         )}
         version: int | None = None
-        for page_id in manifest["page_import_ids"]:
-            page = await self.manifest(scope, manifest["owner_id"], page_id)
+        async for page in self.journal.pages(manifest):
             ids = tuple(item["document_id"] for item in page["rows"])
             observed_version, current = await self.corpus.current_many_with_version(scope, ids)
             if version is None:
@@ -173,6 +176,8 @@ class ImportReviewer:
         if after_id is not None:
             valid_id(after_id, "review row cursor")
         manifest = await self.manifest(scope, owner_id, import_id)
+        if manifest.get("kind") == "generation_build":
+            raise SourceConflict("generation assembly is incomplete; retry sealing", None)
         if manifest.get("kind") != "generation":
             raise ValueError("review rows require a sealed generation")
         receipt = await self.receipts.find_one({
@@ -256,6 +261,8 @@ class ImportReviewer:
         """Exact proposed/current/common-base text for an owner's three-way review."""
         valid_id(document_id, "document ID")
         manifest = await self.manifest(scope, owner_id, import_id)
+        if manifest.get("kind") == "generation_build":
+            raise SourceConflict("generation assembly is incomplete; retry sealing", None)
         activated = False
         if manifest.get("kind") == "generation":
             activated = await self.receipts.find_one({

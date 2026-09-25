@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from copy import deepcopy
-from typing import Literal, Self
+from typing import Any, Literal, Self
 
 from pydantic import Field, model_validator
 
@@ -12,6 +13,14 @@ from ..generation.context import CompletionSelection
 from ..generation.stages.modelling import SourceDocument
 from .candidate import ExtractionCandidate, verify_candidate
 from .config import ExtractionLimits
+
+
+def extraction_input_sha256(value: Mapping[str, Any], candidate_sha256: str) -> str:
+    """Bind one run's small inputs to its separately frozen candidate identity."""
+    return json_sha256({
+        **{key: item for key, item in value.items() if key not in {"candidate", "kind"}},
+        "candidate_sha256": candidate_sha256,
+    })
 
 
 class PreparedExtractionRun(ExtractionLimits):
@@ -31,10 +40,10 @@ class PreparedExtractionRun(ExtractionLimits):
 
     @property
     def input_sha256(self) -> str:
-        return json_sha256({
-            **self.model_dump(mode="json", exclude={"candidate", "kind"}),
-            "candidate_sha256": self.candidate.candidate_sha256,
-        })
+        return extraction_input_sha256(
+            self.model_dump(mode="json", exclude={"candidate", "kind"}),
+            self.candidate.candidate_sha256,
+        )
 
 
 def prepare_extraction(

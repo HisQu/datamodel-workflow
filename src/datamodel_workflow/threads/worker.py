@@ -52,11 +52,9 @@ class ThreadWorker:
         *,
         policy: WorkerPolicy,
         acceptance: AcceptanceService | None = None,
-        reconcile_batches: Callable[[], Awaitable[int]] | None = None,
     ) -> None:
         self.queue, self.execute, self.policy = queue, execute, policy
         self.acceptance = acceptance
-        self.reconcile_batches = reconcile_batches
         self._interactive = 0
 
     async def recover(self) -> None:
@@ -162,8 +160,6 @@ class ThreadWorker:
         active: set[asyncio.Task[None]] = set()
         try:
             while not stop.is_set():
-                if self.reconcile_batches is not None:
-                    await self.reconcile_batches()
                 while len(active) < self.policy.concurrency and not stop.is_set():
                     claimed = await self.queue.claim(
                         prefer_batch=self._interactive >= self.policy.interactive_burst,

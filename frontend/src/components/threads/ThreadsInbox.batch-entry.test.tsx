@@ -54,8 +54,8 @@ test("batch entry closes a composer and opening its child returns to the convers
   mockGet.mockImplementation(async (url: string) => {
     if (url.includes("thread-batches?")) return [{
       batch_id: "saved_batch", branch: "main", total: 1, finished: 1,
-      scheduling_state: "complete", items: [{ document_id: "RG-2", thread_id: "saved_batch_000",
-        scheduled: true, status: "needs_review", last_error: null }],
+      items: [{ document_id: "RG-2", thread_id: "saved_batch_000",
+        status: "needs_review", last_error: null }],
     }];
     if (url.includes("capabilities")) return { annotation_ready: false };
     return [];

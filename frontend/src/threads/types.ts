@@ -114,6 +114,31 @@ export interface ExtractionCandidate {
   reason?: string;
 }
 
+export interface ExtractionPilot {
+  pilot_id: string;
+  thread_id: string;
+  candidate_sha256: string;
+  created_at: string;
+  authority: "draft";
+  release_authorized: false;
+  total: number;
+  counts: Record<string, number>;
+  unassessed_cq_count: number;
+  members: Array<{
+    source: DocumentRef;
+    status: string;
+    thread_id?: string;
+    attempt_id?: string;
+    draft_item_id?: string;
+    draft_revision?: number;
+    review_item_id?: string;
+    technical_valid?: boolean;
+    unassessed_cqs?: string[];
+  }>;
+}
+
+export type ExtractionPilotSummary = Pick<ExtractionPilot, "pilot_id" | "thread_id" | "candidate_sha256" | "created_at">;
+
 export interface AnnotationDraftContent {
   kind?: undefined;
   draft?: AnnotationDraft;
@@ -192,13 +217,11 @@ export interface ThreadBatch {
   batch_id: string;
   branch: string;
   task: "annotation";
-  scheduling_state: "pending" | "complete" | "complete_with_errors";
   created_at: string;
   total: number;
-  scheduled: number;
   finished: number;
-  items: Array<{ document_id: string; thread_id: string; scheduled: boolean; scheduling_error: boolean;
-    status: ThreadStatus | "scheduling";
+  items: Array<{ document_id: string; thread_id: string;
+    status: ThreadStatus;
     draft_item_id: string | null; last_error: string | null }>;
 }
 

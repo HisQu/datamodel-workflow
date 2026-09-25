@@ -63,7 +63,7 @@ test("linked-source refresh uses the documents update with an explicit refresh s
     { expected_revision: 8, document_ids: ["A", "B"], refresh_document_ids: ["B"] });
 });
 
-test("batch API uses server scheduling and scoped reload endpoints", async () => {
+test("batch API uses scoped start and reload endpoints", async () => {
   const get = jest.fn().mockResolvedValue([]);
   const post = jest.fn().mockResolvedValue({ batch_id: "batch_1" });
   const api = createThreadApi({ get, post, put: jest.fn() } as unknown as ApiClient);
@@ -73,11 +73,9 @@ test("batch API uses server scheduling and scoped reload endpoints", async () =>
   await api.startBatch(body);
   await api.batches("review");
   await api.batch("batch_1");
-  await api.retryBatchScheduling("batch_1");
   expect(post).toHaveBeenCalledWith("/api/thread-batches", body);
   expect(get).toHaveBeenCalledWith("/api/thread-batches?branch=review");
   expect(get).toHaveBeenCalledWith("/api/thread-batches/batch_1");
-  expect(post).toHaveBeenCalledWith("/api/thread-batches/batch_1/retry-scheduling", {});
 });
 
 test("continuation and publication use explicit revisions and acknowledgement", async () => {

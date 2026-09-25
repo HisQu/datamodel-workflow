@@ -1,6 +1,6 @@
 # Local review: source-led modelling, continuation and checked publication
 
-Updated 2026-09-24 for the existing refactor PR. Use
+Updated 2026-09-25 for the existing refactor PR. Use
 `C:/Users/Johannes/Documents/MEPHISTO/datamodel-workflow-refactor`, branch
 `refactor/datamodel-workflow`. The original checkout remains separate.
 
@@ -43,6 +43,13 @@ historian; machinery tests do not approve historical meaning.
 Focus feedback on whether evidence, pending instructions and review decisions are
 clear, and whether continuation preserves what matters. No immediate domain sign-off
 is needed to continue engineering. The real-source comparison remains a release gate.
+
+The latest slice adds registered draft-pilot progress and replaces partial batch
+scheduling with atomic creation. Local annotation batch starts currently report
+the missing pinned annotation prompt; extraction reports the missing configured
+Core candidate and extraction prompt. These messages are expected until those
+inputs are selected. Automated tests cover the machinery; do not interpret them
+as a completed real Core pilot. The new pilot panel still needs a visual review.
 
 ## Independent checks while Core vocabulary review is pending
 

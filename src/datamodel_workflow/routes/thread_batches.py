@@ -92,12 +92,4 @@ def create_batch_router(
             await check_branch(manifest["branch"])
             return await service.status(batch_id, owner)
 
-    @router.post("/{batch_id}/retry-scheduling", status_code=202)
-    async def retry_scheduling(batch_id: str, owner: Owner) -> dict[str, Any]:
-        with thread_errors():
-            service = await batch_service()
-            manifest = await service.summary(batch_id, owner)
-            await check_branch(manifest["branch"])
-            return await service.retry_scheduling(batch_id, owner)
-
     return router

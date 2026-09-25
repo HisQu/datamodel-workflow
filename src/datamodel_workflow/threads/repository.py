@@ -16,6 +16,12 @@ from ..text_references import DocumentRef
 from .models import Attempt, Draft, Status, ThreadCreate, ThreadScope, transition_status
 
 MongoDocument = dict[str, Any]
+MONGO_DOCUMENT_BUDGET = 15 * 1024 * 1024
+
+
+def check_document_budget(document: MongoDocument, *, label: str = "workflow") -> None:
+    if len(BSON.encode(document)) > MONGO_DOCUMENT_BUDGET:
+        raise ValueError(f"{label} exceeds the MongoDB document storage budget")
 
 
 class ThreadConflict(RuntimeError):
@@ -55,6 +61,51 @@ class ThreadRepository:
     @staticmethod
     def _item_key(thread_id: str, item_id: str) -> str:
         return f"{len(thread_id)}:{thread_id}:{item_id}"
+
+    @classmethod
+    def item_document(cls, thread_id: str, item_id: str, sequence: int,
+                      kind: str, body: MongoDocument, at: datetime) -> MongoDocument:
+        return {"_id": cls._item_key(thread_id, item_id), "item_id": item_id,
+                "thread_id": thread_id, "sequence": sequence, "type": kind,
+                "body": body, "created_at": at}
+
+    @classmethod
+    def initial_documents(cls, request: ThreadCreate, at: datetime
+                          ) -> tuple[MongoDocument, MongoDocument]:
+        first = cls.item_document(request.thread_id, f"{request.thread_id}:initial", 1,
+                                  "user_message", {"text": request.initial_message}, at)
+        thread = {
+            "_id": request.thread_id,
+            "project_id": request.project_id,
+            "owner_id": request.owner_id,
+            "task": request.task,
+            "branch": request.branch,
+            "documents": [doc.model_dump(mode="json") for doc in request.documents],
+            "initial_document_ids": [doc.document_id for doc in request.documents],
+            "intent_preview": request.initial_message.strip().splitlines()[0][:160],
+            "status": request.initial_status,
+            "lane": request.lane,
+            "revision": 1,
+            "next_sequence": 2,
+            "pending_item": first,
+            "current_draft": None,
+            "accept_operation_id": None,
+            "current_attempt_id": None,
+            "created_at": at,
+            "updated_at": at,
+        }
+        return thread, first
+
+    @staticmethod
+    def attempt_state(attempt: Attempt, work: MongoDocument | None
+                      ) -> tuple[MongoDocument, MongoDocument]:
+        changes: MongoDocument = {"current_attempt_id": attempt.attempt_id,
+                                  "current_draft": None}
+        body = attempt.model_dump(mode="json")
+        if work is not None:
+            changes.update({"work": deepcopy(work), "status": "queued"})
+            body["prepared"] = deepcopy(work["prepared"])
+        return body, changes
 
     @staticmethod
     def _scope(thread_id: str, scope: ThreadScope) -> MongoDocument:
@@ -113,46 +164,14 @@ class ThreadRepository:
                 raise ThreadConflict(
                     "continuation source changed or differs in scope", source
                 )
-        now = datetime.now(UTC)
-        first = {
-            "_id": self._item_key(request.thread_id, f"{request.thread_id}:initial"),
-            "item_id": f"{request.thread_id}:initial",
-            "thread_id": request.thread_id,
-            "sequence": 1,
-            "type": "user_message",
-            "body": {"text": request.initial_message},
-            "created_at": now,
-        }
-        thread = {
-            "_id": request.thread_id,
-            "project_id": request.project_id,
-            "owner_id": request.owner_id,
-            "task": request.task,
-            "branch": request.branch,
-            "documents": [doc.model_dump(mode="json") for doc in request.documents],
-            "initial_document_ids": [doc.document_id for doc in request.documents],
-            "intent_preview": request.initial_message.strip().splitlines()[0][:160],
-            "status": request.initial_status,
-            "lane": request.lane,
-            "revision": 1,
-            "next_sequence": 2,
-            "pending_item": first,
-            "current_draft": None,
-            "accept_operation_id": None,
-            "current_attempt_id": None,
-            "created_at": now,
-            "updated_at": now,
-        }
+        thread, _first = self.initial_documents(request, datetime.now(UTC))
         if continuation is not None:
             thread["continuation_source"] = {
                 "thread_id": source_id,
                 "revision": source_revision,
             }
             thread["continuation_pending"] = context
-            if len(BSON.encode(thread)) > 15 * 1024 * 1024:
-                raise ValueError(
-                    "continuation exceeds the MongoDB document storage budget"
-                )
+            check_document_budget(thread, label="continuation")
         try:
             await self.threads.insert_one(thread)
         except DuplicateKeyError:
@@ -312,12 +331,7 @@ class ThreadRepository:
         if await self.items.find_one({"thread_id": thread_id, "item_id": item_id}):
             raise ThreadConflict("item ID already exists in this thread", thread)
         sequence = thread["next_sequence"]
-        item = {
-            "_id": self._item_key(thread_id, item_id),
-            "item_id": item_id, "thread_id": thread_id,
-            "sequence": sequence, "type": kind, "body": body,
-            "created_at": datetime.now(UTC),
-        }
+        item = self.item_document(thread_id, item_id, sequence, kind, body, datetime.now(UTC))
         update = {"$set": {"pending_item": item, "updated_at": item["created_at"],
                            **(changes or {})},
                   "$inc": {"revision": 1, "next_sequence": 1}}
@@ -325,8 +339,7 @@ class ThreadRepository:
         for key, value in update["$set"].items():
             if "." not in key:
                 projected[key] = value
-        if len(BSON.encode(projected)) > 15 * 1024 * 1024:
-            raise ValueError("workflow exceeds the MongoDB document storage budget")
+        check_document_budget(projected)
         result = await self.threads.find_one_and_update(
             query, update, return_document=ReturnDocument.AFTER
         )
@@ -427,14 +440,12 @@ class ThreadRepository:
                                               "type": "user_message"})
             if item is None:
                 raise ValueError("attempt intent must reference an existing user message")
-        changes: MongoDocument = {"current_attempt_id": attempt.attempt_id, "current_draft": None}
+        body, changes = self.attempt_state(attempt, work)
         required: MongoDocument = {"accept_operation_id": None,
             "status": {"$nin": ["accepted", "discarded", "cancelled", "running"]}}
-        if work is not None:
-            changes.update({"work": deepcopy(work), "status": "queued"})
         return await self._record(
             thread_id, scope, item_id=attempt.attempt_id, kind="attempt",
-            body={**attempt.model_dump(mode="json"), **({"prepared": deepcopy(work["prepared"])} if work else {})},
+            body=body,
             expected_revision=expected_revision, changes=changes, required=required,
         )
 

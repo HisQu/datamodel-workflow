@@ -262,7 +262,7 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
         {composing && <ThreadComposer api={api} ownerId={userId} documentId={filterDocumentId ?? selectedDocumentId}
           onSave={saveIntent} onGenerate={generate} busy={busy} generationReady={Boolean(capabilities?.annotation_ready)} />}
         {!composing && selected && <>
-          <ThreadDetail key={`${userId ?? ""}:${selected._id}`} thread={selected} items={selectedItems} ownerId={selected.owner_id || userId || ""}
+          <ThreadDetail key={`${userId ?? ""}:${selected._id}`} api={api} thread={selected} items={selectedItems} ownerId={selected.owner_id || userId || ""}
             loading={events.loading} busy={busy} error={events.error} conflict={conflict}
             onRetryLoad={() => void events.refresh()} onAddMessage={addNote}
             onOpenDocument={onOpenDocument}

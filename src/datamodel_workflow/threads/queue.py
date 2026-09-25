@@ -30,6 +30,18 @@ def scope_of(thread: MongoDocument) -> ThreadScope:
     return ThreadScope(project_id=thread["project_id"], owner_id=thread["owner_id"])
 
 
+def queued_work(prepared: MongoDocument, policy: WorkerPolicy, at: datetime,
+                *, ready: bool = True) -> MongoDocument:
+    return {
+        "prepared": prepared,
+        "not_before": at,
+        "deadline": at + timedelta(seconds=policy.rate_limit_deadline_seconds),
+        "deferrals": 0,
+        "token": None,
+        "ready": ready,
+    }
+
+
 class ThreadQueue:
     """No second job collection: state, prepared input and attempt token move together."""
 
@@ -66,14 +78,7 @@ class ThreadQueue:
             scope,
             attempt,
             expected_revision,
-            work={
-                "prepared": prepared,
-                "not_before": at,
-                "deadline": at + timedelta(seconds=policy.rate_limit_deadline_seconds),
-                "deferrals": 0,
-                "token": None,
-                "ready": ready,
-            },
+            work=queued_work(prepared, policy, at, ready=ready),
         )
 
     async def claim(

@@ -18,6 +18,7 @@ from pymongo.write_concern import WriteConcern
 
 from ...text_references import document_reference
 from .inputs import ImportLimits, ImportRecipe, ParsedImport
+from .page_journal import PageJournal
 from .staging import GenerationStager
 from .review import ImportReviewer
 from ..models import CorpusScope, SourceConflict, valid_id
@@ -58,12 +59,14 @@ class ImportService:
         self.generation_stager = GenerationStager(repository, limits)
         self.reviewer = ImportReviewer(repository)
         database = repository.heads.database
+        self.journal = PageJournal(database)
         self.manifests: Any = database["corpus_import_manifests"]
         self.receipts: Any = database["corpus_import_receipts"]
         self.sources: Any = database["corpus_import_sources"]
 
     async def ensure_indexes(self) -> None:
         await self.corpus.ensure_indexes()
+        await self.journal.ensure_indexes()
         await self.manifests.create_index([
             ("project_id", 1), ("corpus_id", 1), ("owner_id", 1), ("created_at", -1),
         ])
@@ -249,52 +252,38 @@ class ImportService:
             raise ValueError("import operation ID reused with a different live request")
         return await self.preview(scope, owner_id, import_id)
 
-    async def assemble_generation(
-        self, scope: CorpusScope, owner_id: str, *, operation_id: str,
-        page_import_ids: tuple[str, ...],
+    async def _inspect_page_sequence(
+        self, scope: CorpusScope, owner_id: str, operation_id: str,
+        generation_id: str, page_import_ids: tuple[str, ...],
+        expected_source: str | None,
     ) -> Row:
-        """Seal owner-staged pages as one refs-only source generation."""
-        if not page_import_ids or len(set(page_import_ids)) != len(page_import_ids):
-            raise ValueError("generation needs distinct staged pages")
-        identity = self.reviewer.identity(scope, owner_id)
-        valid_id(operation_id, "operation ID")
-        generation_id = _import_key(scope, owner_id, operation_id)
-        existing = await self.manifests.find_one({"_id": generation_id})
-        if existing is not None:
-            sealed = await self.reviewer.manifest(scope, owner_id, generation_id)
-            sealed_hashes = [
-                (page["source_sha256"], page["fingerprint"])
-                for page_id in page_import_ids
-                for page in [await self.reviewer.manifest(scope, owner_id, page_id)]
-            ]
-            if (sealed.get("kind") != "generation"
-                    or sealed["page_import_ids"] != list(page_import_ids)
-                    or sealed["page_digest"] != _digest((sealed_hashes,))):
-                raise ValueError("generation operation ID reused with different pages")
-            return await self.preview(scope, owner_id, generation_id)
+        """Check one source/recipe, ordered IDs and terminal cursor while hashing pages."""
         first = await self.reviewer.manifest(scope, owner_id, page_import_ids[0])
         source_key = first["source_key"]
         source = first["source"]
         recipe = first["recipe"]
-        source_state = await self.sources.find_one({"_id": source_key})
-        expected_source = source_state["active_manifest_id"] if source_state else None
-        page_hashes: list[tuple[str, str]] = []
+        page_digest = hashlib.sha256()
+        source_digest = hashlib.sha256()
         row_count = 0
         last_id = ""
         expected_after: str | None = None
+        seen_mongo_page = False
         retrieved_at = first["retrieved_at"]
         for page_id in page_import_ids:
             page = await self.reviewer.manifest(scope, owner_id, page_id)
-            if (page.get("kind") == "generation" or page["source_key"] != source_key
+            if (page.get("kind") is not None or page["source_key"] != source_key
                     or page["source"] != source or page["recipe"] != recipe
                     or page["rights"] != first["rights"]
                     or page["expected_source_manifest_id"] != expected_source):
                 raise ValueError("generation pages must use one source and recipe")
             if source["kind"] == "installed_mongo":
-                if page.get("after_id") != expected_after:
+                if (seen_mongo_page and expected_after is None
+                        or page.get("after_id") != expected_after):
                     raise ValueError("generation pages do not form one cursor chain")
                 expected_after = page.get("next_after")
-            page_hashes.append((page["source_sha256"], page["fingerprint"]))
+                seen_mongo_page = True
+            page_digest.update(_digest((page["source_sha256"], page["fingerprint"])).encode())
+            source_digest.update(page["source_sha256"].encode())
             retrieved_at = page["retrieved_at"]
             ids = tuple(item["document_id"] for item in page["rows"])
             if len(set(ids)) != len(ids) or list(ids) != sorted(ids) or ids[0] <= last_id:
@@ -303,41 +292,77 @@ class ImportService:
             row_count += len(ids)
         if source["kind"] == "installed_mongo" and expected_after is not None:
             raise ValueError("generation cannot seal before the terminal source page")
-        for page_id in page_import_ids:
+        return {
+            "_id": generation_id, "kind": "generation_build",
+            **self.reviewer.identity(scope, owner_id),
+            "operation_id": operation_id, "source": source, "source_key": source_key,
+            "recipe": recipe, "recipe_sha256": first["recipe_sha256"],
+            "expected_source_manifest_id": expected_source,
+            "page_count": len(page_import_ids), "page_digest": page_digest.hexdigest(),
+            "row_count": row_count, "created_at": _now(),
+            "retrieved_at": retrieved_at, "source_sha256": source_digest.hexdigest(),
+            "rights": first["rights"],
+        }
+
+    async def assemble_generation(
+        self, scope: CorpusScope, owner_id: str, *, operation_id: str,
+        page_import_ids: tuple[str, ...],
+    ) -> Row:
+        """Reserve one page sequence, then seal its refs without a root page array."""
+        if not page_import_ids or len(set(page_import_ids)) != len(page_import_ids):
+            raise ValueError("generation needs distinct staged pages")
+        identity = self.reviewer.identity(scope, owner_id)
+        valid_id(operation_id, "operation ID")
+        generation_id = _import_key(scope, owner_id, operation_id)
+        existing = await self.manifests.find_one({"_id": generation_id})
+        if existing is not None and any(existing.get(key) != value for key, value in identity.items()):
+            raise ValueError("generation operation ID belongs to a different scope")
+        if existing is not None and "page_import_ids" in existing:
+            if existing.get("kind") != "generation" or existing["page_import_ids"] != list(page_import_ids):
+                raise ValueError("generation operation ID reused with different pages")
+            hashes = [(page["source_sha256"], page["fingerprint"])
+                      for page_id in page_import_ids
+                      for page in [await self.reviewer.manifest(scope, owner_id, page_id)]]
+            if existing["page_digest"] != _digest((hashes,)):
+                raise ValueError("generation operation ID reused with different pages")
+            return await self.preview(scope, owner_id, generation_id)
+        first = await self.reviewer.manifest(scope, owner_id, page_import_ids[0])
+        source_key = first["source_key"]
+        source_state = await self.sources.find_one({"_id": source_key})
+        expected_source = (existing["expected_source_manifest_id"] if existing else
+                           source_state["active_manifest_id"] if source_state else None)
+        proposed = await self._inspect_page_sequence(
+            scope, owner_id, operation_id, generation_id, page_import_ids, expected_source,
+        )
+        reservation = await self.journal.reserve(proposed)
+        if reservation["kind"] == "generation":
+            return await self.preview(scope, owner_id, generation_id)
+        current_source = await self.sources.find_one({"_id": source_key})
+        if (current_source["active_manifest_id"] if current_source else None) != expected_source:
+            raise SourceConflict("source advanced during generation assembly", None)
+        for ordinal, page_id in enumerate(page_import_ids):
             page = await self.reviewer.manifest(scope, owner_id, page_id)
+            await self.journal.append(reservation, ordinal, page)
+        async for page in self.journal.pages(reservation):
             await self.generation_stager.seal_page(scope, source_key, generation_id, page)
         unresolved_removals = await self.generation_stager.carry_unseen(
             scope, source_key, generation_id, source_state,
         )
-        fingerprint = _digest((identity, operation_id, page_import_ids,
-                               page_hashes, expected_source, unresolved_removals))
-        existing = await self.manifests.find_one({"_id": generation_id})
-        if existing is not None:
-            if (existing.get("kind") != "generation"
-                    or existing["page_import_ids"] != list(page_import_ids)
-                    or existing["page_digest"] != _digest((page_hashes,))):
-                raise ValueError("generation operation ID reused with different pages")
-            return await self.preview(scope, owner_id, generation_id)
-        manifest = {
-            "_id": generation_id, "kind": "generation", **identity,
-            "operation_id": operation_id, "source": source, "source_key": source_key,
-            "recipe": recipe, "recipe_sha256": first["recipe_sha256"],
-            "expected_source_manifest_id": expected_source,
-            "page_import_ids": list(page_import_ids), "page_digest": _digest((page_hashes,)),
-            "row_count": row_count, "unresolved_removals": unresolved_removals,
-            "fingerprint": fingerprint,
-            "created_at": _now(), "retrieved_at": retrieved_at,
-            "source_sha256": _digest([item[0] for item in page_hashes]),
-            "rights": first["rights"],
-        }
-        try:
-            await self.manifests.insert_one(manifest)
-        except DuplicateKeyError:
-            prior = await self.reviewer.manifest(scope, owner_id, generation_id)
-            if (prior.get("kind") != "generation"
-                    or prior["page_import_ids"] != list(page_import_ids)
-                    or prior["page_digest"] != manifest["page_digest"]):
-                raise ValueError("generation operation ID reused with different pages") from None
+        final_source = await self.sources.find_one({"_id": source_key})
+        if (final_source["active_manifest_id"] if final_source else None) != expected_source:
+            raise SourceConflict("source advanced during generation assembly", None)
+        fingerprint = _digest((identity, operation_id, proposed["page_digest"], expected_source,
+                               unresolved_removals))
+        result = await self.manifests.update_one(
+            {"_id": generation_id, **identity, "kind": "generation_build",
+             "page_digest": proposed["page_digest"]},
+            {"$set": {"kind": "generation", "fingerprint": fingerprint,
+                      "unresolved_removals": unresolved_removals}},
+        )
+        if not result.modified_count:
+            sealed = await self.reviewer.manifest(scope, owner_id, generation_id)
+            if sealed.get("kind") != "generation" or sealed.get("fingerprint") != fingerprint:
+                raise SourceConflict("generation assembly changed concurrently", None)
         return await self.preview(scope, owner_id, generation_id)
 
     async def preview(self, scope: CorpusScope, owner_id: str, import_id: str) -> Row:

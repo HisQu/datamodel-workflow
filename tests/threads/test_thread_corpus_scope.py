@@ -54,7 +54,6 @@ async def test_revoked_reader_cannot_replay_thread_or_batch_before_service_io():
             ("post", "/api/threads/t/retry", {"expected_revision": 1}),
             ("get", "/api/thread-batches?branch=main", None),
             ("get", "/api/thread-batches/b", None),
-            ("post", "/api/thread-batches/b/retry-scheduling", None),
         )
         for method, path, body in requests:
             response = await client.request(method, path, json=body)

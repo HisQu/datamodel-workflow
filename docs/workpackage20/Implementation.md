@@ -110,6 +110,27 @@ Frontend tests cover selection, failed requests, correction/retry, and review.
 The free CLI fixture remains a mechanics test; no fictional result is presented
 as a historically reviewed Core extraction.
 
+## Registered draft pilots
+
+The [pilot service](../../src/datamodel_workflow/threads/pilots.py) freezes the
+candidate hash and all source references from the requested thread revision.
+Later link edits do not change that membership. Registration pins the revision
+observed by the command; it does not lock the discussion or approve its contents.
+The existing inbox can register another pilot after design changes and inspect
+previous plans without overwriting them.
+
+For each registered source, the view selects the latest matching persisted
+extraction attempt in the same owner/project/branch. It checks exact source,
+candidate and run identities and reports its draft and review receipt. Missing,
+failed and changes-requested members remain visible; an older reviewed success
+cannot hide a newer failed attempt. Unassessed questions remain separate facts.
+The denominator is the registered membership, not just successful outputs.
+
+The projection reuses the stored attempt and extraction input hash; it does not
+load another model, run a checker or grant release/export authority. UI verification
+uses synthetic fixtures. The real Core candidate still needs configured, reviewed
+model/shape/CQ inputs before this becomes a historically meaningful pilot.
+
 ## Remaining release and real-pilot gates
 
 The installed Core configuration still needs the reviewed modelling outputs and
@@ -118,7 +139,7 @@ reports missing configuration instead of constructing a substitute baseline.
 The release path must consume a reviewed WP12 publication receipt; the current
 configured candidate carries draft authority only.
 
-Aggregate pilot membership, reviewed quality evidence, the approved provenance
+Reviewed quality evidence for the registered pilot, the approved provenance
 RDF mapping, D18 acceptance/breaking-version policy, historian review, WP12 staging
 publication rehearsal and an explicit release decision remain open. Generic
 thread acceptance remains annotation-only. No Core or original Mongo data was

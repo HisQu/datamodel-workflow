@@ -1,0 +1,79 @@
+"""Bounded, owner-scoped references to staged pages of one generation."""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from typing import Any, cast
+
+from pymongo.errors import DuplicateKeyError
+
+from ..revision_encoding import _digest
+
+Row = dict[str, Any]
+
+
+class PageJournal:
+    def __init__(self, database: Any) -> None:
+        self.refs: Any = database["corpus_import_page_refs"]
+        self.manifests: Any = database["corpus_import_manifests"]
+
+    async def ensure_indexes(self) -> None:
+        await self.refs.create_index([
+            ("project_id", 1), ("corpus_id", 1), ("owner_id", 1),
+            ("generation_id", 1), ("ordinal", 1),
+        ], unique=True)
+
+    async def reserve(self, proposed: Row) -> Row:
+        """Bind an operation ID to one immutable page sequence before member writes."""
+        identity = {key: proposed[key] for key in ("project_id", "corpus_id", "owner_id")}
+        try:
+            await self.manifests.insert_one(proposed)
+            return proposed
+        except DuplicateKeyError:
+            prior = await self.manifests.find_one({"_id": proposed["_id"], **identity})
+            if (prior is None or prior.get("kind") not in {"generation_build", "generation"}
+                    or prior.get("page_digest") != proposed["page_digest"]
+                    or prior.get("page_count") != proposed["page_count"]
+                    or prior.get("expected_source_manifest_id") !=
+                    proposed["expected_source_manifest_id"]):
+                raise ValueError("generation operation ID reused with different pages") from None
+            return cast(Row, prior)
+
+    async def append(self, manifest: Row, ordinal: int, page: Row) -> None:
+        """A retry can only replay the same page at the same ordinal."""
+        ref = {
+            "_id": _digest((manifest["_id"], ordinal)),
+            "project_id": manifest["project_id"], "corpus_id": manifest["corpus_id"],
+            "owner_id": manifest["owner_id"], "generation_id": manifest["_id"],
+            "ordinal": ordinal, "page_import_id": page["_id"],
+            "page_fingerprint": page["fingerprint"],
+        }
+        try:
+            await self.refs.insert_one(ref)
+        except DuplicateKeyError:
+            prior = await self.refs.find_one({"_id": ref["_id"]})
+            if prior is None or any(prior.get(key) != value for key, value in ref.items()):
+                raise ValueError("generation page replay differs from reserved sequence") from None
+
+    async def pages(self, manifest: Row) -> AsyncIterator[Row]:
+        """Stream a sealed or reserved generation, including old local array manifests."""
+        identity = {key: manifest[key] for key in ("project_id", "corpus_id", "owner_id")}
+        if "page_import_ids" in manifest:
+            for page_id in manifest["page_import_ids"]:
+                page = await self.manifests.find_one({"_id": page_id, **identity})
+                if page is None:
+                    raise RuntimeError("sealed generation page is missing")
+                yield page
+            return
+        query = {**identity, "generation_id": manifest["_id"]}
+        ordinal = 0
+        async for ref in self.refs.find(query).sort("ordinal", 1):
+            if ref["ordinal"] != ordinal:
+                raise RuntimeError("generation page journal has a gap")
+            page = await self.manifests.find_one({"_id": ref["page_import_id"], **identity})
+            if page is None or page["fingerprint"] != ref["page_fingerprint"]:
+                raise RuntimeError("sealed generation page is missing or changed")
+            yield page
+            ordinal += 1
+        if ordinal != manifest["page_count"]:
+            raise RuntimeError("generation page journal is incomplete")

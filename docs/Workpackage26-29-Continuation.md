@@ -1,6 +1,6 @@
 # WP26–29 continuation handoff
 
-Initial handoff at `1eabb7b` on `refactor/datamodel-workflow`, updated 2026-09-24 with the independent WP16/WP21 checking slice. This is a continuation record, not acceptance of all four workpackages. Detailed contracts remain in [WP26](Workpackage26.md), [WP27](Workpackage27.md), [WP28](Workpackage28.md), [WP29](Workpackage29.md), and the [whole-import design](workpackage27/WholeImportActivation.md).
+Initial handoff at `1eabb7b` on `refactor/datamodel-workflow`, updated 2026-09-25 with registered extraction pilots and journalled import generations. This is a continuation record, not acceptance of all four workpackages. Detailed contracts remain in [WP26](Workpackage26.md), [WP27](Workpackage27.md), [WP28](Workpackage28.md), [WP29](Workpackage29.md), and the [whole-import design](workpackage27/WholeImportActivation.md).
 
 ## Reuse the delivered boundaries
 
@@ -31,7 +31,7 @@ These use synthetic fixtures and do not satisfy the real-source publication gate
 The [WP21 implementation record](workpackage21/Implementation.md#verification-and-local-use)
 records the newer full local verification and the draft-only API/browser checks.
 
-At the earlier `1eabb7b` handoff, local verification covered **778 offline backend tests, 112 disposable-Mongo tests and 139 frontend tests**, plus pinned Python lint/strict typing, TypeScript 5.9.3 and the production frontend build; CI for that commit is green. Current combined verification on 2026-09-25 passed **912 offline backend tests, 134 disposable-Mongo integration tests and 174 frontend tests** after the generation migration. The [WP27 local guide](workpackage27/LocalAcceptance.md) separates those automated results from the earlier browser evidence. Neither check establishes historian acceptance, model-output quality, production connector access, a full source-worker run or remote prompt writes. Subsequent bounded real-provider work belongs to the [WP11 execution note](workpackage11/RealCoreReview.md), not another import or prompt implementation.
+At the earlier `1eabb7b` handoff, local verification covered **778 offline backend tests, 112 disposable-Mongo tests and 139 frontend tests**, plus pinned Python lint/strict typing, TypeScript 5.9.3 and the production frontend build; CI for that commit is green. Current combined verification on 2026-09-25 passed **911 offline backend tests, 142 disposable-Mongo integration tests and 176 frontend tests** after atomic batch creation, registered pilots and the generation page journal. The [WP27 local guide](workpackage27/LocalAcceptance.md) separates those automated results from the earlier browser evidence. Neither check establishes historian acceptance, model-output quality, production connector access, a full source-worker run or remote prompt writes. Subsequent bounded real-provider work belongs to the [WP11 execution note](workpackage11/RealCoreReview.md), not another import or prompt implementation.
 
 The main path follows the [methodological delivery order](ParallelImplementation.md#next-methodological-slices): finish **WP11/12 real source-to-model design acceptance**, including corrected source spans, declared proposal terms, historian-reviewed interpretation and publication of the model/shape/CQ bundle. The six-module Core baseline and local `coreApplied` correction are already selected; the newer [resolver replay](workpackage4/README.md#linked-data-correction-and-core-review-candidate) clears inherited DOAP vocabulary failures. The **WP20/21 server-authorized draft pilot and review UI** now reuse the same worker; real pilot review and release follow the corrected model. Johannes requested remaining engineering to proceed in parallel with continuing audits. The independent lanes below do not bypass that release gate. WP28 semantic mapping follows the pinned source and reviewed datamodel release contract. Do not mark WP26–29 complete from their bounded slices.
 
@@ -44,7 +44,13 @@ implement another extraction loop.
 
 Current implementation lanes (2026-09-25): WP27 has migrated repository reads and
 activation to atomic whole-import generations, with current/pinned/history/manual-edit
-regressions. Bounded generation review pagination is implemented; durable worker paging and removal decisions remain.
+regressions. Bounded generation review pagination and a replayable page journal
+are implemented. The journal binds one ordered scan to its generation without a
+growing manifest array or duplicated source text; durable worker paging and
+removal decisions remain.
+WP20/21 now registers immutable draft-pilot membership and projects the latest
+matching attempt and exact review evidence through the existing extraction inbox.
+Reuse that cohort and input-hash contract; it does not approve an extraction release.
 WP17 now supports owner-scoped personal API connections through the existing
 worker and profile, with discovery for the selected connection only. Usage and
 routing policy remain open.

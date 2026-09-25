@@ -2,7 +2,7 @@ import { ApiClient } from "../api/client";
 import { ApiError } from "../utils/apiError";
 import { PersonalRecipeChoice } from "./recipes";
 import { ModelSelection } from "../types/modelCatalog";
-import { AcceptanceReceipt, AnnotationDraft, ContinuationPreview, ExtractionCandidate, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, Thread, ThreadBatch, ThreadCapabilities, ThreadEvents, ThreadTask } from "./types";
+import { AcceptanceReceipt, AnnotationDraft, ContinuationPreview, ExtractionCandidate, ExtractionPilot, ExtractionPilotSummary, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, Thread, ThreadBatch, ThreadCapabilities, ThreadEvents, ThreadTask } from "./types";
 
 const base = "/api/threads";
 const segment = (id: string) => encodeURIComponent(id);
@@ -21,14 +21,18 @@ export function createThreadApi(api: ApiClient) {
     capabilities: () => api.get<ThreadCapabilities>(`${base}/capabilities`),
     batches: (branch: string) => api.get<ThreadBatch[]>(`/api/thread-batches?branch=${encodeURIComponent(branch)}`),
     batch: (batchId: string) => api.get<ThreadBatch>(`/api/thread-batches/${segment(batchId)}`),
-    retryBatchScheduling: (batchId: string) =>
-      api.post<ThreadBatch>(`/api/thread-batches/${segment(batchId)}/retry-scheduling`, {}),
     startBatch: (body: { batch_id: string; branch: string; task: "annotation"; document_ids: string[];
       intent: string; selection: ModelSelection }) =>
       api.post<ThreadBatch>("/api/thread-batches", body),
     saveIntent: (body: { thread_id: string; document_ids: string[]; branch: string; intent: string; task: ThreadTask }) =>
       api.post<Thread>(`${base}/intents`, body),
     extractionCandidate: () => api.get<ExtractionCandidate>(`${base}/extraction-candidate`),
+    extractionPilots: (id: string, after?: string) => api.get<ExtractionPilotSummary[]>(
+      `${base}/${segment(id)}/pilots${after ? `?after=${segment(after)}` : ""}`),
+    extractionPilot: (id: string, pilotId: string) =>
+      api.get<ExtractionPilot>(`${base}/${segment(id)}/pilots/${segment(pilotId)}`),
+    registerExtractionPilot: (id: string, body: { pilot_id: string; expected_revision: number; candidate_sha256: string }) =>
+      api.post<ExtractionPilot>(`${base}/${segment(id)}/pilots`, body),
     extract: (id: string, body: { expected_revision: number; document_id: string; intent_item_id: string;
       candidate_sha256: string; selection: ModelSelection }) =>
       api.post<{ thread: Thread; authority: "draft"; release_authorized: false }>(`${base}/${segment(id)}/extract`, body),

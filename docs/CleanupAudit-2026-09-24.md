@@ -283,9 +283,30 @@ exercise secret projection/revocation and staged upload visibility/activation.
 The current browser bridge is unavailable, so a new visual browser pass remains
 manual; previous screenshots are not evidence for this new UI.
 
-The next upstream cleanup is batch input ownership: the root manifest and child
-threads currently retain the same full prepared payloads. Removing the root copies
-after exact child persistence is possible, but does not remove the initial combined
-document-size limit. A design using dormant child work plus a small batch barrier
-must prove crash recovery, visibility and configuration-drift behavior first. No
-new temporary payload store or scheduling engine has been introduced to mask it.
+The batch input cleanup is now implemented at its storage boundary: one Mongo
+transaction commits the compact manifest, prepared children and initial audit
+items. It reuses the single-thread document and queue builders. Removing the
+manifest's full input copies also removes its accidental combined payload limit;
+per-document storage limits remain. The old reconciliation loop, repair endpoint,
+UI controls and partial-scheduling tests are deleted. Rollback, concurrent replay,
+lost responses and invisibility before commit have explicit integration coverage.
+
+Import generations now journal ordered page references and stream their existing
+members. Crash replay cannot substitute another scan or concatenate pages after a
+terminal page. Existing sealed generations retain their original receipt identity;
+new writes use the bounded journal. Draft pilots similarly store only frozen
+membership and project existing attempts/reviews. The shared extraction input hash
+is reused rather than reconstructing candidate validation on every readiness read.
+
+The JSON parser now uses the standard decoder's nesting error instead of a second
+handwritten depth scanner and an invented nesting limit. Byte/record limits and
+duplicate-key/non-finite-value rejection remain at the import boundary.
+
+After these changes, **911 offline tests, 142 Mongo integration tests and 176
+frontend tests pass**, as do all 13 configured lint/type commands, TypeScript
+5.9.3 and the production frontend build. Two Fuseki tests are skipped in the
+generic Mongo invocation; their explicit local-store run passed in the preceding
+slice. The restarted local API staged and replayed 101 fictional records using
+the new page journal, without making them current corpus records. Live batch
+and extraction starts correctly report missing pinned prompt/candidate settings;
+their current proof uses integration fixtures, not a real Core extraction run.

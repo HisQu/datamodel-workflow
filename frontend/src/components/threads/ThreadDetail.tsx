@@ -6,10 +6,13 @@ import ThreadConversation from "./ThreadConversation";
 import ThreadDraftEditor from "./ThreadDraftEditor";
 import ModelDraftReview from "./ModelDraftReview";
 import ExtractionDraftReview from "./ExtractionDraftReview";
+import ExtractionPilotPanel from "./ExtractionPilotPanel";
+import { ApiClient } from "../../api/client";
 import ThreadContinuationPanel from "./ThreadContinuationPanel";
 import ThreadPublicationPanel from "./ThreadPublicationPanel";
 
 interface Props {
+  api?: ApiClient;
   thread: Thread;
   items: ThreadItem[];
   ownerId: string;
@@ -47,7 +50,7 @@ function cloneDraft(draft: AnnotationDraft): AnnotationDraft {
     subentries: draft.subentries.map(section => section.map(entity => ({ ...entity }))) };
 }
 
-export default function ThreadDetail({ thread, items, ownerId, loading, busy, error, conflict, onRetryLoad,
+export default function ThreadDetail({ api, thread, items, ownerId, loading, busy, error, conflict, onRetryLoad,
   onEdit, onAccept, onRetry, onStatus, onGenerateSaved, onContinueModel, onPreviewContinuation,
   onCompact, onContinueNew, publicationReady, publicationReason, onPublicationReadiness,
   onPreparePublication, onPublishPublication, onReviewModel, onReviewExtraction,
@@ -116,6 +119,7 @@ export default function ThreadDetail({ thread, items, ownerId, loading, busy, er
         <AppButton variant="danger" onClick={() => onStatus("reject")} disabled={busy}>{t("threads.reject")}</AppButton>}
     </div>
     {generationPanel}
+    {thread.task === "extraction" && api && <ExtractionPilotPanel key={`${ownerId}:${thread._id}`} api={api} thread={thread} busy={busy} />}
     {thread.task !== "extraction" && onPreviewContinuation && onCompact && onContinueNew && !["queued", "running"].includes(thread.status) &&
       <ThreadContinuationPanel thread={thread} busy={busy} onPreview={onPreviewContinuation}
         onCompact={onCompact} onContinueNew={onContinueNew} />}

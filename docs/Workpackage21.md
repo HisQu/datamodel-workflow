@@ -1,7 +1,8 @@
 # Workpackage21: Mode B batches, acceptance policy and measurable quality
 
-Status: prospective dataset checking, server-authorized one-record execution and
-inbox correction/review implemented, 2026-09-25; reviewed real pilot, released batches
+Status: prospective dataset checking, server-authorized one-record execution,
+inbox correction/review and registered draft-pilot membership implemented,
+2026-09-25; reviewed real pilot, released batches
 and semantic acceptance remain open.
 See the [dataset checking record](workpackage21/Implementation.md) and
 [WP20 candidate/executor preview](workpackage20/Implementation.md).
