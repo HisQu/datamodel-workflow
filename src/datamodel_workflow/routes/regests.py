@@ -106,6 +106,8 @@ def create_regests_router(
     async def get_fulltext_regests(
         query: str,
         http_request: Request,
+        page: int = 1,
+        page_size: int = 50,
         version: Optional[str] = None,
         ontology_version: Optional[str] = None,
         annotation_version: Optional[str] = None,
@@ -117,17 +119,15 @@ def create_regests_router(
 
             formated_query = regest_search_parser.parse_regest_search_query(query)
 
-            logger.info("New Fulltext Request %s", formated_query)
-
-            data = await rg_raw.get_regests_by_fulltext(formated_query)
-
-            logger.info("New Fulltext Answer: %s", data)
-
+            total = await rg_raw.count_regests_by_fulltext(formated_query)
+            
+            data = await rg_raw.get_regests_by_fulltext(formated_query, page, page_size)
+            
             return {
                 "success": True,
-                "page": 0,
-                "page_size": len(data),
-                "total": len(data),
+                "page": page,
+                "page_size": page_size,
+                "total": total,
                 "results": [
                     {
                         "id": item["id"],
