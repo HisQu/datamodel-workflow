@@ -105,7 +105,8 @@ tests, 164 disposable-Mongo tests with two Fuseki skips, 218 frontend tests in 5
 suites, TypeScript, the production build, 19 independent DMW Connect tests and 13
 configured quality commands**. An additional 84 configuration/extraction tests passed
 after the local prompt pin. GTA `ee3b3d3` in [PR #25](https://github.com/HisQu/GTA/pull/25)
-passed all four CI jobs. The new DMW CI run awaits this branch's push. Real paired
+passed all four CI jobs. Current DMW CI results are attached to
+[the refactor PR](https://github.com/HisQu/datamodel-workflow/pull/183/checks). Real paired
 WebSocket/catalogue and neutral website-to-Claude checks do not replace a full
 modelling thread, WP18/19 OS and installer acceptance, or historical review.
 
