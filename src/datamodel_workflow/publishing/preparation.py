@@ -16,8 +16,9 @@ from ..generation.modelling_output import (
     DurableCandidate,
     DurableRdfFile,
     ModellingOutput,
+    selected_proposals,
 )
-from ..generation.stages.modelling import ModelProposal, PlanProposal, proposal_revision
+from ..generation.stages.modelling import proposal_revision
 from ..rdf import canonical_rdf_input, combined_rdf_input, declared_terms
 from ..threads.models import ThreadScope
 from ..threads.prepared import prepared_run
@@ -59,12 +60,12 @@ def build_publication_candidate(
         raise ValueError("reviewed draft does not match frozen inputs or failed checks")
     if branch != inputs.branch:
         raise ValueError("thread branch differs from prepared modelling branch")
-    plan = next((stage.proposal for stage in reversed(output.stages)
-                 if isinstance(stage.proposal, PlanProposal)), None)
-    model = next((stage.proposal for stage in reversed(output.stages)
-                  if isinstance(stage.proposal, ModelProposal)), None)
+    selected = selected_proposals(prepared, output)
+    plan, model = selected.plan, selected.model
     if plan is None or model is None:
         raise ValueError("draft lacks a parsed plan and model")
+    if selected.model_stage is None or selected.model_stage.candidate != durable:
+        raise ValueError("draft candidate differs from the bound terminal model")
     questions = {question.id: question for question in plan.questions}
     queries = {query.question_id: query.query for query in model.queries}
     if set(reviewed_cqs) != set(questions) or set(queries) != set(questions):
@@ -210,8 +211,8 @@ async def reviewed_thread_candidate(
     if (review["body"]["input_sha256"] != prepared.input_sha256
             or review["body"]["prompt_sha256"] != prepared.prompt_sha256):
         raise ThreadConflict("review receipt belongs to another prepared draft", thread)
-    durable = next((stage.candidate for stage in reversed(output.stages)
-                    if stage.proposal_kind == "model" and stage.candidate), None)
+    selected = selected_proposals(prepared, output)
+    durable = selected.model_stage.candidate if selected.model is not None and selected.model_stage else None
     if durable is None:
         raise ValueError("reviewed draft has no checked candidate")
     return await asyncio.to_thread(run_bounded, build_publication_candidate, (),

@@ -1,5 +1,5 @@
-import React, { useMemo } from "react";
-import { Background, Edge, MarkerType, Node, Position, ReactFlow } from "@xyflow/react";
+import React, { useEffect, useMemo, useRef } from "react";
+import { Background, Edge, MarkerType, Node, Position, ReactFlow, ReactFlowInstance } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useTranslation } from "react-i18next";
 import { RecipeSet } from "../../threads/recipes";
@@ -21,6 +21,16 @@ interface Props {
 
 export default function WorkflowOverview({ recipe, selectedId, onSelect }: Props) {
   const { t } = useTranslation();
+  const flow = useRef<ReactFlowInstance | null>(null);
+  const previousCount = useRef(recipe.stages.length);
+  useEffect(() => {
+    if (previousCount.current === recipe.stages.length) return;
+    previousCount.current = recipe.stages.length;
+    const frame = requestAnimationFrame(() => {
+      void flow.current?.fitView({ padding: 0.2, duration: 0 });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [recipe.stages.length]);
   const { nodes, edges } = useMemo(() => {
     const nodes: Node[] = recipe.stages.map((stage, index) => ({
       id: stage.id,
@@ -41,6 +51,7 @@ export default function WorkflowOverview({ recipe, selectedId, onSelect }: Props
   }, [recipe, selectedId, t]);
   return <div className="threads-workflow-overview" aria-label={t("threads.recipeFlowOverview")}>
     <ReactFlow nodes={nodes} edges={edges} defaultEdgeOptions={defaultEdgeOptions}
+      onInit={instance => { flow.current = instance; }}
       onNodeClick={(_event, node) => onSelect(node.id)}
       nodesDraggable={false} nodesConnectable={false} edgesFocusable={false} fitView fitViewOptions={{ padding: 0.2 }}
       panOnDrag={false} zoomOnScroll={false} zoomOnPinch={false} zoomOnDoubleClick={false}>

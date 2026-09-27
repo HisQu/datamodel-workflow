@@ -1,0 +1,17 @@
+schema_version: 2
+id: cq_stage_v1
+stages:
+  - id: questions
+    parser: cq
+    validator: cq
+    messages:
+      - role: user
+        template: |
+          Translate the research intent into proposed plain-language competency questions.
+          Keep source uncertainty visible and do not invent queries, expected answers or approval.
+          Intent: {intent}
+          Sources: {sources}
+          Guidelines: {guidelines}
+          Relevant datamodel: {datamodel.relevant}
+          Policy: {interpretation_policy}
+          Return JSON matching: {proposal_schema}

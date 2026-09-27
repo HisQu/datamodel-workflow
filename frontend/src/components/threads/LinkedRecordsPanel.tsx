@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { hasCurrentModelReview, Thread, ThreadItem } from "../../threads/types";
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS } from "../ui/formStyles";
+import SourcePicker from "../source/SourcePicker";
 
 interface Props {
   thread: Thread | null;
@@ -38,12 +39,16 @@ export default function LinkedRecordsPanel({ thread, items = [], busy, onOpenDoc
           aria-label={t("threads.removeRecord", { id })}
           onClick={() => onUpdateDocuments(ids.filter(value => value !== id))}>×</AppButton>}
       </li>)}</ul>
-      <label htmlFor="threads-link-input">{t("threads.addRecordId")}</label>
-      <input id="threads-link-input" className={FORM_CONTROL_CLASS} value={input} disabled={busy || ids.length >= 20}
-        onChange={event => setInput(event.target.value)} onKeyDown={event => {
-          if (event.key === "Enter") { event.preventDefault(); void add(); }
-        }} />
-      <AppButton size="sm" disabled={busy || !target || ids.includes(target) || ids.length >= 20} onClick={add}>{t("threads.addRecord")}</AppButton>
+      <SourcePicker label={t("threads.chooseRecord")} disabled={busy || ids.length >= 20}
+        excludeIds={ids} onSelect={record => onUpdateDocuments([...ids, record.document_id])} />
+      <details><summary>{t("threads.exactRecordId")}</summary>
+        <label htmlFor="threads-link-input">{t("threads.addRecordId")}</label>
+        <input id="threads-link-input" className={FORM_CONTROL_CLASS} value={input} disabled={busy || ids.length >= 20}
+          onChange={event => setInput(event.target.value)} onKeyDown={event => {
+            if (event.key === "Enter") { event.preventDefault(); void add(); }
+          }} />
+        <AppButton size="sm" disabled={busy || !target || ids.includes(target) || ids.length >= 20} onClick={add}>{t("threads.useExactRecordId")}</AppButton>
+      </details>
       <AppButton size="sm" disabled={busy || !canRefresh || ids.length === 0}
         title={t("threads.refreshSourcesHelp")}
         onClick={() => void onUpdateDocuments(ids, ids)}>{t("threads.refreshSources")}</AppButton>

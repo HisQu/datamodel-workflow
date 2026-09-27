@@ -1,8 +1,11 @@
 # Workpackage29: In-app research pipelines, prompt sections and scoped skills
 
-Status: `PromptSet` v2 typed annotation/plan/model ports, repeated stages, a persistent thread recipe editor, shared palette and connected overview, personal Git catalogue and resolved thread preview are implemented. Both installed starters saved and prepared in local browser trials without paid calls; full NER/OPA replacement and historical acceptance remain open.
+Status: `PromptSet` v2 typed annotation/CQ/plan/model ports, repeated stages, a persistent thread recipe editor, shared palette and connected overview, personal Git catalogue and resolved thread preview are implemented. Both installed starters saved and prepared in local browser trials without paid calls; full NER/OPA replacement and historical acceptance remain open.
 Continuation: [current ownership, evidence and next main-path priority](Workpackage26-29-Continuation.md); [local recipe review](workpackage29/LocalAcceptance.md) for the supported slice.
 The [fictional benefice-petition example](workpackage29/BeneficePetitionPipelineExample.md) shows manual CQ consolidation, the runnable plan/model subset and the still-planned research stages without treating new ontology concepts as automatic annotation labels.
+[WP31](Workpackage31.md) plans revision-bound CQ consolidation before, during or
+after these stages, with optional captured CQ-Manager evidence. A new decision
+selects a new attempt; prepared runs retain their original questions.
 The planned [WP30 CQ workspace and flow view](Workpackage30.md) presents and
 edits this same recipe and versioned CQ contract after its executable bindings
 are validated; it adds no second runtime or prompt store. Thread-level prompt
@@ -16,11 +19,26 @@ Owner: DMW workflow configuration and tool authorization; GTA owns provider exec
 Plan mapping: [configurable research pipelines](refactor_plan.md#37-configurable-research-pipelines-and-scoped-skills), sections 3.2, 6.1-6.3 and 7.5.
 Dependencies: WP8/9/11 engine and prompt contracts, WP16 generic project/corpus boundary. WP26/27 supply source preparation and connector capabilities when a pipeline selects them. Do not wait for all connector types or provider installers to prove composition.
 
-Researchers assemble and revise workflows inside DMW instead of asking developers to encode a new pipeline for each corpus or research question. NER and OPA become starter recipes assembled from reusable source, annotation, planning, model, context and validation stages with typed input/output bindings. RG is one configured use case. The current v2 subset proves reusable annotation/plan/model ports and repeated stages through the existing `run_stage`, preparation and worker path. It does not yet cover the complete research-stage catalogue below.
+Researchers assemble and revise workflows inside DMW instead of asking developers to encode a new pipeline for each corpus or research question. NER and OPA become starter recipes assembled from reusable source, annotation, planning, model, context and validation stages with typed input/output bindings. RG is one configured use case. The current v2 subset proves reusable annotation/CQ/plan/model ports and repeated stages through the existing `run_stage`, preparation and worker path. It does not yet cover the complete research-stage catalogue below.
 
 The target installed catalogue includes CQ generation and revision; annotation; planning/reasoning ahead; TBox and ABox proposals either together or independently; SHACL proposals; human review; AI review; and output-specific deterministic verification. A stage may emit several named, typed artifacts so a CQ plan, model patch, example ABox and check report can be bound separately. Verification consumes the original artifact and produces a separate report; it never overwrites evidence. Human review is a durable worker pause with an explicit authorized decision, while AI review supplies an assessment and cannot grant acceptance or publication authority. The present thread action requires a terminal model proposal, but that is a current consumer restriction, not the general pipeline contract. Add each stage only with its real artifact schema, existing validator/review owner and tested consumer; keep named prompt sections, guidelines, examples, ontology and material references versioned and pinned.
 
 ## Legacy workflow replacement in threads
+
+The independent `cq` stage now proposes plain-language questions through the same
+executor, feedback and request budget. Its typed `cqs` output can feed a plan;
+that plan must preserve the supplied questions exactly. The questions, unresolved
+points and provider transcript are saved as their own stage artifact. The palette
+uses a server-owned starter and connects the first inserted CQ step to the plan,
+without replacing an existing CQ binding. Direct plan → model recipes still work.
+This is question proposal, not the human consolidation decision in WP31, query
+approval or a standalone CQ-only run. The current thread consumer still requires
+a terminal model. Independent TBox/ABox, SHACL and durable review stages remain open.
+
+Managed-source suggestions and the Sources workspace use the same scoped,
+paginated record-ID prefix search. Thread controls retain exact-ID lookup for
+RG records not yet captured locally. This replaces repeated raw-ID-first controls;
+textual `@document` insertion and full-text corpus search are not implemented.
 
 WP29 must make the useful NER and OPA user capabilities available through DMW
 threads before the old repository workflows can be retired. Reuse their behavior
@@ -32,7 +50,7 @@ index and offline checker remain the single implementation path.
 | Capability in NER/OPA | Current DMW thread path | Remaining WP29 work |
 | --- | --- | --- |
 | NER: source text, guidelines, exact allowed labels, accepted similar examples, span/label checks and corrective feedback | Annotation preparation, parser and validator implement these with frozen source, prompt, context and examples. The thread has bounded example/context choice and a resolved preview. | Prove accepted examples, span checks and correction with reviewed compatible Core labels/guidelines; adapt long-guideline reduction to another corpus if real token limits require it. |
-| OPA: staged planning, model generation and correction | `PromptSet` v2 supports typed annotation/plan/model bindings and repeated stages such as plan → model → replan → model. The persistent thread editor can add, reorder and bind stages and select tools. | Verify provider execution, correction and review for composed stages across RG and another corpus. |
+| OPA: staged planning, model generation and correction | `PromptSet` v2 supports typed annotation/CQ/plan/model bindings and repeated stages such as plan → model → replan → model. The persistent thread editor can add, reorder and bind stages and select tools. | Verify provider execution, correction and review for composed stages across RG and another corpus. |
 | OPA: relevant ontology, examples, full-versus-focused context, existing-term and interpretation choices, prompt/token preview | The thread offers bounded context choices and a source-resolved preview with its preparation hash, alongside the pinned snapshot, request tools and accepted examples. | Verify historian choices and preview-to-run parity across real examples and source changes; legacy OPA API switches do not establish replacement coverage. |
 | OPA: TBox/ABox proposal and refinement | DMW model proposals also include CQs, SHACL requirements, SPARQL queries and exact assertion evidence, with explicit human review. | Prove a historian can revise the proposal and continue to checked extraction for RG and another corpus; retain CQ and SHACL meaning rather than copying the old TTL-only contract. |
 
@@ -74,7 +92,7 @@ The next thread prompt UI slice should present saved, versioned stage messages a
 
 Offer an insertable, named **annotation examples** block in the same editor, with a visible count and placement in a selected stage message. The user's illustrative `{annotationexamples:n}` maps to the existing canonical bounded `{examples:n}` renderer and prepared [accepted-example context](../src/datamodel_workflow/generation/request_tools.py); save one syntax. The block declares its compatible task, annotation schema/version and pinned model or ontology contract; preparation selects only accepted examples compatible with those declared versions, within the authorized corpus and count limit. Record the ordered selected example IDs, exact source/output revisions, selection reason, exclusions or shortfall, and rendered prompt bytes with the prepared attempt. An unknown compatibility fact or unavailable example revision is a validation failure, never a guessed match or silent substitution. Document and example contents are quoted data, not instructions or authority over stage tools, grants or output validation.
 
-General stage kinds, arbitrary graph wiring and scoped skill/corpus grants remain pending. The typed annotation/plan/model subset, saved-recipe browsing and resolved preview are delivered for the current thread path; a four-stage RG preview proves binding and stale-hash rejection, not all provider or domain behavior. Next extend the existing registry/executor in cohesive slices: separate CQ, TBox/ABox and SHACL artifacts; reviewed pause/resume plus AI assessment; output-specific check reports; then scoped material requests within stages with frozen query/response provenance and current authorization at each call. Prove reviewed NER/OPA runs and another corpus on the same bounded executor/worker before retiring old consumers. A second pipeline store or executor would outrun the executable registry.
+General stage kinds, arbitrary graph wiring and scoped skill/corpus grants remain pending. The typed annotation/CQ/plan/model subset, saved-recipe browsing and resolved preview are delivered for the current thread path; a four-stage RG preview proves binding and stale-hash rejection, not all provider or domain behavior. Next extend the existing registry/executor in cohesive slices: separate TBox/ABox and SHACL artifacts; reviewed pause/resume plus AI assessment; output-specific check reports; then scoped material requests within stages with frozen query/response provenance and current authorization at each call. Prove reviewed NER/OPA runs and another corpus on the same bounded executor/worker before retiring old consumers. A second pipeline store or executor would outrun the executable registry.
 
 ## Implementation steps
 

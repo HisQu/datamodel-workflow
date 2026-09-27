@@ -121,6 +121,35 @@ async def test_listing_cursor_fences_edits_and_scope(disposable_mongo):
 
 @pytest.mark.integration
 @pytest.mark.asyncio
+async def test_prefix_listing_filters_before_paging_and_binds_query(disposable_mongo):
+    repo = CorpusRepository(disposable_mongo)
+    scope = CorpusScope("project", "corpus")
+    other = CorpusScope("project", "other")
+    for identifier in ("a", "ab.1", "ab.2", "abx", "ac"):
+        await repo.save(scope, identifier, sections=(identifier,), expected_revision=None,
+                        operation_id=identifier, author_id="editor", reason="new")
+    await repo.save(other, "ab.foreign", sections=("other",), expected_revision=None,
+                    operation_id="foreign", author_id="editor", reason="new")
+
+    first, cursor = await repo.list_current(scope, limit=1, query_prefix="ab.")
+    assert [row.document.document_id for row in first] == ["ab.1"]
+    assert cursor is not None
+    with pytest.raises(ValueError, match="cursor"):
+        await repo.list_current(scope, limit=1, after=cursor, query_prefix="ab")
+    with pytest.raises(ValueError, match="cursor"):
+        await repo.list_current(scope, limit=1, after=cursor)
+    second, end = await repo.list_current(scope, limit=1, after=cursor, query_prefix="ab.")
+    assert [row.document.document_id for row in second] == ["ab.2"]
+    assert end is None
+
+    await repo.save(scope, "other", sections=("new",), expected_revision=None,
+                    operation_id="other", author_id="editor", reason="new")
+    with pytest.raises(SourceConflict, match="stale"):
+        await repo.list_current(scope, limit=1, after=cursor, query_prefix="ab.")
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
 async def test_review_bases_pair_heads_with_visibility_version(disposable_mongo):
     repo = CorpusRepository(disposable_mongo)
     scope = CorpusScope("project", "corpus")

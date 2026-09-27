@@ -12,8 +12,9 @@ jest.mock("./WorkflowOverview", () => ({ __esModule: true, default: ({ recipe, o
 
 const types: RecipeStageType[] = [
   { type: "annotation", output: "annotations", inputs: [], tools: [] },
+  { type: "cq", output: "cqs", inputs: [], tools: [] },
   { type: "plan", output: "plan", inputs: [{ name: "annotations", accepts: "annotations", required: false },
-    { name: "prior_model", accepts: "model", required: false }], tools: [] },
+    { name: "cqs", accepts: "cqs", required: false }, { name: "prior_model", accepts: "model", required: false }], tools: [] },
   { type: "model", output: "model", inputs: [{ name: "plan", accepts: "plan", required: true }], tools: ["term_details"] },
 ];
 const recipe: RecipeSet = { schema_version: 2, id: "work", stages: [
@@ -65,4 +66,20 @@ test("renaming a stage keeps its editor open and rebinds downstream inputs", () 
     expect(screen.getByLabelText("threads.recipeStageId")).toBe(input);
   }
   expect(screen.getByTestId("downstream").textContent).toBe("new_plan");
+});
+
+test("an unbound second CQ step points to the plan input without changing its existing selection", () => {
+  const withQuestions: RecipeSet = { ...recipe, stages: [
+    { id: "cq_2", parser: "cq", validator: "cq", inputs: {}, messages: [{ role: "user", template: "Questions" }] },
+    { id: "cq_3", parser: "cq", validator: "cq", inputs: {}, messages: [{ role: "user", template: "Other questions" }] },
+    { ...recipe.stages[1], inputs: { cqs: "cq_2" }, messages: [{ role: "user", template: "{input.cqs}" }] },
+    recipe.stages[2],
+  ] };
+  render(<RecipeStagesEditor recipe={withQuestions} types={types} busy={false} onChange={jest.fn()} onAdd={jest.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "cq_3" }));
+  expect(screen.getByText("threads.recipeCqUnbound")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "plan" }));
+  expect((screen.getAllByLabelText("threads.recipeInput").find(input =>
+    (input as HTMLSelectElement).value === "cq_2") as HTMLSelectElement).value).toBe("cq_2");
+  expect(screen.getByRole("option", { name: "cq_3" })).toBeTruthy();
 });

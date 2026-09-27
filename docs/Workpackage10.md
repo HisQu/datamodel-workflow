@@ -11,6 +11,9 @@ Define the evaluator's semantics first;
 actual CQs are generated from the user's initial request
 and iterated with the design. Reviewed expected answers are needed for correctness claims,
 not to begin modelling. See [IntentCQWorkflow](IntentCQWorkflow.md).
+For reasoned merge/split/retain decisions at any workflow point, with a new CQ
+revision and explicit expectation review, see [WP31](Workpackage31.md). The
+checker and module catalogue in this package remain the validation owners.
 
 The [plain-English workflow and optional tool boundary](ODKIntegration.md) explain how
 questions, shapes, review and publishing fit together. ODK is optional ontology tooling;

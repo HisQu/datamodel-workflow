@@ -41,11 +41,14 @@ export interface DatamodelDraft {
   kind: "datamodel";
   schema_version: number;
   status?: string;
+  selected_plan_stage_id?: string | null;
+  selected_model_stage_id?: string | null;
   report?: DraftReport;
   stages?: Array<{
     stage_id: string;
     source_id?: string | null;
     proposal_kind?: string;
+    report?: DraftReport;
     proposal?: {
       summary?: string;
       questions?: Array<{ id: string; question: string; rationale?: string; scope?: string }>;

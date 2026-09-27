@@ -100,8 +100,8 @@ class PromptStage(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     id: str = Field(pattern=r"^[a-z][a-z0-9_-]*$")
-    parser: Literal["annotation", "plan", "model", "extract"]
-    validator: Literal["annotation", "plan", "model", "extract"]
+    parser: Literal["annotation", "cq", "plan", "model", "extract"]
+    validator: Literal["annotation", "cq", "plan", "model", "extract"]
     depends_on: tuple[str, ...] = ()
     inputs: dict[str, str] = Field(default_factory=dict, exclude_if=lambda value: not value)
     tools: tuple[Literal[
@@ -231,6 +231,13 @@ def bundled_modelling_prompt() -> str:
     """Versioned Mode A JSON revision of the pinned OPA modelling policy."""
     return resources.files(__package__).joinpath(
         "prompt_sets/rg_modelling_v1.yaml"
+    ).read_text(encoding="utf-8")
+
+
+def bundled_cq_prompt() -> str:
+    """Installed prompt text for a composable proposed-question stage."""
+    return resources.files(__package__).joinpath(
+        "prompt_sets/cq_stage_v1.yaml"
     ).read_text(encoding="utf-8")
 
 

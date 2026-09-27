@@ -227,10 +227,17 @@ async def test_records_route_accepts_long_cursor_and_maps_stale_to_conflict(disp
         for invalid_cursor in ("", "YQ"):
             invalid = await client.get("/api/corpus/records", params={"after": invalid_cursor})
             assert invalid.status_code == 422
+        filtered = await client.get("/api/corpus/records", params={"q": first[:1], "limit": 1})
+        assert filtered.status_code == 200, filtered.text
+        assert [item["document_id"] for item in filtered.json()["items"]] == [first]
+        assert filtered.json()["next_after"] is None
         page = await client.get("/api/corpus/records", params={"limit": 1})
         assert page.status_code == 200, page.text
         cursor = page.json()["next_after"]
         assert len(cursor) > 512
+        mismatch = await client.get("/api/corpus/records", params={"limit": 1, "after": cursor,
+                                                                    "q": first[:1]})
+        assert mismatch.status_code == 422
         following = await client.get("/api/corpus/records", params={"limit": 1, "after": cursor})
         assert following.status_code == 200, following.text
         assert [item["document_id"] for item in following.json()["items"]] == [second]

@@ -90,6 +90,8 @@ export default function RecipeStagesEditor({ recipe, types, busy, onChange, onAd
         <AppButton size="xs" disabled={busy || !canDown} onClick={() => move(1)}>{t("threads.recipeMoveDown")}</AppButton>
         <AppButton size="xs" disabled={busy || !canRemove} onClick={remove}>{t("threads.recipeRemoveStage")}</AppButton>
       </div>
+      {stage.parser === "cq" && !recipe.stages.slice(index + 1).some(item => Object.values(item.inputs ?? {}).includes(stage.id)) &&
+        <p className="threads-hint">{t("threads.recipeCqUnbound")}</p>}
       <label className={FORM_LABEL_CLASS} htmlFor="threads-selected-stage-id">{t("threads.recipeStageId")}</label>
       <input id="threads-selected-stage-id" className={FORM_CONTROL_CLASS} value={stage.id} disabled={busy}
         onChange={event => renameStage(event.target.value)} />

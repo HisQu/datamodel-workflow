@@ -2,7 +2,8 @@ import { insertRecipeStage, RecipeSet, RecipeStageType, upgradeModellingRecipe }
 
 const types: RecipeStageType[] = [
   { type: "annotation", output: "annotations", inputs: [], tools: [] },
-  { type: "plan", output: "plan", inputs: [], tools: [] },
+  { type: "cq", output: "cqs", inputs: [{ name: "prior_model", accepts: "model", required: false }], tools: [] },
+  { type: "plan", output: "plan", inputs: [{ name: "cqs", accepts: "cqs", required: false }], tools: [] },
   { type: "model", output: "model", inputs: [{ name: "plan", accepts: "plan", required: true }], tools: [] },
 ];
 
@@ -34,12 +35,27 @@ test("migration rejects two producer bindings that would collapse into one typed
 test("inserting a configured step keeps its prompt and tools, and rejects missing inputs", () => {
   const base = upgradeModellingRecipe(legacy, types);
   const source = { ...base.stages[1], tools: ["term_details"] };
-  const added = insertRecipeStage(base, source, types[2], types);
+  const added = insertRecipeStage(base, source, types[3], types);
   expect(added.stages[2].tools).toEqual(["term_details"]);
   expect(added.stages[2].messages[0].template).toBe("Design {input.plan}");
   expect(added.stages[2].inputs).toEqual({ plan: "plan" });
   expect(() => insertRecipeStage(base, { ...source, messages: [{ role: "user",
-    template: "{input.annotations}" }] }, { ...types[2], inputs: [
-    ...types[2].inputs, { name: "annotations", accepts: "annotations", required: false },
+    template: "{input.annotations}" }] }, { ...types[3], inputs: [
+    ...types[3].inputs, { name: "annotations", accepts: "annotations", required: false },
   ] }, types)).toThrow("recipeCompositionUnsupported");
+});
+
+test("adding a CQ step before the plan binds its exact output for the next plan", () => {
+  const base = upgradeModellingRecipe(legacy, types);
+  const source = { id: "cq", parser: "cq" as const, validator: "cq" as const, inputs: {},
+    messages: [{ role: "user" as const, template: "{intent} {sources} {guidelines} {datamodel.relevant} {interpretation_policy} {proposal_schema}" }] };
+  const added = insertRecipeStage(base, source, types[1], types);
+  expect(added.stages.map(stage => stage.parser)).toEqual(["cq", "plan", "model"]);
+  expect(added.stages[1].inputs).toEqual({ cqs: "cq_2" });
+  expect(added.stages[1].messages.at(-1)?.template).toContain("{input.cqs}");
+  expect(added.stages[2].inputs).toEqual({ plan: "plan" });
+  const second = insertRecipeStage(added, source, types[1], types);
+  expect(second.stages.map(stage => stage.id)).toEqual(["cq_2", "cq_3", "plan", "model"]);
+  expect(second.stages[2].inputs).toEqual({ cqs: "cq_2" });
+  expect(second.stages[2].messages.filter(message => message.template.includes("{input.cqs}"))).toHaveLength(1);
 });

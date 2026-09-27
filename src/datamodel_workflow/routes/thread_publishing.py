@@ -15,8 +15,7 @@ from rdflib.plugins.sparql.algebra import translateQuery
 from rdflib.plugins.sparql.parser import parseQuery
 
 from ..generation.modelling import PreparedModellingRun
-from ..generation.modelling_output import ModellingOutput
-from ..generation.stages.modelling import ModelProposal, PlanProposal
+from ..generation.modelling_output import ModellingOutput, selected_proposals
 from ..ontology_versions import build_scoped_tag_name
 from ..publishing import GitPublisher, PublicationOperations, check_candidate, publish
 from ..publishing.preparation import reviewed_thread_candidate
@@ -118,6 +117,7 @@ def create_publishing_router(
             questions: list[dict[str, Any]] = []
             fixtures: list[str] = []
             required_fixture_question_ids: list[str] = []
+            work = prepared_run(thread["work"]["prepared"]) if thread.get("work") else None
             if thread.get("task") != "datamodel" or not current:
                 blockers.append("thread has no current modelling draft")
             elif thread.get("status") != "accepted":
@@ -129,10 +129,11 @@ def create_publishing_router(
                     blockers.append("current draft audit is incomplete")
                 else:
                     output = ModellingOutput.model_validate_json(json.dumps(item["body"]["content"]))
-                    plan = next((stage.proposal for stage in reversed(output.stages)
-                                 if isinstance(stage.proposal, PlanProposal)), None)
-                    model = next((stage.proposal for stage in reversed(output.stages)
-                                  if isinstance(stage.proposal, ModelProposal)), None)
+                    selected = (
+                        selected_proposals(work, output)
+                        if isinstance(work, PreparedModellingRun) else None
+                    )
+                    plan, model = (selected.plan, selected.model) if selected else (None, None)
                     if plan is None or model is None:
                         blockers.append("draft has no parsed plan and model")
                     else:
@@ -149,13 +150,11 @@ def create_publishing_router(
                             blockers.append("some generated questions lack supported ASK/SELECT queries")
                     if not output.report.valid:
                         blockers.append("draft technical checks failed")
-            if thread.get("work"):
-                work = prepared_run(thread["work"]["prepared"])
-                if isinstance(work, PreparedModellingRun):
-                    fixtures = [item.fixture_id for item in work.inputs.base.accepted_examples]
-                    required_fixture_question_ids = [question["question_id"]
-                        for question in questions
-                        if question["scope"] == work.inputs.base.policy.scope]
+            if isinstance(work, PreparedModellingRun):
+                fixtures = [item.fixture_id for item in work.inputs.base.accepted_examples]
+                required_fixture_question_ids = [question["question_id"]
+                    for question in questions
+                    if question["scope"] == work.inputs.base.policy.scope]
             return {"expected_head_sha": head,
                     "draft_item_id": current["item_id"] if current else None,
                     "draft_revision": current["revision"] if current else None,

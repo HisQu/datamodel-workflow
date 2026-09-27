@@ -3,16 +3,17 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from typing import Any, Literal
 
 from gta.completion import Message, Usage
+from pydantic import Field
 
 from ..validation.models import RdfInput
 from .context import AnnotationDraft, FrozenModel, ValidationReport
 from .modelling import ModellingResult, ModellingStageResult, PreparedModellingRun
 from .pipelines import terminal_model_stage_ids
-from .stages.modelling import ModelProposal, PlanProposal, ProposedQuestion
+from .stages.modelling import CQProposal, ModelProposal, PlanProposal, ProposedQuestion
 
 _MAX_OUTPUT_BYTES = 8_000_000
 _MAX_CHAT_TEXT = 20_000
@@ -49,8 +50,8 @@ class DurableRound(FrozenModel):
 class DurableStage(FrozenModel):
     stage_id: str
     source_id: str | None
-    proposal_kind: Literal["annotation", "plan", "model"] | None
-    proposal: AnnotationDraft | PlanProposal | ModelProposal | None
+    proposal_kind: Literal["annotation", "cq", "plan", "model"] | None
+    proposal: AnnotationDraft | CQProposal | PlanProposal | ModelProposal | None
     report: ValidationReport
     transcript: tuple[Message, ...]
     usage_by_call: tuple[Usage, ...]
@@ -83,10 +84,36 @@ class ModellingOutput(FrozenModel):
     status: Literal["proposed", "needs_review"]
     input_sha256: str
     prompt_sha256: str
+    selected_plan_stage_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    selected_model_stage_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
     report: ValidationReport
     stages: tuple[DurableStage, ...]
     assistant_messages: tuple[AssistantSummary, ...]
     cq_changes: tuple[CQChange, ...] = ()
+
+
+@dataclass(frozen=True)
+class SelectedProposals:
+    plan: PlanProposal | None
+    model: ModelProposal | None
+    model_stage: DurableStage | None
+
+
+def selected_proposals(
+    prepared: PreparedModellingRun, output: ModellingOutput,
+) -> SelectedProposals:
+    """Select proposals through the terminal model's frozen recipe bindings."""
+    plan_id, model_id = terminal_model_stage_ids(prepared.prompt_yaml)
+    if ((output.selected_plan_stage_id is not None and output.selected_plan_stage_id != plan_id)
+            or (output.selected_model_stage_id is not None and output.selected_model_stage_id != model_id)):
+        raise ValueError("saved proposal selection differs from frozen recipe")
+    plan_stage = next((stage for stage in output.stages if stage.stage_id == plan_id), None)
+    model_stage = next((stage for stage in output.stages if stage.stage_id == model_id), None)
+    plan = (plan_stage.proposal if plan_stage and plan_stage.report.valid
+            and isinstance(plan_stage.proposal, PlanProposal) else None)
+    model = (model_stage.proposal if model_stage and model_stage.report.valid
+             and isinstance(model_stage.proposal, ModelProposal) else None)
+    return SelectedProposals(plan, model, model_stage)
 
 
 def _rdf_file(value: RdfInput) -> DurableRdfFile:
@@ -121,9 +148,11 @@ def _candidate(stage: ModellingStageResult) -> DurableCandidate | None:
 
 def _stage(stage: ModellingStageResult) -> DurableStage:
     proposal = stage.proposal
-    kind: Literal["annotation", "plan", "model"] | None = None
+    kind: Literal["annotation", "cq", "plan", "model"] | None = None
     if isinstance(proposal, AnnotationDraft):
         kind = "annotation"
+    elif isinstance(proposal, CQProposal):
+        kind = "cq"
     elif isinstance(proposal, PlanProposal):
         kind = "plan"
     elif isinstance(proposal, ModelProposal):
@@ -195,9 +224,12 @@ def encode_modelling_result(prepared: PreparedModellingRun, result: ModellingRes
     assistants = tuple(item for stage in result.stages
                        if (item := _assistant(stage, prepared)) is not None)
     report = result.stages[-1].report if result.stages else ValidationReport(valid=False)
+    plan_id, model_id = terminal_model_stage_ids(prepared.prompt_yaml)
     output = ModellingOutput(
         status=result.status, input_sha256=prepared.input_sha256,
-        prompt_sha256=prepared.prompt_sha256, report=report, stages=stages,
+        prompt_sha256=prepared.prompt_sha256,
+        selected_plan_stage_id=plan_id, selected_model_stage_id=model_id,
+        report=report, stages=stages,
         assistant_messages=assistants, cq_changes=_cq_changes(prepared, result),
     )
     encoded = json.dumps(output.model_dump(mode="json"), ensure_ascii=False)

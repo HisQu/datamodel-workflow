@@ -39,6 +39,28 @@ class ProposedQuestion(FrozenModel):
     scope: Literal["document", "segment", "corpus"] = "document"
 
 
+def _validate_questions(
+    questions: tuple[ProposedQuestion, ...], unresolved: tuple[str, ...],
+) -> None:
+    ids = [question.id for question in questions]
+    if len(ids) != len(set(ids)):
+        raise ValueError("plan question IDs must be unique")
+    if any(not item.strip() or len(item) > 4_000 for item in unresolved):
+        raise ValueError("unresolved items need bounded nonempty text")
+
+
+class CQProposal(FrozenModel):
+    """Independent proposed CQ artifact, with no executable or reviewed authority."""
+
+    questions: tuple[ProposedQuestion, ...] = Field(min_length=1, max_length=100)
+    unresolved: tuple[str, ...] = Field(default=(), max_length=100)
+
+    @model_validator(mode="after")
+    def valid_questions(self) -> Self:
+        _validate_questions(self.questions, self.unresolved)
+        return self
+
+
 class PlanProposal(FrozenModel):
     """A model's proposed interpretation, before CQ catalogue promotion."""
 
@@ -48,11 +70,7 @@ class PlanProposal(FrozenModel):
 
     @model_validator(mode="after")
     def unique_questions(self) -> Self:
-        ids = [question.id for question in self.questions]
-        if len(ids) != len(set(ids)):
-            raise ValueError("plan question IDs must be unique")
-        if any(not item.strip() or len(item) > 4_000 for item in self.unresolved):
-            raise ValueError("unresolved items need bounded nonempty text")
+        _validate_questions(self.questions, self.unresolved)
         return self
 
 
@@ -231,6 +249,11 @@ def parse_proposal(
 def parse_plan(raw: str) -> tuple[PlanProposal | None, tuple[AnnotationIssue, ...]]:
     """Parse a strict JSON plan; malformed model output becomes feedback issues."""
     return parse_proposal(raw, "plan", PlanProposal)
+
+
+def parse_cqs(raw: str) -> tuple[CQProposal | None, tuple[AnnotationIssue, ...]]:
+    """Parse proposed natural-language questions without assigning review authority."""
+    return parse_proposal(raw, "cq", CQProposal)
 
 
 def parse_model(raw: str) -> tuple[ModelProposal | None, tuple[AnnotationIssue, ...]]:

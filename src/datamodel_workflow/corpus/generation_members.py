@@ -2,11 +2,22 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any, cast
 
 from .models import CorpusScope, SourceConflict
 
 Row = dict[str, Any]
+
+
+def document_id_filter(after: str | None, query_prefix: str) -> Row:
+    """Use the same literal ID range in head and published-generation scans."""
+    match: Row = {}
+    if after is not None:
+        match["$gt"] = after
+    if query_prefix:
+        match["$regex"] = "^" + re.escape(query_prefix)
+    return {"document_id": match} if match else {}
 
 
 class GenerationMembers:
@@ -65,8 +76,9 @@ class GenerationMembers:
 
     async def list_candidates(
         self, scope: CorpusScope, after: str | None, limit: int, *, session: Any,
+        query_prefix: str = "",
     ) -> dict[str, Row]:
-        query = {"document_id": {"$gt": after}} if after is not None else {}
+        query = document_id_filter(after, query_prefix)
         cursor = await self.members.aggregate(self._active_pipeline(
             scope, query, limit,
         ), session=session)

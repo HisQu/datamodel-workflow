@@ -9,6 +9,7 @@ import { ModelSelection } from "../../types/modelCatalog";
 import { createThreadApi } from "../../threads/api";
 import { ThreadCapabilities, WorkflowContextChoice } from "../../threads/types";
 import WorkflowPreparation from "./WorkflowPreparation";
+import SourcePicker from "../source/SourcePicker";
 
 interface Props {
   api: ApiClient;
@@ -50,11 +51,15 @@ export default function ThreadComposer({ api, ownerId = null, documentId, onSave
       <AppButton variant={task === "extraction" ? "primary" : "secondary"} aria-pressed={task === "extraction"}
         onClick={() => setTask("extraction")}>{t("threads.extractionTask")}</AppButton>
     </div>}
-    {!savedThread && <><label className={FORM_LABEL_CLASS} htmlFor="threads-document">{t("threads.documentId")}</label>
-      <div className="threads-actions"><input id="threads-document" className={FORM_CONTROL_CLASS} value={enteredDocumentId}
-        onChange={event => setEnteredDocumentId(event.target.value)} disabled={busy || documentIds.length >= 20}
-        onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); addDocument(); } }} />
-        <AppButton disabled={busy || !target || documentIds.includes(target) || documentIds.length >= 20} onClick={addDocument}>{t("threads.addRecord")}</AppButton></div>
+    {!savedThread && <><SourcePicker label={t("threads.chooseRecord")} disabled={busy || documentIds.length >= 20}
+      excludeIds={documentIds} onSelect={record => setDocumentIds(ids => [...ids, record.document_id])} />
+      <details><summary>{t("threads.exactRecordId")}</summary>
+        <label className={FORM_LABEL_CLASS} htmlFor="threads-document">{t("threads.documentId")}</label>
+        <div className="threads-actions"><input id="threads-document" className={FORM_CONTROL_CLASS} value={enteredDocumentId}
+          onChange={event => setEnteredDocumentId(event.target.value)} disabled={busy || documentIds.length >= 20}
+          onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); addDocument(); } }} />
+          <AppButton disabled={busy || !target || documentIds.includes(target) || documentIds.length >= 20} onClick={addDocument}>{t("threads.addRecord")}</AppButton></div>
+      </details>
       <div className="threads-chips">{documentIds.map(id => <span key={id} className="threads-chip">{id}
         <button type="button" aria-label={t("threads.removeRecord", { id })} onClick={() => setDocumentIds(ids => ids.filter(value => value !== id))}>×</button>
       </span>)}</div></>}

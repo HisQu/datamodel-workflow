@@ -86,10 +86,13 @@ def create_import_router(
 
     @router.get("/records")
     async def records(user: Reader, after: str | None = Query(default=None, max_length=MAX_LISTING_CURSOR),
-                      limit: int = Query(default=50, ge=1, le=100)) -> dict[str, Any]:
+                      limit: int = Query(default=50, ge=1, le=100),
+                      q: str = Query(default="", max_length=120)) -> dict[str, Any]:
         with import_errors():
             corpus = await service_factory()
-            rows, cursor = await corpus.repository.list_current(corpus.scope, after=after, limit=limit)
+            rows, cursor = await corpus.repository.list_current(
+                corpus.scope, after=after, limit=limit, query_prefix=q,
+            )
             return {"items": [{"document_id": row.document.document_id,
                                "current": row.document.model_dump(),
                                "preview": "\n".join(row.sections)[:180]} for row in rows],

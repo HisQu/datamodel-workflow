@@ -6,6 +6,7 @@ import json
 from dataclasses import replace
 
 import pytest
+import yaml
 from gta.completion import (
     CompletionResponse,
     CompletionService,
@@ -40,6 +41,7 @@ from tests.support.modelling import (
     EX,
     SOURCE,
 )
+from tests.support.modelling import cq_first_recipe
 from tests.support.modelling import (
     model_response as _model,
 )
@@ -65,6 +67,73 @@ def _response(value: str) -> CompletionResponse:
         message=Message(role="assistant", content=value),
         usage=Usage(input_tokens=100, output_tokens=100),
     )
+
+
+def test_existing_plan_json_field_order_stays_frozen() -> None:
+    plan = PlanProposal.model_validate_json(_plan())
+    assert plan.model_dump_json().startswith('{"summary":')
+    assert list(json.loads(plan.model_dump_json())) == ["summary", "questions", "unresolved"]
+
+
+@pytest.mark.asyncio
+async def test_cq_first_stage_is_frozen_and_preserved_through_plan() -> None:
+    recipe = yaml.safe_dump(cq_first_recipe())
+    plan = json.loads(_plan())
+    cqs = json.dumps({"questions": plan["questions"], "unresolved": []})
+    adapter = MockAdapter([_response(cqs), _response(_plan()), _response(_model())])
+    prepared = prepare_modelling(_inputs(), prompt_yaml=recipe, source=SOURCE)
+    preview = renderable_modelling_stage_messages(prepared)
+    assert [stage_id for stage_id, _, _ in preview] == ["questions"]
+    result = await run_modelling(prepared, service=CompletionService(adapter))
+    assert result.status == "proposed", result.stages
+    assert [stage.stage_id for stage in result.stages] == ["questions", "plan", "turtle"]
+    assert adapter.requests[0].messages == preview[0][2]
+    assert "Who petitioned?" in str(adapter.requests[1].messages)
+    durable = encode_modelling_result(prepared, result).model_dump(mode="json")
+    assert durable["stages"][0]["proposal_kind"] == "cq"
+    assert durable["stages"][0]["proposal"]["questions"] == durable["stages"][1]["proposal"]["questions"]
+    assert durable["stages"][0]["transcript"]
+
+
+@pytest.mark.asyncio
+async def test_bound_cqs_cannot_be_silently_changed_by_plan() -> None:
+    recipe = yaml.safe_dump(cq_first_recipe())
+    plan = json.loads(_plan())
+    cqs = json.dumps({"questions": plan["questions"]})
+    changed = json.loads(_plan())
+    changed["questions"][0]["question"] = "Which person asked for support?"
+    adapter = MockAdapter([_response(cqs), _response(json.dumps(changed))])
+    inputs = _inputs(feedback_limit=0)
+    result = await run_modelling(
+        prepare_modelling(inputs, prompt_yaml=recipe, source=SOURCE),
+        service=CompletionService(adapter),
+    )
+    assert result.status == "needs_review"
+    assert [stage.stage_id for stage in result.stages] == ["questions", "plan"]
+    assert {issue.code for issue in result.stages[-1].report.issues} == {"cq_questions_changed"}
+    assert len(adapter.requests) == 2
+
+
+@pytest.mark.asyncio
+async def test_malformed_cqs_use_existing_feedback_and_shared_run_budget() -> None:
+    recipe = yaml.safe_dump(cq_first_recipe())
+    questions = json.loads(_plan())["questions"]
+    valid_cqs = json.dumps({"questions": questions})
+    adapter = MockAdapter([
+        _response('{"questions":[{"id":"q1","question":"A?","rationale":"R"},'
+                  '{"id":"q1","question":"B?","rationale":"R"}]}'),
+        _response(valid_cqs),
+    ])
+    result = await run_modelling(
+        prepare_modelling(_inputs(feedback_limit=1, max_total_provider_calls=2),
+                          prompt_yaml=recipe, source=SOURCE),
+        service=CompletionService(adapter),
+    )
+    assert result.status == "needs_review"
+    assert [stage.stage_id for stage in result.stages] == ["questions", "plan"]
+    assert [turn.report.valid for turn in result.stages[0].turns] == [False, True]
+    assert result.stages[1].report.issues[0].code == "run_budget_exceeded"
+    assert len(adapter.requests) == 2
 
 
 def test_preparation_rejects_unpinned_module_or_shape_inputs() -> None:

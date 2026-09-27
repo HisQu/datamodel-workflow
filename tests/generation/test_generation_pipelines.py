@@ -11,6 +11,7 @@ from src.datamodel_workflow.generation.prompts import (
     bundled_modelling_prompt,
     parse_prompt_set,
 )
+from tests.support.modelling import cq_first_recipe
 
 
 def test_both_installed_recipes_keep_their_single_order_authority() -> None:
@@ -90,6 +91,33 @@ def _typed_replanning_recipe() -> dict:
     final_model["messages"][-1]["template"] += "\nPrior model:\n{input.prior_model}"
     prompt["stages"] += [revised_plan, final_model]
     return prompt
+
+
+def test_cq_first_recipe_has_separate_typed_question_artifact() -> None:
+    stages = resolve_installed_pipeline(
+        parse_prompt_set(yaml.safe_dump(cq_first_recipe())), "datamodel",
+    )
+    assert [stage.parser for stage in stages] == ["cq", "plan", "model"]
+    assert [stage.depends_on for stage in stages] == [(), ("questions",), ("plan",)]
+    catalogue = {item["type"]: item for item in stage_type_catalogue()}
+    assert catalogue["cq"]["output"] == "cqs"
+    assert {port["name"]: port["accepts"] for port in catalogue["plan"]["inputs"]}["cqs"] == "cqs"
+    starter = cq_first_recipe()
+    starter["stages"][0]["messages"] = catalogue["cq"]["starter_messages"]
+    resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(starter)), "datamodel")
+
+
+def test_cq_binding_rejects_wrong_artifact_and_unrendered_input() -> None:
+    wrong = cq_first_recipe()
+    wrong["stages"][1]["inputs"]["cqs"] = "plan"
+    with pytest.raises(ValueError, match="later or unknown"):
+        parse_prompt_set(yaml.safe_dump(wrong))
+    missing = cq_first_recipe()
+    missing["stages"][1]["messages"][-1]["template"] = missing["stages"][1]["messages"][-1]["template"].replace(
+        "{input.cqs}", "unbound questions",
+    )
+    with pytest.raises(ValueError, match="unused typed input"):
+        parse_prompt_set(yaml.safe_dump(missing))
 
 
 def test_typed_replanning_uses_exact_producers_and_derived_dependencies() -> None:

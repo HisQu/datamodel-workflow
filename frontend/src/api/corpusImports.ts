@@ -8,6 +8,18 @@ export interface CorpusRecord {
   preview: string;
 }
 
+export interface CorpusRecordsPage {
+  items: CorpusRecord[];
+  next_after: string | null;
+}
+
+export interface CorpusRecordsQuery {
+  after?: string;
+  q?: string;
+  limit?: number;
+  signal?: AbortSignal;
+}
+
 export interface ImportRecipe {
   version: 1;
   format: "csv" | "json" | "text";
@@ -118,8 +130,9 @@ export interface ImportScansPage {
 export function corpusImportApi(fetchJSON: FetchJSON) {
   const client = createApiClient(fetchJSON);
   return {
-    records: (after?: string) => client.get<{ items: CorpusRecord[]; next_after: string | null }>(
-      `/api/corpus/records?${new URLSearchParams({ limit: "50", ...(after ? { after } : {}) })}`),
+    records: ({ after, q, limit = 50, signal }: CorpusRecordsQuery = {}) => client.get<CorpusRecordsPage>(
+      `/api/corpus/records?${new URLSearchParams({ limit: String(limit), ...(q ? { q } : {}),
+        ...(after ? { after } : {}) })}`, { signal }),
     capabilities: () => client.get<ImportCapabilities>("/api/corpus/import-capabilities"),
     recent: () => client.get<{ items: RecentImport[] }>("/api/corpus/imports"),
     upload: (file: File, recipe: ImportRecipe, operationId: string, rights?: { license?: string; attribution?: string }) => {

@@ -4,6 +4,7 @@ import { ApiClient } from "../../api/client";
 import ThreadComposer from "./ThreadComposer";
 
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+jest.mock("../source/SourcePicker", () => ({ __esModule: true, default: () => null }));
 
 test("extraction is an explicit thread purpose and may link several records for later one-source runs", () => {
   const onSave = jest.fn(async () => {});

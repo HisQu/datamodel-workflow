@@ -4,22 +4,21 @@ from __future__ import annotations
 
 from typing import Literal
 
-from .prompts import PromptSet, PromptStage, parse_prompt_set, placeholders
+from .prompts import PromptSet, PromptStage, bundled_cq_prompt, parse_prompt_set, placeholders
 
 
 # These are the data contracts between installed stage implementations. Text,
 # examples and ontology context remain frozen request inputs, not graph nodes.
 _OUTPUT_KIND = {
-    "annotation": "annotations", "plan": "plan", "model": "model",
+    "annotation": "annotations", "plan": "plan", "model": "model", "cq": "cqs",
 }
 _INPUT_KINDS = {
     "annotation": {},
-    "plan": {"annotations": "annotations", "prior_model": "model"},
+    "cq": {"prior_model": "model"},
+    "plan": {"annotations": "annotations", "cqs": "cqs", "prior_model": "model"},
     "model": {"plan": "plan", "prior_model": "model"},
 }
-_REQUIRED_INPUTS = {"annotation": (), "plan": (), "model": ("plan",)}
-
-
+_REQUIRED_INPUTS = {"annotation": (), "cq": (), "plan": (), "model": ("plan",)}
 def stage_output_kind(stage: PromptStage) -> str:
     """Return the semantic type emitted by an installed composable stage."""
     try:
@@ -40,12 +39,15 @@ def input_port_for_output(consumer: PromptStage, output_kind: str) -> str:
 def stage_type_catalogue() -> list[dict[str, object]]:
     """Expose the same allowed ports and producer types used by validation."""
     from .request_tools import available_tool_names
+    cq_messages = parse_prompt_set(bundled_cq_prompt()).stages[0].messages
 
     return [
         {
             "type": kind,
             "output": output,
             "tools": list(available_tool_names()) if kind != "annotation" else [],
+            **({"starter_messages": [message.model_dump(mode="json") for message in cq_messages]}
+               if kind == "cq" else {}),
             "inputs": [
                 {"name": name, "accepts": accepted, "required": name in _REQUIRED_INPUTS[kind]}
                 for name, accepted in _INPUT_KINDS[kind].items()
@@ -102,7 +104,7 @@ def _resolve_composed(prompt_set: PromptSet, task: str) -> tuple[PromptStage, ..
         elif not {"intent", "sources", "guidelines", "datamodel.relevant",
                   "interpretation_policy", "proposal_schema"} <= markers:
             raise ValueError(
-                "modelling prompts must include intent, sources, model, guidelines, policy and output schema"
+                f"{kind} prompts must include intent, sources, model, guidelines, policy and output schema"
             )
         prior[stage.id] = output
         resolved.append(stage.model_copy(update={"depends_on": tuple(dict.fromkeys(stage.inputs.values()))}))

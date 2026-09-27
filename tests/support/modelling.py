@@ -10,7 +10,9 @@ import yaml
 from src.datamodel_workflow.content_hash import utf8_sha256
 from src.datamodel_workflow.datamodel_snapshots.models import SnapshotManifest, git_blob_sha
 from src.datamodel_workflow.generation.context import CompletionSelection
-from src.datamodel_workflow.generation.prompts import PromptSource
+from src.datamodel_workflow.generation.prompts import (
+    PromptSource, bundled_cq_prompt, bundled_modelling_prompt,
+)
 from src.datamodel_workflow.generation.modelling import ModellingInput
 from src.datamodel_workflow.generation.stages.modelling import SourceDocument
 from src.datamodel_workflow.projects.context import DatamodelSnapshotRef
@@ -43,6 +45,23 @@ SOURCE = PromptSource(
     repository="HisQu/test", commit_sha="a" * 40,
     path="prompts/default/rg_modelling_v1.yaml", scope="default",
 )
+
+
+def cq_first_recipe() -> dict:
+    """A typed CQ, plan and model recipe over the installed modelling prompt."""
+    prompt = yaml.safe_load(bundled_modelling_prompt())
+    prompt["schema_version"] = 2
+    plan, model = prompt["stages"]
+    model.pop("depends_on")
+    model["inputs"] = {"plan": plan["id"]}
+    model["messages"][-1]["template"] = model["messages"][-1]["template"].replace(
+        "{stage.plan.output}", "{input.plan}",
+    )
+    cq = yaml.safe_load(bundled_cq_prompt())["stages"][0]
+    plan["inputs"] = {"cqs": "questions"}
+    plan["messages"][-1]["template"] += "\nPreserve these questions: {input.cqs}"
+    prompt["stages"] = [cq, plan, model]
+    return prompt
 
 
 def rdf_input(path: str, value: str) -> RdfInput:

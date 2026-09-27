@@ -49,13 +49,13 @@ test("a stale next page clears the old listing and refresh preserves the open re
   render(<CorpusWorkspace selectedDocumentId="selected" onSelectDocument={onSelect} onOpenThread={jest.fn()} />);
   fireEvent.click(await screen.findByRole("button", { name: "corpus.loadMore" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("corpus.listChanged");
-  expect(mockRecords).toHaveBeenLastCalledWith("old-cursor");
+  expect(mockRecords).toHaveBeenLastCalledWith(expect.objectContaining({ after: "old-cursor", q: "" }));
   expect(screen.queryByText("Old preview")).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "corpus.loadMore" })).not.toBeInTheDocument();
   expect(screen.getByText("Source text")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "corpus.refreshList" }));
   expect(await screen.findByText("New preview")).toBeInTheDocument();
-  expect(mockRecords).toHaveBeenLastCalledWith(undefined);
+  expect(mockRecords).toHaveBeenLastCalledWith(expect.objectContaining({ q: "" }));
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   expect(onSelect).not.toHaveBeenCalled();
 });

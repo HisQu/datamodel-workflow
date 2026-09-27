@@ -3,19 +3,53 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import WorkflowOverview from "./WorkflowOverview";
 import { RecipeSet } from "../../threads/recipes";
 
+const mockFitView = jest.fn().mockResolvedValue(true);
+let mockNodeCount = 0;
+
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock("@xyflow/react", () => {
   const React = require("react");
   return { Background: () => null, Position: { Right: "right", Left: "left" },
-    MarkerType: { ArrowClosed: "arrowclosed" }, ReactFlow: ({ nodes, edges, defaultEdgeOptions, onNodeClick }: any) =>
-    React.createElement("div", {},
+    MarkerType: { ArrowClosed: "arrowclosed" },
+    ReactFlow: ({ nodes, edges, defaultEdgeOptions, onNodeClick, onInit, children }: any) => {
+      mockNodeCount = nodes.length;
+      onInit({ fitView: mockFitView });
+      return React.createElement("div", {},
       nodes.map((node: any) => React.createElement("button", { key: node.id,
         onClick: () => onNodeClick(null, node) }, node.id)),
       React.createElement("output", { "data-testid": "connections" },
         edges.map((edge: any) => `${edge.source}->${edge.target}:${edge.label}`).join(",")),
       React.createElement("output", { "data-testid": "geometry" },
         `${nodes.map((node: any) => `${node.targetPosition}/${node.sourcePosition}`).join(",")};` +
-        `${defaultEdgeOptions.type}/${defaultEdgeOptions.markerEnd.type}`)) };
+        `${defaultEdgeOptions.type}/${defaultEdgeOptions.markerEnd.type}`), children);
+    } };
+});
+
+test("adding a stage fits the enlarged graph once without refitting on selection or rename", () => {
+  const animationFrame = jest.spyOn(window, "requestAnimationFrame").mockImplementation(callback => {
+    callback(0);
+    return 1;
+  });
+  mockFitView.mockClear();
+  const plan = { id: "plan", parser: "plan" as const, validator: "plan" as const,
+    inputs: {}, messages: [] };
+  const model = { id: "model", parser: "model" as const, validator: "model" as const,
+    inputs: { plan: "plan" }, messages: [] };
+  const recipe: RecipeSet = { schema_version: 2, id: "work", stages: [plan, model] };
+  const view = render(<WorkflowOverview recipe={recipe} selectedId="plan" onSelect={jest.fn()} />);
+  expect(mockFitView).not.toHaveBeenCalled();
+  const withCq: RecipeSet = { ...recipe, stages: [
+    { id: "cq_2", parser: "cq", validator: "cq", inputs: {}, messages: [] }, plan, model,
+  ] };
+  view.rerender(<WorkflowOverview recipe={withCq} selectedId="plan" onSelect={jest.fn()} />);
+  expect(mockFitView).toHaveBeenCalledTimes(1);
+  expect(mockFitView).toHaveBeenCalledWith({ padding: 0.2, duration: 0 });
+  view.rerender(<WorkflowOverview recipe={withCq} selectedId="model" onSelect={jest.fn()} />);
+  view.rerender(<WorkflowOverview recipe={{ ...withCq, stages: [
+    { ...withCq.stages[0], id: "cq_renamed" }, plan, model,
+  ] }} selectedId="cq_renamed" onSelect={jest.fn()} />);
+  expect(mockFitView).toHaveBeenCalledTimes(1);
+  animationFrame.mockRestore();
 });
 
 test("overview selects a step and draws only its executable input bindings", () => {

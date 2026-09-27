@@ -296,6 +296,8 @@ Each step is a reviewable sub-delivery within the coherent refactor scope.
 | [27. External sources and bring-your-own corpus](Workpackage27.md) | WP16 generic corpus contract, WP26; shared credential primitives from WP17 when needed | Bounded upload/Mongo sample implemented; read-only production credential, durable paging and full refresh remain, section 3.6 |
 | [28. Reviewed cleaning and mapping into the datamodel](Workpackage28.md) | WP26/27 input slice, WP10 and WP20 candidate/release; reuse WP21 execution | Semantic integration, section 3.6 |
 | [29. In-app research pipelines, prompt sections and scoped skills](Workpackage29.md) | WP8/9/11 + WP16 generic configuration; WP26/27 capabilities when selected | Core architecture confirmation, section 3.7 |
+| [30. Versioned CQ workspace and Pipelines view](Workpackage30.md) | WP10/11 CQ owners and WP29 executable recipe; reuse WP21 batch execution | Section 3.4 CQ editing and section 3.7 presentation; complete canvas authoring last |
+| [31. Consolidate competency questions throughout research](Workpackage31.md) | WP5 revision/access boundary, WP10/11 question artifacts, WP29 typed inputs; WP12 for catalogue promotion | Section 3.4 and C19; manual decisions first, optional CQ-Manager capture separately |
 
 ### Milestones
 

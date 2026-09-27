@@ -1,5 +1,17 @@
 import { corpusImportApi } from "./corpusImports";
 
+test("record lookup sends a bounded prefix, cursor and cancellation signal", async () => {
+  const fetchJSON = jest.fn().mockResolvedValue({ items: [], next_after: null });
+  const signal = new AbortController().signal;
+  await corpusImportApi(fetchJSON).records({ q: "a/b.", after: "cursor", limit: 20, signal });
+  const [url, init] = fetchJSON.mock.calls[0];
+  const parsed = new URL(String(url), "http://localhost");
+  expect(parsed.searchParams.get("q")).toBe("a/b.");
+  expect(parsed.searchParams.get("after")).toBe("cursor");
+  expect(parsed.searchParams.get("limit")).toBe("20");
+  expect(init.signal).toBe(signal);
+});
+
 test("upload sends reviewed field mapping and rights as multipart data", async () => {
   const fetchJSON = jest.fn().mockResolvedValue({ import_id: "import-1" });
   const api = corpusImportApi(fetchJSON);

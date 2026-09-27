@@ -17,7 +17,7 @@ sign off replacement of the NER and OPA repository workflows.
    historical correctness. Removing `{intent}` from a required stage must fail.
 5. Use the shared palette and connected overview to add/reorder supported stages,
    inspect node/edge bindings, choose tools and validate a plan → model → replan →
-   model recipe. Only annotation/plan/model stage kinds are installed. Removing a
+   model recipe. Annotation/CQ/plan/model stage kinds are installed. Removing a
    referenced stage must fail validation until its bindings are corrected.
 6. Choose **Use installed recipe** to discard the draft and restore the original
    generation selection. Closing the editor alone must not discard edits or
@@ -60,7 +60,49 @@ and browser component request races. The local trial also prepared the four-stag
 RG recipe and rejected a mismatched preview hash with HTTP 409 before enqueue or
 provider calls. A completed paid run and historian assessment remain separate checks.
 
+## CQ-first and source lookup verification (2026-09-27)
+
+The local verification account saved `cq_first_review_20260927` at Git commit
+`8c0ecc0b533f36278410305968ddf53616edafe7`. Its real prepared preview starts with
+CQ proposal, then planning, then modelling; input identity is
+`168c45cd4f00575710190b9d9c340f639ee7968c41b45ac7b05adf0f64c72dad`.
+Browser checks verified the typed CQ-to-plan binding, Git save, resolved preview,
+server-side source prefix lookup and keyboard selection. No generation call was
+sent. Offline provider fixtures verify execution, bounded retry/budget behavior,
+exact question preservation and saved stage transcripts.
+
+A repeated-plan regression also verifies that review, readiness, publication and
+extraction use the plan selected by the terminal model, even when a later unused
+plan exists. They share one selector derived from the frozen recipe. Optional
+stage IDs on new results help the UI display that selection; backend selection
+also works for older results without those fields and rejects mismatched IDs.
+The original plan JSON field order remains stable so existing hashes are preserved.
+
+The complete software suite passed 1,021 offline backend tests, 196 disposable-Mongo
+tests and 252 frontend tests. Two store integration tests skipped because their
+Fuseki endpoints were not configured. Strict type checks, lint, the test ownership
+guard and the production build passed. A browser layout regression also verified
+that adding the CQ step keeps all three nodes visible and renaming preserves
+focus and the viewport. This is software evidence; no new live-model or historian
+acceptance is implied.
+
 ## Pending thread-path acceptance
+
+To inspect the independent CQ step without a model call, customize a modelling
+recipe and choose **Propose questions** in **Add to workflow**. The new step appears
+before the first plan and supplies its **Proposed questions** input. If the plan
+already has a CQ binding, it stays unchanged until you explicitly select another.
+Inspect the prompt, validate and save the recipe, then use **Preview inputs** to
+see the resolved first-stage source and intent. Validation and preview cost no
+generation tokens. A later run records the CQ proposal independently; human
+consolidation, its reason and approval remain [WP31](../Workpackage31.md) work.
+
+In **Sources** or a thread's record selector, type the beginning of a managed
+record ID. Matching pages come from the server, not just rows already loaded in
+the browser. Arrow keys and Enter select a suggestion; Escape or leaving the
+control closes it. **Exact record ID** still resolves known RG records that have
+not yet entered the managed listing. Suggestions grant no access or frozen-run
+mutation authority; the server resolves selected material again when linking.
 
 The following checks are required before calling the old NER and OPA workflows
 replaced. Keep them pending until implementation and local evidence are complete;

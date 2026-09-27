@@ -97,23 +97,31 @@ def _parse_cursor(value: str) -> tuple[int, str]:
         raise ValueError("invalid history cursor") from error
 
 
-def _listing_cursor(scope: CorpusScope, version: int, document_id: str) -> str:
-    value = json.dumps((scope_key(scope), version, document_id),
+def _listing_cursor(scope: CorpusScope, version: int, document_id: str,
+                    query: str = "") -> str:
+    parts = (scope_key(scope), version, document_id)
+    value = json.dumps((*parts, query) if query else parts,
                        ensure_ascii=False, separators=(",", ":"))
     return base64.urlsafe_b64encode(value.encode("utf-8")).decode("ascii").rstrip("=")
 
 
-def _parse_listing_cursor(value: str, scope: CorpusScope) -> tuple[int, str]:
+def _parse_listing_cursor(value: str, scope: CorpusScope,
+                          query: str = "") -> tuple[int, str]:
     if not isinstance(value, str) or not 1 <= len(value) <= MAX_LISTING_CURSOR:
         raise ValueError("invalid source listing cursor")
     try:
         raw = base64.b64decode(value + "=" * (-len(value) % 4), altchars=b"-_", validate=True)
-        encoded_scope, version, document_id = json.loads(raw.decode("utf-8"))
+        parts = json.loads(raw.decode("utf-8"))
+        if not isinstance(parts, list) or len(parts) not in (3, 4):
+            raise ValueError
+        encoded_scope, version, document_id = parts[:3]
+        cursor_query = parts[3] if len(parts) == 4 else ""
         if (encoded_scope != scope_key(scope)
-                or type(version) is not int or version < 0):
+                or type(version) is not int or version < 0
+                or cursor_query != query):
             raise ValueError
         valid_id(document_id, "document ID")
-        if _listing_cursor(scope, version, document_id) != value:
+        if _listing_cursor(scope, version, document_id, query) != value:
             raise ValueError
         return version, document_id
     except (ValueError, TypeError, UnicodeError) as error:

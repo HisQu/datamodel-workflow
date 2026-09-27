@@ -26,8 +26,11 @@ const annotationDocument: RecipeDocument = { ...document, prompt_set: { schema_v
 ] } };
 const stageTypes = { items: [
   { type: "annotation", output: "annotations", inputs: [], tools: [] },
+  { type: "cq", output: "cqs", inputs: [{ name: "prior_model", accepts: "model", required: false }], tools: [],
+    starter_messages: [{ role: "user", template:
+      "Propose source questions for {intent} using {sources}, {guidelines}, {datamodel.relevant}, {interpretation_policy}, and {proposal_schema}." }] },
   { type: "plan", output: "plan", inputs: [{ name: "annotations", accepts: "annotations", required: false },
-    { name: "prior_model", accepts: "model", required: false }], tools: [] },
+    { name: "cqs", accepts: "cqs", required: false }, { name: "prior_model", accepts: "model", required: false }], tools: [] },
   { type: "model", output: "model", inputs: [{ name: "plan", accepts: "plan", required: true },
     { name: "prior_model", accepts: "model", required: false }], tools: ["term_details"] },
 ] };
@@ -108,6 +111,30 @@ test("catalogued model stages can grow beyond the former fixed cap", async () =>
     await screen.findByRole("button", { name: `model_${index + 2}` });
   }
   expect(screen.getByRole("button", { name: "model_4" })).toBeTruthy();
+});
+
+test("CQ palette creates a source-grounded step and binds its output through preview and save", async () => {
+  const post = jest.fn().mockResolvedValue(preview);
+  const put = jest.fn().mockResolvedValue({ source: { commit_sha: "c".repeat(40) }, blob_sha: "d".repeat(40) });
+  const { onChoiceChange } = setup({ get: jest.fn().mockResolvedValue(document), post, put } as unknown as ApiClient);
+  expand();
+  await screen.findByText("1. plan");
+  fireEvent.click(screen.getByRole("button", { name: "threads.recipeCustomize" }));
+  fireEvent.change(screen.getByLabelText("threads.recipeAddPalette"), { target: { value: "stage:cq" } });
+  fireEvent.click(screen.getByRole("button", { name: "threads.recipeAdd" }));
+  await screen.findByRole("button", { name: "cq_2" });
+  fireEvent.click(screen.getByRole("button", { name: "threads.recipeValidate" }));
+  await screen.findByText("threads.recipeValid");
+  const content = post.mock.calls[0][1].content as string;
+  expect(content).toContain("parser: cq");
+  expect(content).toContain("{input.cqs}");
+  expect(content).toContain("Propose source questions");
+  expect(content).toContain("{proposal_schema}");
+  fireEvent.click(screen.getByRole("button", { name: "threads.recipeSave" }));
+  await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+  expect(put.mock.calls[0][1].content).toBe(content);
+  expect(onChoiceChange).toHaveBeenLastCalledWith({ owner_id: "owner", set_id: "model_default_custom",
+    commit_sha: "c".repeat(40) });
 });
 
 test("composition fetches the installed annotation template, validates and saves one pinned modelling recipe", async () => {

@@ -16,22 +16,31 @@ function countTriples(content?: string): number {
 
 export default function ModelDraftReview({ content, revision, sourceDocuments = {}, onOpenDocument }: Props) {
   const { t } = useTranslation();
-  const plan = [...(content.stages ?? [])].reverse().find(stage => stage.proposal_kind === "plan")?.proposal;
-  const modelStage = [...(content.stages ?? [])].reverse().find(stage => stage.proposal_kind === "model");
+  const plan = (content.selected_plan_stage_id
+    ? content.stages?.find(stage => stage.stage_id === content.selected_plan_stage_id &&
+      stage.proposal_kind === "plan" && stage.report?.valid !== false)
+    : [...(content.stages ?? [])].reverse().find(stage => stage.proposal_kind === "plan"))?.proposal;
+  const modelStage = content.selected_model_stage_id
+    ? content.stages?.find(stage => stage.stage_id === content.selected_model_stage_id && stage.proposal_kind === "model")
+    : [...(content.stages ?? [])].reverse().find(stage => stage.proposal_kind === "model");
+  const cqStage = !plan ? [...(content.stages ?? [])].reverse().find(stage =>
+    stage.proposal_kind === "cq" && stage.report?.valid && stage.proposal?.questions?.length) : null;
   const model = modelStage?.proposal;
   const candidate = modelStage?.candidate;
-  const questions = plan?.questions ?? [];
+  const questionProposal = plan ?? cqStage?.proposal;
+  const questions = questionProposal?.questions ?? [];
   const issues = content.report?.issues ?? [];
   return <section className="threads-review threads-model-review" aria-label={t("threads.modelDraftReview")}>
     <div className="threads-section-heading"><h3>{t("threads.modelDraftReview")}</h3>
       {revision !== undefined && <span>{t("threads.revision", { revision })}</span>}</div>
     <p className="threads-hint">{t("threads.modelProposalNotice")}</p>
+    {cqStage && <p className="threads-hint">{t("threads.cqProposalPendingPlan")}</p>}
     <h4>{t("threads.proposedQuestions")}</h4>
     {questions.length ? <ol>{questions.map(question => <li key={question.id}>
       <strong>{question.question}</strong>{question.rationale && <p className="threads-hint">{question.rationale}</p>}
     </li>)}</ol> : <p className="threads-hint">{t("threads.noProposedQuestions")}</p>}
-    {Boolean(plan?.unresolved?.length) && <><h4>{t("threads.unresolved")}</h4>
-      <ul>{plan!.unresolved!.map((issue, index) => <li key={index}>{issue}</li>)}</ul></>}
+    {Boolean(questionProposal?.unresolved?.length) && <><h4>{t("threads.unresolved")}</h4>
+      <ul>{questionProposal!.unresolved!.map((issue, index) => <li key={index}>{issue}</li>)}</ul></>}
     {Boolean(content.cq_changes?.length) && <><h4>{t("threads.questionChanges")}</h4>
       <ul>{content.cq_changes!.map((change, index) => <li key={`${change.question_id}-${index}`}>
         <strong>{t(`threads.cqChange.${change.kind}`)}</strong> {change.current?.question || change.previous?.question || change.question_id}

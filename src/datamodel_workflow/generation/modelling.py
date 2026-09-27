@@ -44,10 +44,12 @@ from .request_tools import RequestToolContext
 from .stages.annotate import parse_annotation, validate_annotation
 from .stages.modelling import (
     AssertionRef,
+    CQProposal,
     ModelProposal,
     PlanProposal,
     SourceDocument,
     parse_model,
+    parse_cqs,
     parse_plan,
 )
 
@@ -224,7 +226,7 @@ class PreparedModellingRun(FrozenModel):
 @dataclass(frozen=True)
 class ModellingStageResult:
     stage_id: str
-    proposal: PlanProposal | ModelProposal | AnnotationDraft | None
+    proposal: CQProposal | PlanProposal | ModelProposal | AnnotationDraft | None
     report: ValidationReport
     turns: tuple[GenerationTurn, ...]
     transcript: tuple[Message, ...]
@@ -329,7 +331,7 @@ def _values(inputs: ModellingInput) -> dict[str, str]:
 def render_modelling_stage_messages(
     prompt_set: PromptSet, stage: PromptStage, inputs: ModellingInput,
     values: dict[str, str], *, source_id: str | None = None,
-    artifacts: dict[str, PlanProposal | ModelProposal | list[dict[str, object]]] | None = None,
+    artifacts: dict[str, CQProposal | PlanProposal | ModelProposal | list[dict[str, object]]] | None = None,
 ) -> tuple[Message, ...]:
     """Render one executable stage from its exact frozen inputs and prior outputs."""
     selected = dict(values)
@@ -339,7 +341,7 @@ def render_modelling_stage_messages(
                 raise ValueError(f"stage input {port} lacks output from {producer_id}")
             artifact = artifacts[producer_id]
             selected[f"input.{port}"] = (
-                artifact.model_dump_json() if isinstance(artifact, (PlanProposal, ModelProposal))
+                artifact.model_dump_json() if isinstance(artifact, (CQProposal, PlanProposal, ModelProposal))
                 else json.dumps(artifact, ensure_ascii=False)
             )
     if stage.parser == "annotation":
@@ -360,8 +362,13 @@ def render_modelling_stage_messages(
             "datamodel.relevant": inputs.context_text,
         })
     else:
-        schema = PlanProposal if stage.parser == "plan" else ModelProposal
-        selected["proposal_schema"] = json.dumps(schema.model_json_schema(), ensure_ascii=False)
+        if stage.parser == "cq":
+            schema = CQProposal.model_json_schema()
+        elif stage.parser == "plan":
+            schema = PlanProposal.model_json_schema()
+        else:
+            schema = ModelProposal.model_json_schema()
+        selected["proposal_schema"] = json.dumps(schema, ensure_ascii=False)
     examples = (
         tuple(format_annotation_example(index, example) for index, example in enumerate(inputs.examples, 1))
         if stage.parser == "annotation" and inputs.example_task == "annotation"
@@ -447,7 +454,7 @@ async def run_modelling(
     run_budget = RunBudget(inputs.max_total_provider_calls, inputs.max_total_estimated_tokens)
     results: list[ModellingStageResult] = []
     plan: PlanProposal | None = None
-    artifacts: dict[str, PlanProposal | ModelProposal | list[dict[str, object]]] = {}
+    artifacts: dict[str, CQProposal | PlanProposal | ModelProposal | list[dict[str, object]]] = {}
     for stage in stages:
         if stage.parser == "annotation":
             annotations: list[dict[str, object]] = []
@@ -505,6 +512,7 @@ async def run_modelling(
         )
         candidate: CandidateCheck | None = None
 
+        selected_cqs = artifacts.get(stage.inputs["cqs"]) if stage.parser == "plan" and "cqs" in stage.inputs else None
         selected_plan = (
             artifacts.get(stage.inputs["plan"])
             if prompt_set.schema_version == 2 and stage.parser == "model"
@@ -514,12 +522,21 @@ async def run_modelling(
         async def evaluate(
             raw: str, _stage_parser: str = stage.parser,
             _plan: PlanProposal | None = selected_plan if isinstance(selected_plan, PlanProposal) else None,
-        ) -> tuple[PlanProposal | ModelProposal | None, ValidationReport]:
+            _cqs: CQProposal | None = selected_cqs if isinstance(selected_cqs, CQProposal) else None,
+        ) -> tuple[CQProposal | PlanProposal | ModelProposal | None, ValidationReport]:
             nonlocal candidate
             candidate = None
+            if _stage_parser == "cq":
+                cq_proposal, issues = parse_cqs(raw)
+                return cq_proposal, ValidationReport(valid=not issues, issues=issues)
             if _stage_parser == "plan":
-                proposal, issues = parse_plan(raw)
-                return proposal, ValidationReport(valid=not issues, issues=issues)
+                plan_proposal, issues = parse_plan(raw)
+                if plan_proposal is not None and _cqs is not None and plan_proposal.questions != _cqs.questions:
+                    issues = (*issues, AnnotationIssue(
+                        code="cq_questions_changed", location="questions",
+                        message="plan must preserve the bound CQ questions exactly; revise them in a CQ stage",
+                    ))
+                return plan_proposal, ValidationReport(valid=not issues, issues=issues)
             model, issues = parse_model(raw)
             if model is None or issues:
                 return model, ValidationReport(valid=False, issues=issues)
@@ -550,7 +567,7 @@ async def run_modelling(
             if tool_context is not None and stage.tools else None
         )
         try:
-            execution: StageExecution[PlanProposal | ModelProposal] = await run_stage(
+            execution: StageExecution[CQProposal | PlanProposal | ModelProposal] = await run_stage(
                 call, evaluate=evaluate, feedback=_feedback,
                 service=service, credentials=credentials, tools=tools, run_budget=run_budget,
             )

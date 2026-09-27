@@ -7,10 +7,9 @@ from dataclasses import replace
 from rdflib import Graph
 
 from ..generation.modelling import PreparedModellingRun
-from ..generation.modelling_output import DurableRdfFile, ModellingOutput
-from ..generation.pipelines import terminal_model_stage_ids
+from ..generation.modelling_output import DurableRdfFile, ModellingOutput, selected_proposals
 from ..generation.prompts import PromptSource
-from ..generation.stages.modelling import ModelProposal, PlanProposal, proposal_revision
+from ..generation.stages.modelling import proposal_revision
 from ..rdf import RdfInput, combined_rdf_input, declared_terms, parse_rdf, verify_file
 from ..threads.models import ModellingDraftRef
 from ..validation.catalogue import candidate_cq_catalogue
@@ -37,17 +36,10 @@ def candidate_from_modelling(
         raise ValueError("modelling draft differs from its frozen attempt")
     if output.status != "proposed" or not output.report.valid:
         raise ValueError("modelling draft needs a technically valid saved proposal")
-    plan_id, model_id = terminal_model_stage_ids(prepared.prompt_yaml)
-    plan = next((stage.proposal for stage in output.stages
-                 if stage.stage_id == plan_id and stage.report.valid
-                 and isinstance(stage.proposal, PlanProposal)), None)
-    model_stage = next((stage for stage in output.stages
-                        if stage.stage_id == model_id and stage.report.valid
-                        and isinstance(stage.proposal, ModelProposal)
-                        and stage.candidate), None)
-    if plan is None or model_stage is None or not isinstance(model_stage.proposal, ModelProposal):
+    selected = selected_proposals(prepared, output)
+    plan, model, model_stage = selected.plan, selected.model, selected.model_stage
+    if plan is None or model is None or model_stage is None or model_stage.candidate is None:
         raise ValueError("modelling draft needs a saved plan and model candidate")
-    model = model_stage.proposal
     durable = model_stage.candidate
     assert durable is not None
     if not durable.modules or not durable.shape_modules:

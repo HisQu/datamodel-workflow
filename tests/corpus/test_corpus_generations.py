@@ -56,6 +56,9 @@ async def test_two_staged_pages_remain_inert_until_one_source_pointer_flip(dispo
     assert [current[key].text for key in ("a", "b")] == ["A", "B"]
     assert (await repo.current(scope, "a")).document.revision == "import-a"
     assert (await repo.list_current(scope))[0][1].document.document_id == "b"
+    matching, end = await repo.list_current(scope, query_prefix="b")
+    assert [row.document.document_id for row in matching] == ["b"]
+    assert end is None
     assert (await repo.read_revision(scope, "a", "import-a")).text == "A"
     assert await repo.current(other, "a") is None
     assert (await repo.original(scope, "a")).revision == "import-a"
@@ -65,6 +68,8 @@ async def test_two_staged_pages_remain_inert_until_one_source_pointer_flip(dispo
         operation_id="correct-b", author_id="editor", reason="OCR correction",
     )
     assert (await repo.current(scope, "b")).document == corrected.document
+    matching, _ = await repo.list_current(scope, query_prefix="b")
+    assert [row.document for row in matching] == [corrected.document]
     assert (await repo.original(scope, "b")).revision == "import-b"
     assert [row.document.revision for row in await repo.history(scope, "b")] == [
         corrected.document.revision, "import-b",

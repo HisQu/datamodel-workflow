@@ -29,13 +29,13 @@ acceptance audit for work created under the new baseline. Compatibility adapters
 exist only for an identified active frontend/CLI consumer and have a retirement
 condition; do not extend them to support obsolete ontology contracts.
 
-Cross-user shared review is not an established feature requirement. The minimum
-workflow is that a person reviews and accepts their own generated draft; reviewer
-assignment, handoff queues, simultaneous editing, voting and multi-stage approvals
-are deferred unless a concrete need is established. This recommended scope does
-not remove revision checks, access control, interrupted-save recovery or D4's
-already agreed opt-in validated batch acceptance. See [Workpackage5](Workpackage5.md)
-and [Workpackage9](Workpackage9.md).
+Personal threads remain owner-scoped. A person can review their own draft;
+the later CQ collaboration requirement is addressed by deliberately sharing
+selected decision evidence through [WP31](Workpackage31.md), without sharing
+private conversations or inferring team approval. Reviewer assignment queues,
+simultaneous editing and voting are not prerequisites. Revision checks, access
+control, interrupted-save recovery and D4's opt-in validated batch acceptance
+still apply. See [Workpackage5](Workpackage5.md) and [Workpackage9](Workpackage9.md).
 
 **ODK/contract amendment (2026-09-22).** Sections 3.3, 3.4, 4.1 and the related
 check/publish wording below now follow the refined execution packages: reviewed shape
@@ -85,6 +85,15 @@ The legacy regest CQ list is not a released catalogue. A flow edit creates a
 semantic revision only when executable content changes; layout is separate.
 Single-document draft trials can precede historical approval, while released
 bulk extraction keeps the existing model, validation and acceptance gates.
+
+**CQ consolidation continuation (2026-09-27).** [WP31](Workpackage31.md) adds
+revision-bound keep, reword, merge, split and defer decisions whenever research
+requires them, including after modelling or extraction. Each decision preserves
+its exact source questions, reasons, attribution and resulting revision. A change
+of meaning requires fresh query/expected-answer review; it cannot rewrite old
+runs, approve a release or add annotation labels. CQ-Manager can supply an explicit
+captured review result through an optional adapter, with its provenance limits
+recorded. It is not a required service for running DMW pipelines.
 
 **How to read this plan.** It fixes goals, ownership, the order of work, and what has to be
 decided. Prompt wording, ranking parameters, schemas and endpoint shapes are decided inside the
@@ -420,6 +429,9 @@ Every module the project develops has three parts that change together:
 existing draft and published-catalogue revision owners. Its UI must distinguish
 proposed text/query, reviewed expectation and released module source; editing a
 regest's legacy question array cannot silently change a module CQ contract.
+[WP31](Workpackage31.md) owns consolidation decisions over those same revisions,
+including selected evidence from external review. A mid-run decision takes effect
+in a new prepared attempt; already running stages keep their frozen inputs.
 
 **Shapes: the ABox contract grows with the TBox.**
 - **Data integration gate.** SHACL checks mapped/extracted instance data against the

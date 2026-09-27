@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Thread, ThreadItem } from "../../threads/types";
 import LinkedRecordsPanel from "./LinkedRecordsPanel";
 
+jest.mock("../source/SourcePicker", () => ({ __esModule: true, default: () => null }));
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, vars?: Record<string, unknown>) =>
   key + (vars?.revision ? ` ${vars.revision}` : "") }) }));
 

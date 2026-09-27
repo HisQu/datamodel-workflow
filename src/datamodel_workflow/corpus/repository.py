@@ -11,7 +11,7 @@ from pymongo.read_concern import ReadConcern
 
 from ..projects.corpus_sources import SourceRecord
 from ..text_references import DocumentRef, document_reference
-from .generation_members import GenerationMembers
+from .generation_members import GenerationMembers, document_id_filter
 from .revision_encoding import (
     _as_revision, _as_summary, _digest, _head_key, _listing_cursor,
     _now, _parse_cursor, _parse_listing_cursor, _revision_key, _validate_sections,
@@ -311,11 +311,14 @@ class CorpusRepository:
         return cast(str, member["revision"])
 
     async def list_current(self, scope: CorpusScope, *, limit: int = 50,
-                           after: str | None = None) -> tuple[tuple[SourceRevision, ...], str | None]:
-        """List a consistent page of managed records in document-ID order."""
+                           after: str | None = None,
+                           query_prefix: str = "") -> tuple[tuple[SourceRevision, ...], str | None]:
+        """List a consistent page of managed records by literal document-ID prefix."""
         if not 1 <= limit <= 100:
             raise ValueError("source listing limit must be between 1 and 100")
-        cursor_version, cursor_id = (_parse_listing_cursor(after, scope)
+        if not isinstance(query_prefix, str) or len(query_prefix) > 120:
+            raise ValueError("source query prefix exceeds 120 characters")
+        cursor_version, cursor_id = (_parse_listing_cursor(after, scope, query_prefix)
                                      if after is not None else (None, None))
         await self.visibility.require_transactions()
         for _ in range(3):
@@ -328,13 +331,13 @@ class CorpusRepository:
                 selected: dict[str, str] = {}
                 while len(selected) <= limit:
                     query: Row = {"project_id": scope.project_id, "corpus_id": scope.corpus_id}
-                    if scan_after is not None:
-                        query["document_id"] = {"$gt": scan_after}
+                    query.update(document_id_filter(scan_after, query_prefix))
                     heads = await self.heads.find(query, session=session).sort(
                         "document_id", 1,
                     ).limit(limit + 1).to_list(limit + 1)
                     members = await self.generations.list_candidates(
                         scope, scan_after, limit + 1, session=session,
+                        query_prefix=query_prefix,
                     )
                     head_by_id = {head["document_id"]: head for head in heads}
                     candidate_ids = sorted(set(head_by_id) | set(members))[:limit + 1]
@@ -363,7 +366,7 @@ class CorpusRepository:
             visible = [by_id[identifier] for identifier in selected
                        if identifier in by_id]
             page = tuple(visible[:limit])
-            next_after = (_listing_cursor(scope, version, page[-1].document.document_id)
+            next_after = (_listing_cursor(scope, version, page[-1].document.document_id, query_prefix)
                           if page and len(visible) > limit else None)
             return page, next_after
         raise CorpusUnavailable("corpus head repair did not settle; retry the same operation")
