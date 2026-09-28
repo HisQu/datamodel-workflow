@@ -14,6 +14,8 @@ from jose import jwt
 import requests
 import requests_cache
 
+from .ontology_file_manifest import generation_context_entry
+
 logger = logging.getLogger(__name__)
 
 GITHUB_API_URL = "https://api.github.com"
@@ -23,8 +25,6 @@ VERSION_FILE = "VERSION"
 CHANGELOG_FILE = "CHANGELOG.md"
 
 ONTOLOGY_REPO_NAME = os.getenv("GITHUB_ONTOLOGY_REPO_NAME", "Ontology-Development")
-ONTOLOGY_TTL_RAW = "files/raw/rg_ontology.ttl"
-ONTOLOGY_TTL_PROCESSED = "files/processed/rg_ontology.ttl"
 ANNOTATION_GUIDELINES_PATH = "files/guidelines/rg_annotation_guidelines.md"
 ANNOTATION_RELEVANT_LABELS_PATH = "files/guidelines/relevant-labels.md"
 
@@ -442,8 +442,9 @@ def get_processed_ontology_content(
     *,
     branch_slug: str = "main",
     repo_name: str = ONTOLOGY_REPO_NAME,
-    processed_path: str = ONTOLOGY_TTL_PROCESSED,
+    processed_path: str | None = None,
 ) -> str:
+    processed_path = processed_path or generation_context_entry().processed_path
     tag_to_fetch = build_scoped_tag_name(branch_slug, ontology_version)
     fetched_content, _ = _get_file_from_tag(repo_name, processed_path, tag_to_fetch)
     return fetched_content or ""
@@ -511,7 +512,7 @@ def _get_processed_ontology_content(
     *,
     branch_slug: str = "main",
     repo_name: str = ONTOLOGY_REPO_NAME,
-    processed_path: str = ONTOLOGY_TTL_PROCESSED,
+    processed_path: str | None = None,
 ) -> str:
     # Backward-compatible helper name for existing callsites.
     return get_processed_ontology_content(

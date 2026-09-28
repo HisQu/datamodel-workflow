@@ -15,6 +15,7 @@ from src.datamodel_workflow.ontology_contracts import (
     build_ontology_generation_request_data,
     normalize_ontology_generation_payload,
 )
+from src.datamodel_workflow.ontology_file_manifest import generation_context_entry
 from src.datamodel_workflow.ontology_refs import build_ontology_ref, ttl_sha256
 from src.datamodel_workflow.settings import DEFAULT_ONTOLOGY_MODEL_NAME
 from src.datamodel_workflow.routes.ontology import (
@@ -295,7 +296,7 @@ def test_normalize_payload_keeps_nested_prompts_for_result_shape():
                     "repo": "HisQu/Ontology-Development",
                     "ref_type": "branch",
                     "ref_name": "feature/foo",
-                    "file_path": "files/processed/rg_ontology.ttl",
+                    "file_path": generation_context_entry().processed_path,
                     "ttl_sha256": ttl_sha256("ttl"),
                     "ontology_family_id": "HisQu/Ontology-Development",
                 },
@@ -390,7 +391,7 @@ def test_build_generated_data_from_entry_parses_stringified_prompts():
             "repo": "HisQu/Ontology-Development",
             "ref_type": "tag",
             "ref_name": "main_v1.0.0",
-            "file_path": "files/processed/rg_ontology.ttl",
+            "file_path": generation_context_entry().processed_path,
             "ttl_sha256": ttl_sha256("ttl"),
             "ontology_family_id": "HisQu/Ontology-Development",
         }

@@ -13,7 +13,7 @@ from opa.rag import ontology_context as opa_ontology_context
 
 from src.datamodel_workflow.api_models import OntologyUploadRequest
 from src.datamodel_workflow.auth import get_authorized_user, get_current_user
-from src.datamodel_workflow.github_io import ONTOLOGY_TTL_PROCESSED, ONTOLOGY_TTL_RAW
+from src.datamodel_workflow.ontology_file_manifest import generation_context_entry
 from src.datamodel_workflow.ontology_refs import ttl_sha256
 from src.datamodel_workflow.routes import ontology as ontology_routes
 from src.datamodel_workflow.routes.ontology import create_ontology_router
@@ -32,11 +32,13 @@ def _build_test_client() -> TestClient:
 
 
 def test_get_ontology_files_by_ref_returns_explicit_ref_payload(monkeypatch):
+    context_entry = generation_context_entry()
+
     def _fake_get_file_from_ref(repo_name, file_path, *, ref_type, ref_name):
         assert repo_name == ontology_routes.ONTOLOGY_REPO_NAME
         assert ref_type == "branch"
         assert ref_name == "feature/foo"
-        content = "RAW_TTL" if file_path == ONTOLOGY_TTL_RAW else "PROCESSED_TTL"
+        content = "RAW_TTL" if file_path == context_entry.raw_path else "PROCESSED_TTL"
         return content, f"commit-{file_path}", f"blob-{file_path}"
 
     monkeypatch.setattr(
@@ -58,7 +60,7 @@ def test_get_ontology_files_by_ref_returns_explicit_ref_payload(monkeypatch):
     assert payload["files"]["ttl_raw"]["content"] == "RAW_TTL"
     assert payload["files"]["ttl_processed"]["content"] == "PROCESSED_TTL"
     assert payload["files"]["ttl_processed"]["blob_sha"] == (
-        f"blob-{ONTOLOGY_TTL_PROCESSED}"
+        f"blob-{context_entry.processed_path}"
     )
     assert payload["files"]["ttl_processed"]["ttl_sha256"] == ttl_sha256(
         "PROCESSED_TTL"
@@ -68,14 +70,16 @@ def test_get_ontology_files_by_ref_returns_explicit_ref_payload(monkeypatch):
         "ref_type": "branch",
         "ref_name": "feature/foo",
         "base_ref_name": "main",
-        "commit_sha": f"commit-{ONTOLOGY_TTL_PROCESSED}",
-        "file_path": ONTOLOGY_TTL_PROCESSED,
+        "commit_sha": f"commit-{context_entry.processed_path}",
+        "file_path": context_entry.processed_path,
         "ttl_sha256": ttl_sha256("PROCESSED_TTL"),
         "ontology_family_id": "HisQu/Ontology-Development",
     }
 
 
 def test_get_ontology_files_legacy_tag_route_uses_ref_payload(monkeypatch):
+    context_entry = generation_context_entry()
+
     async def _fake_resolve_branch_context(branch):
         assert branch == "feature_foo"
         return SimpleNamespace(branch_slug="feature_foo")
@@ -84,7 +88,7 @@ def test_get_ontology_files_legacy_tag_route_uses_ref_payload(monkeypatch):
         assert repo_name == ontology_routes.ONTOLOGY_REPO_NAME
         assert ref_type == "tag"
         assert ref_name == "feature_foo_v1.2.3"
-        content = "RAW_TTL" if file_path == ONTOLOGY_TTL_RAW else "PROCESSED_TTL"
+        content = "RAW_TTL" if file_path == context_entry.raw_path else "PROCESSED_TTL"
         return content, f"commit-{file_path}", f"blob-{file_path}"
 
     monkeypatch.setattr(
@@ -115,7 +119,7 @@ def test_get_ontology_files_legacy_tag_route_uses_ref_payload(monkeypatch):
     assert payload["base_ref_name"] == "feature_foo"
     assert payload["changelog_entry"] == "changes for feature_foo_v1.2.3"
     assert payload["files"]["ttl_processed"]["blob_sha"] == (
-        f"blob-{ONTOLOGY_TTL_PROCESSED}"
+        f"blob-{context_entry.processed_path}"
     )
     assert payload["ontology_ref"]["ref_name"] == "feature_foo_v1.2.3"
     assert payload["ontology_ref"]["ttl_sha256"] == ttl_sha256("PROCESSED_TTL")

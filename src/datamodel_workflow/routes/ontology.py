@@ -38,8 +38,6 @@ from ..github_io import (
     ANNOTATION_RELEVANT_LABELS_PATH,
     CHANGELOG_FILE,
     ONTOLOGY_REPO_NAME,
-    ONTOLOGY_TTL_PROCESSED,
-    ONTOLOGY_TTL_RAW,
     VERSION_FILE,
     _get_file_from_branch,
     _get_file_from_ref,
@@ -437,10 +435,11 @@ def _build_ontology_files_response(
     base_ref_name: str | None = None,
 ) -> dict[str, Any]:
     files: dict[str, dict[str, Any] | None] = {}
+    context_entry = generation_context_entry()
 
     for file_key, file_path in (
-        ("ttl_raw", ONTOLOGY_TTL_RAW),
-        ("ttl_processed", ONTOLOGY_TTL_PROCESSED),
+        ("ttl_raw", context_entry.raw_path),
+        ("ttl_processed", context_entry.processed_path),
     ):
         try:
             content, commit_sha, blob_sha = _get_file_from_ref(
@@ -655,8 +654,9 @@ async def _write_ontology_file_release_to_github(
 
     logger.info("Generating annotation guidelines from ontology file set...")
     try:
-        print("DEBUG: Processed contents: ", processed_contents)
-        guidelines_content = _generate_guidelines_for_processed_files(processed_contents)
+        guidelines_content = _generate_guidelines_for_processed_files(
+            processed_contents
+        )
     except Exception as e:
         logger.error(f"Failed to generate guidelines: {e}")
         raise HTTPException(
