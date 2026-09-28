@@ -2,7 +2,7 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: bounded Claude local transport and adapter exercised; read-only Codex account/model discovery added. Full modelling, other local execution adapters and WP18 release acceptance remain open. Updated 2026-09-28.
+Status: bounded Claude local transport and adapter exercised; read-only Codex account/model discovery and an offline fake-provider completion proved. Full modelling, other local execution adapters and WP18 release acceptance remain open. Updated 2026-09-29.
 Owner: DMW gateway owner, runner owner and GTA CLI-provider owner.
 Original plan mapping: **runner execution portion of WP11; GTA-8**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -30,6 +30,35 @@ Codex completion adapter. Gemini's empty built-in-tool allowlist alone is also
 insufficient: its pinned CLI startup can load separate extensions/MCP, and local
 file-based admin controls are ignored. Neither route is advertised as executable
 until its actual restricted execution boundary is demonstrated.
+
+An independent offline Codex 0.158.0 experiment used an isolated home and
+workspace, a dummy token and a localhost fake provider. With explicit disabling
+switches and empty experimental environments, its captured request had
+`tools: []`; the baseline exposed eight tools. GTA's ignored local
+`.local/codex-boundary/probe.py` and `capture_no_environment.json` preserve the
+request-shape evidence. The same isolated setup also completed a tool-free fake
+SSE turn. These prove a bounded request and fake completion path only: real
+provider login/authentication, a live completion, release restrictions and a
+production adapter remain unverified. Codex remains read-only discovery in DMW.
+
+Codex App Server documents provider-owned ChatGPT browser and device-code
+login. A future guided setup can keep one persistent DMW-specific `CODEX_HOME`
+and let Codex store and refresh its own credentials there, without copying the
+user's other Codex profile or sending tokens through the runner
+([App Server auth](https://learn.chatgpt.com/docs/app-server),
+[Codex state locations](https://learn.chatgpt.com/docs/config-file/config-advanced)).
+No such login or authenticated turn has been tested. GTA's Claude adapter
+applies the request's `max_output_tokens` through Claude Code's output-token
+setting; Codex 0.158.0 has no corresponding App Server per-turn setting, and
+the fake request omitted that field. DMW currently freezes
+`WorkflowConfig.max_output_tokens` (default 4096), forwards it in each GTA
+request and uses it in estimated token reservations. The local catalogue's
+`max_output_tokens: null` is unknown model metadata, not proof of a per-request
+cap. Codex must remain ineligible where the existing workflow requires an
+enforced cap. The next choice belongs to the workflow policy owner: retain
+that requirement, or explicitly distinguish provider-enforced limits from
+estimate-only reservations before enabling Codex. No new provider capability
+store or gateway protocol is needed for that decision.
 
 ## Dependencies and plan references
 
