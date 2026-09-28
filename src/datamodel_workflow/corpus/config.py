@@ -1,6 +1,11 @@
 """Installation-owned corpus access and resource limits; no credential storage."""
 
-from pydantic import BaseModel, ConfigDict, Field
+from __future__ import annotations
+
+import re
+from typing import Self
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..text_references import ReferenceId
 
@@ -24,3 +29,40 @@ class CorpusPolicy(BaseModel):
         return self.allows_read(user_id) and (
             self.edit_user_ids is None or user_id in self.edit_user_ids
         )
+
+
+class CorpusSearchPolicy(BaseModel):
+    """Installed bounds for lexical discovery over effective current revisions."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    candidate_cap: int = Field(default=200, ge=1, le=1000)
+    default_results: int = Field(default=5, ge=1, le=20)
+    max_results: int = Field(default=10, ge=1, le=20)
+    max_query_characters: int = Field(default=200, ge=1, le=500)
+    max_query_terms: int = Field(default=8, ge=1, le=20)
+    max_source_characters: int = Field(default=6000, ge=1, le=200_000)
+    max_segments_per_result: int = Field(default=20, ge=1, le=1000)
+    max_total_discovered_characters: int = Field(default=30_000, ge=1, le=200_000)
+    query_timeout_ms: int = Field(default=1500, ge=100, le=10_000)
+
+    @model_validator(mode="after")
+    def compatible_bounds(self) -> Self:
+        if self.default_results > self.max_results:
+            raise ValueError("default search results exceed the installed maximum")
+        if self.max_source_characters > self.max_total_discovered_characters:
+            raise ValueError("one search source exceeds the total discovery budget")
+        return self
+
+    def search_terms(self, query: str) -> tuple[str, ...]:
+        """Treat model text as literal Unicode words, never Mongo query syntax."""
+        if not isinstance(query, str) or not query.strip() or len(query) > self.max_query_characters:
+            raise ValueError("search query is empty or exceeds the installed character limit")
+        terms = tuple(re.findall(r"[^\W_]+", query, flags=re.UNICODE))
+        if not 1 <= len(terms) <= self.max_query_terms:
+            raise ValueError("search query exceeds the installed term limit")
+        return terms
+
+    def normalized_query(self, query: str) -> str:
+        """Mongo `$text` treats these words as OR terms with no operator syntax."""
+        return " ".join(self.search_terms(query))

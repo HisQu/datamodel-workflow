@@ -38,14 +38,16 @@ def running_provider(cursor: Path):
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
 
-    def call(content: str | list[dict[str, str]]):
+    def call(content: str | list[dict], *, tools: list[dict] | None = None):
         messages = ([{"role": "user", "content": content}]
                     if isinstance(content, str) else content)
+        payload = {"model": research_trial_provider.MODEL, "messages": messages}
+        if tools is not None:
+            payload["tools"] = tools
         connection = HTTPConnection("127.0.0.1", server.server_port, timeout=2)
-        connection.request("POST", "/v1/chat/completions", body=json.dumps({
-            "model": research_trial_provider.MODEL,
-            "messages": messages,
-        }), headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+        connection.request("POST", "/v1/chat/completions", body=json.dumps(payload),
+                           headers={"Authorization": "Bearer " + key,
+                                    "Content-Type": "application/json"})
         response = connection.getresponse()
         result = response.status, json.loads(response.read())
         connection.close()
@@ -73,6 +75,7 @@ def test_trial_environments_are_isolated_and_frontend_has_no_secret(monkeypatch,
     assert backend["XDG_CACHE_HOME"] == frontend["XDG_CACHE_HOME"] == str(tmp_path / "cache")
     assert backend["TEMP"] == frontend["TEMP"] == str(tmp_path / "tmp")
     assert "OPENAI_API_KEY" not in backend
+    assert research_trial._settings("a" * 40).workflow.modelling.corpus_search is not None
     assert "OPENAI_API_KEY" not in frontend
     assert "MONGO_URI" not in frontend and "CORPUS_SOURCE_TRIAL_URI" not in frontend
     assert "DMW_CONNECTION_KEYRING" not in frontend
@@ -313,6 +316,125 @@ def test_cohort_cq_replies_are_exactly_one_distinct_source_per_child(tmp_path):
         assert alice_reply != bob_reply
         assert research_trial_provider.load_cursor(cursor) == ("cohort-cq-gates", 2)
         assert call(prompt([sources[1]]))[0] == 409
+
+
+@pytest.mark.integration
+def test_scoped_search_replies_require_exact_tool_receipt_and_bound_assessment(tmp_path):
+    cursor = tmp_path / "cursor.txt"
+    cursor.write_text(json.dumps({"scenario": "scoped-search", "step": 0}),
+                      encoding="utf-8")
+    alice = fixture_sources()[0]
+    bea_text = "Bea petitioned in the fictional archive."
+    bea_ref = document_reference(
+        project_id="rg", corpus_id="rg", document_id="99993103",
+        revision=utf8_sha256(bea_text), text=bea_text,
+    )
+    bea = source_document(bea_ref, (bea_text,)).model_dump(mode="json")
+    tool = {
+        "name": "corpus_search", "description": "Search current corpus records",
+        "parameters": {"type": "object", "properties": {
+            "query": {"type": "string"}, "limit": {"type": "integer"},
+        }, "required": ["query"]},
+    }
+    emulated = {"role": "system", "content":
+                "Available tools (JSON Schema):\n" + json.dumps([tool]) +
+                "\nAnswer normally if no tool is needed."}
+    prompt = ("D2 scoped-search trial: Find a different fictional petitioner.\n"
+              "Propose only source-grounded ABox assertions.\n"
+              "Sources: " + json.dumps([alice]))
+    receipt = {
+        "project_id": "rg", "corpus_id": "rg", "query": "Bea petitioned",
+        "normalized_query": "Bea petitioned", "query_mode": "terms_any",
+        "ranking": "text_score_desc", "limit": 1, "visibility_version": 1,
+        "candidate_count": 3, "candidate_cap": 10, "incomplete": True,
+        "omission_reasons": ["result_limit"],
+        "hits": [{"source": bea, "score": 1.5}],
+    }
+    with running_provider(cursor) as (server, call):
+        assert call(prompt)[0] == 409
+        assert server.step == 0
+        first = call([emulated, {"role": "user", "content": prompt}])
+        assert first[0] == 200
+        assert first[1]["choices"][0]["finish_reason"] == "stop"
+        content = first[1]["choices"][0]["message"]["content"]
+        tool_call = json.loads(content.partition("\n")[2].partition("\n```")[0])[0]
+        assert tool_call["arguments"] == {
+            "query": "Bea petitioned", "limit": 1,
+        }
+        assert server.step == 1
+        messages = [
+            emulated,
+            {"role": "user", "content": prompt},
+            first[1]["choices"][0]["message"],
+            {"role": "user", "content": "Tool result for trial_bea_lookup:\n"
+             + json.dumps(receipt)},
+        ]
+        changed = json.loads(json.dumps(messages))
+        changed[-1]["content"] = ("Tool result for trial_bea_lookup:\n"
+                                  + json.dumps({**receipt, "hits": []}))
+        assert call(changed)[0] == 409
+        assert server.step == 1
+        second = call(messages)
+        assert second[0] == 200
+        proposal = json.loads(second[1]["choices"][0]["message"]["content"])
+        assert proposal["evidence"][0]["source_id"] == bea["source_id"]
+        assert proposal["evidence"][0]["quote"] == "Bea"
+        assert server.step == 2
+        assessment_prompt = ("D2 scoped-search trial: Assess the exact bound proposal.\n"
+                             "Assess the exact bound proposal.\n"
+                             "Bound ABox proposal: " + json.dumps(proposal))
+        assert call(assessment_prompt, tools=[tool])[0] == 409
+        third = call(assessment_prompt)
+        assert third[0] == 200
+        assessment = json.loads(third[1]["choices"][0]["message"]["content"])
+        assert assessment["findings"][0]["citations"] == [
+            {"input": "artifact", "pointer": "/evidence/0/source_id",
+             "quote": bea["source_id"]},
+            {"input": "artifact", "pointer": "/evidence/0/quote", "quote": "Bea"},
+        ]
+        assert research_trial_provider.load_cursor(cursor) == ("scoped-search", 3)
+        assert call(assessment_prompt)[0] == 409
+
+
+@pytest.mark.integration
+def test_saved_starter_replies_keep_distinct_full_model_and_composed_orders(tmp_path):
+    cursor = tmp_path / "cursor.txt"
+    cursor.write_text(json.dumps({"scenario": "starter-proofs", "step": 0}),
+                      encoding="utf-8")
+    sources = fixture_sources()
+    exact = json.dumps(sources)
+    prompts = [
+        "D2 starter NER OPA trial: Alice petitioned.",
+        "D2 starter NER OPA trial: Bob petitioned.",
+        "D2 starter NER OPA trial: Translate the user's research intent.\n"
+        "Exact selected source revisions and segment offsets:\n" + exact,
+        "D2 starter NER OPA trial: Propose a source-grounded ontology design, "
+        "SHACL data requirements.\nExact selected source revisions and segment offsets:\n"
+        + exact,
+        "D2 starter CQ SHACL trial: Translate the user's research intent.\n"
+        "Exact selected source revisions and segment offsets:\n" + exact,
+        *(f"D2 starter CQ SHACL trial: Sources: {exact}" for _ in range(3)),
+        "D2 starter CQ SHACL trial: Complete the bound ontology proposal.\n"
+        "Sources: " + exact,
+    ]
+    with running_provider(cursor) as (server, call):
+        assert call(prompts[1])[0] == 409
+        assert server.step == 0
+        answers = []
+        for index, prompt in enumerate(prompts):
+            status, body = call(prompt)
+            assert status == 200, body
+            answers.append(body["choices"][0]["message"]["content"])
+            assert server.step == index + 1
+        assert 'Person: "Alice"' in answers[0]
+        assert 'Person: "Bob"' in answers[1]
+        full_model = json.loads(answers[3])
+        composed = json.loads(answers[-1])
+        assert {"tbox", "abox", "shapes", "queries", "evidence"} <= set(full_model)
+        assert full_model["evidence"][0]["source_id"] == sources[0]["source_id"]
+        assert set(composed) == {"summary", "queries"}
+        assert research_trial_provider.load_cursor(cursor) == ("starter-proofs", 9)
+        assert call(prompts[-1])[0] == 409
 
 
 @pytest.mark.integration

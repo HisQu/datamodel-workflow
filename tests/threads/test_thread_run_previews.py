@@ -7,6 +7,7 @@ import json
 import pytest
 import yaml
 
+from src.datamodel_workflow.corpus.config import CorpusSearchPolicy
 from src.datamodel_workflow.generation.modelling import prepare_modelling
 from src.datamodel_workflow.generation.prompts import bundled_modelling_prompt
 from src.datamodel_workflow.knowledge.config import KnowledgeConfig
@@ -51,6 +52,17 @@ def test_tool_enabled_preview_uses_execution_budget_estimate() -> None:
     )
     with pytest.raises(ValueError, match="estimated token budget before its first call"):
         prepared_preview(constrained)
+
+    recipe["stages"][0]["tools"] = ["corpus_search"]
+    searched = prepare_modelling(
+        modelling_inputs(knowledge_config=knowledge,
+                         corpus_search_policy=CorpusSearchPolicy()),
+        prompt_yaml=yaml.safe_dump(recipe, sort_keys=False), source=SOURCE,
+    )
+    search_view = prepared_preview(searched)
+    assert search_view["stages"][0]["tools"] == ["corpus_search"]
+    assert search_view["corpus_search"]["query_mode"] == "terms_any"
+    assert "corpus_search" not in prepared_preview(prepared)
 
 
 def model_body(thread: dict, *, thread_id: str, **changes: object) -> dict:

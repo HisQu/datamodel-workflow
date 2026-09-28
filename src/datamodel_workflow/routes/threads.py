@@ -16,7 +16,7 @@ from ..threads.models import (
     may_reselect_after_connection_failure,
 )
 from ..threads.modelling_drafts import load_saved_modelling_draft
-from ..threads.prepared import prepared_run
+from ..threads.prepared import CheckFrozenSources, prepared_run
 from ..threads.repository import MongoDocument, ThreadConflict
 from ..threads.run_preview import prepared_input_sha256, prepared_preview
 from ..threads.service import ThreadService
@@ -59,6 +59,7 @@ def create_thread_router(
     prepare_extraction: PrepareExtraction | None = None,
     publication_repository: str | None = None,
     corpus_policy: CorpusPolicy | Callable[[str], bool] | None = None,
+    check_frozen_sources: CheckFrozenSources | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/threads", tags=["reviewed annotation workflow"])
     scope = thread_scope_dependency(project_id=project_id, corpus_policy=corpus_policy)
@@ -73,6 +74,7 @@ def create_thread_router(
     router.include_router(create_modelling_router(
         scope=scope, service_factory=service_factory,
         check_branch=check_branch, prepare=prepare_model,
+        check_frozen_sources=check_frozen_sources,
     ))
     router.include_router(create_continuation_router(
         scope=scope, service_factory=service_factory, check_branch=check_branch,
@@ -96,6 +98,7 @@ def create_thread_router(
                 service.repository.threads.database,
                 registry_collection=BRANCH_REGISTRY_COLLECTION,
             ),
+            check_frozen_sources=check_frozen_sources,
         ))
 
     @router.post("/preview")
@@ -146,6 +149,7 @@ def create_thread_router(
             if body.model_draft is not None:
                 await load_saved_modelling_draft(
                     service, owner, body.model_draft, body.branch,
+                    check_frozen_sources=check_frozen_sources,
                 )
             if load_documents is None:
                 raise HTTPException(503, "Source document loader unavailable")

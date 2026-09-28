@@ -171,7 +171,7 @@ class EvidenceCheck(FrozenModel):
     coverage_assessed: bool
 
 
-def _duplicate_free_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+def duplicate_free_json_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
     result: dict[str, object] = {}
     for key, value in pairs:
         if key in result:
@@ -216,7 +216,7 @@ def _load(raw: str, stage: str) -> tuple[str | None, tuple[AnnotationIssue, ...]
     document = fence.group("document") if fence is not None else raw
     try:
         value = json.loads(
-            document, object_pairs_hook=_duplicate_free_object,
+            document, object_pairs_hook=duplicate_free_json_object,
             parse_constant=_reject_nonfinite, parse_float=_finite_float,
         )
     except (ValueError, UnicodeError) as error:

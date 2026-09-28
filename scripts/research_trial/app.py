@@ -42,6 +42,8 @@ def _install() -> None:
     ]
     app.include_router(create_prompt_router(
         default_source=annotation, modelling_source=modelling,
+        corpus_search_policy=(application_settings.workflow.modelling.corpus_search
+                              if application_settings.workflow.modelling else None),
         write_branch=BRANCH, reader=git.read, lister=git.list,
         writer=git.write, date_reader=git.last_changed_at,
     ))

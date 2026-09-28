@@ -11,7 +11,7 @@ from src.datamodel_workflow.auth import get_authorized_user
 from src.datamodel_workflow.datamodel_snapshots.models import SourceRequest, git_blob_sha
 from src.datamodel_workflow.generation.prompt_repository import BranchPrompt, PromptWriteReceipt
 from src.datamodel_workflow.routes.prompts import create_prompt_router
-from tests.support.modelling import artifact_response, plan_response, source_document
+from tests.support.modelling import artifact_response, model_response, plan_response, source_document
 from tests.support.modelling_actions import (
     completion_response, run_model_worker, start_model_thread,
 )
@@ -21,13 +21,18 @@ from src.datamodel_workflow.generation.prompts import (
 
 pytest_plugins = ("tests.support.mongo", "tests.support.modelling_routes")
 
+MODEL_DIRECTIVE = "Preserve the petition-versus-grant distinction in every proposed assertion."
+
 
 def _prompt_client(monkeypatch):
     saved: dict[str, str] = {}
+    modelling = yaml.safe_load(bundled_modelling_prompt())
+    modelling["stages"][1]["messages"][0]["template"] += "\n" + MODEL_DIRECTIVE
+    modelling_text = yaml.safe_dump(modelling, sort_keys=False, allow_unicode=True)
 
     def pinned(source):
         return (bundled_annotation_prompt() if source.repository == "HisQu/Prompts"
-                else bundled_modelling_prompt())
+                else modelling_text)
 
     def reader(_repository, _branch, path):
         content = saved.get(path)
@@ -62,7 +67,7 @@ def _prompt_client(monkeypatch):
 @pytest.mark.integration
 @pytest.mark.asyncio
 @pytest.mark.parametrize("starter_id,expected_calls", [
-    ("rg_ner_opa_v1", 7), ("rg_cq_shacl_v1", 5),
+    ("rg_ner_opa_v1", 4), ("rg_cq_shacl_v1", 5),
 ])
 async def test_saved_starter_preview_run_and_frozen_retry(
     model_http, monkeypatch, starter_id, expected_calls,
@@ -120,14 +125,19 @@ async def test_saved_starter_preview_run_and_frozen_retry(
     assert frozen["prompt_yaml"] == content
     assert frozen["prompt_source"] == personal
     if starter_id == "rg_ner_opa_v1":
+        assert [stage["parser"] for stage in selected["prompt_set"]["stages"]] == [
+            "annotation", "plan", "model",
+        ]
         state["fixtures"].append([
             completion_response('Header:\nEntities: [Person: "Alice"]\nSubentries:\n'),
             completion_response('Header:\nEntities: [Person: "Bob"]\nSubentries:\n'),
             completion_response(plan_response()),
-            *(completion_response(artifact_response(kind))
-              for kind in ("tbox", "abox", "shacl", "model")),
+            completion_response(model_response()),
         ])
     else:
+        assert [stage["parser"] for stage in selected["prompt_set"]["stages"]] == [
+            "plan", "tbox", "abox", "shacl", "model",
+        ]
         state["fixtures"].append([
             completion_response(plan_response()),
             *(completion_response(artifact_response(kind))
@@ -147,6 +157,7 @@ async def test_saved_starter_preview_run_and_frozen_retry(
     else:
         assert view["stages"][0]["messages"] == first_messages
     assert "Who petitioned?" in str(calls[-1].messages)
+    assert (MODEL_DIRECTIVE in str(calls[-1].messages)) == (starter_id == "rg_ner_opa_v1")
     draft = await db.thread_items.find_one({
         "thread_id": f"run-{starter_id}", "type": "draft",
     })

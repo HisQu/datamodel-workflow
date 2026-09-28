@@ -46,6 +46,10 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
             service = await thread_service(settings)
             batches = BatchService(service, max_batch_documents=settings.workflow.max_batch_documents)
             await batches.ensure_indexes()
+            corpus = installed_corpus_source(
+                settings.project, service.repository.threads.database,
+            )
+            await corpus.repository.ensure_indexes()
             usage = ConnectionUsageService(service.repository.threads.database)
             await usage.ensure_indexes()
             runner_service = build_runner_service(
@@ -74,9 +78,6 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
             sources = [worker.source()]
             imports_config = settings.project.corpus_imports
             if imports_config.enabled and imports_config.connections:
-                corpus = installed_corpus_source(
-                    settings.project, service.repository.threads.database,
-                )
                 scans = ScanService(
                     ImportService(corpus.repository, imports_config.limits),
                     connections=imports_config.connections,

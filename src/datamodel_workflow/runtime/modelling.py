@@ -145,6 +145,9 @@ async def prepare_modelling_request(
     )
     prompt_yaml = prompt_bytes.content.decode("utf-8")
     prompt_set = prepare_prompt(prompt_yaml, source)
+    uses_corpus_search = any("corpus_search" in stage.tools for stage in prompt_set.stages)
+    if uses_corpus_search and config.corpus_search is None:
+        raise HTTPException(409, "Configure scoped corpus search before using this recipe tool.")
     reference_materials = await load_reference_materials(
         prompt_set.materials, sources, scope, settings,
     )
@@ -213,6 +216,9 @@ async def prepare_modelling_request(
         project_id=scope.project_id, branch=branch, intent=intent,
         sources=sources,
         reference_materials=reference_materials,
+        corpus_search_policy=config.corpus_search if uses_corpus_search else None,
+        # GTA's text tool protocol works across configurable API and local models.
+        tool_mode="emulated" if any(stage.tools for stage in prompt_set.stages) else "native",
         annotation_sources=annotation_sources,
         snapshot=DatamodelSnapshotRef(
             commit_sha=target.tbox.commit_sha,

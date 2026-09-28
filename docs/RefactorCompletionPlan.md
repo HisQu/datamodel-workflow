@@ -1,7 +1,8 @@
 # Refactor completion plan
 
-Updated 2026-09-28 after the D2 prompt/material/example and cohort implementation,
-and the bounded D4a checker/viewer slices on `refactor/datamodel-workflow`.
+Updated 2026-09-28 after the D2 prompt/material/example, cohort, scoped-search
+and bounded starter slices, plus the D4a checker/viewer slices on
+`refactor/datamodel-workflow`.
 This is the **single current delivery order and remaining-work ledger**. The
 [overall plan](refactor_plan.md) defines product intent; existing Workpackage1–31
 and Workpackage9a retain their detailed contracts and acceptance criteria.
@@ -45,7 +46,7 @@ Do not restart the architecture or keep every workpackage active at once.
 | Scoped source revisions, corrections, uploads and resumable Mongo capture | [WP26–29 handoff](Workpackage26-29-Continuation.md); complete source preparation, reconciliation and semantic mapping remain open. |
 | Core/import snapshots, examples, ontology context and shared checks | [Architecture contracts](ArchitectureAlignment.md#module-contracts-and-independent-use); ranked quality, example production and official release acceptance have remaining gates. |
 | Private conversations, frozen attempts, one worker, draft review and recovery | [Thread repository](../src/datamodel_workflow/threads/repository.py), [queue](../src/datamodel_workflow/threads/queue.py); maintain one durable run history. |
-| Saved annotation/CQ/plan/model recipes, palette, preview and graph overview | [WP29](Workpackage29.md); CQ-only, independent ontology artifacts, verification, assessment, durable in-pipeline human stage review, named prompt blocks, exact material references and accepted annotation examples are saved and reviewable. Dynamic scoped search and full NER/OPA replacement remain open. |
+| Saved annotation/CQ/plan/model recipes, palette, preview and graph overview | [WP29](Workpackage29.md); CQ-only, independent ontology artifacts, verification, assessment, durable in-pipeline human stage review, named prompt blocks, exact material references, accepted annotation examples and bounded scoped search are saved and reviewable. Full NER/OPA replacement remains open. |
 | Manual CQ decisions and explicit use in the next attempt | [CQ walkthrough](RefactorLocalAcceptance.md#question-only-workflow): saved initial intent, same-thread drafts and decisions; question-only generation/review uses the same runner. Questions remain unassessed. |
 | Draft extraction, correction, pilot membership and return to modelling | [WP20/21 evidence](workpackage20/Implementation.md); real release, provenance RDF and accepted export remain open. |
 | Personal encrypted API connections, usage guards and local Claude transport | [WP17](Workpackage17.md), [WP18](Workpackage18.md); do not rebuild existing counters/reservations. Other local adapters, guided setup and deployment acceptance remain open. |
@@ -64,22 +65,28 @@ package records are supporting evidence rather than additional scheduling author
 | Delivery | User outcome | Current state | Prerequisite |
 | --- | --- | --- | --- |
 | D1 | Complete the existing research loop in the current frontend | **Software verified**: complete deterministic browser journey, reviewed corrections and private-user isolation; historian/live-release acceptance remains separate | Existing foundation |
-| D2 | Compose and revise the full research workflow | **Active**: CQ-only, independent TBox/ABox/SHACL, composed model, deterministic verification, cited AI assessment, durable human stage review, exact prompt material/accepted annotation example composition and same-recipe CQ cohort execution are browser verified. Dynamic scoped search, other accepted-example producers and full NER/OPA replacement remain open | D1 complete; extend the same artifact/continuation contract |
+| D2 | Compose and revise the full research workflow | **Active**: CQ-only, independent TBox/ABox/SHACL, composed model, deterministic verification, cited AI assessment, durable human stage review, exact prompt material/accepted annotation example composition, same-recipe CQ cohort, scoped managed-corpus search and the bounded NER & OPA/CQ & SHACL starter paths are software verified. Multi-source CQ consolidation, other accepted-example producers and full NER/OPA replacement remain open | D1 complete; extend the same artifact/continuation contract |
 | D3 | Prepare and integrate a corpus through that workflow | Partial: revisions/imports, reviewed named line segmentation and reasoned missing-row decisions are browser verified; linguistic lemma scope, full-source acceptance and semantic mapping remain | D1 source contract; D2 for integrated mapping stages |
 | D4 | Release, batch-extract and export checked results | Partial drafts/publication; reviewed current-sample CQ expectations remain separate from catalogue and accepted-fixture answers in thread publication. The read-only Core viewer now uses the pinned closure and exact module bytes. The developer-PR checker job, real model review, extraction release and export remain open | D4a model publication can follow D1 immediately; D4b extraction release uses its model receipt and reviewed pilot; D4c export uses the extraction release. D2/D3 required only for newly composed/mapped paths. |
 | D5 | Connect personal models without developer assistance | Partial API/Claude paths | Existing GTA/DMW boundary; can run alongside D1–D4 |
 | D6 | Finish generic project support and retire replaced code | Partial adapter boundary; final migration/cutover open | Migrate continuously in D1–D5; finish after retained callers have replacements |
 | D7 | Use a visual, searchable pipeline research notebook | Compact thread overview only | Proven recipe/artifact/cohort APIs from D2/D4; full canvas remains the final interface slice. Unrelated provider/ResearchSpace acceptance does not block it. |
 
-The current cohort/viewer slice's latest full offline backend run passed
+The previous cohort/viewer slice's latest full offline backend run passed
 **1,134 tests**, with 253 integration tests deselected. Later cache-owner
 fixes passed **85 focused cache/viewer/settings/tooling tests**, strict typing and changed-file
 lint. Its latest full frontend run passed **332 tests
 across 65 files**, TypeScript 5.9 and the production frontend build; a later
 viewer type addition did not change behavior. The full disposable-Mongo/Fuseki
 integration run passed **253 tests with no skips**. Nine local HTTP checker
-cases passed without publication. These are software checks, separate from
-historian and production acceptance.
+cases passed without publication. The current search/access/starter slice then
+passed 259 disposable-Mongo/Fuseki integration tests, 41 late affected Mongo
+tests, 94 affected nonintegration tests, 337 frontend tests across 66 files,
+TypeScript 5.9, production build, changed-file Ruff and affected strict mypy.
+Its broad offline run passed 1,156 tests with one stale starter expectation;
+that assertion was corrected and 19 focused prompt-route tests passed. No
+all-pass full offline rerun is claimed. These are software checks, separate
+from historian and production acceptance.
 
 D3 source/import work and D5 providers can proceed independently of D2 execution
 changes. D4 exporter development can use exact fixture releases before a real
@@ -99,6 +106,8 @@ an exact fixture release for software proof while real model review is pending.
 
 These are bounded changes within the deliveries, not new workpackages. Rows
 1–7 have software and maintained-browser evidence for their stated slices.
+Rows 1–8 and 10 have software evidence for their bounded slices; row 9 is the
+next CQ follow-up.
 D2 as a whole remains open.
 
 | Order | Named change and owner | Completion evidence |
@@ -108,8 +117,11 @@ D2 as a whole remains open.
 | 3 | D2 generation + thread owners: enable CQ-only terminal execution and initial-intent decisions, consuming the existing CQ artifact/parser and decision service | **Passed:** author from saved intent, select a versioned recipe, generate/review/revise questions, preserve drafts and verify private access. Browser, regression and boundary checks passed; [evidence](RefactorLocalAcceptance.md#question-only-workflow) |
 | 4 | D2 generation + checker owners: separate TBox/ABox/SHACL outputs, then add typed verification and AI assessment | **Passed:** independent artifacts and composed model retained exact identities and scoped review; deterministic ABox verification and cited AI assessment saved separate reviewed reports. The later trial used 9/9 scripted replies and no paid calls; [artifact evidence](RefactorLocalAcceptance.md#independent-model-parts-and-composed-workflow), [report evidence](RefactorLocalAcceptance.md#offline-verification-cited-assessment-and-reviewed-source-segments) |
 | 5 | D2 thread owner: add durable human review continuation over those artifacts | **Passed for the current saved recipe:** the browser paused on a plan checkpoint, resumed the same attempt after a worker restart without replaying completed provider work, and required a separate terminal-draft review. Changes requested and a second account were exercised separately. Checkpoint and stale-review/cancel regressions preserve the distinction from model approval; no paid calls. [Trial evidence](RefactorLocalAcceptance.md#paused-workflow-review-and-installed-source-absence-decisions) |
-| 6 | D2 prompt/tool owners: reusable prompt components, compatible accepted annotation examples and exact material references | **Passed for the current slice:** the maintained UI saved an ordered-role recipe with a reusable block, exact historical material and accepted Ada annotation example; six scripted provider replies checked the rendered plan/model without paid calls. A second owner received only public accepted output, could not read the producer thread, and exclusion blocked a new preview while the old frozen run stayed readable. Focused tests cover old JSON identity, example validation, changed grants and source exclusion before later provider/tool work. [Repeatable trial](RefactorLocalAcceptance.md#ordered-prompts-historical-material-and-accepted-examples). Dynamic scoped search, other accepted-example producers and full NER/OPA replacement remain open. |
+| 6 | D2 prompt/tool owners: reusable prompt components, compatible accepted annotation examples and exact material references | **Passed for the current slice:** the maintained UI saved an ordered-role recipe with a reusable block, exact historical material and accepted Ada annotation example; six scripted provider replies checked the rendered plan/model without paid calls. A second owner received only public accepted output, could not read the producer thread, and exclusion blocked a new preview while the old frozen run stayed readable. Focused tests cover old JSON identity, example validation, changed grants and source exclusion before later provider/tool work. [Repeatable trial](RefactorLocalAcceptance.md#ordered-prompts-historical-material-and-accepted-examples). Scoped search is tracked in row 8; other accepted-example producers and full NER/OPA replacement remain open. |
 | 7 | D2 batch/thread owners: preview one selected recipe as separately frozen per-document runs, then publish ordinary child threads atomically | **Passed for the CQ-only slice:** changing the saved recipe rejected the old aggregate hash before creating children. A fresh two-record cohort created two owner-scoped children; both paused at separate CQ review gates, survived reload, continued independently and saved reviewed CQ drafts. A second account could not read them. The trial used 2/2 scripted replies, with no paid calls or sibling replay; [receipt](RefactorLocalAcceptance.md#same-recipe-datamodel-cohort). Extraction and annotation batches keep their existing contracts. |
+| 8 | D2 corpus/runtime/generation owners: let a selected model stage request additional managed corpus material through one bounded scoped search tool | **Software verified for this bounded slice:** one corpus-owned native text index searches effective-current managed revisions under a visibility-version fence, with no separate store or raw-Mongo search. The installed `workflow.modelling.corpus_search` policy and current grant bound each call. Receipts freeze literal query, ranked exact revision/section evidence, caps and incomplete reasons; `candidate_count` counts effective-current matches within the raw candidate cap. Discovered evidence is cite-only; primary targets stay fixed. Completed stages retain paired calls/replies in their normal transcript/checkpoint; interrupted in-flight work has no automatic replay. Owner audit remains readable, but new use/promotion rechecks access. The maintained-browser citation/reload/privacy trial used 3/3 scripted replies; affected backend and integration checks passed; [acceptance record](RefactorLocalAcceptance.md#scoped-managed-corpus-search). |
+| 9 | D2 CQ/thread/UI owners: consolidate selected questions from multiple exact proposals in one owner thread | **Open after row 8:** extend the existing CQ decision resolver and pure transform with a bounded ordered `source_selections` tuple. Its first source is the base collection: retain unselected base questions in order; selected questions from later sources contribute lineage but do not import their unselected questions. Source-qualified links distinguish colliding question IDs, and a merged result needs a fresh noncolliding ID. Keep old single-source decisions and retries readable through the same path. A maintained-browser journey must select questions from two saved CQ/plan stages, save and reopen the reasoned merge, then explicitly bind its unassessed result to a new plan attempt while the old attempt stays frozen. Stale or foreign sources must fail without a partial decision; no new CQ store or runner. |
+| 10 | D2 starter/prompt owners: retain the installed NER and OPA instructions in their composed starter | **Browser verified for this bounded correction:** the pinned NER & OPA recipe ran annotation for two sources → pinned plan → pinned full Mode-A model; CQ & SHACL retained decomposed plan → TBox → ABox → SHACL → model completion. Both exact saved recipes survived reload and produced valid, reviewed drafts through the ordinary worker. The maintained-browser trial used 9/9 scripted replies and no paid calls; [receipt](RefactorLocalAcceptance.md#pinned-ner-and-opa-and-decomposed-cq-and-shacl-starters). Accepted model-example production, historian quality and legacy NER/OPA dialog cutover remain open. |
 
 D3 and D5 tasks may run beside these when they do not edit the same contract.
 Before starting a later delivery, split its steps to this same size, with a named
@@ -263,18 +275,19 @@ multi-output execution needs explicit selected outputs and review semantics.
    approval authority.
 3. Extend the delivered named prompt blocks, ordered messages, exact `@` source
    references and accepted annotation examples through the existing prompt
-   repository and shared source picker. Next add bounded dynamic scoped search
-   with query/result provenance and citations; other example types need a real
-   accepted-output producer. Grant checks belong to runtime/tool access, never
-   prompt text or a browser flag.
+   repository and shared source picker. Bounded dynamic scoped search with
+   query/result provenance and citations has software evidence; other
+   example types need a real accepted-output producer. Grant checks belong to
+   runtime/tool access, never prompt text or a browser flag.
 4. Complete CQ authoring from saved intent, decisions across explicitly authorized
    thread/catalogue sources, and deliberately shared decision/discussion evidence.
    Preserve private threads. Released catalogue changes use Git review; initial
    questions and decisions do not create annotation labels or inherit query approval.
-5. Run both **NER & OPA** and **CQ & SHACL**, plus the CQ-first benefice example,
-   through the real worker with controlled responses. Prove their distinct
-   behaviours before declaring legacy capability parity. Add optional CQ-Manager
-   capture only through the access/provenance boundary in [WP31](Workpackage31.md).
+5. Both **NER & OPA** and **CQ & SHACL** starters now have controlled browser
+   runs through the real worker for their distinct bounded stage paths. Run the
+   CQ-first benefice example and remaining NER/OPA capabilities before declaring
+   legacy parity. Add optional CQ-Manager capture only through the
+   access/provenance boundary in [WP31](Workpackage31.md).
 6. Continue the delivered datamodel cohort path through the existing batch
    preparation/child dispatch. It already reuses atomic membership, immutable
    child inputs, exact preview hashes and retry identities for the current
@@ -329,8 +342,10 @@ integration or grant export authority.
    removals and bind the proposed result to the exact destination revision. D4
    owns the later approved-release/destination check at activation/export.
 4. Test source refresh and example eligibility together. Share source access with
-   generation and scoped tools; do not add another upload store or search index
-   just for threads. Coordinate neutral IDs with D6 before persisting new forms.
+   generation and scoped tools; do not add another upload or search store just
+   for threads. Index the authoritative revision collection at the corpus owner
+   when bounded search needs it. Coordinate neutral IDs with D6 before
+   persisting new forms.
 
 **Owners:** [corpus service/repository](../src/datamodel_workflow/corpus),
 [imports](../src/datamodel_workflow/corpus/imports), project source adapters and

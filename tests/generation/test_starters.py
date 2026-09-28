@@ -21,6 +21,8 @@ def test_starters_reuse_pinned_sections_tools_and_typed_handoff() -> None:
     annotation_text = bundled_annotation_prompt()
     modelling = yaml.safe_load(bundled_modelling_prompt())
     modelling["stages"][1]["tools"] = ["term_search"]
+    directive = "Preserve the petition-versus-grant distinction in every proposed assertion."
+    modelling["stages"][1]["messages"][0]["template"] += "\n" + directive
     modelling_text = yaml.safe_dump(modelling, allow_unicode=True)
     annotation_source = _source("a", "ner.yaml")
     modelling_source = _source("b", "opa.yaml")
@@ -29,21 +31,23 @@ def test_starters_reuse_pinned_sections_tools_and_typed_handoff() -> None:
     )
 
     assert [stage.parser for stage in ner_opa.prompt_set.stages] == [
-        "annotation", "plan", "tbox", "abox", "shacl", "model",
+        "annotation", "plan", "model",
     ]
-    annotation, plan, *parts, model = ner_opa.prompt_set.stages
+    annotation, plan, model = ner_opa.prompt_set.stages
     assert annotation.messages == parse_prompt_set(annotation_text).stages[0].messages
     assert plan.inputs == {"annotations": annotation.id}
     assert "{input.annotations}" in plan.messages[-1].template
-    assert model.inputs == {"plan": plan.id, "tbox": parts[0].id,
-                            "abox": parts[1].id, "shacl": parts[2].id}
+    assert model.inputs == {"plan": plan.id}
     assert "{input.plan}" in str(model.messages)
     assert model.tools == ("term_search",)
+    assert directive in model.messages[0].template
     assert resolve_installed_pipeline(ner_opa.prompt_set, "datamodel")[-1].parser == "model"
     assert [stage.parser for stage in modern.prompt_set.stages] == [
         "plan", "tbox", "abox", "shacl", "model",
     ]
     assert modern.prompt_set.stages[-1].tools == ("term_search",)
+    assert directive not in str(modern.prompt_set.stages[-1].messages)
+    assert modern.prompt_set.stages[0].messages == plan.messages[:-1]
     assert [(item.role, item.prompt_sha256) for item in ner_opa.components] == [
         ("annotation", utf8_sha256(annotation_text)),
         ("modelling", utf8_sha256(modelling_text)),

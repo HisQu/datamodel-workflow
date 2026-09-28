@@ -7,7 +7,7 @@ import asyncio
 import math
 from time import monotonic
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Generic, Literal, Protocol, TypeVar
 
 from gta.completion import (
@@ -20,8 +20,11 @@ from .context import (
     AnnotationIssue, CompletionSelection, GenerationTurn, ValidationReport,
 )
 from .request_tools import (
-    RequestToolContext, ToolContextError, ToolInputError, execute_request_tool,
+    MAX_TOOL_REPLY_BYTES, RequestToolContext, ToolContextError, ToolInputError, execute_request_tool,
     tool_definitions,
+)
+from .search import (
+    SearchReceipt, SearchSession, search_arguments,
 )
 
 Output = TypeVar("Output")
@@ -122,6 +125,8 @@ class RunBudget:
 @dataclass(frozen=True)
 class ToolRuntime:
     context: RequestToolContext
+    search_session: SearchSession | None = None
+    corpus_search: Callable[[str, int], Awaitable[SearchReceipt]] | None = None
     max_rounds: int = 4
     max_calls: int = 12
     max_provider_calls: int = 12
@@ -137,6 +142,10 @@ class ToolRuntime:
             raise ValueError("request tools need a provider call reserved for the final answer")
         if self.tool_mode not in {"native", "emulated"}:
             raise ValueError("unsupported request tool mode")
+        if "corpus_search" in self.context.enabled_tools and (
+            self.search_session is None or self.corpus_search is None
+        ):
+            raise ValueError("corpus search needs a scoped server adapter and session")
 
 
 @dataclass(frozen=True)
@@ -153,8 +162,26 @@ def _incomplete(report: ValidationReport | None, code: str, message: str) -> Val
     return ValidationReport(valid=False, issues=(*(report.issues if report else ()), issue))
 
 
+async def _execute_tool_call(call: ToolCall, tools: ToolRuntime) -> dict[str, object]:
+    """Run one frozen lookup or the one injected scoped search adapter."""
+    if call.name == "corpus_search":
+        if (call.name not in tools.context.enabled_tools
+                or tools.search_session is None or tools.corpus_search is None):
+            raise ToolInputError("corpus search is unavailable in this stage")
+        try:
+            query, limit = search_arguments(call.arguments, tools.search_session.policy)
+        except ValueError as error:
+            raise ToolInputError(str(error)) from error
+        receipt = tools.search_session.bound(await tools.corpus_search(query, limit))
+        tools.search_session.accept(receipt, query=query, limit=limit)
+        return receipt.model_dump(mode="json")
+    context = (replace(tools.context, sources=tools.search_session.sources)
+               if tools.search_session is not None else tools.context)
+    return execute_request_tool(call.name, call.arguments, context)
+
+
 async def _tool_answers(
-    calls: tuple[ToolCall, ...], context: RequestToolContext,
+    calls: tuple[ToolCall, ...], tools: ToolRuntime,
     seen: set[str], *, exhausted: bool,
     before_sensitive_use: Callable[[], Awaitable[None]] | None = None,
 ) -> tuple[tuple[Message, ...], bool]:
@@ -170,11 +197,11 @@ async def _tool_answers(
             if before_sensitive_use is not None:
                 await before_sensitive_use()
             try:
-                result = execute_request_tool(call.name, call.arguments, context)
+                result = await _execute_tool_call(call, tools)
             except ToolInputError as error:
                 result = {"error": "invalid_tool_input", "message": str(error)}
         body = json.dumps(result, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-        if len(body) > 64_000:
+        if len(body.encode("utf-8")) > MAX_TOOL_REPLY_BYTES:
             raise ToolContextError("request tool result exceeds the bounded response size")
         identity = json.dumps([call.name, body], ensure_ascii=False, sort_keys=True)
         if not exhausted and identity not in seen:
@@ -204,7 +231,10 @@ async def run_stage(
     output: Output | None = None
     report: ValidationReport | None = None
     definitions: tuple[ToolDefinition, ...] = (
-        tool_definitions(tools.context.enabled_tools) if tools else ()
+        tool_definitions(
+            tools.context.enabled_tools,
+            search_policy=tools.search_session.policy if tools.search_session else None,
+        ) if tools else ()
     )
     feedback_attempts = 0
     provider_calls = 0
@@ -288,7 +318,7 @@ async def run_stage(
             exhausted = (finish_only or tool_rounds >= tools.max_rounds
                          or tool_calls + len(calls) > tools.max_calls)
             answers, progress = await _tool_answers(
-                calls, tools.context, seen_results, exhausted=exhausted,
+                calls, tools, seen_results, exhausted=exhausted,
                 before_sensitive_use=before_sensitive_use,
             )
             messages = (*messages, response.message, *answers)

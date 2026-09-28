@@ -23,7 +23,7 @@ from ..threads.modelling import (
 )
 from ..threads.repository import MongoDocument, ThreadConflict
 from ..threads.stage_review import decide_stage_review, stage_review_context
-from ..threads.prepared import prepared_documents
+from ..threads.prepared import CheckFrozenSources, prepared_documents
 from ..threads.run_preview import prepared_input_sha256, prepared_preview
 from ..threads.service import ThreadService
 from .thread_contracts import RevisionRequest, public_thread, thread_errors
@@ -90,6 +90,7 @@ def create_modelling_router(
     *, scope: Callable[..., ThreadScope],
     service_factory: Callable[[], Awaitable[ThreadService]],
     check_branch: Callable[[str], Awaitable[None]], prepare: PrepareModel | None,
+    check_frozen_sources: CheckFrozenSources | None = None,
 ) -> APIRouter:
     router = APIRouter()
 
@@ -101,6 +102,7 @@ def create_modelling_router(
             service, thread_id, owner, expected_revision=body.expected_revision,
             intent_item_id=body.intent_item_id, prior_draft_item_id=body.prior_draft_item_id,
             cq_decision_item_id=body.cq_decision_item_id,
+            check_frozen_sources=check_frozen_sources,
         )
         thread = turn.thread
         await check_branch(thread["branch"])
@@ -198,6 +200,7 @@ def create_modelling_router(
             await save_cq_decision(
                 service, thread_id, owner,
                 expected_revision=body.expected_revision,
+                check_frozen_sources=check_frozen_sources,
                 request=CQDecisionRequest.model_validate_json(
                     body.model_dump_json(exclude={"expected_revision"})
                 ),

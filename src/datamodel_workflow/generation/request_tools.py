@@ -13,6 +13,7 @@ from typing import Any, Literal
 
 from gta.completion import ToolDefinition
 
+from ..corpus.config import CorpusSearchPolicy
 from ..knowledge.index import KnowledgeIndex, Term
 from ..knowledge.ranking import rank_terms
 from ..text_references import require_document_text
@@ -29,6 +30,9 @@ class ToolContextError(RuntimeError):
     """The caller supplied inconsistent scoped inputs; do not downgrade this."""
 
 
+MAX_TOOL_REPLY_BYTES = 64_000
+
+
 _TOOLS = {
     "term_details": ("Full details and directed relations of one known term.", "iri"),
     "term_neighbors": ("Bounded graph neighbors of one known term.", "iri"),
@@ -36,23 +40,38 @@ _TOOLS = {
     "term_contracts": ("Prepared CQ and SHACL summaries involving one term.", "iri"),
     "similar_examples": ("Already authorized accepted examples selected for this run.", None),
     "source_reference": ("One exact prepared source or pre-resolved reference.", "reference"),
+    "corpus_search": ("Search current managed corpus sources for exact citable evidence.", "query"),
 }
 
 
-def available_tool_names() -> tuple[str, ...]:
-    """Names accepted by the installed request-tool runtime."""
-    return tuple(_TOOLS)
+def available_tool_names(*, search_policy: CorpusSearchPolicy | None = None) -> tuple[str, ...]:
+    """Tools offered for this installation; saved recipe parsing stays permissive."""
+    return tuple(name for name in _TOOLS if name != "corpus_search" or search_policy is not None)
 
 
-def tool_definitions(enabled: tuple[str, ...]) -> tuple[ToolDefinition, ...]:
-    """Advertise only tools enabled for the current stage."""
+def validate_tool_names(enabled: tuple[str, ...]) -> None:
+    """Validate recipe names without inventing run-specific policy bounds."""
     if len(set(enabled)) != len(enabled) or set(enabled) - _TOOLS.keys():
         raise ToolContextError("unknown or repeated enabled request tool")
+
+
+def tool_definitions(
+    enabled: tuple[str, ...], *, search_policy: CorpusSearchPolicy | None = None,
+) -> tuple[ToolDefinition, ...]:
+    """Advertise tools under this attempt's frozen installed search policy."""
+    validate_tool_names(enabled)
     definitions: list[ToolDefinition] = []
     for name in enabled:
         description, required = _TOOLS[name]
         properties: dict[str, Any] = {}
-        if required:
+        if name == "corpus_search":
+            if search_policy is None:
+                raise ToolContextError("corpus search needs frozen installed policy")
+            properties["query"] = {"type": "string", "minLength": 1,
+                                   "maxLength": search_policy.max_query_characters}
+            properties["limit"] = {"type": "integer", "minimum": 1,
+                                   "maximum": search_policy.max_results}
+        elif required:
             properties[required] = {"type": "string", "minLength": 1, "maxLength": 200}
         if name in {"term_neighbors", "term_search", "term_contracts", "similar_examples"}:
             properties["limit"] = {"type": "integer", "minimum": 1,
@@ -84,7 +103,7 @@ class RequestToolContext:
     resolved_references: Mapping[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        tool_definitions(self.enabled_tools)
+        validate_tool_names(self.enabled_tools)
         if not self.project_id or not self.branch or self.index.closure_sha256 != self.snapshot_sha256:
             raise ToolContextError("request tool context has an invalid scope or snapshot")
         source_ids = {source.source_id for source in self.sources}
@@ -149,6 +168,8 @@ def execute_request_tool(
     """Return stable JSON data; callers handle tool transport and budget policy."""
     if name not in context.enabled_tools or name not in _TOOLS:
         raise ToolInputError("request tool is unavailable in this stage")
+    if name == "corpus_search":
+        raise ToolContextError("corpus search requires the injected server adapter")
     if not isinstance(arguments, Mapping):
         raise ToolInputError("request tool arguments must be an object")
     _, required = _TOOLS[name]

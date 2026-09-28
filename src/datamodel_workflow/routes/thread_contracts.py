@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from ..auth import get_authorized_user
 from ..corpus.config import CorpusPolicy
+from ..corpus.models import CorpusReadAccessDenied
 from ..generation.context import AnnotationDraft, CompletionSelection, WorkflowContextChoice
 from ..generation.prompts import PersonalPromptChoice
 from ..text_references import ReferenceId
@@ -151,6 +152,8 @@ def thread_errors() -> Iterator[None]:
         ) from error
     except LookupError as error:
         raise HTTPException(404, detail=str(error)) from error
+    except CorpusReadAccessDenied as error:
+        raise HTTPException(403, detail="Corpus read access denied") from error
     except ValueError as error:
         raise HTTPException(422, detail=str(error)) from error
 

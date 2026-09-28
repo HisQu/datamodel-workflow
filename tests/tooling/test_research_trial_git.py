@@ -88,7 +88,7 @@ def test_trial_app_keeps_auth_and_mounts_one_prompt_router(monkeypatch):
     fake_app.app = application
     fake_app.application_settings = SimpleNamespace(workflow=SimpleNamespace(
         prompt_write_branch="main", prompt_source=source,
-        modelling=SimpleNamespace(prompt_source=modelling),
+        modelling=SimpleNamespace(prompt_source=modelling, corpus_search=None),
     ))
     monkeypatch.setitem(sys.modules, "src.datamodel_workflow.app", fake_app)
     from src.datamodel_workflow.runtime import snapshots

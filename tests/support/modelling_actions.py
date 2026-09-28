@@ -17,7 +17,7 @@ from src.datamodel_workflow.generation.prompts import parse_prompt_set
 from src.datamodel_workflow.threads.config import WorkerPolicy
 from src.datamodel_workflow.threads.service import ThreadService
 from src.datamodel_workflow.threads.worker import PausedRun, ThreadWorker
-from tests.support.modelling import model_response, plan_response
+from tests.support.modelling import model_response, plan_response, search_output
 
 POLICY = WorkerPolicy(poll_seconds=0.01)
 
@@ -92,3 +92,25 @@ async def saved_model_draft(
     source = {"kind": "draft", "item_id": draft["item_id"],
               "revision": draft["body"]["revision"], "stage_id": plan["stage_id"]}
     return current, source
+
+
+async def saved_search_model_draft(
+    client: AsyncClient, service: ThreadService, database, state: dict[str, object],
+    thread_id: str,
+):
+    """Install a genuinely executed search transcript into one saved draft audit."""
+    current, source = await saved_model_draft(client, service, state, thread_id)
+    prepared, output, discovered = await search_output(model=True)
+    encoded = prepared.model_dump(mode="json")
+    await database.thread_items.update_one(
+        {"thread_id": thread_id, "item_id": current["current_attempt_id"]},
+        {"$set": {"body.prepared": encoded}},
+    )
+    await database.thread_items.update_one(
+        {"thread_id": thread_id, "item_id": source["item_id"]},
+        {"$set": {"body.content": output.model_dump(mode="json")}},
+    )
+    await database.threads.update_one(
+        {"_id": thread_id}, {"$set": {"work.prepared": encoded}},
+    )
+    return current, source, discovered

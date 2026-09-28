@@ -15,9 +15,8 @@ from ..extraction.prepared import PreparedExtractionRun
 from ..generation.context import CompletionSelection, PreparedRun, WorkflowContextChoice
 from ..generation.modelling import PreparedModellingRun
 from ..generation.prompts import PersonalPromptChoice
-from ..text_references import DocumentRef
 from .models import ModellingDraftRef, ThreadCreate, ThreadScope
-from .prepared import (PreparedWork, make_attempt, prepared_documents,
+from .prepared import (CheckFrozenSources, PreparedWork, make_attempt, prepared_documents,
                        prepared_evidence_documents, prepared_payload)
 from .queue import queued_work
 from .repository import MongoDocument, ThreadConflict, check_document_budget
@@ -29,7 +28,6 @@ PrepareBatch = Callable[
     [str, str, str, CompletionSelection, PersonalPromptChoice | None, ThreadScope],
     Awaitable[PreparedWork],
 ]
-CheckFrozenSources = Callable[[ThreadService, ThreadScope, tuple[DocumentRef, ...]], Awaitable[None]]
 SUMMARY_FIELDS = {"_id": 1, "owner_id": 1, "project_id": 1, "branch": 1,
                   "task": 1, "document_ids": 1, "created_at": 1,
                   "candidate_sha256": 1, "model_draft": 1}

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AnnotationDraft, AnnotationEntity, CQDecisionRequest, ContinuationPreview, currentDraftReview, draftReviewDecision, hasCurrentDraftReview, isArtifactDraft, isReportDraft, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, selectedArtifactStage, selectedReportStage, sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
+import { AnnotationDraft, AnnotationEntity, CQDecisionRequest, ContinuationPreview, currentDraftReview, draftReviewDecision, hasCurrentDraftReview, isArtifactDraft, isReportDraft, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, preparedSourceDocumentsForDraft, selectedArtifactStage, selectedReportStage, sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
 import AppButton from "../ui/AppButton";
 import ThreadConversation from "./ThreadConversation";
 import ThreadDraftEditor from "./ThreadDraftEditor";
@@ -18,6 +18,7 @@ import ThreadStatusBadge from "./ThreadStatusBadge";
 import RecipeControl from "./RecipeControl";
 import StageReviewPanel from "./StageReviewPanel";
 import { PersonalRecipeChoice } from "../../threads/recipes";
+import { checkpointSourceDocumentsByRun } from "../../threads/search";
 
 interface Props {
   api?: ApiClient;
@@ -72,6 +73,7 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
   onStageReview }: Props) {
   const { t } = useTranslation();
   const pendingGate = thread.pending_stage_review ?? null;
+  const checkpointDocuments = useMemo(() => checkpointSourceDocumentsByRun(items), [items]);
   const prepared = [...items].reverse().find(item => item.type === "attempt" && item.body.prepared)?.body.prepared;
   const draftItem = pendingGate ? undefined : [...items].reverse().find(item => item.type === "draft" && item.item_id === thread.current_draft?.item_id);
   const content = draftItem?.body.content;
@@ -99,7 +101,8 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
   const attemptsById = useMemo(() => new Map<string, ThreadItem>(items.filter(item => item.type === "attempt")
     .map(item => [item.item_id, item] as const)), [items]);
   const sourceDocuments = draftItem ? sourceDocumentsForDraft(draftItem, attemptsById) : {};
-  const modelSourceIds = Array.from(new Set(Object.values(sourceDocuments)));
+  const modelSourceIds = draftItem ? Array.from(new Set(Object.values(
+    preparedSourceDocumentsForDraft(draftItem, attemptsById)))) : [];
   const draftAttempt = draftItem?.body.attempt_id ? attemptsById.get(draftItem.body.attempt_id) : undefined;
   const modelIntent = draftAttempt?.body.prepared?.inputs?.intent ?? "";
   const extractionDefaultsReady = Boolean(modelSourceIds.length && modelIntent.trim());
@@ -135,6 +138,8 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
     {conflict && <p role="alert" className="threads-error">{t("threads.conflictPreserved")}</p>}
     {pendingGate && (api && onStageReview ? <StageReviewPanel key={`${ownerId}:${thread._id}:${pendingGate.checkpoint_item_id}`}
       api={api} threadId={thread._id} gate={pendingGate} busy={busy} onReload={onRetryLoad}
+      onOpenDocument={onOpenDocument}
+      priorSourceDocuments={checkpointDocuments.get(pendingGate.attempt_id)}
       onDecision={onStageReview} /> :
       <p className="threads-error">{t("threads.stageReviewUnavailable")}</p>)}
     {(exceptionSource?.source_thread_id || thread.continuation_source) && onOpenThread && <div className="threads-actions">

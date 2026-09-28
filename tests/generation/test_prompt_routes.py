@@ -10,6 +10,7 @@ from httpx import ASGITransport, AsyncClient
 
 from src.datamodel_workflow.auth import get_authorized_user
 from src.datamodel_workflow.content_hash import utf8_sha256
+from src.datamodel_workflow.corpus.config import CorpusSearchPolicy
 from src.datamodel_workflow.datamodel_snapshots.models import git_blob_sha
 from src.datamodel_workflow.datamodel_snapshots.models import SourceRequest
 from src.datamodel_workflow.datamodel_snapshots.source import PinnedDirectoryFile, SnapshotSourceError
@@ -56,7 +57,10 @@ async def test_starter_catalogue_pins_components_and_uses_file_change_dates(monk
     assert combined["last_changed_at"] == modern["last_changed_at"] == dates["prompts/modelling.yaml"]
     assert [component["last_changed_at"] for component in combined["components"]] == list(dates.values())
     assert [stage["parser"] for stage in combined["prompt_set"]["stages"]] == [
-        "annotation", "plan", "tbox", "abox", "shacl", "model",
+        "annotation", "plan", "model",
+    ]
+    assert [stage["parser"] for stage in modern["prompt_set"]["stages"]] == [
+        "plan", "tbox", "abox", "shacl", "model",
     ]
     assert combined["prompt_set"]["based_on"]["components"][0]["source"]["commit_sha"] == "a" * 40
 
@@ -568,7 +572,21 @@ async def test_stage_type_catalogue_is_authenticated_and_uses_installed_registry
         unsupported = await client.get("/api/prompt-sets/stage-types?task=annotation")
     assert response.status_code == 200
     assert response.json() == {"items": stage_type_catalogue()}
+    assert all("corpus_search" not in item["tools"] for item in response.json()["items"])
     assert unsupported.status_code == 422
+
+    configured = FastAPI()
+    configured.dependency_overrides[get_authorized_user] = lambda: {"_id": "alice"}
+    configured.include_router(create_prompt_router(
+        default_source=None, modelling_source=None, write_branch=None,
+        corpus_search_policy=CorpusSearchPolicy(),
+    ))
+    async with AsyncClient(transport=ASGITransport(app=configured), base_url="http://test") as client:
+        available = await client.get("/api/prompt-sets/stage-types?task=datamodel")
+    assert available.status_code == 200
+    assert available.json() == {"items": stage_type_catalogue(search_policy=CorpusSearchPolicy())}
+    assert "corpus_search" in next(item["tools"] for item in available.json()["items"]
+                                   if item["type"] == "cq")
 
     unauthenticated = FastAPI()
     unauthenticated.include_router(create_prompt_router(

@@ -1,4 +1,5 @@
 import { DocumentRef } from "../types/documentRef";
+import { discoveredSourceDocuments } from "./search";
 export type { DocumentRef } from "../types/documentRef";
 
 export type ThreadStatus = "queued" | "running" | "needs_review" | "needs_input" | "failed" | "accepted" | "discarded" | "cancelled";
@@ -94,6 +95,7 @@ export interface DatamodelDraft {
   report?: DraftReport;
   stages?: Array<{
     stage_id: string;
+    transcript?: unknown[];
     source_id?: string | null;
     proposal_kind?: string;
     report?: DraftReport;
@@ -349,12 +351,20 @@ export function draftReviewDecision(item: ThreadItem | undefined): DraftReviewDe
     item.body.decision : undefined;
 }
 
-export function sourceDocumentsForDraft(draft: ThreadItem, attemptsById: ReadonlyMap<string, ThreadItem>): Record<string, string> {
+export function preparedSourceDocumentsForDraft(draft: ThreadItem,
+  attemptsById: ReadonlyMap<string, ThreadItem>): Record<string, string> {
   const attempt = draft.body.attempt_id ? attemptsById.get(draft.body.attempt_id) : undefined;
   const prepared = attempt?.body.prepared;
   const sources = prepared?.source ? [prepared.source] : prepared?.inputs?.sources ?? [];
   return Object.fromEntries(sources
     .map(source => [source.source_id, source.document.document_id]));
+}
+
+export function sourceDocumentsForDraft(draft: ThreadItem, attemptsById: ReadonlyMap<string, ThreadItem>): Record<string, string> {
+  const content = draft.body.content;
+  const stages = content && "stages" in content ? content.stages ?? [] : [];
+  return { ...discoveredSourceDocuments(stages.map(stage => stage.transcript)),
+    ...preparedSourceDocumentsForDraft(draft, attemptsById) };
 }
 
 export interface ThreadEvents {

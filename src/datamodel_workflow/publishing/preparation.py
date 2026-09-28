@@ -21,7 +21,8 @@ from ..generation.modelling_output import (
 from ..generation.stages.modelling import proposal_revision
 from ..rdf import canonical_rdf_input, combined_rdf_input, declared_terms
 from ..threads.models import ThreadScope
-from ..threads.prepared import prepared_run
+from ..threads.modelling_drafts import require_draft_sources
+from ..threads.prepared import CheckFrozenSources, prepared_run
 from ..threads.repository import ThreadConflict
 from ..threads.service import ThreadService
 from ..validation.catalogue import candidate_cq_catalogue
@@ -203,6 +204,7 @@ async def reviewed_thread_candidate(
     reviewed_cqs: Mapping[str, ExpectedAnswer], shapes_review_revision: str,
     reviewed_current_cqs: Mapping[str, ExpectedAnswer] | None = None,
     reviewed_fixtures: Mapping[str, Mapping[str, ExpectedAnswer]] | None = None,
+    check_frozen_sources: CheckFrozenSources | None = None,
 ) -> PublicationCandidate:
     repo = service.repository
     await repo.recover_item(thread_id, scope)
@@ -226,6 +228,7 @@ async def reviewed_thread_candidate(
     if not isinstance(prepared, PreparedModellingRun):
         raise TypeError("thread work is not a frozen modelling run")
     output = ModellingOutput.model_validate_json(json.dumps(draft["body"]["content"]))
+    await require_draft_sources(service, scope, prepared, output, check_frozen_sources)
     if (review["body"]["input_sha256"] != prepared.input_sha256
             or review["body"]["prompt_sha256"] != prepared.prompt_sha256):
         raise ThreadConflict("review receipt belongs to another prepared draft", thread)

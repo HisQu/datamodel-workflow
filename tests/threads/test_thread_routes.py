@@ -389,7 +389,7 @@ async def test_extraction_intent_binds_exact_owner_modelling_draft(http_workflow
     client, _, database, _ = http_workflow
     calls = []
 
-    async def exact_draft(_service, scope, draft, branch):
+    async def exact_draft(_service, scope, draft, branch, *, check_frozen_sources=None):
         calls.append((scope.owner_id, draft.draft_revision, branch))
         if scope.owner_id != "alice" or draft.draft_revision != 1:
             raise LookupError("selected modelling draft not found")
@@ -405,7 +405,7 @@ async def test_extraction_intent_binds_exact_owner_modelling_draft(http_workflow
     assert created.json()["model_draft"] == reference
     assert (await database.threads.find_one({"_id": "draft-extract"}))["model_draft"] == reference
     monkeypatch.setattr(thread_routes, "load_saved_modelling_draft",
-                        lambda *_args: pytest.fail("replay must not recheck mutable draft state"))
+                        lambda *_args, **_kwargs: pytest.fail("replay must not recheck mutable draft state"))
     assert (await client.post("/api/threads/intents", json=intent)).status_code == 201
     assert calls == [("alice", 1, "main")]
     assert (await client.post("/api/threads/intents", json={

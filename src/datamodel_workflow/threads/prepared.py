@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import json
-from typing import Any, cast
+from collections.abc import Awaitable, Callable
+from typing import TYPE_CHECKING, Any, TypeAlias, cast
 from uuid import uuid4
 
 from ..datamodel_snapshots.models import SnapshotManifest
@@ -13,7 +14,14 @@ from ..generation.context import PreparedRun
 from ..generation.modelling import PreparedModellingRun
 from ..projects.context import DatamodelSnapshotRef
 from ..text_references import DocumentRef
-from .models import ArtifactRevision, Attempt
+from .models import ArtifactRevision, Attempt, ThreadScope
+
+if TYPE_CHECKING:
+    from .service import ThreadService
+
+CheckFrozenSources: TypeAlias = Callable[
+    ["ThreadService", ThreadScope, tuple[DocumentRef, ...]], Awaitable[None],
+]
 
 PreparedWork = PreparedRun | PreparedModellingRun | PreparedExtractionRun
 
@@ -44,7 +52,11 @@ def prepared_evidence_documents(prepared: PreparedWork) -> tuple[DocumentRef, ..
     if isinstance(prepared, PreparedModellingRun):
         return (*prepared_documents(prepared),
                 *(source.document for source in prepared.inputs.reference_materials),
-                *(example.document for example in prepared.inputs.examples))
+                *(example.document for example in prepared.inputs.examples),
+                *(prepared.inputs.selected_cqs.evidence_documents
+                  if prepared.inputs.selected_cqs is not None else ()),
+                *(prepared.inputs.prior_proposal.evidence_documents
+                  if prepared.inputs.prior_proposal is not None else ()))
     if isinstance(prepared, PreparedExtractionRun):
         return prepared_documents(prepared)
     return (*prepared_documents(prepared), *prepared.example_documents)

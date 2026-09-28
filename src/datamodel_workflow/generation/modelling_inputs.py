@@ -7,12 +7,13 @@ from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
-from ..content_hash import json_sha256
+from ..content_hash import json_sha256, utf8_sha256
+from ..corpus.config import CorpusSearchPolicy
 from ..datamodel_snapshots.models import SnapshotManifest
 from ..knowledge.config import KnowledgeConfig
 from ..projects.context import DatamodelSnapshotRef, SourcePath
 from ..rdf import verify_file
-from ..text_references import TextSha256, require_document_text
+from ..text_references import DocumentRef, TextSha256, require_document_text
 from ..validation import RdfInput, ValidationInput
 from ..validation.identity import report_identity
 from .context import CompletionSelection, FrozenModel, SourceSection, WorkflowContextChoice
@@ -56,9 +57,14 @@ class PriorModellingProposal(FrozenModel):
         default=None, exclude_if=lambda value: value is None,
     )
     artifact: ArtifactProposal | None = Field(default=None, exclude_if=lambda value: value is None)
+    evidence_documents: tuple[DocumentRef, ...] = Field(
+        default=(), exclude_if=lambda value: not value,
+    )
 
     @model_validator(mode="after")
     def exact_artifact_type(self) -> Self:
+        if len(set(self.evidence_documents)) != len(self.evidence_documents):
+            raise ValueError("prior modelling evidence documents must be distinct")
         kinds = {
             "tbox": TBoxProposal, "abox": ABoxProposal, "shacl": SHACLProposal,
             "verification": VerificationArtifact, "assessment": AssessedArtifact,
@@ -77,11 +83,16 @@ class SelectedCQs(FrozenModel):
     decision_item_id: str = Field(min_length=1, max_length=120)
     result_sha256: TextSha256
     proposal: CQProposal
+    evidence_documents: tuple[DocumentRef, ...] = Field(
+        default=(), exclude_if=lambda value: not value,
+    )
 
     @model_validator(mode="after")
     def exact_result(self) -> Self:
         if json_sha256(self.proposal.model_dump(mode="json")) != self.result_sha256:
             raise ValueError("selected CQ result differs from its saved decision hash")
+        if len(set(self.evidence_documents)) != len(self.evidence_documents):
+            raise ValueError("selected CQ evidence documents must be distinct")
         return self
 
 
@@ -92,6 +103,9 @@ class ModellingInput(FrozenModel):
     sources: tuple[SourceDocument, ...] = Field(min_length=1, max_length=20)
     reference_materials: tuple[SourceDocument, ...] = Field(
         default=(), max_length=20, exclude_if=lambda value: not value,
+    )
+    corpus_search_policy: CorpusSearchPolicy | None = Field(
+        default=None, exclude_if=lambda value: value is None,
     )
     annotation_sources: tuple[AnnotationSourceInput, ...] = ()
     examples: tuple[Example, ...] = Field(default=(), max_length=20)
@@ -142,7 +156,7 @@ class ModellingInput(FrozenModel):
     def scoped_inputs(self) -> Self:
         if not self.intent.strip() or not self.branch.strip():
             raise ValueError("modelling needs explicit intent and branch")
-        cited_sources = evidence_sources(self)
+        cited_sources = (*self.sources, *self.reference_materials)
         if len({item.source_id for item in cited_sources}) != len(cited_sources):
             raise ValueError("prepared source IDs must be unique")
         if any(item.document.project_id != self.project_id for item in cited_sources):
@@ -152,6 +166,18 @@ class ModellingInput(FrozenModel):
         if any(item.document.corpus_id != self.sources[0].document.corpus_id
                for item in cited_sources):
             raise ValueError("reference materials must belong to the selected corpus")
+        if self.selected_cqs is not None and any(
+            (document.project_id, document.corpus_id) !=
+            (self.project_id, self.sources[0].document.corpus_id)
+            for document in self.selected_cqs.evidence_documents
+        ):
+            raise ValueError("selected CQ evidence is outside the prepared corpus")
+        if self.prior_proposal is not None and any(
+            (document.project_id, document.corpus_id) !=
+            (self.project_id, self.sources[0].document.corpus_id)
+            for document in self.prior_proposal.evidence_documents
+        ):
+            raise ValueError("prior modelling evidence is outside the prepared corpus")
         if sum(len(item.text) for item in cited_sources) > 500_000:
             raise ValueError("selected source text exceeds 500000 characters")
         for example in self.examples:
@@ -235,9 +261,13 @@ class ModellingInput(FrozenModel):
         return self
 
 
-def evidence_sources(inputs: ModellingInput) -> tuple[SourceDocument, ...]:
+def evidence_sources(
+    inputs: ModellingInput, discovered: tuple[SourceDocument, ...] = (),
+) -> tuple[SourceDocument, ...]:
     """Offer exact primary and reference text to citation checks, never target selection."""
-    return (*inputs.sources, *inputs.reference_materials)
+    from .search import merge_evidence_sources
+
+    return merge_evidence_sources((*inputs.sources, *inputs.reference_materials), discovered)
 
 
 class PreparedModellingRun(FrozenModel):
@@ -247,3 +277,10 @@ class PreparedModellingRun(FrozenModel):
     prompt_source: PromptSource
     prompt_yaml: str
     prompt_sha256: TextSha256
+
+
+def require_prepared_identity(prepared: PreparedModellingRun) -> None:
+    """Verify that declared hashes still identify the exact frozen inputs and prompt."""
+    if (utf8_sha256(prepared.inputs.model_dump_json()) != prepared.input_sha256
+            or utf8_sha256(prepared.prompt_yaml) != prepared.prompt_sha256):
+        raise ValueError("prepared modelling inputs changed after preparation")

@@ -9,14 +9,20 @@ interface. The trials below establish software behaviour, not historical
 quality or release approval. The
 [CQ decision walkthrough](workpackage31/LocalAcceptance.md) is available now.
 
-The current cohort/viewer slice's latest full offline backend run passed
+The previous cohort/viewer slice's latest full offline backend run passed
 1,134 tests, with 253 integration tests deselected. Later cache-owner fixes
 passed 85 focused cache/viewer/settings/tooling tests, strict typing and changed-file lint.
 Its latest full frontend run passed 332 tests across
 65 files, TypeScript 5.9 and the production frontend build; a later viewer
 type addition did not change behavior. The full disposable-Mongo/Fuseki
 integration run passed 253 tests with no skips. Nine local HTTP checker cases
-passed without publication. These results establish software behavior only.
+passed without publication. The current search/access/starter slice passed 259
+disposable-Mongo/Fuseki integration tests, 41 late affected Mongo tests, 94
+affected nonintegration tests, 337 frontend tests across 66 files, TypeScript
+5.9, production build, changed-file Ruff and affected strict mypy. Its broad
+offline run passed 1,156 tests with one stale starter assertion; 19 focused
+prompt-route tests passed after correction. No all-pass full offline rerun is
+claimed. These results establish software behavior only.
 
 Updated 2026-09-28 for the existing refactor PR. Use
 `C:/Users/Johannes/Documents/MEPHISTO/datamodel-workflow-refactor`, branch
@@ -29,6 +35,8 @@ local database. Ontology publication and personal-prompt saving have separate,
 explicit Git destinations. Personal recipe saves and a synthetic staging
 publication have been exercised; check the selected repository/branch before a
 write. A saved personal recipe is not an ontology release.
+The local backend and worker were refreshed while idle after this slice; the
+maintained UI and API returned HTTP 200 without paid model calls.
 
 ## Repeatable research loop without API charges
 
@@ -605,6 +613,74 @@ confirmed the prior pinned preview. Screenshots include
 prompt/material/example receipt remained intact. These are software checks,
 not historical CQ approval or extraction release.
 
+## Scoped managed corpus search
+
+An installed `workflow.modelling.corpus_search` policy lets a selected model
+stage request more material from its authorized managed corpus. Corpus-owned
+search uses a native index on the existing revision collection, then checks
+the effective-current revision and visibility version. It does not search
+uncaptured original `RG_raw` records. Search ranks matches for any normalized
+literal Unicode term (`terms_any`); it makes no phrase or semantic-match claim.
+A reply freezes the query and its normalized form,
+ranked exact source revisions and sections, visibility version, and explicit
+limits or incomplete reasons. `candidate_count` means distinct effective-current
+matches considered within the bounded index scan; the candidate cap also counts
+old or staged indexed rows, so an incomplete zero-hit reply is not an exhaustive
+no-match claim. The stage transcript/checkpoint owns the successful paired call
+and reply. An interrupted in-flight stage has no automatic search replay.
+
+The selected saved recipe and installed policy determine whether the tool is
+available; current corpus access is checked again for each dispatch. Discovered
+sources can support checked citations in a draft but cannot silently become
+primary annotation or CQ targets. Earlier owner audit remains readable under
+its protected history rules; a new source read, continuation or promotion needs
+current authorization. Reusing a saved CQ decision or prior draft for a new
+attempt reopens its exact source lineage and checks current access again; reading
+the old decision or draft remains historical audit. The maintained-browser
+trial saved a cited draft and review gate, retained that gate after reload,
+denied a second owner access to the thread, items and gate, then continued to
+a separately reviewable final draft. It used 3/3 scripted replies, with no
+paid model calls or browser errors. The exact personal recipe commit was
+`aae876d0d65177a8ba646dd3678c28c463f54b62`; preview hash
+`384d00ccf947037f0ee97b0bef9e3a241d6068cd1664ccf55bc65134a114a762`
+bound the run, and gate hash
+`ad487812a030bada188c305adc892369faa74a7e4e32ee768a288008f809fd53`
+survived reload. The frozen search found Bea's managed revision as
+`source-b121fa261680e313225423c6e117347b`; five effective-current
+candidates were considered and the `result_limit` omission made coverage
+explicitly incomplete. The local receipt is
+`.local/research-trial/browser-scoped-search-receipt.json`. This is software
+evidence, not historian approval of the citation or ontology. The latest broad
+offline run passed 1,156 tests and found one stale starter expectation; 19
+focused prompt-route checks passed after its correction. The broad run is not
+reported as an all-pass result.
+
+Affected closing checks passed 41/41 Mongo integration tests and 94/94
+nonintegration tests. Earlier current-tree checks passed 259/259 integration,
+20/20 CLI module and three late starter/CQ-lineage tests, plus the 337 frontend
+tests, TypeScript and build noted above. Changed/new Python files passed Ruff;
+affected production files passed strict mypy. These checks close the bounded
+search/access/starter software slice, not D2 or a real release.
+
+## Pinned NER and OPA and decomposed CQ and SHACL starters
+
+The maintained UI saved two exact personal starter recipes, restored each after
+reload, previewed the selected thread inputs and ran both through the ordinary
+worker. **NER & OPA** used the pinned annotation prompt for each of two source
+records, then the pinned plan and full Mode-A model instructions; its stage
+order was annotate, annotate, plan, turtle. Recipe commit
+`ad8dcf561c47fa87e4a506286694fb417de6c949` and preview hash
+`103fe22e86b780e545cb51ca77793bc7953e039fb2241f07d7c7e9de64a2e9ed`
+bound that run. **CQ & SHACL** kept the decomposed plan, TBox, ABox, SHACL and
+model-completion stages at recipe commit
+`63828c65d0eca0e7dfe2eee885d8e9bed197de17` and preview hash
+`a62251a2901352459ff24f25b6b73a47c9e48401c8a5509d0cc5b46f30005922`.
+Both drafts had valid reports and were reviewed. The local
+`.local/research-trial/browser-starter-proofs-receipt.json` is complete with
+9/9 scripted replies, no paid calls and no browser errors. This proves the
+bounded starter instruction path, not accepted model-example production,
+historian quality or retirement of the legacy NER/OPA dialogs.
+
 ## Pinned Core module viewer
 
 The read-only [Core preview](http://127.0.0.1:3012/app?view=ontology&ontology_source=core)
@@ -821,9 +897,10 @@ and 375 px without overflow or JavaScript errors. Historian review remains open.
   supports reviewed bounded activation and reasoned missing-row decisions;
   full original-source capture and human review remain open. WP29 now edits and
   validates composed recipes in-app, including named text blocks, exact material
-  references and accepted annotation examples. Dynamic scoped search, additional
-  accepted-example producers, full NER/OPA replacement and corpus tool grants
-  remain open. The read-only CQ display and profile/status/navigation
+  references and accepted annotation examples. Scoped managed-corpus search has
+  a maintained-browser receipt and awaits its final offline rerun; additional
+  accepted-example producers, full NER/OPA replacement and broader corpus tool
+  grants remain open. The read-only CQ display and profile/status/navigation
   refinements are delivered. Versioned
   CQ decisions and independent question proposals are available through
   [WP31](Workpackage31.md); the full flow editor remains in [WP30](Workpackage30.md)
@@ -845,11 +922,11 @@ A blocked real run does not silently substitute a mock.
 
 ## Office feedback to resolve
 
-- The Core hierarchy currently warns about the anonymous OWL superclass expressions on
-  `fco:Participation` and `rgo:Marriage`. Both are valid, defined classes. Show the
-  named parent and explain that the restriction/intersection is omitted from the flat
-  hierarchy; shorten the separate warning that the six-module read-only preview does
-  not resolve external imports. Generation uses its pinned import closure.
+- The Core hierarchy has valid anonymous OWL superclass expressions on
+  `fco:Participation` and `rgo:Marriage`. Its flat named-class view should show
+  the named parent and explain that the restriction/intersection is omitted.
+  The viewer now uses generation's pinned import closure; the former
+  six-module import warning is no longer a pending viewer requirement.
 - Replace the verbose provider usage panel with compact usage history and limit
   bars, expandable detail and collapsed revoked connections. This presentation
   remains pending. Never infer a quota, credit balance or percentage from missing
@@ -911,6 +988,8 @@ No separate `DEPENDENCY_READ_TOKEN` is needed. Local credentials are not copied 
 GitHub automatically. The GitHub App setup was verified by the earlier
 [four-job CI run](https://github.com/HisQu/datamodel-workflow/actions/runs/36013429362)
 at `48103e2`; [run 36468178245](https://github.com/HisQu/datamodel-workflow/actions/runs/36468178245)
-also passed all jobs at `c7836ec`. The current cohort/viewer working tree still
-needs its own pushed-head CI. See the [cleanup audit](CleanupAudit-2026-09-24.md)
+also passed all jobs at `c7836ec`. The later pushed `098e2f8` run did not pass
+its Windows test job; that failure is still being assessed. The current
+scoped-search working tree has not yet had its own pushed-head CI. See the
+[cleanup audit](CleanupAudit-2026-09-24.md)
 for the earlier setup evidence.

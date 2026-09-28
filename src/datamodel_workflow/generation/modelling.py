@@ -13,6 +13,7 @@ from gta.completion import CompletionService, Credentials, Message
 from gta.completion.errors import RateLimitedError
 
 from ..content_hash import utf8_sha256
+from ..text_references import DocumentRef
 from .context import (
     AnnotationDraft,
     AnnotationIssue,
@@ -35,6 +36,7 @@ from .modelling_evaluation import (
 from .pipelines import resolve_installed_pipeline, stage_type_catalogue
 from .prompts import prepare_prompt, stage_placeholders
 from .request_tools import RequestToolContext
+from .search import SearchReceipt, SearchSession
 from .stages.modelling import (
     PlanProposal,
 )
@@ -46,6 +48,7 @@ from .modelling_inputs import (
     SelectedCQs as SelectedCQs,
     StageProposal as StageProposal,
     evidence_sources,
+    require_prepared_identity,
 )
 from .modelling_render import (
     _initial_artifacts, _values,
@@ -77,6 +80,9 @@ def prepare_modelling(
     """Freeze exact source/prompt/base bytes before a caller persists and runs them."""
     prompt_set = prepare_prompt(prompt_yaml, source)
     stages = resolve_installed_pipeline(prompt_set, "datamodel")
+    uses_search = any("corpus_search" in stage.tools for stage in stages)
+    if uses_search != (inputs.corpus_search_policy is not None):
+        raise ValueError("corpus search policy must match the frozen recipe")
     _validate_selected_cqs(stages, inputs.selected_cqs)
     if any(stage.tools for stage in prompt_set.stages) and inputs.knowledge_config is None:
         raise ValueError("configured request tools require frozen knowledge configuration")
@@ -165,12 +171,13 @@ def _resolved_recipe(
     prepared: PreparedModellingRun,
 ) -> tuple[PromptSet, tuple[PromptStage, ...]]:
     inputs = prepared.inputs
-    if (utf8_sha256(inputs.model_dump_json()) != prepared.input_sha256
-            or utf8_sha256(prepared.prompt_yaml) != prepared.prompt_sha256):
-        raise ValueError("prepared modelling inputs changed after preparation")
+    require_prepared_identity(prepared)
     ModellingInput.model_validate_json(inputs.model_dump_json())
     prompt_set = prepare_prompt(prepared.prompt_yaml, prepared.prompt_source)
     stages = resolve_installed_pipeline(prompt_set, "datamodel")
+    uses_search = any("corpus_search" in stage.tools for stage in stages)
+    if uses_search != (inputs.corpus_search_policy is not None):
+        raise ValueError("corpus search policy differs from the frozen recipe")
     for alias in prompt_set.materials:
         material_source(inputs, prompt_set, alias)
     _validate_selected_cqs(stages, inputs.selected_cqs)
@@ -247,6 +254,8 @@ async def _run_provider_stage(
     values: dict[str, str], artifacts: StageArtifacts,
     legacy_plan: PlanProposal | None, service: CompletionService,
     credentials: Credentials | None, tool_context: RequestToolContext | None,
+    search_session: SearchSession | None,
+    corpus_search: Callable[[str, int], Awaitable[SearchReceipt]] | None,
     run_budget: RunBudget,
     before_sensitive_use: Callable[[], Awaitable[None]] | None,
 ) -> tuple[ModellingStageResult, tuple[Message, ...]]:
@@ -261,12 +270,14 @@ async def _run_provider_stage(
         nonlocal candidate
         proposal, report, candidate = await evaluate_provider(
             raw, stage, inputs, artifacts, legacy_plan,
+            search_session.discovered_sources if search_session else (),
         )
         return proposal, report
 
     tools = (
         ToolRuntime(
             replace(tool_context, enabled_tools=tuple(stage.tools)),
+            search_session=search_session, corpus_search=corpus_search,
             max_rounds=inputs.max_tool_rounds, max_calls=inputs.max_tool_calls,
             max_provider_calls=inputs.max_provider_calls_per_stage,
             tool_mode=inputs.tool_mode,
@@ -294,6 +305,8 @@ async def run_modelling(
     resume: tuple[ModellingCheckpoint, ...] = (),
     on_checkpoint: Callable[[ModellingCheckpoint, bool], Awaitable[None]] | None = None,
     before_sensitive_use: Callable[[], Awaitable[None]] | None = None,
+    corpus_search: Callable[[str, int], Awaitable[SearchReceipt]] | None = None,
+    on_discovered: Callable[[tuple[DocumentRef, ...]], None] | None = None,
 ) -> ModellingResult:
     """Compute ordered typed stages with one provider loop and one run budget."""
     prompt_set, stages = _check_execution_scope(prepared, tool_context)
@@ -306,11 +319,21 @@ async def run_modelling(
     if service is None and remaining_modelling_requires_provider(prepared, resume=resume):
         raise ValueError("remaining modelling stages require a provider service")
     inputs = prepared.inputs
+    search_session = (SearchSession(
+        policy=inputs.corpus_search_policy,
+        project_id=inputs.project_id,
+        corpus_id=inputs.sources[0].document.corpus_id,
+        prepared_sources=evidence_sources(inputs),
+        on_discovered=on_discovered,
+    ) if inputs.corpus_search_policy is not None else None)
     if resume:
         assert run_id is not None
         restored = restore_checkpoint_prefix(
             prepared, prompt_set, stages, run_id=run_id, leaves=resume,
+            search_session=search_session,
         )
+        if before_sensitive_use is not None:
+            await before_sensitive_use()
         values = restored.values
         run_budget = restored.run_budget
         artifacts = restored.artifacts
@@ -345,7 +368,8 @@ async def run_modelling(
             assert service is not None
             result, messages = await _run_provider_stage(
                 stage, prompt_set, inputs, values, artifacts, legacy_plan,
-                service, credentials, tool_context, run_budget, before_sensitive_use,
+                service, credentials, tool_context, search_session, corpus_search,
+                run_budget, before_sensitive_use,
             )
 
         if result.proposal is None or not result.report.valid:

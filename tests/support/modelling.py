@@ -6,15 +6,23 @@ import json
 from dataclasses import asdict, replace
 
 import yaml
+from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter, ToolCall
 
+from src.datamodel_workflow.corpus.config import CorpusSearchPolicy
 from src.datamodel_workflow.content_hash import utf8_sha256
 from src.datamodel_workflow.datamodel_snapshots.models import SnapshotManifest, git_blob_sha
 from src.datamodel_workflow.generation.context import CompletionSelection
 from src.datamodel_workflow.generation.prompts import (
     PromptSource, bundled_cq_prompt, bundled_modelling_prompt,
 )
-from src.datamodel_workflow.generation.modelling import ModellingInput
+from src.datamodel_workflow.generation.modelling import (
+    ModellingInput, PreparedModellingRun, prepare_modelling, run_modelling,
+)
+from src.datamodel_workflow.generation.modelling_output import ModellingOutput, encode_modelling_result
+from src.datamodel_workflow.generation.search import SearchHit, SearchReceipt
 from src.datamodel_workflow.generation.stages.modelling import SourceDocument
+from src.datamodel_workflow.knowledge.config import KnowledgeConfig, ModuleOwnership
+from src.datamodel_workflow.knowledge.loading import knowledge_from_frozen_inputs
 from src.datamodel_workflow.projects.context import DatamodelSnapshotRef
 from src.datamodel_workflow.text_references import document_reference, segment_reference
 from src.datamodel_workflow.validation import (
@@ -27,6 +35,7 @@ from src.datamodel_workflow.validation import (
     ValidationPolicy,
 )
 from src.datamodel_workflow.validation.identity import digest
+from src.datamodel_workflow.runtime.modelling import rebuild_modelling_tool_context
 
 EX = "https://example.org/own#"
 TBOX = f"""@prefix own: <{EX}> .
@@ -161,6 +170,78 @@ def modelling_inputs(**updates: object) -> ModellingInput:
     }
     values.update(updates)
     return ModellingInput.model_validate(values)
+
+
+def search_prepared(*, model: bool = False) -> PreparedModellingRun:
+    """A CQ or composed model run with one installed scoped search tool."""
+    release = release_inputs() if model else None
+    base = release.base if release is not None else modelling_base()
+    assert base.manifest_json is not None
+    owner = ModuleOwnership(
+        module_id="own", ontology_iri=EX + "ontology",
+        repository="HisQu/test", path="own.ttl", owned_namespaces=(EX,),
+    )
+    knowledge_config = KnowledgeConfig(modules=(owner,))
+    knowledge = knowledge_from_frozen_inputs(
+        SnapshotManifest.model_validate_json(base.manifest_json),
+        base.modules, knowledge_config, token_budget=100_000,
+    )
+    recipe = yaml.safe_load(bundled_modelling_prompt() if model else bundled_cq_prompt())
+    recipe["stages"][0]["tools"] = ["corpus_search"]
+    inputs = modelling_inputs(
+        base=base, knowledge_config=knowledge_config,
+        index_identity_sha256=knowledge.index.identity_sha256,
+        context_text=knowledge.context.text,
+        corpus_search_policy=CorpusSearchPolicy(),
+        **({"shape_modules": release.shape_modules,
+            "snapshot": release.snapshot} if release is not None else {}),
+    )
+    return prepare_modelling(
+        inputs, prompt_yaml=yaml.safe_dump(recipe, sort_keys=False), source=SOURCE,
+    )
+
+
+async def search_output(
+    *, model: bool = False,
+) -> tuple[PreparedModellingRun, ModellingOutput, SourceDocument]:
+    """Execute a scripted search and retain its normal typed stage transcript."""
+    prepared = search_prepared(model=model)
+    discovered = source_document("discovered", "Alice appears in another petition.")
+    policy = prepared.inputs.corpus_search_policy
+    assert policy is not None
+
+    async def search(query: str, limit: int) -> SearchReceipt:
+        assert (query, limit) == ("Alice", policy.default_results)
+        return SearchReceipt(
+            project_id="rg", corpus_id="corpus", query=query,
+            normalized_query=policy.normalized_query(query), limit=limit,
+            visibility_version=3, candidate_count=1, candidate_cap=policy.candidate_cap,
+            incomplete=False, hits=(SearchHit(source=discovered, score=1.25),),
+        )
+
+    cited_model = json.loads(model_response()) if model else None
+    if cited_model is not None:
+        cited_model["evidence"][0].update(
+            source_id=discovered.source_id, segment_id="all",
+            start=0, end=5, quote="Alice",
+        )
+    messages = [
+        Message(role="assistant", tool_calls=(ToolCall(
+            id="find", name="corpus_search", arguments={"query": "Alice"},
+        ),)),
+        Message(role="assistant", content=plan_response() if model else cq_response()),
+    ]
+    if model:
+        messages.append(Message(role="assistant", content=json.dumps(cited_model)))
+    replies = [CompletionResponse(message=message) for message in messages]
+    async with CompletionService(MockAdapter(replies)) as completion:
+        result = await run_modelling(
+            prepared, service=completion,
+            tool_context=rebuild_modelling_tool_context(prepared),
+            corpus_search=search,
+        )
+    assert result.status == "proposed"
+    return prepared, encode_modelling_result(prepared, result), discovered
 
 
 def release_inputs(*, linked: bool = False) -> ModellingInput:

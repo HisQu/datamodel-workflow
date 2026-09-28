@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict, dataclass
+from collections.abc import Iterable
 from typing import Any, Literal
 
 from gta.completion import Message, Usage
@@ -11,15 +12,20 @@ from ontology_merging.patch import PatchPlan
 from pydantic import Field, TypeAdapter
 
 from ..content_hash import utf8_sha256
+from ..text_references import DocumentRef
 from ..rdf import parse_rdf, verify_file
 from ..validation.models import RdfInput, ValidationReport as ContractReport
 from .candidate import CandidateArtifacts
 from .context import AnnotationDraft, FrozenModel, GenerationTurn, ValidationReport
 from .modelling_checks import CandidateCheck
-from .modelling_inputs import PreparedModellingRun
+from .modelling_inputs import PreparedModellingRun, evidence_sources
 from .modelling_results import ModellingResult, ModellingStageResult
-from .pipelines import terminal_artifact_stage_id, terminal_cq_stage_id, terminal_model_stage_ids
+from .pipelines import (
+    resolve_installed_pipeline, terminal_artifact_stage_id,
+    terminal_cq_stage_id, terminal_model_stage_ids,
+)
 from .prompts import parse_prompt_set
+from .search import SearchSession, parse_corpus_search_transcript
 from .stages.modelling import CQProposal, ModelProposal, PlanProposal, ProposedQuestion
 from .stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
 from .stages.assessments import AssessedArtifact
@@ -102,6 +108,35 @@ class ModellingOutput(FrozenModel):
     stages: tuple[DurableStage, ...]
     assistant_messages: tuple[AssistantSummary, ...]
     cq_changes: tuple[CQChange, ...] = ()
+
+
+def discovered_documents(
+    prepared: PreparedModellingRun, stages: Iterable[DurableStage],
+) -> tuple[DocumentRef, ...]:
+    """Recover exact extra evidence from the saved transcript, not another receipt."""
+    policy = prepared.inputs.corpus_search_policy
+    inputs = prepared.inputs
+    session = (SearchSession(
+        policy=policy, project_id=inputs.project_id,
+        corpus_id=inputs.sources[0].document.corpus_id,
+        prepared_sources=evidence_sources(inputs),
+    ) if policy is not None else None)
+    configured = {stage.id: stage for stage in resolve_installed_pipeline(
+        parse_prompt_set(prepared.prompt_yaml), "datamodel",
+    )}
+    for stage in stages:
+        recipe = configured.get(stage.stage_id)
+        if recipe is None:
+            raise ValueError("saved search stage is absent from frozen recipe")
+        parse_corpus_search_transcript(
+            stage.transcript, session=session,
+            allow_search="corpus_search" in recipe.tools,
+        )
+    if session is None:
+        return ()
+    prepared_documents = {item.document for item in session.prepared_sources}
+    return tuple(source.document for source in session.discovered_sources
+                 if source.document not in prepared_documents)
 
 
 @dataclass(frozen=True)

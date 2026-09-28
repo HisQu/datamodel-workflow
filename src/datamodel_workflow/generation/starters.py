@@ -128,9 +128,9 @@ def _artifact_starters(components: tuple[PromptStage, ...]) -> tuple[Starter, ..
 
 
 def _composed_stages(
-    modelling: PromptSet, artifacts: tuple[PromptStage, ...],
+    plan: PromptStage, legacy_model: PromptStage,
+    artifacts: tuple[PromptStage, ...],
 ) -> tuple[PromptStage, ...]:
-    plan, legacy_model = _typed_stages(modelling)
     if plan.parser != "plan" or legacy_model.parser != "model":
         raise ValueError("installed modelling prompt must provide plan and model")
     tbox, abox, shacl, completion = artifacts[:4]
@@ -159,9 +159,10 @@ def build_starters(
     modelling_source: PromptSource, modelling_content: str,
     annotation: tuple[PromptSource, str] | None = None,
 ) -> tuple[Starter, ...]:
-    """Reuse installed prompt text and tools; only the typed handoff is added."""
+    """Offer one pinned full-model path and one bundled decomposed path."""
     modelling = parse_prompt_set(modelling_content)
     resolve_installed_pipeline(modelling, "datamodel")
+    plan, legacy_model = _typed_stages(modelling)
     cq_prompt = parse_prompt_set(bundled_cq_prompt())
     resolve_installed_pipeline(cq_prompt, "datamodel")
     artifact_prompt = parse_prompt_set(bundled_artifact_stages_prompt())
@@ -178,10 +179,10 @@ def build_starters(
         role="modelling", source=modelling_source,
         prompt_sha256=utf8_sha256(modelling_content),
     )
-    composed_stages = _composed_stages(modelling, artifact_components)
+    composed_stages = _composed_stages(plan, legacy_model, artifact_components)
     modern = _starter(
         starter_id="rg_cq_shacl_v1", display_name="CQ & SHACL",
-        description="Develop proposed questions, ontology changes, SHACL requirements and queries for human review.",
+        description="Plan the work, then propose ontology terms, data and shapes in separate steps for review.",
         stages=composed_stages, components=(modelling_component,),
         materials=modelling.materials,
     )
@@ -207,10 +208,7 @@ def build_starters(
     ner = parse_prompt_set(annotation_content)
     resolve_installed_pipeline(ner, "annotation")
     annotation_stage = _typed_stages(ner)[0]
-    modelling_stages = list(composed_stages)
-    if any(stage.parser == "annotation" for stage in modelling_stages):
-        raise ValueError("modelling prompt already includes an annotation stage")
-    used_ids = {stage.id for stage in modelling_stages}
+    used_ids = {plan.id, legacy_model.id}
     if annotation_stage.id in used_ids:
         candidate = "ner_annotate"
         suffix = 2
@@ -218,17 +216,12 @@ def build_starters(
             candidate = f"ner_annotate_{suffix}"
             suffix += 1
         annotation_stage = annotation_stage.model_copy(update={"id": candidate})
-    first_plan = next((index for index, stage in enumerate(modelling_stages)
-                       if stage.parser == "plan"), None)
-    if first_plan is None:
-        raise ValueError("modelling prompt has no plan stage")
-    plan = modelling_stages[first_plan]
     if "annotations" in plan.inputs:
         raise ValueError("modelling plan already binds annotations")
     messages = (*plan.messages, PromptMessage(
         role="user", template="Selected source annotations:\n{input.annotations}",
     ))
-    modelling_stages[first_plan] = plan.model_copy(update={
+    annotated_plan = plan.model_copy(update={
         "inputs": {**plan.inputs, "annotations": annotation_stage.id},
         "messages": messages,
     })
@@ -238,8 +231,8 @@ def build_starters(
     )
     composed = _starter(
         starter_id="rg_ner_opa_v1", display_name="NER & OPA",
-        description="Adapt the installed NER and ontology prompts into annotation, JSON planning and model proposal stages with checks and human review.",
-        stages=(annotation_stage, *modelling_stages),
+        description="Annotate source records, plan the model, and propose ontology and data together for review.",
+        stages=(annotation_stage, annotated_plan, legacy_model),
         components=(ner_component, modelling_component),
         materials=_merged_materials(ner, modelling),
     )

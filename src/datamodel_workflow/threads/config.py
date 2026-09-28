@@ -6,6 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from ..corpus.config import CorpusSearchPolicy
 from ..datamodel_snapshots.models import SourceRequest
 from ..extraction.config import ExtractionConfig
 from ..knowledge.config import KnowledgeConfig
@@ -33,6 +34,9 @@ class ModellingConfig(BaseModel):
     target_cqs_path: SourcePath | None = None
     prompt_source: SourceRequest
     interpretation_allowed: bool = False
+    corpus_search: CorpusSearchPolicy | None = Field(
+        default=None, exclude_if=lambda value: value is None,
+    )
     # Current accepted projection contains reviewed annotations, not approved model bundles.
     example_task: Literal["annotation"] | None = None
     max_total_provider_calls: int = Field(default=16, ge=1, le=128)

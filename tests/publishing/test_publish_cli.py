@@ -83,7 +83,9 @@ def test_cli_candidate_and_final_release_match_real_checker(tmp_path: Path) -> N
 
 def test_cli_uses_reviewed_current_sample_instead_of_catalogue_answer(tmp_path: Path) -> None:
     candidate, _ = real_release_bundle()
-    value = candidate.validation
+    value = replace(candidate.validation, policy=replace(
+        candidate.validation.policy, max_seconds=20,
+    ))
     empty = b""
     reviews = {cq.cq_id: ExpectedAnswer("current:1", ask=False) for cq in value.cqs}
     current = replace(value, abox=RdfInput("abox.ttl", empty, digest(empty)),
@@ -92,14 +94,14 @@ def test_cli_uses_reviewed_current_sample_instead_of_catalogue_answer(tmp_path: 
     loaded = load_validation_job(tmp_path / "job.json")
     assert loaded.current_sample_expectations == reviews
     checked = _run(tmp_path)
-    assert checked.returncode == 0, checked.stderr
+    assert checked.returncode == 0, (checked.stdout, checked.stderr)
     assert json.loads(checked.stdout)["report_sha256"] == run_check(current).report_sha256
     assert job["current_sample_expectations"]["known"]["ask"] is False
 
     job["current_sample_expectations"]["known"]["reviewed_revision"] = "current:2"
     (tmp_path / "job.json").write_text(json.dumps(job), encoding="utf-8")
     revised_review = _run(tmp_path)
-    assert revised_review.returncode == 0, revised_review.stderr
+    assert revised_review.returncode == 0, (revised_review.stdout, revised_review.stderr)
     assert json.loads(revised_review.stdout)["report_sha256"] != json.loads(checked.stdout)[
         "report_sha256"]
     job["current_sample_expectations"]["known"]["reviewed_revision"] = "current:1"

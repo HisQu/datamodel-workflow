@@ -4,20 +4,22 @@ from __future__ import annotations
 
 import asyncio
 import json
+from types import SimpleNamespace
 
 import pytest
 import yaml
 
 from src.datamodel_workflow.content_hash import json_sha256, utf8_sha256
 from src.datamodel_workflow.threads.cq_decisions import (
-    CQDecisionRequest, load_cq_decision_item, selected_cqs_from_item,
+    CQDecisionRequest, load_cq_decision_item, save_cq_decision, selected_cqs_from_item,
     transform_questions,
 )
+from src.datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from src.datamodel_workflow.threads.models import ThreadScope
 from tests.support.modelling_actions import saved_model_draft
-from tests.support.modelling import cq_first_recipe, model_response, plan_response
+from tests.support.modelling import cq_first_recipe, model_response, plan_response, search_output
 from tests.support.modelling_actions import (
-    completion_response, run_model_worker, start_model_thread,
+    completion_response, run_model_worker, saved_search_model_draft, start_model_thread,
 )
 
 pytest_plugins = ("tests.support.mongo", "tests.support.modelling_routes")
@@ -25,6 +27,138 @@ pytest_plugins = ("tests.support.mongo", "tests.support.modelling_routes")
 
 def question(identifier: str, text: str) -> dict[str, str]:
     return {"id": identifier, "question": text, "rationale": "Research reason", "scope": "document"}
+
+
+@pytest.mark.asyncio
+async def test_search_backed_cq_draft_requires_current_discovered_source() -> None:
+    prepared, output, discovered = await search_output()
+    proposal = output.stages[0].proposal
+    assert proposal is not None
+    written = []
+
+    class Items:
+        async def find_one(self, query):
+            if query.get("type") == "draft":
+                return {"body": {"attempt_id": "attempt", "content": output.model_dump(mode="json")}}
+            if query.get("type") == "attempt":
+                return {"body": {"prepared": prepared.model_dump(mode="json")}}
+            return None
+
+    class Repository:
+        items = Items()
+
+        async def recover_item(self, _thread_id, _scope):
+            return None
+
+        async def get(self, _thread_id, _scope):
+            return {"task": "datamodel", "branch": "proposal", "revision": 3}
+
+        async def _record(self, *_args, **kwargs):
+            written.append(kwargs["body"])
+            return {"type": "cq_decision", "body": kwargs["body"]}
+
+    service = SimpleNamespace(repository=Repository())
+    scope = ThreadScope(project_id="rg", owner_id="owner")
+    allowed = False
+
+    async def check(_service, _scope, references):
+        assert references == (*(
+            source.document for source in prepared.inputs.sources
+        ), discovered.document)
+        if not allowed:
+            raise CorpusReadAccessDenied("discovered source excluded")
+
+    decision = CQDecisionRequest(
+        operation_id="keep-search", source={"kind": "draft", "item_id": "draft",
+                                            "revision": 1, "stage_id": output.stages[0].stage_id},
+        action="keep", source_question_ids=("q1",), results=(proposal.questions[0],),
+        reason="Retain the reviewed question.",
+    )
+    with pytest.raises(CorpusReadAccessDenied):
+        await save_cq_decision(
+            service, "model", scope, expected_revision=3,
+            request=decision, check_frozen_sources=check,
+        )
+    assert written == []
+    allowed = True
+    saved = await save_cq_decision(
+        service, "model", scope, expected_revision=3,
+        request=decision, check_frozen_sources=check,
+    )
+    assert saved["body"]["source"]["source_sha256"]
+    assert len(written) == 1
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_search_decision_lineage_rechecks_source_before_reuse(model_http) -> None:
+    client, service, database, state = model_http
+    thread_id = "cq-search-lineage"
+    current, source, discovered = await saved_search_model_draft(
+        client, service, database, state, thread_id,
+    )
+    first = await client.post(f"/api/threads/{thread_id}/cq-decisions", json={
+        "operation_id": "search-first", "expected_revision": current["revision"],
+        "source": source, "action": "reword", "source_question_ids": ["q1"],
+        "results": [question("q1", "Which people petitioned?")],
+        "reason": "Clarify who petitioned.",
+    })
+    assert first.status_code == 200, first.text
+    state["excluded_sources"] = {discovered.document}
+    denied = await client.post(f"/api/threads/{thread_id}/cq-decisions", json={
+        "operation_id": "search-second", "expected_revision": first.json()["revision"],
+        "source": {"kind": "decision", "item_id": "search-first"},
+        "action": "keep", "source_question_ids": ["q1"],
+        "results": [question("q1", "Which people petitioned?")],
+        "reason": "Retain the question.",
+    })
+    assert denied.status_code == 403
+    assert await database.thread_items.count_documents({
+        "thread_id": thread_id, "type": "cq_decision",
+    }) == 1
+    state["excluded_sources"] = set()
+    second = await client.post(f"/api/threads/{thread_id}/cq-decisions", json={
+        "operation_id": "search-second", "expected_revision": first.json()["revision"],
+        "source": {"kind": "decision", "item_id": "search-first"},
+        "action": "keep", "source_question_ids": ["q1"],
+        "results": [question("q1", "Which people petitioned?")],
+        "reason": "Retain the question.",
+    })
+    assert second.status_code == 200, second.text
+    recipe = cq_first_recipe()
+    recipe["stages"] = recipe["stages"][1:]
+    recipe["stages"][0]["inputs"]["cqs"] = "prepared.cqs"
+    state["prompt_yaml"] = yaml.safe_dump(recipe, sort_keys=False)
+    next_turn = {
+        "expected_revision": second.json()["revision"],
+        "selection": {"provider": "test", "model": "test"},
+        "document_ids": ["s1", "s2"], "intent_item_id": f"{thread_id}:initial",
+        "prior_draft_item_id": source["item_id"],
+        "cq_decision_item_id": "search-second",
+    }
+    preparations = len(state["preparations"])
+    state["excluded_sources"] = {discovered.document}
+    blocked = await client.post(f"/api/threads/{thread_id}/model-preview", json=next_turn)
+    assert blocked.status_code == 403
+    assert len(state["preparations"]) == preparations
+    state["excluded_sources"] = set()
+    preview = await client.post(f"/api/threads/{thread_id}/model-preview", json=next_turn)
+    assert preview.status_code == 200, preview.text
+    state["excluded_sources"] = {discovered.document}
+    refused_queue = await client.post(f"/api/threads/{thread_id}/model", json={
+        **next_turn, "expected_prepared_sha256": preview.json()["prepared_input_sha256"],
+    })
+    assert refused_queue.status_code == 403
+    state["excluded_sources"] = set()
+    queued = await client.post(f"/api/threads/{thread_id}/model", json={
+        **next_turn, "expected_prepared_sha256": preview.json()["prepared_input_sha256"],
+    })
+    assert queued.status_code == 202, queued.text
+    frozen = (await database.threads.find_one({"_id": thread_id}))["work"]["prepared"]
+    assert discovered.document.model_dump(mode="json") in frozen["inputs"]["selected_cqs"][
+        "evidence_documents"
+    ]
+    assert len(state["calls"]) == 1
 
 
 def request(action: str, sources: tuple[str, ...], results: tuple[dict[str, str], ...]
@@ -112,9 +246,11 @@ async def test_decision_replay_scope_source_chain_and_stale_rejection(model_http
 
     owner = ThreadScope(project_id="rg", owner_id="alice")
     exact = await load_cq_decision_item(service, "cq-owner", owner, "cq-first", branch="proposal")
-    assert exact["sequence"] == item["sequence"]
-    selected = selected_cqs_from_item(exact)
+    assert exact.item["sequence"] == item["sequence"]
+    selected = selected_cqs_from_item(exact.item,
+                                      evidence_documents=exact.evidence_documents)
     assert selected.proposal.questions[0].question == "Which people petitioned?"
+    assert selected.evidence_documents
     chained = await client.post("/api/threads/cq-owner/cq-decisions", json={
         "operation_id": "cq-keep", "expected_revision": saved.json()["revision"],
         "source": {"kind": "decision", "item_id": "cq-first"},
@@ -153,7 +289,9 @@ async def test_initial_intent_authoring_binds_saved_text_and_replays(model_http)
     assert source["collection"] == {"questions": [], "unresolved": []}
     assert item["body"]["result"]["questions"] == body["results"]
     assert item["body"]["links"] == []
-    assert selected_cqs_from_item(item).proposal.questions[0].question == "Who petitioned?"
+    selected = selected_cqs_from_item(item)
+    assert selected.proposal.questions[0].question == "Who petitioned?"
+    assert "evidence_documents" not in selected.model_dump(mode="json")
     replay = await client.post(f"/api/threads/{thread_id}/cq-decisions", json=body)
     assert replay.status_code == 200
     assert replay.json()["revision"] == saved.json()["revision"]

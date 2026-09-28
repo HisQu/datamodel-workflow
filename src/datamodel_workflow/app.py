@@ -167,16 +167,21 @@ app.include_router(create_corpus_router(
     policy_reader=current_corpus_access.current_policy,
     imports=application_settings.project.corpus_imports,
 ))
-configured_prompt = application_settings.workflow.prompt_source
-configured_modelling_prompt = (
-    application_settings.workflow.modelling.prompt_source
-    if application_settings.workflow.modelling else None
-)
+configured_modelling = application_settings.workflow.modelling
 app.include_router(create_prompt_router(
-    default_source=configured_prompt,
-    modelling_source=configured_modelling_prompt,
+    default_source=application_settings.workflow.prompt_source,
+    modelling_source=configured_modelling.prompt_source if configured_modelling else None,
     write_branch=application_settings.workflow.prompt_write_branch,
+    corpus_search_policy=configured_modelling.corpus_search if configured_modelling else None,
 ))
+async def _check_thread_sources(
+    service: ThreadService, scope: ThreadScope, references: tuple[DocumentRef, ...],
+) -> None:
+    await replace(
+        current_corpus_access, database=service.repository.threads.database,
+    ).require_frozen_sources(scope.owner_id, references)
+
+
 app.include_router(create_thread_router(
     project_id=application_settings.project.project_id,
     corpus_policy=current_corpus_access.allows_read,
@@ -187,7 +192,10 @@ app.include_router(create_thread_router(
     check_branch=check_branch,
     prepare_model=partial(prepare_modelling_request, settings=application_settings),
     extraction_candidate=partial(prepare_extraction_candidate, application_settings),
-    saved_extraction_candidate=partial(prepare_saved_modelling_candidate, application_settings),
+    saved_extraction_candidate=partial(
+        prepare_saved_modelling_candidate, application_settings,
+        check_frozen_sources=_check_thread_sources,
+    ),
     prepare_extraction=partial(prepare_extraction_request, application_settings),
     load_documents=lambda document_ids, scope: load_thread_references(
         document_ids, scope, application_settings
@@ -198,15 +206,8 @@ app.include_router(create_thread_router(
     corpus_id=application_settings.project.corpus_id,
     capabilities=lambda: thread_capabilities(application_settings),
     publication_repository=application_settings.workflow.publication_repository,
+    check_frozen_sources=_check_thread_sources,
 ))
-
-
-async def _check_batch_sources(
-    service: ThreadService, scope: ThreadScope, references: tuple[DocumentRef, ...],
-) -> None:
-    await replace(
-        current_corpus_access, database=service.repository.threads.database,
-    ).require_frozen_sources(scope.owner_id, references)
 
 
 app.include_router(create_batch_router(
@@ -219,8 +220,11 @@ app.include_router(create_batch_router(
     check_branch=check_branch,
     prepare_model=partial(prepare_modelling_request, settings=application_settings),
     max_batch_documents=application_settings.workflow.max_batch_documents,
-    check_frozen_sources=_check_batch_sources,
-    saved_candidate=partial(prepare_saved_modelling_candidate, application_settings),
+    check_frozen_sources=_check_thread_sources,
+    saved_candidate=partial(
+        prepare_saved_modelling_candidate, application_settings,
+        check_frozen_sources=_check_thread_sources,
+    ),
     prepare_extraction=partial(prepare_extraction_request, application_settings),
 ))
 app.include_router(create_snapshot_router(

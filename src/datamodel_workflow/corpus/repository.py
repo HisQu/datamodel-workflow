@@ -101,6 +101,9 @@ class CorpusRepository:
             ("project_id", 1), ("corpus_id", 1), ("document_id", 1),
             ("activated", 1), ("sequence", -1), ("_id", -1),
         ])
+        await self.revisions.create_index([
+            ("project_id", 1), ("corpus_id", 1), ("sections", "text"),
+        ], default_language="none")
         await self.heads.create_index([
             ("project_id", 1), ("corpus_id", 1), ("document_id", 1),
         ], unique=True)

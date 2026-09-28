@@ -17,6 +17,9 @@ from threading import Lock
 from src.datamodel_workflow.content_hash import utf8_sha256
 from src.datamodel_workflow.generation.stages.artifacts import ABoxProposal
 
+from .search_fixture import scoped_search_reply
+from .starter_fixture import STARTER_STEPS, starter_reply
+
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "scripts" / "testdata" / "research_trial"
@@ -36,6 +39,11 @@ CQ_ONLY_STEPS = (
 COHORT_CQ_STEPS = (
     ("cq", "D2 cohort CQ trial:", ""),
     ("cq", "D2 cohort CQ trial:", ""),
+)
+SCOPED_SEARCH_STEPS = (
+    ("search", "D2 scoped-search trial:", ""),
+    ("abox", "D2 scoped-search trial:", ""),
+    ("ai_review", "D2 scoped-search trial:", ""),
 )
 MODEL_FIXTURE = "model_initial.json"
 ARTIFACT_STEPS = (
@@ -82,6 +90,8 @@ SCENARIOS = {
     "research-loop": RESEARCH_LOOP_STEPS,
     "cq-only": CQ_ONLY_STEPS,
     "cohort-cq-gates": COHORT_CQ_STEPS,
+    "scoped-search": SCOPED_SEARCH_STEPS,
+    "starter-proofs": STARTER_STEPS,
     "artifact-parts": ARTIFACT_STEPS,
     "verification-assessment": VALIDATION_STEPS,
     "human-gate": HUMAN_GATE_STEPS,
@@ -381,6 +391,41 @@ def fixture_reply(scenario: str, kind: str, filename: str, source_id: str,
     return json.dumps(fixture, ensure_ascii=False)
 
 
+def scripted_reply(scenario: str, index: int, step: tuple[str, str, str],
+                   request: dict) -> tuple[dict, str]:
+    """Validate one scripted request and return its native completion message."""
+    if scenario == "scoped-search":
+        return scoped_search_reply(request, index)
+    if scenario == "starter-proofs":
+        return starter_reply(request, index, FIXTURES)
+    kind, marker, filename = step
+    messages = request["messages"]
+    content = "\n".join(str(item["content"]) for item in messages)
+    if marker not in content or (kind != "annotation" and
+            scenario != "cohort-cq-gates" and "Alice petitioned" not in content):
+        raise ValueError(f"Unexpected prompt for fixture step {index + 1}")
+    if scenario == "artifact-parts":
+        validate_artifact_prompt(content, index, kind)
+    elif scenario == "verification-assessment":
+        validate_validation_prompt(content, index, kind)
+    elif scenario == "human-gate":
+        validate_human_gate_prompt(content, index, kind)
+    elif scenario == "template-material-example":
+        validate_template_material_prompt(messages, content, index, kind)
+    elif scenario == "cq-only":
+        validate_cq_prompt(content, index)
+    elif scenario == "cohort-cq-gates":
+        validate_cohort_cq_prompt(content, index)
+    else:
+        validate_research_prompt(content, index, kind)
+    if kind == "extract" and "Bob petitioned" in content:
+        raise ValueError("Extraction must use the selected Alice record only")
+    source_id = ("" if kind == "annotation" or scenario == "cohort-cq-gates" else
+                 _alice_source_id(content, kind, scenario))
+    reply = fixture_reply(scenario, kind, filename, source_id, content)
+    return {"role": "assistant", "content": reply}, "stop"
+
+
 class FixtureServer(ThreadingHTTPServer):
     def __init__(self, address: tuple[str, int], key: str, state_file: Path):
         super().__init__(address, FixtureHandler)
@@ -438,37 +483,15 @@ class FixtureHandler(BaseHTTPRequestHandler):
             messages = request["messages"]
             if request["model"] != MODEL or not isinstance(messages, list):
                 raise ValueError("Unexpected model or message shape")
-            content = "\n".join(str(item["content"]) for item in messages)
             with self.server.step_lock:
                 index = self.server.step
                 if index >= len(self.server.steps):
                     raise ValueError("Fixture replies exhausted")
-                kind, marker, filename = self.server.steps[index]
-                if marker not in content or (kind != "annotation" and
-                        self.server.scenario != "cohort-cq-gates" and
-                        "Alice petitioned" not in content):
-                    raise ValueError(f"Unexpected prompt for fixture step {index + 1}")
-                if self.server.scenario == "artifact-parts":
-                    validate_artifact_prompt(content, index, kind)
-                elif self.server.scenario == "verification-assessment":
-                    validate_validation_prompt(content, index, kind)
-                elif self.server.scenario == "human-gate":
-                    validate_human_gate_prompt(content, index, kind)
-                elif self.server.scenario == "template-material-example":
-                    validate_template_material_prompt(messages, content, index, kind)
-                elif self.server.scenario == "cq-only":
-                    validate_cq_prompt(content, index)
-                elif self.server.scenario == "cohort-cq-gates":
-                    validate_cohort_cq_prompt(content, index)
-                else:
-                    validate_research_prompt(content, index, kind)
-                if kind == "extract" and "Bob petitioned" in content:
-                    raise ValueError("Extraction must use the selected Alice record only")
-                source_id = ("" if kind == "annotation" or
-                             self.server.scenario == "cohort-cq-gates" else
-                             _alice_source_id(content, kind, self.server.scenario))
-                reply = fixture_reply(self.server.scenario, kind, filename, source_id,
-                                      content)
+                step = self.server.steps[index]
+                kind = step[0]
+                response_message, finish_reason = scripted_reply(
+                    self.server.scenario, index, step, request,
+                )
                 self.server.advance()
         except (KeyError, TypeError, ValueError, OSError, json.JSONDecodeError) as error:
             self._json(409, {"error": {"message": str(error)}})
@@ -477,9 +500,8 @@ class FixtureHandler(BaseHTTPRequestHandler):
         self._json(200, {
             "id": f"research-trial-{index + 1}", "object": "chat.completion",
             "model": MODEL,
-            "choices": [{"index": 0, "finish_reason": "stop", "message": {
-                "role": "assistant", "content": reply,
-            }}],
+            "choices": [{"index": 0, "finish_reason": finish_reason,
+                         "message": response_message}],
             "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
         })
 

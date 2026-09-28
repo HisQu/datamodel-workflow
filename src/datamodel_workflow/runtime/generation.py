@@ -27,6 +27,7 @@ from gta.completion.providers import (
 from gta.completion.service import CompletionAdapter
 
 from ..connections.models import ConnectionUnavailable
+from ..corpus.models import CorpusReadAccessDenied
 from ..connections.service import ConnectionService
 from ..connections.usage import ConnectionUsageService, MeteredAdapter
 from ..runners.dispatch import DispatchStore, RemoteCompletionAdapter, RunnerNotReady
@@ -51,11 +52,13 @@ from ..generation.modelling import (
     PreparedModellingRun, remaining_modelling_requires_provider, run_modelling,
 )
 from ..generation.modelling_output import encode_modelling_result
+from ..generation.search import SearchHit, SearchReceipt
 from ..generation.prompt_repository import read_pinned_prompt
 from ..generation.prompts import parse_prompt_set, selected_prompt_source
 from ..knowledge.loading import full_context_from_snapshot
 from .modelling import rebuild_modelling_tool_context
 from ..projects.context import DatamodelSnapshotRef
+from ..text_references import DocumentRef
 from ..routes.thread_contracts import StartAnnotation
 from .snapshots import get_snapshot_source
 from ..threads.acceptance import AcceptanceService
@@ -64,7 +67,7 @@ from ..threads.prepared import prepared_evidence_documents, prepared_run
 from ..threads.repository import MongoDocument, ThreadRepository
 from ..threads.service import ThreadService
 from ..threads.worker import ExecutionContext, PausedRun
-from .inputs import CurrentCorpusAccess, load_thread_document, load_workflow_examples
+from .inputs import CurrentCorpusAccess, load_thread_document, load_workflow_examples, source_document
 from .extraction import extraction_reasons, saved_extraction_reasons
 
 
@@ -330,16 +333,52 @@ class WorkflowExecutor:
             not isinstance(prepared, PreparedModellingRun)
             or remaining_modelling_requires_provider(prepared, resume=context.resume)
         )
+        search_policy = (prepared.inputs.corpus_search_policy
+                         if isinstance(prepared, PreparedModellingRun) else None)
+        if search_policy is not None and self.corpus_access is None:
+            raise CorpusReadAccessDenied("current corpus search access is unavailable")
+        discovered: set[DocumentRef] = set()
         before_sensitive_use: Callable[[], Awaitable[None]] | None = None
-        if needs_provider and self.corpus_access is not None:
+        if self.corpus_access is not None:
             references = prepared_evidence_documents(prepared)
             await self.corpus_access.require_frozen_sources(context.owner_id, references)
 
             async def require_current_access() -> None:
                 assert self.corpus_access is not None
-                await self.corpus_access.require_frozen_sources(context.owner_id, references)
+                await self.corpus_access.require_frozen_sources(
+                    context.owner_id,
+                    (*references, *sorted(discovered, key=lambda item: item.model_dump_json())),
+                )
 
             before_sensitive_use = require_current_access
+        corpus_search: Callable[[str, int], Awaitable[SearchReceipt]] | None = None
+        if isinstance(prepared, PreparedModellingRun) and search_policy is not None and needs_provider:
+            assert self.corpus_access is not None
+            search_access = self.corpus_access
+            search_scope = prepared.inputs.sources[0].document
+            if (prepared.inputs.project_id != search_access.installed.project_id
+                    or search_scope.corpus_id != search_access.installed.corpus_id):
+                raise CorpusReadAccessDenied("corpus search scope differs from installed source")
+
+            async def search_current(query: str, limit: int) -> SearchReceipt:
+                page = await search_access.search_current(
+                    context.owner_id, query, limit=limit, policy=search_policy,
+                )
+                return SearchReceipt(
+                    project_id=search_scope.project_id,
+                    corpus_id=search_scope.corpus_id,
+                    query=query, normalized_query=search_policy.normalized_query(query),
+                    limit=limit, visibility_version=page.visibility_version,
+                    candidate_count=page.candidate_count,
+                    candidate_cap=page.candidate_cap, incomplete=page.incomplete,
+                    omission_reasons=page.omission_reasons,
+                    hits=tuple(SearchHit(
+                        source=source_document(hit.source.document, hit.source.sections),
+                        score=hit.score,
+                    ) for hit in page.hits),
+                )
+
+            corpus_search = search_current
         provider = selection.provider
         factories: dict[str, Callable[[], CompletionAdapter]] = {
             "openai": OpenAIAdapter,
@@ -415,6 +454,8 @@ class WorkflowExecutor:
                     run_id=context.attempt_id, resume=context.resume,
                     on_checkpoint=(context.on_checkpoint if has_gate or context.resume else None),
                     before_sensitive_use=before_sensitive_use,
+                    corpus_search=corpus_search,
+                    on_discovered=discovered.update,
                 )
                 if result.status == "paused":
                     return PausedRun()

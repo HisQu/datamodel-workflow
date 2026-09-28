@@ -15,6 +15,8 @@ from ..generation.stages.modelling import SourceDocument
 from ..application_settings import ApplicationSettings, load_application_settings
 from ..corpus.models import CorpusReadAccessDenied, CorpusScope
 from ..corpus.config import CorpusPolicy
+from ..corpus.config import CorpusSearchPolicy
+from ..corpus.search import CurrentSearchPage
 from ..corpus.service import CorpusService
 from ..generation.examples import (
     Example, ExampleSelection, load_document_index, select_examples,
@@ -93,6 +95,20 @@ class CurrentCorpusAccess:
                 raise CorpusReadAccessDenied("frozen source revision is no longer visible") from error
             if not activated or selected.document != reference:
                 raise CorpusReadAccessDenied("frozen source differs from its visible revision")
+
+    async def search_current(
+        self, owner_id: str, query: str, *, limit: int, policy: CorpusSearchPolicy,
+    ) -> CurrentSearchPage:
+        """Search only the installed corpus under a freshly checked read grant."""
+        self.require_read(owner_id, self.installed.project_id, self.installed.corpus_id)
+        if self.database is None:
+            raise RuntimeError("current corpus access has no source repository")
+        source = installed_corpus_source(self.installed, self.database)
+        page = await source.search_current(query, limit=limit, policy=policy)
+        await self.require_frozen_sources(
+            owner_id, tuple(hit.source.document for hit in page.hits),
+        )
+        return page
 
 
 def _runtime_corpus_source(

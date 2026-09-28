@@ -3,19 +3,19 @@
 from collections.abc import Awaitable, Callable
 from typing import Annotated, Any, Self
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import Field, field_validator, model_validator
 
 from ..corpus.config import CorpusPolicy
-from ..corpus.models import CorpusReadAccessDenied
 from ..extraction.candidate import ExtractionCandidate
 from ..extraction.prepared import PreparedExtractionRun
 from ..generation.context import CompletionSelection, PreparedRun, WorkflowContextChoice
 from ..generation.modelling import PreparedModellingRun
 from ..generation.prompts import PersonalPromptChoice
 from ..text_references import TextSha256
-from ..threads.batches import BatchService, BatchTask, CheckFrozenSources, PrepareBatch
+from ..threads.batches import BatchService, BatchTask, PrepareBatch
 from ..threads.models import ModellingDraftRef, ThreadScope
+from ..threads.prepared import CheckFrozenSources
 from ..threads.service import ThreadService
 from .thread_contracts import (
     RequestModel,
@@ -167,19 +167,16 @@ def create_batch_router(
                     )
                 item_preparer = prepare_extraction_item
 
-            try:
-                return await service.start(
-                    batch_id=body.batch_id, scope=owner, branch=body.branch,
-                    intent=body.intent, document_ids=body.document_ids,
-                    selection=body.selection, personal_prompt=body.personal_prompt,
-                    prepare=item_preparer, task=body.task,
-                    model_draft=body.model_draft, candidate_sha256=body.candidate_sha256,
-                    context_choice=body.context_choice,
-                    expected_prepared_sha256=body.expected_prepared_sha256,
-                    check_frozen_sources=check_frozen_sources,
-                )
-            except CorpusReadAccessDenied as error:
-                raise HTTPException(403, str(error)) from error
+            return await service.start(
+                batch_id=body.batch_id, scope=owner, branch=body.branch,
+                intent=body.intent, document_ids=body.document_ids,
+                selection=body.selection, personal_prompt=body.personal_prompt,
+                prepare=item_preparer, task=body.task,
+                model_draft=body.model_draft, candidate_sha256=body.candidate_sha256,
+                context_choice=body.context_choice,
+                expected_prepared_sha256=body.expected_prepared_sha256,
+                check_frozen_sources=check_frozen_sources,
+            )
 
     @router.get("")
     async def listing(owner: Owner, branch: str) -> list[dict[str, Any]]:

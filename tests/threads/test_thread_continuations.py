@@ -485,10 +485,11 @@ async def test_new_thread_first_attempt_keeps_current_draft_reference(model_http
     draft_id = ready["current_draft"]["item_id"]
     await database.thread_items.update_one(
         {"thread_id": "draft-source", "item_id": ready["current_attempt_id"]},
-        {"$set": {"body.prepared.source_text": "x" * 7_000_000}},
+        {"$set": {"body.audit_source_text": "x" * 7_000_000}},
     )
     before = (await client.get("/api/threads/draft-source/continuation-preview")).json()
     assert "prepared" not in before["frozen_attempt"]
+    assert "audit_source_text" not in str(before)
     assert len(str(before)) < 100_000
     compacted = await client.post("/api/threads/draft-source/compact", json={
         "expected_revision": ready["revision"], "operation_id": "draft-compact",
@@ -503,6 +504,7 @@ async def test_new_thread_first_attempt_keeps_current_draft_reference(model_http
         },
     )
     assert copied.status_code == 201, copied.text
+    assert "audit_source_text" not in str(copied.json())
     continued = await client.post(
         "/api/threads/draft-target/model",
         json={

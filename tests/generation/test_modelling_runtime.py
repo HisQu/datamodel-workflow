@@ -12,6 +12,7 @@ import src.datamodel_workflow.runtime.modelling as runtime
 from src.datamodel_workflow.runtime import generation as generation_runtime
 from src.datamodel_workflow.application_settings import ApplicationSettings
 from src.datamodel_workflow.content_hash import utf8_sha256
+from src.datamodel_workflow.corpus.config import CorpusSearchPolicy
 from src.datamodel_workflow.generation.context import CompletionSelection, WorkflowContextChoice
 from src.datamodel_workflow.generation.examples import Example, ExampleSelection
 from src.datamodel_workflow.generation.prompts import (
@@ -122,6 +123,8 @@ async def test_context_choice_is_frozen_without_changing_legacy_input_hash(
     legacy = await runtime.prepare_modelling_request(**arguments)
     assert "context_choice" not in legacy.inputs.model_dump(mode="json")
     assert '"context_choice"' not in legacy.inputs.model_dump_json()
+    assert "corpus_search_policy" not in legacy.inputs.model_dump(mode="json")
+    assert '"corpus_search_policy"' not in legacy.inputs.model_dump_json()
     assert legacy.input_sha256 == utf8_sha256(legacy.inputs.model_dump_json())
     choice = WorkflowContextChoice(
         knowledge_mode="ranked", example_count=0, interpretation_allowed=False,
@@ -133,6 +136,37 @@ async def test_context_choice_is_frozen_without_changing_legacy_input_hash(
     assert "Person" in selected.inputs.context_text
     assert selected.inputs.model_dump(mode="json")["context_choice"] == choice.model_dump()
     assert selected.input_sha256 != legacy.input_sha256
+
+
+@pytest.mark.asyncio
+async def test_search_recipe_requires_installed_policy_and_freezes_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    recipe = yaml.safe_load(bundled_modelling_prompt())
+    recipe["stages"][0]["tools"] = ["corpus_search"]
+    settings, _ = _fixture(monkeypatch, personal_prompt=yaml.safe_dump(recipe))
+    arguments = dict(
+        document_ids=("first",), intent="Model the people.", branch="main",
+        selection=CompletionSelection(provider="test", model="test"),
+        scope=ThreadScope(project_id="rg", owner_id="operator"),
+        personal_prompt=PersonalPromptChoice(
+            owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
+        ),
+    )
+    with pytest.raises(HTTPException) as denied:
+        await runtime.prepare_modelling_request(**arguments, settings=settings)
+    assert denied.value.status_code == 409
+    modelling = settings.workflow.modelling
+    assert modelling is not None
+    configured = settings.model_copy(update={"workflow": settings.workflow.model_copy(
+        update={"modelling": modelling.model_copy(update={
+            "corpus_search": CorpusSearchPolicy(),
+        })},
+    )})
+    prepared = await runtime.prepare_modelling_request(**arguments, settings=configured)
+    assert prepared.inputs.corpus_search_policy == CorpusSearchPolicy()
+    assert prepared.inputs.tool_mode == "emulated"
+    assert "corpus_search_policy" in prepared.inputs.model_dump(mode="json")
 
 
 @pytest.mark.asyncio
@@ -168,6 +202,7 @@ async def test_two_sources_empty_cq_catalogue_and_frozen_tools(monkeypatch: pyte
         scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
     )
     inputs = prepared.inputs
+    assert inputs.tool_mode == "emulated"
     assert len(inputs.sources) == 2
     assert inputs.sources[1].segments[1].segment_id == "subentry-1"
     assert inputs.sources[1].text[inputs.sources[1].segments[1].start:] == "Entry second"

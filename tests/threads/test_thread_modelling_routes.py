@@ -15,11 +15,57 @@ from tests.support.modelling import model_response, plan_response, source_docume
 from tests.support.modelling_actions import (
     completion_response,
     run_model_worker,
+    saved_search_model_draft,
     start_model_thread,
 )
 
 pytest_plugins = ("tests.support.mongo", "tests.support.modelling_routes")
 SELECTION = {"provider": "test", "model": "test"}
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_search_draft_revision_freezes_prior_evidence_and_rechecks_after_preview(
+    model_http,
+) -> None:
+    client, service, database, state = model_http
+    thread_id = "search-prior"
+    current, source, discovered = await saved_search_model_draft(
+        client, service, database, state, thread_id,
+    )
+    correction = await client.post(f"/api/threads/{thread_id}/messages", json={
+        "expected_revision": current["revision"], "message_id": "revise-search",
+        "text": "Review the proposed petitioner relation.",
+    })
+    assert correction.status_code == 200, correction.text
+    body = {
+        "expected_revision": correction.json()["revision"],
+        "selection": SELECTION, "document_ids": ["s1", "s2"],
+        "intent_item_id": "revise-search", "prior_draft_item_id": source["item_id"],
+    }
+    preparations = len(state["preparations"])
+    state["excluded_sources"] = {discovered.document}
+    denied = await client.post(f"/api/threads/{thread_id}/model-preview", json=body)
+    assert denied.status_code == 403
+    assert len(state["preparations"]) == preparations
+    state["excluded_sources"] = set()
+    preview = await client.post(f"/api/threads/{thread_id}/model-preview", json=body)
+    assert preview.status_code == 200, preview.text
+    state["excluded_sources"] = {discovered.document}
+    refused = await client.post(f"/api/threads/{thread_id}/model", json={
+        **body, "expected_prepared_sha256": preview.json()["prepared_input_sha256"],
+    })
+    assert refused.status_code == 403
+    state["excluded_sources"] = set()
+    queued = await client.post(f"/api/threads/{thread_id}/model", json={
+        **body, "expected_prepared_sha256": preview.json()["prepared_input_sha256"],
+    })
+    assert queued.status_code == 202, queued.text
+    frozen = (await database.threads.find_one({"_id": thread_id}))["work"]["prepared"]
+    assert discovered.document.model_dump(mode="json") in frozen["inputs"]["prior_proposal"][
+        "evidence_documents"
+    ]
+    assert len(state["calls"]) == 1
 
 
 @pytest.mark.integration

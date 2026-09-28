@@ -13,6 +13,8 @@ import { StageOutput } from "./StageReviewPanel";
 import ExtractionDraftReview from "./ExtractionDraftReview";
 import CQDecisionHistory from "./CQDecisionHistory";
 import SelectedCQEvidence from "./SelectedCQEvidence";
+import SearchReceiptList from "./SearchReceiptList";
+import { checkpointSourceDocumentsByRun } from "../../threads/search";
 
 interface Props {
   thread: Thread;
@@ -37,6 +39,7 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
   const mounted = useRef(true);
   const nearBottom = useRef(getThreadWorkspace(ownerId, thread.branch, thread._id).nearBottom);
   const ordered = useMemo(() => [...items].sort((left, right) => left.sequence - right.sequence), [items]);
+  const checkpointDocuments = useMemo(() => checkpointSourceDocumentsByRun(ordered), [ordered]);
   const attemptsById = useMemo(() => new Map<string, ThreadItem>(items.filter(item => item.type === "attempt")
     .map(item => [item.item_id, item] as const)), [items]);
   const lastSequence = ordered.length ? ordered[ordered.length - 1].sequence : 0;
@@ -91,7 +94,8 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
             <summary>{t("threads.stageReviewCheckpoint", { id: checkpoint.stage?.stage_id ?? "?" })}
               {checkpoint.stage?.source_id ? ` · ${checkpoint.stage.source_id}` : ""}
               <time dateTime={item.created_at}>{time}</time></summary>
-            {checkpoint.stage && <StageOutput checkpoint={checkpoint} />}
+            {checkpoint.stage && <StageOutput checkpoint={checkpoint}
+              sourceDocuments={checkpointDocuments.get(checkpoint.run_id)} onOpenDocument={onOpenDocument} />}
           </details></li>;
         }
         if (item.type === "draft") {
@@ -104,6 +108,7 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
           const verification = assessed?.kind === "verification" ? reportProposal as unknown as VerificationArtifact | undefined : undefined;
           const assessment = assessed?.kind === "assessment" ? reportProposal as unknown as AssessedArtifact | undefined : undefined;
           const sourceDocuments = modelling || cqs || artifact || extraction ? sourceDocumentsForDraft(item, attemptsById) : {};
+          const searchStages = (modelling ?? cqs ?? artifact ?? assessed)?.stages ?? [];
           const report = item.body.content?.report;
           const revision = typeof item.body.revision === "number" ? item.body.revision : null;
           const heading = <>{t("threads.draftActivity", { revision: revision ?? "?" })} ·
@@ -151,7 +156,10 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
             </details> : report?.issues?.length ?
             <details><summary>{heading}</summary><ul>{report.issues.map((issue, index) =>
               <li key={index}>{issue.location}: {issue.message}</li>)}</ul></details> :
-            <div className="threads-activity-line">{heading}</div>}</li>;
+            <div className="threads-activity-line">{heading}</div>}
+            {searchStages.map(stage => <SearchReceiptList key={stage.stage_id}
+              transcript={stage.transcript} onOpenDocument={onOpenDocument} />)}
+          </li>;
         }
         const stageReview = item.type === "stage_review" ? item.body.request as
           { stage_id?: string; decision?: "continue" | "changes_requested"; reason?: string | null } | undefined : undefined;

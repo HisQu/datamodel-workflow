@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
+from ..corpus.config import CorpusSearchPolicy
 from .prompts import (
     PREPARED_CQS, PromptMessage, PromptSet, PromptStage, bundled_artifact_stages_prompt,
     bundled_cq_prompt, expanded_stage_messages, parse_prompt_set, stage_placeholders,
@@ -57,7 +58,9 @@ def input_port_for_output(consumer: PromptStage, output_kind: str) -> str:
     return matches[0]
 
 
-def stage_type_catalogue() -> list[dict[str, object]]:
+def stage_type_catalogue(
+    *, search_policy: CorpusSearchPolicy | None = None,
+) -> list[dict[str, object]]:
     """Expose the same allowed ports and producer types used by validation."""
     from .request_tools import available_tool_names
     cq_messages = parse_prompt_set(bundled_cq_prompt()).stages[0].messages
@@ -73,7 +76,8 @@ def stage_type_catalogue() -> list[dict[str, object]]:
             "type": kind,
             "output": output,
             "execution_mode": "deterministic" if kind == "verify_abox" else "provider",
-            "tools": list(available_tool_names()) if kind not in {"annotation", "verify_abox"} else [],
+            "tools": list(available_tool_names(search_policy=search_policy))
+            if kind not in {"annotation", "verify_abox"} else [],
             **({"starter_messages": [message.model_dump(mode="json")
                                     for message in starter_messages[kind]]}
                if kind in starter_messages else {}),
@@ -119,7 +123,7 @@ def terminal_artifact_stage_id(
 def _resolve_composed(prompt_set: PromptSet, task: str) -> tuple[PromptStage, ...]:
     if task != "datamodel":
         raise ValueError("typed composition currently produces a reviewed datamodel proposal")
-    from .request_tools import tool_definitions
+    from .request_tools import validate_tool_names
 
     if prompt_set.stages[-1].parser not in {"model", "cq", "tbox", "abox", "shacl", "verify_abox", "ai_review"}:
         raise ValueError("datamodel composition must end with an installed proposal")
@@ -152,7 +156,7 @@ def _resolve_composed(prompt_set: PromptSet, task: str) -> tuple[PromptStage, ..
                 )
         if kind == "ai_review" and "verification" in stage.inputs:
             _require_matching_verification(stage, resolved)
-        tool_definitions(tuple(stage.tools))
+        validate_tool_names(tuple(stage.tools))
         markers = _markers(prompt_set, stage)
         if kind == "verify_abox":
             if stage.tools or stage.messages:
@@ -264,7 +268,7 @@ def resolve_installed_pipeline(
 
     if task != "datamodel":
         raise ValueError("unsupported installed pipeline task")
-    from .request_tools import tool_definitions
+    from .request_tools import validate_tool_names
 
     annotation = stages[0] if stages[0].parser == "annotation" else None
     remaining = stages[1:] if annotation else stages
@@ -284,7 +288,7 @@ def resolve_installed_pipeline(
         if f"stage.{first.id}.output" not in _markers(prompt_set, stage):
             raise ValueError("model stages must consume their proposed questions")
     for stage in stages:
-        tool_definitions(tuple(stage.tools))
+        validate_tool_names(tuple(stage.tools))
         markers = _markers(prompt_set, stage)
         if stage.parser == "annotation":
             _require_annotation_sources(prompt_set, stage)

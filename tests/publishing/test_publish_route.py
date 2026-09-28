@@ -13,13 +13,14 @@ from httpx import ASGITransport, AsyncClient
 from src.datamodel_workflow.generation.modelling import prepare_modelling, run_modelling
 from src.datamodel_workflow.generation.modelling_output import encode_modelling_result
 from src.datamodel_workflow.generation.prompts import bundled_modelling_prompt
+from src.datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from src.datamodel_workflow.validation.identity import digest
 from src.datamodel_workflow.routes.thread_publishing import create_publishing_router
 from src.datamodel_workflow.threads.models import ThreadScope
 from tests.support.modelling import (
     SOURCE, artifact_recipe, artifact_response, assessment_recipe, assessment_response,
     cq_only_recipe, cq_response, verification_recipe,
-    model_response as _model, plan_response as _plan, release_inputs,
+    model_response as _model, plan_response as _plan, release_inputs, search_output,
 )
 from tests.support.publication import FakeGit, FakeOperations
 
@@ -65,7 +66,7 @@ class Repository:
         return self.thread
 
 
-def publication_app(repository: Repository, git: FakeGit) -> FastAPI:
+def publication_app(repository: Repository, git: FakeGit, check_frozen_sources=None) -> FastAPI:
     service = SimpleNamespace(repository=repository)
     operations = FakeOperations()
 
@@ -81,9 +82,58 @@ def publication_app(repository: Repository, git: FakeGit) -> FastAPI:
     app = FastAPI()
     app.include_router(create_publishing_router(
         scope=scope, service_factory=factory, check_branch=check_branch,
-        repository="HisQu/test", git=git, operations_factory=lambda _: operations),
+        repository="HisQu/test", git=git, operations_factory=lambda _: operations,
+        check_frozen_sources=check_frozen_sources),
         prefix="/api/threads")
     return app
+
+
+@pytest.mark.asyncio
+async def test_search_evidence_is_rechecked_at_readiness_prepare_and_publish() -> None:
+    prepared, output, discovered = await search_output(model=True)
+    repository = Repository(prepared.model_dump(mode="json"), output.model_dump(mode="json"))
+    git = FakeGit()
+    allowed = False
+    checked = []
+
+    async def check(_service, scope, references):
+        checked.append(references)
+        assert scope.owner_id == "alice"
+        assert references == (*(
+            source.document for source in prepared.inputs.sources
+        ), discovered.document)
+        if not allowed:
+            raise CorpusReadAccessDenied("discovered source excluded")
+
+    app = publication_app(repository, git, check)
+    review = {"expected_revision": 3, "draft_item_id": "draft", "draft_revision": 1,
+              "expected_head_sha": "a" * 40, "shapes_review_revision": "shape:1",
+              "reviewed_cqs": [{"question_id": "q1", "reviewed_revision": "cq:1", "ask": True}],
+              "current_sample_cqs": [{"question_id": "known",
+                                       "reviewed_revision": "current:1", "ask": True}],
+              "reviewed_fixture_cqs": [{"fixture_id": "accepted-1",
+                                         "question_id": "q1",
+                                         "reviewed_revision": "fixture:1", "ask": True}]}
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        assert (await client.get("/api/threads/thread/publication/readiness")).status_code == 403
+        assert (await client.post("/api/threads/thread/publication/prepare",
+                                  json=review)).status_code == 403
+        allowed = True
+        ready = await client.get("/api/threads/thread/publication/readiness")
+        assert ready.status_code == 200, ready.text
+        prepared_response = await client.post("/api/threads/thread/publication/prepare",
+                                              json=review)
+        assert prepared_response.status_code == 200, prepared_response.text
+        allowed = False
+        publish = await client.post("/api/threads/thread/publish", json={
+            "expected_revision": 3, "draft_item_id": "draft", "draft_revision": 1,
+            "expected_head_sha": "a" * 40,
+            "acknowledgement_sha256": prepared_response.json()["acknowledgement_sha256"],
+            "operation_id": "searched-release", "version": "1.0.0",
+        })
+        assert publish.status_code == 403, publish.text
+    assert len(checked) == 5
+    assert git.commits == git.advances == 0
 
 
 @pytest.mark.asyncio

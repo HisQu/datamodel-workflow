@@ -111,6 +111,7 @@ class PromptStage(BaseModel):
     tools: tuple[Literal[
         "term_lookup", "accepted_examples", "term_details", "term_neighbors",
         "term_search", "term_contracts", "similar_examples", "source_reference",
+        "corpus_search",
     ], ...] = ()
     messages: tuple[PromptMessage, ...] = ()
     review_after: bool = Field(default=False, exclude_if=lambda value: value is False)

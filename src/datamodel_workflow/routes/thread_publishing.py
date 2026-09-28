@@ -19,8 +19,9 @@ from ..generation.modelling_output import ModellingOutput, selected_proposals
 from ..ontology_versions import build_scoped_tag_name
 from ..publishing import GitPublisher, PublicationOperations, check_candidate, publish
 from ..publishing.preparation import reviewed_thread_candidate
+from ..threads.modelling_drafts import require_draft_sources
 from ..threads.models import ThreadScope
-from ..threads.prepared import prepared_run
+from ..threads.prepared import CheckFrozenSources, prepared_run
 from ..threads.service import ThreadService
 from ..validation.models import ExpectedAnswer, RdfTerm, applicable_cqs
 from .thread_contracts import RequestModel, RevisionRequest, thread_errors
@@ -102,6 +103,7 @@ def create_publishing_router(
     check_branch: Callable[[str], Awaitable[None]], repository: str,
     git: GitPublisher,
     operations_factory: Callable[[ThreadService], PublicationOperations],
+    check_frozen_sources: CheckFrozenSources | None = None,
 ) -> APIRouter:
     router = APIRouter()
 
@@ -131,6 +133,10 @@ def create_publishing_router(
                     blockers.append("current draft audit is incomplete")
                 else:
                     output = ModellingOutput.model_validate_json(json.dumps(item["body"]["content"]))
+                    if isinstance(work, PreparedModellingRun):
+                        await require_draft_sources(
+                            service, owner, work, output, check_frozen_sources,
+                        )
                     selected = (
                         selected_proposals(work, output)
                         if isinstance(work, PreparedModellingRun) and output.kind == "datamodel" else None
@@ -192,7 +198,8 @@ def create_publishing_router(
             reviewed_cqs=_answers(body.reviewed_cqs),
             reviewed_current_cqs=_answers(body.current_sample_cqs),
             reviewed_fixtures=_fixture_answers(body.reviewed_fixture_cqs),
-            shapes_review_revision=body.shapes_review_revision)
+            shapes_review_revision=body.shapes_review_revision,
+            check_frozen_sources=check_frozen_sources)
 
     @router.post("/{thread_id}/publication/prepare")
     async def prepare(thread_id: str, body: PreparePublication,

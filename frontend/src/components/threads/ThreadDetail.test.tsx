@@ -286,7 +286,18 @@ test("a saved modelling draft starts extraction with its frozen intent and sourc
       { source_id: "s2", document: { ...modelThread.documents[0], document_id: "RG-2" } },
     ], intent: "Frozen model intent" } } } },
     { item_id: "model-draft", sequence: 3, type: "draft", created_at: "", body: { attempt_id: "attempt",
-      content: { kind: "datamodel", schema_version: 1, report: { valid: true, issues: [] } } } },
+      content: { kind: "datamodel", schema_version: 1, report: { valid: true, issues: [] },
+        stages: [{ stage_id: "model", transcript: [
+          { role: "assistant", tool_calls: [{ id: "search-1", name: "corpus_search" }] },
+          { role: "tool", tool_call_id: "search-1", content: JSON.stringify({
+            project_id: "rg", corpus_id: "rg", query: "other", normalized_query: "other",
+            query_mode: "terms_any", ranking: "text_score_desc", limit: 1, visibility_version: 1,
+            candidate_count: 1, candidate_cap: 20, incomplete: false, omission_reasons: [],
+            hits: [{ score: 1, source: { source_id: "found-1",
+              document: { ...modelThread.documents[0], document_id: "RG-99" },
+              text: "Other record", segments: [] } }],
+          }) },
+        ] }] } } },
     { item_id: "later-correction", sequence: 4, type: "user_message", created_at: "", body: { text: "Unapplied correction" } },
   ];
   render(<ThreadDetail {...actions} thread={modelThread} items={history} onTryExtraction={onTryExtraction} />);
@@ -318,6 +329,28 @@ test("source links require the draft's exact attempt identity", () => {
   const draft: ThreadItem = { item_id: "draft", sequence: 2, type: "draft", created_at: "",
     body: { attempt_id: "attempt-missing" } };
   expect(sourceDocumentsForDraft(draft, new Map([[attempt.item_id, attempt]]))).toEqual({});
+});
+
+test("source labels combine the frozen primary attempt and discovered search hits", () => {
+  const primary = thread("A", "draft").documents[0];
+  const attempt: ThreadItem = { item_id: "attempt-1", sequence: 1, type: "attempt", created_at: "",
+    body: { prepared: { inputs: { sources: [{ source_id: "prepared-1", document: primary }] } } } };
+  const receipt = { project_id: "p", corpus_id: "c", query: "court", normalized_query: "court",
+    query_mode: "terms_any", ranking: "text_score_desc", limit: 1, visibility_version: 1,
+    candidate_count: 1, candidate_cap: 20, incomplete: false, omission_reasons: [],
+    hits: [{ score: 1, source: { source_id: "found-1",
+      document: { project_id: "p", corpus_id: "c", document_id: "RG-17",
+        revision: "frozen-revision", text_sha256: "a".repeat(64) }, text: "Frozen text", segments: [] } }] };
+  const draft: ThreadItem = { item_id: "draft-1", sequence: 2, type: "draft", created_at: "",
+    body: { attempt_id: "attempt-1", content: { kind: "datamodel", schema_version: 1, stages: [{
+      stage_id: "model", transcript: [
+        { role: "assistant", tool_calls: [{ id: "search-1", name: "corpus_search" }] },
+        { role: "tool", tool_call_id: "search-1", content: JSON.stringify(receipt) },
+      ],
+    }] } } };
+  expect(sourceDocumentsForDraft(draft, new Map([[attempt.item_id, attempt]]))).toEqual({
+    "prepared-1": primary.document_id, "found-1": "RG-17",
+  });
 });
 
 test("an invalid model can request changes without approval or duplicate review", () => {

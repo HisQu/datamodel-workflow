@@ -9,6 +9,7 @@ from fastapi import FastAPI, Header, HTTPException
 from httpx import ASGITransport, AsyncClient
 
 from src.datamodel_workflow.auth import get_authorized_user
+from src.datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from src.datamodel_workflow.extraction.draft_bundle import candidate_from_modelling
 from src.datamodel_workflow.extraction.prepared import prepare_extraction
 from src.datamodel_workflow.generation.context import (
@@ -113,6 +114,11 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
     async def factory() -> ThreadService:
         return service
 
+    async def check_frozen_sources(_service, _scope, references):
+        excluded = state.get("excluded_sources", set())
+        if any(reference in excluded for reference in references):
+            raise CorpusReadAccessDenied("discovered source excluded")
+
     async def configured_candidate(_scope: ThreadScope):
         raise HTTPException(409, "select a saved modelling draft")
 
@@ -143,6 +149,7 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
         check_branch=check_branch, load_documents=load_documents,
         normalize_document_id=RgCorpusSource.normalize_document_id,
         prepare_model=prepare_model,
+        check_frozen_sources=check_frozen_sources,
         extraction_candidate=configured_candidate,
         saved_extraction_candidate=saved_candidate,
         prepare_extraction=prepare_extraction_run,

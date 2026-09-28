@@ -2,6 +2,7 @@ import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ApiClient } from "../../api/client";
 import { StageCheckpoint, StageReviewDetail, StageReviewGate } from "../../threads/types";
+import { checkpointSourceDocumentsByRun } from "../../threads/search";
 import StageReviewPanel from "./StageReviewPanel";
 
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -82,4 +83,33 @@ test("annotation gate renders spans against frozen prepared source text", async 
   render(<StageReviewPanel api={client(annotationDetail)} threadId="thread-1" gate={annotationGate}
     busy={false} onDecision={jest.fn(async () => true)} />);
   expect(await screen.findByText("Ada frozen source:false")).toBeTruthy();
+});
+
+test("paused stage resolves discovered evidence alias from an earlier frozen search checkpoint", async () => {
+  const onOpenDocument = jest.fn();
+  const receipt = { project_id: "rg", corpus_id: "rg", query: "petition", normalized_query: "petition",
+    query_mode: "terms_any", ranking: "text_score_desc", limit: 1, visibility_version: 1,
+    candidate_count: 1, candidate_cap: 20, incomplete: false, omission_reasons: [],
+    hits: [{ score: 2, source: { source_id: "source-discovered",
+      document: { project_id: "rg", corpus_id: "rg", document_id: "RG-17",
+        revision: "rev-17", text_sha256: "7".repeat(64) }, text: "Frozen petition", segments: [] } }] };
+  const searchLeaf: StageCheckpoint = { ...leaf, stage: { stage_id: "ontology", proposal_kind: "model",
+    proposal: { evidence: [{ source_id: "source-discovered", segment_id: "part-1",
+      quote: "Frozen petition", basis: "explicit" }] }, report: { valid: true, issues: [] } } };
+  const priorSourceDocuments = checkpointSourceDocumentsByRun([{
+    item_id: "previous-checkpoint", type: "stage_checkpoint", sequence: 1, created_at: "",
+    body: { ...leaf, run_id: "attempt-1", stage: { stage_id: "search", transcript: [
+      { role: "assistant", tool_calls: [{ id: "search-1", name: "corpus_search" }] },
+      { role: "tool", tool_call_id: "search-1", content: JSON.stringify(receipt) },
+    ] } },
+  }]).get("attempt-1");
+  render(<StageReviewPanel api={client({ ...detail, stage_leaves: [searchLeaf] })}
+    threadId="thread-1" gate={gate} busy={false} onOpenDocument={onOpenDocument}
+    priorSourceDocuments={priorSourceDocuments}
+    onDecision={jest.fn(async () => true)} />);
+  const evidenceLink = await screen.findByRole("button", { name: "RG-17" });
+  expect(evidenceLink.title).toContain("threads.searchReceiptOpenCurrent");
+  expect(evidenceLink.title).toContain("source-discovered");
+  fireEvent.click(evidenceLink);
+  expect(onOpenDocument).toHaveBeenCalledWith("RG-17");
 });

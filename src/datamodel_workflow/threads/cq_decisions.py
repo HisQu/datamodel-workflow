@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from typing import Any, Literal, cast
 
 from pydantic import Field, model_validator
@@ -15,8 +16,10 @@ from ..generation.prompts import parse_prompt_set
 from ..generation.stages.modelling import (
     MAX_PROPOSED_QUESTIONS, CQProposal, PlanProposal, ProposedQuestion,
 )
+from ..text_references import DocumentRef
 from .models import ModellingDraftRef, ThreadScope
-from .modelling_drafts import load_saved_modelling_draft
+from .modelling_drafts import draft_evidence_documents, load_saved_modelling_draft
+from .prepared import CheckFrozenSources
 from .repository import MongoDocument, ThreadConflict
 from .service import ThreadService
 
@@ -36,6 +39,12 @@ class DecisionCQSource(FrozenModel):
 class IntentCQSource(FrozenModel):
     kind: Literal["intent"]
     item_id: str = Field(min_length=1, max_length=120)
+
+
+@dataclass(frozen=True)
+class LoadedCQDecision:
+    item: MongoDocument
+    evidence_documents: tuple[DocumentRef, ...]
 
 
 class CQDecisionRequest(FrozenModel):
@@ -121,13 +130,13 @@ def transform_questions(
 
 async def _draft_source(
     service: ThreadService, thread_id: str, scope: ThreadScope, branch: str,
-    source: DraftCQSource,
-) -> tuple[dict[str, Any], dict[str, Any]]:
+    source: DraftCQSource, check_frozen_sources: CheckFrozenSources | None,
+) -> tuple[dict[str, Any], dict[str, Any], tuple[DocumentRef, ...]]:
     prepared, output = await load_saved_modelling_draft(
         service, scope, ModellingDraftRef(
             model_thread_id=thread_id, draft_item_id=source.item_id,
             draft_revision=source.revision,
-        ), branch,
+        ), branch, check_frozen_sources=check_frozen_sources,
     )
     stage = next((item for item in output.stages if item.stage_id == source.stage_id), None)
     frozen_stage = next((item for item in resolve_installed_pipeline(
@@ -154,18 +163,81 @@ async def _draft_source(
         "prompt_sha256": output.prompt_sha256,
         "proposal_kind": stage.proposal_kind,
     }
-    return collection, identity
+    references = draft_evidence_documents(prepared, output)
+    return collection, identity, references
+
+
+async def require_cq_decision_lineage(
+    service: ThreadService, thread_id: str, scope: ThreadScope, branch: str,
+    item: MongoDocument, check_frozen_sources: CheckFrozenSources | None,
+) -> tuple[DocumentRef, ...]:
+    """Recheck exact discovered evidence behind every reused CQ decision."""
+    seen: set[str] = set()
+    repository = service.repository
+    while True:
+        item_id = item["item_id"]
+        if item_id in seen:
+            raise ValueError("saved CQ decision lineage contains a cycle")
+        seen.add(item_id)
+        body = item["body"]
+        if json_sha256(body["result"]) != body["result_sha256"]:
+            raise ValueError("saved CQ decision result differs from its hash")
+        source = body["source"]
+        kind = source["kind"]
+        if kind == "decision":
+            previous = await repository.items.find_one({
+                "thread_id": thread_id, "item_id": source["item_id"],
+                "type": "cq_decision",
+            })
+            if previous is None:
+                raise LookupError("saved CQ decision source is missing")
+            if (source["source_decision_sha256"] != previous["body"]["result_sha256"]
+                    or source["source_sha256"] != json_sha256(source["collection"])
+                    or source["collection"] != previous["body"]["result"]):
+                raise ValueError("saved CQ decision source differs from its lineage")
+            item = previous
+            continue
+        if kind == "draft":
+            draft = DraftCQSource.model_validate({
+                key: source[key] for key in ("kind", "item_id", "revision", "stage_id")
+            })
+            collection, identity, references = await _draft_source(
+                service, thread_id, scope, branch, draft, check_frozen_sources,
+            )
+            if (source["source_sha256"] != json_sha256(collection)
+                    or source["collection"] != collection
+                    or any(source[key] != value for key, value in identity.items())):
+                raise ValueError("saved CQ decision draft source differs from its lineage")
+            return references
+        if kind == "intent":
+            if source["item_id"] != f"{thread_id}:initial":
+                raise ValueError("saved CQ decision intent source differs from its lineage")
+            initial = await repository.items.find_one({
+                "thread_id": thread_id, "item_id": source["item_id"],
+                "type": "user_message",
+            })
+            if initial is None:
+                raise LookupError("saved initial intent source is missing")
+            text = initial["body"]["text"]
+            if (source["source_sha256"] != utf8_sha256(text)
+                    or source["intent_text"] != text
+                    or source["intent_sequence"] != initial["sequence"]
+                    or source["collection"] != {"questions": [], "unresolved": []}):
+                raise ValueError("saved CQ decision intent source differs from its lineage")
+            return ()
+        raise ValueError("saved CQ decision source has an unknown kind")
 
 
 async def _resolved_source(
     service: ThreadService, thread_id: str, scope: ThreadScope,
     branch: str, source: DraftCQSource | DecisionCQSource | IntentCQSource,
+    check_frozen_sources: CheckFrozenSources | None,
 ) -> dict[str, Any]:
     repository = service.repository
     source_sha256: str | None = None
     if isinstance(source, DraftCQSource):
-        collection, identity = await _draft_source(
-            service, thread_id, scope, branch, source,
+        collection, identity, _references = await _draft_source(
+            service, thread_id, scope, branch, source, check_frozen_sources,
         )
     elif isinstance(source, IntentCQSource):
         if source.item_id != f"{thread_id}:initial":
@@ -185,9 +257,10 @@ async def _resolved_source(
         })
         if item is None:
             raise LookupError("selected CQ decision not found in this thread")
+        await require_cq_decision_lineage(
+            service, thread_id, scope, branch, item, check_frozen_sources,
+        )
         collection = item["body"]["result"]
-        if json_sha256(collection) != item["body"]["result_sha256"]:
-            raise ValueError("saved CQ decision result differs from its hash")
         identity = {"source_decision_sha256": item["body"]["result_sha256"]}
     return {
         **source.model_dump(mode="json"), "collection": collection,
@@ -199,6 +272,7 @@ async def _resolved_source(
 async def save_cq_decision(
     service: ThreadService, thread_id: str, scope: ThreadScope,
     *, expected_revision: int, request: CQDecisionRequest,
+    check_frozen_sources: CheckFrozenSources | None = None,
 ) -> MongoDocument:
     """Replay by operation identity or append one immutable decision with CAS."""
     repository = service.repository
@@ -216,7 +290,8 @@ async def save_cq_decision(
         raise ThreadConflict("stale thread revision", thread)
     if thread["task"] != "datamodel":
         raise ThreadConflict("thread is not a modelling thread", thread)
-    source = await _resolved_source(service, thread_id, scope, thread["branch"], request.source)
+    source = await _resolved_source(service, thread_id, scope, thread["branch"],
+                                    request.source, check_frozen_sources)
     result, links = transform_questions(source["collection"], request)
     body = {
         "request": canonical, "source": source,
@@ -239,7 +314,9 @@ async def save_cq_decision(
         raise
 
 
-def selected_cqs_from_item(item: MongoDocument) -> SelectedCQs:
+def selected_cqs_from_item(
+    item: MongoDocument, *, evidence_documents: tuple[DocumentRef, ...] = (),
+) -> SelectedCQs:
     """Freeze an already scoped decision item; empty results cannot generate."""
     if item["type"] != "cq_decision":
         raise ValueError("selected item is not a CQ decision")
@@ -250,13 +327,15 @@ def selected_cqs_from_item(item: MongoDocument) -> SelectedCQs:
     return SelectedCQs(
         thread_id=item["thread_id"], decision_item_id=item["item_id"],
         result_sha256=body["result_sha256"], proposal=proposal,
+        evidence_documents=evidence_documents,
     )
 
 
 async def load_cq_decision_item(
     service: ThreadService, thread_id: str, scope: ThreadScope, item_id: str,
     *, branch: str, expected_revision: int | None = None,
-) -> MongoDocument:
+    check_frozen_sources: CheckFrozenSources | None = None,
+) -> LoadedCQDecision:
     """Read exact decision metadata, including sequence for a later modelling turn."""
     repository = service.repository
     await repository.recover_item(thread_id, scope)
@@ -270,7 +349,7 @@ async def load_cq_decision_item(
     })
     if item is None:
         raise LookupError("selected CQ decision not found in this thread")
-    body = item["body"]
-    if json_sha256(body["result"]) != body["result_sha256"]:
-        raise ValueError("saved CQ decision result differs from its hash")
-    return cast(MongoDocument, item)
+    references = await require_cq_decision_lineage(
+        service, thread_id, scope, branch, item, check_frozen_sources,
+    )
+    return LoadedCQDecision(cast(MongoDocument, item), references)

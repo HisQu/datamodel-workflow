@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ..auth import get_authorized_user
 from ..content_hash import utf8_sha256
+from ..corpus.config import CorpusSearchPolicy
 from ..datamodel_snapshots.models import SourceRequest, git_blob_sha
 from ..datamodel_snapshots.source import SnapshotSourceError
 from ..generation.pipelines import resolve_installed_pipeline, stage_type_catalogue
@@ -62,6 +63,7 @@ def create_prompt_router(
     default_source: SourceRequest | None,
     modelling_source: SourceRequest | None,
     write_branch: str | None,
+    corpus_search_policy: CorpusSearchPolicy | None = None,
     reader: BranchReader = read_personal_branch,
     lister: BranchLister = list_personal_branch,
     writer: BranchWriter = write_personal_branch,
@@ -126,7 +128,7 @@ def create_prompt_router(
     async def stage_types(
         task: Literal["datamodel"] = "datamodel", _: str = Depends(actor),
     ) -> dict[str, Any]:
-        return {"items": stage_type_catalogue()}
+        return {"items": stage_type_catalogue(search_policy=corpus_search_policy)}
 
     @router.get("/starters")
     async def starters(

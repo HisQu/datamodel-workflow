@@ -6,9 +6,11 @@ from collections.abc import Sequence
 from difflib import unified_diff
 
 from ..projects.corpus_sources import CorpusSource, RgCorpusSource, SourceRecord, load_current_documents
+from .config import CorpusSearchPolicy
 from .derivatives import ReviewedDerivative, SegmentationProposal, segment_lines
 from .models import CorpusScope, SourceConflict, SourceRevision
 from .repository import CorpusRepository
+from .search import CurrentSearchPage, search_current
 
 
 class CorpusService:
@@ -22,6 +24,12 @@ class CorpusService:
         if isinstance(self.fallback, RgCorpusSource):
             return self.fallback.normalize_document_id(document_id)
         return document_id
+
+    async def search_current(
+        self, query: str, *, limit: int, policy: CorpusSearchPolicy,
+    ) -> CurrentSearchPage:
+        """Search only this service's corpus, without implicitly seeding missing rows."""
+        return await search_current(self.repository, self.scope, query, limit=limit, policy=policy)
 
     async def read_current_many(
         self, document_ids: Sequence[str],

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ApiClient } from "../../api/client";
 import { briefDocumentRevision } from "../../types/documentRef";
 import { createThreadApi } from "../../threads/api";
+import { discoveredSourceDocuments } from "../../threads/search";
 import { AnnotationDraft, AssessedArtifact, CQQuestion, DatamodelDraft, StageCheckpoint, StageReviewDetail, StageReviewGate,
   VerificationArtifact } from "../../threads/types";
 import AppButton from "../ui/AppButton";
@@ -13,6 +14,7 @@ import { DraftCheckStatus, ReportDetails } from "./DraftReviewDetails";
 import { ModelProposalDetails } from "./ModelDraftReview";
 import { AssessmentDetails, VerificationDetails } from "./ReportDraftReview";
 import ThreadDraftEditor from "./ThreadDraftEditor";
+import SearchReceiptList from "./SearchReceiptList";
 
 interface Props {
   api: ApiClient;
@@ -20,6 +22,8 @@ interface Props {
   gate: StageReviewGate;
   busy: boolean;
   onReload?: () => void | Promise<void>;
+  onOpenDocument?: (documentId: string) => void;
+  priorSourceDocuments?: Record<string, string>;
   onDecision: (decision: "continue" | "changes_requested", reason?: string) => Promise<boolean>;
 }
 
@@ -39,30 +43,36 @@ function FrozenAnnotation({ proposal, source }: { proposal: AnnotationDraft;
   </>;
 }
 
-export function StageOutput({ checkpoint, annotationSource }: { checkpoint: StageCheckpoint;
-  annotationSource?: StageReviewDetail["annotation_sources"][number] }) {
+export function StageOutput({ checkpoint, annotationSource, sourceDocuments = {}, onOpenDocument }: { checkpoint: StageCheckpoint;
+  annotationSource?: StageReviewDetail["annotation_sources"][number];
+  sourceDocuments?: Record<string, string>;
+  onOpenDocument?: (documentId: string) => void }) {
   const { t } = useTranslation();
   const stage = checkpoint.stage;
   const proposal = stage.proposal;
   const details = proposal && typeof proposal === "object" ? proposal as Record<string, unknown> : {};
   const summary = typeof details.summary === "string" ? details.summary : "";
   const kind = stage.proposal_kind;
+  const evidenceDocuments = { ...discoveredSourceDocuments([stage.transcript]), ...sourceDocuments };
   return <div>
     {stage.source_id && <p className="threads-hint">{t("threads.stageReviewSource", { id: stage.source_id })}</p>}
     {summary && kind !== "assessment" && <p>{summary}</p>}
     <DraftCheckStatus report={stage.report} passedText={t("threads.stageReviewChecksPassed")}
       needsWorkText={t("threads.stageReviewChecksNeedWork")} />
     {(kind === "tbox" || kind === "abox" || kind === "shacl") &&
-      <ArtifactProposalDetails kind={kind} proposal={proposal as DraftStage["proposal"]} />}
+      <ArtifactProposalDetails kind={kind} proposal={proposal as DraftStage["proposal"]}
+        sourceDocuments={evidenceDocuments} onOpenDocument={onOpenDocument} />}
     {kind === "verification" && <VerificationDetails value={proposal as VerificationArtifact} />}
     {kind === "assessment" && <AssessmentDetails value={proposal as AssessedArtifact} />}
     {(kind === "cq" || kind === "plan") && <CQProposalDetails
       questions={details.questions as CQQuestion[] | undefined}
       unresolved={details.unresolved as string[] | undefined} />}
     {kind === "model" && <ModelProposalDetails model={proposal as DraftStage["proposal"]}
-      candidate={stage.candidate as DraftStage["candidate"]} />}
+      candidate={stage.candidate as DraftStage["candidate"]}
+      sourceDocuments={evidenceDocuments} onOpenDocument={onOpenDocument} />}
     {kind === "annotation" && annotationSource &&
       <FrozenAnnotation proposal={proposal as AnnotationDraft} source={annotationSource} />}
+    <SearchReceiptList transcript={stage.transcript} onOpenDocument={onOpenDocument} />
     <ReportDetails title={t("threads.stageReviewExactOutput")} report={proposal} />
     <ReportDetails title={t("threads.stageReviewCheckpointDetails")} report={checkpoint} />
   </div>;
@@ -78,7 +88,8 @@ function matchesGate(detail: StageReviewDetail, attemptId: string, stageId: stri
     terminal?.checkpoint_sha256 === checkpointSha256 && terminal.stage.stage_id === stageId;
 }
 
-export default function StageReviewPanel({ api, threadId, gate, busy, onReload, onDecision }: Props) {
+export default function StageReviewPanel({ api, threadId, gate, busy, onReload, onOpenDocument,
+  priorSourceDocuments = {}, onDecision }: Props) {
   const { t } = useTranslation();
   const [detail, setDetail] = useState<StageReviewDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -88,6 +99,9 @@ export default function StageReviewPanel({ api, threadId, gate, busy, onReload, 
   const [submitting, setSubmitting] = useState(false);
   const { attempt_id: attemptId, stage_id: stageId, checkpoint_item_id: checkpointItemId,
     checkpoint_sha256: checkpointSha256 } = gate;
+  const evidenceDocuments = { ...priorSourceDocuments,
+    ...Object.fromEntries((detail?.source_refs ?? []).map(source =>
+      [source.source_id, source.document.document_id])) };
   useEffect(() => {
     let current = true;
     setDetail(null); setLoading(true); setError(null);
@@ -131,7 +145,9 @@ export default function StageReviewPanel({ api, threadId, gate, busy, onReload, 
       </>}
       <h4>{t("threads.stageReviewOutput")}</h4>
       {leaves.map(leaf => <StageOutput key={`${leaf.stage.stage_id}:${leaf.stage.source_id ?? ""}:${leaf.checkpoint_sha256}`}
-        checkpoint={leaf} annotationSource={detail.annotation_sources.find(source => source.source_id === leaf.stage.source_id)} />)}
+        checkpoint={leaf} annotationSource={detail.annotation_sources.find(source => source.source_id === leaf.stage.source_id)}
+        sourceDocuments={evidenceDocuments}
+        onOpenDocument={onOpenDocument} />)}
       <label className={FORM_LABEL_CLASS} htmlFor="stage-review-reason">{t("threads.stageReviewReason")}</label>
       <textarea id="stage-review-reason" className={FORM_CONTROL_CLASS} value={reason}
         onChange={event => setReason(event.target.value)} disabled={busy || submitting} rows={2} maxLength={16000} />

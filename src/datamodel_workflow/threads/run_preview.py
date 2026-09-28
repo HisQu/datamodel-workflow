@@ -36,7 +36,9 @@ def _stage_previews(prepared: PreparedModellingRun) -> list[dict[str, Any]]:
     for stage_id, source_id, messages in renderable_modelling_stage_messages(prepared):
         stage = by_id[stage_id]
         request_tokens = estimated_request_tokens(
-            messages, tool_definitions(tuple(stage.tools)),
+            messages, tool_definitions(
+                tuple(stage.tools), search_policy=prepared.inputs.corpus_search_policy,
+            ),
         )
         if request_tokens + prepared.inputs.max_output_tokens > prepared.inputs.request_token_budget:
             raise ValueError("prepared request exceeds estimated token budget before its first call")
@@ -130,5 +132,10 @@ def prepared_preview(prepared: PreparedRun | PreparedModellingRun) -> dict[str, 
             "questions": [question.model_dump(mode="json")
                           for question in inputs.selected_cqs.proposal.questions],
             "unresolved": list(inputs.selected_cqs.proposal.unresolved),
+        }
+    if inputs.corpus_search_policy is not None:
+        view["corpus_search"] = {
+            "query_mode": "terms_any", "ranking": "text_score_desc",
+            "policy": inputs.corpus_search_policy.model_dump(mode="json"),
         }
     return view

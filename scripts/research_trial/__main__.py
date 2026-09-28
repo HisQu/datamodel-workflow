@@ -88,6 +88,7 @@ def _files() -> dict[str, bytes]:
 
 def _settings(commit: str) -> object:
     from src.datamodel_workflow.application_settings import ApplicationSettings
+    from src.datamodel_workflow.corpus.config import CorpusSearchPolicy
     from src.datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
     from src.datamodel_workflow.datamodel_snapshots.models import (
         ArtifactRequest, ModuleRequest, SourceRequest,
@@ -134,6 +135,7 @@ def _settings(commit: str) -> object:
             modelling=ModellingConfig(
                 target_module_id="core", target_shapes_path="shapes.ttl",
                 target_cqs_path="cqs.json", prompt_source=source("modelling.yaml"),
+                corpus_search=CorpusSearchPolicy(),
             ),
             extraction=ExtractionConfig(prompt_source=source("extract.yaml")),
             feedback_limit=0,

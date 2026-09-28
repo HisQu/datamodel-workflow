@@ -18,6 +18,7 @@ from ..generation.prompts import selected_prompt_source
 from ..rdf import combined_rdf_input
 from ..threads.models import ModellingDraftRef, ThreadScope
 from ..threads.modelling_drafts import load_saved_modelling_draft
+from ..threads.prepared import CheckFrozenSources
 from ..threads.service import ThreadService
 from .inputs import load_thread_document, source_document
 from .snapshots import get_snapshot_source, load_snapshot_artifacts
@@ -101,6 +102,7 @@ async def prepare_extraction_candidate(
 async def prepare_saved_modelling_candidate(
     settings: ApplicationSettings, service: ThreadService, scope: ThreadScope,
     draft: ModellingDraftRef, branch: str,
+    *, check_frozen_sources: CheckFrozenSources | None = None,
 ) -> ExtractionCandidate:
     """Load an exact owner draft and freeze its proposed sources for extraction."""
     if scope.project_id != settings.project.project_id:
@@ -108,7 +110,9 @@ async def prepare_saved_modelling_candidate(
     config = settings.workflow.extraction
     if config is None or config.prompt_source.ref_type != "commit":
         raise HTTPException(409, "Configure a pinned extraction prompt before a draft pilot.")
-    prepared, output = await load_saved_modelling_draft(service, scope, draft, branch)
+    prepared, output = await load_saved_modelling_draft(
+        service, scope, draft, branch, check_frozen_sources=check_frozen_sources,
+    )
     source = selected_prompt_source(config.prompt_source)
     prompt_file = await asyncio.to_thread(
         get_snapshot_source().read_pinned_file,

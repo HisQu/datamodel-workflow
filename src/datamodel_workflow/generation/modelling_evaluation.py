@@ -22,7 +22,7 @@ from .stages.assessments import (
     validate_assessment_citations,
 )
 from .stages.modelling import (
-    CQProposal, ModelProposal, PlanProposal, parse_cqs, parse_model, parse_plan,
+    CQProposal, ModelProposal, PlanProposal, SourceDocument, parse_cqs, parse_model, parse_plan,
 )
 from .verification import VerificationArtifact, verify_abox
 
@@ -125,13 +125,14 @@ def _evaluate_assessment(
 
 async def _evaluate_partial(
     raw: str, stage: PromptStage, inputs: ModellingInput,
+    discovered: tuple[SourceDocument, ...] = (),
 ) -> tuple[TBoxProposal | ABoxProposal | SHACLProposal | None, ValidationReport]:
     parsers = {"tbox": parse_tbox, "abox": parse_abox, "shacl": parse_shacl}
     proposal, issues = parsers[stage.parser](raw)
     if proposal is None or issues:
         return proposal, ValidationReport(valid=False, issues=issues)
     report = await asyncio.to_thread(
-        check_artifact, proposal, base=inputs.base, sources=evidence_sources(inputs),
+        check_artifact, proposal, base=inputs.base, sources=evidence_sources(inputs, discovered),
         target_module_path=inputs.target_module_path,
         owned_namespaces=inputs.owned_namespaces,
         shape_modules=inputs.shape_modules,
@@ -146,6 +147,7 @@ async def _evaluate_partial(
 async def _evaluate_model(
     raw: str, stage: PromptStage, inputs: ModellingInput,
     artifacts: StageArtifacts, legacy_plan: PlanProposal | None,
+    discovered: tuple[SourceDocument, ...] = (),
 ) -> tuple[ModelProposal | None, ValidationReport, CandidateCheck | None]:
     if {"tbox", "abox", "shacl"} <= stage.inputs.keys():
         completion, issues = parse_model_completion(raw)
@@ -165,7 +167,7 @@ async def _evaluate_model(
     if not isinstance(bound_plan, PlanProposal):
         raise RuntimeError("model stage cannot run without a parsed plan")
     candidate = await asyncio.to_thread(
-        check_candidate, bound_plan, model, base=inputs.base, sources=evidence_sources(inputs),
+        check_candidate, bound_plan, model, base=inputs.base, sources=evidence_sources(inputs, discovered),
         target_module_path=inputs.target_module_path, target_module_id=inputs.target_module_id,
         owned_namespaces=inputs.owned_namespaces, shape_modules=inputs.shape_modules,
         target_shapes_path=inputs.target_shapes_path,
@@ -180,6 +182,7 @@ async def _evaluate_model(
 async def evaluate_provider(
     raw: str, stage: PromptStage, inputs: ModellingInput,
     artifacts: StageArtifacts, legacy_plan: PlanProposal | None,
+    discovered: tuple[SourceDocument, ...] = (),
 ) -> tuple[StageProposal | None, ValidationReport, CandidateCheck | None]:
     """Parse one provider response and check only the contract for that stage."""
     if stage.parser == "cq":
@@ -195,11 +198,11 @@ async def evaluate_provider(
             ))
         return plan_proposal, ValidationReport(valid=not issues, issues=issues), None
     if stage.parser in {"tbox", "abox", "shacl"}:
-        partial, report = await _evaluate_partial(raw, stage, inputs)
+        partial, report = await _evaluate_partial(raw, stage, inputs, discovered)
         return partial, report, None
     if stage.parser == "ai_review":
         assessment, report = _evaluate_assessment(raw, stage, artifacts)
         return assessment, report, None
     if stage.parser == "model":
-        return await _evaluate_model(raw, stage, inputs, artifacts, legacy_plan)
+        return await _evaluate_model(raw, stage, inputs, artifacts, legacy_plan, discovered)
     raise TypeError(f"unsupported provider stage: {stage.parser}")

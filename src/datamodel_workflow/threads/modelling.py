@@ -8,17 +8,22 @@ from typing import Any, Literal
 from uuid import uuid4
 
 from ..content_hash import json_sha256
+from ..corpus.models import CorpusReadAccessDenied
 from ..generation.modelling import prepare_modelling
 from ..generation.modelling_inputs import PreparedModellingRun, PriorModellingProposal, SelectedCQs
 from ..generation.modelling_output import (
     ModellingOutput, selected_artifact_proposal, selected_cq_proposal,
 )
+from ..text_references import DocumentRef
 from .carry_forward import carry_forward
 from .context_items import context_items
 from .cq_decisions import load_cq_decision_item, selected_cqs_from_item
 from .extraction_handoff import render_exception_diagnostic
-from .models import ThreadScope, may_reselect_after_connection_failure
-from .prepared import make_attempt, prepared_documents, prepared_payload, prepared_run
+from .models import ModellingDraftRef, ThreadScope, may_reselect_after_connection_failure
+from .modelling_drafts import draft_evidence_documents, load_saved_modelling_draft
+from .prepared import (
+    CheckFrozenSources, make_attempt, prepared_documents, prepared_payload, prepared_run,
+)
 from .repository import MongoDocument, ThreadConflict
 from .service import ThreadService
 
@@ -32,13 +37,30 @@ class ModellingTurn:
     selected_cqs: SelectedCQs | None = None
 
 
-def _prior_proposal(draft: dict[str, Any]) -> PriorModellingProposal:
+def _prior_proposal(
+    draft: dict[str, Any], evidence_documents: tuple[DocumentRef, ...] = (),
+) -> PriorModellingProposal:
     return PriorModellingProposal.model_validate_json(json.dumps({
         "artifact_ref": f"{draft['thread_id']}/{draft['item_id']}/{draft['revision']}",
         "cqs": draft.get("cqs"), "plan": draft.get("plan"), "model": draft.get("model"),
         "artifact_kind": draft.get("artifact_kind") if draft.get("artifact") else None,
         "artifact": draft.get("artifact"),
+        "evidence_documents": [reference.model_dump(mode="json")
+                               for reference in evidence_documents],
     }))
+
+
+async def _loaded_prior_proposal(
+    service: ThreadService, scope: ThreadScope, branch: str,
+    draft: dict[str, Any], check_frozen_sources: CheckFrozenSources | None,
+) -> PriorModellingProposal:
+    prepared, output = await load_saved_modelling_draft(
+        service, scope, ModellingDraftRef(
+            model_thread_id=draft["thread_id"], draft_item_id=draft["item_id"],
+            draft_revision=draft["revision"],
+        ), branch, check_frozen_sources=check_frozen_sources,
+    )
+    return _prior_proposal(draft, draft_evidence_documents(prepared, output))
 
 
 def _inherited_draft(
@@ -60,6 +82,7 @@ async def modelling_context(
     intent_item_id: str,
     prior_draft_item_id: str | None,
     cq_decision_item_id: str | None = None,
+    check_frozen_sources: CheckFrozenSources | None = None,
 ) -> ModellingTurn:
     """Resolve only explicitly selected owner-scoped messages/artifacts, never all history."""
     repository = service.repository
@@ -77,8 +100,11 @@ async def modelling_context(
         raise ThreadConflict("this thread cannot start a modelling turn", thread)
     decision = await load_cq_decision_item(
         service, thread_id, scope, cq_decision_item_id, branch=thread["branch"],
+        check_frozen_sources=check_frozen_sources,
     ) if cq_decision_item_id is not None else None
-    selected_cqs = selected_cqs_from_item(decision) if decision is not None else None
+    selected_cqs = selected_cqs_from_item(
+        decision.item, evidence_documents=decision.evidence_documents,
+    ) if decision is not None else None
     message = await repository.items.find_one(
         {
             "thread_id": thread_id,
@@ -96,8 +122,8 @@ async def modelling_context(
     corrections = "\n\n".join(entry["text"] for entry in context["active_corrections"])
     instruction_sequence = message["sequence"]
     if decision is not None:
-        corrections = "\n\n".join(filter(None, (corrections, decision["body"]["request"]["reason"])))
-        instruction_sequence = max(instruction_sequence, decision["sequence"])
+        corrections = "\n\n".join(filter(None, (corrections, decision.item["body"]["request"]["reason"])))
+        instruction_sequence = max(instruction_sequence, decision.item["sequence"])
     exception = context.get("extraction_exception")
     if exception is not None:
         corrections = "\n\n".join(filter(None, (render_exception_diagnostic(exception), corrections)))
@@ -109,7 +135,9 @@ async def modelling_context(
         inherited = _inherited_draft(context["current_draft"], context["prior_draft"])
         if inherited is not None:
             correction = corrections or "Continue the carried-forward draft."
-            prior = _prior_proposal(inherited)
+            prior = await _loaded_prior_proposal(
+                service, scope, thread["branch"], inherited, check_frozen_sources,
+            )
             return ModellingTurn(thread, context["original_intent"]["text"], correction, prior, selected_cqs)
         if context["lineage"]:
             return ModellingTurn(thread, context["original_intent"]["text"], corrections or None, None, selected_cqs)
@@ -133,11 +161,18 @@ async def modelling_context(
             raise ValueError(
                 "save a new instruction after the failed attempt, or retry it"
             )
+        frozen_prior = previous.inputs.prior_proposal
+        if frozen_prior is not None and frozen_prior.evidence_documents:
+            if check_frozen_sources is None:
+                raise CorpusReadAccessDenied("current corpus check is unavailable")
+            await check_frozen_sources(
+                service, scope, frozen_prior.evidence_documents,
+            )
         return ModellingTurn(
             thread,
             previous.inputs.intent,
             corrections or None,
-            previous.inputs.prior_proposal,
+            frozen_prior,
             selected_cqs,
         )
     if current["item_id"] != prior_draft_item_id:
@@ -161,7 +196,9 @@ async def modelling_context(
         raise ThreadConflict("current draft projection is missing", thread)
     draft = _inherited_draft(context["current_draft"], context["prior_draft"])
     assert draft is not None
-    prior = _prior_proposal(draft)
+    prior = await _loaded_prior_proposal(
+        service, scope, thread["branch"], draft, check_frozen_sources,
+    )
     return ModellingTurn(thread, previous.inputs.intent, corrections, prior, selected_cqs)
 
 

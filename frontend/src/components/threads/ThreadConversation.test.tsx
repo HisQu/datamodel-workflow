@@ -77,6 +77,37 @@ test("assistant summaries are replayed from persisted draft items after remount"
   expect(screen.getByText("The source makes two claims.")).toBeTruthy();
 });
 
+test("saved draft history replays search receipts without loading current records", () => {
+  const exactText = "Frozen court record";
+  const receipt = { project_id: "p", corpus_id: "c", query: "court", normalized_query: "court",
+    query_mode: "terms_any", ranking: "text_score_desc", limit: 2, visibility_version: 3,
+    candidate_count: 1, candidate_cap: 20, incomplete: false, omission_reasons: [],
+    hits: [{ score: 1, source: { source_id: "search-1", document: { project_id: "p", corpus_id: "c",
+      document_id: "RG-17", revision: "revision-12345678", text_sha256: "a".repeat(64) },
+      text: exactText, segments: [] } }] };
+  const history: ThreadItem[] = [{ item_id: "draft-search", sequence: 1, type: "draft",
+    created_at: "2026-09-24T11:00:00Z", body: { content: { kind: "datamodel", schema_version: 1,
+      selected_model_stage_id: "model", stages: [{ stage_id: "model", proposal_kind: "model",
+        proposal: { evidence: [{ source_id: "search-1", segment_id: "segment-1",
+          quote: "Court record", basis: "explicit" }] }, transcript: [
+        { role: "assistant", tool_calls: [{ id: "lookup-1", name: "corpus_search" }] },
+        { role: "tool", tool_call_id: "lookup-1", content: JSON.stringify(receipt) },
+      ] }] } } }];
+  const props = { thread, items: history, ownerId: "owner", busy: false,
+    onAddMessage: jest.fn(async () => true), onOpenDocument: jest.fn() };
+  const view = render(<ThreadConversation {...props} />);
+  expect(screen.getByRole("button", { name: "threads.searchReceiptOpenCurrent" })).toBeTruthy();
+  expect(screen.queryByText(exactText)).toBeNull();
+  view.unmount();
+  render(<ThreadConversation {...props} />);
+  expect(screen.getByRole("button", { name: "threads.searchReceiptOpenCurrent" })).toBeTruthy();
+  fireEvent.click(screen.getByText(/threads.draftActivity/));
+  fireEvent.click(screen.getByRole("button", { name: "RG-17" }));
+  expect(props.onOpenDocument).toHaveBeenCalledWith("RG-17");
+  fireEvent.click(screen.getByRole("button", { name: "threads.searchReceiptOpenCurrent" }));
+  expect(props.onOpenDocument).toHaveBeenCalledWith("RG-17");
+});
+
 test("an older attempt exposes its frozen CQ decision and exact questions", () => {
   const attempt: ThreadItem = { item_id: "attempt-1", sequence: 2, type: "attempt",
     created_at: "2026-09-28T10:00:00Z", body: { prepared: { inputs: { selected_cqs: {

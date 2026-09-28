@@ -39,9 +39,10 @@ export function SourceEvidenceList({ evidence, sourceDocuments = {}, onOpenDocum
   const { t } = useTranslation();
   return <ul className="threads-evidence">{evidence.map((item, index) => <li key={`${item.source_id}-${item.segment_id}-${index}`}>
     <span>{sourceDocuments[item.source_id] && onOpenDocument ?
-      <button type="button" className="threads-evidence-link" title={item.source_id}
+      <button type="button" className="threads-evidence-link"
+        title={`${t("threads.searchReceiptOpenCurrent")} · ${item.source_id}`}
         onClick={() => onOpenDocument(sourceDocuments[item.source_id])}>
-        {sourceDocuments[item.source_id]}</button> : item.source_id}
+        {sourceDocuments[item.source_id]}</button> : sourceDocuments[item.source_id] ?? item.source_id}
       {item.segment_id && <> · {item.segment_id}</>} · {t(`threads.evidenceBasis.${item.basis}`)}</span>
     <blockquote>{item.quote}</blockquote>
     {item.rationale && <p className="threads-hint">{item.rationale}</p>}

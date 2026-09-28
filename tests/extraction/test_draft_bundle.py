@@ -16,9 +16,9 @@ from src.datamodel_workflow.extraction.prepared import prepare_extraction
 from src.datamodel_workflow.application_settings import ApplicationSettings
 from src.datamodel_workflow.datamodel_snapshots.models import SourceRequest
 from src.datamodel_workflow.extraction.config import ExtractionConfig
-from src.datamodel_workflow.generation.context import CompletionSelection
+from src.datamodel_workflow.generation.context import CompletionSelection, ValidationReport
 from src.datamodel_workflow.generation.modelling import prepare_modelling, run_modelling
-from src.datamodel_workflow.generation.modelling_output import encode_modelling_result
+from src.datamodel_workflow.generation.modelling_output import ModellingOutput, encode_modelling_result
 from src.datamodel_workflow.generation.prompts import PromptSource, bundled_modelling_prompt
 from src.datamodel_workflow.publishing.preparation import build_publication_candidate
 from src.datamodel_workflow.runtime import extraction as runtime_extraction
@@ -31,6 +31,49 @@ from tests.support.modelling import (
     model_response, modelling_base, modelling_inputs, plan_response,
     release_inputs, source_document,
 )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("changed", ["input", "prompt"])
+async def test_saved_draft_rejects_changed_prepared_identity(changed: str) -> None:
+    prepared = prepare_modelling(
+        modelling_inputs(), prompt_yaml=bundled_modelling_prompt(),
+        source=PromptSource(repository="HisQu/test", commit_sha="a" * 40,
+                            path="prompts/model.yaml", scope="default"),
+    )
+    output = ModellingOutput(
+        status="needs_review", input_sha256=prepared.input_sha256,
+        prompt_sha256=prepared.prompt_sha256, report=ValidationReport(valid=False),
+        stages=(), assistant_messages=(),
+    )
+    stored_prepared = prepared.model_dump(mode="json")
+
+    class SavedItems:
+        async def find_one(self, query):
+            if query.get("type") == "draft":
+                return {"body": {"attempt_id": "attempt-1", "content": output.model_dump(mode="json")}}
+            return {"body": {"prepared": stored_prepared}}
+
+    class SavedRepository:
+        items = SavedItems()
+
+        async def get(self, _thread_id, _scope):
+            return {"task": "datamodel", "branch": prepared.inputs.branch}
+
+        async def recover_item(self, _thread_id, _scope):
+            return None
+
+    service = SimpleNamespace(repository=SavedRepository())
+    scope = ThreadScope(project_id="rg", owner_id="owner-1")
+    reference = ModellingDraftRef(model_thread_id="model-1", draft_item_id="draft-1",
+                                  draft_revision=1)
+    await load_saved_modelling_draft(service, scope, reference, prepared.inputs.branch)
+    if changed == "input":
+        stored_prepared["inputs"]["intent"] = "Changed but schema-valid intent"
+    else:
+        stored_prepared["prompt_yaml"] += "\n"
+    with pytest.raises(ValueError, match="prepared modelling inputs changed"):
+        await load_saved_modelling_draft(service, scope, reference, prepared.inputs.branch)
 
 
 @pytest.mark.asyncio

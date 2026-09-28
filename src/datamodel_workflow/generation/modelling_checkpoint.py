@@ -8,12 +8,13 @@ from typing import Literal, Self
 from gta.completion import Message
 from pydantic import BaseModel, Field, model_validator
 
+from ..corpus.config import CorpusSearchPolicy
 from ..content_hash import json_sha256
 from ..text_references import ReferenceId, TextSha256
 from .context import FrozenModel
 from .execution import RunBudget, reserved_request_tokens
 from .modelling_evaluation import StageArtifacts
-from .modelling_inputs import PreparedModellingRun
+from .modelling_inputs import PreparedModellingRun, evidence_sources
 from .modelling_output import (
     MAX_DURABLE_OUTPUT_BYTES, DurableStage, durable_stage, restore_durable_stage,
 )
@@ -24,6 +25,7 @@ from .modelling_render import (
 from .modelling_results import ModellingStageResult
 from .prompts import PromptSet, PromptStage
 from .request_tools import tool_definitions
+from .search import SearchSession, parse_corpus_search_transcript
 from .stages.modelling import PlanProposal
 
 
@@ -95,12 +97,13 @@ def _expected_proposal_kind(stage: PromptStage) -> str:
 
 def _stage_reservations(
     saved: DurableStage, stage: PromptStage, max_output_tokens: int,
+    *, search_policy: CorpusSearchPolicy | None = None,
 ) -> tuple[int, int]:
     assistant_indices = tuple(index for index, message in enumerate(saved.transcript)
                               if message.role == "assistant")
     if len(assistant_indices) != len(saved.usage_by_call):
         raise ValueError("checkpoint provider calls differ from saved usage")
-    definitions = tool_definitions(tuple(stage.tools))
+    definitions = tool_definitions(tuple(stage.tools), search_policy=search_policy)
     tokens = sum(reserved_request_tokens(
         saved.transcript[:index], definitions, max_output_tokens,
     ) for index in assistant_indices)
@@ -158,6 +161,7 @@ def restore_checkpoint_prefix(
     prepared: PreparedModellingRun, prompt_set: PromptSet,
     stages: tuple[PromptStage, ...], *, run_id: str,
     leaves: tuple[ModellingCheckpoint, ...],
+    search_session: SearchSession | None = None,
 ) -> CheckpointResume:
     """Validate an ordered prefix before any remaining provider call is made."""
     units = modelling_execution_units(prepared, stages)
@@ -170,6 +174,13 @@ def restore_checkpoint_prefix(
     calls_used = estimated_tokens_used = 0
     previous_hash: str | None = None
     prompt_source_sha256 = _prompt_source_hash(prepared)
+    if search_session is None and prepared.inputs.corpus_search_policy is not None:
+        search_session = SearchSession(
+            policy=prepared.inputs.corpus_search_policy,
+            project_id=prepared.inputs.project_id,
+            corpus_id=prepared.inputs.sources[0].document.corpus_id,
+            prepared_sources=evidence_sources(prepared.inputs),
+        )
     for ordinal, leaf in enumerate(leaves):
         leaf = ModellingCheckpoint.model_validate_json(leaf.model_dump_json())
         stage, source_id = units[ordinal]
@@ -195,8 +206,13 @@ def restore_checkpoint_prefix(
         result = restore_durable_stage(
             leaf.stage, max_triples=prepared.inputs.base.policy.max_triples,
         )
+        parse_corpus_search_transcript(
+            leaf.stage.transcript, session=search_session,
+            allow_search="corpus_search" in stage.tools,
+        )
         added_calls, added_tokens = _stage_reservations(
             leaf.stage, stage, prepared.inputs.max_output_tokens,
+            search_policy=prepared.inputs.corpus_search_policy,
         )
         calls_used += added_calls
         estimated_tokens_used += added_tokens
