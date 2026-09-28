@@ -6,7 +6,7 @@ from __future__ import annotations
 from rdflib import Graph, Literal, Namespace
 from rdflib.namespace import OWL, RDF, RDFS
 
-from src.datamodel_workflow.generation.examples import Example
+from src.datamodel_workflow.generation.examples import AcceptedExampleGroup, Example
 from src.datamodel_workflow.generation.request_tools import (
     RequestToolContext,
 )
@@ -60,7 +60,10 @@ def request_tool_context() -> RequestToolContext:
     )
     return RequestToolContext(
         project_id="rg", branch="main", snapshot_sha256=SNAPSHOT,
-        index=index, enabled_tools=TOOLS, sources=(source,), examples=(example,),
+        index=index, enabled_tools=TOOLS, sources=(source,),
+        example_groups=(AcceptedExampleGroup(
+            task="annotation", examples=(example,), selection_reason="selected",
+        ),),
         cqs_by_term={str(EX.Petition): (cq,)},
         shapes_by_term={str(EX.Petition): ("Petition has a petitioner",)},
         resolved_references={"@1/14": "s1"},

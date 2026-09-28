@@ -13,6 +13,7 @@ import yaml
 
 from scripts.research_trial import __main__ as research_trial
 from scripts.research_trial import cq_merge_fixture
+from scripts.research_trial import model_example_fixture
 from scripts.research_trial import provider as research_trial_provider
 from src.datamodel_workflow.content_hash import utf8_sha256
 from src.datamodel_workflow.generation.examples import document_vector_id, load_document_index
@@ -101,10 +102,11 @@ def test_example_index_uses_exact_current_trial_refs_and_rejects_changed_text(
     }), encoding="utf-8")
     expected = {research_trial.SOURCE_IDS[0]: "Alice petitioned.",
                 research_trial.SOURCE_IDS[1]: "Bob petitioned.",
-                "trial-import-a": "Ada petitioned in the fictional archive."}
+                "trial-import-a": "Ada petitioned in the fictional archive.",
+                research_trial.MODEL_EXAMPLE_ROW["id"]: research_trial.MODEL_EXAMPLE_ROW["text"]}
     references = {identifier: document_reference(
         project_id="rg", corpus_id="rg", document_id=identifier,
-        revision="import-example" if identifier == "trial-import-a" else utf8_sha256(text),
+        revision="import-example" if identifier.startswith("trial-import-") else utf8_sha256(text),
         text=text,
     ) for identifier, text in expected.items()}
     changed = {"text": False}
@@ -155,6 +157,14 @@ def test_example_index_uses_exact_current_trial_refs_and_rejects_changed_text(
     result = index.similar(document_vector_id(query), query.text_sha256,
                            {document_vector_id(candidate): candidate.text_sha256}, 1)
     assert [hit.document_id for hit in result.hits] == [document_vector_id(candidate)]
+    research_trial.example_index(include_model_source=True)
+    installed = yaml.safe_load(config.read_text(encoding="utf-8"))["workflow"]
+    index = load_document_index(installed["index_path"], installed["index_revision"])
+    model_source = references[research_trial.MODEL_EXAMPLE_ROW["id"]]
+    result = index.similar(document_vector_id(references[research_trial.SOURCE_IDS[1]]),
+                           references[research_trial.SOURCE_IDS[1]].text_sha256,
+                           {document_vector_id(model_source): model_source.text_sha256}, 1)
+    assert [hit.document_id for hit in result.hits] == [document_vector_id(model_source)]
     previous = config.read_bytes()
     changed["text"] = True
     with pytest.raises(RuntimeError, match="differs from the named fixture"):
@@ -206,6 +216,12 @@ def test_fictional_source_fixture_changes_only_named_collection(monkeypatch, tmp
     with pytest.raises(RuntimeError, match="Stage the full"):
         research_trial.source_fixture("missing")
     research_trial.source_fixture("full")
+    assert set(rows) == {row["id"] for row in research_trial.IMPORT_ROWS}
+    with pytest.raises(RuntimeError, match="Stage the fictional model source"):
+        research_trial.source_fixture("model-missing")
+    research_trial.source_fixture("model-full")
+    assert rows[research_trial.MODEL_EXAMPLE_ROW["id"]] == research_trial.MODEL_EXAMPLE_ROW
+    research_trial.source_fixture("model-missing")
     assert set(rows) == {row["id"] for row in research_trial.IMPORT_ROWS}
     research_trial.source_fixture("missing")
     assert set(rows) == {"trial-import-a"}
@@ -373,6 +389,83 @@ def test_multi_source_cq_fixture_requires_colliding_lineage_and_selected_plan(tm
         assert model["evidence"][0]["source_id"] == sources[0]["source_id"]
         assert research_trial_provider.load_cursor(cursor) == ("cq-merge", 4)
         assert call(model_prompt)[0] == 409
+
+
+@pytest.mark.integration
+def test_shared_model_example_fixture_separates_annotation_and_model_precedents(tmp_path):
+    cursor = tmp_path / "cursor.txt"
+    cursor.write_text(json.dumps({"scenario": "model-example", "step": 0}), encoding="utf-8")
+    producer_text = model_example_fixture.PRODUCER_TEXT
+    producer_ref = document_reference(
+        project_id="rg", corpus_id="rg", document_id=model_example_fixture.PRODUCER_ID,
+        revision="import-fixture", text=producer_text,
+    )
+    producer = source_document(producer_ref, (producer_text,)).model_dump(mode="json")
+    bob = fixture_sources()[1]
+    producer_sources = json.dumps([producer])
+    consumer_sources = json.dumps([bob])
+    producer_plan = ("D2 model-example producer plan: Translate the user's research intent.\n"
+                     "Exact selected source revisions and segment offsets:\n" + producer_sources)
+    with running_provider(cursor) as (server, call):
+        assert call(producer_plan.replace(producer_text, "Wrong Dora source."))[0] == 409
+        assert server.step == 0
+        status, body = call(producer_plan)
+        assert status == 200, body
+        first = json.loads(body["choices"][0]["message"]["content"])
+        assert first["summary"] == model_example_fixture.PRODUCER_SUMMARY
+        producer_model = ("D2 model-example producer model: Proposed interpretation and questions:\n"
+                          + json.dumps(first)
+                          + "\nExact selected source revisions and segment offsets:\n"
+                          + producer_sources)
+        status, body = call(producer_model)
+        assert status == 200, body
+        model = json.loads(body["choices"][0]["message"]["content"])
+        assert model["evidence"][0]["source_id"] == producer["source_id"]
+        assert model["evidence"][0]["quote"] == "Dora"
+        assert "own:dora" in model["abox"]
+        annotation = ("D2 model-example consumer annotation: Bob petitioned.\n"
+                      "--- ANNOTATION EXAMPLE 1 ---\nEntities: [Person: \"Ada\"]")
+        assert call(annotation.replace('Person: "Ada"', 'Person: "Dora"'))[0] == 409
+        assert server.step == 2
+        status, body = call(annotation)
+        assert status == 200, body
+        assert 'Person: "Bob"' in body["choices"][0]["message"]["content"]
+        annotation_binding = [{"source_id": bob["source_id"],
+                               "document": bob["document"],
+                               "annotation": {"header": [{"type": "Person", "value": "Bob",
+                                                          "start": 0, "end": 3}],
+                                              "subentries": []}}]
+        consumer_plan = ("D2 model-example consumer plan: Translate the user's research intent.\n"
+                         "Selected source annotations: " + json.dumps(annotation_binding) + "\n"
+                         "Exact selected source revisions and segment offsets:\n"
+                         + consumer_sources)
+        assert call(consumer_plan.replace('"value": "Bob"', '"value": "Dora"'))[0] == 409
+        assert server.step == 3
+        status, body = call(consumer_plan)
+        assert status == 200, body
+        plan = json.loads(body["choices"][0]["message"]["content"])
+        assert plan["questions"][0]["question"] == "Who petitioned in Bob's record?"
+        consumer_model = ("D2 model-example consumer model: Proposed interpretation and questions:\n"
+                          "Propose a source-grounded ontology design, SHACL data requirements\n"
+                          + json.dumps(plan)
+                          + "\nExact selected source revisions and segment offsets:\n"
+                          + consumer_sources
+                          + "\n--- MODEL EXAMPLE 1 ---\n[SOURCE TEXT]\n" + producer_text
+                          + "\n[REVIEWED RESEARCH EXAMPLE]\nExplanation:\n"
+                          + model_example_fixture.PRODUCER_SUMMARY
+                          + "\nTBox (Turtle):\n" + model["tbox"]
+                          + "\nABox (Turtle):\n" + model["abox"])
+        assert call(consumer_model.replace(
+            model_example_fixture.PRODUCER_SUMMARY,
+            model_example_fixture.PRIVATE_SENTINEL))[0] == 409
+        assert server.step == 4
+        status, body = call(consumer_model)
+        assert status == 200, body
+        final = json.loads(body["choices"][0]["message"]["content"])
+        assert final["evidence"][0]["source_id"] == bob["source_id"]
+        assert final["evidence"][0]["quote"] == "Bob"
+        assert research_trial_provider.load_cursor(cursor) == ("model-example", 5)
+        assert call(consumer_model)[0] == 409
 
 
 @pytest.mark.integration

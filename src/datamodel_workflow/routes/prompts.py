@@ -16,7 +16,7 @@ from ..corpus.config import CorpusSearchPolicy
 from ..datamodel_snapshots.models import SourceRequest, git_blob_sha
 from ..datamodel_snapshots.source import SnapshotSourceError
 from ..generation.pipelines import resolve_installed_pipeline, stage_type_catalogue
-from ..generation.starters import build_starters
+from ..generation.starters import NER_OPA_STARTER_ID, build_starters
 from ..generation.prompts import (
     PromptSource,
     parse_prompt_set,
@@ -151,9 +151,9 @@ def create_prompt_router(
                 annotation = (ner_source, ner_content)
                 available = build_starters(model_source, model_content, annotation)
             except (ValueError, requests.RequestException, SnapshotSourceError):
-                omitted.append({"id": "rg_ner_opa_v1", "reason": "annotation_source_unavailable"})
+                omitted.append({"id": NER_OPA_STARTER_ID, "reason": "annotation_source_unavailable"})
         else:
-            omitted.append({"id": "rg_ner_opa_v1", "reason": "annotation_source_unconfigured"})
+            omitted.append({"id": NER_OPA_STARTER_ID, "reason": "annotation_source_unconfigured"})
         component_dates: dict[tuple[str, str, str], str | None] = {}
         items: list[dict[str, Any]] = []
         for starter in available:

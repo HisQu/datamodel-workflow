@@ -2,8 +2,9 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: backend implementation and annotation request integration completed 2026-09-23;
-vector production and modelling-consumer cutover remain open.
+Status: shared selector, annotation request integration and bounded
+modelling-recipe example sharing/reuse are software verified. Vector production,
+measured ranking quality and legacy NER/OPA dialog retirement remain open.
 Owner: Embedding maintainers and DMW generation owner.
 Original plan mapping: **WP3; EMB-1–4**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -16,9 +17,19 @@ query module has no Mongo/build dependency, while legacy consumers use its
 `build` extra. Annotation request preparation now uses this selector with one
 WP5 eligibility read, one exact-current RG source batch and one selected accepted
 batch. An absent index or vector records an explicit no-example reason. The
-backend contract and tests cover both task values, but the legacy modelling
-consumer has not been switched, and no index-producing corpus job has been
-configured. These are rollout gaps, not evidence of a populated index.
+backend contract and tests cover both task values. In the bounded D2 model-example
+path, an owner explicitly shares an exact reviewed, valid
+one-primary full-model draft into the existing accepted slot, and the same
+selector supplies task-qualified annotation and datamodel example groups to a
+prepared NER & OPA recipe. The public model example contains the reviewed plan
+explanation, TBox and ABox; the producer thread remains private. Share,
+recovery and reuse must check current access to frozen auxiliary evidence, and
+ranking uses the latest eligible primary revision. The [fictional browser
+trial](RefactorLocalAcceptance.md#accepted-model-examples-in-one-ner-and-opa-starter)
+proved separate annotation/model groups, private producer history and primary
+source exclusion; backend checks separately cover auxiliary evidence. This
+does not establish general vector production, measured ranking quality or
+legacy dialog cutover.
 
 ## Dependencies and plan references
 

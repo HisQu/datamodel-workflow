@@ -14,14 +14,25 @@ from src.datamodel_workflow.application_settings import ApplicationSettings
 from src.datamodel_workflow.content_hash import utf8_sha256
 from src.datamodel_workflow.corpus.config import CorpusSearchPolicy
 from src.datamodel_workflow.generation.context import CompletionSelection, WorkflowContextChoice
-from src.datamodel_workflow.generation.examples import Example, ExampleSelection
+from src.datamodel_workflow.generation.examples import (
+    AcceptedExampleRevision, Example, ExampleSelection,
+)
 from src.datamodel_workflow.generation.prompts import (
     PersonalPromptChoice,
+    PromptSource,
+    bundled_annotation_prompt,
     bundled_modelling_prompt,
 )
+from src.datamodel_workflow.generation.modelling_render import (
+    _values, render_modelling_stage_messages,
+)
+from src.datamodel_workflow.generation.stages.modelling import PlanProposal, ProposedQuestion
+from src.datamodel_workflow.generation.starters import build_starters
 from src.datamodel_workflow.generation.request_tools import execute_request_tool
 from src.datamodel_workflow.text_references import document_reference
 from src.datamodel_workflow.threads.models import ThreadScope
+from src.datamodel_workflow.threads.prepared import prepared_evidence_documents
+from src.datamodel_workflow.threads.run_preview import prepared_preview
 from tests.support.modelling_runtime import (
     COMMIT,
 )
@@ -60,9 +71,11 @@ async def test_recipe_example_pool_respects_v2_markers_and_v1_legacy_count(
     selected_counts: list[int] = []
 
     async def select(**kwargs):
-        selected_counts.append(kwargs["max_examples"])
-        return ExampleSelection((), reason="no_accepted_examples",
-                                requested_count=kwargs["max_examples"])
+        request, = kwargs["requests"]
+        selected_counts.append(request.count)
+        return {request.task: ExampleSelection(
+            (), reason="no_accepted_examples", requested_count=request.count,
+        )}
 
     monkeypatch.setattr(runtime, "load_workflow_examples", select)
     options = dict(
@@ -82,9 +95,115 @@ async def test_recipe_example_pool_respects_v2_markers_and_v1_legacy_count(
         return
     prepared = await runtime.prepare_modelling_request(**options)
     assert selected_counts == ([requested] if requested is not None else [])
-    assert prepared.inputs.example_requested_count == requested
+    assert prepared.inputs.example_requested_count is None
+    assert prepared.inputs.example_groups[0].requested_count == (requested or 0)
     if chosen_count == 0 and requested is None:
-        assert prepared.inputs.example_selection_reason == "disabled_by_context_choice"
+        assert prepared.inputs.example_groups[0].selection_reason == "disabled_by_context_choice"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("annotation_marker", "chosen_count", "expected_requests"),
+    [
+        ("{examples:1}", None, (("annotation", 1), ("datamodel", 1))),
+        ("{examples}", 0, (("datamodel", 1),)),
+    ],
+)
+async def test_mixed_legacy_and_model_markers_freeze_both_groups(
+    monkeypatch: pytest.MonkeyPatch, annotation_marker: str,
+    chosen_count: int | None, expected_requests: tuple[tuple[str, int], ...],
+) -> None:
+    recipe = yaml.safe_load(typed_modelling_recipe())
+    recipe["stages"][0]["messages"][-1]["template"] += (
+        "\n" + annotation_marker + "\n{examples.datamodel:1}"
+    )
+    settings, _ = _fixture(
+        monkeypatch, similar_examples=True, personal_prompt=yaml.safe_dump(recipe),
+    )
+    calls = []
+
+    async def select(**kwargs):
+        requests = kwargs["requests"]
+        calls.append(tuple((request.task, request.count) for request in requests))
+        return {request.task: ExampleSelection((), requested_count=request.count)
+                for request in requests}
+
+    monkeypatch.setattr(runtime, "load_workflow_examples", select)
+    prepared = await runtime.prepare_modelling_request(
+        document_ids=("first",), intent="Model the people.", branch="main",
+        selection=CompletionSelection(provider="test", model="test"),
+        scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
+        personal_prompt=PersonalPromptChoice(
+            owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
+        ),
+        context_choice=(WorkflowContextChoice(example_count=chosen_count)
+                        if chosen_count is not None else None),
+    )
+    assert calls == [expected_requests]
+    assert [group.task for group in prepared.inputs.example_groups] == [
+        "annotation", "datamodel",
+    ]
+    if chosen_count == 0:
+        assert prepared.inputs.example_groups[0].requested_count == 0
+        assert prepared.inputs.example_groups[0].selection_reason == "disabled_by_context_choice"
+
+
+@pytest.mark.asyncio
+async def test_typed_annotation_marker_selects_without_legacy_fallback_config(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    recipe = yaml.safe_load(typed_modelling_recipe())
+    recipe["stages"][0]["messages"][-1]["template"] += (
+        "\n{examples}\n{examples.annotation:1}"
+    )
+    settings, _ = _fixture(
+        monkeypatch, personal_prompt=yaml.safe_dump(recipe),
+        guidelines_text="### Kategorie: Names\n#### Label: Person",
+    )
+    assert settings.workflow.modelling.example_task is None
+    calls = []
+
+    async def select(**kwargs):
+        calls.append(tuple((request.task, request.count)
+                           for request in kwargs["requests"]))
+        return {"annotation": ExampleSelection((), requested_count=1)}
+
+    monkeypatch.setattr(runtime, "load_workflow_examples", select)
+    prepared = await runtime.prepare_modelling_request(
+        document_ids=("first",), intent="Model people.", branch="main",
+        selection=CompletionSelection(provider="test", model="test"),
+        scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
+        personal_prompt=PersonalPromptChoice(
+            owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
+        ),
+    )
+    assert calls == [(('annotation', 1),)]
+    assert prepared.inputs.example_groups[0].requested_count == 1
+
+
+@pytest.mark.asyncio
+async def test_unconfigured_bare_marker_freezes_reason_without_index(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    recipe = yaml.safe_load(typed_modelling_recipe())
+    recipe["stages"][0]["messages"][-1]["template"] += "\n{examples}"
+    settings, _ = _fixture(monkeypatch, personal_prompt=yaml.safe_dump(recipe))
+
+    async def unexpected_selection(**kwargs):
+        raise AssertionError("unconfigured legacy example task must not open the index")
+
+    monkeypatch.setattr(runtime, "load_workflow_examples", unexpected_selection)
+    prepared = await runtime.prepare_modelling_request(
+        document_ids=("first",), intent="Model people.", branch="main",
+        selection=CompletionSelection(provider="test", model="test"),
+        scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
+        personal_prompt=PersonalPromptChoice(
+            owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
+        ),
+    )
+    assert prepared.inputs.example_groups[0].selection_reason == (
+        "accepted_example_task_unconfigured"
+    )
 
 
 @pytest.mark.asyncio
@@ -131,7 +250,7 @@ async def test_context_choice_is_frozen_without_changing_legacy_input_hash(
     )
     selected = await runtime.prepare_modelling_request(**arguments, context_choice=choice)
     assert selected.inputs.context_choice == choice
-    assert selected.inputs.example_selection_reason == "disabled_by_context_choice"
+    assert selected.inputs.example_groups == ()
     assert selected.inputs.interpretation_allowed is False
     assert "Person" in selected.inputs.context_text
     assert selected.inputs.model_dump(mode="json")["context_choice"] == choice.model_dump()
@@ -196,6 +315,11 @@ async def test_context_choice_cannot_raise_example_or_interpretation_policy(
 @pytest.mark.asyncio
 async def test_two_sources_empty_cq_catalogue_and_frozen_tools(monkeypatch: pytest.MonkeyPatch) -> None:
     settings, build = _fixture(monkeypatch, prompt_tools=True)
+
+    async def unexpected_selection(**kwargs):
+        raise AssertionError("recipe without examples must not open the example index")
+
+    monkeypatch.setattr(runtime, "load_workflow_examples", unexpected_selection)
     prepared = await runtime.prepare_modelling_request(
         document_ids=("first", "second"), intent="Model the people.", branch="main",
         selection=CompletionSelection(provider="test", model="test"),
@@ -207,7 +331,7 @@ async def test_two_sources_empty_cq_catalogue_and_frozen_tools(monkeypatch: pyte
     assert inputs.sources[1].segments[1].segment_id == "subentry-1"
     assert inputs.sources[1].text[inputs.sources[1].segments[1].start:] == "Entry second"
     assert inputs.base.cqs == ()
-    assert inputs.example_selection_reason == "no_accepted_examples_requested"
+    assert inputs.example_groups == ()
     assert inputs.base.closure_sha256 == build.closure_sha256
     assert {item.path for item in inputs.shape_modules} == {"shapes.ttl"}
     assert inputs.target_module_path == "core.ttl"
@@ -296,6 +420,106 @@ def test_modelling_capability_is_independent_of_annotation_prompt(
     assert capabilities["max_batch_documents"] == settings.workflow.max_batch_documents
     assert capabilities["context_options"]["max_example_count"] == settings.workflow.max_examples
     assert capabilities["context_options"]["default_example_count"] is None
+
+
+@pytest.mark.asyncio
+async def test_composed_starter_freezes_and_renders_both_example_tasks(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source = PromptSource(
+        repository="owner/model", commit_sha=COMMIT, path="modelling.yaml", scope="default",
+    )
+    starter = build_starters(
+        source, bundled_modelling_prompt(),
+        (source.model_copy(update={"path": "annotation.yaml"}), bundled_annotation_prompt()),
+    )[0]
+    assert starter.id == "rg_ner_opa_v2"
+    recipe = starter.prompt_set.model_copy(update={"id": "rg_modelling_v1"})
+    settings, build = _fixture(
+        monkeypatch, annotate=True,
+        personal_prompt=yaml.safe_dump(recipe.model_dump(mode="json"), sort_keys=False),
+    )
+    annotation_text, model_text, auxiliary_text = "Alice", "Bob", "Archive"
+    annotation_document = document_reference(
+        project_id="rg", corpus_id="rg", document_id="accepted-annotation",
+        revision=utf8_sha256(annotation_text), text=annotation_text,
+    )
+    model_document = document_reference(
+        project_id="rg", corpus_id="rg", document_id="accepted-model",
+        revision=utf8_sha256(model_text), text=model_text,
+    )
+    auxiliary_document = document_reference(
+        project_id="rg", corpus_id="rg", document_id="model-auxiliary",
+        revision=utf8_sha256(auxiliary_text), text=auxiliary_text,
+    )
+    accepted = AcceptedExampleRevision(
+        revision=1, thread_id="reviewed", attempt_id="attempt",
+        draft_item_id="draft", draft_revision=1, operation_id="share",
+    )
+    annotation = Example(
+        document=annotation_document, source_text=annotation_text,
+        accepted_output={
+            "section_spans": [[0, 5]],
+            "draft": {"header": [{"type": "Person", "value": "Alice",
+                                 "start": 0, "end": 5}], "subentries": []},
+            "report": {"valid": True, "issues": []},
+        },
+        snapshot_sha256=build.closure_sha256, score=0.9,
+    )
+    model = Example(
+        document=model_document, source_text=model_text,
+        accepted_output={"explanation": "Reviewed person design", "tbox": "TBox precedent",
+                         "abox": "ABox precedent"},
+        snapshot_sha256=build.closure_sha256, score=0.8, accepted=accepted,
+        evidence_documents=(auxiliary_document,),
+    )
+    calls: list[tuple[tuple[str, int], ...]] = []
+
+    async def select(**kwargs):
+        requests = kwargs["requests"]
+        calls.append(tuple((request.task, request.count) for request in requests))
+        return {
+            "annotation": ExampleSelection((annotation,), requested_count=1),
+            "datamodel": ExampleSelection((model,), requested_count=1),
+        }
+
+    monkeypatch.setattr(runtime, "load_workflow_examples", select)
+    prepared = await runtime.prepare_modelling_request(
+        document_ids=("first",), intent="Model the people.", branch="main",
+        selection=CompletionSelection(provider="test", model="test"),
+        scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
+        personal_prompt=PersonalPromptChoice(
+            owner_id="colleague", set_id="rg_modelling_v1", commit_sha=COMMIT,
+        ),
+    )
+    assert calls == [(("annotation", 1), ("datamodel", 1))]
+    assert [group.task for group in prepared.inputs.example_groups] == [
+        "annotation", "datamodel",
+    ]
+    assert "example_groups" in prepared.inputs.model_dump(mode="json")
+    assert prepared.inputs.examples == ()
+    assert auxiliary_document in prepared_evidence_documents(prepared)
+    preview = prepared_preview(prepared)
+    assert [group["actual_count"] for group in preview["example_groups"]] == [1, 1]
+    assert preview["example_groups"][1]["example_sources"][0]["evidence_documents"] == [
+        auxiliary_document.model_dump(mode="json"),
+    ]
+    annotation_stage, _plan, model_stage = recipe.stages
+    annotation_messages = render_modelling_stage_messages(
+        recipe, annotation_stage, prepared.inputs, _values(prepared.inputs),
+        source_id=prepared.inputs.sources[0].source_id,
+    )
+    plan = PlanProposal(summary="Person plan", questions=(ProposedQuestion(
+        id="person", question="Who appears?", rationale="Trace evidence.",
+    ),))
+    model_messages = render_modelling_stage_messages(
+        recipe, model_stage, prepared.inputs, _values(prepared.inputs),
+        artifacts={"plan": plan},
+    )
+    assert "Alice" in annotation_messages[-1].content
+    assert "TBox precedent" not in annotation_messages[-1].content
+    assert "TBox precedent" in model_messages[-1].content
+    assert "Alice" not in model_messages[-1].content
 
 
 @pytest.mark.asyncio
@@ -405,17 +629,20 @@ async def test_similar_examples_are_selected_once_then_replayed_from_frozen_inpu
 
     async def select(**kwargs):
         calls.append(kwargs)
-        assert kwargs["branch"] == "main" and kwargs["task"] == "annotation"
+        assert kwargs["branch"] == "main"
+        assert [(item.task, item.count) for item in kwargs["requests"]] == [
+            ("annotation", settings.workflow.max_examples),
+        ]
         assert kwargs["scope"].project_id == "rg"
         assert kwargs["snapshot_sha256"] == build.closure_sha256
         assert {document.document_id for document, _ in kwargs["queries"]} == {
             "first", "second",
         }
-        return ExampleSelection((Example(
+        return {"annotation": ExampleSelection((Example(
             document=accepted_document, source_text=accepted_text,
             accepted_output=accepted_output,
             snapshot_sha256=build.closure_sha256, score=0.9,
-        ),))
+        ),))}
 
     monkeypatch.setattr(runtime, "load_workflow_examples", select)
     prepared = await runtime.prepare_modelling_request(
@@ -425,10 +652,11 @@ async def test_similar_examples_are_selected_once_then_replayed_from_frozen_inpu
     )
     accepted_output["draft"]["header"][0]["value"] = "Changed later"
     assert len(calls) == 1
-    assert prepared.inputs.examples[0].accepted_output["draft"]["header"][0]["value"] == "Alice"
+    assert prepared.inputs.example_groups[0].examples[0].accepted_output["draft"]["header"][0]["value"] == "Alice"
     context = runtime.rebuild_modelling_tool_context(prepared)
-    assert context is not None and context.examples == prepared.inputs.examples
-    assert context.example_task == prepared.inputs.example_task == "annotation"
+    assert context is not None
+    assert context.example_groups == prepared.inputs.example_groups
+    assert context.example_groups[0].task == "annotation"
     assert context.resolved_references == {
         item.document.document_id: item.source_id for item in prepared.inputs.sources
     }

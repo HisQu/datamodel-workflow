@@ -25,14 +25,15 @@ export default function RecipeMarkerPalette({ ports = [], blocks = [], materials
       disabled={disabled} onChange={event => setSelected(event.target.value)}>
       <option value="">{t("threads.recipeInsertMarker")}</option>
       {markers.map(marker => <option key={marker} value={marker}>{marker}</option>)}
-      <option value="examples">{"{examples:n}"}</option>
+      <option value="examples.annotation">{t("threads.recipeAnnotationExamples")}</option>
+      <option value="examples.datamodel">{t("threads.recipeModelExamples")}</option>
     </select>
-    {selected === "examples" && <label>{t("threads.recipeExampleCount")}
-      <input className={FORM_CONTROL_CLASS} type="number" min={1} max={20} value={exampleCount}
+    {selected.startsWith("examples") && <label>{t("threads.recipeExampleCount")}
+      <input className={FORM_CONTROL_CLASS} type="number" min={1} step={1} value={exampleCount}
         disabled={disabled} onChange={event => setExampleCount(Number(event.target.value))} /></label>}
     <AppButton size="xs" disabled={disabled || !selected ||
-      (selected === "examples" && !(exampleCount >= 1 && exampleCount <= 20))}
-      onClick={() => onInsert(selected === "examples" ? `{examples:${exampleCount}}` : selected)}>
+      (selected.startsWith("examples") && !(Number.isInteger(exampleCount) && exampleCount >= 1))}
+      onClick={() => onInsert(selected.startsWith("examples") ? `{${selected}:${exampleCount}}` : selected)}>
       {t("threads.recipeInsert")}</AppButton>
   </div>;
 }

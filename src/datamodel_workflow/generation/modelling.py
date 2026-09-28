@@ -23,6 +23,7 @@ from .context import (
 from .prompts import PREPARED_CQS, PromptSet, PromptSource, PromptStage
 from .execution import RunBudget, StageExecution, ToolRuntime, run_stage
 from .engine import format_annotation_example, parse_annotation_guidelines, validate_annotation_example
+from .examples import format_model_example
 from .modelling_checks import CandidateCheck
 from .modelling_checkpoint import ModellingCheckpoint, make_checkpoint, restore_checkpoint_prefix
 from .modelling_results import (
@@ -34,7 +35,7 @@ from .modelling_evaluation import (
     run_verification,
 )
 from .pipelines import resolve_installed_pipeline, stage_type_catalogue
-from .prompts import prepare_prompt, stage_placeholders
+from .prompts import example_markers, prepare_prompt
 from .request_tools import RequestToolContext
 from .search import SearchReceipt, SearchSession
 from .stages.modelling import (
@@ -48,6 +49,7 @@ from .modelling_inputs import (
     SelectedCQs as SelectedCQs,
     StageProposal as StageProposal,
     evidence_sources,
+    effective_example_groups,
     require_prepared_identity,
 )
 from .modelling_render import (
@@ -90,25 +92,50 @@ def prepare_modelling(
         material_source(inputs, prompt_set, alias)
     if any(stage.parser == "annotation" for stage in prompt_set.stages) != bool(inputs.annotation_sources):
         raise ValueError("configured annotation requires exact per-source sections and labels")
-    counts = tuple(count for stage in prompt_set.stages
-                   for marker, count in stage_placeholders(prompt_set, stage.id)
-                   if marker == "examples")
-    if counts:
-        explicit = tuple(count for count in counts if count is not None)
-        tool_examples = any("similar_examples" in stage.tools for stage in prompt_set.stages)
-        if prompt_set.schema_version == 2 and explicit:
-            if (inputs.example_requested_count is None
-                    or inputs.example_requested_count < max(explicit)
-                    or (None not in counts and not tool_examples
-                        and inputs.example_requested_count != max(explicit))):
+    markers = example_markers(prompt_set)
+    tool_examples = any("similar_examples" in stage.tools for stage in prompt_set.stages)
+    if inputs.example_groups:
+        groups = {group.task: group for group in inputs.example_groups}
+        expected_tasks = set(markers)
+        if tool_examples and not expected_tasks:
+            expected_tasks.add("annotation")
+        if set(groups) != expected_tasks:
+            raise ValueError("frozen accepted example groups differ from recipe markers")
+        for task, counts in markers.items():
+            explicit = max((count for count in counts if count is not None), default=0)
+            requested = groups[task].requested_count
+            if prompt_set.schema_version == 2 and (
+                requested is None and explicit
+                or requested is not None and requested < explicit
+                or None not in counts and requested != explicit
+            ):
                 raise ValueError("prepared example count differs from recipe markers")
-        if inputs.examples and inputs.example_task != "annotation":
-            raise ValueError("annotation examples require accepted annotation task")
+    else:
+        if "datamodel" in markers:
+            raise ValueError("typed recipe markers need frozen accepted example groups")
+        counts = markers.get("annotation", ())
+        if counts:
+            explicit_counts = tuple(count for count in counts if count is not None)
+            if prompt_set.schema_version == 2 and explicit_counts:
+                if (inputs.example_requested_count is None
+                        or inputs.example_requested_count < max(explicit_counts)
+                        or (None not in counts and not tool_examples
+                            and inputs.example_requested_count != max(explicit_counts))):
+                    raise ValueError("prepared example count differs from recipe markers")
+            if inputs.examples and inputs.example_task != "annotation":
+                raise ValueError("annotation examples require accepted annotation task")
+    if markers or (tool_examples and inputs.example_groups):
+        validation_groups = effective_example_groups(inputs)
         allowed_labels = (parse_annotation_guidelines(inputs.guidelines)[0]
-                          if inputs.examples else ())
-        for index, example in enumerate(inputs.examples, 1):
-            format_annotation_example(index, example)
-            validate_annotation_example(example, allowed_labels)
+                          if any(group.task == "annotation" and group.examples
+                                 for group in validation_groups) else ())
+        for group in validation_groups:
+            for index, example in enumerate(group.examples, 1):
+                if group.task == "annotation":
+                    format_annotation_example(index, example)
+                    validate_annotation_example(example, allowed_labels)
+                else:
+                    format_model_example(index, example)
     # Detach mutable mappings inside third-party dataclasses from the caller.
     frozen_inputs = ModellingInput.model_validate_json(inputs.model_dump_json())
     return PreparedModellingRun(
@@ -197,8 +224,7 @@ def _check_execution_scope(
         or tool_context.snapshot_sha256 != inputs.snapshot.closure_sha256
         or tool_context.index.identity_sha256 != inputs.index_identity_sha256
         or tool_context.sources != evidence_sources(inputs)
-        or tool_context.examples != inputs.examples
-        or tool_context.example_task != inputs.example_task
+        or tool_context.example_groups != effective_example_groups(inputs)
     ):
         raise ValueError("request tools differ from the prepared modelling scope")
     if any(stage.tools for stage in stages) and tool_context is None:

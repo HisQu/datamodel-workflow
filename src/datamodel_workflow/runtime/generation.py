@@ -67,7 +67,8 @@ from ..threads.prepared import prepared_evidence_documents, prepared_run
 from ..threads.repository import MongoDocument, ThreadRepository
 from ..threads.service import ThreadService
 from ..threads.worker import ExecutionContext, PausedRun
-from .inputs import CurrentCorpusAccess, load_thread_document, load_workflow_examples, source_document
+from .inputs import (CurrentCorpusAccess, WorkflowExampleRequest, load_thread_document,
+                     load_workflow_examples, source_document)
 from .extraction import extraction_reasons, saved_extraction_reasons
 
 
@@ -75,9 +76,17 @@ async def thread_service(settings: ApplicationSettings) -> ThreadService:
     from MongoDBAPI.database_connector import get_db  # type: ignore[import-untyped]
 
     database = await get_db(os.environ.get("MONGO_DB", "UserData"))
+    corpus_access = CurrentCorpusAccess(settings.project, os.environ, database)
+
+    async def check_sources(
+        _repository: ThreadRepository, scope: ThreadScope,
+        references: tuple[DocumentRef, ...],
+    ) -> None:
+        await corpus_access.require_frozen_sources(scope.owner_id, references)
+
     return ThreadService(
         ThreadRepository(database),
-        AcceptanceService(database),
+        AcceptanceService(database, check_sources=check_sources),
         policy=settings.workflow.worker,
     )
 
@@ -263,18 +272,18 @@ async def prepare_request(
         selected_examples = ()
         example_reason = "disabled_by_context_choice"
     else:
-        examples = await load_workflow_examples(
+        examples = (await load_workflow_examples(
             queries=((document, text),),
             branch=body.branch,
-            task="annotation",
             snapshot_sha256=build.closure_sha256,
             scope=scope,
             settings=settings,
-            max_examples=context_choice.example_count if context_choice else None,
-            validate_example=lambda example: validate_annotation_example(
-                example, allowed_labels,
-            ),
-        )
+            requests=(WorkflowExampleRequest(
+                "annotation", context_choice.example_count if context_choice
+                and context_choice.example_count is not None else settings.workflow.max_examples,
+                lambda example: validate_annotation_example(example, allowed_labels),
+            ),),
+        ))["annotation"]
         selected_examples = examples.examples
         example_reason = examples.reason
         example_requested_count = examples.requested_count

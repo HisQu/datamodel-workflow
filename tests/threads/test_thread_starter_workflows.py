@@ -67,7 +67,7 @@ def _prompt_client(monkeypatch):
 @pytest.mark.integration
 @pytest.mark.asyncio
 @pytest.mark.parametrize("starter_id,expected_calls", [
-    ("rg_ner_opa_v1", 4), ("rg_cq_shacl_v1", 5),
+    ("rg_ner_opa_v2", 4), ("rg_cq_shacl_v1", 5),
 ])
 async def test_saved_starter_preview_run_and_frozen_retry(
     model_http, monkeypatch, starter_id, expected_calls,
@@ -92,7 +92,7 @@ async def test_saved_starter_preview_run_and_frozen_retry(
 
     state["personal_prompt_bytes"] = saved[personal["path"]]
     state["personal_prompt_repository"] = personal["repository"]
-    if starter_id == "rg_ner_opa_v1":
+    if starter_id == "rg_ner_opa_v2":
         # Explicit synthetic Core labels exercise real annotation validation.
         state["annotation_labels"] = ("Person",)
     thread = await start_model_thread(thread_client, f"run-{starter_id}")
@@ -124,7 +124,7 @@ async def test_saved_starter_preview_run_and_frozen_retry(
     frozen = (await db.threads.find_one({"_id": f"run-{starter_id}"}))["work"]["prepared"]
     assert frozen["prompt_yaml"] == content
     assert frozen["prompt_source"] == personal
-    if starter_id == "rg_ner_opa_v1":
+    if starter_id == "rg_ner_opa_v2":
         assert [stage["parser"] for stage in selected["prompt_set"]["stages"]] == [
             "annotation", "plan", "model",
         ]
@@ -149,7 +149,7 @@ async def test_saved_starter_preview_run_and_frozen_retry(
     assert len(calls) == expected_calls
     first_messages = [{"role": message.role, "content": message.content}
                       for message in calls[0].messages]
-    if starter_id == "rg_ner_opa_v1":
+    if starter_id == "rg_ner_opa_v2":
         assert view["stages"][0]["sources"][0]["messages"] == first_messages
         assert "Alice petitioned." in str(calls[0].messages)
         assert "Bob petitioned." in str(calls[1].messages)
@@ -157,7 +157,7 @@ async def test_saved_starter_preview_run_and_frozen_retry(
     else:
         assert view["stages"][0]["messages"] == first_messages
     assert "Who petitioned?" in str(calls[-1].messages)
-    assert (MODEL_DIRECTIVE in str(calls[-1].messages)) == (starter_id == "rg_ner_opa_v1")
+    assert (MODEL_DIRECTIVE in str(calls[-1].messages)) == (starter_id == "rg_ner_opa_v2")
     draft = await db.thread_items.find_one({
         "thread_id": f"run-{starter_id}", "type": "draft",
     })

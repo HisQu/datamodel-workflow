@@ -108,6 +108,10 @@ export function createThreadApi(api: ApiClient) {
       api.put<Thread>(`${base}/${segment(id)}/draft`, { expected_revision, draft }),
     accept: (id: string, body: { operation_id: string; draft_item_id: string; draft_revision: number; expected_accepted_revision: number }) =>
       api.post<AcceptanceReceipt>(`${base}/${segment(id)}/accept`, body),
+    shareExample: (id: string, body: { operation_id: string; draft_item_id: string; draft_revision: number; expected_accepted_revision: number }) =>
+      api.post<AcceptanceReceipt>(`${base}/${segment(id)}/share-example`, body),
+    shareExampleState: (id: string) =>
+      api.get<{ eligible: boolean; shared: boolean; accepted_revision: number }>(`${base}/${segment(id)}/share-example`),
     retry: (id: string, expected_revision: number) =>
       api.post<Thread>(`${base}/${segment(id)}/retry`, { expected_revision }),
     changeStatus: (id: string, action: "cancel" | "reject", expected_revision: number) =>

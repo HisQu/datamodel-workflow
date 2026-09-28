@@ -240,7 +240,7 @@ class BatchService:
         references = tuple(dict.fromkeys(
             document for run in prepared for document in prepared_evidence_documents(run)
         ))
-        await check_frozen_sources(self.service, scope, references)
+        await check_frozen_sources(self.service.repository, scope, references)
         manifest = {
             "_id": batch_id, **scope.model_dump(), **identity,
             "created_at": at,

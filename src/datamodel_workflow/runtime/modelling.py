@@ -12,7 +12,7 @@ from ..content_hash import utf8_sha256
 from ..datamodel_snapshots.resolver import SnapshotResolver
 from ..generation.context import CompletionSelection, SourceSection, WorkflowContextChoice
 from ..generation.engine import parse_annotation_guidelines, validate_annotation_example
-from ..generation.examples import Example
+from ..generation.examples import AcceptedExampleGroup, ExampleTask, validate_model_example
 from ..generation.modelling import (
     AnnotationSourceInput,
     ModellingInput,
@@ -20,12 +20,13 @@ from ..generation.modelling import (
     SelectedCQs,
     prepare_modelling,
 )
-from ..generation.modelling_inputs import evidence_sources
+from ..generation.modelling_inputs import effective_example_groups, evidence_sources
 from ..generation.prompts import (
     PersonalPromptChoice,
+    PromptSet,
+    example_markers,
     prepare_prompt,
     selected_prompt_source,
-    stage_placeholders,
 )
 from ..generation.request_tools import RequestToolContext
 from ..knowledge.loading import knowledge_from_frozen_inputs
@@ -35,7 +36,7 @@ from ..threads.models import ThreadScope
 from ..threads.prepared import prepared_payload
 from ..validation import ValidationPolicy
 from .inputs import (
-    load_reference_materials, load_thread_documents, load_workflow_examples,
+    WorkflowExampleRequest, load_reference_materials, load_thread_documents, load_workflow_examples,
     source_document,
 )
 
@@ -53,6 +54,37 @@ def _annotation_source(
         subentries=tuple(sections[1:]),
         allowed_labels=labels, category_names=categories,
     )
+
+
+def _example_counts(
+    prompt_set: PromptSet, choice: WorkflowContextChoice | None,
+    limit: int, *, legacy_available: bool,
+) -> tuple[dict[ExampleTask, int], bool]:
+    """Reserve explicit task counts, then give legacy automatic selection the remainder."""
+    markers = example_markers(prompt_set)
+    if not markers and any("similar_examples" in stage.tools for stage in prompt_set.stages):
+        markers = {"annotation": (None,)}
+    chosen = choice.example_count if choice else None
+    if chosen is not None and not markers and chosen > 0:
+        raise ValueError("selected modelling recipe does not request accepted examples")
+    counts = {
+        task: max((count for count in values if count is not None), default=0)
+        for task, values in markers.items()
+    }
+    variable_annotation = "annotation" in markers and (
+        None in markers["annotation"] or prompt_set.schema_version == 1
+    )
+    if chosen is not None and markers and not variable_annotation:
+        raise ValueError("recipe controls the accepted example count")
+    if variable_annotation:
+        counts["annotation"] = max(
+            counts["annotation"] if prompt_set.schema_version == 2 else 0,
+            (chosen if chosen is not None else limit - counts.get("datamodel", 0))
+            if legacy_available else 0,
+        )
+    if sum(counts.values()) > limit:
+        raise ValueError("recipe example count exceeds installed workflow limit")
+    return counts, variable_annotation
 
 
 async def prepare_modelling_request(
@@ -158,60 +190,41 @@ async def prepare_modelling_request(
             _annotation_source(item.source_id, texts, labels, categories)
             for item, (_, texts) in zip(sources, loaded)
         )
-    examples: tuple[Example, ...] = ()
-    example_reason = "no_accepted_examples_requested"
-    example_requested_count: int | None = None
-    example_warnings: tuple[str, ...] | None = None
-    markers = tuple(marker for stage in prompt_set.stages
-                    for marker in stage_placeholders(prompt_set, stage.id))
-    uses_examples = (any(source == "examples" for source, _ in markers)
-                     or any("similar_examples" in stage.tools
-                            for stage in prompt_set.stages))
-    recipe_counts = tuple(count for source, count in markers
-                          if source == "examples" and count is not None)
-    recipe_count = (max(recipe_counts) if prompt_set.schema_version == 2
-                    and recipe_counts else None)
-    has_bare_marker = any(source == "examples" and count is None
-                          for source, count in markers)
-    if recipe_count is not None and not has_bare_marker:
-        if context_choice is not None and context_choice.example_count is not None:
-            raise ValueError("recipe controls the accepted example count")
-    bare_count = (context_choice.example_count if context_choice is not None
-                  and context_choice.example_count is not None
-                  else settings.workflow.max_examples)
-    effective_count = (max(recipe_count or 0, bare_count) if has_bare_marker
-                       else recipe_count if recipe_count is not None
-                       else bare_count)
-    if effective_count > settings.workflow.max_examples:
-        raise ValueError("recipe example count exceeds installed workflow limit")
-    if uses_examples and effective_count > 0:
-        example_requested_count = effective_count
-    if context_choice is not None and (context_choice.example_count or 0) > 0:
-        if not uses_examples:
-            raise ValueError("selected modelling recipe does not request accepted examples")
-        if config.example_task is None:
-            raise ValueError("accepted example task is not configured")
-    if effective_count == 0 and context_choice is not None and context_choice.example_count == 0:
-        example_reason = "disabled_by_context_choice"
-    elif uses_examples:
-        if config.example_task is None:
-            example_reason = "accepted_example_task_unconfigured"
-        elif config.example_task != "annotation":
-            raise ValueError("modelling recipes require accepted annotation examples")
-        else:
-            allowed_labels, _ = parse_annotation_guidelines(artifacts.guidelines)
-            selected = await load_workflow_examples(
-                queries=tuple((item.document, item.text) for item in sources),
-                branch=branch, task=config.example_task,
-                snapshot_sha256=build.closure_sha256,
-                scope=scope, settings=settings,
-                max_examples=effective_count,
-                validate_example=lambda example: validate_annotation_example(
-                    example, allowed_labels,
-                ),
-            )
-            examples, example_reason = selected.examples, selected.reason or "selected"
-            example_warnings = selected.warnings or None
+    counts, variable_annotation = _example_counts(
+        prompt_set, context_choice, settings.workflow.max_examples,
+        legacy_available=config.example_task == "annotation",
+    )
+    unavailable_annotation = (variable_annotation and config.example_task is None
+                              and counts.get("annotation", 0) == 0)
+    if variable_annotation and config.example_task not in (None, "annotation"):
+        raise ValueError("modelling recipes require accepted annotation examples")
+    requests: list[WorkflowExampleRequest] = []
+    if counts.get("annotation", 0) and not unavailable_annotation:
+        allowed_labels, _ = parse_annotation_guidelines(artifacts.guidelines)
+        requests.append(WorkflowExampleRequest(
+            "annotation", counts["annotation"],
+            lambda example: validate_annotation_example(example, allowed_labels),
+        ))
+    if counts.get("datamodel", 0):
+        requests.append(WorkflowExampleRequest(
+            "datamodel", counts["datamodel"], validate_model_example,
+        ))
+    selections = (await load_workflow_examples(
+        queries=tuple((item.document, item.text) for item in sources),
+        branch=branch, snapshot_sha256=build.closure_sha256,
+        scope=scope, settings=settings, requests=tuple(requests),
+    )) if requests else {}
+    example_groups = tuple(AcceptedExampleGroup(
+        task=task,
+        examples=selections[task].examples if task in selections else (),
+        requested_count=count,
+        selection_reason=(selections[task].reason or "selected") if task in selections
+        else ("disabled_by_context_choice" if context_choice is not None
+              and context_choice.example_count == 0 else
+              "accepted_example_task_unconfigured" if unavailable_annotation
+              and task == "annotation" else "example_budget_allocated"),
+        selection_warnings=selections[task].warnings if task in selections else (),
+    ) for task, count in counts.items())
     inputs = ModellingInput(
         project_id=scope.project_id, branch=branch, intent=intent,
         sources=sources,
@@ -237,11 +250,7 @@ async def prepare_modelling_request(
         context_text=knowledge.context.text,
         index_identity_sha256=knowledge.index.identity_sha256,
         knowledge_config=knowledge_config,
-        examples=examples,
-        example_requested_count=example_requested_count,
-        example_selection_warnings=example_warnings,
-        example_task=config.example_task,
-        example_selection_reason=example_reason,
+        example_groups=example_groups,
         context_choice=context_choice,
         selected_cqs=selected_cqs,
         interpretation_allowed=(
@@ -311,9 +320,7 @@ def rebuild_modelling_tool_context(
         snapshot_sha256=inputs.snapshot.closure_sha256,
         index=knowledge.index,
         enabled_tools=(), sources=cited_sources,
-        examples=inputs.examples,
-        example_task=inputs.example_task,
-        example_selection_reason=inputs.example_selection_reason,
+        example_groups=effective_example_groups(inputs),
         resolved_references=aliases,
         cqs_by_term={iri: values for iri, values in cqs_by_term.items() if values},
         shapes_by_term={iri: tuple(sorted(set(lines))) for iri, lines in shape_lines.items() if lines},

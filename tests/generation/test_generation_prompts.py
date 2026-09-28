@@ -10,6 +10,7 @@ from src.datamodel_workflow.generation.prompts import (
     PromptSet,
     PromptSource,
     bundled_annotation_prompt,
+    example_markers,
     expanded_stage_messages,
     parse_prompt_set,
     placeholders,
@@ -115,6 +116,37 @@ def test_placeholder_parser_preserves_repeated_safe_values():
         ("examples", 2),
         ("intent", None),
     )
+
+
+def test_v2_task_qualified_examples_bind_both_pools_and_preserve_legacy_annotation():
+    prompt = PromptSet.model_validate({
+        "schema_version": 2, "id": "mixed_examples", "stages": [{
+            "id": "plan", "parser": "plan", "validator": "plan",
+            "messages": [{"role": "user", "template": (
+                "{examples} {examples.annotation:1} {examples.datamodel:2}"
+            )}],
+        }],
+    })
+    assert example_markers(prompt) == {
+        "annotation": (None, 1), "datamodel": (2,),
+    }
+    rendered = render_messages(
+        prompt, "plan", {}, examples=("legacy annotation",),
+        example_groups={"annotation": ("typed annotation",),
+                        "datamodel": ("model one", "model two")},
+    )[0][1]
+    assert rendered == "legacy annotation typed annotation model one\n\nmodel two"
+
+
+@pytest.mark.parametrize("marker", ["{examples.datamodel}", "{examples.unknown:1}"])
+def test_typed_example_marker_needs_known_task_and_explicit_v2_count(marker):
+    with pytest.raises(ValueError):
+        PromptSet.model_validate({
+            "schema_version": 2, "id": "bad_examples", "stages": [{
+                "id": "plan", "parser": "plan", "validator": "plan",
+                "messages": [{"role": "user", "template": marker}],
+            }],
+        })
 
 
 def test_named_block_expands_before_typed_binding_and_existing_render():

@@ -131,16 +131,19 @@ export function recipeMessagesUseBlockMarker(messages: RecipeMessage[], blocks: 
 
 /** Display-only count; the server validates markers and selects the frozen pool. */
 export function recipeExplicitExampleMax(recipe: RecipeSet): number | null {
-  const counts: number[] = [];
+  const counts = new Map<string, number>();
   let hasBare = false;
   for (const stage of recipe.stages) for (const message of stage.messages) {
     for (const token of promptTokens(expandRecipeBlocks(message.template, recipe.blocks)))
-      if (token.source === "examples") {
-        if (token.count === null) hasBare = true;
-        else counts.push(token.count);
+      if (["examples", "examples.annotation", "examples.datamodel"].includes(token.source)) {
+        if (token.source === "examples" && token.count === null) hasBare = true;
+        else if (token.count !== null) {
+          const task = token.source === "examples.datamodel" ? "datamodel" : "annotation";
+          counts.set(task, Math.max(counts.get(task) ?? 0, token.count));
+        }
       }
   }
-  return hasBare || !counts.length ? null : Math.max(...counts);
+  return hasBare || !counts.size ? null : Array.from(counts.values()).reduce((sum, count) => sum + count, 0);
 }
 export function insertRecipeStage(recipe: RecipeSet, source: RecipeStage, definition: RecipeStageType,
   types: RecipeStageType[]): RecipeSet {

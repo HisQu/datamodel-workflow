@@ -128,6 +128,52 @@ async def test_one_rank_and_one_bounded_batch_after_exact_authorized_intersectio
 
 
 @pytest.mark.asyncio
+async def test_model_examples_batch_check_historical_evidence_and_omit_only_hidden_candidates():
+    query, first, second = doc("q", "query"), doc("a", "accepted a"), doc("b", "accepted b")
+    historical = doc("history", "older material")
+    hidden = doc("hidden", "excluded material")
+    output = {"explanation": "Model petitions.", "tbox": "<urn:Petition> a <urn:Class> .",
+              "abox": "<urn:alice> a <urn:Petition> ."}
+
+    def model_record(evidence):
+        value = record("Person")
+        value["content"] = output
+        value["provenance"]["evidence_documents"] = [
+            ref.model_dump(mode="json") for ref in evidence
+        ]
+        return value
+
+    store = Accepted(
+        [first, second],
+        {"a": model_record((first, historical)),
+         "b": model_record((second, hidden))},
+    )
+    ranker = Ranker((Hit(document_vector_id(first), 0.9),
+                     Hit(document_vector_id(second), 0.8)))
+    checks = []
+
+    async def current(references):
+        return {reference: {first: "accepted a", second: "accepted b"}[reference]
+                for reference in references}
+
+    async def visible(references):
+        checks.append(tuple(references))
+        return {historical}
+
+    chosen = await select_examples(
+        accepted=store, ranker=ranker, current_loader=current,
+        check_evidence=visible, query=query, query_text="query",
+        branch="main", task="datamodel", snapshot_sha256=SNAPSHOT,
+        max_examples=2,
+    )
+    assert checks == [(historical, hidden)]
+    assert [example.document for example in chosen.examples] == [first]
+    assert chosen.examples[0].evidence_documents == (historical,)
+    assert chosen.examples[0].accepted_output == output
+    assert "evidence unavailable" in chosen.warnings[0]
+
+
+@pytest.mark.asyncio
 async def test_clean_start_missing_index_and_missing_query_vector_are_visible():
     query, accepted = doc("q", "query"), doc("a", "accepted")
 

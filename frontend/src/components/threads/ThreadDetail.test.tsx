@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import ThreadDetail from "./ThreadDetail";
 import { DatamodelDraft, sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
 import { ApiClient } from "../../api/client";
@@ -383,6 +383,74 @@ test("an accepted modelling thread offers an explicit continuation before anothe
   fireEvent.click(screen.getByRole("button", { name: "threads.continueModel" }));
   expect(onContinueModel).toHaveBeenCalledTimes(1);
   expect(screen.queryByLabelText("threads.addMessage")).toBeNull();
+});
+
+function reviewedModelForSharing() {
+  const accepted: Thread = { ...thread("A", "model-draft"), task: "datamodel", status: "accepted" };
+  const history: ThreadItem[] = [
+    { item_id: "attempt-1", sequence: 1, type: "attempt", created_at: "", body: {
+      prepared: { inputs: { sources: [{ source_id: "source-1", document: accepted.documents[0] }] } },
+    } },
+    { item_id: "model-draft", sequence: 2, type: "draft", created_at: "", body: {
+      attempt_id: "attempt-1", revision: 1, content: { kind: "datamodel", schema_version: 1,
+        selected_model_stage_id: "model", report: { valid: true, issues: [] }, stages: [
+          { stage_id: "model", proposal_kind: "model", report: { valid: true, issues: [] },
+            proposal: { summary: "Reviewed model", tbox: "", abox: "" } },
+        ] },
+    } },
+    { item_id: "review-1", sequence: 3, type: "model_review", created_at: "", body: {
+      draft_item_id: "model-draft", draft_revision: 1, decision: "reviewed",
+    } },
+  ];
+  return { accepted, history };
+}
+
+test("a reviewed single-source full model can be shared once and remains shared after history reload", async () => {
+  const { accepted, history } = reviewedModelForSharing();
+  const get = jest.fn().mockResolvedValueOnce({ eligible: true, shared: false, accepted_revision: 0 })
+    .mockResolvedValue({ eligible: true, shared: true, accepted_revision: 1 });
+  const api = { get } as unknown as ApiClient;
+  const onShareExample = jest.fn(async () => true);
+  const view = render(<ThreadDetail {...actions} api={api} thread={accepted} items={history} onShareExample={onShareExample} />);
+  const button = await screen.findByRole("button", { name: "threads.shareModelExample" });
+  await act(async () => { fireEvent.click(button); });
+  expect(onShareExample).toHaveBeenCalledWith(0);
+  expect(await screen.findByText("threads.modelSharedExample")).toBeTruthy();
+  view.unmount();
+  render(<ThreadDetail {...actions} api={api} thread={accepted} items={history}
+    onShareExample={onShareExample} />);
+  expect(await screen.findByText("threads.modelSharedExample")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "threads.shareModelExample" })).toBeNull();
+});
+
+test("a replacement uses the current accepted slot revision", async () => {
+  const { accepted, history } = reviewedModelForSharing();
+  const api = { get: jest.fn(async () => ({ eligible: true, shared: false, accepted_revision: 2 })) } as unknown as ApiClient;
+  const onShareExample = jest.fn(async () => true);
+  render(<ThreadDetail {...actions} api={api} thread={accepted} items={history} onShareExample={onShareExample} />);
+  const button = await screen.findByRole("button", { name: "threads.replaceModelExample" });
+  await act(async () => { fireEvent.click(button); });
+  expect(onShareExample).toHaveBeenCalledWith(2);
+});
+
+test("Share relies on durable eligibility when review history is absent", async () => {
+  const { accepted, history } = reviewedModelForSharing();
+  const get = jest.fn().mockResolvedValueOnce({ eligible: true, shared: false, accepted_revision: 0 })
+    .mockResolvedValue({ eligible: false, shared: false, accepted_revision: 0 });
+  const api = { get } as unknown as ApiClient;
+  const withoutReview = render(<ThreadDetail {...actions} api={api} thread={accepted}
+    items={[]} onShareExample={jest.fn(async () => true)} />);
+  expect(await screen.findByRole("button", { name: "threads.shareModelExample" })).toBeTruthy();
+  withoutReview.unmount();
+  const secondSource: ThreadItem = { ...history[0], body: { prepared: { inputs: { sources: [
+    { source_id: "source-1", document: accepted.documents[0] },
+    { source_id: "source-2", document: { ...accepted.documents[0], document_id: "B" } },
+  ] } } } };
+  const multiple = render(<ThreadDetail {...actions} api={api} thread={accepted}
+    items={[secondSource, ...history.slice(1)]} onShareExample={jest.fn(async () => true)} />);
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  expect(screen.queryByRole("button", { name: "threads.shareModelExample" })).toBeNull();
+  multiple.unmount();
 });
 
 test("a continued thread links to its previous conversation without copying its timeline", () => {

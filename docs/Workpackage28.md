@@ -42,7 +42,7 @@ Users clean and map outside datasets into their chosen datamodel. Structured fie
 
 - [generation stages](../src/datamodel_workflow/generation/stages), [execution](../src/datamodel_workflow/generation/execution.py): existing configured stages, tools and GTA boundary.
 - [checker](../src/datamodel_workflow/validation/checker.py) and [WP10](Workpackage10.md): the single CQ/SHACL authority.
-- [thread acceptance](../src/datamodel_workflow/threads/acceptance.py), [batch manifests](../src/datamodel_workflow/threads/batches.py), [WP21](Workpackage21.md): reuse execution/review persistence, extending the installed task contract only as required.
+- [thread acceptance](../src/datamodel_workflow/threads/acceptance/service.py), [batch manifests](../src/datamodel_workflow/threads/batches.py), [WP21](Workpackage21.md): reuse execution/review persistence, extending the installed task contract only as required.
 - [WP20](Workpackage20.md) provenance/release and [WP22](Workpackage22.md) export: use their exact identities and idempotent sinks.
 - [WP26](Workpackage26.md) owns source revisions; [WP27](Workpackage27.md) owns external I/O. Neither performs semantic acceptance on behalf of this package.
 

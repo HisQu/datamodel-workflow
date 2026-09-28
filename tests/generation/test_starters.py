@@ -34,14 +34,19 @@ def test_starters_reuse_pinned_sections_tools_and_typed_handoff() -> None:
         "annotation", "plan", "model",
     ]
     annotation, plan, model = ner_opa.prompt_set.stages
-    assert annotation.messages == parse_prompt_set(annotation_text).stages[0].messages
+    assert annotation.messages[0] == parse_prompt_set(annotation_text).stages[0].messages[0]
+    assert "{examples.annotation:1}" in annotation.messages[1].template
+    assert "{examples}" not in annotation.messages[1].template
     assert plan.inputs == {"annotations": annotation.id}
     assert "{input.annotations}" in plan.messages[-1].template
     assert model.inputs == {"plan": plan.id}
     assert "{input.plan}" in str(model.messages)
+    assert "{examples.datamodel:1}" in str(model.messages)
+    assert "{examples.datamodel:1}" not in str(plan.messages)
     assert model.tools == ("term_search",)
     assert directive in model.messages[0].template
     assert resolve_installed_pipeline(ner_opa.prompt_set, "datamodel")[-1].parser == "model"
+    assert ner_opa.id == "rg_ner_opa_v2"
     assert [stage.parser for stage in modern.prompt_set.stages] == [
         "plan", "tbox", "abox", "shacl", "model",
     ]

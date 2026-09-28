@@ -408,6 +408,14 @@ export interface WorkflowContextChoice {
   schema_term_mode?: "extend_owned" | "existing_only";
 }
 
+export interface WorkflowExampleSource {
+  document: DocumentRef;
+  evidence_documents?: DocumentRef[];
+  accepted: { revision: number; thread_id: string; attempt_id: string; draft_item_id: string;
+    draft_revision: number; operation_id: string } | null;
+  accepted_output_sha256: string;
+}
+
 export interface WorkflowPreview {
   task: "annotation" | "datamodel";
   prepared_input_sha256: string;
@@ -417,11 +425,12 @@ export interface WorkflowPreview {
   reference_materials?: DocumentRef[];
   materials?: Array<{ alias: string; document: DocumentRef; source_id: string; role: "primary" | "reference" }>;
   examples: DocumentRef[];
+  example_groups?: Array<{ task: "annotation" | "datamodel"; examples: DocumentRef[];
+    requested_count: number | null; actual_count: number; selection_reason: string;
+    selection_warnings: string[]; example_sources: WorkflowExampleSource[] }>;
   example_requested_count?: number | null;
   example_actual_count?: number;
-  example_sources?: Array<{ document: DocumentRef; accepted: {
-    revision: number; thread_id: string; attempt_id: string; draft_item_id: string;
-    draft_revision: number; operation_id: string } | null; accepted_output_sha256: string }>;
+  example_sources?: WorkflowExampleSource[];
   example_selection_warnings?: string[];
   example_selection_reason: string | null;
   context: { identity_sha256: string | null; knowledge_mode: "full" | "ranked"; interpretation_allowed: boolean | null };

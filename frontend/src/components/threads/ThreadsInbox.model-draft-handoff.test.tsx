@@ -39,10 +39,13 @@ jest.mock("./LinkedRecordsPanel", () => ({ __esModule: true, default: () => null
 jest.mock("./ThreadBatchPanel", () => ({ __esModule: true, default: ({ extractionSource }: {
   extractionSource: { modelDraft: typeof model_draft; documentIds: string[]; intent: string } | null;
 }) => extractionSource ? <output data-testid="batch-source">{JSON.stringify(extractionSource)}</output> : null }));
-jest.mock("./ThreadDetail", () => ({ __esModule: true, default: ({ thread, onTryExtraction, onOpenExtractionBatch, onDiscussExtractionModel }: {
+jest.mock("./ThreadDetail", () => ({ __esModule: true, default: ({ thread, onTryExtraction, onOpenExtractionBatch, onDiscussExtractionModel, onShareExample }: {
   thread: Thread; onTryExtraction: (ids: string[], intent: string) => void; onOpenExtractionBatch?: () => void;
   onDiscussExtractionModel?: (index: number, reason: string, stillCurrent: () => boolean) => Promise<void>;
-}) => <div>{thread.task === "datamodel" ? <button onClick={() => onTryExtraction(["RG-1", "RG-2"], "Source intent")}>try draft</button> :
+  onShareExample?: (revision: number) => Promise<boolean>;
+}) => <div>{thread.task === "datamodel" ? thread.status === "accepted" ?
+  <button onClick={() => void onShareExample?.(2)}>share example</button> :
+  <button onClick={() => onTryExtraction(["RG-1", "RG-2"], "Source intent")}>try draft</button> :
   <><output data-testid="selected-ref">{JSON.stringify(thread.model_draft)}</output>
     {onDiscussExtractionModel && <button onClick={() => void onDiscussExtractionModel(1, "Missing relationship", () => true)}>discuss model</button>}
     {onOpenExtractionBatch && <button onClick={onOpenExtractionBatch}>open draft batch</button>}</>}</div> }));
@@ -99,4 +102,21 @@ test("modelling exception retries with the same target and selects the created t
   expect(mockPost.mock.calls[0][0]).toBe("/api/threads/extraction-1/modelling-exception");
   expect(mockPost.mock.calls[0][1]).toEqual({ expected_revision: 6, new_thread_id: "thread_question1",
     draft_item_id: "extract-draft", draft_revision: 2, evidence_index: 1, reason: "Missing relationship" });
+});
+
+test("Share posts a stable reviewed draft with the current example slot revision", async () => {
+  mockRows = [{ ...model, status: "accepted" }]; mockUserId = "owner-1"; mockPost.mockClear();
+  mockApi.get.mockImplementation(async () => ({ annotation_ready: false }));
+  mockPost.mockResolvedValue(extraction);
+  Object.defineProperty(global, "crypto", { configurable: true, value: { randomUUID: () => "share-1" } });
+  function Router() {
+    const state = React.useState(() => new URLSearchParams("thread=model-1"));
+    return <mockRouterContext.Provider value={state}><ThreadsInbox selectedDocumentId={null} onOpenDocument={jest.fn()} /></mockRouterContext.Provider>;
+  }
+  render(<Router />);
+  fireEvent.click(screen.getByRole("button", { name: "share example" }));
+  await waitFor(() => expect(mockPost).toHaveBeenCalledWith("/api/threads/model-1/share-example", {
+    operation_id: "share1", draft_item_id: "draft-1", draft_revision: 2, expected_accepted_revision: 2,
+  }));
+  expect(mockApi.get).not.toHaveBeenCalledWith("/api/threads/model-1");
 });

@@ -24,7 +24,7 @@ Relevant findings: **R3, R6, R8** in the [implementation review](ImplementationR
 
 Links identify implemented contracts and retained legacy consumers. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
 
-- [thread models](../src/datamodel_workflow/threads/models.py), [repository](../src/datamodel_workflow/threads/repository.py), [acceptance](../src/datamodel_workflow/threads/acceptance.py) — The new scoped storage and recovery boundary.
+- [thread models](../src/datamodel_workflow/threads/models.py), [repository](../src/datamodel_workflow/threads/repository.py), [acceptance service](../src/datamodel_workflow/threads/acceptance/service.py) — The scoped storage and recovery boundary.
 - [thread tests](../tests/threads/test_thread_repository.py), [acceptance tests](../tests/threads/test_acceptance.py) — Lifecycle, concurrency, fault injection and exact accepted-example selection.
 
 - [branch_storage.py](../src/datamodel_workflow/branch_storage.py) — Existing domain repositories and branch import.

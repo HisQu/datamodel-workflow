@@ -13,10 +13,14 @@ from typing import Any, cast
 
 from pymongo.errors import DuplicateKeyError
 
-from ..content_hash import json_sha256
-from ..text_references import DocumentRef, TextSha256
-from .models import AcceptCommand, AcceptedScope, ThreadScope, accepted_annotation_projection
-from .repository import MongoDocument, ThreadConflict, ThreadRepository
+from ...content_hash import json_sha256
+from ...corpus.models import CorpusReadAccessDenied
+from ...text_references import DocumentRef, TextSha256
+from ..models import AcceptCommand, AcceptedScope, ThreadScope
+from ..prepared import CheckFrozenSources
+from ..repository import MongoDocument, ThreadConflict, ThreadRepository
+from .preparation import annotation_record, model_record
+from .projection import accepted_projection
 
 AfterStep = Callable[[str], None]
 
@@ -53,10 +57,13 @@ def _difference(proposed: MongoDocument, current: MongoDocument | None) -> Mongo
 
 
 class AcceptanceService:
-    def __init__(self, database: Any) -> None:
+    def __init__(
+        self, database: Any, *, check_sources: CheckFrozenSources | None = None,
+    ) -> None:
         self.repository = ThreadRepository(database)
         self.slots: Any = database["accepted_results"]
         self.operations: Any = database["acceptance_operations"]
+        self.check_sources = check_sources
 
     async def ensure_indexes(self) -> None:
         await self.repository.ensure_indexes()
@@ -73,7 +80,17 @@ class AcceptanceService:
 
     async def accepted_only(self, scope: AcceptedScope) -> MongoDocument | None:
         slot = await self.slots.find_one({"_id": _slot_key(scope.model_dump(mode="json"))})
-        return accepted_annotation_projection(_visible(slot))
+        return accepted_projection(_visible(slot), scope.task)
+
+    async def accepted_state(self, scope: AcceptedScope) -> MongoDocument | None:
+        """Visible slot identity without loading or disclosing shared example content."""
+        slot = await self.slots.find_one(
+            {"_id": _slot_key(scope.model_dump(mode="json"))},
+            {"current.revision": 1, "current.provenance": 1,
+             "previous.revision": 1, "previous.provenance": 1,
+             "pending_operation_id": 1, "published": 1},
+        )
+        return _visible(slot)
 
     async def accepted_many(
         self, scopes: Sequence[AcceptedScope],
@@ -89,7 +106,8 @@ class AcceptanceService:
             {"current": 1, "previous": 1, "pending_operation_id": 1, "published": 1},
         ).limit(len(set(keys))).to_list(len(set(keys)))
         visible = {row["_id"]: _visible(row) for row in rows}
-        return [accepted_annotation_projection(visible.get(key)) for key in keys]
+        return [accepted_projection(visible.get(key), scope.task)
+                for key, scope in zip(keys, scopes)]
 
     async def eligible_document_refs(
         self, *, project_id: str, branch: str, task: str,
@@ -121,7 +139,16 @@ class AcceptanceService:
         self, command: AcceptCommand, *, after_step: AfterStep | None = None,
     ) -> MongoDocument:
         """Idempotent by operation ID and draft revision; `after_step` injects crashes."""
-        operation = await self._prepare(command)
+        operation = await self._prepare(command, "annotation")
+        if after_step:
+            after_step("prepared")
+        return await self._finish(operation, command, after_step=after_step)
+
+    async def share_model(
+        self, command: AcceptCommand, *, after_step: AfterStep | None = None,
+    ) -> MongoDocument:
+        """Explicitly share one exact reviewed model as a research example."""
+        operation = await self._prepare(command, "datamodel")
         if after_step:
             after_step("prepared")
         return await self._finish(operation, command, after_step=after_step)
@@ -137,7 +164,11 @@ class AcceptanceService:
         if operation is None:
             raise LookupError("acceptance operation not found in owner/project scope")
         command = AcceptCommand.model_validate(operation["command"])
-        return await self._finish(operation, command, after_step=after_step)
+        try:
+            return await self._finish(operation, command, after_step=after_step)
+        except CorpusReadAccessDenied as error:
+            # The pending model slot stays hidden; another owner's recovery continues.
+            raise AcceptanceConflict("model example source access is no longer current") from error
 
     async def recover_pending(
         self, scope: ThreadScope, *, limit: int = 100,
@@ -154,82 +185,59 @@ class AcceptanceService:
             try:
                 outcomes.append(await self.recover(operation["_id"], scope))
             except AcceptanceConflict:
-                # A stale draft or cancellation is terminal for this operation.
+                # Skip stale operations and temporarily unavailable source grants.
                 continue
         return outcomes
 
-    async def _prepare(self, command: AcceptCommand) -> MongoDocument:
+    async def _prepare(
+        self, command: AcceptCommand, task: str,
+    ) -> MongoDocument:
+        """Replay an exact operation or journal the task's checked record."""
         request = command.model_dump(mode="json")
         fingerprint = json_sha256(request)
         existing = await self.operations.find_one({"_id": command.operation_id})
         if existing is not None:
-            if existing["fingerprint"] != fingerprint:
+            if existing["fingerprint"] != fingerprint or existing["scope"]["task"] != task:
                 raise AcceptanceConflict("operation ID reused with different command")
             return cast(MongoDocument, existing)
-        thread = await self.repository.get(command.thread_id, command)
-        if thread["task"] != "annotation":
-            raise AcceptanceConflict("only annotation drafts can be accepted", thread)
-        if thread["status"] != "needs_review" or thread.get("current_draft") != {
-            "item_id": command.draft_item_id, "revision": command.draft_revision,
-        }:
-            # A concurrent identical caller can observe the accepted thread after
-            # missing the first operation lookup. The durable operation is its receipt.
+        try:
+            scope, record = (
+                await annotation_record(self.repository, command)
+                if task == "annotation"
+                else await model_record(self.repository, command, self.check_sources)
+            )
+        except ThreadConflict as error:
+            # An identical caller may have finished preparing while this one read.
             existing = await self.operations.find_one({"_id": command.operation_id})
-            if existing is not None and existing["fingerprint"] == fingerprint:
+            if (existing is not None and existing["fingerprint"] == fingerprint
+                    and existing["scope"]["task"] == task):
                 return cast(MongoDocument, existing)
-            raise AcceptanceConflict("draft is stale or thread is not reviewable", thread)
-        draft_item = await self.repository.items.find_one({
-            "item_id": command.draft_item_id, "thread_id": command.thread_id,
-            "type": "draft", "body.revision": command.draft_revision,
-        })
-        if draft_item is None:
-            raise AcceptanceConflict("draft item not found")
-        draft = draft_item["body"]
-        attempt_item = await self.repository.items.find_one({
-            "item_id": draft["attempt_id"], "thread_id": command.thread_id,
-            "type": "attempt",
-        })
-        if attempt_item is None:
-            raise AcceptanceConflict("attempt item not found")
-        attempt = attempt_item["body"]
-        if command.document.model_dump(mode="json") not in attempt["documents"]:
-            raise AcceptanceConflict("document is not frozen in this attempt")
-        accepted_scope = AcceptedScope(
-            project_id=command.project_id, branch=thread["branch"], task=thread["task"],
-            snapshot_sha256=attempt["snapshot"]["closure_sha256"],
-            document=command.document,
-        ).model_dump(mode="json")
-        record = {
-            "content": draft["content"],
-            "annotation_links": draft["annotation_links"],
-            "ontology_links": draft["ontology_links"],
-            "provenance": {
-                "thread_id": command.thread_id, "attempt_id": draft["attempt_id"],
-                "draft_item_id": command.draft_item_id,
-                "draft_revision": command.draft_revision,
-                "operation_id": command.operation_id,
-                "intent_item_ids": attempt["intent_item_ids"],
-                "prompt": attempt["prompt"], "cqs": attempt["cqs"],
-                "shapes": attempt["shapes"], "snapshot": attempt["snapshot"],
-                "context_identity_sha256": attempt.get("context_identity_sha256"),
-                "example_documents": attempt.get("example_documents", []),
-                "example_selection_reason": attempt.get("example_selection_reason"),
-            },
-        }
+            raise AcceptanceConflict(str(error), error.current) from error
         operation = {
             "_id": command.operation_id, "project_id": command.project_id,
             "owner_id": command.owner_id, "fingerprint": fingerprint,
-            "command": request, "scope": accepted_scope, "record": record,
+            "command": request, "scope": scope, "record": record,
             "state": "prepared", "created_at": datetime.now(UTC),
         }
         try:
             await self.operations.insert_one(operation)
         except DuplicateKeyError:
             existing = await self.operations.find_one({"_id": command.operation_id})
-            if existing is None or existing["fingerprint"] != fingerprint:
+            if (existing is None or existing["fingerprint"] != fingerprint
+                    or existing["scope"]["task"] != task):
                 raise AcceptanceConflict("operation ID reused with different command")
             return cast(MongoDocument, existing)
         return operation
+    async def _check_model_sources(
+        self, operation: MongoDocument, command: AcceptCommand,
+    ) -> None:
+        if self.check_sources is None:
+            raise CorpusReadAccessDenied("current corpus check is unavailable")
+        stored = operation["record"]["provenance"]["evidence_documents"]
+        references = tuple(DocumentRef.model_validate(value) for value in stored)
+        if not references or command.document not in references:
+            raise AcceptanceConflict("model example evidence is incomplete")
+        await self.check_sources(self.repository, command, references)
 
     async def _finish(
         self, operation: MongoDocument, command: AcceptCommand, *,
@@ -242,8 +250,9 @@ class AcceptanceService:
         if latest is None:
             raise LookupError("acceptance operation disappeared")
         operation = cast(MongoDocument, latest)
-        if operation["scope"]["task"] != "annotation":
-            raise AcceptanceConflict("only annotation drafts can be accepted")
+        task = operation["scope"]["task"]
+        if task not in {"annotation", "datamodel"}:
+            raise AcceptanceConflict("unsupported accepted example task")
         if operation["state"] == "complete":
             await self.slots.update_one(
                 {"_id": _slot_key(operation["scope"]),
@@ -255,14 +264,21 @@ class AcceptanceService:
             return await self._finalize(operation, command, after_step=after_step)
         if operation["state"] == "conflict":
             raise AcceptanceConflict("acceptance previously conflicted", operation.get("conflict"))
+        slot_id = _slot_key(operation["scope"])
+        if task == "datamodel":
+            slot = await self.slots.find_one({"_id": slot_id})
+            if not (slot and slot.get("pending_operation_id") == command.operation_id
+                    and slot.get("published") is True):
+                await self._check_model_sources(operation, command)
         thread = await self.repository.get(command.thread_id, command)
         if thread.get("pending_item"):
             await self.repository.recover_item(command.thread_id, command)
             thread = await self.repository.get(command.thread_id, command)
-        if thread.get("accept_operation_id") is None and thread["status"] == "needs_review":
+        expected_status = "accepted" if task == "datamodel" else "needs_review"
+        if thread.get("accept_operation_id") is None and thread["status"] == expected_status:
             claimed = await self.repository.threads.update_one(
                 {**self.repository._scope(command.thread_id, command),
-                 "revision": thread["revision"], "status": "needs_review",
+                 "revision": thread["revision"], "status": expected_status,
                  "current_draft": {"item_id": command.draft_item_id,
                                    "revision": command.draft_revision},
                  "accept_operation_id": None, "pending_item": None},
@@ -286,7 +302,6 @@ class AcceptanceService:
                     {"$set": {"state": "conflict", "conflict": thread}},
                 )
             raise AcceptanceConflict("draft changed, cancellation won, or another accept claimed", thread)
-        slot_id = _slot_key(operation["scope"])
         slot = await self.slots.find_one({"_id": slot_id})
         target_revision = command.expected_accepted_revision + 1
         if not (slot and slot.get("pending_operation_id") == command.operation_id):
@@ -328,7 +343,7 @@ class AcceptanceService:
         thread = await self.repository.get(command.thread_id, command)
         audit_id = f"{command.operation_id}:accepted"
         audit = await self.repository.items.find_one({"item_id": audit_id, "thread_id": command.thread_id})
-        if audit is None and thread["status"] == "needs_review":
+        if audit is None and thread["status"] == expected_status:
             try:
                 await self.repository._record(
                     command.thread_id, command, item_id=audit_id, kind="accepted",
@@ -337,7 +352,8 @@ class AcceptanceService:
                           "draft_item_id": command.draft_item_id},
                     expected_revision=thread["revision"],
                     changes={},
-                    required={"status": "needs_review", "accept_operation_id": command.operation_id},
+                     required={"status": expected_status,
+                               "accept_operation_id": command.operation_id},
                 )
             except ThreadConflict:
                 await self.repository.recover_item(command.thread_id, command)
@@ -362,8 +378,16 @@ class AcceptanceService:
             "item_id": f"{command.operation_id}:accepted", "thread_id": command.thread_id,
         })
         thread = await self.repository.get(command.thread_id, command)
+        task = operation["scope"]["task"]
         if audit is None or thread["status"] not in {"needs_review", "accepted"}:
             raise AcceptanceConflict("acceptance audit is not durable")
+        if (task == "datamodel" and (
+            thread["status"] != "accepted"
+            or thread.get("current_draft") != {"item_id": command.draft_item_id,
+                                                  "revision": command.draft_revision}
+            or thread.get("accept_operation_id") not in {None, command.operation_id}
+        )):
+            raise AcceptanceConflict("reviewed model changed while sharing")
         slot = await self.slots.find_one({"_id": slot_id})
         current = slot.get("current", {}) if slot else {}
         if (slot is None or slot.get("scope") != operation["scope"]
@@ -374,11 +398,13 @@ class AcceptanceService:
                 return await self._finalize(cast(MongoDocument, latest), command,
                                             after_step=after_step)
             raise AcceptanceConflict("accepted slot no longer matches the operation")
+        if task == "datamodel" and not slot.get("published"):
+            await self._check_model_sources(operation, command)
         published = await self.slots.update_one(
             {"_id": slot_id, "pending_operation_id": command.operation_id},
             {"$set": {"published": True}},
         )
-        if thread["status"] == "needs_review" and not published.matched_count:
+        if (thread["status"] == "needs_review" or task == "datamodel") and not published.matched_count:
             latest_slot = await self.slots.find_one({"_id": slot_id})
             if (latest_slot is None or latest_slot.get("published") is not True
                     or latest_slot.get("current", {}).get("provenance", {}).get(
@@ -405,6 +431,21 @@ class AcceptanceService:
                     raise AcceptanceConflict("thread changed while finalizing acceptance")
             if after_step:
                 after_step("status_accepted")
+        elif task == "datamodel" and thread.get("accept_operation_id") == command.operation_id:
+            changed = await self.repository.threads.update_one(
+                {**self.repository._scope(command.thread_id, command),
+                 "revision": thread["revision"], "status": "accepted",
+                 "current_draft": {"item_id": command.draft_item_id,
+                                   "revision": command.draft_revision},
+                 "accept_operation_id": command.operation_id},
+                {"$set": {"accept_operation_id": None,
+                          "updated_at": datetime.now(UTC)},
+                 "$inc": {"revision": 1}},
+            )
+            if not changed.matched_count:
+                raise AcceptanceConflict("reviewed model changed while finalizing share")
+            if after_step:
+                after_step("share_finalized")
         result = {"operation_id": command.operation_id,
                   "accepted_revision": command.expected_accepted_revision + 1,
                   "scope": operation["scope"]}

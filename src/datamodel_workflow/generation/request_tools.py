@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, cast
 
 from gta.completion import ToolDefinition
 
@@ -18,7 +18,7 @@ from ..knowledge.index import KnowledgeIndex, Term
 from ..knowledge.ranking import rank_terms
 from ..text_references import require_document_text
 from ..validation.models import CompetencyQuestion
-from .examples import Example
+from .examples import EXAMPLE_TASKS, AcceptedExampleGroup, ExampleTask
 from .stages.modelling import SourceDocument
 
 
@@ -76,6 +76,8 @@ def tool_definitions(
         if name in {"term_neighbors", "term_search", "term_contracts", "similar_examples"}:
             properties["limit"] = {"type": "integer", "minimum": 1,
                                    "maximum": 3 if name == "similar_examples" else 10}
+        if name == "similar_examples":
+            properties["task"] = {"type": "string", "enum": list(EXAMPLE_TASKS)}
         definitions.append(ToolDefinition(
             name=name, description=description,
             parameters={"type": "object", "properties": properties,
@@ -95,9 +97,7 @@ class RequestToolContext:
     index: KnowledgeIndex
     enabled_tools: tuple[str, ...]
     sources: tuple[SourceDocument, ...] = ()
-    examples: tuple[Example, ...] = ()
-    example_task: Literal["annotation"] | None = None
-    example_selection_reason: str | None = None
+    example_groups: tuple[AcceptedExampleGroup, ...] = ()
     cqs_by_term: Mapping[str, tuple[CompetencyQuestion, ...]] = field(default_factory=dict)
     shapes_by_term: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     resolved_references: Mapping[str, str] = field(default_factory=dict)
@@ -119,17 +119,21 @@ class RequestToolContext:
         for alias, source_id in self.resolved_references.items():
             if not alias or source_id not in source_ids:
                 raise ToolContextError("resolved reference is not a prepared source")
-        for example in self.examples:
+        if len({group.task for group in self.example_groups}) != len(self.example_groups):
+            raise ToolContextError("request example tasks must be unique")
+        for example in (example for group in self.example_groups for example in group.examples):
             if (example.document.project_id != self.project_id
                     or example.snapshot_sha256 != self.snapshot_sha256):
                 raise ToolContextError("accepted example is outside pinned scope")
             try:
                 require_document_text(example.document, example.source_text)
-                encoded = json.dumps(example.accepted_output, ensure_ascii=False, sort_keys=True)
+                json.dumps(example.accepted_output, ensure_ascii=False, sort_keys=True)
             except (TypeError, ValueError) as error:
                 raise ToolContextError("accepted example is not valid pinned JSON/text") from error
-            if len(encoded) > 100_000:
-                raise ToolContextError("accepted example exceeds the request tool input bound")
+            if any((reference.project_id, reference.corpus_id) !=
+                   (self.project_id, example.document.corpus_id)
+                   for reference in example.evidence_documents):
+                raise ToolContextError("accepted example evidence is outside pinned scope")
         if set(self.cqs_by_term) - self.index.terms.keys() or set(self.shapes_by_term) - self.index.terms.keys():
             raise ToolContextError("contract lookup references an unknown pinned term")
 
@@ -173,6 +177,13 @@ def execute_request_tool(
     if not isinstance(arguments, Mapping):
         raise ToolInputError("request tool arguments must be an object")
     _, required = _TOOLS[name]
+    requested_task: ExampleTask | None = None
+    if name == "similar_examples" and "task" in arguments:
+        raw_task = arguments["task"]
+        if raw_task not in EXAMPLE_TASKS:
+            raise ToolInputError("example task is unavailable")
+        requested_task = cast(ExampleTask, raw_task)
+        arguments = {key: value for key, value in arguments.items() if key != "task"}
     value, limit = _args(arguments, required, limit=name in {
         "term_neighbors", "term_search", "term_contracts", "similar_examples",
     }, max_limit=3 if name == "similar_examples" else 10)
@@ -219,11 +230,21 @@ def execute_request_tool(
             "shapes": [_clip(shape, 2000) for shape in shapes[:limit]],
             "shapes_omitted": max(0, len(shapes) - limit)}
     if name == "similar_examples":
+        groups = context.example_groups
+        if requested_task is None:
+            if len(groups) != 1:
+                raise ToolInputError("example task is required when the frozen group is ambiguous")
+            group = groups[0]
+        else:
+            selected_group = next((item for item in groups if item.task == requested_task), None)
+            if selected_group is None:
+                raise ToolInputError("example task is absent from this frozen run")
+            group = selected_group
         ranked_examples = sorted(
-            context.examples, key=lambda item: (-item.score, item.document.document_id),
+            group.examples, key=lambda item: (-item.score, item.document.document_id),
         )
-        return {"task": context.example_task,
-                "reason": context.example_selection_reason, "examples": [{
+        return {"task": group.task,
+                "reason": group.selection_reason, "examples": [{
             "document": example.document.model_dump(mode="json"),
             "score": example.score,
             "source": _clip(example.source_text, 2000),

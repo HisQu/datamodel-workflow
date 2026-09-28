@@ -64,7 +64,7 @@ from .runtime.generation import check_branch, prepare_request, thread_capabiliti
 from .runtime.inputs import CurrentCorpusAccess, load_thread_references
 from .text_references import DocumentRef
 from .threads.models import ThreadScope
-from .threads.service import ThreadService
+from .threads.repository import ThreadRepository
 
 current_corpus_access = CurrentCorpusAccess(application_settings.project,
                                             application_environment)
@@ -175,10 +175,10 @@ app.include_router(create_prompt_router(
     corpus_search_policy=configured_modelling.corpus_search if configured_modelling else None,
 ))
 async def _check_thread_sources(
-    service: ThreadService, scope: ThreadScope, references: tuple[DocumentRef, ...],
+    repository: ThreadRepository, scope: ThreadScope, references: tuple[DocumentRef, ...],
 ) -> None:
     await replace(
-        current_corpus_access, database=service.repository.threads.database,
+        current_corpus_access, database=repository.threads.database,
     ).require_frozen_sources(scope.owner_id, references)
 
 

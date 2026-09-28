@@ -86,3 +86,16 @@ test("explicit example count follows expanded blocks but bare markers keep attem
     { role: "user", template: "{block.guide} {examples}" },
   ] }] })).toBeNull();
 });
+
+test("task-qualified example markers reserve the summed per-task maxima", () => {
+  const recipe: RecipeSet = { schema_version: 2, id: "typed-examples", blocks: {
+    model_examples: "{examples.datamodel:2}",
+  }, stages: [{ id: "plan", parser: "plan", validator: "plan", messages: [
+    { role: "user", template: "{examples.annotation:1} {block.model_examples}" },
+    { role: "system", template: "{examples.annotation:3} {{examples.datamodel:10}}" },
+  ] }] };
+  expect(recipeExplicitExampleMax(recipe)).toBe(5);
+  expect(recipeExplicitExampleMax({ ...recipe, stages: [{ ...recipe.stages[0], messages: [
+    ...recipe.stages[0].messages, { role: "user", template: "{examples}" },
+  ] }] })).toBeNull();
+});

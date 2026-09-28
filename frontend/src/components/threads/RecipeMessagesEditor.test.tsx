@@ -40,10 +40,10 @@ test("messages can change role, order, and insert examples at the textarea caret
   textareas[0].focus(); textareas[0].setSelectionRange(5, 5);
   fireEvent.select(textareas[0]);
   fireEvent.change(screen.getByRole("combobox", { name: "threads.recipeInsertMessageMarker" }),
-    { target: { value: "examples" } });
+    { target: { value: "examples.annotation" } });
   fireEvent.change(screen.getByLabelText("threads.recipeExampleCount"), { target: { value: "3" } });
   fireEvent.click(screen.getByRole("button", { name: "threads.recipeInsert" }));
-  expect((screen.getAllByRole("textbox") as HTMLTextAreaElement[])[0].value).toBe("Then {examples:3}now");
+  expect((screen.getAllByRole("textbox") as HTMLTextAreaElement[])[0].value).toBe("Then {examples.annotation:3}now");
   fireEvent.click(screen.getByRole("button", { name: "threads.recipeAddMessage" }));
   expect(screen.getAllByLabelText("threads.recipeMessageRole")).toHaveLength(3);
   fireEvent.click(screen.getAllByRole("button", { name: "threads.recipeRemoveMessage" })[2]);

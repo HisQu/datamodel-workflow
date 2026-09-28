@@ -47,7 +47,11 @@ class Repository:
         self.items = Collection()
         self.items.rows = {
             "draft": {"thread_id": "thread", "item_id": "draft", "type": "draft",
-                      "body": {"attempt_id": "attempt", "content": output}},
+                      "body.revision": 1,
+                      "body": {"revision": 1, "attempt_id": "attempt", "content": output}},
+            "attempt": {"thread_id": "thread", "item_id": "attempt", "type": "attempt",
+                        "body.prepared.kind": "datamodel",
+                        "body": {"prepared": prepared}},
             "review": {"thread_id": "thread", "type": "model_review",
                        "body.draft_item_id": "draft", "body.draft_revision": 1,
                        "body.decision": "reviewed", "body.reviewer_id": "alice",

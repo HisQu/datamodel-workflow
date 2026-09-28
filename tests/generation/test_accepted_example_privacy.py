@@ -13,7 +13,9 @@ from src.datamodel_workflow.generation.context import (
     AnnotationDraft, AnnotationEntity, GenerationTurn, StageResult, ValidationReport,
 )
 from src.datamodel_workflow.generation.engine import prepare_annotation
-from src.datamodel_workflow.generation.examples import document_vector_id, select_examples
+from src.datamodel_workflow.generation.examples import (
+    AcceptedExampleGroup, document_vector_id, select_examples,
+)
 from src.datamodel_workflow.generation.prompts import bundled_annotation_prompt
 from src.datamodel_workflow.generation.request_tools import (
     RequestToolContext, execute_request_tool,
@@ -107,8 +109,10 @@ async def test_other_owner_receives_only_reviewed_annotation_projection(disposab
     tool_context = RequestToolContext(
         project_id="rg", branch="main", snapshot_sha256="b" * 64,
         index=replace(context.index, closure_sha256="b" * 64),
-        enabled_tools=("similar_examples",), examples=(example,),
-        example_task="annotation",
+        enabled_tools=("similar_examples",),
+        example_groups=(AcceptedExampleGroup(
+            task="annotation", examples=(example,), selection_reason="selected",
+        ),),
     )
     tool_reply = execute_request_tool("similar_examples", {}, tool_context)
     assert secret not in json.dumps(tool_reply)

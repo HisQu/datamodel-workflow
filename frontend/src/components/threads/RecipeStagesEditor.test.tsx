@@ -244,10 +244,10 @@ test("the shared marker palette inserts examples at a text component caret", () 
   act(() => textarea.focus());
   textarea.setSelectionRange(7, 7); fireEvent.select(textarea);
   fireEvent.change(within(section).getByRole("combobox", { name: "threads.recipeInsertComponentMarker" }),
-    { target: { value: "examples" } });
+    { target: { value: "examples.datamodel" } });
   fireEvent.change(within(section).getByLabelText("threads.recipeExampleCount"), { target: { value: "2" } });
   fireEvent.click(within(section).getByRole("button", { name: "threads.recipeInsert" }));
-  expect(screen.getByTestId("block-body").textContent).toBe("Before {examples:2}after");
+  expect(screen.getByTestId("block-body").textContent).toBe("Before {examples.datamodel:2}after");
 });
 
 test("a material used through a reusable component cannot be removed", () => {

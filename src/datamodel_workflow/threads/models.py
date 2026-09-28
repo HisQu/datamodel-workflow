@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from copy import deepcopy
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -44,19 +43,6 @@ def may_reselect_after_connection_failure(thread: Mapping[str, Any]) -> bool:
         and isinstance(work, Mapping)
         and work.get("last_error") == "connection_unavailable"
     )
-
-
-def accepted_annotation_projection(record: dict[str, Any] | None) -> dict[str, Any] | None:
-    """Expose reviewed annotation data without an owner's private generation turns."""
-    if record is None:
-        return None
-    content = record.get("content")
-    fields = ("draft", "report", "section_spans")
-    public_content = (
-        {key: deepcopy(content[key]) for key in fields if key in content}
-        if isinstance(content, dict) else {}
-    )
-    return {**record, "content": public_content}
 
 
 class FrozenModel(BaseModel):

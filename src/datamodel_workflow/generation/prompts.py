@@ -5,13 +5,14 @@ from __future__ import annotations
 import re
 from importlib import resources
 from collections.abc import Callable, Mapping
-from typing import Literal, Self
+from typing import Literal, Self, cast
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..datamodel_snapshots.models import SourceRequest
 from ..text_references import DocumentRef
+from .examples import EXAMPLE_TASKS, ExampleTask, MAX_ACCEPTED_EXAMPLES
 
 _PART = re.compile(r"\{\{|\}\}|\{(?P<source>[a-z][a-z0-9_.]*)(?::(?P<count>\d+))?\}")
 _COMPONENT_ID = re.compile(r"[a-z][a-z0-9_]{0,39}\Z")
@@ -35,6 +36,18 @@ _OWNER = re.compile(r"[A-Za-z0-9_-]{1,120}\Z")
 _SET_ID = re.compile(r"[a-z][a-z0-9_-]{0,79}\Z")
 PREPARED_CQS = "prepared.cqs"
 MAX_PROMPT_BYTES = 128_000
+
+
+def _typed_example_marker(source: str) -> bool:
+    return source in {f"examples.{task}" for task in EXAMPLE_TASKS}
+
+
+def _check_marker_count(source: str, count: int | None, version: int) -> None:
+    if _typed_example_marker(source):
+        if version != 2 or count is None or not 1 <= count <= MAX_ACCEPTED_EXAMPLES:
+            raise ValueError("typed accepted examples need version 2 and an explicit count")
+    elif count is not None and (source != "examples" or not 1 <= count <= MAX_ACCEPTED_EXAMPLES):
+        raise ValueError("only examples may take a count from 1 to 20")
 
 
 class PromptSource(BaseModel):
@@ -161,12 +174,12 @@ class PromptSet(BaseModel):
                     raise ValueError(f"prompt block {name} cannot include another block")
                 if not (
                     source in _SOURCES
+                    or _typed_example_marker(source)
                     or (source.startswith("input.") and source.count(".") == 1)
                     or (source.startswith("material.") and source.partition(".")[2] in self.materials)
                 ):
                     raise ValueError(f"unknown source in prompt block {name}: {source}")
-                if count is not None and (source != "examples" or not 1 <= count <= 20):
-                    raise ValueError("only examples may take a count from 1 to 20")
+                _check_marker_count(source, count, self.schema_version)
         previous: set[str] = set()
         used_materials: set[str] = set()
         expanded_bytes = 0
@@ -230,12 +243,9 @@ class PromptSet(BaseModel):
                         if self.schema_version != 2 or alias not in self.materials:
                             raise ValueError(f"unknown prompt material: {source}")
                         used_materials.add(alias)
-                    elif source not in _SOURCES:
+                    elif source not in _SOURCES and not _typed_example_marker(source):
                         raise ValueError(f"unknown prompt source: {source}")
-                    if count is not None and (
-                        source != "examples" or not 1 <= count <= 20
-                    ):
-                        raise ValueError("only examples may take a count from 1 to 20")
+                    _check_marker_count(source, count, self.schema_version)
             if (self.schema_version == 2 and stage.parser != "verify_abox"
                     and bound_markers != set(stage.inputs)):
                 raise ValueError(f"stage {stage.id} has an unused typed input")
@@ -314,6 +324,19 @@ def stage_placeholders(prompt_set: PromptSet, stage_id: str) -> tuple[tuple[str,
                  for marker in placeholders(message.template))
 
 
+def example_markers(prompt_set: PromptSet) -> dict[ExampleTask, tuple[int | None, ...]]:
+    """One recipe-wide task/count interpretation shared by preparation and runtime."""
+    found: dict[ExampleTask, list[int | None]] = {}
+    for stage in prompt_set.stages:
+        for source, count in stage_placeholders(prompt_set, stage.id):
+            if source == "examples":
+                found.setdefault("annotation", []).append(count)
+            elif _typed_example_marker(source):
+                task = cast(ExampleTask, source.partition(".")[2])
+                found.setdefault(task, []).append(count)
+    return {task: tuple(counts) for task, counts in found.items()}
+
+
 def parse_prompt_set(content: str) -> PromptSet:
     if len(content.encode("utf-8")) > MAX_PROMPT_BYTES:
         raise ValueError("prompt set exceeds 128 KiB")
@@ -372,6 +395,7 @@ def render_messages(
     values: Mapping[str, str],
     *,
     examples: tuple[str, ...] = (),
+    example_groups: Mapping[ExampleTask, tuple[str, ...]] | None = None,
 ) -> tuple[tuple[Literal["system", "developer", "user"], str], ...]:
     def replace(match: re.Match[str]) -> str:
         source = match.group("source")
@@ -385,6 +409,11 @@ def render_messages(
                 if selected
                 else "(No annotation examples provided)"
             )
+        if _typed_example_marker(source):
+            count = int(match.group("count"))
+            task = source.partition(".")[2]
+            selected = (example_groups or {}).get(cast(ExampleTask, task), ())[:count]
+            return "\n\n".join(selected) if selected else f"(No accepted {task} examples provided)"
         try:
             return values[source]
         except KeyError as exc:

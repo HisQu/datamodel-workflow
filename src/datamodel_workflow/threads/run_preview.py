@@ -10,7 +10,7 @@ from ..content_hash import json_sha256
 from ..generation.context import PreparedRun, prepared_example_sources
 from ..generation.execution import estimated_request_tokens
 from ..generation.modelling import PreparedModellingRun, renderable_modelling_stage_messages
-from ..generation.modelling_inputs import evidence_sources
+from ..generation.modelling_inputs import effective_example_groups, evidence_sources
 from ..generation.pipelines import resolve_installed_pipeline
 from ..generation.prompts import prepare_prompt
 from ..generation.request_tools import tool_definitions
@@ -95,6 +95,8 @@ def prepared_preview(prepared: PreparedRun | PreparedModellingRun) -> dict[str, 
         }
     prompt_set = prepare_prompt(prepared.prompt_yaml, prepared.prompt_source)
     inputs = prepared.inputs
+    groups = effective_example_groups(inputs)
+    selected_examples = tuple(example for group in groups for example in group.examples)
     view = {
         "task": "datamodel", "prepared_input_sha256": prepared_input_sha256(prepared),
         "prompt": {"source": prepared.prompt_source.model_dump(mode="json"),
@@ -109,11 +111,14 @@ def prepared_preview(prepared: PreparedRun | PreparedModellingRun) -> dict[str, 
                        "role": "primary" if any(item.document == reference
                                                 for item in inputs.sources) else "reference"}
                       for alias, reference in prompt_set.materials.items()],
-        "examples": [item.document.model_dump(mode="json") for item in inputs.examples],
-        "example_requested_count": inputs.example_requested_count,
-        "example_actual_count": len(inputs.examples),
+        "examples": [item.document.model_dump(mode="json") for item in selected_examples],
+        "example_requested_count": (
+            sum(group.requested_count or 0 for group in groups)
+            if inputs.example_groups else inputs.example_requested_count
+        ),
+        "example_actual_count": len(selected_examples),
         "example_sources": [item.model_dump(mode="json") for item in
-                            prepared_example_sources(inputs.examples)],
+                            prepared_example_sources(selected_examples)],
         "example_selection_reason": inputs.example_selection_reason,
         "example_selection_warnings": list(inputs.example_selection_warnings or ()),
         "context": {
@@ -124,6 +129,18 @@ def prepared_preview(prepared: PreparedRun | PreparedModellingRun) -> dict[str, 
         },
         "stages": _stage_previews(prepared),
     }
+    if inputs.example_groups:
+        view["example_groups"] = [{
+            "task": group.task,
+            "examples": [example.document.model_dump(mode="json")
+                         for example in group.examples],
+            "example_sources": [item.model_dump(mode="json") for item in
+                                prepared_example_sources(group.examples)],
+            "requested_count": group.requested_count,
+            "actual_count": len(group.examples),
+            "selection_reason": group.selection_reason,
+            "selection_warnings": list(group.selection_warnings),
+        } for group in groups]
     if inputs.selected_cqs is not None:
         view["selected_cqs"] = {
             "thread_id": inputs.selected_cqs.thread_id,

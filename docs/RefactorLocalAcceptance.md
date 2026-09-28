@@ -698,8 +698,48 @@ model-completion stages at recipe commit
 Both drafts had valid reports and were reviewed. The local
 `.local/research-trial/browser-starter-proofs-receipt.json` is complete with
 9/9 scripted replies, no paid calls and no browser errors. This proves the
-bounded starter instruction path, not accepted model-example production,
-historian quality or retirement of the legacy NER/OPA dialogs.
+bounded starter instruction path; accepted model-example production has its
+separate trial below. Historian quality and retirement of the legacy NER/OPA
+dialogs remain open.
+
+## Accepted model examples in one NER and OPA starter
+
+The maintained-browser trial used fictional Dora as the sole primary source
+for a valid full-model producer. The owner reviewed its draft, then explicitly
+chose **Share as example** at accepted revision 1. A second account could not
+read the producer thread or items, but used the public plan explanation, TBox
+and ABox in a separate Bob thread. It saved/reloaded an NER & OPA v2 recipe,
+previewed one Ada annotation example and one Dora model example in distinct
+`{examples.annotation:1}` and `{examples.datamodel:1}` groups, then reviewed
+the generated draft. The preview and frozen attempt retained the exact source
+and accepted identities without the producer's private message.
+
+The local `.local/research-trial/browser-model-example-receipt.json` has
+`coreComplete=true`, reviewed producer and consumer, second-owner denial and
+no browser errors. A fixture-only legacy-text assertion failed after three
+accepted scripted replies; its failed attempt remained in history. An explicit
+retry ran three further replies and reached the reviewed draft: **6 total**, no
+paid calls. Do not describe this as an uninterrupted run. In the separate
+source-exclusion leg, the owner excluded Dora's **primary** source from current
+membership; a fresh preview reported `no_current_accepted_examples`, while
+the prior frozen attempt stayed readable. The same exact Dora revision was
+restored. This browser leg did not exercise auxiliary-reference exclusion.
+
+To repeat, use the isolated fictional source/index fixture, review and Share a
+one-primary full-model draft, then save/preview the NER & OPA v2 starter as a
+second owner before running its matching scripted replies. Check distinct
+example groups, accepted revisions, private-thread denial and frozen attempt;
+then exclude/restore the primary source through reviewed import activation and
+preview a fresh thread. Backend checks separately cover auxiliary historical
+evidence at Share, recovery, reuse and provider dispatch, later Share of an
+immutable reviewed draft with a new output hash, and CAS recovery. Closing
+verification passed **201 affected offline**, **12 module-boundary** and **82
+serialized Mongo** tests; the frontend passed **347 tests in 67 files**,
+TypeScript and production build, with strict mypy on 27 affected source files
+and changed-file Ruff. The main app/worker/frontend were refreshed with Mongo
+and the session preserved. This is bounded software evidence, not model
+publication, historian acceptance, cross-thread CQ sharing or legacy NER/OPA
+replacement.
 
 ## Pinned Core module viewer
 

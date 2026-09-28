@@ -19,10 +19,11 @@ export default function WorkflowPreviewDetails({ preview, onClose }: {
   preview: WorkflowPreview; onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const exampleReason = preview.example_selection_reason;
-  const exampleNote = exampleReason && !["selected", "accepted_similarity", "disabled_by_context_choice"].includes(exampleReason) ?
-    Array.from(new Set(exampleReason.split(";").map(reason => reason.trim())))
-      .map(reason => t(`threads.${exampleReasonKeys[reason] ?? "workflowExampleUnavailable"}`)).join(" · ") : null;
+  const exampleNote = (reason: string | null) => reason &&
+    !["selected", "accepted_similarity", "disabled_by_context_choice"].includes(reason) ?
+    Array.from(new Set(reason.split(";").map(part => part.trim())))
+      .map(part => t(`threads.${exampleReasonKeys[part] ?? "workflowExampleUnavailable"}`)).join(" · ") : null;
+  const legacyExampleNote = exampleNote(preview.example_selection_reason);
   const promptSource = preview.prompt.source;
   return <details className="threads-model-detail" open>
       <summary>{t("threads.workflowPrepared", { count: preview.stages.length })}</summary>
@@ -31,13 +32,24 @@ export default function WorkflowPreviewDetails({ preview, onClose }: {
       <p>{t("threads.workflowSources")}: {preview.sources.map(source => source.document_id).join(", ")}</p>
       {!!preview.materials?.length && <p>{t("threads.workflowPinnedMaterials")}: {preview.materials.map(item =>
         `${item.alias} · ${item.document.document_id} ${briefDocumentRevision(item.document.revision)}`).join(", ")}</p>}
-      <p>{t("threads.workflowExamplesSummary", { actual: preview.example_actual_count ?? preview.examples.length,
-        requested: preview.example_requested_count ?? "–" })}</p>
+      {preview.example_groups ? preview.example_groups.map(group => {
+        const note = exampleNote(group.selection_reason);
+        return <div key={group.task}>
+          <p>{t(`threads.workflowExampleTask.${group.task}`)}: {t("threads.workflowExampleGroupSummary", {
+            actual: group.actual_count, requested: group.requested_count ?? "–" })}</p>
+          {note && <p className="threads-hint">{note}</p>}
+          {!!group.selection_warnings.length && <ul className="threads-hint">
+            {group.selection_warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>}
+        </div>;
+      }) : <>
+        <p>{t("threads.workflowExamplesSummary", { actual: preview.example_actual_count ?? preview.examples.length,
+          requested: preview.example_requested_count ?? "–" })}</p>
+        {legacyExampleNote && <p className="threads-hint">{legacyExampleNote}</p>}
+        {!!preview.example_selection_warnings?.length && <ul className="threads-hint">
+          {preview.example_selection_warnings.map((warning, index) => <li key={index}>{warning}</li>)}
+        </ul>}
+      </>}
       {preview.selected_cqs && <SelectedCQEvidence selection={preview.selected_cqs} />}
-      {exampleNote && <p className="threads-hint">{exampleNote}</p>}
-      {!!preview.example_selection_warnings?.length && <ul className="threads-hint">
-        {preview.example_selection_warnings.map((warning, index) => <li key={index}>{warning}</li>)}
-      </ul>}
       <details><summary>{t("threads.workflowExactProvenance")}</summary>
         <p>{t("threads.workflowExactPromptSource")}: <code className="break-all">
           {String(promptSource?.repository ?? "")} / {String(promptSource?.path ?? "")} @ {String(promptSource?.commit_sha ?? "")}</code></p>
@@ -50,13 +62,30 @@ export default function WorkflowPreviewDetails({ preview, onClose }: {
               <code className="block break-all">{item.source_id}</code>
             </details>
           </li>)}</ul></div>}
-        {!!preview.example_sources?.length && <div><strong>{t("threads.workflowAcceptedProvenance")}</strong>
+        {!preview.example_groups && !!preview.example_sources?.length && <div><strong>{t("threads.workflowAcceptedProvenance")}</strong>
           <ul>{preview.example_sources.map((item, index) => <li key={`${item.document.document_id}:${index}`}>
             {item.document.document_id} · {briefDocumentRevision(item.document.revision)}
             {item.accepted && ` · ${t("threads.workflowAcceptedRevision", { revision: item.accepted.revision })}`}
             <details><summary>{t("threads.workflowExactReference")}</summary>
               <code className="break-all">{JSON.stringify(item)}</code>
             </details>
+          </li>)}</ul></div>}
+        {!!preview.example_groups?.length && <div><strong>{t("threads.workflowAcceptedProvenance")}</strong>
+          <ul>{preview.example_groups.map(group => <li key={group.task}>
+            {t(`threads.workflowExampleTask.${group.task}`)}
+            <ul>{group.example_sources.map((item, index) => <li key={`${item.document.document_id}:${index}`}>
+              {item.document.document_id} · {briefDocumentRevision(item.document.revision)}
+              {item.accepted && ` · ${t("threads.workflowAcceptedRevision", { revision: item.accepted.revision })}`}
+              <details><summary>{t("threads.workflowExactReference")}</summary>
+                <p>{t("threads.workflowExamplePrimary")}: <code className="break-all">{JSON.stringify(item.document)}</code></p>
+                {!!item.evidence_documents?.length && <div><strong>{t("threads.workflowExampleEvidence")}</strong>
+                  <ul>{item.evidence_documents.map((document, evidenceIndex) =>
+                    <li key={`${document.document_id}:${evidenceIndex}`}><code className="break-all">{JSON.stringify(document)}</code></li>)}</ul>
+                </div>}
+                <p>{t("threads.workflowExampleAcceptance")}: <code className="break-all">{JSON.stringify(item.accepted)}</code></p>
+                <p>{t("threads.workflowExampleOutputHash")}: <code className="break-all">{item.accepted_output_sha256}</code></p>
+              </details>
+            </li>)}</ul>
           </li>)}</ul></div>}
       </details>
       {preview.stages.map(stage => <details className="threads-model-detail" key={`${stage.stage_id}:${stage.source_id ?? ""}`}>

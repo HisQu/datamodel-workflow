@@ -23,7 +23,9 @@ from src.datamodel_workflow.generation.modelling import (
 from src.datamodel_workflow.generation.prompts import (
     PersonalPromptChoice,
     bundled_modelling_prompt,
+    example_markers, parse_prompt_set,
 )
+from src.datamodel_workflow.generation.examples import AcceptedExampleGroup
 from src.datamodel_workflow.routes.threads import StartAnnotation, create_thread_router
 from src.datamodel_workflow.projects.corpus_sources import RgCorpusSource
 from src.datamodel_workflow.threads.acceptance import AcceptanceService
@@ -109,6 +111,15 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
             prompt_yaml = state.get("personal_prompt_bytes") or prompt_yaml.replace(
                 "Help a historian develop a model", "Help a researcher develop a model",
             )
+        marker_groups = example_markers(parse_prompt_set(prompt_yaml))
+        if marker_groups:
+            inputs = inputs.model_copy(update={"example_groups": tuple(
+                AcceptedExampleGroup(
+                    task=task, examples=(),
+                    requested_count=max(count for count in counts if count is not None),
+                    selection_reason="no_accepted_examples",
+                ) for task, counts in marker_groups.items()
+            )})
         return prepare_modelling(inputs, prompt_yaml=prompt_yaml, source=source)
 
     async def factory() -> ThreadService:
@@ -123,7 +134,10 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
         raise HTTPException(409, "select a saved modelling draft")
 
     async def saved_candidate(_service, scope, draft, branch):
-        prepared, output = await load_saved_modelling_draft(_service, scope, draft, branch)
+        loaded = await load_saved_modelling_draft(
+            _service.repository, scope, draft, branch,
+        )
+        prepared, output = loaded.prepared, loaded.output
         return candidate_from_modelling(
             prepared, output, prompt_source=EXTRACTION_SOURCE,
             prompt_text=EXTRACTION_PROMPT,

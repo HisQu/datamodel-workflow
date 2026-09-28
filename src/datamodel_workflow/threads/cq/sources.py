@@ -70,12 +70,13 @@ class _SourceResolver:
     ) -> tuple[dict[str, Any], tuple[DocumentRef, ...]]:
         if source in self.leaves:
             return self.leaves[source]
-        prepared, output = await load_saved_modelling_draft(
-            self.service, self.scope, ModellingDraftRef(
+        loaded = await load_saved_modelling_draft(
+            self.service.repository, self.scope, ModellingDraftRef(
                 model_thread_id=self.thread_id, draft_item_id=source.item_id,
                 draft_revision=source.revision,
             ), self.branch, check_frozen_sources=self.check_frozen_sources,
         )
+        prepared, output = loaded.prepared, loaded.output
         stage = next((item for item in output.stages if item.stage_id == source.stage_id), None)
         frozen_stage = next((item for item in resolve_installed_pipeline(
             parse_prompt_set(prepared.prompt_yaml), "datamodel",

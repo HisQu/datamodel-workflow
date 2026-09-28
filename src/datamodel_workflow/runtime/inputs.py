@@ -19,7 +19,7 @@ from ..corpus.config import CorpusSearchPolicy
 from ..corpus.search import CurrentSearchPage
 from ..corpus.service import CorpusService
 from ..generation.examples import (
-    Example, ExampleSelection, load_document_index, select_examples,
+    Example, ExampleSelection, ExampleTask, load_document_index, select_examples,
 )
 from ..projects.corpus_sources import (
     accepted_current_texts, installed_corpus_source,
@@ -63,9 +63,10 @@ class CurrentCorpusAccess:
             return False
         return True
 
-    async def require_frozen_sources(
+    async def visible_frozen_sources(
         self, owner_id: str, references: Sequence[DocumentRef],
-    ) -> None:
+    ) -> set[DocumentRef]:
+        """Return exact visible revisions in one batch under the current grant."""
         self.require_read(owner_id, self.installed.project_id, self.installed.corpus_id)
         from ..corpus.repository import CorpusRepository
 
@@ -73,28 +74,38 @@ class CurrentCorpusAccess:
             raise RuntimeError("current corpus access has no source repository")
         scope = CorpusScope(self.installed.project_id, self.installed.corpus_id)
         repository = CorpusRepository(self.database)
-        sources = tuple(dict.fromkeys(references))
+        sources = tuple(dict.fromkeys(
+            reference for reference in references
+            if (reference.project_id, reference.corpus_id)
+            == (scope.project_id, scope.corpus_id)
+        ))
         current = await repository.current_many(scope, tuple(dict.fromkeys(
             reference.document_id for reference in sources
         )))
+        visible_refs: set[DocumentRef] = set()
         for reference in sources:
-            if (reference.project_id, reference.corpus_id) != (
-                scope.project_id, scope.corpus_id
-            ):
-                raise CorpusReadAccessDenied("frozen source is outside the corpus")
             visible = current.get(reference.document_id)
             if visible is None:
-                raise CorpusReadAccessDenied("frozen source is no longer visible")
+                continue
             if visible.document == reference:
+                visible_refs.add(reference)
                 continue
             try:
                 selected, _current, _original, activated = await repository.source_view(
                     scope, reference.document_id, reference.revision,
                 )
-            except LookupError as error:
-                raise CorpusReadAccessDenied("frozen source revision is no longer visible") from error
-            if not activated or selected.document != reference:
-                raise CorpusReadAccessDenied("frozen source differs from its visible revision")
+            except LookupError:
+                continue
+            if activated and selected.document == reference:
+                visible_refs.add(reference)
+        return visible_refs
+
+    async def require_frozen_sources(
+        self, owner_id: str, references: Sequence[DocumentRef],
+    ) -> None:
+        selected = tuple(dict.fromkeys(references))
+        if len(await self.visible_frozen_sources(owner_id, selected)) != len(selected):
+            raise CorpusReadAccessDenied("frozen source is no longer visible")
 
     async def search_current(
         self, owner_id: str, query: str, *, limit: int, policy: CorpusSearchPolicy,
@@ -208,24 +219,54 @@ async def load_reference_materials(
     return tuple(extras)
 
 
+@dataclass(frozen=True)
+class WorkflowExampleRequest:
+    task: ExampleTask
+    count: int
+    validate_example: Callable[[Example], None] | None = None
+
+
+def _merge_example_selections(
+    selections: Sequence[ExampleSelection], selected_sources: set[DocumentRef], count: int,
+) -> ExampleSelection:
+    """Keep the best accepted revision once across source-specific rankings."""
+    best: dict[DocumentRef, Example] = {}
+    for selection in selections:
+        for example in selection.examples:
+            if example.document not in selected_sources and (
+                example.document not in best or example.score > best[example.document].score
+            ):
+                best[example.document] = example
+    chosen = tuple(sorted(
+        best.values(), key=lambda item: (-item.score, item.document.document_id,
+                                         item.document.revision),
+    )[:count])
+    reasons = tuple(dict.fromkeys(item.reason for item in selections if item.reason))
+    warnings = tuple(warning for item in selections for warning in item.warnings)
+    return ExampleSelection(
+        chosen, None if chosen else "; ".join(reasons) or "no_accepted_examples",
+        warnings, count,
+    )
+
+
 async def load_workflow_examples(
     *,
     queries: tuple[tuple[DocumentRef, str], ...],
     branch: str,
-    task: str,
+    requests: tuple[WorkflowExampleRequest, ...],
     snapshot_sha256: str,
     scope: ThreadScope,
     settings: ApplicationSettings,
-    max_examples: int | None = None,
-    validate_example: Callable[[Example], None] | None = None,
-) -> ExampleSelection:
-    """Select a bounded accepted set for one or more exact source revisions."""
+) -> dict[ExampleTask, ExampleSelection]:
+    """Select requested task groups with one index, store, and current-source cache."""
     if not 1 <= len(queries) <= 20:
         raise ValueError("select one to twenty example queries")
     if scope.project_id != settings.project.project_id:
         raise HTTPException(403, "Project access denied")
-    selected_limit = settings.workflow.max_examples if max_examples is None else max_examples
-    if not 1 <= selected_limit <= settings.workflow.max_examples:
+    if (not requests or len({request.task for request in requests}) != len(requests)
+            or sum(request.count for request in requests) > settings.workflow.max_examples
+            or any(not 1 <= request.count <= settings.workflow.max_examples
+                   for request in requests)):
         raise ValueError("example count exceeds installed workflow limit")
     for document, text in queries:
         if (document.project_id != scope.project_id
@@ -234,6 +275,9 @@ async def load_workflow_examples(
         require_document_text(document, text)
     if not settings.project.corpus_policy.allows_read(scope.owner_id):
         raise HTTPException(403, "Corpus read access denied")
+    # Re-read the live grant before any accepted record or index is exposed.
+    access = CurrentCorpusAccess(settings.project, os.environ)
+    access.require_read(scope.owner_id, scope.project_id, settings.project.corpus_id)
     index_path, index_revision = settings.workflow.index_path, settings.workflow.index_revision
     if (index_path is None) != (index_revision is None):
         raise HTTPException(409, "Configure both example index path and revision.")
@@ -248,20 +292,22 @@ async def load_workflow_examples(
 
     database = await get_db(os.environ.get("MONGO_DB", "UserData"))
     accepted = AcceptanceService(database)
+    access = replace(access, database=database)
 
     class CachedAccepted:
-        eligible: list[DocumentRef] | None = None
+        def __init__(self) -> None:
+            self.eligible: dict[str, list[DocumentRef]] = {}
 
         async def eligible_document_refs(
             self, *, project_id: str, branch: str, task: str,
             snapshot_sha256: str, corpus_id: str, limit: int,
         ) -> list[DocumentRef]:
-            if self.eligible is None:
-                self.eligible = await accepted.eligible_document_refs(
+            if task not in self.eligible:
+                self.eligible[task] = await accepted.eligible_document_refs(
                     project_id=project_id, branch=branch, task=task,
                     snapshot_sha256=snapshot_sha256, corpus_id=corpus_id, limit=limit,
                 )
-            return self.eligible
+            return self.eligible[task]
 
         async def accepted_many(
             self, scopes: Sequence[AcceptedScope],
@@ -283,37 +329,28 @@ async def load_workflow_examples(
         return {reference: current[reference] for reference in references if reference in current}
 
     cached = CachedAccepted()
-    selections = []
-    for document, text in queries:
-        selected = await select_examples(
-            accepted=cached, ranker=ranker, current_loader=current_sources,
-            query=document, query_text=text, branch=branch, task=task,
-            snapshot_sha256=snapshot_sha256,
-            max_examples=selected_limit,
-            candidate_limit=settings.workflow.example_candidate_limit,
-            validate_example=validate_example,
-        )
-        if configured_index_missing and selected.reason == "missing_index":
-            selected = replace(selected, reason="configured_index_missing")
-        selections.append(selected)
     selected_sources = {document for document, _ in queries}
-    best: dict[DocumentRef, Example] = {}
-    for selection in selections:
-        for example in selection.examples:
-            if example.document not in selected_sources and (
-                example.document not in best or example.score > best[example.document].score
-            ):
-                best[example.document] = example
-    chosen = tuple(sorted(
-        best.values(), key=lambda item: (-item.score, item.document.document_id,
-                                         item.document.revision),
-    )[:selected_limit])
-    reasons = tuple(dict.fromkeys(item.reason for item in selections if item.reason))
-    warnings = tuple(warning for item in selections for warning in item.warnings)
-    return ExampleSelection(
-        chosen, None if chosen else "; ".join(reasons) or "no_accepted_examples",
-        warnings, selected_limit,
-    )
+    results: dict[ExampleTask, ExampleSelection] = {}
+    for request in requests:
+        selections = []
+        for document, text in queries:
+            selected = await select_examples(
+                accepted=cached, ranker=ranker, current_loader=current_sources,
+                query=document, query_text=text, branch=branch, task=request.task,
+                snapshot_sha256=snapshot_sha256, max_examples=request.count,
+                candidate_limit=settings.workflow.example_candidate_limit,
+                validate_example=request.validate_example,
+                check_evidence=(lambda references: access.visible_frozen_sources(
+                    scope.owner_id, references,
+                )) if request.task == "datamodel" else None,
+            )
+            if configured_index_missing and selected.reason == "missing_index":
+                selected = replace(selected, reason="configured_index_missing")
+            selections.append(selected)
+        results[request.task] = _merge_example_selections(
+            selections, selected_sources, request.count,
+        )
+    return results
 
 
 def source_document(

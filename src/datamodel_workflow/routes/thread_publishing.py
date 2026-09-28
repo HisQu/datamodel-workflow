@@ -135,7 +135,7 @@ def create_publishing_router(
                     output = ModellingOutput.model_validate_json(json.dumps(item["body"]["content"]))
                     if isinstance(work, PreparedModellingRun):
                         await require_draft_sources(
-                            service, owner, work, output, check_frozen_sources,
+                            service.repository, owner, work, output, check_frozen_sources,
                         )
                     selected = (
                         selected_proposals(work, output)

@@ -124,6 +124,31 @@ test("preview explains missing examples without exposing backend reason codes", 
   expect(view.container.textContent).not.toContain("disabled_by_context_choice");
 });
 
+test("typed example preview groups tasks once and keeps exact accepted provenance collapsed", async () => {
+  const document = { project_id: "p", corpus_id: "c", document_id: "RG-1", revision: "1",
+    text_sha256: "a".repeat(64) };
+  const evidence = { ...document, document_id: "RG-evidence", revision: "2" };
+  const source = { document, evidence_documents: [evidence],
+    accepted: { revision: 2, thread_id: "thread-1", attempt_id: "attempt-1",
+    draft_item_id: "draft-1", draft_revision: 1, operation_id: "share-1" }, accepted_output_sha256: "b".repeat(64) };
+  const onPreview = jest.fn(async () => ({ ...result, example_sources: [source], example_groups: [
+    { task: "datamodel" as const, examples: [document], example_sources: [source], requested_count: 1,
+      actual_count: 1, selection_reason: "selected", selection_warnings: [] },
+  ] }));
+  render(<WorkflowPreparation api={{} as ApiClient} ownerId="owner" useCase="ontology" selectId="picker"
+    buttonLabel="Run" busy={false} disabled={false} requestKey="thread:1"
+    onPreview={onPreview} onRun={jest.fn(async () => {})} />);
+  fireEvent.click(screen.getByRole("button", { name: "preview" }));
+  expect(await screen.findByText("threads.workflowExampleTask.datamodel")).toBeTruthy();
+  expect(screen.getByText(/threads.workflowExampleGroupSummary/)).toBeTruthy();
+  expect(screen.getAllByText("threads.workflowAcceptedProvenance")).toHaveLength(1);
+  expect(screen.getByText(/threads.workflowAcceptedRevision/)).toBeTruthy();
+  expect(screen.getByText(JSON.stringify(document))).toBeTruthy();
+  expect(screen.getByText(JSON.stringify(evidence))).toBeTruthy();
+  expect(screen.getByText(JSON.stringify(source.accepted))).toBeTruthy();
+  expect(screen.getByText(source.accepted_output_sha256)).toBeTruthy();
+});
+
 test("preview shows the exact selected decision and its questions", async () => {
   const onPreview = jest.fn(async () => ({ ...result, selected_cqs: { thread_id: "thread-1",
     decision_item_id: "decision-1", result_sha256: "e".repeat(64),

@@ -12,15 +12,16 @@ from ..extraction.candidate import verify_candidate
 from ..extraction.prepared import PreparedExtractionRun
 from ..generation.context import PreparedRun
 from ..generation.modelling import PreparedModellingRun
+from ..generation.modelling_inputs import effective_example_groups
 from ..projects.context import DatamodelSnapshotRef
 from ..text_references import DocumentRef
 from .models import ArtifactRevision, Attempt, ThreadScope
 
 if TYPE_CHECKING:
-    from .service import ThreadService
+    from .repository import ThreadRepository
 
 CheckFrozenSources: TypeAlias = Callable[
-    ["ThreadService", ThreadScope, tuple[DocumentRef, ...]], Awaitable[None],
+    ["ThreadRepository", ThreadScope, tuple[DocumentRef, ...]], Awaitable[None],
 ]
 
 PreparedWork = PreparedRun | PreparedModellingRun | PreparedExtractionRun
@@ -50,9 +51,12 @@ def prepared_documents(prepared: PreparedWork) -> tuple[DocumentRef, ...]:
 def prepared_evidence_documents(prepared: PreparedWork) -> tuple[DocumentRef, ...]:
     """Frozen source and example revisions disclosed by this executable work."""
     if isinstance(prepared, PreparedModellingRun):
+        examples = tuple(example for group in effective_example_groups(prepared.inputs)
+                         for example in group.examples)
         return (*prepared_documents(prepared),
                 *(source.document for source in prepared.inputs.reference_materials),
-                *(example.document for example in prepared.inputs.examples),
+                *(example.document for example in examples),
+                *(reference for example in examples for reference in example.evidence_documents),
                 *(prepared.inputs.selected_cqs.evidence_documents
                   if prepared.inputs.selected_cqs is not None else ()),
                 *(prepared.inputs.prior_proposal.evidence_documents
@@ -102,6 +106,10 @@ def make_attempt(prepared: PreparedWork, intent_ids: tuple[str, ...]) -> Attempt
         )
     if isinstance(prepared, PreparedModellingRun):
         inputs = prepared.inputs
+        groups = effective_example_groups(inputs)
+        example_documents = tuple(dict.fromkeys(
+            example.document for group in groups for example in group.examples
+        ))
         return Attempt(
             attempt_id=uuid4().hex, intent_item_ids=intent_ids,
             documents=prepared_documents(prepared), snapshot=inputs.snapshot,
@@ -113,8 +121,11 @@ def make_attempt(prepared: PreparedWork, intent_ids: tuple[str, ...]) -> Attempt
                          for value in inputs.shape_modules),
             connection_id=inputs.selection.connection_id, model_id=inputs.selection.model,
             context_identity_sha256=inputs.index_identity_sha256,
-            example_documents=tuple(example.document for example in inputs.examples),
-            example_selection_reason=inputs.example_selection_reason,
+            example_documents=example_documents,
+            example_selection_reason=(
+                inputs.example_selection_reason if not inputs.example_groups else
+                "; ".join(f"{group.task}: {group.selection_reason}" for group in groups)
+            ),
         )
     return Attempt(
         attempt_id=uuid4().hex, intent_item_ids=intent_ids,

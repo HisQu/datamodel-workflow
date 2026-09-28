@@ -61,6 +61,18 @@ test("acceptance returns a receipt and the updated thread is fetched separately"
   expect(get).toHaveBeenCalledWith("/api/threads/thread-1");
 });
 
+test("model example sharing posts the exact reviewed draft and slot revision", async () => {
+  const post = jest.fn().mockResolvedValue({ operation_id: "share-1", accepted_revision: 1 });
+  const get = jest.fn().mockResolvedValue({ eligible: true, shared: false, accepted_revision: 2 });
+  const api = createThreadApi({ get, post, put: jest.fn() } as unknown as ApiClient);
+  const request = { operation_id: "share-1", draft_item_id: "model-draft",
+    draft_revision: 2, expected_accepted_revision: 0 };
+  await api.shareExample("model/1", request);
+  expect(post).toHaveBeenCalledWith("/api/threads/model%2F1/share-example", request);
+  expect(await api.shareExampleState("model/1")).toEqual({ eligible: true, shared: false, accepted_revision: 2 });
+  expect(get).toHaveBeenCalledWith("/api/threads/model%2F1/share-example");
+});
+
 test("linked-record discovery sends branch and exact document ID as query parameters", async () => {
   const get = jest.fn().mockResolvedValue([]);
   const api = createThreadApi({ get, post: jest.fn(), put: jest.fn() } as unknown as ApiClient);

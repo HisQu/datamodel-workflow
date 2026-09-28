@@ -3,27 +3,42 @@
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
+from typing import Any
 
+from ..content_hash import json_sha256
 from ..corpus.models import CorpusReadAccessDenied
 from ..generation.modelling import PreparedModellingRun
 from ..generation.modelling_inputs import require_prepared_identity
-from ..generation.modelling_output import ModellingOutput, discovered_documents
+from ..generation.modelling_output import (
+    ModellingOutput, SelectedProposals, discovered_documents, selected_proposals,
+)
 from ..text_references import DocumentRef
 from .models import ModellingDraftRef, ThreadScope
 from .prepared import CheckFrozenSources, prepared_evidence_documents, prepared_run
-from .repository import ThreadConflict
-from .service import ThreadService
+from .repository import MongoDocument, ThreadConflict, ThreadRepository
+
+
+@dataclass(frozen=True)
+class SavedModellingDraft:
+    thread: MongoDocument
+    draft: MongoDocument
+    attempt: MongoDocument
+    prepared: PreparedModellingRun
+    output: ModellingOutput
 
 
 async def load_saved_modelling_draft(
-    service: ThreadService, scope: ThreadScope, draft: ModellingDraftRef, branch: str,
+    repository: ThreadRepository, scope: ThreadScope, draft: ModellingDraftRef,
+    branch: str | None,
     *, check_frozen_sources: CheckFrozenSources | None = None,
-) -> tuple[PreparedModellingRun, ModellingOutput]:
+) -> SavedModellingDraft:
     """Verify persisted source, owner, project, branch and draft/attempt identity."""
-    repository = service.repository
     thread = await repository.get(draft.model_thread_id, scope)
-    if thread["task"] != "datamodel" or thread["branch"] != branch:
+    if (thread["task"] != "datamodel"
+            or (branch is not None and thread["branch"] != branch)):
         raise ThreadConflict("selected modelling draft belongs to another task or branch", thread)
+    selected_branch = thread["branch"]
     await repository.recover_item(draft.model_thread_id, scope)
     item = await repository.items.find_one({
         "thread_id": draft.model_thread_id, "item_id": draft.draft_item_id,
@@ -39,19 +54,21 @@ async def load_saved_modelling_draft(
         raise ValueError("selected modelling draft has no frozen attempt")
     prepared = prepared_run(attempt["body"]["prepared"])
     if not isinstance(prepared, PreparedModellingRun) or (
-        prepared.inputs.project_id != scope.project_id or prepared.inputs.branch != branch
+        prepared.inputs.project_id != scope.project_id
+        or prepared.inputs.branch != selected_branch
     ):
         raise ValueError("selected modelling attempt belongs to another project or branch")
     require_prepared_identity(prepared)
     output = ModellingOutput.model_validate_json(json.dumps(item["body"]["content"]))
     if output.input_sha256 != prepared.input_sha256 or output.prompt_sha256 != prepared.prompt_sha256:
         raise ValueError("selected modelling draft differs from its frozen attempt")
-    await require_draft_sources(service, scope, prepared, output, check_frozen_sources)
-    return prepared, output
+    await require_draft_sources(repository, scope, prepared, output,
+                                check_frozen_sources)
+    return SavedModellingDraft(thread, item, attempt, prepared, output)
 
 
 async def require_draft_sources(
-    service: ThreadService, scope: ThreadScope, prepared: PreparedModellingRun,
+    repository: ThreadRepository, scope: ThreadScope, prepared: PreparedModellingRun,
     output: ModellingOutput, check_frozen_sources: CheckFrozenSources | None,
 ) -> None:
     """Recheck all exact evidence before promoting a saved modelling proposal."""
@@ -60,7 +77,7 @@ async def require_draft_sources(
         if prepared.inputs.corpus_search_policy is not None:
             raise CorpusReadAccessDenied("current corpus check is unavailable")
         return
-    await check_frozen_sources(service, scope, references)
+    await check_frozen_sources(repository, scope, references)
 
 
 def draft_evidence_documents(
@@ -75,3 +92,64 @@ def draft_evidence_documents(
            (prepared.inputs.project_id, corpus_id) for reference in references):
         raise ValueError("saved modelling evidence is outside the prepared corpus")
     return references
+
+
+@dataclass(frozen=True)
+class ReviewedModelOutput:
+    thread: MongoDocument
+    draft: MongoDocument
+    review: MongoDocument
+    prepared: PreparedModellingRun
+    output: ModellingOutput
+    selected: SelectedProposals
+    output_sha256: str
+    evidence_documents: tuple[DocumentRef, ...]
+
+
+async def reviewed_model_output(
+    repository: ThreadRepository, thread_id: str, scope: ThreadScope, *,
+    draft_item_id: str, draft_revision: int,
+    expected_revision: int | None = None,
+    check_frozen_sources: CheckFrozenSources | None = None,
+) -> ReviewedModelOutput:
+    """Resolve the current immutable draft and its exact owner review receipt."""
+    loaded = await load_saved_modelling_draft(
+        repository, scope,
+        ModellingDraftRef(model_thread_id=thread_id, draft_item_id=draft_item_id,
+                          draft_revision=draft_revision),
+        None, check_frozen_sources=check_frozen_sources,
+    )
+    thread, draft = loaded.thread, loaded.draft
+    prepared, output = loaded.prepared, loaded.output
+    current = {"item_id": draft_item_id, "revision": draft_revision}
+    if (thread.get("status") != "accepted" or thread.get("current_draft") != current
+            or (expected_revision is not None and thread["revision"] != expected_revision)):
+        raise ThreadConflict("reviewed model requires the current owner draft", thread)
+    if draft.get("body", {}).get("attempt_id") != thread.get("current_attempt_id"):
+        raise ThreadConflict("reviewed draft belongs to another modelling attempt", thread)
+    review = await repository.items.find_one({
+        "thread_id": thread_id, "type": "model_review",
+        "body.draft_item_id": draft_item_id,
+        "body.draft_revision": draft_revision,
+        "body.decision": "reviewed",
+        "body.reviewer_id": scope.owner_id,
+    })
+    if review is None:
+        raise ThreadConflict("current draft has no exact owner model review", thread)
+    content: dict[str, Any] = draft["body"]["content"]
+    output_sha256 = json_sha256(content)
+    body = review["body"]
+    if (body.get("input_sha256") != prepared.input_sha256
+            or body.get("prompt_sha256") != prepared.prompt_sha256
+            or (body.get("output_sha256") is not None
+                and body["output_sha256"] != output_sha256)):
+        raise ThreadConflict("model review does not bind the saved output", thread)
+    if output.kind != "datamodel" or output.report.valid is not True:
+        raise ThreadConflict("reviewed model output is not valid", thread)
+    selected = selected_proposals(prepared, output)
+    if selected.plan is None or selected.model is None or selected.model_stage is None:
+        raise ThreadConflict("reviewed draft lacks a valid terminal model", thread)
+    return ReviewedModelOutput(
+        thread, draft, review, prepared, output, selected, output_sha256,
+        draft_evidence_documents(prepared, output),
+    )

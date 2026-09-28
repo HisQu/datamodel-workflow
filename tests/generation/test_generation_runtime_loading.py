@@ -8,6 +8,7 @@ import src.datamodel_workflow.runtime.inputs as workflow_inputs
 from src.datamodel_workflow.generation.context import WorkflowContextChoice
 from src.datamodel_workflow.content_hash import utf8_sha256
 from src.datamodel_workflow.projects.config import ProjectConfig
+from src.datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from src.datamodel_workflow.text_references import document_reference
 from src.datamodel_workflow.threads.models import ThreadScope
 
@@ -109,11 +110,62 @@ async def test_shared_example_selection_reuses_one_scoped_candidate_read(
     )
     result = await workflow_inputs.load_workflow_examples(
         queries=((first, "Target"), (second, "Other")), branch="main",
-        task="annotation", snapshot_sha256=accepted.closure,
+        requests=(workflow_inputs.WorkflowExampleRequest("annotation", 5),),
+        snapshot_sha256=accepted.closure,
         scope=scope, settings=settings,
     )
-    assert [example.document.document_id for example in result.examples] == ["accepted"]
+    assert [example.document.document_id for example in result["annotation"].examples] == ["accepted"]
     assert accepted.eligibility_calls == collection.calls == 1
+
+
+@pytest.mark.asyncio
+async def test_two_example_tasks_share_one_index_load(tmp_path, monkeypatch):
+    settings, _, scope, accepted, _ = configure_annotation_runtime(tmp_path, monkeypatch)
+    target = document_reference(
+        project_id="rg", corpus_id="rg", document_id="target",
+        revision=utf8_sha256("Target"), text="Target",
+    )
+    original = workflow_inputs.load_document_index
+    loads = []
+
+    def load(path, revision):
+        loads.append((path, revision))
+        return original(path, revision)
+
+    monkeypatch.setattr(workflow_inputs, "load_document_index", load)
+    result = await workflow_inputs.load_workflow_examples(
+        queries=((target, "Target"),), branch="main",
+        requests=(workflow_inputs.WorkflowExampleRequest("annotation", 1),
+                  workflow_inputs.WorkflowExampleRequest("datamodel", 1)),
+        snapshot_sha256=accepted.closure, scope=scope, settings=settings,
+    )
+    assert len(loads) == 1
+    assert set(result) == {"annotation", "datamodel"}
+
+
+@pytest.mark.asyncio
+async def test_example_selection_rechecks_live_grant_before_index(tmp_path, monkeypatch):
+    settings, _, scope, accepted, _ = configure_annotation_runtime(tmp_path, monkeypatch)
+    policy_file = tmp_path / "current-project.yml"
+    policy_file.write_text(
+        "project:\n  corpus_policy:\n    read_user_ids: []\n", encoding="utf-8",
+    )
+    monkeypatch.setenv("DMW_PROJECT_CONFIG", str(policy_file))
+
+    def unexpected_index(*args):
+        raise AssertionError("revoked grant must stop before the example index")
+
+    monkeypatch.setattr(workflow_inputs, "load_document_index", unexpected_index)
+    target = document_reference(
+        project_id="rg", corpus_id="rg", document_id="target",
+        revision=utf8_sha256("Target"), text="Target",
+    )
+    with pytest.raises(CorpusReadAccessDenied):
+        await workflow_inputs.load_workflow_examples(
+            queries=((target, "Target"),), branch="main",
+            requests=(workflow_inputs.WorkflowExampleRequest("annotation", 1),),
+            snapshot_sha256=accepted.closure, scope=scope, settings=settings,
+        )
 
 
 @pytest.mark.asyncio
@@ -172,7 +224,8 @@ async def test_shared_inputs_reject_wrong_project_and_unbounded_selection_before
     )
     with pytest.raises(HTTPException) as denied:
         await workflow_inputs.load_workflow_examples(
-            queries=((foreign, "Target"),), branch="main", task="annotation",
+            queries=((foreign, "Target"),), branch="main",
+            requests=(workflow_inputs.WorkflowExampleRequest("annotation", 5),),
             snapshot_sha256="a" * 64, scope=scope, settings=settings,
         )
     assert denied.value.status_code == 403

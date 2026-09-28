@@ -16,9 +16,17 @@ GTA's estimated token count, records context index identity, and refuses to
 truncate the full model. The offline benchmark prints four contexts and reports
 fixed-cutoff recall@5/nDCG@5, full-detail coverage, and rendered size against
 the full baseline. Its fixture is synthetic, so proposed D6 quality thresholds
-are not approved or claimed. The six selected local Core files index without
-conflicting own declarations, but absent ontology identities/import pins still
-prevent activating a complete WP4 closure in the deployed catalog.
+are not approved or claimed. The local `coreApplied` catalogue now resolves a
+verified 15-module exploratory closure, and the viewer reads that same pinned
+closure and exact module bytes. Official ontology identities, selected external
+variants, production activation and release approval remain separate review
+gates; the earlier missing-local-import-pin blocker no longer describes this
+technical baseline.
+
+The bounded accepted-model-example slice now uses the existing accepted-result
+selector and a configured trial index to rank eligible current primary sources.
+It does not change the knowledge-context cutoff or establish ranking quality;
+those gates still need the benchmark and reviewer inspection below.
 
 ## Dependencies and plan references
 

@@ -17,7 +17,7 @@ from ..text_references import DocumentRef, TextSha256, require_document_text
 from ..validation import RdfInput, ValidationInput
 from ..validation.identity import report_identity
 from .context import CompletionSelection, FrozenModel, SourceSection, WorkflowContextChoice
-from .examples import Example
+from .examples import AcceptedExampleGroup, Example, MAX_ACCEPTED_EXAMPLES
 from .prompts import PromptSource
 from .stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
 from .stages.assessments import AssessedArtifact
@@ -109,6 +109,9 @@ class ModellingInput(FrozenModel):
     )
     annotation_sources: tuple[AnnotationSourceInput, ...] = ()
     examples: tuple[Example, ...] = Field(default=(), max_length=20)
+    example_groups: tuple[AcceptedExampleGroup, ...] = Field(
+        default=(), exclude_if=lambda value: not value,
+    )
     example_requested_count: int | None = Field(
         default=None, ge=1, le=20, strict=True, exclude_if=lambda value: value is None,
     )
@@ -180,17 +183,33 @@ class ModellingInput(FrozenModel):
             raise ValueError("prior modelling evidence is outside the prepared corpus")
         if sum(len(item.text) for item in cited_sources) > 500_000:
             raise ValueError("selected source text exceeds 500000 characters")
-        for example in self.examples:
+        if self.example_groups and (
+            self.examples or self.example_task is not None
+            or self.example_requested_count is not None
+            or self.example_selection_reason != "not_requested"
+            or self.example_selection_warnings is not None
+        ):
+            raise ValueError("typed example groups cannot mix with legacy example fields")
+        if len({group.task for group in self.example_groups}) != len(self.example_groups):
+            raise ValueError("each accepted example task needs one group")
+        if (sum(len(group.examples) for group in self.example_groups) > MAX_ACCEPTED_EXAMPLES
+                or sum(group.requested_count or 0 for group in self.example_groups)
+                > MAX_ACCEPTED_EXAMPLES):
+            raise ValueError("accepted example groups exceed the run limit")
+        for example in (example for group in effective_example_groups(self)
+                        for example in group.examples):
+            if any((reference.project_id, reference.corpus_id) !=
+                   (self.project_id, self.sources[0].document.corpus_id)
+                   for reference in example.evidence_documents):
+                raise ValueError("accepted example evidence is outside the prepared corpus")
             if (example.document.project_id != self.project_id
                     or example.snapshot_sha256 != self.snapshot.closure_sha256):
                 raise ValueError("accepted example is outside prepared project or snapshot")
             require_document_text(example.document, example.source_text)
             try:
-                encoded = json.dumps(example.accepted_output, ensure_ascii=False)
+                json.dumps(example.accepted_output, ensure_ascii=False)
             except (TypeError, ValueError) as error:
                 raise ValueError("accepted example output must be JSON serializable") from error
-            if len(encoded.encode("utf-8")) > 100_000:
-                raise ValueError("accepted example output exceeds 100000 bytes")
         if self.annotation_sources:
             if {item.source_id for item in self.annotation_sources} != {
                 item.source_id for item in self.sources
@@ -259,6 +278,21 @@ class ModellingInput(FrozenModel):
         if cq_path == self.target_shapes_path:
             raise ValueError("target CQ and shape paths must differ")
         return self
+
+
+def effective_example_groups(inputs: ModellingInput) -> tuple[AcceptedExampleGroup, ...]:
+    """Present legacy annotation bytes through the same typed consumer contract."""
+    if inputs.example_groups:
+        return inputs.example_groups
+    if (not inputs.examples and inputs.example_task != "annotation"
+            and inputs.example_requested_count is None):
+        return ()
+    return (AcceptedExampleGroup(
+        task="annotation", examples=inputs.examples,
+        requested_count=inputs.example_requested_count,
+        selection_reason=inputs.example_selection_reason,
+        selection_warnings=inputs.example_selection_warnings or (),
+    ),)
 
 
 def evidence_sources(

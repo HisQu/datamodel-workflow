@@ -1,0 +1,106 @@
+"""Task-specific accepted records, kept separate from the slot journal."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from ...corpus.models import CorpusReadAccessDenied
+from ..modelling_drafts import reviewed_model_output
+from ..models import AcceptCommand, AcceptedScope
+from ..prepared import CheckFrozenSources
+from ..repository import MongoDocument, ThreadConflict, ThreadRepository
+
+
+async def annotation_record(
+    repository: ThreadRepository, command: AcceptCommand,
+) -> tuple[MongoDocument, MongoDocument]:
+    thread = await repository.get(command.thread_id, command)
+    if thread["task"] != "annotation":
+        raise ThreadConflict("only annotation drafts can be accepted", thread)
+    if thread["status"] != "needs_review" or thread.get("current_draft") != {
+        "item_id": command.draft_item_id, "revision": command.draft_revision,
+    }:
+        raise ThreadConflict("draft is stale or thread is not reviewable", thread)
+    draft_item = await repository.items.find_one({
+        "item_id": command.draft_item_id, "thread_id": command.thread_id,
+        "type": "draft", "body.revision": command.draft_revision,
+    })
+    if draft_item is None:
+        raise ThreadConflict("draft item not found")
+    draft = draft_item["body"]
+    attempt_item = await repository.items.find_one({
+        "item_id": draft["attempt_id"], "thread_id": command.thread_id,
+        "type": "attempt",
+    })
+    if attempt_item is None:
+        raise ThreadConflict("attempt item not found")
+    attempt = attempt_item["body"]
+    if command.document.model_dump(mode="json") not in attempt["documents"]:
+        raise ThreadConflict("document is not frozen in this attempt")
+    accepted_scope = AcceptedScope(
+        project_id=command.project_id, branch=thread["branch"], task=thread["task"],
+        snapshot_sha256=attempt["snapshot"]["closure_sha256"],
+        document=command.document,
+    ).model_dump(mode="json")
+    record = {
+        "content": draft["content"],
+        "annotation_links": draft["annotation_links"],
+        "ontology_links": draft["ontology_links"],
+        "provenance": {
+            "thread_id": command.thread_id, "attempt_id": draft["attempt_id"],
+            "draft_item_id": command.draft_item_id,
+            "draft_revision": command.draft_revision,
+            "operation_id": command.operation_id,
+            "intent_item_ids": attempt["intent_item_ids"],
+            "prompt": attempt["prompt"], "cqs": attempt["cqs"],
+            "shapes": attempt["shapes"], "snapshot": attempt["snapshot"],
+            "context_identity_sha256": attempt.get("context_identity_sha256"),
+            "example_documents": attempt.get("example_documents", []),
+            "example_selection_reason": attempt.get("example_selection_reason"),
+        },
+    }
+    return accepted_scope, record
+
+
+async def model_record(
+    repository: ThreadRepository, command: AcceptCommand,
+    check_sources: CheckFrozenSources | None,
+) -> tuple[MongoDocument, MongoDocument]:
+    if check_sources is None:
+        raise CorpusReadAccessDenied("current corpus check is unavailable")
+    reviewed = await reviewed_model_output(
+        repository, command.thread_id, command,
+        draft_item_id=command.draft_item_id,
+        draft_revision=command.draft_revision,
+        check_frozen_sources=check_sources,
+    )
+    sources = reviewed.prepared.inputs.sources
+    if len(sources) != 1 or sources[0].document != command.document:
+        raise ThreadConflict("model example requires one exact primary source")
+    selected = reviewed.selected
+    assert selected.plan is not None and selected.model is not None
+    accepted_scope = AcceptedScope(
+        project_id=command.project_id, branch=reviewed.thread["branch"],
+        task="datamodel", snapshot_sha256=reviewed.prepared.inputs.snapshot.closure_sha256,
+        document=command.document,
+    ).model_dump(mode="json")
+    record: dict[str, Any] = {
+        "content": {
+            "explanation": selected.plan.summary,
+            "tbox": selected.model.tbox,
+            "abox": selected.model.abox,
+        },
+        "provenance": {
+            "thread_id": command.thread_id,
+            "attempt_id": reviewed.draft["body"]["attempt_id"],
+            "draft_item_id": command.draft_item_id,
+            "draft_revision": command.draft_revision,
+            "operation_id": command.operation_id,
+            "review_item_id": reviewed.review["item_id"],
+            "output_sha256": reviewed.output_sha256,
+            "snapshot": reviewed.prepared.inputs.snapshot.model_dump(mode="json"),
+            "evidence_documents": [ref.model_dump(mode="json")
+                                   for ref in reviewed.evidence_documents],
+        },
+    }
+    return accepted_scope, record

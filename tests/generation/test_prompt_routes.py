@@ -112,7 +112,7 @@ async def test_missing_annotation_starter_preserves_modern_choice(monkeypatch):
         "shacl_only_v1", "rg_cq_shacl_verification_v1", "rg_cq_shacl_assessment_v1",
     ]
     assert response.json()["omitted"] == [
-        {"id": "rg_ner_opa_v1", "reason": "annotation_source_unavailable"},
+        {"id": "rg_ner_opa_v2", "reason": "annotation_source_unavailable"},
     ]
 
 

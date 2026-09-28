@@ -57,7 +57,8 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
   const previousSelectedId = useRef(selectedId);
   const pendingCreate = useRef<{ id: string; payload: string } | null>(null);
   const createInFlight = useRef(false);
-  const acceptOperation = useRef<{ threadId: string; draftItemId: string; operationId: string } | null>(null);
+  const acceptanceOperation = useRef<{ action: "accept" | "shareExample"; threadId: string;
+    draftItemId: string; draftRevision: number; expectedAcceptedRevision: number; operationId: string } | null>(null);
   const noteOperation = useRef<{ threadId: string; text: string; messageId: string } | null>(null);
   const compactOperation = useRef<{ threadId: string; revision: number; id: string } | null>(null);
   const stageReviewOperation = useRef<{ payload: string; id: string } | null>(null);
@@ -267,34 +268,47 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
     if (saved) noteOperation.current = null;
     return saved;
   };
-  const accept = async () => {
-    if (!selected?.current_draft) return;
+  const recordAcceptance = async (action: "accept" | "shareExample", expectedAcceptedRevision = 0): Promise<boolean> => {
+    if (!selected?.current_draft) return false;
     const serial = ++operationSerial.current;
     const context = viewContext.current;
     const draftItemId = selected.current_draft.item_id;
-    if (acceptOperation.current?.threadId !== selected._id || acceptOperation.current?.draftItemId !== draftItemId) {
-      acceptOperation.current = { threadId: selected._id, draftItemId, operationId: crypto.randomUUID().replace(/-/g, "") };
+    const draftRevision = selected.current_draft.revision;
+    if (acceptanceOperation.current?.action !== action || acceptanceOperation.current.threadId !== selected._id ||
+        acceptanceOperation.current.draftItemId !== draftItemId ||
+        acceptanceOperation.current.draftRevision !== draftRevision ||
+        acceptanceOperation.current.expectedAcceptedRevision !== expectedAcceptedRevision) {
+      acceptanceOperation.current = { action, threadId: selected._id, draftItemId, draftRevision, expectedAcceptedRevision,
+        operationId: crypto.randomUUID().replace(/-/g, "") };
     }
     setBusy(true);
     setActionError(null);
     try {
-      await threadApi.accept(selected._id, {
-        operation_id: acceptOperation.current.operationId,
+      await threadApi[action](selected._id, {
+        operation_id: acceptanceOperation.current.operationId,
         draft_item_id: draftItemId,
-        draft_revision: selected.current_draft.revision,
-        expected_accepted_revision: 0,
+        draft_revision: draftRevision,
+        expected_accepted_revision: expectedAcceptedRevision,
       });
+      if (action === "shareExample") {
+        if (!isCurrent(serial, context)) return false;
+        acceptanceOperation.current = null;
+        void events.refresh();
+        return true;
+      }
       const updated = await threadApi.get(selected._id);
-      if (!isCurrent(serial, context)) return;
+      if (!isCurrent(serial, context)) return false;
       events.adopt(updated);
       list.upsert(updated);
       void events.refresh();
-      acceptOperation.current = null;
+      acceptanceOperation.current = null;
+      return true;
     } catch (cause) {
       if (isCurrent(serial, context)) {
-        setActionError(cause instanceof Error ? cause.message : t("threads.actionFailed"));
+        setActionError(threadErrorMessage(cause) ?? t("threads.actionFailed"));
         void events.refresh();
       }
+      return false;
     } finally { if (isCurrent(serial, context)) setBusy(false); }
   };
 
@@ -349,7 +363,8 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
                 setQuery({ batch: "1", new_thread: null });
               } : undefined}
             onEdit={draft => mutate(() => threadApi.edit(selected._id, selected.revision, draft))}
-            onAccept={accept}
+            onAccept={async () => { await recordAcceptance("accept"); }}
+            onShareExample={revision => recordAcceptance("shareExample", revision)}
             onRetry={async () => { await mutate(() => threadApi.retry(selected._id, selected.revision)); }}
             onContinueModel={async () => { await mutate(() => threadApi.continueModel(selected._id, selected.revision)); }}
             onPreviewContinuation={() => threadApi.continuationPreview(selected._id)}

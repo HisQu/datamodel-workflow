@@ -9,13 +9,17 @@ from copy import deepcopy
 from dataclasses import dataclass as standard_dataclass
 from importlib import import_module
 from pathlib import Path
-from typing import Any, Awaitable, Callable, Mapping, Protocol, Sequence, cast
+from typing import Any, Awaitable, Callable, Literal, Mapping, Protocol, Self, Sequence, cast
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic.dataclasses import dataclass
 
 from ..text_references import DocumentRef, require_document_text
-from ..threads.models import AcceptedScope, accepted_annotation_projection
+from ..threads.models import AcceptedScope
+
+ExampleTask = Literal["annotation", "datamodel"]
+EXAMPLE_TASKS: tuple[ExampleTask, ...] = ("annotation", "datamodel")
+MAX_ACCEPTED_EXAMPLES = 20
 
 
 @dataclass(frozen=True)
@@ -28,6 +32,9 @@ class Example:
     explanation: str | None = None
     accepted: AcceptedExampleRevision | None = Field(
         default=None, exclude_if=lambda value: value is None,
+    )
+    evidence_documents: tuple[DocumentRef, ...] = Field(
+        default=(), exclude_if=lambda value: not value,
     )
 
 
@@ -50,6 +57,25 @@ class ExampleSelection:
     reason: str | None = None
     warnings: tuple[str, ...] = ()
     requested_count: int | None = None
+
+
+class AcceptedExampleGroup(BaseModel):
+    """One task's accepted examples, selection receipt and frozen output bytes."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    task: ExampleTask
+    examples: tuple[Example, ...] = Field(max_length=MAX_ACCEPTED_EXAMPLES)
+    requested_count: int | None = Field(default=None, ge=0, le=MAX_ACCEPTED_EXAMPLES)
+    selection_reason: str = Field(min_length=1, max_length=500)
+    selection_warnings: tuple[str, ...] = ()
+
+    @model_validator(mode="after")
+    def within_requested_count(self) -> Self:
+        if (self.requested_count is not None
+                and len(self.examples) > self.requested_count):
+            raise ValueError("accepted examples exceed the requested task count")
+        return self
 
 
 class RankedHit(Protocol):
@@ -93,6 +119,7 @@ class AcceptedExamples(Protocol):
 TextLoader = Callable[[DocumentRef], Awaitable[str | None]]
 CurrentLoader = Callable[[Sequence[DocumentRef]], Awaitable[Mapping[DocumentRef, str]]]
 ExampleValidator = Callable[[Example], None]
+EvidenceChecker = Callable[[Sequence[DocumentRef]], Awaitable[set[DocumentRef]]]
 
 
 def _accepted_revision(record: Mapping[str, Any]) -> AcceptedExampleRevision:
@@ -123,6 +150,47 @@ def load_document_index(path: str | Path, revision: str) -> ExampleRanker:
     return cast(ExampleRanker, index_type.load(path, revision))
 
 
+def validate_model_example(example: Example) -> None:
+    """Accept only the curated, bounded research-example projection."""
+    output = example.accepted_output
+    if set(output) != {"explanation", "tbox", "abox"} or any(
+        not isinstance(output[field], str) or not output[field].strip()
+        for field in ("explanation", "tbox", "abox")
+    ):
+        raise ValueError("accepted model example needs explanation, TBox and ABox")
+    if example.accepted is None:
+        raise ValueError("accepted model example needs a shared revision")
+
+
+def format_model_example(index: int, example: Example) -> str:
+    """Render only public model research evidence, never a producer transcript."""
+    validate_model_example(example)
+    output = example.accepted_output
+    return (
+        f"--- MODEL EXAMPLE {index} ---\n"
+        f"[SOURCE TEXT]\n{example.source_text}\n\n"
+        f"[REVIEWED RESEARCH EXAMPLE]\n"
+        f"Explanation:\n{output['explanation']}\n\n"
+        f"TBox (Turtle):\n```ttl\n{output['tbox']}\n```\n\n"
+        f"ABox (Turtle):\n```ttl\n{output['abox']}\n```\n"
+        f"--- END MODEL EXAMPLE {index} ---"
+    )
+
+
+def _model_evidence(record: Mapping[str, Any], primary: DocumentRef) -> tuple[DocumentRef, ...]:
+    provenance = record.get("provenance")
+    raw = provenance.get("evidence_documents") if isinstance(provenance, Mapping) else None
+    if not isinstance(raw, (list, tuple)) or not raw:
+        raise ValueError("accepted model example has no exact evidence closure")
+    references = tuple(DocumentRef.model_validate(value) for value in raw)
+    if primary not in references:
+        raise ValueError("accepted model example omits its primary source")
+    if any((ref.project_id, ref.corpus_id) != (primary.project_id, primary.corpus_id)
+           for ref in references):
+        raise ValueError("accepted model example evidence is outside the source corpus")
+    return tuple(dict.fromkeys(ref for ref in references if ref != primary))
+
+
 async def select_examples(
     *,
     accepted: AcceptedExamples,
@@ -130,7 +198,7 @@ async def select_examples(
     query: DocumentRef,
     query_text: str,
     branch: str,
-    task: str,
+    task: ExampleTask,
     snapshot_sha256: str,
     max_examples: int = 5,
     candidate_limit: int = 1000,
@@ -138,9 +206,10 @@ async def select_examples(
     text_loader: TextLoader | None = None,
     current_loader: CurrentLoader | None = None,
     validate_example: ExampleValidator | None = None,
+    check_evidence: EvidenceChecker | None = None,
 ) -> ExampleSelection:
     """Rank one authorized accepted set, then load only selected records/texts."""
-    if not 1 <= max_examples <= 20:
+    if not 1 <= max_examples <= MAX_ACCEPTED_EXAMPLES:
         raise ValueError("max_examples must be between 1 and 20")
     if not 1 <= candidate_limit <= 10000:
         raise ValueError("candidate_limit must be between 1 and 10000")
@@ -201,14 +270,35 @@ async def select_examples(
     records = await accepted.accepted_many(scopes)
     if len(records) != len(selected):
         raise ValueError("accepted store returned an incomplete batch")
+    model_evidence: dict[int, tuple[DocumentRef, ...]] = {}
+    incompatible: dict[int, str] = {}
+    if task == "datamodel":
+        for index, ((_, document), record) in enumerate(zip(selected, records)):
+            if not isinstance(record, Mapping):
+                continue
+            try:
+                model_evidence[index] = _model_evidence(record, document)
+            except (TypeError, ValueError) as error:
+                incompatible[index] = str(error)
+        references = tuple(dict.fromkeys(
+            reference for values in model_evidence.values() for reference in values
+        ))
+        visible_evidence: set[DocumentRef] = set()
+        if references:
+            if check_evidence is None:
+                raise ValueError("model examples require current evidence access")
+            visible_evidence = await check_evidence(references)
+    else:
+        visible_evidence = set()
     examples: list[Example] = []
     warnings: list[str] = []
-    for (hit, document), record in zip(selected, records):
+    for index, ((hit, document), record) in enumerate(zip(selected, records)):
         if not isinstance(record, dict):
             warnings.append(f"accepted record unavailable: {document.document_id}")
             continue
-        record = accepted_annotation_projection(record)
-        assert record is not None
+        if index in incompatible:
+            warnings.append(f"accepted example incompatible: {document.document_id}: {incompatible[index]}")
+            continue
         provenance = record.get("provenance") or {}
         snapshot = provenance.get("snapshot") if isinstance(provenance, dict) else None
         if (
@@ -218,10 +308,14 @@ async def select_examples(
             warnings.append(f"accepted snapshot changed: {document.document_id}")
             continue
         content = record.get("content")
-        if not isinstance(content, dict) or set(content) != {
-            "draft", "report", "section_spans",
-        }:
-            warnings.append(f"accepted annotation output unavailable: {document.document_id}")
+        expected_fields = ({"draft", "report", "section_spans"} if task == "annotation"
+                           else {"explanation", "tbox", "abox"})
+        if not isinstance(content, dict) or set(content) != expected_fields:
+            warnings.append(f"accepted {task} output unavailable: {document.document_id}")
+            continue
+        auxiliary = model_evidence.get(index, ())
+        if any(reference not in visible_evidence for reference in auxiliary):
+            warnings.append(f"accepted example evidence unavailable: {document.document_id}")
             continue
         text = (
             current_texts.get(document)
@@ -248,7 +342,10 @@ async def select_examples(
                 score=hit.score,
                 explanation=explanation if isinstance(explanation, str) else None,
                 accepted=_accepted_revision(record),
+                evidence_documents=auxiliary,
             )
+            if task == "datamodel":
+                validate_model_example(example)
             if validate_example is not None:
                 validate_example(example)
         except (TypeError, ValueError) as exc:

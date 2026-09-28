@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
 from collections.abc import Mapping
 from dataclasses import replace
 
@@ -21,9 +20,8 @@ from ..generation.modelling_output import (
 from ..generation.stages.modelling import proposal_revision
 from ..rdf import canonical_rdf_input, combined_rdf_input, declared_terms
 from ..threads.models import ThreadScope
-from ..threads.modelling_drafts import require_draft_sources
-from ..threads.prepared import CheckFrozenSources, prepared_run
-from ..threads.repository import ThreadConflict
+from ..threads.modelling_drafts import reviewed_model_output
+from ..threads.prepared import CheckFrozenSources
 from ..threads.service import ThreadService
 from ..validation.catalogue import candidate_cq_catalogue
 from ..validation.identity import candidate_tree_identity, digest
@@ -206,33 +204,12 @@ async def reviewed_thread_candidate(
     reviewed_fixtures: Mapping[str, Mapping[str, ExpectedAnswer]] | None = None,
     check_frozen_sources: CheckFrozenSources | None = None,
 ) -> PublicationCandidate:
-    repo = service.repository
-    await repo.recover_item(thread_id, scope)
-    thread = await repo.get(thread_id, scope)
-    current = {"item_id": draft_item_id, "revision": draft_revision}
-    if (thread["revision"] != expected_revision or thread.get("current_draft") != current
-            or thread.get("task") != "datamodel" or thread.get("status") != "accepted"):
-        raise ThreadConflict("publication requires the current reviewed owner draft", thread)
-    draft = await repo.items.find_one({"thread_id": thread_id, "item_id": draft_item_id,
-                                       "type": "draft"})
-    review = await repo.items.find_one({"thread_id": thread_id, "type": "model_review",
-                                        "body.draft_item_id": draft_item_id,
-                                        "body.draft_revision": draft_revision,
-                                        "body.decision": "reviewed",
-                                        "body.reviewer_id": scope.owner_id})
-    if draft is None or review is None:
-        raise ThreadConflict("current draft has no owner review receipt", thread)
-    if draft.get("body", {}).get("attempt_id") != thread.get("current_attempt_id"):
-        raise ThreadConflict("draft belongs to another modelling attempt", thread)
-    prepared = prepared_run(thread["work"]["prepared"])
-    if not isinstance(prepared, PreparedModellingRun):
-        raise TypeError("thread work is not a frozen modelling run")
-    output = ModellingOutput.model_validate_json(json.dumps(draft["body"]["content"]))
-    await require_draft_sources(service, scope, prepared, output, check_frozen_sources)
-    if (review["body"]["input_sha256"] != prepared.input_sha256
-            or review["body"]["prompt_sha256"] != prepared.prompt_sha256):
-        raise ThreadConflict("review receipt belongs to another prepared draft", thread)
-    selected = selected_proposals(prepared, output)
+    reviewed = await reviewed_model_output(
+        service.repository, thread_id, scope, expected_revision=expected_revision,
+        draft_item_id=draft_item_id, draft_revision=draft_revision,
+        check_frozen_sources=check_frozen_sources,
+    )
+    prepared, output, selected = reviewed.prepared, reviewed.output, reviewed.selected
     durable = selected.model_stage.candidate if selected.model is not None and selected.model_stage else None
     if durable is None:
         raise ValueError("reviewed draft has no checked candidate")
@@ -240,7 +217,7 @@ async def reviewed_thread_candidate(
                                    seconds=prepared.inputs.base.policy.max_seconds,
                                    label="publication candidate build", kwargs={
         "prepared": prepared, "output": output, "durable": durable,
-        "repository": repository, "branch": thread["branch"],
+                                    "repository": repository, "branch": reviewed.thread["branch"],
         "expected_head": expected_head, "thread_id": thread_id,
         "draft_item_id": draft_item_id, "draft_revision": draft_revision,
         "owner_id": scope.owner_id, "project_id": scope.project_id,

@@ -14,6 +14,8 @@ from .prompts import (
     expanded_stage_messages, parse_prompt_set, placeholders, replace_markers,
 )
 
+NER_OPA_STARTER_ID = "rg_ner_opa_v2"
+
 
 @dataclass(frozen=True)
 class Starter:
@@ -115,6 +117,43 @@ def _bind(stage: PromptStage, **inputs: str) -> PromptStage:
     return stage.model_copy(update={"inputs": inputs, "messages": messages})
 
 
+def _starter_examples(stage: PromptStage, task: str) -> PromptStage:
+    """Bind a pinned component's example slot to its own task exactly once."""
+    marker = f"{{examples.{task}:1}}"
+    found = False
+
+    def bind(source: str, count: int | None, original: str) -> str:
+        nonlocal found
+        if source == "examples" or source.startswith("examples."):
+            found = True
+            return marker
+        return original
+
+    messages = tuple(message.model_copy(update={
+        "template": replace_markers(message.template, bind),
+    }) for message in stage.messages)
+    if not found:
+        index = next((index for index in range(len(messages) - 1, -1, -1)
+                      if messages[index].role == "user"), None)
+        if index is None:
+            raise ValueError("starter example stage needs a user message")
+        messages = tuple(message.model_copy(update={
+            "template": message.template + "\n\nReviewed examples:\n" + marker,
+        }) if position == index else message for position, message in enumerate(messages))
+    return stage.model_copy(update={"messages": messages})
+
+
+def _without_examples(stage: PromptStage) -> PromptStage:
+    """Move model precedent out of planning and into the terminal model stage."""
+    return stage.model_copy(update={"messages": tuple(message.model_copy(update={
+        "template": replace_markers(
+            message.template,
+            lambda source, count, original: "" if source == "examples"
+            or source.startswith("examples.") else original,
+        ),
+    }) for message in stage.messages)})
+
+
 def _artifact_starters(components: tuple[PromptStage, ...]) -> tuple[Starter, ...]:
     names = {
         "tbox": ("TBox proposal", "Propose ontology vocabulary for review."),
@@ -207,7 +246,7 @@ def build_starters(
     annotation_source, annotation_content = annotation
     ner = parse_prompt_set(annotation_content)
     resolve_installed_pipeline(ner, "annotation")
-    annotation_stage = _typed_stages(ner)[0]
+    annotation_stage = _starter_examples(_typed_stages(ner)[0], "annotation")
     used_ids = {plan.id, legacy_model.id}
     if annotation_stage.id in used_ids:
         candidate = "ner_annotate"
@@ -218,6 +257,7 @@ def build_starters(
         annotation_stage = annotation_stage.model_copy(update={"id": candidate})
     if "annotations" in plan.inputs:
         raise ValueError("modelling plan already binds annotations")
+    plan = _without_examples(plan)
     messages = (*plan.messages, PromptMessage(
         role="user", template="Selected source annotations:\n{input.annotations}",
     ))
@@ -230,9 +270,10 @@ def build_starters(
         prompt_sha256=utf8_sha256(annotation_content),
     )
     composed = _starter(
-        starter_id="rg_ner_opa_v1", display_name="NER & OPA",
+        starter_id=NER_OPA_STARTER_ID, display_name="NER & OPA",
         description="Annotate source records, plan the model, and propose ontology and data together for review.",
-        stages=(annotation_stage, annotated_plan, legacy_model),
+        stages=(annotation_stage, annotated_plan,
+                _starter_examples(legacy_model, "datamodel")),
         components=(ner_component, modelling_component),
         materials=_merged_materials(ner, modelling),
     )

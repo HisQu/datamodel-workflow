@@ -42,6 +42,9 @@ IMPORT_ROWS = (
     {"id": "trial-import-b", "text": "Bea recorded a separate fictional petition."},
     {"id": "trial-import-c", "text": "Cleo indexed the fictional register."},
 )
+MODEL_EXAMPLE_ROW = {
+    "id": "trial-import-d", "text": "Dora petitioned in the fictional trial ledger.",
+}
 ACCOUNTS = ("research-trial-owner", "research-trial-other")
 SERVICES = ("provider", "backend", "worker", "frontend")
 PORTS = (8023, 8013, 3013)
@@ -182,14 +185,15 @@ def setup() -> None:
 
 def source_fixture(phase: str) -> None:
     """Change only the explicit fictional installed-source collection."""
-    require(phase in {"full", "missing"}, "Unknown source fixture phase.")
+    require(phase in {"full", "missing", "model-full", "model-missing"},
+            "Unknown source fixture phase.")
     require((RUNTIME / "project.yaml").is_file(), "Run setup first.")
     client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=3000)
     try:
         client.admin.command("ping")
         collection = client[MONGO_DB][IMPORT_COLLECTION]
-        previous = list(collection.find({}, {"_id": 0}).limit(len(IMPORT_ROWS) + 1))
-        known = {row["id"]: row for row in IMPORT_ROWS}
+        previous = list(collection.find({}, {"_id": 0}).limit(len(IMPORT_ROWS) + 2))
+        known = {row["id"]: row for row in (*IMPORT_ROWS, MODEL_EXAMPLE_ROW)}
         require(
             all(isinstance(row.get("id"), str) and
                 row == known.get(row["id"]) for row in previous) and
@@ -199,17 +203,26 @@ def source_fixture(phase: str) -> None:
         if phase == "full":
             for row in IMPORT_ROWS:
                 collection.replace_one({"id": row["id"]}, row, upsert=True)
-        else:
-            require({row["id"] for row in previous} == set(known),
+        elif phase == "missing":
+            require({row["id"] for row in previous} >=
+                    {row["id"] for row in IMPORT_ROWS},
                     "Stage the full fictional source before removing members.")
             for row in IMPORT_ROWS[1:]:
                 collection.delete_one({"id": row["id"]})
+        elif phase == "model-full":
+            collection.replace_one(
+                {"id": MODEL_EXAMPLE_ROW["id"]}, MODEL_EXAMPLE_ROW, upsert=True,
+            )
+        else:
+            require(MODEL_EXAMPLE_ROW["id"] in {row["id"] for row in previous},
+                    "Stage the fictional model source before removing it.")
+            collection.delete_one({"id": MODEL_EXAMPLE_ROW["id"]})
     finally:
         client.close()
     print(f"Fictional installed-source collection {MONGO_DB}.{IMPORT_COLLECTION}: {phase}.")
 
 
-def example_index() -> None:
+def example_index(*, include_model_source: bool = False) -> None:
     """Pin deterministic fixture vectors for real current source revisions."""
     from embedding.document_index import write_index
 
@@ -232,6 +245,8 @@ def example_index() -> None:
     expected = {SOURCE_IDS[0]: SOURCES[0]["header"],
                 SOURCE_IDS[1]: SOURCES[1]["header"],
                 IMPORT_ROWS[0]["id"]: IMPORT_ROWS[0]["text"]}
+    if include_model_source:
+        expected[MODEL_EXAMPLE_ROW["id"]] = MODEL_EXAMPLE_ROW["text"]
     with requests.Session() as session:
         login = session.post(API + "/auth/login", json={
             "login": ACCOUNTS[0], "password": account["password"],
@@ -254,7 +269,8 @@ def example_index() -> None:
             documents[identifier] = document
     index_path = RUNTIME / "example-index.json"
     vectors = {SOURCE_IDS[0]: (1.0, 0.0), SOURCE_IDS[1]: (0.9, 0.1),
-               IMPORT_ROWS[0]["id"]: (0.8, 0.6)}
+               IMPORT_ROWS[0]["id"]: (0.8, 0.6),
+               MODEL_EXAMPLE_ROW["id"]: (0.95, 0.05)}
     revision = write_index(
         index_path, model_id="research-trial-offline", model_version="1",
         preprocessing_version="exact-fixture", dimension=2,
@@ -442,8 +458,10 @@ def main() -> None:
     ))
     parser.add_argument("--scenario", choices=tuple(SCENARIOS),
                         help="Reply sequence selected by reset-replies (default: research-loop).")
-    parser.add_argument("--phase", choices=("full", "missing"),
+    parser.add_argument("--phase", choices=("full", "missing", "model-full", "model-missing"),
                         help="Fictional installed-source collection state for source-fixture.")
+    parser.add_argument("--model-source", action="store_true",
+                        help="Include the separately activated model-example source in example-index.")
     args = parser.parse_args()
     command = args.command
     if command != "reset-replies" and args.scenario is not None:
@@ -451,7 +469,9 @@ def main() -> None:
     if command != "source-fixture" and args.phase is not None:
         parser.error("--phase applies only to source-fixture")
     if command == "source-fixture" and args.phase is None:
-        parser.error("source-fixture requires --phase full or missing")
+        parser.error("source-fixture requires --phase full, missing, model-full or model-missing")
+    if command != "example-index" and args.model_source:
+        parser.error("--model-source applies only to example-index")
     RUNTIME.mkdir(parents=True, exist_ok=True)
     with local_wp2.command_lock(RUNTIME):
         if command == "reset-replies":
@@ -459,7 +479,7 @@ def main() -> None:
         elif command == "source-fixture":
             source_fixture(args.phase)
         elif command == "example-index":
-            example_index()
+            example_index(include_model_source=args.model_source)
         else:
             {"setup": setup, "start": start, "accounts": register_accounts,
              "status": status, "stop": stop}[command]()

@@ -9,12 +9,15 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from ..corpus.config import CorpusPolicy
+from ..corpus.models import CorpusReadAccessDenied
 from ..generation.context import PreparedRun
+from ..generation.modelling_inputs import PreparedModellingRun
 from ..text_references import DocumentRef
 from ..threads.models import (
-    AcceptCommand, Status, ThreadCreate, ThreadScope,
+    AcceptCommand, AcceptedScope, Status, ThreadCreate, ThreadScope,
     may_reselect_after_connection_failure,
 )
+from ..threads.modelling_drafts import reviewed_model_output
 from ..threads.modelling_drafts import load_saved_modelling_draft
 from ..threads.prepared import CheckFrozenSources, prepared_run
 from ..threads.repository import MongoDocument, ThreadConflict
@@ -148,7 +151,7 @@ def create_thread_router(
                 return public_thread(existing)
             if body.model_draft is not None:
                 await load_saved_modelling_draft(
-                    service, owner, body.model_draft, body.branch,
+                    service.repository, owner, body.model_draft, body.branch,
                     check_frozen_sources=check_frozen_sources,
                 )
             if load_documents is None:
@@ -381,6 +384,69 @@ def create_thread_router(
                     document=prepared.document,
                 )
             )
+
+    async def model_example_scope(
+        service: ThreadService, thread_id: str, owner: ThreadScope,
+    ) -> tuple[MongoDocument, AcceptedScope | None]:
+        thread = await service.repository.get(thread_id, owner)
+        await check_branch(thread["branch"])
+        if thread.get("task") != "datamodel" or thread.get("status") != "accepted":
+            return thread, None
+        work = thread.get("work")
+        prepared = prepared_run(work["prepared"]) if isinstance(work, dict) else None
+        if not isinstance(prepared, PreparedModellingRun) or len(prepared.inputs.sources) != 1:
+            return thread, None
+        return thread, AcceptedScope(
+            project_id=owner.project_id, branch=thread["branch"], task="datamodel",
+            snapshot_sha256=prepared.inputs.snapshot.closure_sha256,
+            document=prepared.inputs.sources[0].document,
+        )
+
+    @router.get("/{thread_id}/share-example")
+    async def model_example_state(
+        thread_id: str, owner: ThreadScope = Depends(scope),
+    ) -> dict[str, bool | int]:
+        with thread_errors():
+            service = await service_factory()
+            thread, accepted_scope = await model_example_scope(service, thread_id, owner)
+            if accepted_scope is None:
+                return {"eligible": False, "shared": False, "accepted_revision": 0}
+            record = await service.acceptance.accepted_state(accepted_scope)
+            producer = record.get("provenance", {}) if record else {}
+            current = thread.get("current_draft") or {}
+            eligible = False
+            if current:
+                try:
+                    await reviewed_model_output(
+                        service.repository, thread_id, owner,
+                        draft_item_id=current["item_id"],
+                        draft_revision=current["revision"],
+                        check_frozen_sources=service.acceptance.check_sources,
+                    )
+                    eligible = True
+                except (ThreadConflict, CorpusReadAccessDenied, ValueError):
+                    pass
+            return {
+                "eligible": eligible,
+                "shared": bool(record and producer.get("thread_id") == thread_id
+                               and producer.get("draft_item_id") == current.get("item_id")
+                               and producer.get("draft_revision") == current.get("revision")),
+                "accepted_revision": record.get("revision", 0) if record else 0,
+            }
+
+    @router.post("/{thread_id}/share-example")
+    async def share_model_example(
+        thread_id: str, body: AcceptDraft, owner: ThreadScope = Depends(scope),
+    ) -> MongoDocument:
+        with thread_errors():
+            service = await service_factory()
+            _, accepted_scope = await model_example_scope(service, thread_id, owner)
+            if accepted_scope is None:
+                raise ThreadConflict("model example requires one reviewed primary source")
+            return await service.acceptance.share_model(AcceptCommand(
+                **owner.model_dump(), **body.model_dump(), thread_id=thread_id,
+                document=accepted_scope.document,
+            ))
 
     @router.post("/{thread_id}/retry", status_code=202)
     async def retry(

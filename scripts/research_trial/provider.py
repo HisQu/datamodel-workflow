@@ -18,6 +18,7 @@ from src.datamodel_workflow.content_hash import utf8_sha256
 from src.datamodel_workflow.generation.stages.artifacts import ABoxProposal
 
 from .cq_merge_fixture import CQ_MERGE_STEPS, cq_merge_reply
+from .model_example_fixture import MODEL_EXAMPLE_STEPS, model_example_reply
 from .search_fixture import scoped_search_reply
 from .starter_fixture import STARTER_STEPS, starter_reply
 
@@ -91,6 +92,7 @@ SCENARIOS = {
     "research-loop": RESEARCH_LOOP_STEPS,
     "cq-only": CQ_ONLY_STEPS,
     "cq-merge": CQ_MERGE_STEPS,
+    "model-example": MODEL_EXAMPLE_STEPS,
     "cohort-cq-gates": COHORT_CQ_STEPS,
     "scoped-search": SCOPED_SEARCH_STEPS,
     "starter-proofs": STARTER_STEPS,
@@ -400,6 +402,8 @@ def scripted_reply(scenario: str, index: int, step: tuple[str, str, str],
         return scoped_search_reply(request, index)
     if scenario == "cq-merge":
         return cq_merge_reply(request, index, FIXTURES)
+    if scenario == "model-example":
+        return model_example_reply(request, index, FIXTURES)
     if scenario == "starter-proofs":
         return starter_reply(request, index, FIXTURES)
     kind, marker, filename = step

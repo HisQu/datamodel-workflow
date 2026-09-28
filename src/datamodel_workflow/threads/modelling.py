@@ -13,6 +13,7 @@ from ..generation.modelling import prepare_modelling
 from ..generation.modelling_inputs import PreparedModellingRun, PriorModellingProposal, SelectedCQs
 from ..generation.modelling_output import (
     ModellingOutput, selected_artifact_proposal, selected_cq_proposal,
+    selected_proposals,
 )
 from ..text_references import DocumentRef
 from .carry_forward import carry_forward
@@ -54,12 +55,13 @@ async def _loaded_prior_proposal(
     service: ThreadService, scope: ThreadScope, branch: str,
     draft: dict[str, Any], check_frozen_sources: CheckFrozenSources | None,
 ) -> PriorModellingProposal:
-    prepared, output = await load_saved_modelling_draft(
-        service, scope, ModellingDraftRef(
+    loaded = await load_saved_modelling_draft(
+        service.repository, scope, ModellingDraftRef(
             model_thread_id=draft["thread_id"], draft_item_id=draft["item_id"],
             draft_revision=draft["revision"],
         ), branch, check_frozen_sources=check_frozen_sources,
     )
+    prepared, output = loaded.prepared, loaded.output
     return _prior_proposal(draft, draft_evidence_documents(prepared, output))
 
 
@@ -166,7 +168,7 @@ async def modelling_context(
             if check_frozen_sources is None:
                 raise CorpusReadAccessDenied("current corpus check is unavailable")
             await check_frozen_sources(
-                service, scope, frozen_prior.evidence_documents,
+                service.repository, scope, frozen_prior.evidence_documents,
             )
         return ModellingTurn(
             thread,
@@ -286,7 +288,14 @@ async def review_modelling(
     if decision == "reviewed" and content.get("report", {}).get("valid") is not True:
         raise ThreadConflict("resolve the technical validation failures before review", thread)
     partial_identity: dict[str, Any] = {}
-    if kind != "datamodel":
+    if kind == "datamodel":
+        output = ModellingOutput.model_validate_json(json.dumps(content))
+        selected = selected_proposals(prepared, output)
+        if (decision == "reviewed"
+                and (selected.plan is None or selected.model is None)):
+            raise ThreadConflict("draft lacks a valid bound terminal model", thread)
+        partial_identity = {"output_sha256": json_sha256(content)}
+    else:
         output = ModellingOutput.model_validate_json(json.dumps(content))
         proposal = (selected_cq_proposal(prepared, output) if kind == "cqs"
                     else selected_artifact_proposal(prepared, output))

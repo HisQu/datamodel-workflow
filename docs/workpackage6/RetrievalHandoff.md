@@ -5,7 +5,7 @@ result store](../Workpackage5.md), [WP4 snapshots](../Workpackage4.md),
 [WP6 retrieval](../Workpackage6.md) and [WP7 ranking](../Workpackage7.md).
 WP6's retrieval and index adapters are still pending. WP5 already supplies the
 bounded candidate-reference and accepted-record queries in
-[acceptance.py](../../src/datamodel_workflow/threads/acceptance.py); reuse those
+[acceptance service](../../src/datamodel_workflow/threads/acceptance/service.py); reuse those
 instead of another draft/acceptance filter.
 
 ## Eligibility before similarity

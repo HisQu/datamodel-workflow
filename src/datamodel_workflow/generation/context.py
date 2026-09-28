@@ -142,6 +142,9 @@ class PreparedExampleSource(FrozenModel):
     document: DocumentRef
     accepted: AcceptedExampleRevision | None
     accepted_output_sha256: TextSha256
+    evidence_documents: tuple[DocumentRef, ...] = Field(
+        default=(), exclude_if=lambda value: not value,
+    )
 
 
 def prepared_example_sources(examples: tuple[Example, ...]) -> tuple[PreparedExampleSource, ...]:
@@ -150,6 +153,7 @@ def prepared_example_sources(examples: tuple[Example, ...]) -> tuple[PreparedExa
             document=example.document,
             accepted=example.accepted,
             accepted_output_sha256=json_sha256(example.accepted_output),
+            evidence_documents=example.evidence_documents,
         )
         for example in examples
     )

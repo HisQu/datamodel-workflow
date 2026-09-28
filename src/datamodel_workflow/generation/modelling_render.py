@@ -8,8 +8,12 @@ from gta.completion import Message
 from pydantic import BaseModel
 
 from .engine import format_annotation_example
+from .examples import format_model_example
 from .context import AnnotationDraft
-from .modelling_inputs import ModellingInput, PreparedModellingRun, StageProposal, evidence_sources
+from .modelling_inputs import (
+    ModellingInput, PreparedModellingRun, StageProposal, effective_example_groups,
+    evidence_sources,
+)
 from .modelling_results import ModellingStageResult
 from .pipelines import resolve_installed_pipeline
 from .prompts import (
@@ -124,14 +128,25 @@ def render_modelling_stage_messages(
                            <= stage.inputs.keys() else ModelProposal)
         schema = schema_type.model_json_schema()
         selected["proposal_schema"] = json.dumps(schema, ensure_ascii=False)
-    examples = (
-        tuple(format_annotation_example(index, example) for index, example in enumerate(inputs.examples, 1))
-        if inputs.example_task == "annotation" and any(
-            marker == "examples" for marker, _ in stage_placeholders(prompt_set, stage.id)
+    stage_markers = {marker for marker, _ in stage_placeholders(prompt_set, stage.id)}
+    groups = effective_example_groups(inputs)
+    used_tasks = {marker.partition(".")[2] for marker in stage_markers
+                  if marker.startswith("examples.")}
+    if "examples" in stage_markers:
+        used_tasks.add("annotation")
+    rendered_examples = {
+        group.task: tuple(
+            format_annotation_example(index, example) if group.task == "annotation"
+            else format_model_example(index, example)
+            for index, example in enumerate(group.examples, 1)
         )
-        else ()
+        for group in groups
+        if group.task in used_tasks
+    }
+    rendered = render_messages(
+        prompt_set, stage.id, selected,
+        examples=rendered_examples.get("annotation", ()), example_groups=rendered_examples,
     )
-    rendered = render_messages(prompt_set, stage.id, selected, examples=examples)
     return tuple(Message(role=role, content=content) for role, content in rendered)
 
 

@@ -67,13 +67,14 @@ async def test_saved_draft_rejects_changed_prepared_identity(changed: str) -> No
     scope = ThreadScope(project_id="rg", owner_id="owner-1")
     reference = ModellingDraftRef(model_thread_id="model-1", draft_item_id="draft-1",
                                   draft_revision=1)
-    await load_saved_modelling_draft(service, scope, reference, prepared.inputs.branch)
+    await load_saved_modelling_draft(service.repository, scope, reference, prepared.inputs.branch)
     if changed == "input":
         stored_prepared["inputs"]["intent"] = "Changed but schema-valid intent"
     else:
         stored_prepared["prompt_yaml"] += "\n"
     with pytest.raises(ValueError, match="prepared modelling inputs changed"):
-        await load_saved_modelling_draft(service, scope, reference, prepared.inputs.branch)
+        await load_saved_modelling_draft(service.repository, scope, reference,
+                                        prepared.inputs.branch)
 
 
 @pytest.mark.asyncio
@@ -117,23 +118,26 @@ async def test_saved_unreviewed_proposal_forms_draft_candidate(monkeypatch, empt
     reference = ModellingDraftRef(model_thread_id="model-1", draft_item_id="draft-1",
                                   draft_revision=1)
     service = SimpleNamespace(repository=SavedRepository())
-    loaded_prepared, loaded_output = await load_saved_modelling_draft(
-        service, ThreadScope(project_id="rg", owner_id="owner-1"), reference, "proposal",
+    loaded = await load_saved_modelling_draft(
+        service.repository, ThreadScope(project_id="rg", owner_id="owner-1"),
+        reference, "proposal",
     )
-    assert loaded_prepared.input_sha256 == prepared.input_sha256
-    assert loaded_output.input_sha256 == output.input_sha256
+    assert loaded.prepared.input_sha256 == prepared.input_sha256
+    assert loaded.output.input_sha256 == output.input_sha256
     with pytest.raises(LookupError):
         await load_saved_modelling_draft(
-            service, ThreadScope(project_id="rg", owner_id="another"), reference, "proposal",
+            service.repository, ThreadScope(project_id="rg", owner_id="another"),
+            reference, "proposal",
         )
     with pytest.raises(LookupError, match="draft not found"):
         await load_saved_modelling_draft(
-            service, ThreadScope(project_id="rg", owner_id="owner-1"),
+            service.repository, ThreadScope(project_id="rg", owner_id="owner-1"),
             reference.model_copy(update={"draft_revision": 2}), "proposal",
         )
     with pytest.raises(ThreadConflict, match="branch"):
         await load_saved_modelling_draft(
-            service, ThreadScope(project_id="rg", owner_id="owner-1"), reference, "other",
+            service.repository, ThreadScope(project_id="rg", owner_id="owner-1"),
+            reference, "other",
         )
     prompt = (Path(__file__).parents[2] / "src/datamodel_workflow/generation/prompt_sets/"
               "extraction_v1.yaml").read_text(encoding="utf-8")

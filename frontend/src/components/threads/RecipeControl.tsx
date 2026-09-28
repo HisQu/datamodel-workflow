@@ -324,7 +324,7 @@ export default function RecipeControl({ api, task, ownerId, threadId, projectId 
             t("threads.recipeModifiedUnknown")}</span>)}
       </div>}
       {starterOmissions.map(item => <p key={item.id} className="threads-hint">
-        {t("threads.recipeStarterOmitted", { name: item.id === "rg_ner_opa_v1" ? "NER & OPA" : item.id,
+        {t("threads.recipeStarterOmitted", { name: item.id === "rg_ner_opa_v2" ? "NER & OPA" : item.id,
           reason: t(`threads.${item.reason === "annotation_source_unconfigured" ? "recipeAnnotationUnconfigured" :
             item.reason === "annotation_source_unavailable" ? "recipeAnnotationUnavailable" : "recipeStarterUnknownReason"}`) })}
       </p>)}

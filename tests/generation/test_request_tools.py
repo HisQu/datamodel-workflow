@@ -7,6 +7,7 @@ from src.datamodel_workflow.generation.request_tools import (
     ToolContextError, ToolInputError, execute_request_tool,
     tool_definitions,
 )
+from src.datamodel_workflow.generation.examples import AcceptedExampleGroup
 from src.datamodel_workflow.generation.stages.modelling import SourceDocument
 from src.datamodel_workflow.text_references import document_reference, segment_reference
 
@@ -38,6 +39,32 @@ def test_only_prepared_sources_and_accepted_examples_are_visible() -> None:
     for reference in ("@1/15", "10100015", "../secrets"):
         with pytest.raises(ToolInputError, match="prepared authorized"):
             execute_request_tool("source_reference", {"reference": reference}, prepared)
+
+
+def test_similar_examples_requires_explicit_task_when_two_groups_are_frozen() -> None:
+    prepared = request_tool_context()
+    annotation = prepared.example_groups[0]
+    model = AcceptedExampleGroup(
+        task="datamodel", examples=(annotation.examples[0].__class__(
+            document=annotation.examples[0].document,
+            source_text=annotation.examples[0].source_text,
+            accepted_output={"explanation": "Plan", "tbox": "TBox", "abox": "ABox"},
+            snapshot_sha256=annotation.examples[0].snapshot_sha256,
+            score=annotation.examples[0].score,
+        ),), selection_reason="selected",
+    )
+    both = replace(prepared, example_groups=(annotation, model))
+    with pytest.raises(ToolInputError, match="required"):
+        execute_request_tool("similar_examples", {}, both)
+    reply = execute_request_tool("similar_examples", {"task": "datamodel"}, both)
+    assert reply["task"] == "datamodel"
+    assert "Plan" in reply["examples"][0]["accepted_output"]["text"]
+    with pytest.raises(ToolInputError, match="absent"):
+        execute_request_tool("similar_examples", {"task": "datamodel"}, prepared)
+    definition = tool_definitions(("similar_examples",))[0]
+    assert definition.parameters["properties"]["task"]["enum"] == [
+        "annotation", "datamodel",
+    ]
     with pytest.raises(ToolContextError, match="snapshot"):
         replace(prepared, snapshot_sha256="b" * 64)
     with pytest.raises(ToolContextError, match="project scope"):

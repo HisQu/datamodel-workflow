@@ -110,9 +110,11 @@ async def prepare_saved_modelling_candidate(
     config = settings.workflow.extraction
     if config is None or config.prompt_source.ref_type != "commit":
         raise HTTPException(409, "Configure a pinned extraction prompt before a draft pilot.")
-    prepared, output = await load_saved_modelling_draft(
-        service, scope, draft, branch, check_frozen_sources=check_frozen_sources,
+    loaded = await load_saved_modelling_draft(
+        service.repository, scope, draft, branch,
+        check_frozen_sources=check_frozen_sources,
     )
+    prepared, output = loaded.prepared, loaded.output
     source = selected_prompt_source(config.prompt_source)
     prompt_file = await asyncio.to_thread(
         get_snapshot_source().read_pinned_file,

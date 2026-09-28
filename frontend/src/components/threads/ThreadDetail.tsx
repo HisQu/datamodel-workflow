@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AnnotationDraft, AnnotationEntity, CQDecisionRequest, ContinuationPreview, currentDraftReview, draftReviewDecision, hasCurrentDraftReview, isArtifactDraft, isReportDraft, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, preparedSourceDocumentsForDraft, selectedArtifactStage, selectedReportStage, sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
 import AppButton from "../ui/AppButton";
@@ -19,6 +19,7 @@ import RecipeControl from "./RecipeControl";
 import StageReviewPanel from "./StageReviewPanel";
 import { PersonalRecipeChoice } from "../../threads/recipes";
 import { checkpointSourceDocumentsByRun } from "../../threads/search";
+import { createThreadApi, threadErrorMessage } from "../../threads/api";
 
 interface Props {
   api?: ApiClient;
@@ -32,6 +33,7 @@ interface Props {
   onRetryLoad: () => void | Promise<void>;
   onEdit: (draft: AnnotationDraft) => Promise<boolean>;
   onAccept: () => Promise<void>;
+  onShareExample?: (expectedAcceptedRevision: number) => Promise<boolean>;
   onRetry: () => Promise<void>;
   onStatus: (action: "cancel" | "reject") => Promise<void>;
   onGenerateSaved: () => void;
@@ -66,7 +68,7 @@ function cloneDraft(draft: AnnotationDraft): AnnotationDraft {
 }
 
 export default function ThreadDetail({ api, thread, items, ownerId, loading, busy, error, conflict, onRetryLoad,
-  onEdit, onAccept, onRetry, onStatus, onGenerateSaved, onContinueModel, onPreviewContinuation,
+  onEdit, onAccept, onShareExample, onRetry, onStatus, onGenerateSaved, onContinueModel, onPreviewContinuation,
   onCompact, onContinueNew, publicationReady, publicationReason, onPublicationReadiness,
   onPreparePublication, onPublishPublication, onReviewModel, onSaveCQ, onReviewExtraction, onDiscussExtractionModel,
   onAddMessage, onOpenDocument, onOpenThread, onTryExtraction, onOpenExtractionBatch, generationPanel,
@@ -103,6 +105,8 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
   const sourceDocuments = draftItem ? sourceDocumentsForDraft(draftItem, attemptsById) : {};
   const modelSourceIds = draftItem ? Array.from(new Set(Object.values(
     preparedSourceDocumentsForDraft(draftItem, attemptsById)))) : [];
+  const shareCandidate = thread.task === "datamodel" && thread.status === "accepted" &&
+    Boolean(thread.current_draft) && !pendingGate;
   const draftAttempt = draftItem?.body.attempt_id ? attemptsById.get(draftItem.body.attempt_id) : undefined;
   const modelIntent = draftAttempt?.body.prepared?.inputs?.intent ?? "";
   const extractionDefaultsReady = Boolean(modelSourceIds.length && modelIntent.trim());
@@ -112,6 +116,43 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
   const [recipe, setRecipe] = useState<PersonalRecipeChoice | null>(null);
   const [recipePending, setRecipePending] = useState(false);
   const [explicitExampleMax, setExplicitExampleMax] = useState<number | null>(null);
+  const [shareState, setShareState] = useState<{
+    eligible: boolean; shared: boolean; accepted_revision: number } | null>(null);
+  const [shareError, setShareError] = useState<string | null>(null);
+  const [shareLoading, setShareLoading] = useState(false);
+  const shareRequest = useRef(0);
+  const translate = useRef(t);
+  translate.current = t;
+  useEffect(() => {
+    const request = ++shareRequest.current;
+    setShareState(null); setShareError(null); setShareLoading(false);
+    if (!api || !shareCandidate) return;
+    setShareLoading(true);
+    void createThreadApi(api).shareExampleState(thread._id).then(state => {
+      if (request === shareRequest.current) setShareState(state);
+    }).catch(cause => {
+      if (request === shareRequest.current) setShareError(threadErrorMessage(cause) ?? translate.current("threads.actionFailed"));
+    }).finally(() => { if (request === shareRequest.current) setShareLoading(false); });
+    return () => { shareRequest.current += 1; };
+  }, [api, ownerId, thread._id, thread.revision, thread.current_draft?.item_id,
+    thread.current_draft?.revision, shareCandidate]);
+  const shareModelExample = async () => {
+    if (!api || !shareState || !onShareExample) return;
+    const request = ++shareRequest.current;
+    setShareLoading(true); setShareError(null);
+    let succeeded = false;
+    try { succeeded = await onShareExample(shareState.accepted_revision); }
+    catch (cause) {
+      if (request === shareRequest.current) setShareError(threadErrorMessage(cause) ?? t("threads.actionFailed"));
+    }
+    try {
+      const state = await createThreadApi(api).shareExampleState(thread._id);
+      if (request === shareRequest.current) setShareState(state);
+    } catch (cause) {
+      if (request === shareRequest.current && succeeded)
+        setShareError(threadErrorMessage(cause) ?? t("threads.actionFailed"));
+    } finally { if (request === shareRequest.current) setShareLoading(false); }
+  };
   useEffect(() => { if (!dirty) setEdit(savedDraft ? cloneDraft(savedDraft) : null); }, [savedDraft, dirty]);
   const labels = useMemo(() => prepared?.allowed_labels ?? [], [prepared]);
   const canEditDraft = !pendingGate && (thread.status === "needs_input" || thread.status === "needs_review") && Boolean(thread.current_draft) && !busy;
@@ -187,6 +228,13 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
           onPrepare={onPreparePublication} onPublish={onPublishPublication} /> :
       <p className="threads-hint">{publicationReason === "publication_repository_unconfigured" ?
         t("threads.publicationUnavailable") : publicationReason || t("threads.publicationUnavailable")}</p>)}
+    {shareCandidate && (shareState?.eligible || shareError) && <div className="threads-actions">
+      {shareState?.eligible && (shareState.shared ?
+        <span className="threads-hint">{t("threads.modelSharedExample")}</span> :
+        <AppButton onClick={shareModelExample} disabled={busy || shareLoading || !onShareExample}>
+          {t(shareState.accepted_revision ? "threads.replaceModelExample" : "threads.shareModelExample")}</AppButton>)}
+      {shareError && <span role="alert" className="threads-error">{shareError}</span>}
+    </div>}
     <ThreadConversation thread={thread} items={items} ownerId={ownerId} busy={busy} onAddMessage={onAddMessage}
       onOpenDocument={onOpenDocument}>
     {!pendingGate && thread.task === "datamodel" && onSaveCQ &&
