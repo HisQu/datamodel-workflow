@@ -9,6 +9,7 @@ from typing import Any, Callable, Literal
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
 from MongoDBAPI.annotated import get_collection
+from MongoDBAPI.ontologies import OntologyCreate
 from rdflib import Graph
 
 from .. import branch_storage
@@ -398,9 +399,12 @@ async def _persist_ontology_updates(
     regest_id: str,
     lookup_version: str,
     updates: dict[str, Any],
-    result_version: str | None = None,
 ) -> Any | None:
     """Persist ontology updates and verify the expected field values."""
+    if "version" in updates:
+        raise ValueError(
+            "Ontology versions are immutable; insert a new ontology document instead."
+        )
     persisted_updates = dict(updates)
     updated = await branch_storage.update_ontology(
         branch_context,
@@ -411,9 +415,7 @@ async def _persist_ontology_updates(
     if not updated:
         return None
 
-    verification_version = result_version or str(
-        persisted_updates.get("version") or lookup_version
-    )
+    verification_version = lookup_version
     persisted = await branch_storage.get_ontology_by_id_and_version(
         branch_context, regest_id, verification_version
     )
@@ -426,6 +428,62 @@ async def _persist_ontology_updates(
         return None
 
     return persisted
+
+
+def _build_published_ontology_create(
+    *,
+    source_ontology: Any,
+    published_version: str,
+    tbox: str,
+    abox: str,
+    annotations: list[dict[str, Any]] | None = None,
+) -> OntologyCreate:
+    """Copy a generated snippet into an immutable, newly published version."""
+    payload = source_ontology.model_dump(
+        exclude={"mongo_id", "created_at"},
+        by_alias=False,
+    )
+    payload.update(
+        {
+            "version": published_version,
+            "ontology_name": (
+                f"Ontology for Regest {source_ontology.regest_id} v{published_version}"
+            ),
+            "tbox": tbox,
+            "abox": abox,
+            **clear_generation_placeholder_fields(),
+        }
+    )
+    if annotations is not None:
+        payload["annotations"] = annotations
+    return OntologyCreate.model_validate(payload)
+
+
+async def _create_published_ontology_version(
+    *,
+    branch_context: branch_storage.BranchContext,
+    source_ontology: Any,
+    published_version: str,
+    tbox: str,
+    abox: str,
+    annotations: list[dict[str, Any]] | None = None,
+) -> Any | None:
+    """Insert and verify a new ontology version without altering its source."""
+    ontology_data = _build_published_ontology_create(
+        source_ontology=source_ontology,
+        published_version=published_version,
+        tbox=tbox,
+        abox=abox,
+        annotations=annotations,
+    )
+    created_id = await branch_storage.add_ontology(branch_context, ontology_data)
+    if not created_id:
+        return None
+    return await branch_storage.get_ontology_by_id_and_version(
+        branch_context,
+        ontology_data.regest_id,
+        published_version,
+    )
 
 
 def _build_ontology_files_response(
@@ -2489,12 +2547,7 @@ def create_ontology_router(
                 branch_context=branch_context,
             )
 
-            ontology_updates: dict[str, Any] = {
-                "version": published_version,
-                "tbox": request.tbox,
-                "abox": request.abox,
-                **clear_generation_placeholder_fields(),
-            }
+            published_annotations: list[dict[str, Any]] | None = None
             annotation = None
             if request.annotation_version:
                 annotation = (
@@ -2505,7 +2558,7 @@ def create_ontology_router(
                     )
                 )
                 if annotation:
-                    ontology_updates["annotations"] = [
+                    published_annotations = [
                         {"annotations_collection_id": annotation.mongo_id}
                     ]
                 else:
@@ -2515,12 +2568,13 @@ def create_ontology_router(
                         request.annotation_version,
                     )
 
-            persisted_ontology = await _persist_ontology_updates(
+            persisted_ontology = await _create_published_ontology_version(
                 branch_context=branch_context,
-                regest_id=request.regest_id,
-                lookup_version=request.version,
-                updates=ontology_updates,
-                result_version=published_version,
+                source_ontology=source_ontology,
+                published_version=published_version,
+                tbox=request.tbox,
+                abox=request.abox,
+                annotations=published_annotations,
             )
             if not persisted_ontology:
                 raise HTTPException(
