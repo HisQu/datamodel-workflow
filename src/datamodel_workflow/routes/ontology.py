@@ -655,6 +655,7 @@ async def _write_ontology_file_release_to_github(
 
     logger.info("Generating annotation guidelines from ontology file set...")
     try:
+        print("DEBUG: Processed contents: ", processed_contents)
         guidelines_content = _generate_guidelines_for_processed_files(processed_contents)
     except Exception as e:
         logger.error(f"Failed to generate guidelines: {e}")
