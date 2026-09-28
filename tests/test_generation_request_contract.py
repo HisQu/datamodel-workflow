@@ -4,6 +4,8 @@ from fastapi import HTTPException
 from src.datamodel_workflow.api_models import OntologyReviewResponse
 from src.datamodel_workflow.api_models import OntologyGenerateRequest
 from src.datamodel_workflow.api_models import OntologyBranchCreateRequest
+from src.datamodel_workflow.api_models import OntologyMergeDecision
+from src.datamodel_workflow.api_models import OntologyMergePublishRequest
 from src.datamodel_workflow.api_models import OntologyUploadRequest
 from src.datamodel_workflow.api_models import E2EOntologyConfig
 from src.datamodel_workflow.ontology_contracts import (
@@ -100,6 +102,34 @@ def test_ontology_upload_request_uses_identity_as_write_target():
 
     assert request.branch == "feature_foo"
     assert request.version == "2.0.0"
+
+
+def test_ontology_merge_decision_accepts_add_target_document():
+    request = OntologyMergeDecision(
+        operation="add",
+        source_iri="rgo:MandateFactoid",
+        target_document="data/rgo_core.ttl",
+    )
+
+    assert request.target_document == "data/rgo_core.ttl"
+
+
+def test_ontology_merge_publish_request_accepts_file_set():
+    request = OntologyMergePublishRequest(
+        regest_id="10100011",
+        version="1.5.8",
+        branch="feature_foo",
+        ontology_identity={"branch": "feature_foo", "version": "1.5.9"},
+        ontology_files=[
+            {"id": "rgo_core", "ttl_content": "@prefix : <https://hisqu.de/rgo#> ."}
+        ],
+        changelog_entry="Merge review",
+        tbox="@prefix : <https://hisqu.de/rgo#> .",
+        abox="@prefix : <https://hisqu.de/rgo#> .",
+    )
+
+    assert request.ontology_files[0].id == "rgo_core"
+    assert request.ttl_content is None
 
 
 

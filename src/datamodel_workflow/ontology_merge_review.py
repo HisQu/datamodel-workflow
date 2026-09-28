@@ -46,6 +46,8 @@ from ontology_merging.similarity import (
 )
 from ontology_merging.workflow import evaluate_workflow
 
+from .ontology_file_manifest import manifest_by_id
+
 
 NON_MERGE_FIELD_PREDICATES = {str(RDF.type)}
 RGO_OPERATION_SCOPE = OperationScope(include_prefixes=("https://hisqu.de/rgo#",))
@@ -239,6 +241,7 @@ def build_merge_review(
         "regest_id": regest_id,
         "version": version,
         "target_ontology_version": target_context.version,
+        "target_documents": _target_documents_to_json(target_context),
         "explanation": str(generated_data.get("explanation") or ""),
         "prompts": {
             "system": str(prompts.get("system") or ""),
@@ -454,7 +457,11 @@ def parse_and_validate_decisions(
     )
 
     for raw_decision in decision_list:
-        source_iri = str(raw_decision.get("source_iri") or "").strip()
+        source_iri = _expand_identifier(
+            raw_decision.get("source_iri"),
+            snippet_graph,
+            label="source_iri",
+        )
         # every labeled review entity has exactly one decision
         if source_iri in seen_sources:
             raise MergeReviewError(
@@ -468,14 +475,10 @@ def parse_and_validate_decisions(
         note = str(raw_decision.get("note") or "")
         # on add we only need source_iri and operation
         if operation_name == "add":
-            target_document = str(
-                raw_decision.get("target_document")
-                or target_context.default_document_id
-            ).strip()
-            if target_document not in target_context.document.document_ids():
-                raise MergeReviewError(
-                    f"Unknown add target document: {target_document}"
-                )
+            target_document = _resolve_target_document_id(
+                raw_decision.get("target_document"),
+                target_context,
+            )
             operation = AddEntityOperation(
                 source_iri=source_iri,
                 target_document=target_document,
@@ -493,7 +496,11 @@ def parse_and_validate_decisions(
 
         # merge also requires an existing target entity that is type-compatible with source
         elif operation_name == "merge":
-            target_iri = str(raw_decision.get("target_iri") or "").strip()
+            target_iri = _expand_identifier(
+                raw_decision.get("target_iri"),
+                target_context.graph,
+                label="target_iri",
+            )
             target = target_by_iri.get(target_iri)
             if target is None:
                 raise MergeReviewError(f"Unknown merge target IRI: {target_iri}")
@@ -507,12 +514,20 @@ def parse_and_validate_decisions(
             raw_fields = raw_decision.get("fields", {})
             if not isinstance(raw_fields, dict):
                 raise MergeReviewError("Merge decisions require a fields object.")
+            fields = {
+                _expand_identifier(
+                    predicate_iri,
+                    snippet_graph,
+                    label="field predicate",
+                ): raw_action
+                for predicate_iri, raw_action in raw_fields.items()
+            }
             comparison = planner.compare_merge_fields(
                 source_iri=source_iri,
                 target_iri=target_iri,
             )
             field_actions = _parse_merge_field_decisions(
-                raw_fields,
+                fields,
                 same_fields=comparison.same_fields,
                 different_fields=comparison.different_fields,
             )
@@ -581,7 +596,10 @@ def _write_decision_json(
 
 def _namespace_prefixes_from_graph(base_graph: Graph | None) -> dict[str, str]:
     prefixes: dict[str, str] = {
-        "": "http://hisqu.de/rg_ontology/ontology/",
+        "": "https://hisqu.de/rgo#",
+        "rgo": "https://hisqu.de/rgo#",
+        "fco": "https://hisqu.de/fco#",
+        "obo": "http://purl.obolibrary.org/obo/",
         "owl": str(OWL),
         "rdf": str(RDF),
         "rdfs": str(RDFS),
@@ -593,6 +611,92 @@ def _namespace_prefixes_from_graph(base_graph: Graph | None) -> dict[str, str]:
     for prefix, namespace in base_graph.namespace_manager.namespaces():
         prefixes[str(prefix or "")] = str(namespace)
     return prefixes
+
+
+def _expand_identifier(raw_value: Any, graph: Graph, *, label: str) -> str:
+    value = str(raw_value or "").strip()
+    if not value:
+        raise MergeReviewError(f"{label} must be a non-empty string.")
+    if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*://", value) or value.startswith("urn:"):
+        return value
+    if ":" not in value:
+        return value
+    prefix, local_name = value.split(":", maxsplit=1)
+    namespace = _namespace_prefixes_from_graph(graph).get(prefix)
+    if namespace is None:
+        raise MergeReviewError(f"Unknown prefix {prefix!r} in {label}: {value}")
+    return namespace + local_name
+
+
+def _resolve_target_document_id(
+    raw_value: Any,
+    target_context: TargetOntologyContext,
+) -> str:
+    value = str(raw_value or target_context.default_document_id).strip()
+    if not value:
+        value = target_context.default_document_id
+    normalized_value = value.replace("\\", "/").strip("/")
+    document_ids = tuple(target_context.document.document_ids())
+    aliases: dict[str, str] = {}
+    manifest = manifest_by_id()
+
+    def add_alias(alias: str, document_id: str) -> None:
+        normalized_alias = alias.replace("\\", "/").strip("/")
+        if normalized_alias:
+            aliases[normalized_alias] = document_id
+
+    for document_id in document_ids:
+        add_alias(document_id, document_id)
+        default_filename = (
+            document_id if document_id.endswith(".ttl") else f"{document_id}.ttl"
+        )
+        for alias in (
+            default_filename,
+            f"data/{default_filename}",
+            f"files/raw/{default_filename}",
+            f"files/processed/{default_filename}",
+        ):
+            add_alias(alias, document_id)
+
+        entry = manifest.get(document_id)
+        if entry is not None:
+            for alias in (
+                entry.filename,
+                entry.raw_path,
+                entry.processed_path,
+                f"data/{entry.filename}",
+            ):
+                add_alias(alias, document_id)
+
+    if normalized_value in aliases:
+        return aliases[normalized_value]
+
+    suffix_matches = {
+        document_id
+        for alias, document_id in aliases.items()
+        if normalized_value.endswith(f"/{alias}")
+    }
+    if len(suffix_matches) == 1:
+        return suffix_matches.pop()
+
+    raise MergeReviewError(f"Unknown add target document: {value}")
+
+
+def _target_documents_to_json(
+    target_context: TargetOntologyContext,
+) -> list[dict[str, str]]:
+    manifest = manifest_by_id()
+    documents = []
+    for document_id in target_context.document.document_ids():
+        entry = manifest.get(document_id)
+        documents.append(
+            {
+                "id": document_id,
+                "label": entry.label if entry is not None else document_id,
+                "filename": entry.filename if entry is not None else document_id,
+            }
+        )
+    return documents
 
 
 def _declared_prefixes(content: str) -> set[str]:

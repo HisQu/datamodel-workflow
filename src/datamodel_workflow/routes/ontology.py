@@ -599,11 +599,12 @@ async def _upload_ontology_files_to_github(
         branch_context
         or await branch_storage.resolve_branch_context(version_identity.branch)
     )
-    if hasattr(payload, "ontology_files"):
-        raw_contents = _raw_ontology_contents_from_uploads(payload.ontology_files)
+    ontology_files = getattr(payload, "ontology_files", None)
+    if isinstance(payload, OntologyUploadRequest) or ontology_files:
+        raw_contents = _raw_ontology_contents_from_uploads(ontology_files or [])
     else:
-        # Temporary bridge for the existing merge-publish endpoint. That endpoint
-        # is migrated to graph-per-document publishing in the merge refactor step.
+        # Compatibility bridge for older merge-publish callers that still submit
+        # only the generation-context file.
         generation_entry = next(
             entry for entry in ontology_file_manifest() if entry.generation_context
         )

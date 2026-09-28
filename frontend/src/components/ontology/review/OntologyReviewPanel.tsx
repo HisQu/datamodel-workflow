@@ -4,6 +4,7 @@ import {
   OntologyMergeConflict,
   OntologyMergeDecisionState,
   OntologyMergeReviewData,
+  OntologyMergeTargetDocument,
 } from "../../../types/ontologyMergeReview";
 import AppButton from "../../ui/AppButton";
 import DialogFooter from "../../ui/DialogFooter";
@@ -39,6 +40,7 @@ interface OntologyReviewPanelProps {
   conflicts: OntologyMergeConflict[];
   expandedSections: ExpandedSections;
   decisions: Record<string, OntologyMergeDecisionState>;
+  targetDocuments: OntologyMergeTargetDocument[];
   allDecisionsComplete: boolean;
   unresolvedCount: number;
   onToggleSection: (section: keyof ExpandedSections) => void;
@@ -79,6 +81,7 @@ export default function OntologyReviewPanel({
   conflicts,
   expandedSections,
   decisions,
+  targetDocuments,
   allDecisionsComplete,
   unresolvedCount,
   onToggleSection,
@@ -390,6 +393,7 @@ export default function OntologyReviewPanel({
                     <OntologyMergeEntityCard
                       row={row}
                       decision={decisions[row.source.iri]}
+                      targetDocuments={targetDocuments}
                       disabled={
                         submitting ||
                         editingTbox ||

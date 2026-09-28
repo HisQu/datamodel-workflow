@@ -25,6 +25,9 @@ from src.datamodel_workflow.ontology_merge_review import (
 
 PREFIXES = """
 @prefix : <https://hisqu.de/rgo#> .
+@prefix rgo: <https://hisqu.de/rgo#> .
+@prefix fco: <https://hisqu.de/fco#> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
@@ -40,6 +43,22 @@ def _target_context(ttl: str, version: str = "1.0.0") -> TargetOntologyContext:
         graph=document.combined_graph,
         entities=extract_document_entities(document),
         default_document_id="rgo_core",
+    )
+
+
+def _multi_file_target_context(
+    documents: dict[str, str],
+    version: str = "1.0.0",
+) -> TargetOntologyContext:
+    document = OntologyDocument.from_turtle_contents(
+        {document_id: PREFIXES + ttl for document_id, ttl in documents.items()}
+    )
+    return TargetOntologyContext(
+        version=version,
+        document=document,
+        graph=document.combined_graph,
+        entities=extract_document_entities(document),
+        default_document_id=document.document_ids()[0],
     )
 
 
@@ -77,6 +96,9 @@ def test_build_merge_review_returns_add_merge_and_review_suggestions():
     operations = {
         row["source"]["iri"]: row["suggestion"]["operation"] for row in review["rows"]
     }
+    assert review["target_documents"] == [
+        {"id": "rgo_core", "label": "RGO Core", "filename": "rgo_core.ttl"}
+    ]
     assert operations["https://hisqu.de/rgo#Existing"] == "reject"
     assert operations["https://hisqu.de/rgo#MergeSource"] == "merge"
     assert operations["https://hisqu.de/rgo#ReviewSource"] == "review"
@@ -342,6 +364,67 @@ def test_debug_decisions_are_complete_validated_and_package_loadable(tmp_path):
         field.predicate_iri: field.action.value
         for field in merge_operation.field_actions
     }["http://www.w3.org/2000/01/rdf-schema#label"] == "reject"
+
+
+def test_debug_decisions_accept_compact_iris_and_document_aliases(tmp_path):
+    target = _multi_file_target_context(
+        {
+            "rgo_core": """
+                rgo:CoreAnchor a owl:Class ; rdfs:label "Core anchor"@en .
+            """,
+            "rgo_events": """
+                rgo:Benefice a owl:Class ;
+                    rdfs:label "Pfründe"@de , "benefice"@en .
+            """,
+        }
+    )
+    snippet = (
+        PREFIXES
+        + """
+        rgo:Benefice_Generated a owl:Class ;
+            rdfs:subClassOf fco:ActorRole ;
+            rdfs:label "Pfründe"@de , "benefice"@en ;
+            skos:definition "Generated Definition."@en .
+        rgo:MandateFactoid a owl:Class ;
+            rdfs:subClassOf fco:Factoid ;
+            rdfs:label "Mandate factoid"@en .
+        """
+    )
+
+    _, normalized = validate_and_write_debug_decisions(
+        regest_id="x",
+        version="1",
+        decisions=[
+            {
+                "operation": "merge",
+                "source_iri": "rgo:Benefice_Generated",
+                "target_iri": "rgo:Benefice",
+                "fields": {
+                    "rdfs:label": "reject",
+                    "skos:definition": "add",
+                },
+            },
+            {
+                "operation": "add",
+                "source_iri": "rgo:MandateFactoid",
+                "target_document": "data/rgo_core.ttl",
+            },
+        ],
+        generated_tbox=snippet,
+        target_context=target,
+        output_dir=tmp_path,
+    )
+
+    normalized_by_source = {item["source_iri"]: item for item in normalized}
+    assert normalized_by_source["https://hisqu.de/rgo#MandateFactoid"][
+        "target_document"
+    ] == "rgo_core"
+    merge = normalized_by_source["https://hisqu.de/rgo#Benefice_Generated"]
+    assert merge["target_iri"] == "https://hisqu.de/rgo#Benefice"
+    assert merge["fields"] == {
+        "http://www.w3.org/2000/01/rdf-schema#label": "reject",
+        "http://www.w3.org/2004/02/skos/core#definition": "add",
+    }
 
 
 def test_merge_validation_rejects_non_source_predicates(tmp_path):

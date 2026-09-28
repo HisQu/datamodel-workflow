@@ -5,6 +5,7 @@ import {
   OntologyMergeFieldAction,
   OntologyMergeOperation,
   OntologyMergeReviewRow,
+  OntologyMergeTargetDocument,
   OntologyRdfTerm,
   OntologyRdfTriple,
 } from "../../../types/ontologyMergeReview";
@@ -14,6 +15,7 @@ import { buildMergeFieldsForTarget } from "./ontologyMergeDecisionState";
 interface OntologyMergeEntityCardProps {
   row: OntologyMergeReviewRow;
   decision: OntologyMergeDecisionState;
+  targetDocuments: OntologyMergeTargetDocument[];
   disabled: boolean;
   t: (key: string, options?: Record<string, unknown>) => string;
   onDecisionChange: (decision: OntologyMergeDecisionState) => void;
@@ -22,6 +24,7 @@ interface OntologyMergeEntityCardProps {
 export default function OntologyMergeEntityCard({
   row,
   decision,
+  targetDocuments,
   disabled,
   t,
   onDecisionChange,
@@ -71,10 +74,15 @@ export default function OntologyMergeEntityCard({
           row.candidates[0]?.entity.iri ||
           ""
         : "";
+    const targetDocument =
+      operation === "add"
+        ? decision.target_document || targetDocuments[0]?.id || ""
+        : "";
     onDecisionChange({
       ...decision,
       operation,
       target_iri: targetIri,
+      target_document: targetDocument,
       fields:
         operation === "merge"
           ? buildMergeFieldsForTarget(row, targetIri)
@@ -184,6 +192,37 @@ export default function OntologyMergeEntityCard({
           <option value="reject">{t("ontologyReview.merge.operations.reject")}</option>
         </select>
       </label>
+
+      {decision.operation === "add" ? (
+        <div className="app-surface-muted rounded-md p-3">
+          <label className="block text-xs font-semibold">
+            {t("ontologyReview.merge.addTargetDocument")}
+            <select
+              aria-label={t("ontologyReview.merge.addTargetDocument")}
+              value={decision.target_document || ""}
+              onChange={(event) =>
+                onDecisionChange({
+                  ...decision,
+                  target_document: event.target.value,
+                })
+              }
+              disabled={disabled || !targetDocuments.length}
+              className={`${FORM_SELECT_CLASS} mt-1`}
+            >
+              <option value="">
+                {targetDocuments.length
+                  ? t("ontologyReview.merge.chooseAddTarget")
+                  : t("ontologyReview.merge.noTargetDocuments")}
+              </option>
+              {targetDocuments.map((document) => (
+                <option key={document.id} value={document.id}>
+                  {document.label} ({document.filename})
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      ) : null}
 
       {decision.operation === "merge" ? (
         <div className="app-surface-muted space-y-4 rounded-md p-3">

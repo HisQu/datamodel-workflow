@@ -143,7 +143,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       setPendingPublishResult(null);
       const data = await fetchMergeReviewData();
       setReviewData(data);
-      setDecisions(buildInitialDecisionMap(data.rows));
+      setDecisions(buildInitialDecisionMap(data.rows, data.target_documents));
       setEditingTbox(false);
       setTboxDraft("");
       setTboxEditError(null);
@@ -226,7 +226,12 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       try {
         const refreshedReview = await fetchMergeReviewData();
         setReviewData(refreshedReview);
-        setDecisions(buildInitialDecisionMap(refreshedReview.rows));
+        setDecisions(
+          buildInitialDecisionMap(
+            refreshedReview.rows,
+            refreshedReview.target_documents
+          )
+        );
         setConflicts([]);
         setSubmitResult(null);
         setPendingPublishResult(null);
@@ -384,7 +389,16 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
     versionType: "major" | "minor" | "patch",
     commitMessage: string
   ): Promise<boolean> => {
-    if (!pendingPublishResult?.merged_ontology_ttl?.trim()) {
+    if (!pendingPublishResult) {
+      throw new Error(t("ontologyReview.merge.publishMissingMergedOntology"));
+    }
+    const mergedOntologyFiles = Object.entries(
+      pendingPublishResult.merged_ontology_files || {}
+    )
+      .filter(([, ttlContent]) => ttlContent.trim())
+      .map(([id, ttlContent]) => ({ id, ttl_content: ttlContent }));
+    const fallbackMergedTtl = pendingPublishResult.merged_ontology_ttl?.trim();
+    if (!mergedOntologyFiles.length && !fallbackMergedTtl) {
       throw new Error(t("ontologyReview.merge.publishMissingMergedOntology"));
     }
     if (
@@ -424,7 +438,8 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
           regest_id: regestId,
           version,
           branch: activeBranch,
-          ttl_content: pendingPublishResult.merged_ontology_ttl,
+          ontology_files: mergedOntologyFiles,
+          ttl_content: fallbackMergedTtl,
           ontology_identity: ontologyVersionIdentity(activeBranch, nextVersion),
           changelog_entry: commitMessage,
           commit_prefix: `[${versionType.toUpperCase()}] `,
@@ -637,6 +652,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
           conflicts={conflicts}
           expandedSections={expandedSections}
           decisions={decisions}
+          targetDocuments={reviewData?.target_documents || []}
           allDecisionsComplete={allDecisionsComplete}
           unresolvedCount={unresolvedCount}
           onToggleSection={(section) =>
