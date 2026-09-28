@@ -412,6 +412,7 @@ def test_record_annotation_reuses_one_exact_scripted_starter_reply(tmp_path):
     assert research_trial_provider.load_cursor(cursor) == ("ner-record", 1)
 
 
+@pytest.mark.integration
 def test_saved_starter_replies_keep_distinct_full_model_and_composed_orders(tmp_path):
     cursor = tmp_path / "cursor.txt"
     cursor.write_text(json.dumps({"scenario": "starter-proofs", "step": 0}),
