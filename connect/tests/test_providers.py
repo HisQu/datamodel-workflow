@@ -42,7 +42,8 @@ async def test_gta_status_projection_includes_claude_verified_boundary(
             "signed_in",
             "subscription",
             "unverified",
-            "unverified",
+            "execution_boundary_unverified",
+            tuple(Model(f"codex-{index}", f"Codex {index}") for index in range(105)),
         ),
         Status("google", False, None, "unknown", "unknown", "unverified", "cli_absent"),
         Status(
@@ -67,7 +68,7 @@ async def test_gta_status_projection_includes_claude_verified_boundary(
             statuses[2],
             capability_state="ready",
             reason_code="capability_verified",
-            models=(Model("default", "Default"),),
+            models=(Model("default", "Default"), Model("overlong", "x" * 161)),
         )
 
     local.probe_local_providers = all_statuses  # type: ignore[attr-defined]
@@ -79,6 +80,10 @@ async def test_gta_status_projection_includes_claude_verified_boundary(
     assert reported[2]["capability_state"] == "ready"
     assert reported[2]["cli_version"] == "2.0.0"
     assert reported[2]["models"] == [{"id": "default", "label": "Default"}]
+    assert reported[0]["capability_state"] == "unverified"
+    assert reported[0]["reason_code"] == "execution_boundary_unverified"
+    assert len(reported[0]["models"]) == 100
+    assert reported[0]["models"][-1]["id"] == "codex-99"
     json.dumps(reported)
     assert reported[1]["installed"] is False
     assert all("credential" not in item for item in reported)

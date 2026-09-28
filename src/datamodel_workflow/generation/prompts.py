@@ -101,8 +101,8 @@ class PromptStage(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     id: str = Field(pattern=r"^[a-z][a-z0-9_-]*$")
-    parser: Literal["annotation", "cq", "plan", "model", "extract"]
-    validator: Literal["annotation", "cq", "plan", "model", "extract"]
+    parser: Literal["annotation", "cq", "plan", "model", "tbox", "abox", "shacl", "extract"]
+    validator: Literal["annotation", "cq", "plan", "model", "tbox", "abox", "shacl", "extract"]
     depends_on: tuple[str, ...] = ()
     inputs: dict[str, str] = Field(default_factory=dict, exclude_if=lambda value: not value)
     tools: tuple[Literal[
@@ -242,6 +242,13 @@ def bundled_cq_prompt() -> str:
     """Installed prompt text for a composable proposed-question stage."""
     return resources.files(__package__).joinpath(
         "prompt_sets/cq_stage_v1.yaml"
+    ).read_text(encoding="utf-8")
+
+
+def bundled_artifact_stages_prompt() -> str:
+    """Server-owned starter messages for independent and composed RDF stages."""
+    return resources.files(__package__).joinpath(
+        "prompt_sets/artifact_stages_v1.yaml"
     ).read_text(encoding="utf-8")
 
 

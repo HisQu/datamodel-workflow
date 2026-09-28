@@ -30,7 +30,22 @@ CQ_ONLY_STEPS = (
     ("cq", "Translate the research intent into proposed plain-language competency questions.", "cq_initial.json"),
     ("cq", "Translate the research intent into proposed plain-language competency questions.", "cq_revised.json"),
 )
-SCENARIOS = {"research-loop": RESEARCH_LOOP_STEPS, "cq-only": CQ_ONLY_STEPS}
+MODEL_FIXTURE = "model_initial.json"
+ARTIFACT_STEPS = (
+    ("tbox", "D2 standalone TBox trial:", MODEL_FIXTURE),
+    ("abox", "D2 standalone ABox trial:", MODEL_FIXTURE),
+    ("shacl", "D2 standalone SHACL trial:", MODEL_FIXTURE),
+    ("plan", "D2 composed model trial:", "plan_initial.json"),
+    ("tbox", "D2 composed model trial:", MODEL_FIXTURE),
+    ("abox", "D2 composed model trial:", MODEL_FIXTURE),
+    ("shacl", "D2 composed model trial:", MODEL_FIXTURE),
+    ("model", "D2 composed model trial:", MODEL_FIXTURE),
+)
+SCENARIOS = {
+    "research-loop": RESEARCH_LOOP_STEPS,
+    "cq-only": CQ_ONLY_STEPS,
+    "artifact-parts": ARTIFACT_STEPS,
+}
 AUTHOR_QUESTION = "Which petitioner is named in each selected record?"
 CQ_REVISION = "Who petitioned in each record?"
 EXTRACTION_CORRECTION = "Keep Alice's petition separate in the extraction."
@@ -74,10 +89,30 @@ def validate_cq_prompt(content: str, index: int) -> None:
         raise ValueError("CQ revision omitted the saved correction")
 
 
-def _alice_source_id(prompt: str, kind: str) -> str:
+def validate_artifact_prompt(content: str, index: int, kind: str) -> None:
+    expected = {
+        "plan": ("Research intent:", "PlanProposal"),
+        "tbox": ("Propose only TBox declarations", "TBoxProposal"),
+        "abox": ("Propose only source-grounded ABox assertions", "ABoxProposal"),
+        "shacl": ("Propose only owned SHACL shapes", "SHACLProposal"),
+        "model": ("Complete the bound ontology proposal", "ModelCompletionProposal"),
+    }
+    if any(marker not in content for marker in expected[kind]):
+        raise ValueError(f"Artifact step {index + 1} omitted its {kind} contract")
+    if index >= 4:
+        upstream = {
+            4: ("plan",), 5: ("plan", "tbox"),
+            6: ("plan", "tbox", "abox"),
+            7: ("plan", "tbox", "abox", "shacl"),
+        }[index]
+        if any(f"Bound {port} proposal:" not in content for port in upstream):
+            raise ValueError(f"Artifact step {index + 1} omitted its bound upstream output")
+
+
+def _alice_source_id(prompt: str, kind: str, scenario: str) -> str:
     marker = (
         "Exact source and offsets:" if kind == "extract"
-        else "Sources:" if kind == "cq"
+        else "Sources:" if (kind == "cq" or scenario == "artifact-parts" and kind != "plan")
         else "Exact selected source revisions and segment offsets:"
     )
     before, separator, after = prompt.partition(marker)
@@ -102,6 +137,35 @@ def _alice_source_id(prompt: str, kind: str) -> str:
             raise ValueError("Fixture source identity or text changed")
     return next(item["source_id"] for item in sources
                 if item["document"]["document_id"] == "99993101")
+
+
+def fixture_reply(scenario: str, kind: str, filename: str, source_id: str) -> str:
+    reply = (FIXTURES / filename).read_text(encoding="utf-8")
+    if scenario == "artifact-parts" and kind != "plan":
+        fixture = json.loads(reply)
+        fields = {
+            "tbox": ("summary", "tbox", "tbox_removals_nt"),
+            "abox": ("summary", "abox", "evidence"),
+            "shacl": ("summary", "shapes", "shape_removals_nt"),
+            "model": ("summary", "queries"),
+        }[kind]
+        proposal = {field: (fixture.get(field, "") if field in {
+            "tbox_removals_nt", "shape_removals_nt",
+        } else fixture[field]) for field in fields}
+        if kind == "abox":
+            for evidence in proposal["evidence"]:
+                if evidence["source_id"] != "{alice_source_id}":
+                    raise ValueError("Fixture evidence source marker changed")
+                evidence["source_id"] = source_id
+        return json.dumps(proposal, ensure_ascii=False)
+    if kind in {"plan", "cq"}:
+        return reply
+    fixture = json.loads(reply)
+    for evidence in fixture["evidence"]:
+        if evidence["source_id"] != "{alice_source_id}":
+            raise ValueError("Fixture evidence source marker changed")
+        evidence["source_id"] = source_id
+    return json.dumps(fixture, ensure_ascii=False)
 
 
 class FixtureServer(ThreadingHTTPServer):
@@ -169,21 +233,16 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 kind, marker, filename = self.server.steps[index]
                 if marker not in content or "Alice petitioned" not in content:
                     raise ValueError(f"Unexpected prompt for fixture step {index + 1}")
-                if self.server.scenario == "cq-only":
+                if self.server.scenario == "artifact-parts":
+                    validate_artifact_prompt(content, index, kind)
+                elif self.server.scenario == "cq-only":
                     validate_cq_prompt(content, index)
                 else:
                     validate_research_prompt(content, index, kind)
                 if kind == "extract" and "Bob petitioned" in content:
                     raise ValueError("Extraction must use the selected Alice record only")
-                source_id = _alice_source_id(content, kind)
-                reply = (FIXTURES / filename).read_text(encoding="utf-8")
-                if kind not in {"plan", "cq"}:
-                    fixture = json.loads(reply)
-                    for evidence in fixture["evidence"]:
-                        if evidence["source_id"] != "{alice_source_id}":
-                            raise ValueError("Fixture evidence source marker changed")
-                        evidence["source_id"] = source_id
-                    reply = json.dumps(fixture, ensure_ascii=False)
+                source_id = _alice_source_id(content, kind, self.server.scenario)
+                reply = fixture_reply(self.server.scenario, kind, filename, source_id)
                 self.server.advance()
         except (KeyError, TypeError, ValueError, OSError, json.JSONDecodeError) as error:
             self._json(409, {"error": {"message": str(error)}})

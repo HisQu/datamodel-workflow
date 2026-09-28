@@ -90,6 +90,12 @@ class ProposedQuery(FrozenModel):
     query: str = Field(min_length=1, max_length=50_000)
 
 
+def validate_unique_queries(queries: tuple[ProposedQuery, ...]) -> None:
+    ids = [query.question_id for query in queries]
+    if len(ids) != len(set(ids)):
+        raise ValueError("model query IDs must be unique")
+
+
 class AssertionRef(FrozenModel):
     subject_iri: str = Field(min_length=1)
     predicate_iri: str = Field(min_length=1)
@@ -130,9 +136,7 @@ class ModelProposal(FrozenModel):
 
     @model_validator(mode="after")
     def unique_queries(self) -> Self:
-        ids = [query.question_id for query in self.queries]
-        if len(ids) != len(set(ids)):
-            raise ValueError("model query IDs must be unique")
+        validate_unique_queries(self.queries)
         return self
 
 
@@ -311,13 +315,13 @@ def _matches_object(term: RdfTerm, actual: object) -> bool:
     return comparable_rdf_term(term) == comparable_rdf_term(parsed)
 
 
-def _abox_graph(abox: str) -> Graph:
+def _abox_graph(abox: str, max_triples: int = _MAX_RDF_TRIPLES) -> Graph:
     content = abox.encode("utf-8")
     return parse_rdf(
         RdfInput(
             path="proposed-abox.ttl", content=content, sha256=utf8_sha256(abox)
         ),
-        _MAX_RDF_TRIPLES,
+        max_triples,
     )
 
 
@@ -339,6 +343,7 @@ def validate_assertion_evidence(
     sources: tuple[SourceDocument, ...],
     *,
     required_assertions: tuple[AssertionRef, ...] | None = None,
+    max_triples: int = _MAX_RDF_TRIPLES,
 ) -> EvidenceCheck:
     """Check citations and optional asserted-relation coverage, not historical truth.
 
@@ -356,7 +361,7 @@ def validate_assertion_evidence(
             )
         )
     try:
-        abox = _abox_graph(abox_text)
+        abox = _abox_graph(abox_text, max_triples)
     except ValueError as error:
         return EvidenceCheck(
             issues=(

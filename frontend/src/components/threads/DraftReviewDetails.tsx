@@ -1,6 +1,23 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { SourceEvidence } from "../../threads/types";
+import { DraftReport, DraftReviewDecision, SourceEvidence } from "../../threads/types";
+
+export function DraftCheckStatus({ report, reviewDecision, passedText, needsWorkText, warnings = [] }: {
+  report?: DraftReport;
+  reviewDecision?: DraftReviewDecision;
+  passedText: string;
+  needsWorkText: string;
+  warnings?: readonly string[];
+}) {
+  const { t } = useTranslation();
+  const issues = report?.issues ?? [];
+  return <div className={reviewDecision === "changes_requested" || !report?.valid ? "threads-error" : "threads-notice"}>
+    {reviewDecision ? t(`threads.reviewDecision.${reviewDecision}`) : report?.valid ? passedText : needsWorkText}
+    {issues.length > 0 && <ul>{issues.map((issue, index) => <li key={index}>
+      {issue.location ? `${issue.location}: ` : ""}{issue.message}</li>)}</ul>}
+    {warnings.map((warning, index) => <p key={index}>{warning}</p>)}
+  </div>;
+}
 
 export function CodeDetails({ title, content }: { title: string; content?: string | null }) {
   const [open, setOpen] = useState(false);

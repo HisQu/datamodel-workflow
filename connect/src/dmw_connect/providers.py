@@ -9,6 +9,8 @@ from dataclasses import replace
 from typing import Any
 
 _PROBE_CLOSE_SECONDS = 2.0
+_MAX_ADVERTISED_MODELS = 100
+_MAX_MODEL_FIELD_LENGTH = 160
 
 
 async def probe_observations() -> list[dict[str, Any]]:
@@ -49,7 +51,9 @@ async def probe_observations() -> list[dict[str, Any]]:
             "reason_code": status.reason_code,
             "models": [
                 {"id": model.id, "label": model.label}
-                for model in getattr(status, "models", ())
+                for model in getattr(status, "models", ())[:_MAX_ADVERTISED_MODELS]
+                if 0 < len(model.id) <= _MAX_MODEL_FIELD_LENGTH
+                and 0 < len(model.label) <= _MAX_MODEL_FIELD_LENGTH
             ],
         }
         for status in statuses

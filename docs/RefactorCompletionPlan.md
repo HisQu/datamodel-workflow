@@ -1,6 +1,6 @@
 # Refactor completion plan
 
-Updated 2026-09-28 after D1 and the first D2 browser trials on `refactor/datamodel-workflow`.
+Updated 2026-09-28 after D1 and the independent-artifact D2 browser trials on `refactor/datamodel-workflow`.
 This is the **single current delivery order and remaining-work ledger**. The
 [overall plan](refactor_plan.md) defines product intent; existing Workpackage1–31
 and Workpackage9a retain their detailed contracts and acceptance criteria.
@@ -63,7 +63,7 @@ package records are supporting evidence rather than additional scheduling author
 | Delivery | User outcome | Current state | Prerequisite |
 | --- | --- | --- | --- |
 | D1 | Complete the existing research loop in the current frontend | **Software verified**: complete deterministic browser journey, reviewed corrections and private-user isolation; historian/live-release acceptance remains separate | Existing foundation |
-| D2 | Compose and revise the full research workflow | **Active**: CQ-only execution and decisions from saved intent delivered; independent ontology/shape outputs are next | D1 complete; extend the same artifact/continuation contract |
+| D2 | Compose and revise the full research workflow | **Active**: CQ-only and independent TBox/ABox/SHACL workflows verified in the browser; composed model preserves their exact bytes. Typed verification and AI assessment are next | D1 complete; extend the same artifact/continuation contract |
 | D3 | Prepare and integrate a corpus through that workflow | Partial: revisions/imports work; derivatives and mapping remain | D1 source contract; D2 for integrated mapping stages |
 | D4 | Release, batch-extract and export checked results | Partial drafts/publication; extraction release/export remain | D4a model publication can follow D1 immediately; D4b extraction release uses its model receipt and reviewed pilot; D4c export uses the extraction release. D2/D3 required only for newly composed/mapped paths. |
 | D5 | Connect personal models without developer assistance | Partial API/Claude paths | Existing GTA/DMW boundary; can run alongside D1–D4 |
@@ -95,7 +95,7 @@ remains open.
 | 1 | D1 orchestrator: connect the existing fixture, current browser controls and exact record/thread references into the full draft journey | **Passed:** [repeatable local walkthrough](RefactorLocalAcceptance.md#repeatable-research-loop-without-api-charges), current app/worker/checker, scripted provider and real local Git prompt adapter |
 | 2 | D1 affected module owners: fix only gaps found, consolidate duplicate transition logic, migrate any replaced caller | **Passed:** saved-attempt handoff defaults replace mutable-message/link fallbacks; automatic example selection replaces the unconditional maximum; full journey and focused failure/isolation checks pass |
 | 3 | D2 generation + thread owners: enable CQ-only terminal execution and initial-intent decisions, consuming the existing CQ artifact/parser and decision service | **Passed:** author from saved intent, select a versioned recipe, generate/review/revise questions, preserve drafts and verify private access. Browser, regression and boundary checks passed; [evidence](RefactorLocalAcceptance.md#question-only-workflow) |
-| 4 | D2 generation + checker owners: separate TBox/ABox/SHACL outputs, then add typed verification and AI assessment | Each addition has a real recipe consumer, displayed output and relevant checker; no duplicate parsing/provider loops |
+| 4 | D2 generation + checker owners: separate TBox/ABox/SHACL outputs, then add typed verification and AI assessment | Independent artifacts and composed model **browser verified**: four saved recipes, exact reload/preview identities, scoped review and private-user isolation; [evidence](RefactorLocalAcceptance.md#independent-model-parts-and-composed-workflow). Typed verification and AI assessment remain next; reuse the same checker and provider loop |
 | 5 | D2 thread owner: add durable human review continuation over those artifacts | Restart/resume/stale-review/cancel tests; completed provider stages are not replayed; private and shared decisions keep distinct authority |
 | 6 | D2 prompt/tool owners: reusable prompt components, compatible examples and scoped material references/search | Saved text composes the same prepared messages; revocation/access tests and exact citations; inspect preview in the current editor |
 
@@ -172,9 +172,27 @@ grants no extraction or publication authority. The [browser trial](RefactorLocal
 proved two attempts, preserved drafts, exact preview identities and private access.
 Generated proposals require selected source material; manual authoring can precede
 source selection. Broader shared/catalogue sources and optional CQ-Manager capture
-remain open. Current recipe controls require reselecting a personal recipe after
-page reload; persist that choice at the recipe owner in the prompt-control batch,
-without inferring it from mutable messages or rewriting saved attempts.
+remain open. Personal recipe choices now survive a page reload within the browser
+session and restore their exact Git commit through the existing prompt service.
+Unavailable or mismatched saved revisions block generation until an explicit
+choice; later recipe edits do not silently select a newer revision.
+
+**Independent artifacts browser verified:** separate TBox, ABox and SHACL starters
+run through the same worker, parser and bounded checks. A complete model recipe
+binds those exact outputs and supplies only the remaining summary and queries;
+it does not ask a provider to regenerate the RDF. Shared owned-patch builders
+serve partial and complete checks. Each partial review binds the exact draft and
+stage, without model publication or extraction authority. The deterministic
+browser trial used two fictional records and eight scripted provider responses;
+it checked all four saved recipes, reload, preview/run identity, review, source
+links and private access. This establishes software behaviour, not historical
+quality. Model-to-partial revisions and invalid-draft continuation are covered by
+regressions at the shared output/context owners.
+
+Version 2 currently has one selected terminal output. Every executed stage must
+feed that output, so a disconnected step cannot quietly spend tokens on unused
+work. Use a separate question-only recipe to explore alternatives; any future
+multi-output execution needs explicit selected outputs and review semantics.
 
 1. Extend [PromptSet](../src/datamodel_workflow/generation/prompts.py) and the
    [stage catalogue/resolver](../src/datamodel_workflow/generation/pipelines.py)

@@ -8,14 +8,11 @@ from typing import Any, Literal
 from uuid import uuid4
 
 from ..content_hash import json_sha256
-from ..generation.modelling import (
-    PreparedModellingRun,
-    PriorModellingProposal,
-    SelectedCQs,
-    prepare_modelling,
+from ..generation.modelling import prepare_modelling
+from ..generation.modelling_inputs import PreparedModellingRun, PriorModellingProposal, SelectedCQs
+from ..generation.modelling_output import (
+    ModellingOutput, selected_artifact_proposal, selected_cq_proposal,
 )
-from ..generation.modelling_output import ModellingOutput, selected_cq_proposal
-from ..generation.stages.modelling import CQProposal, ModelProposal, PlanProposal
 from .carry_forward import carry_forward
 from .context_items import context_items
 from .cq_decisions import load_cq_decision_item, selected_cqs_from_item
@@ -36,12 +33,22 @@ class ModellingTurn:
 
 
 def _prior_proposal(draft: dict[str, Any]) -> PriorModellingProposal:
-    return PriorModellingProposal(
-        artifact_ref=f"{draft['thread_id']}/{draft['item_id']}/{draft['revision']}",
-        cqs=CQProposal.model_validate_json(json.dumps(draft["cqs"])) if draft.get("cqs") else None,
-        plan=PlanProposal.model_validate_json(json.dumps(draft["plan"])) if draft.get("plan") else None,
-        model=ModelProposal.model_validate_json(json.dumps(draft["model"])) if draft.get("model") else None,
-    )
+    return PriorModellingProposal.model_validate_json(json.dumps({
+        "artifact_ref": f"{draft['thread_id']}/{draft['item_id']}/{draft['revision']}",
+        "cqs": draft.get("cqs"), "plan": draft.get("plan"), "model": draft.get("model"),
+        "artifact_kind": draft.get("artifact_kind") if draft.get("artifact") else None,
+        "artifact": draft.get("artifact"),
+    }))
+
+
+def _inherited_draft(
+    current: dict[str, Any] | None, prior: dict[str, Any] | None,
+) -> dict[str, Any] | None:
+    if (current and current.get("artifact_kind") and current.get("artifact") is None
+            and prior and prior.get("artifact_kind") == current["artifact_kind"]
+            and prior.get("artifact") is not None):
+        return prior
+    return current or prior
 
 
 async def modelling_context(
@@ -97,7 +104,7 @@ async def modelling_context(
     if not thread.get("work"):
         if prior_draft_item_id is not None:
             raise ValueError("first modelling turn cannot reference a prior draft")
-        inherited = context["current_draft"] or context["prior_draft"]
+        inherited = _inherited_draft(context["current_draft"], context["prior_draft"])
         if inherited is not None:
             correction = corrections or "Continue the carried-forward draft."
             prior = _prior_proposal(inherited)
@@ -148,9 +155,10 @@ async def modelling_context(
         raise ValueError(
             "save a correction after the selected draft before revising it"
         )
-    draft = context["current_draft"]
-    if draft is None:
+    if context["current_draft"] is None:
         raise ThreadConflict("current draft projection is missing", thread)
+    draft = _inherited_draft(context["current_draft"], context["prior_draft"])
+    assert draft is not None
     prior = _prior_proposal(draft)
     return ModellingTurn(thread, previous.inputs.intent, corrections, prior, selected_cqs)
 
@@ -223,9 +231,10 @@ async def review_modelling(
     content = item["body"]["content"]
     prepared = prepared_run(thread["work"]["prepared"])
     kind = content.get("kind")
-    if kind not in {"datamodel", "cqs"}:
-        raise ThreadConflict("saved draft is not a modelling or CQ proposal", thread)
-    review_kind = "cq_review" if kind == "cqs" else "model_review"
+    if kind not in {"datamodel", "cqs", "tbox", "abox", "shacl"}:
+        raise ThreadConflict("saved draft is not a modelling proposal", thread)
+    review_kind = ("model_review" if kind == "datamodel" else
+                   "cq_review" if kind == "cqs" else "artifact_review")
     if await repository.items.find_one({
         "thread_id": thread_id, "type": review_kind, "body.draft_item_id": draft_item_id,
     }):
@@ -237,16 +246,23 @@ async def review_modelling(
         raise ThreadConflict("draft identities differ from the current prepared run", thread)
     if decision == "reviewed" and content.get("report", {}).get("valid") is not True:
         raise ThreadConflict("resolve the technical validation failures before review", thread)
-    cq_identity = {}
-    if kind == "cqs":
+    partial_identity: dict[str, Any] = {}
+    if kind != "datamodel":
         output = ModellingOutput.model_validate_json(json.dumps(content))
-        proposal = selected_cq_proposal(prepared, output)
+        proposal = (selected_cq_proposal(prepared, output) if kind == "cqs"
+                    else selected_artifact_proposal(prepared, output))
         if decision == "reviewed" and proposal is None:
-            raise ThreadConflict("CQ draft lacks a valid bound terminal proposal", thread)
-        cq_identity = {"cq_stage_id": output.selected_cq_stage_id,
-                       "output_sha256": json_sha256(content)}
+            raise ThreadConflict("draft lacks a valid bound terminal proposal", thread)
+        partial_identity = {"output_sha256": json_sha256(content)}
+        if kind == "cqs":
+            partial_identity["cq_stage_id"] = output.selected_cq_stage_id
+        else:
+            partial_identity.update(artifact_kind=kind,
+                                    artifact_stage_id=output.selected_artifact_stage_id)
         if proposal is not None:
-            cq_identity["cq_sha256"] = json_sha256(proposal.model_dump(mode="json"))
+            partial_identity["cq_sha256" if kind == "cqs" else "proposal_sha256"] = (
+                json_sha256(proposal.model_dump(mode="json"))
+            )
     # This receipt records the owner's interpretation. It never publishes files or
     # inserts a single-document annotation into the accepted-example collection.
     await repository._record(
@@ -254,7 +270,7 @@ async def review_modelling(
         body={"draft_item_id": draft_item_id, "draft_revision": draft_revision,
               "decision": decision, "input_sha256": content["input_sha256"],
               "prompt_sha256": content["prompt_sha256"], "reviewer_id": scope.owner_id,
-              **cq_identity},
+              **partial_identity},
         expected_revision=expected_revision,
         changes={"status": "accepted" if decision == "reviewed" else "needs_input"},
         required={"current_draft": current, "status": thread["status"],

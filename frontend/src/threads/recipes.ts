@@ -5,7 +5,8 @@ export type RecipeTask = "annotation" | "datamodel";
 export interface PersonalRecipeChoice { owner_id: string; set_id: string; commit_sha: string }
 export interface RecipeMessage { role: "system" | "developer" | "user"; template: string }
 export interface RecipeStage {
-  id: string; parser: "annotation" | "cq" | "plan" | "model"; validator: "annotation" | "cq" | "plan" | "model";
+  id: string; parser: "annotation" | "cq" | "plan" | "model" | "tbox" | "abox" | "shacl";
+  validator: "annotation" | "cq" | "plan" | "model" | "tbox" | "abox" | "shacl";
   depends_on?: string[]; inputs?: Record<string, string>; tools?: string[]; messages: RecipeMessage[];
 }
 export interface RecipeBasedOn { display_name: string; components: Array<{
@@ -106,8 +107,12 @@ export const recipeApi = (api: ApiClient) => ({
       prompt_sha256: string; blob_sha: string }>; next_cursor: string | null }>(`/api/prompt-sets/personal?${params}`);
   },
   stageTypes: (task: RecipeTask) => api.get<{ items: RecipeStageType[] }>(`/api/prompt-sets/stage-types?task=${task}`),
-  personal: (task: RecipeTask, ownerId: string, setId: string) =>
-    api.get<RecipeDocument>(`/api/prompt-sets/personal/${encodeURIComponent(ownerId)}/${encodeURIComponent(setId)}?task=${task}`),
+  personal: (task: RecipeTask, ownerId: string, setId: string, commitSha?: string) => {
+    const params = new URLSearchParams({ task });
+    if (commitSha) params.set("commit_sha", commitSha);
+    return api.get<RecipeDocument>(
+      `/api/prompt-sets/personal/${encodeURIComponent(ownerId)}/${encodeURIComponent(setId)}?${params}`);
+  },
   preview: (task: RecipeTask, content: string) => api.post<RecipePreview>("/api/prompt-sets/preview", { task, content }),
   save: (task: RecipeTask, setId: string, content: string, expectedBlobSha: string | null) =>
     api.put<{ source: { commit_sha: string }; blob_sha: string }>(

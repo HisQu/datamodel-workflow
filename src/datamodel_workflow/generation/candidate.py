@@ -22,6 +22,7 @@ from ..rdf import (
     is_schema_axiom_predicate, parse_rdf, verify_file,
 )
 from ..validation.models import RdfInput
+from .stages.artifacts import SHACLProposal, TBoxProposal
 from .stages.modelling import ModelProposal
 
 _MAX_TRIPLES = 100_000
@@ -43,13 +44,31 @@ class CandidateArtifacts:
     shape_removals_nt: str
 
 
-def _verified_graph(value: RdfInput) -> Graph:
+@dataclass(frozen=True)
+class TBoxCandidate:
+    modules: tuple[RdfInput, ...]
+    patch: PatchPlan
+    additions_nt: str
+    removals_nt: str
+
+
+@dataclass(frozen=True)
+class ShapeCandidate:
+    shape_modules: tuple[RdfInput, ...]
+    shapes: RdfInput | None
+    patch: PatchPlan
+    additions_nt: str
+    removals_nt: str
+
+
+def _verified_graph(value: RdfInput, max_triples: int = _MAX_TRIPLES) -> Graph:
     verify_file(value)
-    return parse_rdf(value, _MAX_TRIPLES)
+    return parse_rdf(value, max_triples)
 
 
 def _parse_proposal(
-    path: str, content: str, *, format: Literal["turtle", "nt"]
+    path: str, content: str, *, format: Literal["turtle", "nt"],
+    max_triples: int = _MAX_TRIPLES,
 ) -> Graph:
     if not content.strip():
         return Graph()
@@ -61,17 +80,18 @@ def _parse_proposal(
             sha256=hashlib.sha256(raw).hexdigest(),
             format=format,
         ),
-        _MAX_TRIPLES,
+        max_triples,
     )
 
 
 def _source_index(
-    sources: tuple[RdfInput, ...], target_path: str, *, allow_new: bool
+    sources: tuple[RdfInput, ...], target_path: str, *, allow_new: bool,
+    max_triples: int = _MAX_TRIPLES,
 ) -> tuple[Graph, tuple[Graph, ...], int | None]:
     paths = [source.path for source in sources]
     if len(paths) != len(set(paths)):
         raise ValueError("source paths must be unique")
-    graphs = tuple(_verified_graph(source) for source in sources)
+    graphs = tuple(_verified_graph(source, max_triples) for source in sources)
     index = paths.index(target_path) if target_path in paths else None
     if index is None and not allow_new:
         raise ValueError(f"writable source is absent: {target_path}")
@@ -210,41 +230,37 @@ def _patch_nt(triples: set[Triple]) -> str:
     return canonical_rdf_input("@candidate/patch.nt", graph, format="nt").content.decode("utf-8")
 
 
-def _combined_shapes(sources: tuple[RdfInput, ...]) -> RdfInput | None:
+def _combined_shapes(sources: tuple[RdfInput, ...], max_triples: int = _MAX_TRIPLES) -> RdfInput | None:
     if not sources:
         return None
     return combined_rdf_input(
-        "candidate-combined-shapes.ttl", sources, max_triples=_MAX_TRIPLES,
+        "candidate-combined-shapes.ttl", sources, max_triples=max_triples,
     )
 
 
-def candidate_artifacts(
-    model: ModelProposal,
+def candidate_tbox(
+    proposal: TBoxProposal,
     *,
     base_modules: tuple[RdfInput, ...],
     target_module_path: str,
     owned_namespaces: tuple[str, ...],
-    shape_modules: tuple[RdfInput, ...] = (),
-    target_shapes_path: str | None = None,
     schema_term_mode: Literal["extend_owned", "existing_only"] = "extend_owned",
-) -> CandidateArtifacts:
-    """Compose a candidate without mutating input bytes or approving a patch.
-
-    Only the selected module and selected shape file may change. A missing
-    declaration in the snippet never removes a source triple. The returned
-    combined shapes are a derived checker input, not a writable source file.
-    """
+    max_triples: int = _MAX_TRIPLES,
+) -> TBoxCandidate:
+    """Build an owned ontology patch without implying ABox or shape validity."""
     if not owned_namespaces or any(
         not namespace.endswith(("/", "#")) for namespace in owned_namespaces
     ):
         raise ValueError("owned namespaces must be explicit IRI prefixes")
     target, others, index = _source_index(
-        base_modules, target_module_path, allow_new=False
+        base_modules, target_module_path, allow_new=False, max_triples=max_triples,
     )
     assert index is not None
-    snippet = _parse_proposal("proposed-tbox.ttl", model.tbox, format="turtle")
+    snippet = _parse_proposal("proposed-tbox.ttl", proposal.tbox, format="turtle",
+                              max_triples=max_triples)
     removals = _parse_proposal(
-        "proposed-tbox-removals.nt", model.tbox_removals_nt, format="nt"
+        "proposed-tbox-removals.nt", proposal.tbox_removals_nt, format="nt",
+        max_triples=max_triples,
     )
     tbox_patch = _plan(target, others, snippet, removals, owned_namespaces)
     if schema_term_mode == "existing_only":
@@ -271,56 +287,90 @@ def candidate_artifacts(
             format=base_modules[index].format,
         )
 
+    return TBoxCandidate(
+        tuple(candidate_modules), tbox_patch,
+        _patch_nt(tbox_patch.staged_additions), _patch_nt(tbox_patch.staged_removals),
+    )
+
+
+def candidate_shapes(
+    proposal: SHACLProposal, *, shape_modules: tuple[RdfInput, ...],
+    target_shapes_path: str | None, owned_namespaces: tuple[str, ...],
+    max_triples: int = _MAX_TRIPLES,
+) -> ShapeCandidate:
+    """Build an owned shape patch; the combined graph is derived checker input."""
+    if not owned_namespaces or any(
+        not namespace.endswith(("/", "#")) for namespace in owned_namespaces
+    ):
+        raise ValueError("owned namespaces must be explicit IRI prefixes")
     if target_shapes_path is None:
-        if model.shapes.strip() or model.shape_removals_nt.strip():
+        if proposal.shapes.strip() or proposal.shape_removals_nt.strip():
             raise ValueError("shape changes need an explicit writable shape path")
-        if shape_modules:
-            for source in shape_modules:
-                _verified_graph(source)
-        shape_patch = PatchPlan()
-        candidate_shape_modules = shape_modules
-    else:
-        shape_target, shape_others, shape_index = _source_index(
-            shape_modules, target_shapes_path, allow_new=True
+        for source in shape_modules:
+            _verified_graph(source, max_triples)
+        return ShapeCandidate(shape_modules, _combined_shapes(shape_modules, max_triples),
+                              PatchPlan(), "", "")
+    shape_target, shape_others, shape_index = _source_index(
+        shape_modules, target_shapes_path, allow_new=True, max_triples=max_triples,
+    )
+    shape_snippet = _parse_proposal(
+        "proposed-shapes.ttl", proposal.shapes, format="turtle", max_triples=max_triples,
+    )
+    shape_removals = _parse_proposal(
+        "proposed-shape-removals.nt", proposal.shape_removals_nt, format="nt",
+        max_triples=max_triples,
+    )
+    shape_patch = _plan(
+        shape_target, shape_others, shape_snippet, shape_removals, owned_namespaces,
+    )
+    candidate_shape_list = list(shape_modules)
+    if shape_index is None:
+        if shape_patch.has_changes():
+            candidate_shape_list.append(canonical_rdf_input(
+                target_shapes_path, shape_patch.apply_to_copy(shape_target),
+            ))
+    elif shape_patch.has_changes():
+        candidate_shape_list[shape_index] = canonical_rdf_input(
+            target_shapes_path, shape_patch.apply_to_copy(shape_target),
+            format=shape_modules[shape_index].format,
         )
-        shape_snippet = _parse_proposal(
-            "proposed-shapes.ttl", model.shapes, format="turtle"
-        )
-        shape_removals = _parse_proposal(
-            "proposed-shape-removals.nt", model.shape_removals_nt, format="nt"
-        )
-        shape_patch = _plan(
-            shape_target,
-            shape_others,
-            shape_snippet,
-            shape_removals,
-            owned_namespaces,
-        )
-        candidate_shape_list = list(shape_modules)
-        if shape_index is None:
-            if shape_patch.has_changes():
-                candidate_shape_list.append(
-                    canonical_rdf_input(
-                        target_shapes_path,
-                        shape_patch.apply_to_copy(shape_target),
-                    )
-                )
-        elif shape_patch.has_changes():
-            candidate_shape_list[shape_index] = canonical_rdf_input(
-                target_shapes_path,
-                shape_patch.apply_to_copy(shape_target),
-                format=shape_modules[shape_index].format,
-            )
-        candidate_shape_modules = tuple(candidate_shape_list)
+    candidate_shape_modules = tuple(candidate_shape_list)
+    return ShapeCandidate(
+        candidate_shape_modules, _combined_shapes(candidate_shape_modules, max_triples),
+        shape_patch, _patch_nt(shape_patch.staged_additions),
+        _patch_nt(shape_patch.staged_removals),
+    )
+
+
+def candidate_artifacts(
+    model: ModelProposal,
+    *,
+    base_modules: tuple[RdfInput, ...],
+    target_module_path: str,
+    owned_namespaces: tuple[str, ...],
+    shape_modules: tuple[RdfInput, ...] = (),
+    target_shapes_path: str | None = None,
+    schema_term_mode: Literal["extend_owned", "existing_only"] = "extend_owned",
+    max_triples: int = _MAX_TRIPLES,
+) -> CandidateArtifacts:
+    """Compose exact owned RDF patches without mutating pinned input bytes."""
+    tbox = candidate_tbox(
+        TBoxProposal(summary=model.summary, tbox=model.tbox,
+                     tbox_removals_nt=model.tbox_removals_nt),
+        base_modules=base_modules, target_module_path=target_module_path,
+        owned_namespaces=owned_namespaces, schema_term_mode=schema_term_mode,
+        max_triples=max_triples,
+    )
+    shapes = candidate_shapes(
+        SHACLProposal(summary=model.summary, shapes=model.shapes,
+                      shape_removals_nt=model.shape_removals_nt),
+        shape_modules=shape_modules, target_shapes_path=target_shapes_path,
+        owned_namespaces=owned_namespaces, max_triples=max_triples,
+    )
 
     return CandidateArtifacts(
-        modules=tuple(candidate_modules),
-        shape_modules=tuple(candidate_shape_modules),
-        shapes=_combined_shapes(tuple(candidate_shape_modules)),
-        tbox_patch=tbox_patch,
-        shape_patch=shape_patch,
-        tbox_additions_nt=_patch_nt(tbox_patch.staged_additions),
-        tbox_removals_nt=_patch_nt(tbox_patch.staged_removals),
-        shape_additions_nt=_patch_nt(shape_patch.staged_additions),
-        shape_removals_nt=_patch_nt(shape_patch.staged_removals),
+        modules=tbox.modules, shape_modules=shapes.shape_modules, shapes=shapes.shapes,
+        tbox_patch=tbox.patch, shape_patch=shapes.patch,
+        tbox_additions_nt=tbox.additions_nt, tbox_removals_nt=tbox.removals_nt,
+        shape_additions_nt=shapes.additions_nt, shape_removals_nt=shapes.removals_nt,
     )

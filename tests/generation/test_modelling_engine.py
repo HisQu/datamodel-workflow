@@ -150,25 +150,12 @@ async def test_selected_saved_decision_is_visible_and_plan_must_preserve_questio
     assert len(adapter.requests) == 1
 
 
-@pytest.mark.asyncio
-async def test_exploratory_cq_stage_does_not_replace_selected_saved_decision() -> None:
+def test_unbound_exploratory_cq_requires_its_own_terminal_run() -> None:
     recipe = _decision_recipe(exploratory_cq=True)
-    prepared = prepare_modelling(
-        _inputs(selected_cqs=_saved_decision()), prompt_yaml=recipe, source=SOURCE,
-    )
-    preview = renderable_modelling_stage_messages(prepared)
-    assert [stage_id for stage_id, _, _ in preview] == ["questions", "plan"]
-    alternative = CQProposal.model_validate_json(json.dumps({
-        "questions": [{"id": "other", "question": "What else?", "rationale": "Exploration."}],
-    }))
-    adapter = MockAdapter([
-        _response(alternative.model_dump_json()), _response(_plan()), _response(_model()),
-    ])
-    result = await run_modelling(prepared, service=CompletionService(adapter))
-    assert result.status == "proposed"
-    assert [stage.stage_id for stage in result.stages] == ["questions", "plan", "turtle"]
-    assert "Who petitioned?" in str(adapter.requests[1].messages)
-    assert "What else?" not in str(adapter.requests[1].messages)
+    with pytest.raises(ValueError, match="stage questions .*connect it or select it as the final output"):
+        prepare_modelling(
+            _inputs(selected_cqs=_saved_decision()), prompt_yaml=recipe, source=SOURCE,
+        )
 
 
 @pytest.mark.asyncio
@@ -432,17 +419,26 @@ async def test_composed_annotation_after_plan_feeds_only_its_selected_consumer()
     prompt["schema_version"] = 2
     first_plan, model = prompt["stages"]
     first_plan["inputs"] = {}
+    first_model = json.loads(json.dumps(model))
+    first_model["id"] = "first_model"
+    first_model["inputs"] = {"plan": "plan"}
+    first_model.pop("depends_on", None)
+    first_model["messages"][-1]["template"] = first_model["messages"][-1]["template"].replace(
+        "{stage.plan.output}", "{input.plan}",
+    )
     annotation = yaml.safe_load(bundled_annotation_prompt())["stages"][0]
     second_plan = json.loads(json.dumps(first_plan))
     second_plan["id"] = "source_plan"
-    second_plan["inputs"] = {"annotations": "annotate"}
-    second_plan["messages"][-1]["template"] += "\nSelected annotations:\n{input.annotations}"
+    second_plan["inputs"] = {"annotations": "annotate", "prior_model": "first_model"}
+    second_plan["messages"][-1]["template"] += (
+        "\nSelected annotations:\n{input.annotations}\nPrior model:\n{input.prior_model}"
+    )
     model["inputs"] = {"plan": "source_plan"}
     model.pop("depends_on", None)
     model["messages"][-1]["template"] = model["messages"][-1]["template"].replace(
         "{stage.plan.output}", "{input.plan}",
     )
-    prompt["stages"] = [first_plan, annotation, second_plan, model]
+    prompt["stages"] = [first_plan, first_model, annotation, second_plan, model]
     sections = tuple(AnnotationSourceInput(
         source_id=source.source_id,
         header=SourceSection(text=source.text, start=0, end=len(source.text)),
@@ -456,7 +452,7 @@ async def test_composed_annotation_after_plan_feeds_only_its_selected_consumer()
         "plan", "annotate", "annotate",
     ]
     adapter = MockAdapter([
-        _response(_plan()),
+        _response(_plan()), _response(_model()),
         _response('Header:\nEntities: [Person: "Alice"]\nSubentries:\n'),
         _response('Header:\nEntities: [Person: "Bob"]\nSubentries:\n'),
         _response(_plan()), _response(_model()),
@@ -464,9 +460,9 @@ async def test_composed_annotation_after_plan_feeds_only_its_selected_consumer()
     result = await run_modelling(prepared, service=CompletionService(adapter))
     assert result.status == "proposed", result.stages
     assert [stage.stage_id for stage in result.stages] == [
-        "plan", "annotate", "annotate", "source_plan", "turtle",
+        "plan", "first_model", "annotate", "annotate", "source_plan", "turtle",
     ]
-    second_plan_request = "\n".join(message.content or "" for message in adapter.requests[3].messages)
+    second_plan_request = "\n".join(message.content or "" for message in adapter.requests[4].messages)
     assert "Alice" in second_plan_request and "Bob" in second_plan_request
 
 

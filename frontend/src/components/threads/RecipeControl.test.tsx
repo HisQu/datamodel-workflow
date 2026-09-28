@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { ApiClient } from "../../api/client";
 import { RecipeDocument, RecipePreview, RecipeSet } from "../../threads/recipes";
 import RecipeControl from "./RecipeControl";
+import { clearThreadWorkspaceMemory, getThreadRecipeSelection, setThreadRecipeSelection } from "../../threads/workspaceMemory";
 
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock("./WorkflowOverview", () => ({ __esModule: true, default: ({ recipe, onSelect }: any) => {
@@ -50,6 +51,136 @@ const setup = (api: ApiClient, starterItems: unknown[] = []) => {
   return { ...view, onChoiceChange, onPendingChange };
 };
 const expand = () => fireEvent.click(screen.getByRole("button", { name: "threads.recipeTitle" }));
+const threadScope = { threadId: "thread-one", projectId: "project-one", branch: "main" };
+const personalSource = { scope: "personal", owner_id: "owner", repository: "team/prompts",
+  path: "prompts/personal/owner/my_research.yaml", commit_sha: "c".repeat(40) };
+const personalDocument: RecipeDocument = { ...document, source: personalSource,
+  prompt_set: { ...recipe, id: "my_research" }, blob_sha: "d".repeat(40) };
+
+beforeEach(clearThreadWorkspaceMemory);
+
+test("reload restores an exact saved recipe to the same run selection after server revalidation", async () => {
+  let latest = personalDocument;
+  const get = jest.fn((path: string) => Promise.resolve(path.includes("/personal/") ?
+    path.includes("commit_sha=") ? personalDocument : latest :
+    path.includes("/stage-types") ? stageTypes : path.includes("/starters") ? { items: [] } :
+    path.startsWith("/api/prompt-sets/personal?") ? { items: [], next_cursor: null } : document));
+  const api = { get, post: jest.fn(), put: jest.fn() } as unknown as ApiClient;
+  const firstChoice = jest.fn();
+  const firstPending = jest.fn();
+  const first = render(<RecipeControl {...threadScope} api={api} task="datamodel" ownerId="owner" busy={false}
+    onChoiceChange={firstChoice} onPendingChange={firstPending} />);
+  expand();
+  await screen.findByText("1. plan");
+  fireEvent.change(screen.getByLabelText("threads.recipeSavedId"), { target: { value: "my_research" } });
+  fireEvent.click(screen.getByRole("button", { name: "threads.recipeLoad" }));
+  await waitFor(() => expect(firstChoice).toHaveBeenLastCalledWith({ owner_id: "owner",
+    set_id: "my_research", commit_sha: "c".repeat(40) }));
+  await act(async () => {});
+  expect(getThreadRecipeSelection({ ownerId: "owner", projectId: "project-one", branch: "main",
+    threadId: "thread-one", task: "datamodel" })).toMatchObject({ repository: personalSource.repository,
+      path: personalSource.path, commit_sha: personalSource.commit_sha });
+  first.unmount();
+  latest = { ...personalDocument, source: { ...personalSource, commit_sha: "e".repeat(40) } };
+  const restoredChoice = jest.fn();
+  const restoredPending = jest.fn();
+  render(<RecipeControl {...threadScope} api={api} task="datamodel" ownerId="owner" busy={false}
+    onChoiceChange={restoredChoice} onPendingChange={restoredPending} />);
+  await waitFor(() => expect(restoredChoice).toHaveBeenLastCalledWith({ owner_id: "owner",
+    set_id: "my_research", commit_sha: "c".repeat(40) }));
+  expect(restoredPending).toHaveBeenCalledWith(true);
+  expect(restoredPending).toHaveBeenLastCalledWith(false);
+  expect(screen.getByText(/my_research/)).toBeTruthy();
+  expect(get).toHaveBeenCalledWith(`/api/prompt-sets/personal/owner/my_research?task=datamodel&commit_sha=${"c".repeat(40)}`);
+});
+
+test("a changed or missing saved recipe blocks fallback until the researcher chooses installed", async () => {
+  const scope = { ownerId: "owner", projectId: "project-one", branch: "main",
+    threadId: "thread-one", task: "datamodel" as const };
+  setThreadRecipeSelection(scope, { task: "datamodel", owner_id: "owner", set_id: "my_research",
+    repository: "team/prompts", branch: "main", commit_sha: "c".repeat(40),
+    path: "prompts/personal/owner/my_research.yaml" });
+  const changed = { ...personalDocument, source: { ...personalSource, commit_sha: "e".repeat(40) } };
+  const get = jest.fn((path: string) => Promise.resolve(path.includes("/personal/") ? changed :
+    path.includes("/stage-types") ? stageTypes : path.includes("/starters") ? { items: [] } :
+    { ...document, can_write: false }));
+  const onChoiceChange = jest.fn();
+  const onPendingChange = jest.fn();
+  render(<RecipeControl {...threadScope} api={{ get } as unknown as ApiClient} task="datamodel" ownerId="owner"
+    busy={false} onChoiceChange={onChoiceChange} onPendingChange={onPendingChange} />);
+  expect(await screen.findByText("threads.recipeSelectionChanged")).toBeTruthy();
+  await act(async () => {
+    expand();
+    await new Promise(resolve => setTimeout(resolve, 0));
+  });
+  expect(screen.getByText("1. plan")).toBeTruthy();
+  expect(onChoiceChange).toHaveBeenLastCalledWith(null);
+  expect(onPendingChange).toHaveBeenLastCalledWith(true);
+  expect(getThreadRecipeSelection(scope)?.commit_sha).toBe("c".repeat(40));
+  fireEvent.click(screen.getByRole("button", { name: "threads.recipeInstalled" }));
+  expect(onPendingChange).toHaveBeenLastCalledWith(false);
+  expect(getThreadRecipeSelection(scope)).toBeNull();
+});
+
+test("inaccessible saved recipe remains visibly unavailable and cannot select another revision", async () => {
+  const scope = { ownerId: "owner", projectId: "project-one", branch: "main",
+    threadId: "thread-one", task: "datamodel" as const };
+  setThreadRecipeSelection(scope, { task: "datamodel", owner_id: "owner", set_id: "my_research",
+    repository: "team/prompts", branch: "main", commit_sha: "c".repeat(40),
+    path: "prompts/personal/owner/my_research.yaml" });
+  const get = jest.fn((path: string) => path.includes("/personal/") ? Promise.reject(new Error("denied")) :
+    Promise.resolve(path.includes("/stage-types") ? stageTypes : path.includes("/starters") ? { items: [] } :
+      { ...document, can_write: false }));
+  const onChoiceChange = jest.fn();
+  const onPendingChange = jest.fn();
+  render(<RecipeControl {...threadScope} api={{ get } as unknown as ApiClient} task="datamodel" ownerId="owner"
+    busy={false} onChoiceChange={onChoiceChange} onPendingChange={onPendingChange} />);
+  expect(await screen.findByText("threads.recipeSelectionUnavailable")).toBeTruthy();
+  expect(onChoiceChange).toHaveBeenLastCalledWith(null);
+  expect(onPendingChange).toHaveBeenLastCalledWith(true);
+});
+
+test("malformed saved selection cannot silently fall back to the installed recipe", () => {
+  const scope = { ownerId: "owner", projectId: "project-one", branch: "main",
+    threadId: "thread-one", task: "datamodel" as const };
+  setThreadRecipeSelection(scope, { task: "datamodel", owner_id: "owner", set_id: "my_research",
+    repository: "team/prompts", branch: "main", commit_sha: "c".repeat(40),
+    path: "prompts/personal/owner/my_research.yaml" });
+  const storageKey = Object.keys(sessionStorage).find(key => key.startsWith("thread-recipe-selection:"));
+  expect(storageKey).toBeTruthy();
+  sessionStorage.setItem(storageKey!, "{broken-json");
+  const onChoiceChange = jest.fn();
+  const onPendingChange = jest.fn();
+  const get = jest.fn();
+  render(<RecipeControl {...threadScope} api={{ get } as unknown as ApiClient} task="datamodel" ownerId="owner"
+    busy={false} onChoiceChange={onChoiceChange} onPendingChange={onPendingChange} />);
+  expect(screen.getByRole("alert").textContent).toBe("threads.recipeSelectionInvalid");
+  expect(onChoiceChange).toHaveBeenLastCalledWith(null);
+  expect(onPendingChange).toHaveBeenLastCalledWith(true);
+  expect(get).not.toHaveBeenCalled();
+  expect(() => getThreadRecipeSelection(scope)).toThrow("invalid stored recipe selection");
+});
+
+test("late restoration cannot select a previous thread's private recipe", async () => {
+  const scope = { ownerId: "owner", projectId: "project-one", branch: "main",
+    threadId: "thread-one", task: "datamodel" as const };
+  setThreadRecipeSelection(scope, { task: "datamodel", owner_id: "owner", set_id: "my_research",
+    repository: "team/prompts", branch: "main", commit_sha: "c".repeat(40),
+    path: "prompts/personal/owner/my_research.yaml" });
+  const pending = deferred<RecipeDocument>();
+  const get = jest.fn(() => pending.promise);
+  const onChoiceChange = jest.fn();
+  const onPendingChange = jest.fn();
+  const props = { api: { get } as unknown as ApiClient, task: "datamodel" as const, ownerId: "owner",
+    projectId: "project-one", branch: "main", busy: false, onChoiceChange, onPendingChange };
+  const view = render(<RecipeControl {...props} threadId="thread-one" />);
+  expect(onPendingChange).toHaveBeenLastCalledWith(true);
+  view.rerender(<RecipeControl {...props} threadId="thread-two" />);
+  await act(async () => pending.resolve(personalDocument));
+  expect(onChoiceChange).toHaveBeenLastCalledWith(null);
+  expect(onPendingChange).toHaveBeenLastCalledWith(false);
+  expect(screen.queryByText(/my_research/)).toBeNull();
+});
 
 test("saved recipes can be browsed through an empty catalog page", async () => {
   const get = jest.fn((path: string) => Promise.resolve(path.startsWith("/api/prompt-sets/default") ? document :

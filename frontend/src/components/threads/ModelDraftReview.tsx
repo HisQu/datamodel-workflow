@@ -1,7 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { DatamodelDraft } from "../../threads/types";
-import { CodeDetails, ReportDetails, SourceEvidenceList } from "./DraftReviewDetails";
+import { DatamodelDraft, DraftReviewDecision } from "../../threads/types";
+import { CodeDetails, DraftCheckStatus, ReportDetails, SourceEvidenceList } from "./DraftReviewDetails";
 import CQProposalDetails from "./CQProposalDetails";
 
 interface Props {
@@ -9,13 +9,14 @@ interface Props {
   revision?: number;
   sourceDocuments?: Record<string, string>;
   onOpenDocument?: (documentId: string) => void;
+  reviewDecision?: DraftReviewDecision;
 }
 
 function countTriples(content?: string): number {
   return content?.split("\n").filter(line => line.trim()).length ?? 0;
 }
 
-export default function ModelDraftReview({ content, revision, sourceDocuments = {}, onOpenDocument }: Props) {
+export default function ModelDraftReview({ content, revision, sourceDocuments = {}, onOpenDocument, reviewDecision }: Props) {
   const { t } = useTranslation();
   const plan = (content.selected_plan_stage_id
     ? content.stages?.find(stage => stage.stage_id === content.selected_plan_stage_id &&
@@ -30,7 +31,6 @@ export default function ModelDraftReview({ content, revision, sourceDocuments = 
   const candidate = modelStage?.candidate;
   const questionProposal = plan ?? cqStage?.proposal;
   const questions = questionProposal?.questions ?? [];
-  const issues = content.report?.issues ?? [];
   return <section className="threads-review threads-model-review" aria-label={t("threads.modelDraftReview")}>
     <div className="threads-section-heading"><h3>{t("threads.modelDraftReview")}</h3>
       {revision !== undefined && <span>{t("threads.revision", { revision })}</span>}</div>
@@ -46,12 +46,9 @@ export default function ModelDraftReview({ content, revision, sourceDocuments = 
       </ul></>}
     {Boolean(model?.evidence?.length) && <><h4>{t("threads.sourceEvidence")}</h4>
       <SourceEvidenceList evidence={model!.evidence!} sourceDocuments={sourceDocuments} onOpenDocument={onOpenDocument} /></>}
-    <div className={content.report?.valid ? "threads-notice" : "threads-error"}>
-      {content.report?.valid ? t("threads.modelChecksPassed") : t("threads.modelChecksNeedWork")}
-      {issues.length > 0 && <ul>{issues.map((issue, index) => <li key={index}>
-        {issue.location ? `${issue.location}: ` : ""}{issue.message}</li>)}</ul>}
-      {candidate?.warnings?.map((warning, index) => <p key={index}>{warning}</p>)}
-    </div>
+    <DraftCheckStatus report={content.report} reviewDecision={reviewDecision}
+      passedText={t("threads.modelChecksPassed")} needsWorkText={t("threads.modelChecksNeedWork")}
+      warnings={candidate?.warnings} />
     <>
       <CodeDetails title={t("threads.proposedTbox")} content={model?.tbox} />
       <CodeDetails title={t("threads.exampleAbox")} content={model?.abox} />

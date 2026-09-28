@@ -411,7 +411,8 @@ class ThreadRepository:
                     thread["task"] == "datamodel"
                     and thread["status"] == "needs_input"
                     and await self.items.find_one({
-                        "thread_id": thread_id, "type": {"$in": ["model_review", "cq_review"]},
+                        "thread_id": thread_id,
+                        "type": {"$in": ["model_review", "cq_review", "artifact_review"]},
                         "body.draft_item_id": thread["current_draft"]["item_id"],
                         "body.draft_revision": thread["current_draft"]["revision"],
                     }) is not None

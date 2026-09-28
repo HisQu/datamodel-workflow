@@ -12,9 +12,10 @@ from pydantic import Field
 from ..validation.models import RdfInput
 from .context import AnnotationDraft, FrozenModel, ValidationReport
 from .modelling import ModellingResult, ModellingStageResult, PreparedModellingRun
-from .pipelines import terminal_cq_stage_id, terminal_model_stage_ids
+from .pipelines import terminal_artifact_stage_id, terminal_cq_stage_id, terminal_model_stage_ids
 from .prompts import parse_prompt_set
 from .stages.modelling import CQProposal, ModelProposal, PlanProposal, ProposedQuestion
+from .stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
 
 _MAX_OUTPUT_BYTES = 8_000_000
 _MAX_CHAT_TEXT = 20_000
@@ -51,8 +52,8 @@ class DurableRound(FrozenModel):
 class DurableStage(FrozenModel):
     stage_id: str
     source_id: str | None
-    proposal_kind: Literal["annotation", "cq", "plan", "model"] | None
-    proposal: AnnotationDraft | CQProposal | PlanProposal | ModelProposal | None
+    proposal_kind: Literal["annotation", "cq", "plan", "model", "tbox", "abox", "shacl"] | None
+    proposal: AnnotationDraft | CQProposal | PlanProposal | ModelProposal | TBoxProposal | ABoxProposal | SHACLProposal | None
     report: ValidationReport
     transcript: tuple[Message, ...]
     usage_by_call: tuple[Usage, ...]
@@ -80,7 +81,7 @@ class CQChange(FrozenModel):
 
 
 class ModellingOutput(FrozenModel):
-    kind: Literal["datamodel", "cqs"] = "datamodel"
+    kind: Literal["datamodel", "cqs", "tbox", "abox", "shacl"] = "datamodel"
     schema_version: Literal[1] = 1
     status: Literal["proposed", "needs_review"]
     input_sha256: str
@@ -88,6 +89,7 @@ class ModellingOutput(FrozenModel):
     selected_cq_stage_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
     selected_plan_stage_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
     selected_model_stage_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    selected_artifact_stage_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
     report: ValidationReport
     stages: tuple[DurableStage, ...]
     assistant_messages: tuple[AssistantSummary, ...]
@@ -106,7 +108,7 @@ def selected_proposals(
 ) -> SelectedProposals:
     """Select proposals through the terminal model's frozen recipe bindings."""
     if output.kind != "datamodel":
-        raise ValueError("CQ-only output has no model proposal authority")
+        raise ValueError("independent artifact output has no model proposal authority")
     plan_id, model_id = terminal_model_stage_ids(prepared.prompt_yaml)
     if ((output.selected_plan_stage_id is not None and output.selected_plan_stage_id != plan_id)
             or (output.selected_model_stage_id is not None and output.selected_model_stage_id != model_id)):
@@ -143,6 +145,31 @@ def selected_cq_proposal(
     return stage.proposal
 
 
+def selected_artifact_proposal(
+    prepared: PreparedModellingRun, output: ModellingOutput,
+) -> TBoxProposal | ABoxProposal | SHACLProposal | None:
+    """Read a valid independent artifact bound to exact frozen inputs and recipe."""
+    if output.kind not in {"tbox", "abox", "shacl"}:
+        raise ValueError("saved output is not an independent artifact proposal")
+    stage_id = terminal_artifact_stage_id(prepared.prompt_yaml, output.kind)
+    if (output.selected_artifact_stage_id != stage_id
+            or any(value is not None for value in (
+                output.selected_cq_stage_id, output.selected_plan_stage_id,
+                output.selected_model_stage_id,
+            ))):
+        raise ValueError("saved artifact selection differs from frozen recipe")
+    if (output.input_sha256 != prepared.input_sha256
+            or output.prompt_sha256 != prepared.prompt_sha256):
+        raise ValueError("saved artifact output differs from frozen inputs")
+    stage = next((item for item in output.stages if item.stage_id == stage_id), None)
+    if (stage is None or not output.stages or output.stages[-1].stage_id != stage_id
+            or not stage.report.valid or output.status != "proposed"
+            or not output.report.valid or any(not item.report.valid for item in output.stages)):
+        return None
+    expected = {"tbox": TBoxProposal, "abox": ABoxProposal, "shacl": SHACLProposal}[output.kind]
+    return stage.proposal if isinstance(stage.proposal, expected) else None
+
+
 def _rdf_file(value: RdfInput) -> DurableRdfFile:
     return DurableRdfFile(
         path=value.path, format=value.format, sha256=value.sha256,
@@ -175,7 +202,7 @@ def _candidate(stage: ModellingStageResult) -> DurableCandidate | None:
 
 def _stage(stage: ModellingStageResult) -> DurableStage:
     proposal = stage.proposal
-    kind: Literal["annotation", "cq", "plan", "model"] | None = None
+    kind: Literal["annotation", "cq", "plan", "model", "tbox", "abox", "shacl"] | None = None
     if isinstance(proposal, AnnotationDraft):
         kind = "annotation"
     elif isinstance(proposal, CQProposal):
@@ -184,6 +211,12 @@ def _stage(stage: ModellingStageResult) -> DurableStage:
         kind = "plan"
     elif isinstance(proposal, ModelProposal):
         kind = "model"
+    elif isinstance(proposal, TBoxProposal):
+        kind = "tbox"
+    elif isinstance(proposal, ABoxProposal):
+        kind = "abox"
+    elif isinstance(proposal, SHACLProposal):
+        kind = "shacl"
     rounds = tuple(DurableRound(
         response_index=next(
             (index for index, message in enumerate(stage.transcript)
@@ -212,7 +245,7 @@ def _assistant(stage: ModellingStageResult, prepared: PreparedModellingRun) -> A
                 f"- {item}" for item in stage.proposal.unresolved
             )
         origin: Literal["proposal_summary", "raw_response"] = "proposal_summary"
-    elif isinstance(stage.proposal, (PlanProposal, ModelProposal)):
+    elif isinstance(stage.proposal, (PlanProposal, ModelProposal, TBoxProposal, ABoxProposal, SHACLProposal)):
         text = stage.proposal.summary
         origin = "proposal_summary"
     else:
@@ -227,19 +260,45 @@ def _assistant(stage: ModellingStageResult, prepared: PreparedModellingRun) -> A
     )
 
 
+def _bound_question_stage(
+    prepared: PreparedModellingRun,
+) -> tuple[str, type[CQProposal] | type[PlanProposal]] | None:
+    """Find the nearest question output in the frozen terminal's typed ancestry."""
+    prompt_set = parse_prompt_set(prepared.prompt_yaml)
+    terminal = prompt_set.stages[-1]
+    if prompt_set.schema_version != 2 or terminal.parser == "model":
+        return terminal_model_stage_ids(prepared.prompt_yaml)[0], PlanProposal
+    if terminal.parser == "cq":
+        return terminal_cq_stage_id(prepared.prompt_yaml), CQProposal
+    by_id = {stage.id: stage for stage in prompt_set.stages}
+    frontier = [terminal.id]
+    seen: set[str] = set()
+    while frontier:
+        choices = [by_id[stage_id] for stage_id in frontier
+                   if by_id[stage_id].parser in {"plan", "cq"}]
+        if len(choices) == 1:
+            selected = choices[0]
+            return selected.id, PlanProposal if selected.parser == "plan" else CQProposal
+        if len(choices) > 1:
+            return None
+        seen.update(frontier)
+        frontier = list(dict.fromkeys(
+            producer for stage_id in frontier
+            for producer in by_id[stage_id].inputs.values()
+            if producer in by_id and producer not in seen
+        ))
+    return None
+
+
 def _cq_changes(prepared: PreparedModellingRun, result: ModellingResult) -> tuple[CQChange, ...]:
     prior = prepared.inputs.prior_proposal
     prior_questions = prior.cqs if prior and prior.cqs is not None else prior.plan if prior else None
     if prior_questions is None:
         return ()
-    prompt_set = parse_prompt_set(prepared.prompt_yaml)
-    proposal_type: type[CQProposal] | type[PlanProposal]
-    if prompt_set.schema_version == 2 and prompt_set.stages[-1].parser == "cq":
-        selected_stage_id = terminal_cq_stage_id(prepared.prompt_yaml)
-        proposal_type = CQProposal
-    else:
-        selected_stage_id, _ = terminal_model_stage_ids(prepared.prompt_yaml)
-        proposal_type = PlanProposal
+    selected = _bound_question_stage(prepared)
+    if selected is None:
+        return ()
+    selected_stage_id, proposal_type = selected
     current = next((stage.proposal for stage in result.stages
                     if stage.stage_id == selected_stage_id and isinstance(stage.proposal, proposal_type)), None)
     if current is None:
@@ -269,15 +328,29 @@ def encode_modelling_result(prepared: PreparedModellingRun, result: ModellingRes
                        if (item := _assistant(stage, prepared)) is not None)
     report = result.stages[-1].report if result.stages else ValidationReport(valid=False)
     prompt_set = parse_prompt_set(prepared.prompt_yaml)
-    cq_only = prompt_set.schema_version == 2 and prompt_set.stages[-1].parser == "cq"
+    terminal_kind = prompt_set.stages[-1].parser
+    cq_only = prompt_set.schema_version == 2 and terminal_kind == "cq"
+    artifact_kind: Literal["tbox", "abox", "shacl"] | None = None
+    if prompt_set.schema_version == 2:
+        if terminal_kind == "tbox":
+            artifact_kind = "tbox"
+        elif terminal_kind == "abox":
+            artifact_kind = "abox"
+        elif terminal_kind == "shacl":
+            artifact_kind = "shacl"
+    artifact_only = artifact_kind is not None
     cq_id = terminal_cq_stage_id(prepared.prompt_yaml) if cq_only else None
-    plan_id, model_id = (None, None) if cq_only else terminal_model_stage_ids(prepared.prompt_yaml)
+    artifact_id = (terminal_artifact_stage_id(prepared.prompt_yaml, artifact_kind)
+                   if artifact_kind is not None else None)
+    plan_id, model_id = ((None, None) if cq_only or artifact_only
+                         else terminal_model_stage_ids(prepared.prompt_yaml))
     output = ModellingOutput(
-        kind="cqs" if cq_only else "datamodel",
+        kind="cqs" if cq_only else artifact_kind if artifact_kind is not None else "datamodel",
         status=result.status, input_sha256=prepared.input_sha256,
         prompt_sha256=prepared.prompt_sha256,
         selected_cq_stage_id=cq_id,
         selected_plan_stage_id=plan_id, selected_model_stage_id=model_id,
+        selected_artifact_stage_id=artifact_id,
         report=report, stages=stages,
         assistant_messages=assistants, cq_changes=_cq_changes(prepared, result),
     )

@@ -141,3 +141,54 @@ def test_cq_only_replies_require_selected_question_and_revision(tmp_path):
         assert json.loads(second[1]["choices"][0]["message"]["content"])["questions"][0]["question"] == research_trial_provider.CQ_REVISION
         assert research_trial_provider.load_cursor(cursor) == ("cq-only", 2)
         assert call(prompt)[0] == 409
+
+
+@pytest.mark.integration
+def test_artifact_parts_sequence_projects_existing_model_fixture_once(tmp_path):
+    cursor = tmp_path / "cursor.txt"
+    cursor.write_text(json.dumps({"scenario": "artifact-parts", "step": 0}), encoding="utf-8")
+    sources = fixture_sources()
+    source_blocks = {
+        "plan": "Exact selected source revisions and segment offsets:\n" + json.dumps(sources),
+        "part": "Sources: " + json.dumps(sources),
+    }
+    contracts = {
+        "plan": ("Research intent:", "PlanProposal"),
+        "tbox": ("Propose only TBox declarations", "TBoxProposal"),
+        "abox": ("Propose only source-grounded ABox assertions", "ABoxProposal"),
+        "shacl": ("Propose only owned SHACL shapes", "SHACLProposal"),
+        "model": ("Complete the bound ontology proposal", "ModelCompletionProposal"),
+    }
+    upstream = {4: ("plan",), 5: ("plan", "tbox"),
+                6: ("plan", "tbox", "abox"),
+                7: ("plan", "tbox", "abox", "shacl")}
+    expected_keys = {
+        "tbox": {"summary", "tbox", "tbox_removals_nt"},
+        "abox": {"summary", "abox", "evidence"},
+        "shacl": {"summary", "shapes", "shape_removals_nt"},
+        "model": {"summary", "queries"},
+    }
+    def prompt(index: int, kind: str, intent_tag: str) -> str:
+        return "\n".join((
+            *contracts[kind], intent_tag,
+            source_blocks["plan" if kind == "plan" else "part"],
+            *(f"Bound {port} proposal:" for port in upstream.get(index, ())),
+        ))
+
+    with running_provider(cursor) as (server, call):
+        assert call(prompt(0, "abox", "D2 standalone ABox trial:"))[0] == 409
+        assert server.step == 0
+        projected = {}
+        for index, (kind, intent_tag, _) in enumerate(research_trial_provider.ARTIFACT_STEPS):
+            response = call(prompt(index, kind, intent_tag))
+            assert response[0] == 200
+            proposal = json.loads(response[1]["choices"][0]["message"]["content"])
+            if kind != "plan":
+                assert set(proposal) == expected_keys[kind]
+                projected.setdefault(kind, proposal)
+                if kind == "abox":
+                    assert proposal["evidence"][0]["source_id"] == sources[0]["source_id"]
+                if index >= 4:
+                    assert proposal == projected[kind]
+            assert research_trial_provider.load_cursor(cursor) == ("artifact-parts", index + 1)
+        assert call(prompt(7, "model", "D2 composed model trial:"))[0] == 409

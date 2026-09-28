@@ -5,7 +5,8 @@ from __future__ import annotations
 from typing import Literal
 
 from .prompts import (
-    PREPARED_CQS, PromptSet, PromptStage, bundled_cq_prompt, parse_prompt_set, placeholders,
+    PREPARED_CQS, PromptMessage, PromptSet, PromptStage, bundled_artifact_stages_prompt,
+    bundled_cq_prompt, parse_prompt_set, placeholders,
 )
 
 
@@ -13,14 +14,22 @@ from .prompts import (
 # examples and ontology context remain frozen request inputs, not graph nodes.
 _OUTPUT_KIND = {
     "annotation": "annotations", "plan": "plan", "model": "model", "cq": "cqs",
+    "tbox": "tbox", "abox": "abox", "shacl": "shacl",
 }
 _INPUT_KINDS = {
     "annotation": {},
     "cq": {"cqs": "cqs", "prior_model": "model"},
     "plan": {"annotations": "annotations", "cqs": "cqs", "prior_model": "model"},
-    "model": {"plan": "plan", "prior_model": "model"},
+    "tbox": {"plan": "plan", "prior_model": "model"},
+    "abox": {"plan": "plan", "tbox": "tbox", "prior_model": "model"},
+    "shacl": {"plan": "plan", "tbox": "tbox", "abox": "abox", "prior_model": "model"},
+    "model": {"plan": "plan", "tbox": "tbox", "abox": "abox", "shacl": "shacl",
+              "prior_model": "model"},
 }
-_REQUIRED_INPUTS = {"annotation": (), "cq": (), "plan": (), "model": ("plan",)}
+_REQUIRED_INPUTS = {"annotation": (), "cq": (), "plan": (), "tbox": (),
+                    "abox": (), "shacl": (), "model": ("plan",)}
+
+
 def stage_output_kind(stage: PromptStage) -> str:
     """Return the semantic type emitted by an installed composable stage."""
     try:
@@ -42,14 +51,20 @@ def stage_type_catalogue() -> list[dict[str, object]]:
     """Expose the same allowed ports and producer types used by validation."""
     from .request_tools import available_tool_names
     cq_messages = parse_prompt_set(bundled_cq_prompt()).stages[0].messages
+    artifact_messages: dict[str, tuple[PromptMessage, ...]] = {
+        stage.parser: stage.messages
+        for stage in parse_prompt_set(bundled_artifact_stages_prompt()).stages
+    }
+    starter_messages = {"cq": cq_messages, **artifact_messages}
 
     return [
         {
             "type": kind,
             "output": output,
             "tools": list(available_tool_names()) if kind != "annotation" else [],
-            **({"starter_messages": [message.model_dump(mode="json") for message in cq_messages]}
-               if kind == "cq" else {}),
+            **({"starter_messages": [message.model_dump(mode="json")
+                                    for message in starter_messages[kind]]}
+               if kind in starter_messages else {}),
             "inputs": [
                 {"name": name, "accepts": accepted, "required": name in _REQUIRED_INPUTS[kind],
                  **({"external_sources": [{"id": PREPARED_CQS, "label": "Selected CQ decision"}]}
@@ -76,9 +91,16 @@ def terminal_model_stage_ids(prompt_yaml: str) -> tuple[str, str]:
 
 def terminal_cq_stage_id(prompt_yaml: str) -> str:
     """Select the exact CQ output of a frozen independent question recipe."""
+    return terminal_artifact_stage_id(prompt_yaml, "cq")
+
+
+def terminal_artifact_stage_id(
+    prompt_yaml: str, kind: Literal["cq", "tbox", "abox", "shacl"],
+) -> str:
+    """Select one independent artifact through the frozen terminal binding."""
     stages = resolve_installed_pipeline(parse_prompt_set(prompt_yaml), "datamodel")
-    if stages[-1].parser != "cq":
-        raise ValueError("frozen recipe does not end with a CQ proposal")
+    if stages[-1].parser != kind:
+        raise ValueError(f"frozen recipe does not end with a {kind} proposal")
     return stages[-1].id
 
 
@@ -87,8 +109,8 @@ def _resolve_composed(prompt_set: PromptSet, task: str) -> tuple[PromptStage, ..
         raise ValueError("typed composition currently produces a reviewed datamodel proposal")
     from .request_tools import tool_definitions
 
-    if prompt_set.stages[-1].parser not in {"model", "cq"}:
-        raise ValueError("datamodel composition must end with a model or CQ proposal")
+    if prompt_set.stages[-1].parser not in {"model", "cq", "tbox", "abox", "shacl"}:
+        raise ValueError("datamodel composition must end with an installed proposal")
     prior: dict[str, str] = {}
     resolved: list[PromptStage] = []
     for stage in prompt_set.stages:
@@ -101,6 +123,10 @@ def _resolve_composed(prompt_set: PromptSet, task: str) -> tuple[PromptStage, ..
         missing = set(_REQUIRED_INPUTS[kind]) - set(stage.inputs)
         if missing:
             raise ValueError(f"stage {stage.id} lacks required input: {sorted(missing)[0]}")
+        if kind == "model":
+            parts = {"tbox", "abox", "shacl"} & set(stage.inputs)
+            if parts and parts != {"tbox", "abox", "shacl"}:
+                raise ValueError(f"stage {stage.id} must bind tbox, abox and shacl together")
         for port, producer in stage.inputs.items():
             actual = "cqs" if kind in {"cq", "plan"} and port == "cqs" and producer == PREPARED_CQS else prior.get(producer)
             if actual is None:
@@ -124,7 +150,27 @@ def _resolve_composed(prompt_set: PromptSet, task: str) -> tuple[PromptStage, ..
         resolved.append(stage.model_copy(update={"depends_on": tuple(dict.fromkeys(
             producer for producer in stage.inputs.values() if producer != PREPARED_CQS
         ))}))
+    _require_terminal_ancestry(resolved)
     return tuple(resolved)
+
+
+def _require_terminal_ancestry(stages: list[PromptStage]) -> None:
+    """Do not spend on stages whose outputs cannot affect the selected result."""
+    by_id = {stage.id: stage for stage in stages}
+    needed = {stages[-1].id}
+    pending = [stages[-1].id]
+    while pending:
+        current = by_id[pending.pop()]
+        for producer_id in current.depends_on:
+            if producer_id not in needed:
+                needed.add(producer_id)
+                pending.append(producer_id)
+    orphan = next((stage.id for stage in stages if stage.id not in needed), None)
+    if orphan is not None:
+        raise ValueError(
+            f"stage {orphan} is not consumed by terminal stage {stages[-1].id}; "
+            "connect it or select it as the final output"
+        )
 
 
 def _markers(stage: PromptStage) -> set[str]:

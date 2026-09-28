@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 import requests
 import yaml
-from fastapi import FastAPI, Header
+from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
 from src.datamodel_workflow.auth import get_authorized_user
@@ -25,30 +25,7 @@ from src.datamodel_workflow.generation.prompts import (
 from src.datamodel_workflow.routes.prompts import create_prompt_router
 
 
-def app_with_git(reader, writer, *, write_branch="main", lister=None, date_reader=None):
-    app = FastAPI()
-
-    async def authorized(x_test_owner: str = Header(default="alice")):
-        return {"_id": x_test_owner}
-
-    app.dependency_overrides[get_authorized_user] = authorized
-    app.include_router(
-        create_prompt_router(
-            default_source=SourceRequest(
-                "HisQu/Prompts", "commit", "a" * 40, "prompts/default.yaml",
-            ),
-            modelling_source=SourceRequest(
-                "HisQu/Models", "commit", "c" * 40, "prompts/modelling.yaml",
-            ),
-            write_branch=write_branch,
-            reader=reader,
-            writer=writer,
-            **({"lister": lister} if lister is not None else {}),
-            date_reader=date_reader or (lambda source: None),
-        )
-    )
-    return app
-
+from tests.support.prompt_routes import app_with_git
 
 @pytest.mark.asyncio
 async def test_starter_catalogue_pins_components_and_uses_file_change_dates(monkeypatch):
@@ -64,16 +41,19 @@ async def test_starter_catalogue_pins_components_and_uses_file_change_dates(monk
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         response = await client.get("/api/prompt-sets/starters?task=datamodel")
     assert response.status_code == 200, response.text
-    combined, modern, cqs = response.json()["items"]
+    combined, modern, cqs, tbox, abox, shacl = response.json()["items"]
     assert combined["display_name"] == "NER & OPA"
     assert modern["display_name"] == "CQ & SHACL"
     assert cqs["id"] == "cq_only_v1"
     assert cqs["components"] == []
+    assert [item["id"] for item in (tbox, abox, shacl)] == [
+        "tbox_only_v1", "abox_only_v1", "shacl_only_v1",
+    ]
     assert cqs["modified_status"] == "unknown" and cqs["last_changed_at"] is None
     assert combined["last_changed_at"] == modern["last_changed_at"] == dates["prompts/modelling.yaml"]
     assert [component["last_changed_at"] for component in combined["components"]] == list(dates.values())
     assert [stage["parser"] for stage in combined["prompt_set"]["stages"]] == [
-        "annotation", "plan", "model",
+        "annotation", "plan", "tbox", "abox", "shacl", "model",
     ]
     assert combined["prompt_set"]["based_on"]["components"][0]["source"]["commit_sha"] == "a" * 40
 
@@ -121,7 +101,8 @@ async def test_missing_annotation_starter_preserves_modern_choice(monkeypatch):
         response = await client.get("/api/prompt-sets/starters")
     assert response.status_code == 200
     assert [item["id"] for item in response.json()["items"]] == [
-        "rg_cq_shacl_v1", "cq_only_v1",
+        "rg_cq_shacl_v1", "cq_only_v1", "tbox_only_v1", "abox_only_v1",
+        "shacl_only_v1",
     ]
     assert response.json()["omitted"] == [
         {"id": "rg_ner_opa_v1", "reason": "annotation_source_unavailable"},

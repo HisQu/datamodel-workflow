@@ -9,7 +9,7 @@ from ..content_hash import utf8_sha256
 from .pipelines import input_port_for_output, resolve_installed_pipeline, stage_output_kind
 from .prompts import (
     PromptBasedOn, PromptBasedOnComponent, PromptMessage, PromptSet, PromptSource,
-    PromptStage, bundled_cq_prompt, parse_prompt_set,
+    PromptStage, bundled_cq_prompt, bundled_artifact_stages_prompt, parse_prompt_set,
 )
 
 _LEGACY_OUTPUT = re.compile(r"\{stage\.([a-z][a-z0-9_-]*)\.output\}")
@@ -60,13 +60,54 @@ def _starter(
     *, starter_id: str, display_name: str, description: str,
     stages: tuple[PromptStage, ...], components: tuple[PromptBasedOnComponent, ...],
 ) -> Starter:
-    prompt_set = PromptSet.model_validate({
+    payload = {
         "schema_version": 2, "id": starter_id,
         "stages": [stage.model_dump(mode="json") for stage in stages],
-        "based_on": PromptBasedOn(display_name=display_name, components=components).model_dump(mode="json"),
-    })
+    }
+    if components:
+        payload["based_on"] = PromptBasedOn(
+            display_name=display_name, components=components,
+        ).model_dump(mode="json")
+    prompt_set = PromptSet.model_validate(payload)
     resolve_installed_pipeline(prompt_set, "datamodel")
     return Starter(starter_id, display_name, description, prompt_set, components)
+
+
+def _bind(stage: PromptStage, **inputs: str) -> PromptStage:
+    """Bind a bundled stage to exact typed producer outputs in this recipe."""
+    messages = (*stage.messages, *(PromptMessage(
+        role="user", template=f"Bound {port} proposal:\n{{input.{port}}}",
+    ) for port in inputs))
+    return stage.model_copy(update={"inputs": inputs, "messages": messages})
+
+
+def _artifact_starters(components: tuple[PromptStage, ...]) -> tuple[Starter, ...]:
+    names = {
+        "tbox": ("TBox proposal", "Propose ontology vocabulary for review."),
+        "abox": ("ABox proposal", "Propose source-grounded assertions and evidence for review."),
+        "shacl": ("SHACL proposal", "Propose data requirements and shapes for review."),
+    }
+    return tuple(_starter(
+        starter_id=f"{stage.id}_only_v1", display_name=names[stage.id][0],
+        description=names[stage.id][1], stages=(stage,), components=(),
+    ) for stage in components if stage.id in names)
+
+
+def _composed_stages(
+    modelling: PromptSet, artifacts: tuple[PromptStage, ...],
+) -> tuple[PromptStage, ...]:
+    plan, legacy_model = _typed_stages(modelling)
+    if plan.parser != "plan" or legacy_model.parser != "model":
+        raise ValueError("installed modelling prompt must provide plan and model")
+    tbox, abox, shacl, completion = artifacts
+    return (
+        plan,
+        _bind(tbox, plan=plan.id),
+        _bind(abox, plan=plan.id, tbox=tbox.id),
+        _bind(shacl, plan=plan.id, tbox=tbox.id, abox=abox.id),
+        _bind(completion.model_copy(update={"tools": legacy_model.tools}),
+              plan=plan.id, tbox=tbox.id, abox=abox.id, shacl=shacl.id),
+    )
 
 
 def build_starters(
@@ -78,6 +119,8 @@ def build_starters(
     resolve_installed_pipeline(modelling, "datamodel")
     cq_prompt = parse_prompt_set(bundled_cq_prompt())
     resolve_installed_pipeline(cq_prompt, "datamodel")
+    artifact_components = parse_prompt_set(bundled_artifact_stages_prompt()).stages
+    artifact_starters = _artifact_starters(artifact_components)
     cqs = Starter(
         id="cq_only_v1", display_name="Propose questions",
         description="Propose independent competency questions from saved intent and source material for review and revision.",
@@ -87,18 +130,19 @@ def build_starters(
         role="modelling", source=modelling_source,
         prompt_sha256=utf8_sha256(modelling_content),
     )
+    composed_stages = _composed_stages(modelling, artifact_components)
     modern = _starter(
         starter_id="rg_cq_shacl_v1", display_name="CQ & SHACL",
         description="Develop proposed questions, ontology changes, SHACL requirements and queries for human review.",
-        stages=_typed_stages(modelling), components=(modelling_component,),
+        stages=composed_stages, components=(modelling_component,),
     )
     if annotation is None:
-        return (modern, cqs)
+        return (modern, cqs, *artifact_starters)
     annotation_source, annotation_content = annotation
     ner = parse_prompt_set(annotation_content)
     resolve_installed_pipeline(ner, "annotation")
     annotation_stage = _typed_stages(ner)[0]
-    modelling_stages = list(_typed_stages(modelling))
+    modelling_stages = list(composed_stages)
     if any(stage.parser == "annotation" for stage in modelling_stages):
         raise ValueError("modelling prompt already includes an annotation stage")
     used_ids = {stage.id for stage in modelling_stages}
@@ -133,4 +177,4 @@ def build_starters(
         stages=(annotation_stage, *modelling_stages),
         components=(ner_component, modelling_component),
     )
-    return (composed, modern, cqs)
+    return (composed, modern, cqs, *artifact_starters)

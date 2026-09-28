@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import ThreadDetail from "./ThreadDetail";
 import { sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
 import { clearThreadWorkspaceMemory } from "../../threads/workspaceMemory";
@@ -135,6 +135,8 @@ test("a saved CQ-only draft shows its selected questions and distinct review wit
     body: { draft_item_id: "cq-new", draft_revision: 1, decision: "reviewed" } }]} />);
   expect(screen.queryByRole("button", { name: "threads.markQuestionsReviewed" })).toBeNull();
   expect(screen.getByText("threads.item.cq_review")).toBeTruthy();
+  expect(within(screen.getAllByRole("region", { name: "threads.cqDraftReview" }).at(-1)!)
+    .getByText("threads.reviewDecision.reviewed")).toBeTruthy();
 });
 
 test("a reloaded extraction draft shows evidence and gaps, records review only once, and never offers release", async () => {
@@ -336,6 +338,8 @@ test("an invalid model can request changes without approval or duplicate review"
     onReviewModel={onReviewModel} />);
   expect(screen.queryByRole("button", { name: "threads.requestChanges" })).toBeNull();
   expect(screen.queryByRole("button", { name: "threads.markReviewed" })).toBeNull();
+  expect(within(screen.getByRole("region", { name: "threads.modelDraftReview" }))
+    .getByText("threads.reviewDecision.changes_requested")).toBeTruthy();
 });
 
 test("an accepted modelling thread offers an explicit continuation before another message", () => {
@@ -358,4 +362,76 @@ test("a continued thread links to its previous conversation without copying its 
   fireEvent.click(screen.getByRole("button", { name: "threads.openPreviousConversation" }));
   expect(onOpenThread).toHaveBeenCalledWith("prior");
   expect(screen.queryByText("Original prior message")).toBeNull();
+});
+
+test.each([
+  ["tbox", "tbox", "@prefix : <urn:t:> .", "threads.proposedTbox", "tbox_removals_nt", "<urn:a> <urn:b> <urn:c> .", "threads.ontologyRemovals"],
+  ["abox", "abox", ":a :b :c .", "threads.exampleAbox", "evidence", "Evidence quote", "threads.sourceEvidence"],
+  ["shacl", "shapes", "@prefix sh: <urn:sh:> .", "threads.proposedShapes", "shape_removals_nt", "<urn:s> <urn:p> <urn:o> .", "threads.shapeRemovals"],
+] as const)("a saved %s proposal reviews only its selected stage and has no model authority", (
+  kind, field, value, codeLabel, secondaryField, secondaryValue, secondaryLabel,
+) => {
+  const modelThread: Thread = { ...thread("A", "artifact-draft"), task: "datamodel", status: "needs_review" };
+  const proposal = { summary: `Selected ${kind}`, [field]: value,
+    [secondaryField]: kind === "abox" ? [{ source_id: "source-1", segment_id: "s1",
+      quote: secondaryValue, basis: "explicit" as const }] : secondaryValue };
+  const history: ThreadItem[] = [{ item_id: "attempt-1", sequence: 1, type: "attempt", created_at: "",
+    body: { prepared: { inputs: { sources: [{ source_id: "source-1", document: modelThread.documents[0] }] } } } },
+  { item_id: "artifact-draft", sequence: 2, type: "draft", created_at: "", body: {
+    revision: 1, attempt_id: "attempt-1", content: { kind, schema_version: 1,
+      selected_artifact_stage_id: "selected", report: { valid: true, issues: [] }, stages: [
+        { stage_id: "earlier", proposal_kind: kind, proposal: { summary: "Wrong stage", [field]: "wrong data" } },
+        { stage_id: "selected", proposal_kind: kind, report: { valid: true, issues: [] }, proposal },
+      ] } } }];
+  const onReviewModel = jest.fn(async () => {});
+  const onOpenDocument = jest.fn();
+  const view = render(<ThreadDetail {...actions} thread={modelThread} items={history}
+    onReviewModel={onReviewModel} onOpenDocument={onOpenDocument} onTryExtraction={jest.fn()}
+    publicationReady />);
+  expect(screen.getAllByText(`Selected ${kind}`).length).toBeGreaterThan(0);
+  expect(screen.queryByText("Wrong stage")).toBeNull();
+  expect(screen.getByText(codeLabel)).toBeTruthy();
+  expect(screen.getByText(secondaryLabel)).toBeTruthy();
+  if (kind === "abox") {
+    expect(screen.getByText("Evidence quote")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "A" }));
+    expect(onOpenDocument).toHaveBeenCalledWith("A");
+  }
+  expect(screen.queryByRole("button", { name: "threads.tryExtractionDraft" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "threads.markReviewed" }));
+  expect(onReviewModel).toHaveBeenCalledWith("reviewed");
+  const wrongKind = kind === "tbox" ? "abox" : "tbox";
+  const review = (artifact_kind: string, draft_item_id = "artifact-draft"): ThreadItem => ({
+    item_id: `review-${artifact_kind}-${draft_item_id}`, sequence: 3, type: "artifact_review", created_at: "",
+    body: { draft_item_id, draft_revision: 1, artifact_kind, artifact_stage_id: "selected", decision: "reviewed" },
+  });
+  view.rerender(<ThreadDetail {...actions} thread={modelThread} items={[...history, review(wrongKind), review(kind, "old-draft")]}
+    onReviewModel={onReviewModel} publicationReady />);
+  expect(screen.getByRole("button", { name: "threads.markReviewed" })).toBeTruthy();
+  view.rerender(<ThreadDetail {...actions} thread={modelThread} items={[...history, {
+    ...review(kind), body: { ...review(kind).body, artifact_stage_id: "earlier" },
+  }]} onReviewModel={onReviewModel} publicationReady />);
+  expect(screen.getByRole("button", { name: "threads.markReviewed" })).toBeTruthy();
+  view.rerender(<ThreadDetail {...actions} thread={modelThread} items={[...history, review(kind)]}
+    onReviewModel={onReviewModel} publicationReady />);
+  expect(screen.queryByRole("button", { name: "threads.markReviewed" })).toBeNull();
+  view.rerender(<ThreadDetail {...actions} thread={{ ...modelThread, status: "accepted" }}
+    items={[...history, review(kind)]} onReviewModel={onReviewModel} publicationReady />);
+  expect(within(screen.getByRole("region", { name: "threads.artifactDraftReview" }))
+    .getByText("threads.reviewDecision.reviewed")).toBeTruthy();
+  expect(screen.queryByText("threads.publicationUnavailable")).toBeNull();
+  expect(screen.queryByRole("button", { name: "threads.tryExtractionDraft" })).toBeNull();
+});
+
+test("an invalid artifact offers changes but cannot be marked reviewed", () => {
+  const modelThread: Thread = { ...thread("A", "invalid-artifact"), task: "datamodel", status: "needs_input" };
+  const history: ThreadItem[] = [{ item_id: "invalid-artifact", sequence: 1, type: "draft", created_at: "",
+    body: { revision: 1, content: { kind: "shacl", schema_version: 1, selected_artifact_stage_id: "shacl-final",
+      report: { valid: false, issues: [{ location: "shapes", message: "Invalid shape" }] }, stages: [] } } }];
+  const onReviewModel = jest.fn(async () => {});
+  render(<ThreadDetail {...actions} thread={modelThread} items={history} onReviewModel={onReviewModel} />);
+  expect(screen.getByText(/Invalid shape/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "threads.markReviewed" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "threads.requestChanges" }));
+  expect(onReviewModel).toHaveBeenCalledWith("changes_requested");
 });

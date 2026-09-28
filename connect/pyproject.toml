@@ -17,7 +17,7 @@ dependencies = [
 dmw-connect = "dmw_connect.__main__:main"
 
 [project.optional-dependencies]
-local = ["gta[local] @ git+https://github.com/HisQu/GTA.git@ee3b3d3b2c29ec138ceecedeee0407279bd07878"]
+local = ["gta[local] @ git+https://github.com/HisQu/GTA.git@926e339627e50ef53ccbd5d6f58e2a36c6d352c5"]
 test = ["pytest>=8,<10", "pytest-asyncio>=0.24,<2", "fastapi>=0.100", "uvicorn>=0.22"]
 
 [tool.setuptools.packages.find]

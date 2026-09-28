@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiClient } from "../../api/client";
-import { copyRecipe, insertRecipeStage, PersonalRecipeChoice, recipeApi, recipeContent, RecipeDocument, RecipePreview, RecipeSet, RecipeStage, RecipeStageType, RecipeStarter, RecipeStarterOmission, RecipeTask, upgradeModellingRecipe } from "../../threads/recipes";
+import { copyRecipe, insertRecipeStage, PersonalRecipeChoice, recipeApi, recipeContent, RecipeDocument, RecipePreview, RecipeSet, RecipeSource, RecipeStage, RecipeStageType, RecipeStarter, RecipeStarterOmission, RecipeTask, upgradeModellingRecipe } from "../../threads/recipes";
+import { getThreadRecipeSelection, SavedThreadRecipe, setThreadRecipeSelection, ThreadRecipeScope } from "../../threads/workspaceMemory";
 import AppButton from "../ui/AppButton";
 import ExpandableSection from "../ui/ExpandableSection";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../ui/formStyles";
@@ -9,6 +10,7 @@ import RecipeStagesEditor from "./RecipeStagesEditor";
 
 interface Props {
   api: ApiClient; task: RecipeTask; ownerId: string | null; busy: boolean;
+  threadId?: string; projectId?: string; branch?: string;
   onChoiceChange: (choice: PersonalRecipeChoice | null) => void;
   onPendingChange: (pending: boolean) => void;
 }
@@ -17,7 +19,20 @@ const setIdPattern = /^[a-z][a-z0-9_-]{0,79}$/;
 const errorText = (cause: unknown) => cause instanceof Error ? cause.message : String(cause);
 type Phase = "idle" | "loading" | "validating" | "saving";
 
-export default function RecipeControl({ api, task, ownerId, busy, onChoiceChange, onPendingChange }: Props) {
+function exactPersonalSource(source: Partial<RecipeSource> | null, ownerId: string): source is RecipeSource {
+  return Boolean(source?.scope === "personal" && source.owner_id === ownerId &&
+    typeof source.repository === "string" && source.repository &&
+    typeof source.path === "string" && source.path &&
+    typeof source.commit_sha === "string" && /^[0-9a-f]{40}$/.test(source.commit_sha));
+}
+
+function savedIdentity(scope: ThreadRecipeScope, setId: string, source: RecipeSource): SavedThreadRecipe {
+  return { task: scope.task, owner_id: scope.ownerId, set_id: setId, repository: source.repository,
+    branch: scope.branch, commit_sha: source.commit_sha, path: source.path };
+}
+
+export default function RecipeControl({ api, task, ownerId, threadId, projectId = "", branch, busy,
+  onChoiceChange, onPendingChange }: Props) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [defaultAttempted, setDefaultAttempted] = useState(false);
@@ -40,24 +55,45 @@ export default function RecipeControl({ api, task, ownerId, busy, onChoiceChange
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
   const generation = useRef(0);
+  const restoreSerial = useRef(0);
   const catalogSerial = useRef(0);
   const apiMethods = recipeApi(api);
   const working = phase !== "idle";
   const loading = phase === "loading";
   const saving = phase === "saving";
+  const translate = useRef(t);
+  translate.current = t;
+  const scope = useMemo<ThreadRecipeScope | null>(() => ownerId && threadId && branch ?
+    { ownerId, projectId, branch, threadId, task } : null,
+  [ownerId, projectId, branch, threadId, task]);
+
+  const clearStoredChoice = () => { if (scope) setThreadRecipeSelection(scope, null); };
+  const selectPersonal = useCallback((setId: string, source: Partial<RecipeSource> | null): boolean => {
+    if (!ownerId || !source?.commit_sha) return false;
+    if (scope) {
+      if (!exactPersonalSource(source, ownerId)) return false;
+      setThreadRecipeSelection(scope, savedIdentity(scope, setId, source));
+    }
+    const next = { owner_id: ownerId, set_id: setId, commit_sha: source.commit_sha };
+    setChoice(next); onChoiceChange(next); onPendingChange(false);
+    return true;
+  }, [ownerId, scope, onChoiceChange, onPendingChange]);
 
   const invalidate = useCallback(() => {
     generation.current += 1;
+    restoreSerial.current += 1;
+    if (scope) setThreadRecipeSelection(scope, null);
     setPreview(null);
     setChoice(null);
     onChoiceChange(null);
     onPendingChange(true);
     setError(null);
     setPhase("idle");
-  }, [onChoiceChange, onPendingChange]);
+  }, [onChoiceChange, onPendingChange, scope]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     generation.current += 1;
+    const restore = ++restoreSerial.current;
     setDefaultDocument(null); setDraft(null); setLoaded(null);
     setLookupId(""); setPreview(null); setChoice(null); setError(null); setDefaultAttempted(false);
     setSavedRecipes([]); setCatalogCursor(null); setCatalogLoading(false); setCatalogError(null); catalogSerial.current += 1;
@@ -65,9 +101,36 @@ export default function RecipeControl({ api, task, ownerId, busy, onChoiceChange
     setStarters([]); setStarterOmissions([]); setStarterId(""); setStarterError(null);
     setPhase("idle"); setOpen(false);
     onChoiceChange(null);
-    onPendingChange(false);
-    return () => { generation.current += 1; catalogSerial.current += 1; };
-  }, [task, ownerId, onChoiceChange, onPendingChange]);
+    let saved: SavedThreadRecipe | null = null;
+    let invalid = false;
+    try { saved = scope ? getThreadRecipeSelection(scope) : null; }
+    catch { invalid = true; }
+    if (saved) setPhase("loading");
+    if (invalid) setError(translate.current("threads.recipeSelectionInvalid"));
+    onPendingChange(Boolean(saved) || invalid);
+    if (saved && ownerId) {
+      const selected = saved;
+      void recipeApi(api).personal(task, ownerId, selected.set_id, selected.commit_sha).then(found => {
+        if (restore !== restoreSerial.current) return;
+        if (!exactPersonalSource(found.source, ownerId) ||
+            found.source.repository !== selected.repository || found.source.path !== selected.path ||
+            found.source.commit_sha !== selected.commit_sha || found.prompt_set.id !== selected.set_id) {
+          throw new Error("recipeSelectionChanged");
+        }
+        setDraft(found.prompt_set); setLoaded({ id: selected.set_id, blob: found.blob_sha ?? null });
+        setLookupId(selected.set_id);
+        selectPersonal(selected.set_id, found.source);
+        setPhase("idle");
+      }).catch(cause => {
+        if (restore !== restoreSerial.current) return;
+        setPhase("idle");
+        setError(translate.current(cause instanceof Error && cause.message === "recipeSelectionChanged" ?
+          "threads.recipeSelectionChanged" : "threads.recipeSelectionUnavailable"));
+        onPendingChange(true);
+      });
+    }
+    return () => { generation.current += 1; restoreSerial.current += 1; catalogSerial.current += 1; };
+  }, [task, ownerId, scope, api, onChoiceChange, onPendingChange, selectPersonal]);
 
   useEffect(() => {
     if (!open || defaultAttempted) return;
@@ -146,8 +209,11 @@ export default function RecipeControl({ api, task, ownerId, busy, onChoiceChange
   };
   const loadPersonal = async () => {
     if (!ownerId || !setIdPattern.test(lookupId)) { setError(t("threads.recipeInvalidId")); return; }
+    restoreSerial.current += 1;
+    clearStoredChoice();
     const serial = ++generation.current;
     setPhase("loading"); setError(null);
+    setChoice(null); onChoiceChange(null);
     onPendingChange(true);
     try {
       const found = await apiMethods.personal(task, ownerId, lookupId);
@@ -155,10 +221,8 @@ export default function RecipeControl({ api, task, ownerId, busy, onChoiceChange
       if (!found.source) throw new Error(t("threads.recipeMissingRevision"));
       setDraft(found.prompt_set); setLoaded({ id: found.prompt_set.id, blob: found.blob_sha ?? null });
       setPreview(null);
-      const next = { owner_id: ownerId, set_id: found.prompt_set.id, commit_sha: found.source.commit_sha };
-      setChoice(next); onChoiceChange(next);
-      onPendingChange(false);
-    } catch (cause) { if (serial === generation.current) { setError(errorText(cause)); onPendingChange(Boolean(draft && !choice)); } }
+      if (!selectPersonal(found.prompt_set.id, found.source)) throw new Error("recipeMissingRevision");
+    } catch (cause) { if (serial === generation.current) { setError(errorText(cause)); onPendingChange(true); } }
     finally { if (serial === generation.current) setPhase("idle"); }
   };
   const validate = async () => {
@@ -185,9 +249,7 @@ export default function RecipeControl({ api, task, ownerId, busy, onChoiceChange
       setLoaded({ id: draft.id, blob: result.blob_sha });
       setSavedRecipes(previous => [...previous.filter(item => item.set_id !== draft.id),
         { set_id: draft.id, commit_sha: result.source.commit_sha }].sort((a, b) => a.set_id.localeCompare(b.set_id)));
-      const next = { owner_id: ownerId, set_id: draft.id, commit_sha: result.source.commit_sha };
-      setChoice(next); onChoiceChange(next);
-      onPendingChange(false);
+      if (!selectPersonal(draft.id, result.source)) throw new Error("recipeMissingRevision");
     } catch (cause) { if (serial === generation.current) { setError(errorText(cause)); onPendingChange(!choice); } }
     finally { if (serial === generation.current) setPhase("idle"); }
   };
@@ -218,11 +280,11 @@ export default function RecipeControl({ api, task, ownerId, busy, onChoiceChange
   const visible = draft ?? defaultDocument?.prompt_set;
 
   return <div className="threads-recipe-control">
+    {error && <p role="alert" className="threads-error">{error}</p>}
     <ExpandableSection title={t("threads.recipeTitle")} expanded={open} onToggle={() => setOpen(value => !value)}
       headerActions={<span className="threads-hint">{saving ? t("threads.recipeSaving") : loading ? t("threads.recipeLoading") :
         draft && !choice ? t("threads.recipeUnsavedShort") : choice ? `${choice.set_id} · ${choice.commit_sha.slice(0, 8)}` : t("threads.recipeInstalledShort")}</span>}>
       {loading && <p role="status">{t("threads.recipeLoading")}</p>}
-      {error && <p role="alert" className="threads-error">{error}</p>}
       {stageTypesError && <p role="alert" className="threads-error">{stageTypesError === "recipeStageTypesUnavailable" ?
         t("threads.recipeStageTypesUnavailable") : stageTypesError}</p>}
       {starterError && <p role="alert" className="threads-error">{starterError === "recipeStartersUnavailable" ?

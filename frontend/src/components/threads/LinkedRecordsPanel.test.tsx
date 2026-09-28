@@ -54,3 +54,23 @@ test("only the exact reviewed modelling draft permits explicit refresh", async (
   view.rerender(<LinkedRecordsPanel {...props} thread={{ ...reviewed, task: "annotation" }} items={[receipt(2)]} />);
   expect(screen.getByText("threads.refreshSources")).toBeDisabled();
 });
+
+test("a reviewed artifact draft permits source refresh only with its exact kind and stage", async () => {
+  const update = jest.fn().mockResolvedValue(true);
+  const reviewed: Thread = { ...thread, current_draft: { item_id: "artifact", revision: 1 } };
+  const draft: ThreadItem = { item_id: "artifact", sequence: 2, type: "draft", created_at: "",
+    body: { revision: 1, content: { kind: "tbox", schema_version: 1,
+      selected_artifact_stage_id: "tbox-final" } } };
+  const receipt: ThreadItem = { item_id: "review", sequence: 3, type: "artifact_review", created_at: "",
+    body: { draft_item_id: "artifact", draft_revision: 1, artifact_kind: "tbox",
+      artifact_stage_id: "tbox-final", decision: "changes_requested" } };
+  const props = { thread: reviewed, busy: false, onOpenDocument: jest.fn(), onUpdateDocuments: update };
+  const view = render(<LinkedRecordsPanel {...props} items={[draft, {
+    ...receipt, body: { ...receipt.body, artifact_stage_id: "earlier" },
+  }]} />);
+  fireEvent.click(screen.getByText("threads.manageRecords"));
+  expect(screen.getByText("threads.refreshSources")).toBeDisabled();
+  view.rerender(<LinkedRecordsPanel {...props} items={[draft, receipt]} />);
+  fireEvent.click(screen.getByText("threads.refreshSources"));
+  await waitFor(() => expect(update).toHaveBeenCalledWith(["A", "B"], ["A", "B"]));
+});

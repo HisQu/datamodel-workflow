@@ -258,6 +258,28 @@ def model_response(**updates: object) -> str:
     return json.dumps(value)
 
 
+def artifact_response(kind: str) -> str:
+    """Strict independent response drawn from the shared full candidate fixture."""
+    model = json.loads(model_response())
+    fields = {
+        "tbox": ("summary", "tbox", "tbox_removals_nt"),
+        "abox": ("summary", "abox", "evidence"),
+        "shacl": ("summary", "shapes", "shape_removals_nt"),
+        "model": ("summary", "queries"),
+    }
+    return json.dumps({key: model[key] for key in fields[kind] if key in model})
+
+
+def artifact_recipe(kind: str) -> str:
+    """One independent stage from the installed, server-owned artifact prompts."""
+    from src.datamodel_workflow.generation.prompts import bundled_artifact_stages_prompt
+
+    recipe = yaml.safe_load(bundled_artifact_stages_prompt())
+    recipe["id"] = f"{kind}_only_test"
+    recipe["stages"] = [stage for stage in recipe["stages"] if stage["id"] == kind]
+    return yaml.safe_dump(recipe, sort_keys=False, allow_unicode=True)
+
+
 def typed_modelling_recipe(*, terminal_plan: str = "replan") -> str:
     """Four-stage user recipe with explicit plan and prior-model bindings."""
     from src.datamodel_workflow.generation.prompts import bundled_modelling_prompt

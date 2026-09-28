@@ -122,14 +122,15 @@ def test_cq_binding_rejects_wrong_artifact_and_unrendered_input() -> None:
 
 def test_selected_saved_cqs_are_a_typed_external_plan_source() -> None:
     recipe = cq_first_recipe()
-    recipe["stages"][1]["inputs"]["cqs"] = "prepared.cqs"
+    recipe["stages"].pop(0)
+    recipe["stages"][0]["inputs"]["cqs"] = "prepared.cqs"
     parsed = parse_prompt_set(yaml.safe_dump(recipe))
     stages = resolve_installed_pipeline(parsed, "datamodel")
-    assert stages[1].depends_on == ()
+    assert stages[0].depends_on == ()
     assert stage_type_catalogue()[1]["inputs"][1]["external_sources"] == [
         {"id": "prepared.cqs", "label": "Selected CQ decision"},
     ]
-    recipe["stages"][2]["inputs"]["plan"] = "prepared.cqs"
+    recipe["stages"][1]["inputs"]["plan"] = "prepared.cqs"
     with pytest.raises(ValueError, match="later or unknown"):
         parse_prompt_set(yaml.safe_dump(recipe))
 
@@ -154,10 +155,45 @@ def test_typed_annotation_binding_selects_named_aggregate() -> None:
     second["id"] = "annotate_again"
     prompt["stages"] = [annotation, second, *prompt["stages"]]
     first_plan = prompt["stages"][2]
-    first_plan["inputs"] = {"annotations": "annotate_again"}
+    first_plan["inputs"] = {"annotations": "annotate"}
     first_plan["messages"][-1]["template"] += "\nAnnotations:\n{input.annotations}"
+    revised_plan = prompt["stages"][4]
+    revised_plan["inputs"]["annotations"] = "annotate_again"
+    revised_plan["messages"][-1]["template"] += "\nRevised annotations:\n{input.annotations}"
     stages = resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(prompt)), "datamodel")
-    assert stages[2].depends_on == ("annotate_again",)
+    assert stages[2].depends_on == ("annotate",)
+    assert set(stages[4].depends_on) == {"turtle", "annotate_again"}
+
+
+def test_typed_recipe_rejects_paid_orphans_before_execution() -> None:
+    prompt = _typed_replanning_recipe()
+    extra = yaml.safe_load(yaml.safe_dump(prompt["stages"][1]))
+    extra["id"] = "unused_model"
+    prompt["stages"].insert(-1, extra)
+    with pytest.raises(ValueError, match="stage unused_model is not consumed by terminal stage final_model"):
+        resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(prompt)), "datamodel")
+
+    prompt = _typed_replanning_recipe()
+    extra = yaml.safe_load(yaml.safe_dump(prompt["stages"][1]))
+    extra["id"] = "unused_tbox"
+    extra["parser"] = extra["validator"] = "tbox"
+    extra["inputs"] = {"plan": "plan"}
+    prompt["stages"].insert(-1, extra)
+    with pytest.raises(ValueError, match="stage unused_tbox is not consumed by terminal stage final_model"):
+        resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(prompt)), "datamodel")
+
+
+def test_typed_branching_accepts_every_consumed_stage() -> None:
+    prompt = _typed_replanning_recipe()
+    extra = yaml.safe_load(yaml.safe_dump(prompt["stages"][1]))
+    extra["id"] = "other_model"
+    prompt["stages"].insert(-1, extra)
+    final = prompt["stages"][-1]
+    final["inputs"]["prior_model"] = "other_model"
+    revised_plan = prompt["stages"][2]
+    revised_plan["inputs"]["prior_model"] = "turtle"
+    stages = resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(prompt)), "datamodel")
+    assert set(stages[-1].depends_on) == {"replan", "other_model"}
 
 
 def test_typed_bindings_reject_wrong_type_unbound_marker_and_forward_reference() -> None:

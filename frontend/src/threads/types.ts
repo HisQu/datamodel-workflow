@@ -10,6 +10,7 @@ export interface Thread {
   owner_id?: string;
   task: ThreadTask;
   branch: string;
+  project_id?: string;
   documents: DocumentRef[];
   status: ThreadStatus;
   revision: number;
@@ -37,13 +38,16 @@ export interface AnnotationDraft {
   subentries: AnnotationEntity[][];
 }
 
+export type ArtifactKind = "tbox" | "abox" | "shacl";
+
 export interface DatamodelDraft {
-  kind: "datamodel" | "cqs";
+  kind: "datamodel" | "cqs" | ArtifactKind;
   schema_version: number;
   status?: string;
   selected_plan_stage_id?: string | null;
   selected_model_stage_id?: string | null;
   selected_cq_stage_id?: string | null;
+  selected_artifact_stage_id?: string | null;
   report?: DraftReport;
   stages?: Array<{
     stage_id: string;
@@ -55,8 +59,10 @@ export interface DatamodelDraft {
       questions?: Array<{ id: string; question: string; rationale?: string; scope?: string }>;
       unresolved?: string[];
       tbox?: string;
+      tbox_removals_nt?: string;
       abox?: string;
       shapes?: string;
+      shape_removals_nt?: string;
       queries?: Array<{ question_id: string; query: string }>;
       evidence?: SourceEvidence[];
     };
@@ -185,6 +191,19 @@ export interface AnnotationDraftContent {
 
 export type ThreadDraftContent = AnnotationDraftContent | DatamodelDraft | ExtractionDraft;
 
+export function isArtifactKind(kind: unknown): kind is ArtifactKind {
+  return kind === "tbox" || kind === "abox" || kind === "shacl";
+}
+
+export function isArtifactDraft(content: ThreadDraftContent | undefined): content is DatamodelDraft & { kind: ArtifactKind } {
+  return isArtifactKind(content?.kind);
+}
+
+export function selectedArtifactStage(content: DatamodelDraft) {
+  return isArtifactKind(content.kind) ? content.stages?.find(item =>
+    item.stage_id === content.selected_artifact_stage_id && item.proposal_kind === content.kind) : undefined;
+}
+
 export interface ThreadItem {
   item_id: string;
   sequence: number;
@@ -207,12 +226,29 @@ export interface ThreadItem {
   };
 }
 
-export function hasCurrentDraftReview(thread: Thread, items: readonly ThreadItem[],
-  reviewKind: "model_review" | "cq_review" | "extraction_review"): boolean {
+export type DraftReviewKind = "model_review" | "cq_review" | "artifact_review" | "extraction_review";
+export type DraftReviewDecision = "reviewed" | "changes_requested";
+
+export function currentDraftReview(thread: Thread, items: readonly ThreadItem[],
+  reviewKind: DraftReviewKind, artifactKind?: ArtifactKind, artifactStageId?: string | null): ThreadItem | undefined {
   const task = reviewKind === "extraction_review" ? "extraction" : "datamodel";
-  return Boolean(thread.task === task && thread.current_draft && items.some(item =>
+  if (thread.task !== task || !thread.current_draft ||
+      (reviewKind === "artifact_review" && (!artifactKind || !artifactStageId))) return undefined;
+  return items.find(item =>
     item.type === reviewKind && item.body.draft_item_id === thread.current_draft?.item_id &&
-    item.body.draft_revision === thread.current_draft?.revision));
+    item.body.draft_revision === thread.current_draft?.revision &&
+    (reviewKind !== "artifact_review" || (item.body.artifact_kind === artifactKind &&
+      item.body.artifact_stage_id === artifactStageId)));
+}
+
+export function hasCurrentDraftReview(thread: Thread, items: readonly ThreadItem[],
+  reviewKind: DraftReviewKind, artifactKind?: ArtifactKind, artifactStageId?: string | null): boolean {
+  return Boolean(currentDraftReview(thread, items, reviewKind, artifactKind, artifactStageId));
+}
+
+export function draftReviewDecision(item: ThreadItem | undefined): DraftReviewDecision | undefined {
+  return item?.body.decision === "reviewed" || item?.body.decision === "changes_requested" ?
+    item.body.decision : undefined;
 }
 
 export function sourceDocumentsForDraft(draft: ThreadItem, attemptsById: ReadonlyMap<string, ThreadItem>): Record<string, string> {

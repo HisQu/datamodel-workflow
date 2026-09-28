@@ -17,7 +17,7 @@ from src.datamodel_workflow.validation.identity import digest
 from src.datamodel_workflow.routes.thread_publishing import create_publishing_router
 from src.datamodel_workflow.threads.models import ThreadScope
 from tests.support.modelling import (
-    SOURCE, cq_only_recipe, cq_response,
+    SOURCE, artifact_recipe, artifact_response, cq_only_recipe, cq_response,
     model_response as _model, plan_response as _plan, release_inputs,
 )
 from tests.support.publication import FakeGit, FakeOperations
@@ -157,7 +157,37 @@ async def test_reviewed_questions_cannot_authorize_ontology_publication() -> Non
         ready = await client.get("/api/threads/thread/publication/readiness")
         assert ready.status_code == 200, ready.text
         assert ready.json()["questions"] == []
-        assert ready.json()["blockers"] == ["question-only draft cannot be published as an ontology"]
+        assert ready.json()["blockers"] == ["independent cqs draft cannot be published as an ontology"]
+        denied = await client.post("/api/threads/thread/publication/prepare", json={
+            "expected_revision": 3, "draft_item_id": "draft", "draft_revision": 1,
+            "expected_head_sha": "a" * 40, "shapes_review_revision": "shape:1",
+            "reviewed_cqs": [],
+        })
+        assert denied.status_code == 409, denied.text
+    assert git.commits == git.advances == 0
+    assert not repository.threads.database["publication_preparations"].rows
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["tbox", "abox", "shacl"])
+async def test_reviewed_partial_artifact_cannot_authorize_ontology_publication(kind: str) -> None:
+    prepared = prepare_modelling(release_inputs(), prompt_yaml=artifact_recipe(kind), source=SOURCE)
+    response = CompletionResponse(message=Message(role="assistant", content=artifact_response(kind)))
+    async with CompletionService(MockAdapter([response])) as completion:
+        result = await run_modelling(prepared, service=completion)
+    output = encode_modelling_result(prepared, result)
+    assert output.kind == kind and output.report.valid
+    repository = Repository(prepared.model_dump(mode="json"), output.model_dump(mode="json"))
+    repository.items.rows["review"]["type"] = "artifact_review"
+    git = FakeGit()
+    app = publication_app(repository, git)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        ready = await client.get("/api/threads/thread/publication/readiness")
+        assert ready.status_code == 200, ready.text
+        assert ready.json()["questions"] == []
+        assert ready.json()["blockers"] == [
+            f"independent {kind} draft cannot be published as an ontology",
+        ]
         denied = await client.post("/api/threads/thread/publication/prepare", json={
             "expected_revision": 3, "draft_item_id": "draft", "draft_revision": 1,
             "expected_head_sha": "a" * 40, "shapes_review_revision": "shape:1",

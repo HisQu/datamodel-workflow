@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ..auth import get_authorized_user
 from ..content_hash import utf8_sha256
-from ..datamodel_snapshots.models import SourceRequest
+from ..datamodel_snapshots.models import SourceRequest, git_blob_sha
 from ..datamodel_snapshots.source import SnapshotSourceError
 from ..generation.pipelines import resolve_installed_pipeline, stage_type_catalogue
 from ..generation.starters import build_starters
@@ -214,6 +214,7 @@ def create_prompt_router(
     @router.get("/personal/{owner_id}/{set_id}")
     async def personal_prompt(
         owner_id: str, set_id: str, task: PromptTask = "annotation",
+        commit_sha: str | None = Query(default=None, pattern=r"^[0-9a-f]{40}$"),
         actor_id: str = Depends(actor),
     ) -> dict[str, Any]:
         repo, branch = writable(task)
@@ -221,7 +222,21 @@ def create_prompt_router(
             path = personal_prompt_path(owner_id, set_id)
         except ValueError as error:
             raise HTTPException(422, str(error)) from error
-        current = await asyncio.to_thread(reader, repo, branch, path)
+        if commit_sha is None:
+            current = await asyncio.to_thread(reader, repo, branch, path)
+        else:
+            pinned_source = PromptSource(
+                repository=repo, commit_sha=commit_sha, path=path,
+                scope="personal", owner_id=owner_id,
+            )
+            try:
+                content = await asyncio.to_thread(read_pinned_prompt, pinned_source)
+            except requests.HTTPError as error:
+                status = 404 if error.response is not None and error.response.status_code == 404 else 503
+                raise HTTPException(status, "personal prompt revision is unavailable") from error
+            except (requests.RequestException, SnapshotSourceError):
+                raise HTTPException(503, "personal prompt revision is unavailable") from None
+            current = BranchPrompt(commit_sha, content, git_blob_sha(content.encode("utf-8")))
         if current.content is None:
             raise HTTPException(404, "personal prompt not found")
         source = PromptSource(

@@ -76,7 +76,8 @@ def check_candidate(
             kwargs={"base_modules": base.modules, "target_module_path": target_module_path,
                     "owned_namespaces": owned_namespaces, "shape_modules": shape_modules,
                     "target_shapes_path": target_shapes_path,
-                    "schema_term_mode": schema_term_mode},
+                    "schema_term_mode": schema_term_mode,
+                    "max_triples": base.policy.max_triples},
         )
     except (ValueError, TimeoutError) as error:
         issues.append(AnnotationIssue(

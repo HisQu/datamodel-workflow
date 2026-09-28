@@ -145,7 +145,7 @@ def test_selected_decision_must_feed_terminal_cq_ancestry() -> None:
         "\nSelected: {input.cqs}", "",
     )
     recipe["stages"].append(last)
-    with pytest.raises(ValueError, match="terminal CQ must consume"):
+    with pytest.raises(ValueError, match="stage questions is not consumed by terminal stage final_questions"):
         prepare_modelling(
             modelling_inputs(selected_cqs=_decision()),
             prompt_yaml=yaml.safe_dump(recipe), source=SOURCE,

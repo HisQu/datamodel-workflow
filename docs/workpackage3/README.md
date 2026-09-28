@@ -19,11 +19,16 @@ rejected the configured key, and Anthropic has no local credential.
 | [NER #70](https://github.com/HisQu/NER/pull/70) | Explicit provider propagation through generation and CLI: `ea049def872c2566c45dff5d214d29ee60fe04b0`. |
 | [DMW #183](https://github.com/HisQu/datamodel-workflow/pull/183) | Matching [project pins](../../pyproject.toml), [runtime lock](../../uv.lock), [offline requirements](../../tests/requirements.txt) and existing UI/API integration. |
 
-All consumers pin the same GTA commit. Frozen installations were tested without
+At this WP3 checkpoint, backend consumers pinned the same GTA commit. Frozen installations were tested without
 editable siblings or PYTHONPATH overrides. Original checkouts remain preserved.
 GTA #24 still requires approval by somebody other than its latest pusher; no branch
 protection bypass was used. This is feature-branch integration, not a production
 release claim.
+
+The personal runner now pins GTA `926e339627e50ef53ccbd5d6f58e2a36c6d352c5`
+for its read-only Codex account/model probe. The backend retains `e20de8e7` because
+the pinned NER package requires that exact GTA source. D6 removes the legacy NER
+dependency; backend and runner pins can be unified after that replacement is tested.
 
 ## Code ownership and delivered behavior
 

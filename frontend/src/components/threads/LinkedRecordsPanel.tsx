@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { hasCurrentDraftReview, Thread, ThreadItem } from "../../threads/types";
+import { hasCurrentDraftReview, isArtifactDraft, Thread, ThreadItem } from "../../threads/types";
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS } from "../ui/formStyles";
 import SourcePicker from "../source/SourcePicker";
@@ -23,7 +23,12 @@ export default function LinkedRecordsPanel({ thread, items = [], busy, onOpenDoc
   const referenceFor = (id: string) => thread?.documents.find(document => document.document_id === id);
   const target = input.trim();
   const canEdit = thread?.status === "needs_input" || thread?.status === "needs_review" || thread?.status === "failed";
-  const canRefresh = !thread?.current_draft || (thread.status === "needs_input" && hasCurrentDraftReview(thread, items, "model_review"));
+  const currentContent = items.find(item => item.type === "draft" && item.item_id === thread?.current_draft?.item_id)?.body.content;
+  const reviewed = Boolean(thread && (hasCurrentDraftReview(thread, items, "model_review") ||
+    hasCurrentDraftReview(thread, items, "cq_review") || (isArtifactDraft(currentContent) ?
+    hasCurrentDraftReview(thread, items, "artifact_review", currentContent.kind,
+      currentContent.selected_artifact_stage_id) : false)));
+  const canRefresh = !thread?.current_draft || (thread.status === "needs_input" && reviewed);
   const add = async () => {
     if (!target || ids.includes(target) || ids.length >= 20) return;
     if (await onUpdateDocuments([...ids, target])) setInput("");

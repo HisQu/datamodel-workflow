@@ -7,9 +7,9 @@ remain pending and provider transcripts never acquire instructional authority.
 from __future__ import annotations
 
 import json
-from typing import Any, cast
+from typing import Any, Literal, cast
 
-from ..generation.pipelines import terminal_cq_stage_id, terminal_model_stage_ids
+from ..generation.pipelines import terminal_artifact_stage_id, terminal_model_stage_ids
 from .models import Attempt
 
 Item = dict[str, Any]
@@ -117,7 +117,9 @@ def carry_forward(
     content = draft["body"]["content"] if draft else None
     selection: tuple[str, str] | None = None
     selected_cq_id: str | None = None
-    if content and draft and content.get("kind") in {"datamodel", "cqs"}:
+    selected_artifact_id: str | None = None
+    artifact_kind: Literal["tbox", "abox", "shacl"] | None = None
+    if content and draft and content.get("kind") in {"datamodel", "cqs", "tbox", "abox", "shacl"}:
         selected_attempt = by_id.get(draft["body"].get("attempt_id"))
         prepared = (selected_attempt["body"].get("prepared")
                     if selected_attempt and selected_attempt.get("type") == "attempt" else None)
@@ -127,8 +129,13 @@ def carry_forward(
                 raise ValueError("modelling draft lacks its frozen recipe")
             if content.get("kind") == "cqs":
                 selected_cq_id = content.get("selected_cq_stage_id")
-                if selected_cq_id != terminal_cq_stage_id(prompt_yaml):
+                if selected_cq_id != terminal_artifact_stage_id(prompt_yaml, "cq"):
                     raise ValueError("CQ draft differs from its frozen terminal stage")
+            elif content.get("kind") in {"tbox", "abox", "shacl"}:
+                artifact_kind = content["kind"]
+                selected_artifact_id = content.get("selected_artifact_stage_id")
+                if selected_artifact_id != terminal_artifact_stage_id(prompt_yaml, artifact_kind):
+                    raise ValueError("artifact draft differs from its frozen terminal stage")
             else:
                 selection = terminal_model_stage_ids(prompt_yaml)
         else:
@@ -140,10 +147,19 @@ def carry_forward(
     cqs = (_proposal(content, "cq", selected_cq_id)
            if isinstance(content, dict) and selected_cq_id is not None
            and cq_stage and cq_stage.get("report", {}).get("valid") is True else None)
+    artifact_stage = next((stage for stage in content.get("stages", ())
+                           if stage.get("stage_id") == selected_artifact_id), None
+                          ) if content and selected_artifact_id else None
+    artifact = (_proposal(content, artifact_kind, selected_artifact_id)
+                if isinstance(content, dict) and artifact_kind is not None
+                and selected_artifact_id is not None and artifact_stage
+                and artifact_stage.get("report", {}).get("valid") is True else None)
     if selection and content and content.get("status") == "proposed" and (plan is None or model is None):
         raise ValueError("modelling draft lacks its bound terminal model and plan")
     if selected_cq_id and content and content.get("status") == "proposed" and cqs is None:
         raise ValueError("CQ draft lacks its bound terminal question collection")
+    if selected_artifact_id and content and content.get("status") == "proposed" and artifact is None:
+        raise ValueError("artifact draft lacks its bound terminal proposal")
     attempt = by_id.get(thread.get("current_attempt_id"))
     if thread.get("current_attempt_id") and (
         attempt is None or attempt["type"] != "attempt"
@@ -158,7 +174,7 @@ def carry_forward(
     reviewed = [
         item
         for item in ordered
-        if item["type"] in {"model_review", "cq_review"}
+        if item["type"] in {"model_review", "cq_review", "artifact_review"}
         and draft
         and item["body"].get("draft_item_id") == draft["item_id"]
         and item["body"].get("draft_revision") == current_revision
@@ -181,9 +197,11 @@ def carry_forward(
             prior_draft = {"thread_id": parts[0], "item_id": parts[1],
                            "revision": int(parts[2]), "plan": frozen_prior.get("plan"),
                            "model": frozen_prior.get("model"), "cqs": frozen_prior.get("cqs"),
+                           "artifact_kind": frozen_prior.get("artifact_kind"),
+                           "artifact": frozen_prior.get("artifact"),
                            "review": None}
     question_plan = cqs or plan or (prior_draft or {}).get("cqs") or (prior_draft or {}).get("plan")
-    question_model = None if cqs else model or (prior_draft or {}).get("model")
+    question_model = None if cqs or artifact_kind else model or (prior_draft or {}).get("model")
     questions = question_plan.get("questions", ()) if question_plan else ()
     query_ids = ({query["question_id"] for query in question_model.get("queries", ())}
                  if question_model else set())
@@ -195,6 +213,8 @@ def carry_forward(
             "plan": plan,
             "model": model,
             "cqs": cqs,
+            "artifact_kind": artifact_kind,
+            "artifact": artifact,
             "review": reviewed[-1]["body"]["decision"]
             if reviewed
             else prior.get("review")

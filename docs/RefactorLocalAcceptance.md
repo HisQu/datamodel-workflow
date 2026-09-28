@@ -2,7 +2,7 @@
 
 For the delivery order and definition of complete, use the
 [completion plan](RefactorCompletionPlan.md). D1's complete deterministic software
-journey and the first D2 question-only journey have passed through the current
+journey and the D2 question-only and model-parts journeys have passed through the current
 interface. The trials below establish software behaviour, not historical quality
 or release approval. The
 [CQ decision walkthrough](workpackage31/LocalAcceptance.md) is available now.
@@ -171,8 +171,8 @@ trial (leave the main local Mongo service running):
    must show the selected sources and decision. **Run workflow** produces
    "Who petitioned?" as a question-only draft.
 5. **Request changes** and save "Who petitioned in each record?". If you reload,
-   reselect your saved personal recipe before continuing: the current recipe
-   chooser resets to the installed recipe on reload. **Run revised workflow**,
+   verify the saved personal recipe and exact commit are restored before continuing.
+   **Run revised workflow**,
    choose the same authored decision, preview and run. The revised question
    must reflect the correction while the first draft remains in history.
 6. **Mark questions reviewed**. Reload and inspect both drafts, the decision and
@@ -214,6 +214,68 @@ attempts. Fixtures now represent that contract, and missing frozen recipe histor
 explicitly fails instead of silently dropping questions. Six adverse cases cover
 that boundary. The main API/worker/frontend at port 3012 have been refreshed while
 preserving local Mongo and existing work.
+
+## Independent model parts and composed workflow
+
+The same isolated trial now scripts eight replies: one each for independent
+TBox, ABox and SHACL proposals, then plan, TBox, ABox, SHACL and model completion
+for one composed run. Leave the shared Mongo service and main app running. From
+the refactor checkout, switch only the trial services:
+
+```powershell
+.venv\Scripts\python.exe -m scripts.research_trial stop
+.venv\Scripts\python.exe -m scripts.research_trial reset-replies --scenario artifact-parts
+.venv\Scripts\python.exe -m scripts.research_trial start
+```
+
+Start four fresh **Datamodel discussion** threads from Alice (`99993101`), adding
+Bob (`99993102`) to each. Run them in this order. Use the intent prefix shown,
+followed by "Compare Alice and Bob's fictional petition records and identify their
+named petitioners." and a unique trial suffix; the scripted provider checks the
+prefix and both selected fixture records.
+
+| Run | Intent prefix | **Workflow and prompts** starter |
+| --- | --- | --- |
+| 1 | `D2 standalone TBox trial:` | **TBox proposal** |
+| 2 | `D2 standalone ABox trial:` | **ABox proposal** |
+| 3 | `D2 standalone SHACL trial:` | **SHACL proposal** |
+| 4 | `D2 composed model trial:` | **CQ & SHACL** |
+
+For each thread choose **Use workflow**, assign a fresh personal recipe ID,
+**Validate recipe**, then **Save and use revision**. Reload and check that the
+exact saved recipe remains selected. Choose **Run workflow**, the **Research trial
+fixture** connection and `meta-llama-3.1-8b-instruct`; **Preview inputs** should
+show both records and the pinned recipe. Run only after that preview. The first
+three results must be independent, valid one-stage proposals with separate
+**Mark reviewed** decisions. They expose no extraction or publication action.
+The composed run must show five stage results and a checked full model. Its
+terminal provider reply contains only summary and queries; the saved model
+uses the exact TBox, ABox, SHACL and evidence from its bound stages. Marking any
+draft reviewed records that review only. Technical checks establish structural
+validity, not ontology or historian quality, and review does not publish.
+
+The maintained-UI trial passed on 2026-09-28 with **8/8 loopback replies and
+zero paid calls**. Each submission matched its preview hash, and all four hashes
+were recomputed from the durable frozen attempts after the run. The saved
+personal recipe selection survived reload at its exact commit. All four threads
+remain linked from both fictional Sources records; `research-trial-other` cannot
+read their threads or items. The earlier research-loop and CQ histories remain
+readable, and the main app at port 3012 stayed available.
+
+| Result | Thread | Saved personal recipe |
+| --- | --- | --- |
+| TBox | [thread_54787e4f1d7c465bb3d7521a36fada89](http://127.0.0.1:3013/app?view=threads&thread=thread_54787e4f1d7c465bb3d7521a36fada89) | `research_trial_tbox_1790608068513` |
+| ABox | [thread_08ac87e295444105a22f4e8f5a3f0b68](http://127.0.0.1:3013/app?view=threads&thread=thread_08ac87e295444105a22f4e8f5a3f0b68) | `research_trial_abox_1790608077665` |
+| SHACL | [thread_90e36b69bf004828b1909d7a993fa108](http://127.0.0.1:3013/app?view=threads&thread=thread_90e36b69bf004828b1909d7a993fa108) | `research_trial_shacl_1790608085789` |
+| Composed | [thread_c968d271b8ca47d5a86d8abb4933e7ab](http://127.0.0.1:3013/app?view=threads&thread=thread_c968d271b8ca47d5a86d8abb4933e7ab) | `research_trial_composed_1790608094372` |
+
+The exact hashes, commits and review identities are in ignored
+`.local/research-trial/browser-artifact-parts-receipt.json`; the eight
+`parts-01-*` through `parts-04-*` screenshots show draft and review states.
+The ignored `browser-artifact-parts.cjs` drives a fresh UI walkthrough, and
+`verify-artifact-parts.py` checks its saved receipt through read-only API calls.
+Archive the previous receipt before a fresh automated replay. Resetting replies
+preserves all earlier trial threads, accounts and local Git revisions.
 
 ## Earlier checks with Core and local providers
 

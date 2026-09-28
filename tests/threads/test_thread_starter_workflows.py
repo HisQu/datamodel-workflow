@@ -11,7 +11,7 @@ from src.datamodel_workflow.auth import get_authorized_user
 from src.datamodel_workflow.datamodel_snapshots.models import SourceRequest, git_blob_sha
 from src.datamodel_workflow.generation.prompt_repository import BranchPrompt, PromptWriteReceipt
 from src.datamodel_workflow.routes.prompts import create_prompt_router
-from tests.support.modelling import model_response, plan_response, source_document
+from tests.support.modelling import artifact_response, plan_response, source_document
 from tests.support.modelling_actions import (
     completion_response, run_model_worker, start_model_thread,
 )
@@ -62,7 +62,7 @@ def _prompt_client(monkeypatch):
 @pytest.mark.integration
 @pytest.mark.asyncio
 @pytest.mark.parametrize("starter_id,expected_calls", [
-    ("rg_ner_opa_v1", 4), ("rg_cq_shacl_v1", 2),
+    ("rg_ner_opa_v1", 7), ("rg_cq_shacl_v1", 5),
 ])
 async def test_saved_starter_preview_run_and_frozen_retry(
     model_http, monkeypatch, starter_id, expected_calls,
@@ -123,11 +123,15 @@ async def test_saved_starter_preview_run_and_frozen_retry(
         state["fixtures"].append([
             completion_response('Header:\nEntities: [Person: "Alice"]\nSubentries:\n'),
             completion_response('Header:\nEntities: [Person: "Bob"]\nSubentries:\n'),
-            completion_response(plan_response()), completion_response(model_response()),
+            completion_response(plan_response()),
+            *(completion_response(artifact_response(kind))
+              for kind in ("tbox", "abox", "shacl", "model")),
         ])
     else:
         state["fixtures"].append([
-            completion_response(plan_response()), completion_response(model_response()),
+            completion_response(plan_response()),
+            *(completion_response(artifact_response(kind))
+              for kind in ("tbox", "abox", "shacl", "model")),
         ])
     await run_model_worker(service, state)
     assert len(state["calls"]) == 1

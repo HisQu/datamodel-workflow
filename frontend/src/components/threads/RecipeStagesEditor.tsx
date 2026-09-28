@@ -9,7 +9,8 @@ interface Props { recipe: RecipeSet; types: RecipeStageType[]; busy: boolean;
   onChange: (recipe: RecipeSet) => void; onAdd: (type: RecipeStage["parser"]) => void }
 
 export function validOrder(stages: RecipeStage[], types: RecipeStageType[] = []): boolean {
-  if (stages[stages.length - 1]?.parser !== "model") return false;
+  if (!(["model", "cq", "tbox", "abox", "shacl"] as Array<RecipeStage["parser"]>).includes(
+    stages[stages.length - 1]?.parser)) return false;
   const earlier = new Set<string>();
   for (const stage of stages) {
     const definition = types.find(item => item.type === stage.parser);

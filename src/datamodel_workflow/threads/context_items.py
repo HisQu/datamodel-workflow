@@ -40,7 +40,8 @@ async def context_items(
     while True:
         page = await repository.items.find({
             "thread_id": thread_id, "sequence": {"$gt": after},
-            "type": {"$in": ["user_message", "attempt", "model_review", "cq_review"]},
+            "type": {"$in": ["user_message", "attempt", "model_review", "cq_review",
+                             "artifact_review"]},
         }, {"item_id": 1, "sequence": 1, "type": 1, "body.text": 1,
             "body.intent_item_ids": 1, "body.draft_item_id": 1,
             "body.draft_revision": 1, "body.decision": 1}).sort("sequence", 1).limit(1000).to_list(1000)

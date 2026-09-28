@@ -1,7 +1,7 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import RecipeStagesEditor, { validOrder } from "./RecipeStagesEditor";
-import { RecipeSet, RecipeStageType } from "../../threads/recipes";
+import { insertRecipeStage, RecipeSet, RecipeStageType } from "../../threads/recipes";
 
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock("./WorkflowOverview", () => ({ __esModule: true, default: ({ recipe, onSelect }: any) => {
@@ -95,4 +95,59 @@ test("catalogued external CQ source binds the plan and adds its prompt input", (
   expect(revised.stages[1].inputs?.cqs).toBe("prepared.cqs");
   expect(revised.stages[1].messages.some(message => message.template.includes("{input.cqs}"))).toBe(true);
   expect(validOrder(revised.stages, catalog)).toBe(true);
+});
+
+test("catalogued artifact stages can end a recipe and bind distinct model ports", () => {
+  const artifactTypes: RecipeStageType[] = [
+    ...types,
+    { type: "tbox", output: "tbox", inputs: [], tools: [] },
+    { type: "abox", output: "abox", inputs: [], tools: [] },
+    { type: "shacl", output: "shacl", inputs: [], tools: [] },
+  ];
+  const partial: RecipeSet = { schema_version: 2, id: "ontology", stages: [
+    { id: "tbox", parser: "tbox", validator: "tbox", inputs: {},
+      messages: [{ role: "user", template: "Propose ontology" }] },
+  ] };
+  expect(validOrder(partial.stages, artifactTypes)).toBe(true);
+  const composed: RecipeSet = { ...recipe, stages: [recipe.stages[1], partial.stages[0],
+    { id: "abox", parser: "abox", validator: "abox", inputs: {}, messages: [] },
+    { id: "shacl", parser: "shacl", validator: "shacl", inputs: {}, messages: [] },
+    { ...recipe.stages[2], inputs: { plan: "plan" } },
+  ] };
+  const catalog = artifactTypes.map(type => type.type === "model" ? { ...type, inputs: [
+    ...type.inputs, { name: "tbox", accepts: "tbox", required: false },
+    { name: "abox", accepts: "abox", required: false },
+    { name: "shacl", accepts: "shacl", required: false },
+  ] } : type);
+  const onChange = jest.fn();
+  render(<RecipeStagesEditor recipe={composed} types={catalog} busy={false} onChange={onChange} onAdd={jest.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "model" }));
+  for (const id of ["tbox", "abox", "shacl"])
+    expect(screen.getAllByRole("option", { name: id }).length).toBeGreaterThan(0);
+  fireEvent.change(document.getElementById("threads-stage-tbox")!, { target: { value: "tbox" } });
+  const revised = onChange.mock.calls[0][0] as RecipeSet;
+  expect(revised.stages[4].inputs?.tbox).toBe("tbox");
+  expect(revised.stages[4].messages.some(message => message.template.includes("{input.tbox}"))).toBe(true);
+});
+
+test("inserting another ontology stage preserves the model's chosen producer until explicitly rebound", () => {
+  const ontology = { id: "tbox_1", parser: "tbox" as const, validator: "tbox" as const, inputs: {},
+    messages: [{ role: "user" as const, template: "Ontology" }] };
+  const ontologyType: RecipeStageType = { type: "tbox", output: "tbox", inputs: [], tools: [] };
+  const catalog: RecipeStageType[] = [...types, ontologyType]
+    .map(type => type.type === "model" ? { ...type, inputs: [...type.inputs,
+      { name: "tbox", accepts: "tbox", required: false }] } : type);
+  const initial: RecipeSet = { ...recipe, stages: [recipe.stages[1], ontology,
+    { ...recipe.stages[2], inputs: { plan: "plan", tbox: "tbox_1" },
+      messages: [{ role: "user", template: "Use {input.plan} and {input.tbox}" }] }] };
+  const inserted = insertRecipeStage(initial, ontology, catalog.find(type => type.type === "tbox")!, catalog);
+  expect(inserted.stages.map(stage => stage.id)).toEqual(["plan", "tbox_1", "tbox_2", "model"]);
+  expect(inserted.stages[3].inputs?.tbox).toBe("tbox_1");
+  const onChange = jest.fn();
+  render(<RecipeStagesEditor recipe={inserted} types={catalog} busy={false} onChange={onChange} onAdd={jest.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "model" }));
+  fireEvent.change(document.getElementById("threads-stage-tbox")!, { target: { value: "tbox_2" } });
+  const rebound = onChange.mock.calls[0][0] as RecipeSet;
+  expect(rebound.stages[3].inputs?.tbox).toBe("tbox_2");
+  expect(rebound.stages[3].messages[0].template).toContain("{input.tbox}");
 });

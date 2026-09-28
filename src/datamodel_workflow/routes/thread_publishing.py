@@ -14,7 +14,7 @@ from pyparsing import ParseException
 from rdflib.plugins.sparql.algebra import translateQuery
 from rdflib.plugins.sparql.parser import parseQuery
 
-from ..generation.modelling import PreparedModellingRun
+from ..generation.modelling_inputs import PreparedModellingRun
 from ..generation.modelling_output import ModellingOutput, selected_proposals
 from ..ontology_versions import build_scoped_tag_name
 from ..publishing import GitPublisher, PublicationOperations, check_candidate, publish
@@ -134,9 +134,10 @@ def create_publishing_router(
                         if isinstance(work, PreparedModellingRun) and output.kind == "datamodel" else None
                     )
                     plan, model = (selected.plan, selected.model) if selected else (None, None)
-                    if plan is None or model is None:
-                        blockers.append("question-only draft cannot be published as an ontology"
-                                        if output.kind == "cqs" else "draft has no parsed plan and model")
+                    if output.kind != "datamodel":
+                        blockers.append(f"independent {output.kind} draft cannot be published as an ontology")
+                    elif plan is None or model is None:
+                        blockers.append("draft has no parsed plan and model")
                     else:
                         queries = {query.question_id: query.query for query in model.queries}
                         for question in plan.questions:
