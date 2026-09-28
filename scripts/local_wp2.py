@@ -70,9 +70,10 @@ SOURCE_VARIABLE = re.compile(r"[A-Z][A-Z0-9_]*\Z")
 
 
 @contextmanager
-def command_lock():
+def command_lock(runtime: Path | None = None):
     """OS-owned lock releases automatically if the launcher exits unexpectedly."""
-    descriptor = os.open(RUNTIME / "launcher.lock", os.O_RDWR | os.O_CREAT, 0o600)
+    runtime = RUNTIME if runtime is None else runtime
+    descriptor = os.open(runtime / "launcher.lock", os.O_RDWR | os.O_CREAT, 0o600)
     with os.fdopen(descriptor, "r+b") as stream:
         if not stream.read(1):
             stream.write(b"\0")
@@ -89,7 +90,7 @@ def command_lock():
                 fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             raise RuntimeError(
-                "Another local WP2 command is running; wait for it to finish."
+                "Another command for this local instance is running; wait for it to finish."
             ) from None
         yield
 
@@ -198,8 +199,9 @@ def prepare_runtime() -> str:
     return secret
 
 
-def runtime_environment() -> dict[str, str]:
+def runtime_environment(runtime: Path | None = None) -> dict[str, str]:
     """OS necessities and isolated filesystem locations, without credentials."""
+    runtime = RUNTIME if runtime is None else runtime
     env = {
         key: value
         for key, value in os.environ.items()
@@ -207,15 +209,15 @@ def runtime_environment() -> dict[str, str]:
     }
     env.update(
         {
-            "WIN_PD_OVERRIDE_APPDATA": str(RUNTIME / "config"),
-            "WIN_PD_OVERRIDE_LOCAL_APPDATA": str(RUNTIME / "cache"),
-            "APPDATA": str(RUNTIME / "config"),
-            "LOCALAPPDATA": str(RUNTIME / "cache"),
-            "XDG_CONFIG_HOME": str(RUNTIME / "config"),
-            "XDG_CACHE_HOME": str(RUNTIME / "cache"),
-            "TEMP": str(RUNTIME / "tmp"),
-            "TMP": str(RUNTIME / "tmp"),
-            "TMPDIR": str(RUNTIME / "tmp"),
+            "WIN_PD_OVERRIDE_APPDATA": str(runtime / "config"),
+            "WIN_PD_OVERRIDE_LOCAL_APPDATA": str(runtime / "cache"),
+            "APPDATA": str(runtime / "config"),
+            "LOCALAPPDATA": str(runtime / "cache"),
+            "XDG_CONFIG_HOME": str(runtime / "config"),
+            "XDG_CACHE_HOME": str(runtime / "cache"),
+            "TEMP": str(runtime / "tmp"),
+            "TMP": str(runtime / "tmp"),
+            "TMPDIR": str(runtime / "tmp"),
         }
     )
     return env
@@ -276,9 +278,10 @@ def github_app_profile_environment() -> dict[str, str]:
     return selected
 
 
-def local_connection_keyring() -> str:
+def local_connection_keyring(runtime: Path | None = None) -> str:
     """Keep one local encryption master across backend and worker restarts."""
-    path = RUNTIME / "connection-keyring.json"
+    runtime = RUNTIME if runtime is None else runtime
+    path = runtime / "connection-keyring.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     if not path.exists():
         keyring = {"active": "local-v1", "keys": {
@@ -434,7 +437,11 @@ def frontend_environment() -> dict[str, str]:
     return env
 
 
-def launch(label: str, command: list[str], cwd: Path, env: dict[str, str]) -> dict:
+def launch(
+    label: str, command: list[str], cwd: Path, env: dict[str, str],
+    *, runtime: Path | None = None,
+) -> dict:
+    runtime = RUNTIME if runtime is None else runtime
     options = (
         {
             "creationflags": subprocess.CREATE_NO_WINDOW
@@ -444,8 +451,8 @@ def launch(label: str, command: list[str], cwd: Path, env: dict[str, str]) -> di
         else {"start_new_session": True}
     )
     with (
-        (RUNTIME / "logs" / f"{label}.out.log").open("a", encoding="utf-8") as stdout,
-        (RUNTIME / "logs" / f"{label}.err.log").open("a", encoding="utf-8") as stderr,
+        (runtime / "logs" / f"{label}.out.log").open("a", encoding="utf-8") as stdout,
+        (runtime / "logs" / f"{label}.err.log").open("a", encoding="utf-8") as stderr,
     ):
         child = subprocess.Popen(
             command,
@@ -459,7 +466,11 @@ def launch(label: str, command: list[str], cwd: Path, env: dict[str, str]) -> di
     return process_record(psutil.Process(child.pid))
 
 
-def await_ready(label: str, record: dict, url: str, seconds: int = 150) -> None:
+def await_ready(
+    label: str, record: dict, url: str, seconds: int = 150,
+    *, runtime: Path | None = None,
+) -> None:
+    runtime = RUNTIME if runtime is None else runtime
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
         if owned_process(record) is None:
@@ -472,7 +483,7 @@ def await_ready(label: str, record: dict, url: str, seconds: int = 150) -> None:
             pass
         time.sleep(1)
     raise RuntimeError(
-        f"{label} did not become ready. See {RUNTIME / 'logs' / (label + '.err.log')} and its .out.log."
+        f"{label} did not become ready. See {runtime / 'logs' / (label + '.err.log')} and its .out.log."
     )
 
 

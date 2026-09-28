@@ -90,9 +90,11 @@ export default function WorkflowPreparation({ api, ownerId, useCase, selectId, b
       </select>
       <label htmlFor={`${selectId}-examples`}>{t("threads.workflowExamples")}</label>
       <input id={`${selectId}-examples`} className={FORM_CONTROL_CLASS} type="number" min={0}
-        max={contextOptions.max_example_count} value={choice?.example_count ?? contextOptions.default_example_count}
-        disabled={busy || loading} onChange={event => changeChoice({ ...choice!, example_count: Math.max(0,
-          Math.min(contextOptions.max_example_count, Number(event.target.value) || 0)) })} />
+        max={contextOptions.max_example_count} value={choice?.example_count ?? ""}
+        placeholder={t("threads.workflowExamplesAutomatic")}
+        disabled={busy || loading} onChange={event => changeChoice({ ...choice!,
+          example_count: event.target.value === "" ? null : Math.max(0,
+            Math.min(contextOptions.max_example_count, Number(event.target.value))) })} />
       {useCase === "ontology" && contextOptions.interpretation_allowed && <label><input type="checkbox" checked={Boolean(choice?.interpretation_allowed)}
         disabled={busy || loading} onChange={event => changeChoice({ ...choice!, interpretation_allowed: event.target.checked })} />
         {t("threads.workflowInterpretation")}</label>}

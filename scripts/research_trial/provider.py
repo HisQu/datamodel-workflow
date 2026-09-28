@@ -1,0 +1,177 @@
+"""Loopback-only scripted Chat Completions for the local research trial.
+
+This developer process has no upstream provider connection. Unexpected calls fail
+closed; it never supplies a fallback reply or approves a draft.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hmac
+import json
+import re
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Lock
+
+
+ROOT = Path(__file__).resolve().parents[2]
+FIXTURES = ROOT / "scripts" / "testdata" / "research_trial"
+MODEL = "meta-llama-3.1-8b-instruct"
+STEPS = (
+    ("plan", "Research intent:", "plan_initial.json"),
+    ("model", "Proposed interpretation and questions:", "model_initial.json"),
+    ("plan", "Research intent:", "plan_revised.json"),
+    ("model", "Proposed interpretation and questions:", "model_revised.json"),
+    ("extract", "Extract only source-supported instance assertions", "extraction.json"),
+    ("extract", "Keep Alice's petition separate in the extraction.", "extraction_corrected.json"),
+)
+CQ_REVISION = "Who petitioned in each record?"
+EXTRACTION_CORRECTION = "Keep Alice's petition separate in the extraction."
+
+
+def _alice_source_id(prompt: str, kind: str) -> str:
+    marker = (
+        "Exact source and offsets:" if kind == "extract"
+        else "Exact selected source revisions and segment offsets:"
+    )
+    before, separator, after = prompt.partition(marker)
+    if not separator:
+        raise ValueError("Prompt omitted exact source block")
+    del before
+    sources, _ = json.JSONDecoder().raw_decode(after.lstrip())
+    if kind == "extract":
+        sources = [sources]
+    if not isinstance(sources, list):
+        raise ValueError("Source block has wrong shape")
+    expected = {"99993101": "Alice petitioned.", "99993102": "Bob petitioned."}
+    if (len(sources) != (1 if kind == "extract" else 2)
+            or {item["document"]["document_id"] for item in sources}
+            != ({"99993101"} if kind == "extract" else set(expected))):
+        raise ValueError("Unexpected selected fixture records")
+    for item in sources:
+        document_id = item["document"]["document_id"]
+        if (item["text"] != expected[document_id]
+                or not re.fullmatch(r"source-[0-9a-f]{32}", item["source_id"])
+                or item["segments"][0]["segment_id"] != "header"):
+            raise ValueError("Fixture source identity or text changed")
+    return next(item["source_id"] for item in sources
+                if item["document"]["document_id"] == "99993101")
+
+
+class FixtureServer(ThreadingHTTPServer):
+    def __init__(self, address: tuple[str, int], key: str, state_file: Path):
+        super().__init__(address, FixtureHandler)
+        self.key = key
+        self.state_file = state_file
+        self.step = int(state_file.read_text(encoding="utf-8")) if state_file.exists() else 0
+        if not 0 <= self.step <= len(STEPS):
+            raise ValueError("Invalid fixture cursor")
+        self.step_lock = Lock()
+
+    def advance(self) -> None:
+        next_step = self.step + 1
+        temporary = self.state_file.with_suffix(".tmp")
+        temporary.write_text(str(next_step), encoding="utf-8")
+        temporary.replace(self.state_file)
+        self.step = next_step
+
+
+class FixtureHandler(BaseHTTPRequestHandler):
+    server: FixtureServer
+
+    def log_message(self, format: str, *args: object) -> None:
+        # Do not log prompts, authorization headers, or reply bodies.
+        return
+
+    def _json(self, status: int, value: object) -> None:
+        body = json.dumps(value).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _authorized(self) -> bool:
+        supplied = self.headers.get("Authorization", "")
+        return hmac.compare_digest(supplied, "Bearer " + self.server.key)
+
+    def do_GET(self) -> None:
+        if self.path == "/health":
+            self._json(200, {"status": "ready", "remaining_steps": len(STEPS) - self.server.step})
+        elif self.path == "/v1/models" and self._authorized():
+            self._json(200, {"object": "list", "data": [{"id": MODEL, "object": "model"}]})
+        else:
+            self._json(404, {"error": {"message": "Unknown fixture route"}})
+
+    def do_POST(self) -> None:
+        if self.path != "/v1/chat/completions" or not self._authorized():
+            self._json(404, {"error": {"message": "Unknown fixture route"}})
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= 1_000_000:
+                raise ValueError("Request size outside fixture limit")
+            request = json.loads(self.rfile.read(length))
+            messages = request["messages"]
+            if request["model"] != MODEL or not isinstance(messages, list):
+                raise ValueError("Unexpected model or message shape")
+            content = "\n".join(str(item["content"]) for item in messages)
+            with self.server.step_lock:
+                index = self.server.step
+                if index >= len(STEPS):
+                    raise ValueError("Fixture replies exhausted")
+                kind, marker, filename = STEPS[index]
+                if marker not in content or "Alice petitioned" not in content:
+                    raise ValueError(f"Unexpected prompt for fixture step {index + 1}")
+                if kind == "plan" and "Proposed interpretation and questions:" in content:
+                    raise ValueError("Expected a plan prompt")
+                if index < 2 and CQ_REVISION in content:
+                    raise ValueError("Revised CQ appeared in the initial attempt")
+                if index in (2, 3) and CQ_REVISION not in content:
+                    raise ValueError("Revised attempt omitted the selected CQ")
+                if index == 4 and EXTRACTION_CORRECTION in content:
+                    raise ValueError("Extraction correction appeared before review")
+                if index == 5 and EXTRACTION_CORRECTION not in content:
+                    raise ValueError("Extraction rerun omitted the saved correction")
+                if kind == "extract" and "Bob petitioned" in content:
+                    raise ValueError("Extraction must use the selected Alice record only")
+                source_id = _alice_source_id(content, kind)
+                reply = (FIXTURES / filename).read_text(encoding="utf-8")
+                if kind != "plan":
+                    fixture = json.loads(reply)
+                    for evidence in fixture["evidence"]:
+                        if evidence["source_id"] != "{alice_source_id}":
+                            raise ValueError("Fixture evidence source marker changed")
+                        evidence["source_id"] = source_id
+                    reply = json.dumps(fixture, ensure_ascii=False)
+                self.server.advance()
+        except (KeyError, TypeError, ValueError, OSError, json.JSONDecodeError) as error:
+            self._json(409, {"error": {"message": str(error)}})
+            return
+        print(f"Fixture reply {index + 1}/{len(STEPS)}: {kind}", flush=True)
+        self._json(200, {
+            "id": f"research-trial-{index + 1}", "object": "chat.completion",
+            "model": MODEL,
+            "choices": [{"index": 0, "finish_reason": "stop", "message": {
+                "role": "assistant", "content": reply,
+            }}],
+            "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+        })
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--key-file", type=Path, required=True)
+    parser.add_argument("--state-file", type=Path, required=True)
+    parser.add_argument("--port", type=int, default=8023)
+    args = parser.parse_args()
+    key = args.key_file.read_text(encoding="utf-8").strip()
+    if len(key) < 24:
+        raise ValueError("Fixture key is missing or too short")
+    with FixtureServer(("127.0.0.1", args.port), key, args.state_file) as server:
+        server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

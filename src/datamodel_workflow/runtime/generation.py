@@ -138,7 +138,7 @@ def thread_capabilities(settings: ApplicationSettings) -> dict[str, object]:
             "knowledge_modes": ["full", "ranked"],
             "default_knowledge_mode": "full",
             "max_example_count": settings.workflow.max_examples,
-            "default_example_count": settings.workflow.max_examples,
+            "default_example_count": None,
             "interpretation_allowed": bool(modelling and modelling.interpretation_allowed),
             "default_interpretation_allowed": bool(modelling and modelling.interpretation_allowed),
             "schema_term_modes": ["extend_owned", "existing_only"],

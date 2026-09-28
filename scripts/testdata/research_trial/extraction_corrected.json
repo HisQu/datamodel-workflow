@@ -1,0 +1,8 @@
+{
+  "summary": "Alice is explicitly recorded as petitioning; the reviewed correction keeps her petition separate.",
+  "abox": "<https://example.test/model#p1> a <https://example.test/model#Petition> ; <https://example.test/model#petitioner> <https://example.test/model#alice> .",
+  "evidence": [
+    {"subject_iri": "https://example.test/model#p1", "predicate_iri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type", "object": {"kind": "uri", "value": "https://example.test/model#Petition"}, "source_id": "{alice_source_id}", "segment_id": "header", "start": 0, "end": 17, "quote": "Alice petitioned.", "basis": "explicit"},
+    {"subject_iri": "https://example.test/model#p1", "predicate_iri": "https://example.test/model#petitioner", "object": {"kind": "uri", "value": "https://example.test/model#alice"}, "source_id": "{alice_source_id}", "segment_id": "header", "start": 0, "end": 5, "quote": "Alice", "basis": "explicit"}
+  ]
+}

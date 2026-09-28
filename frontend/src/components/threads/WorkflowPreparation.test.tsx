@@ -44,6 +44,36 @@ test("context changes invalidate the prepared run and require a new preview", as
     interpretation_allowed: false });
 });
 
+test("automatic example count stays null and clearing an explicit count invalidates preview", async () => {
+  const onPreview = jest.fn(async () => result);
+  const onRun = jest.fn(async () => {});
+  render(<WorkflowPreparation api={{} as ApiClient} ownerId="owner" useCase="ontology" selectId="picker"
+    buttonLabel="Run" busy={false} disabled={false} requestKey="thread:1"
+    contextOptions={{ ...options, default_example_count: null }} onPreview={onPreview} onRun={onRun} />);
+  const examples = screen.getByLabelText("threads.workflowExamples") as HTMLInputElement;
+  expect(examples.value).toBe("");
+  expect(examples.placeholder).toBe("threads.workflowExamplesAutomatic");
+  fireEvent.click(screen.getByRole("button", { name: "preview" }));
+  await waitFor(() => expect((screen.getByRole("button", { name: "run" }) as HTMLButtonElement).disabled).toBe(false));
+  expect(onPreview).toHaveBeenLastCalledWith(selection, expect.objectContaining({ example_count: null }));
+
+  fireEvent.change(examples, { target: { value: "0" } });
+  expect(examples.value).toBe("0");
+  expect((screen.getByRole("button", { name: "run" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "preview" }));
+  await waitFor(() => expect((screen.getByRole("button", { name: "run" }) as HTMLButtonElement).disabled).toBe(false));
+  expect(onPreview).toHaveBeenLastCalledWith(selection, expect.objectContaining({ example_count: 0 }));
+
+  fireEvent.change(examples, { target: { value: "" } });
+  expect(examples.value).toBe("");
+  expect((screen.getByRole("button", { name: "run" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "preview" }));
+  await waitFor(() => expect((screen.getByRole("button", { name: "run" }) as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "run" }));
+  expect(onRun).toHaveBeenLastCalledWith(selection, expect.objectContaining({ example_count: null }),
+    result.prepared_input_sha256);
+});
+
 test("late preview from a previous input cannot authorize a run", async () => {
   let resolveFirst!: (value: WorkflowPreview) => void;
   const onPreview = jest.fn().mockImplementationOnce(() => new Promise<WorkflowPreview>(resolve => { resolveFirst = resolve; }))

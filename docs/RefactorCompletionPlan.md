@@ -1,6 +1,6 @@
 # Refactor completion plan
 
-Updated 2026-09-28 against code `83b9fc5` on `refactor/datamodel-workflow`.
+Updated 2026-09-28 after D1 software acceptance on `refactor/datamodel-workflow`.
 This is the **single current delivery order and remaining-work ledger**. The
 [overall plan](refactor_plan.md) defines product intent; existing Workpackage1–31
 and Workpackage9a retain their detailed contracts and acceptance criteria.
@@ -49,21 +49,21 @@ Do not restart the architecture or keep every workpackage active at once.
 | Draft extraction, correction, pilot membership and return to modelling | [WP20/21 evidence](workpackage20/Implementation.md); real release, provenance RDF and accepted export remain open. |
 | Personal encrypted API connections, usage guards and local Claude transport | [WP17](Workpackage17.md), [WP18](Workpackage18.md); do not rebuild existing counters/reservations. Other local adapters, guided setup and deployment acceptance remain open. |
 
-At this starting commit, 1,026 offline backend, 206 Mongo integration and 262
-frontend tests passed; two unconfigured Fuseki tests skipped. Browser trials
-prove several parts of the workflow. They do not yet prove one complete product
-journey, domain quality, all local providers or production rollout.
+At the starting code baseline `83b9fc5`, 1,026 offline backend, 206 Mongo integration
+and 262 frontend tests passed; two unconfigured Fuseki tests skipped. Those browser
+trials proved separate parts of the workflow. D1 now proves the connected software
+journey; domain quality, all local providers and production rollout remain open.
 
 ## Delivery order and status
 
-All deliveries below remain **open**. “Active” identifies the next engineering
-focus, not acceptance. Update this table when evidence changes; dated package
-records are supporting evidence rather than additional scheduling authorities.
+D1 has passed its software exit. D2–D7 remain **open**. “Active” identifies the next
+engineering focus, not acceptance. Update this table when evidence changes; dated
+package records are supporting evidence rather than additional scheduling authorities.
 
 | Delivery | User outcome | Current state | Prerequisite |
 | --- | --- | --- | --- |
-| D1 | Complete the existing research loop in the current frontend | **Active next**: join and verify working parts; fix demonstrated gaps | Existing foundation |
-| D2 | Compose and revise the full research workflow | Partial: four stage types and private CQ decisions work | D1; agree artifact/continuation contract first |
+| D1 | Complete the existing research loop in the current frontend | **Software verified**: complete deterministic browser journey, reviewed corrections and private-user isolation; historian/live-release acceptance remains separate | Existing foundation |
+| D2 | Compose and revise the full research workflow | **Active next**: start with independent CQ-only execution and decisions from saved intent | D1 complete; agree artifact/continuation contract first |
 | D3 | Prepare and integrate a corpus through that workflow | Partial: revisions/imports work; derivatives and mapping remain | D1 source contract; D2 for integrated mapping stages |
 | D4 | Release, batch-extract and export checked results | Partial drafts/publication; extraction release/export remain | D4a model publication can follow D1 immediately; D4b extraction release uses its model receipt and reviewed pilot; D4c export uses the extraction release. D2/D3 required only for newly composed/mapped paths. |
 | D5 | Connect personal models without developer assistance | Partial API/Claude paths | Existing GTA/DMW boundary; can run alongside D1–D4 |
@@ -86,13 +86,14 @@ an exact fixture release for software proof while real model review is pending.
 
 ### Next implementation batches
 
-These are bounded changes within the deliveries, not new workpackages. Only the
-first row is active; review the evidence before promoting the next row.
+These are bounded changes within the deliveries, not new workpackages. Rows 1–2
+are software verified; row 3 is the next implementation batch. Review its evidence
+before promoting the next row.
 
 | Order | Named change and owner | Completion evidence |
 | --- | --- | --- |
-| 1 | D1 orchestrator: connect the existing fixture, current browser controls and exact record/thread references into the full draft journey | Repeatable start-to-finish walkthrough plus a short gap list assigned to existing owners; no new engine or artificial success path |
-| 2 | D1 affected module owners: fix only gaps found, consolidate duplicate transition logic, migrate any replaced caller | The same walkthrough passes; targeted failure/retry/isolation tests; removed paths/tests named in the commit |
+| 1 | D1 orchestrator: connect the existing fixture, current browser controls and exact record/thread references into the full draft journey | **Passed:** [repeatable local walkthrough](RefactorLocalAcceptance.md#repeatable-research-loop-without-api-charges), current app/worker/checker, scripted provider and real local Git prompt adapter |
+| 2 | D1 affected module owners: fix only gaps found, consolidate duplicate transition logic, migrate any replaced caller | **Passed:** saved-attempt handoff defaults replace mutable-message/link fallbacks; automatic example selection replaces the unconditional maximum; full journey and focused failure/isolation checks pass |
 | 3 | D2 generation + thread owners: enable CQ-only terminal execution and initial-intent decisions, consuming the existing CQ artifact/parser and decision service | CQ-only prepare/run/save/review/continue in the current UI; old complete recipes remain valid; exact input history survives reload |
 | 4 | D2 generation + checker owners: separate TBox/ABox/SHACL outputs, then add typed verification and AI assessment | Each addition has a real recipe consumer, displayed output and relevant checker; no duplicate parsing/provider loops |
 | 5 | D2 thread owner: add durable human review continuation over those artifacts | Restart/resume/stale-review/cancel tests; completed provider stages are not replayed; private and shared decisions keep distinct authority |
@@ -104,6 +105,20 @@ input/output, real consumer and exit proof. Do not distribute a whole open WP to
 an agent with instructions to “complete everything”.
 
 ## D1 — Close the current research loop
+
+**Software exit passed, 2026-09-28.** The fresh browser trial followed all steps
+below, including an intentionally incomplete extraction, its saved correction,
+reviewed single-record pilot and return to modelling. Its CQ remains unassessed;
+the trial grants no release authority. The [acceptance record](RefactorLocalAcceptance.md#research-loop-evidence)
+contains exact local thread/prompt identities, test evidence and repeat commands.
+
+Two real product gaps were fixed at their existing owners: extraction handoff now
+uses the selected model attempt's intent and source ID defaults; shared preparation
+uses the existing automatic example policy instead of imposing a positive count on
+recipes that request no examples. The unsafe fallbacks and their old expectation
+were replaced. No production executor, persistence service or checker was added.
+The developer fixture reuses process/keyring helpers and groups local Git/provider
+I/O under [one trial package](../scripts/research_trial).
 
 **Outcome:** a researcher can use the current interface to inspect sources, save
 intent, generate/revise a question and model proposal, try draft extraction,

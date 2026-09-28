@@ -1,0 +1,6 @@
+{
+  "summary": "Keep Alice and Bob distinct and record the petition question selected by the reviewer.",
+  "questions": [
+    {"id": "q1", "question": "Who petitioned in each record?", "rationale": "The selected records name Alice and Bob."}
+  ]
+}

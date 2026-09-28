@@ -1,0 +1,12 @@
+{
+  "summary": "Propose a petition and petitioner relation; Alice is explicitly named in the first record.",
+  "tbox": "@prefix own: <https://example.test/model#> .\n@prefix owl: <http://www.w3.org/2002/07/owl#> .\nown:Petition a owl:Class . own:petitioner a owl:ObjectProperty .\n",
+  "abox": "@prefix own: <https://example.test/model#> .\nown:p1 a own:Petition ; own:petitioner own:alice .\n",
+  "shapes": "@prefix own: <https://example.test/model#> .\n@prefix sh: <http://www.w3.org/ns/shacl#> .\nown:PetitionShape a sh:NodeShape ; sh:targetClass own:Petition ; sh:property [ sh:path own:petitioner ; sh:minCount 1 ] .\n",
+  "queries": [
+    {"question_id": "q1", "query": "ASK { ?p <https://example.test/model#petitioner> ?who }"}
+  ],
+  "evidence": [
+    {"subject_iri": "https://example.test/model#p1", "predicate_iri": "https://example.test/model#petitioner", "object": {"kind": "uri", "value": "https://example.test/model#alice"}, "source_id": "{alice_source_id}", "segment_id": "header", "start": 0, "end": 5, "quote": "Alice", "basis": "explicit"}
+  ]
+}

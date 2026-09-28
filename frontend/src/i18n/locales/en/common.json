@@ -298,6 +298,7 @@
     "workflowKnowledgeMode": "Model context",
     "workflowKnowledge": { "full": "Full model", "ranked": "Ranked context" },
     "workflowExamples": "Example count",
+    "workflowExamplesAutomatic": "Automatic",
     "workflowInterpretation": "Allow interpretation",
     "workflowExistingTermsOnly": "Existing schema terms only",
     "workflowPrepared": "Prepared preview ({{count}} stages)",

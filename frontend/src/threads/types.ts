@@ -194,7 +194,7 @@ export interface ThreadItem {
     content?: ThreadDraftContent;
     prepared?: {
       document?: DocumentRef;
-      inputs?: { sources?: Array<{ source_id: string; document: DocumentRef }>;
+      inputs?: { intent?: string; sources?: Array<{ source_id: string; document: DocumentRef }>;
         selected_cqs?: SelectedCQBinding | null };
       source?: { source_id: string; document: DocumentRef };
       header?: { text: string };
@@ -245,7 +245,7 @@ export interface ThreadCapabilities {
   publication_reason?: string;
   stages: { intent: boolean; annotation: boolean; datamodel?: boolean; extraction?: boolean };
   context_options?: { knowledge_modes: Array<"full" | "ranked">; max_example_count: number;
-    default_example_count: number; interpretation_allowed: boolean; default_knowledge_mode: "full" | "ranked";
+    default_example_count: number | null; interpretation_allowed: boolean; default_knowledge_mode: "full" | "ranked";
     default_interpretation_allowed: boolean; schema_term_modes?: Array<"extend_owned" | "existing_only">;
     default_schema_term_mode?: "extend_owned" | "existing_only" };
 }

@@ -1,12 +1,12 @@
 # Local review: source-led modelling, continuation and checked publication
 
 For the delivery order and definition of complete, use the
-[completion plan](RefactorCompletionPlan.md). The checks below are existing
-partial-flow evidence. D1 will consolidate them into one repeatable software
-journey; they do not yet establish full end-to-end acceptance. The newer
+[completion plan](RefactorCompletionPlan.md). D1's complete deterministic software
+journey has passed through the current interface. The trial below is the main
+repeatable check; it does not establish historical quality or release approval. The
 [CQ decision walkthrough](workpackage31/LocalAcceptance.md) is available now.
 
-Updated 2026-09-25 for the existing refactor PR. Use
+Updated 2026-09-28 for the existing refactor PR. Use
 `C:/Users/Johannes/Documents/MEPHISTO/datamodel-workflow-refactor`, branch
 `refactor/datamodel-workflow`. The original checkout remains separate.
 
@@ -18,7 +18,129 @@ explicit Git destinations. Personal recipe saves and a synthetic staging
 publication have been exercised; check the selected repository/branch before a
 write. A saved personal recipe is not an ontology release.
 
-## Five useful office checks for Johannes
+## Repeatable research loop without API charges
+
+The developer trial uses the current frontend, worker, storage and checks. Only
+provider replies and Git hosting are local fixtures: prompts are saved in a real
+local Git repository, and the existing provider adapter calls a scripted loopback
+server. These fictional records and replies establish software behaviour, not
+historical accuracy or approval of Core. Nothing is published to GitHub.
+
+Keep the existing local Mongo service running. From the refactor checkout:
+
+```powershell
+.venv\Scripts\python.exe -m scripts.research_trial setup
+.venv\Scripts\python.exe -m scripts.research_trial start
+.venv\Scripts\python.exe -m scripts.research_trial accounts
+```
+
+Open [the trial](http://127.0.0.1:3013/app?view=sources&source_document=99993101)
+in a separate browser profile or private window. Cookies are shared across ports;
+using the same browser session can replace the sign-in for port 3012. Sign in as
+`research-trial-owner` with its password from `.local/research-trial/accounts.json`.
+The other account is `research-trial-other`. Setup activates these accounts only
+in `dmw_research_trial`; it does not grant access in the original application.
+
+The trial has two fictional records: `99993101` ("Alice petitioned.") and
+`99993102` ("Bob petitioned."). Use the wording below because the scripted provider
+checks the requested stage, selected material and revision before replying.
+
+1. Open Alice in **Sources**, choose **New** in the thread column, then
+   **Datamodel discussion**. Add Bob using the record picker. Save this request:
+   "Compare the fictional petitions by Alice and Bob. Model each petitioner and
+   the record that names them."
+2. Choose **Generate datamodel proposal**. Select the **Research trial fixture**
+   connection and `meta-llama-3.1-8b-instruct`. Keep example selection automatic.
+   **Preview inputs**, inspect the two source references, then start generation.
+   The saved draft should reach **Needs review**.
+3. Open **Consolidate questions**, select the initial plan's question and reword
+   it to "Who petitioned in each record?". Give a reason and **Save decision**.
+   Reload: the decision and original draft must both remain visible.
+4. Open **Workflow and prompts**, choose the **CQ & SHACL** starter and
+   **Use workflow**. Select the reviewed question input (`prepared.cqs`) for its
+   planning step. Give the recipe a fresh personal ID, validate, then
+   **Save and use revision**. This save goes to the trial's local Git repository.
+5. Choose **Revise proposal**, explicitly select the saved CQ decision, and use
+   the fixture connection again. Preview must show that exact decision and the
+   new question. Run the revision; the first draft must remain in history.
+6. Choose **Try extraction with this draft**, remove Bob from this new selection,
+   and save the extraction request with Alice only.
+   Its starting intent and record IDs come from the saved model attempt. You can
+   edit this new selection; extraction resolves the selected records' current
+   revisions and freezes them for that attempt.
+7. **Prepare extraction draft**, select Alice, then run with the fixture
+   connection. The first scripted reply deliberately lacks a citation supporting
+   its type assertion: expect **Needs input**, and **Mark reviewed** disabled.
+   **Request changes**, save "Keep Alice's petition separate in the extraction.
+   Include the source evidence for its type.", and run extraction again.
+   The corrected reply should pass its checks; the first result must remain in
+   history.
+8. **Mark reviewed** and **Register pilot**. This single-record pilot should show
+   one reviewed result and no missing records. Review of this draft does not
+   authorize a model release or accepted export.
+9. Open **Discuss a model question**, select Alice's evidence, give a reason, and
+   **Discuss model**. Reload the new modelling thread and follow its source
+   extraction link. Return to Alice in **Sources** and reopen a connected thread.
+10. In another private session, sign in as `research-trial-other`. The first
+    account's private conversations must not appear or open by their direct URL.
+
+The provider supplies exactly six replies: initial plan/model, revised plan/model,
+and two extraction attempts. Its cursor survives a restart. To repeat the whole
+walkthrough, stop the trial, reset only its replies, and start it again:
+
+```powershell
+.venv\Scripts\python.exe -m scripts.research_trial stop
+.venv\Scripts\python.exe -m scripts.research_trial reset-replies
+.venv\Scripts\python.exe -m scripts.research_trial start
+```
+
+Create a fresh thread and personal recipe ID. Previous accounts, records, drafts,
+decisions and Git revisions are preserved. A transport failure after a scripted
+reply was consumed can desynchronise the sequence; use this same fresh-walkthrough
+procedure. Durable retry/cancellation behaviour is verified separately by the
+existing worker tests. `status` reports the four trial services. Private files,
+logs and browser receipts stay under ignored `.local/research-trial`.
+
+## Research-loop evidence
+
+The fresh browser journey passed on 2026-09-28 with six loopback replies and no
+paid provider calls. All workflow mutations used the maintained UI; setup alone
+provisioned the local sources, Git repository and accounts. Read-only API checks
+verified the saved identities and second-user denial. There were no browser errors.
+
+- [Model thread](http://127.0.0.1:3013/app?view=threads&thread=thread_34cc2d310a2443e6a55ac054881be8fe):
+  Alice and Bob stay linked; the first saved draft is unchanged after revision.
+- CQ decision `cq_f4ea543f81be49219a6aff063859df26`, result hash
+  `baaafa56ea02e08ac3c8f7b465d556c302229693ec98b7205e4cb01b14556f08`, was explicitly
+  selected for the revised attempt. Personal recipe commit
+  `f82f9fcb14c246a89fb3cf3c27734a604409bf0b` consumes those selected questions.
+  Both model submissions used their preview's exact prepared-input hash; saved
+  draft input hashes matched their own frozen attempts.
+- [Extraction thread](http://127.0.0.1:3013/app?view=threads&thread=thread_38d0f2a165a84e28991e8a22e71a2578):
+  Bob was removed through the editable handoff. The first draft was rejected for
+  missing type evidence; a saved correction produced a valid second draft.
+  Pilot `91ae1a7a7a8145689193364399cec950` records one reviewed result. Its CQ is
+  still unassessed and it does not authorize release.
+- [Return to modelling](http://127.0.0.1:3013/app?view=threads&thread=thread_74f08512c0874b8da62b46c07b22e422)
+  carries the extraction evidence. Reload, reopening from Alice, discovery from
+  Bob and second-account denial all passed.
+
+The local receipt and ten screenshots are in `.local/research-trial`. Earlier
+diagnostic failures remain in their original threads. Source references are
+resolved from prepared material; no frozen source alias or approval was patched.
+
+Regression checks: **1,030 offline backend tests, 207 Mongo integration tests and
+264 frontend tests passed**, plus the trial's local HTTP-provider test and focused
+Git/setup checks. Two unconfigured Fuseki tests skipped. TypeScript 5.9 checking,
+strict typing of the changed runtime module, Ruff and the production frontend
+build passed. The connected [HTTP regression](../tests/extraction/test_research_loop_http.py)
+reuses the existing thread fixture. Existing [preview](../tests/threads/test_thread_run_previews.py),
+[worker](../tests/threads/test_thread_worker.py), [CQ decision](../tests/threads/test_cq_decisions.py)
+and [handoff](../tests/extraction/test_modelling_handoff.py) tests retain the focused
+stale-input, cancellation, retry and access checks rather than duplicating them
+in the browser script.
+
+## Earlier checks with Core and local providers
 
 The first **real-source** conversation is now available in the
 [Core/RG review thread](http://127.0.0.1:3012/app?view=threads&thread=thread_core_rg_mainpath_20260924).

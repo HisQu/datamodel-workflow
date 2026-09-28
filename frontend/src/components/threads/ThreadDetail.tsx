@@ -83,8 +83,9 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
     .map(item => [item.item_id, item] as const)), [items]);
   const sourceDocuments = draftItem ? sourceDocumentsForDraft(draftItem, attemptsById) : {};
   const modelSourceIds = Array.from(new Set(Object.values(sourceDocuments)));
-  const modelIntent = [...items].sort((a, b) => b.sequence - a.sequence)
-    .find(item => item.type === "user_message")?.body.text ?? thread.intent_preview ?? "";
+  const draftAttempt = draftItem?.body.attempt_id ? attemptsById.get(draftItem.body.attempt_id) : undefined;
+  const modelIntent = draftAttempt?.body.prepared?.inputs?.intent ?? "";
+  const extractionDefaultsReady = Boolean(modelSourceIds.length && modelIntent.trim());
   const report = draftItem?.body.content?.report;
   const [edit, setEdit] = useState<AnnotationDraft | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -127,8 +128,8 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
       {thread.task === "datamodel" && ["needs_input", "needs_review", "failed"].includes(thread.status) &&
         <AppButton variant="primary" onClick={onGenerateSaved} disabled={busy}>{modelDraft ? t("threads.reviseModel") : t("threads.modelGeneration")}</AppButton>}
       {modelDraft && onTryExtraction && <AppButton onClick={() => onTryExtraction(
-        modelSourceIds.length ? modelSourceIds : thread.documents.map(source => source.document_id), modelIntent,
-      )} disabled={busy || !modelDraft.report?.valid || !modelIntent || !(modelSourceIds.length || thread.documents.length)}>
+        modelSourceIds, modelIntent,
+      )} disabled={busy || !modelDraft.report?.valid || !extractionDefaultsReady}>
         {t("threads.tryExtractionDraft")}</AppButton>}
       {thread.task === "extraction" && thread.status === "needs_input" &&
         <AppButton variant="primary" onClick={onGenerateSaved} disabled={busy}>{t("threads.extractionRun")}</AppButton>}

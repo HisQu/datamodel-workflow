@@ -9,6 +9,8 @@ from fastapi import FastAPI, Header, HTTPException
 from httpx import ASGITransport, AsyncClient
 
 from src.datamodel_workflow.auth import get_authorized_user
+from src.datamodel_workflow.extraction.draft_bundle import candidate_from_modelling
+from src.datamodel_workflow.extraction.prepared import prepare_extraction
 from src.datamodel_workflow.generation.context import (
     CompletionSelection, SourceSection, WorkflowContextChoice,
 )
@@ -25,10 +27,13 @@ from src.datamodel_workflow.routes.threads import StartAnnotation, create_thread
 from src.datamodel_workflow.projects.corpus_sources import RgCorpusSource
 from src.datamodel_workflow.threads.acceptance import AcceptanceService
 from src.datamodel_workflow.threads.models import ThreadScope
+from src.datamodel_workflow.threads.modelling_drafts import load_saved_modelling_draft
 from src.datamodel_workflow.threads.repository import ThreadRepository
 from src.datamodel_workflow.threads.service import ThreadService
 from tests.support.modelling import SOURCE, modelling_inputs, source_document
 from tests.support.modelling_actions import POLICY
+from tests.support.extraction import PROMPT as EXTRACTION_PROMPT, SOURCE as EXTRACTION_SOURCE
+from src.datamodel_workflow.validation.models import ValidationPolicy
 
 
 @pytest_asyncio.fixture
@@ -108,6 +113,26 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
     async def factory() -> ThreadService:
         return service
 
+    async def configured_candidate(_scope: ThreadScope):
+        raise HTTPException(409, "select a saved modelling draft")
+
+    async def saved_candidate(_service, scope, draft, branch):
+        prepared, output = await load_saved_modelling_draft(_service, scope, draft, branch)
+        return candidate_from_modelling(
+            prepared, output, prompt_source=EXTRACTION_SOURCE,
+            prompt_text=EXTRACTION_PROMPT,
+            policy=ValidationPolicy(require_reviewed=False, require_shapes=True,
+                                    scope="document"), model_draft=draft,
+        )
+
+    async def prepare_extraction_run(scope, candidate, document_id, intent, selection):
+        sources = state["sources"]
+        assert isinstance(sources, dict)
+        if scope.project_id != "rg" or document_id not in sources:
+            raise HTTPException(404, "source not found")
+        return prepare_extraction(candidate, source=sources[document_id],
+                                  intent=intent, selection=selection)
+
     async def authorized(x_test_owner: str = Header(default="alice")) -> dict[str, str]:
         return {"_id": x_test_owner}
 
@@ -118,6 +143,9 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
         check_branch=check_branch, load_documents=load_documents,
         normalize_document_id=RgCorpusSource.normalize_document_id,
         prepare_model=prepare_model,
+        extraction_candidate=configured_candidate,
+        saved_extraction_candidate=saved_candidate,
+        prepare_extraction=prepare_extraction_run,
     ))
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield client, service, disposable_mongo, state

@@ -13,11 +13,10 @@ delivery, prepare its tests, or review it. More agents must not mean more unrela
 unfinished features. Do not send an agent an entire open workpackage to complete
 without a bounded input/output and a named consumer.
 
-The immediate assignment is D1: prove the existing source → intent → modelling →
-CQ revision → draft extraction → correction → modelling-handoff loop through the
-maintained interface. Do not rebuild its implemented services. Finish and review
-that journey before expanding the pipeline contract in D2. D5 provider packaging
-or a concrete D3 source prerequisite may proceed independently when staffed.
+Take the immediate assignment from the completion plan's active batch. Prove its
+journey through the maintained interface and review the evidence before expanding
+its contract. Do not rebuild implemented services. Provider packaging or a concrete
+source prerequisite may proceed independently when the active plan assigns it.
 The full D7 canvas remains last; current screens need enough controls to exercise
 each earlier capability as it is implemented.
 

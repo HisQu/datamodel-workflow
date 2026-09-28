@@ -7,6 +7,7 @@ modules rather than maintaining separate implementations of their rules.
 | Purpose | Commands |
 | --- | --- |
 | Start or inspect local development | `dev_server.py`, `local_wp2.py` |
+| Run the isolated unpaid research trial | `python -m scripts.research_trial` (`setup`, `start`, `accounts`, `status`, `stop`, `reset-replies`) |
 | Seed an isolated local corpus | `seed_wp2_local.py` |
 | Verify the running local application | `verify_wp2_local.py`, `verify_wp3_local.py`, `verify_workflow_local.py`, `verify_corpus_local.py` |
 | Explicit live provider smoke checks | `verify_wp3_providers.py` |
@@ -24,3 +25,9 @@ the local database; `docker-compose.yml` describes the deployed services.
 credentials, caches and copied corpus data belong under ignored `.local/`, not
 beside the commands. Synthetic evaluation checks establish reproducibility and
 mechanics; approved historical examples are maintained separately.
+
+The [research trial walkthrough](../docs/RefactorLocalAcceptance.md#repeatable-research-loop-without-api-charges)
+is the single setup and acceptance guide. The `research_trial` package groups
+its launcher, local Git adapter and scripted provider; application rules stay
+in their existing modules. Trial state and credentials remain in ignored
+`.local/research-trial`, with a separate local database.

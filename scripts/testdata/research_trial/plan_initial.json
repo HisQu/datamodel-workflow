@@ -1,0 +1,6 @@
+{
+  "summary": "Alice and Bob petitioned in separate fictional records; their requests should remain distinct.",
+  "questions": [
+    {"id": "q1", "question": "Who petitioned?", "rationale": "The selected records name Alice and Bob."}
+  ]
+}

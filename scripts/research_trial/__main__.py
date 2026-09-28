@@ -1,0 +1,322 @@
+"""Start and seed the isolated, unpaid browser research trial.
+
+The setup and accounts commands provision fixture data. The walkthrough uses the
+ordinary app, worker, prompt routes, and loopback scripted provider.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import secrets
+import shutil
+from pathlib import Path
+
+import yaml
+from pymongo import MongoClient
+import requests
+
+from .. import local_wp2
+from .git import BRANCH, REPOSITORY as GIT_NAME, seed_repository
+
+ROOT = Path(__file__).resolve().parents[2]
+RUNTIME = ROOT / ".local" / "research-trial"
+REPOSITORY = RUNTIME / "repository"
+STATE = RUNTIME / "state.json"
+API = "http://127.0.0.1:8013"
+UI = "http://127.0.0.1:3013"
+PROVIDER = "http://127.0.0.1:8023"
+MONGO_URI = "mongodb://127.0.0.1:27027"
+MONGO_DB = "dmw_research_trial"
+SOURCE_IDS = ("99993101", "99993102")
+SOURCES = (
+    {"id": SOURCE_IDS[0], "header": "Alice petitioned.", "subentries": []},
+    {"id": SOURCE_IDS[1], "header": "Bob petitioned.", "subentries": []},
+)
+ACCOUNTS = ("research-trial-owner", "research-trial-other")
+SERVICES = ("provider", "backend", "worker", "frontend")
+PORTS = (8023, 8013, 3013)
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise RuntimeError(message)
+
+
+def _private_text(path: Path, *, length: int = 36) -> str:
+    if not path.exists():
+        path.write_text(secrets.token_urlsafe(length), encoding="utf-8")
+    value = path.read_text(encoding="utf-8").strip()
+    require(len(value) >= 24, f"Invalid private trial file: {path}")
+    return value
+
+
+def _files() -> dict[str, bytes]:
+    from src.datamodel_workflow.generation.prompts import (
+        bundled_annotation_prompt, bundled_modelling_prompt,
+    )
+
+    iri = "https://example.test/model#"
+    return {
+        "core.ttl": (
+            f"@prefix m: <{iri}> .\n"
+            "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
+            "m: a owl:Ontology . m:Petition a owl:Class .\n"
+        ).encode(),
+        "shapes.ttl": b"@prefix sh: <http://www.w3.org/ns/shacl#> .\n",
+        "cqs.json": b'{"schema_version":1,"module_id":"core","cqs":[]}',
+        "guidelines.md": b"Keep unresolved identity explicit.\n",
+        "modelling.yaml": bundled_modelling_prompt().encode(),
+        "annotation.yaml": bundled_annotation_prompt().encode(),
+        "extract.yaml": (ROOT / "scripts" / "testdata" / "extraction-preview" / "prompt.yaml").read_bytes(),
+    }
+
+
+def _settings(commit: str) -> object:
+    from src.datamodel_workflow.application_settings import ApplicationSettings
+    from src.datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
+    from src.datamodel_workflow.datamodel_snapshots.models import (
+        ArtifactRequest, ModuleRequest, SourceRequest,
+    )
+    from src.datamodel_workflow.extraction.config import ExtractionConfig
+    from src.datamodel_workflow.knowledge.config import KnowledgeConfig, ModuleOwnership
+    from src.datamodel_workflow.threads.config import ModellingConfig, WorkflowConfig
+
+    def source(path: str) -> SourceRequest:
+        return SourceRequest(GIT_NAME, "commit", commit, path)
+
+    iri = "https://example.test/model#"
+    return ApplicationSettings(
+        snapshot_catalog=SnapshotCatalog(
+            root_module_ids=("core",),
+            modules=(ModuleRequest(
+                module_id="core", ontology_iri=iri, tbox=source("core.ttl"),
+                artifacts=tuple(ArtifactRequest(role, source(path)) for role, path in (
+                    ("shapes", "shapes.ttl"), ("cqs", "cqs.json"),
+                    ("guidelines", "guidelines.md"),
+                )),
+            ),),
+        ),
+        workflow=WorkflowConfig(
+            prompt_source=source("annotation.yaml"), prompt_write_branch=BRANCH,
+            knowledge=KnowledgeConfig(modules=(ModuleOwnership(
+                module_id="core", ontology_iri=iri, repository=GIT_NAME,
+                path="core.ttl", owned_namespaces=(iri,),
+            ),)),
+            modelling=ModellingConfig(
+                target_module_id="core", target_shapes_path="shapes.ttl",
+                target_cqs_path="cqs.json", prompt_source=source("modelling.yaml"),
+            ),
+            extraction=ExtractionConfig(prompt_source=source("extract.yaml")),
+            feedback_limit=0,
+        ),
+    )
+
+
+def setup() -> None:
+    """Provision only the named local database before the browser walkthrough."""
+    RUNTIME.mkdir(parents=True, exist_ok=True)
+    for folder in ("logs", "config", "cache", "tmp", "haiu", "opa", "rag"):
+        (RUNTIME / folder).mkdir(exist_ok=True)
+    _private_text(RUNTIME / "jwt-secret.txt")
+    local_wp2.local_connection_keyring(RUNTIME)
+    _private_text(RUNTIME / "provider-key.txt")
+    python = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    require(python.is_file(), "Install local Python dependencies first.")
+    require(not _state(), "Stop the trial before changing fixture setup.")
+    client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=3000)
+    try:
+        client.admin.command("ping")
+        database = client[MONGO_DB]
+        commit = seed_repository(REPOSITORY, database, _files())
+        config = RUNTIME / "project.yaml"
+        expected_config = yaml.safe_dump(_settings(commit).model_dump(mode="json"))
+        if not config.exists() or config.read_text(encoding="utf-8") != expected_config:
+            config.write_text(expected_config, encoding="utf-8")
+        for row in SOURCES:
+            previous = database.RG_raw.find_one({"id": row["id"]}, {"_id": 0})
+            if previous is None:
+                database.RG_raw.insert_one(dict(row))
+            else:
+                require(previous == row, f"Fixture source {row['id']} changed; refusing overwrite.")
+    finally:
+        client.close()
+    credentials = RUNTIME / "accounts.json"
+    if not credentials.exists():
+        credentials.write_text(json.dumps({name: {
+            "username": name, "email": f"{name}@example.com",
+            "password": secrets.token_urlsafe(24),
+        } for name in ACCOUNTS}, indent=2), encoding="utf-8")
+    print(f"Trial sources and private account file ready in {RUNTIME}.")
+
+
+def _environment() -> dict[str, str]:
+    env = local_wp2.runtime_environment(RUNTIME)
+    env.update({
+        "PYTHON_DOTENV_DISABLED": "1", "PYTHONUTF8": "1",
+        "PYTHONUNBUFFERED": "1", "PYTHONNOUSERSITE": "1",
+        "DMW_PROJECT_CONFIG": str(RUNTIME / "project.yaml"),
+        "RESEARCH_TRIAL_GIT_REPO": str(REPOSITORY),
+        "MONGO_URI": MONGO_URI, "MONGO_DB": MONGO_DB,
+        "JWT_SECRET": _private_text(RUNTIME / "jwt-secret.txt"),
+        "JWT_ISSUER": "dmw-research-trial", "COOKIE_DOMAIN": "",
+        "COOKIE_SECURE": "false", "COOKIE_SAMESITE": "lax",
+        "SEND_EMAILS": "false", "FRONTEND_ORIGIN": UI, "ALLOWED_ORIGINS": UI,
+        "GITHUB_PUBLIC_READS": "false",
+        "DMW_CONNECTION_KEYRING": local_wp2.local_connection_keyring(RUNTIME),
+        "KISSKI_BASE_URL": PROVIDER + "/v1",
+        "HAIU_STORAGE": str(RUNTIME / "haiu"),
+        "OPA_RAG_ONTO_STORAGE": str(RUNTIME / "opa"),
+        "RAGATHA_D_STORAGE": str(RUNTIME / "rag"),
+        "HF_HOME": str(RUNTIME / "cache" / "huggingface"),
+        "TORCH_HOME": str(RUNTIME / "cache" / "torch"),
+        "BACKGROUND_WORKER_PROCESSES": "1", "UVICORN_WORKERS": "1",
+    })
+    return env
+
+
+def _frontend_environment() -> dict[str, str]:
+    env = local_wp2.runtime_environment(RUNTIME)
+    env.update({"HOST": "127.0.0.1", "PORT": "3013", "BROWSER": "none",
+                "REACT_APP_API_BASE": API, "WDS_SOCKET_HOST": "127.0.0.1", "CI": "true"})
+    return env
+
+
+def _state() -> dict:
+    return json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
+
+
+def _save_state(value: dict) -> None:
+    temporary = STATE.with_suffix(".tmp")
+    temporary.write_text(json.dumps(value, indent=2), encoding="utf-8")
+    temporary.replace(STATE)
+
+
+def start() -> None:
+    require((RUNTIME / "project.yaml").is_file(), "Run setup first.")
+    require(not _state(), "Trial state already exists; run status or stop.")
+    require(not any(local_wp2._port_is_open(port) for port in PORTS),
+            "A trial port is occupied; no process was stopped.")
+    client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=3000)
+    try:
+        client.admin.command("ping")
+    finally:
+        client.close()
+    python = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    node = shutil.which("node")
+    require(python.is_file() and bool(node) and
+            (ROOT / "frontend" / "node_modules" / "react-scripts" / "scripts" / "start.js").is_file(),
+            "Install local Python and frontend dependencies first.")
+    state: dict = {}
+    env = _environment()
+    try:
+        state["provider"] = local_wp2.launch("provider", [str(python), "-m",
+            "scripts.research_trial.provider", "--key-file", str(RUNTIME / "provider-key.txt"),
+            "--state-file", str(RUNTIME / "provider-cursor.txt")],
+            ROOT, env, runtime=RUNTIME)
+        _save_state(state)
+        local_wp2.await_ready("provider", state["provider"], PROVIDER + "/health", runtime=RUNTIME)
+        state["backend"] = local_wp2.launch("backend", [str(python), "-m", "uvicorn",
+            "scripts.research_trial.app:app", "--host", "127.0.0.1", "--port", "8013"],
+            ROOT, env, runtime=RUNTIME)
+        _save_state(state)
+        local_wp2.await_ready("backend", state["backend"], API + "/openapi.json", runtime=RUNTIME)
+        state["worker"] = local_wp2.launch("worker", [str(python), "-m",
+            "src.datamodel_workflow.worker", "--lock-file", str(RUNTIME / "worker.lock")],
+            ROOT, env, runtime=RUNTIME)
+        _save_state(state)
+        state["frontend"] = local_wp2.launch("frontend", [node,
+            str(ROOT / "scripts" / "local_wp2_frontend.cjs")],
+            ROOT / "frontend", _frontend_environment(), runtime=RUNTIME)
+        _save_state(state)
+        local_wp2.await_ready("frontend", state["frontend"], UI, runtime=RUNTIME)
+        require(local_wp2.owned_process(state["worker"]) is not None, "Trial worker exited.")
+    except BaseException:
+        for record in reversed(tuple(state.values())):
+            local_wp2.stop_process(record)
+        _save_state({})
+        raise
+    status()
+
+
+def stop() -> None:
+    state = _state()
+    for record in state.values():
+        local_wp2.owned_process(record)
+    for name in reversed(SERVICES):
+        if name in state:
+            local_wp2.stop_process(state[name])
+    _save_state({})
+    print("Trial services stopped; local database, repository and accounts preserved.")
+
+
+def status() -> None:
+    state = _state()
+    for name in SERVICES:
+        record = state.get(name)
+        running = record is not None and local_wp2.owned_process(record) is not None
+        print(f"{name}: {'running' if running else 'stopped'}")
+    print(f"Browser: {UI}/app?view=threads")
+    print(f"Local data: {RUNTIME}")
+
+
+def reset_replies() -> None:
+    require(not _state(), "Stop trial services before resetting scripted replies.")
+    cursor = RUNTIME / "provider-cursor.txt"
+    cursor.write_text("0", encoding="utf-8")
+    print("Scripted replies reset. Start a fresh thread and save a new recipe ID.")
+
+
+def register_accounts() -> None:
+    require(local_wp2._port_is_open(8013), "Start the trial before registering accounts.")
+    accounts = json.loads((RUNTIME / "accounts.json").read_text(encoding="utf-8"))
+    client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=3000)
+    for name in ACCOUNTS:
+        account = accounts[name]
+        with requests.Session() as session:
+            result = session.post(API + "/auth/register", json=account, timeout=30)
+            require(result.status_code in (200, 409), f"Registration for {name} failed.")
+            user = client[MONGO_DB].users.find_one({"username_lc": name})
+            require(bool(user) and user.get("email_lc") == account["email"],
+                    f"Trial account {name} differs from the private setup file.")
+            if user.get("permission_level") != 1:
+                client[MONGO_DB].users.update_one(
+                    {"_id": user["_id"], "username_lc": name},
+                    {"$set": {"permission_level": 1}},
+                )
+            login = session.post(API + "/auth/login", json={
+                "login": name, "password": account["password"],
+            }, timeout=30)
+            require(login.status_code == 200, f"Login for {name} failed.")
+            if name == ACCOUNTS[0]:
+                token = login.json()["access_token"]
+                session.headers["Authorization"] = "Bearer " + token
+                listed = session.get(API + "/api/connections", timeout=30)
+                require(listed.status_code == 200, "Connection listing failed.")
+                if not any(item["label"] == "Research trial fixture" and
+                           item["provider"] == "kisski" and item["status"] == "active"
+                           for item in listed.json()["items"]):
+                    created = session.post(API + "/api/connections", json={
+                        "provider": "kisski", "label": "Research trial fixture",
+                        "api_key": _private_text(RUNTIME / "provider-key.txt"),
+                    }, timeout=30)
+                    require(created.status_code == 201, "Fixture connection creation failed.")
+    client.close()
+    print("Two private trial accounts and the owner fixture connection are ready.")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=(
+        "setup", "start", "accounts", "status", "stop", "reset-replies",
+    ))
+    command = parser.parse_args().command
+    RUNTIME.mkdir(parents=True, exist_ok=True)
+    with local_wp2.command_lock(RUNTIME):
+        {"setup": setup, "start": start, "accounts": register_accounts,
+         "status": status, "stop": stop, "reset-replies": reset_replies}[command]()
+
+
+if __name__ == "__main__":
+    main()
