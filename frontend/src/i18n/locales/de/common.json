@@ -770,10 +770,13 @@
     "import": "Import",
     "importTitle": "Ontologie Import",
     "ttlFile": "TTL Datei",
+    "ttlFiles": "TTL Dateien",
     "ttlDropzone": "Klicken oder TTL-Datei hier ablegen",
+    "ttlFilesDropzone": "Klicken oder TTL-Dateien hier ablegen",
     "ttlFormat": ".ttl Format",
     "removeFile": "Datei entfernen",
     "preview": "Vorschau",
+    "loadingManifest": "Lade Ontologie-Dateimanifest...",
     "importHint": "Hinweis: Die Datei wird verarbeitet und im GitHub Repository gespeichert.",
     "pushGithub": "Zu GitHub Pushen",
     "structured": "Strukturiert",
@@ -820,6 +823,8 @@
     "errors": {
       "noFileSelected": "Bitte zuerst eine TTL-Datei auswählen.",
       "ttlEmpty": "Die ausgewählte TTL-Datei scheint leer zu sein.",
+      "missingFiles": "Fehlende Pflichtdateien: {{files}}",
+      "unknownFiles": "Unbekannte Dateien: {{files}}",
       "uploadFailed": "Ontologie-Upload fehlgeschlagen.",
       "unknown": "Ein Fehler ist aufgetreten."
     }

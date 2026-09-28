@@ -775,10 +775,13 @@
     "import": "Import",
     "importTitle": "Ontology Import",
     "ttlFile": "TTL file",
+    "ttlFiles": "TTL files",
     "ttlDropzone": "Click or drop TTL file here",
+    "ttlFilesDropzone": "Click or drop TTL files here",
     "ttlFormat": ".ttl format",
     "removeFile": "Remove file",
     "preview": "Preview",
+    "loadingManifest": "Loading ontology file manifest...",
     "importHint": "Note: File will be processed and stored in GitHub repository.",
     "pushGithub": "Push to GitHub",
     "structured": "Structured",
@@ -825,6 +828,8 @@
     "errors": {
       "noFileSelected": "Please select a TTL file first.",
       "ttlEmpty": "The selected TTL file appears to be empty.",
+      "missingFiles": "Missing required files: {{files}}",
+      "unknownFiles": "Unknown files: {{files}}",
       "uploadFailed": "Ontology upload failed.",
       "unknown": "An error occurred."
     }

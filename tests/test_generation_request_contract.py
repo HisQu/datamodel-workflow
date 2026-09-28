@@ -94,7 +94,7 @@ def test_ontology_generate_request_rejects_conflicting_loose_identity():
 def test_ontology_upload_request_uses_identity_as_write_target():
     request = OntologyUploadRequest(
         ontology_identity={"branch": "feature_foo", "version": "2.0.0"},
-        ttl_content="ttl",
+        ontology_files=[{"id": "rgo_core", "ttl_content": "ttl"}],
         changelog_entry="Release",
     )
 
@@ -103,10 +103,10 @@ def test_ontology_upload_request_uses_identity_as_write_target():
 
 
 
-def test_legacy_branch_create_request_keeps_canonical_default_version():
+def test_branch_create_request_keeps_canonical_default_version():
     request = OntologyBranchCreateRequest(
         branch_slug="feature_foo",
-        ttl_content="ttl",
+        ontology_files=[{"id": "rgo_core", "ttl_content": "ttl"}],
         changelog_entry="Initial branch",
     )
 

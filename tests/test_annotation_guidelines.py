@@ -23,7 +23,7 @@ def test_generate_annotation_guidelines_marks_class_list_labels():
 
 
 def test_generate_annotation_guidelines_rejects_empty_class_list():
-    with pytest.raises(ValueError, match="class list is empty"):
+    with pytest.raises(ValueError, match="label list is empty"):
         generate_annotation_guidelines("@prefix : <http://example/> .", "\n# only comment\n")
 
 
@@ -35,11 +35,11 @@ def test_generate_annotation_guidelines_rejects_missing_label_classes():
 :Person a owl:Class .
 """
 
-    with pytest.raises(ValueError, match="None of the configured"):
+    with pytest.raises(ValueError, match="no label headings"):
         generate_annotation_guidelines(ttl_content, "Place\n")
 
 
-def test_generate_annotation_guidelines_rejects_unmarked_ontology_without_class_list():
+def test_generate_annotation_guidelines_requires_label_list():
     ttl_content = """
 @prefix : <http://hisqu.de/rg_ontology/ontology/> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
@@ -47,5 +47,5 @@ def test_generate_annotation_guidelines_rejects_unmarked_ontology_without_class_
 :Person a owl:Class .
 """
 
-    with pytest.raises(ValueError, match="no label headings"):
+    with pytest.raises(TypeError):
         generate_annotation_guidelines(ttl_content)

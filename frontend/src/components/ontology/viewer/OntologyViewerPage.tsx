@@ -6,6 +6,7 @@ import { apiUrl } from "../../../config/api";
 import { useOntologyBranch } from "../../../ontologyBranch/OntologyBranchContext";
 import { withBranchQuery } from "../../../ontologyBranch/branchUrls";
 import { normalizeTagVersion, useGithubTags } from "../../../hooks/useGithubTags";
+import { useOntologyFileManifest } from "../../../hooks/useOntologyFileManifest";
 import { ontologyVersionIdentity } from "../../../types/ontologyContracts";
 import { ArrowDownTrayIcon } from "@heroicons/react/20/solid";
 import {
@@ -17,7 +18,9 @@ import StatusMessage from "../../ui/StatusMessage";
 import VersionSelector from "../../ui/VersionSelector";
 import LoadingIndicator from "../../ui/LoadingIndicator";
 import VersionBumpDialog from "../../VersionBump";
-import OntologyImportDialog from "../OntologyImportDialog";
+import OntologyImportDialog, {
+  OntologyImportFileSelection,
+} from "../OntologyImportDialog";
 import OntologyViewer from "./OntologyViewer";
 import {
   OntologyDisplayMode,
@@ -67,6 +70,11 @@ export default function OntologyViewerPage({
     error: tagsError,
     reload: reloadTags,
   } = useGithubTags({ api, kind: "ontology", branch: activeBranch });
+  const {
+    files: manifestFiles,
+    loading: manifestLoading,
+    error: manifestError,
+  } = useOntologyFileManifest(api);
 
   const versionOptions = useMemo(
     () =>
@@ -84,8 +92,22 @@ export default function OntologyViewerPage({
   const [viewerError, setViewerError] = useState<string | null>(null);
   const [ontologyImportOpen, setOntologyImportOpen] = useState(false);
   const [versionBumpDialogOpen, setVersionBumpDialogOpen] = useState(false);
-  const [ttlContent, setTtlContent] = useState("");
-  const [ttlFile, setTtlFile] = useState<File | null>(null);
+  const [ontologyFiles, setOntologyFiles] = useState<OntologyImportFileSelection[]>([]);
+  const manifestByFilename = useMemo(
+    () => new Map(manifestFiles.map((file) => [file.filename, file])),
+    [manifestFiles]
+  );
+  const selectedFileIds = useMemo(
+    () => new Set(ontologyFiles.filter((file) => file.known).map((file) => file.id)),
+    [ontologyFiles]
+  );
+  const canPushOntologyFiles =
+    manifestFiles.length > 0 &&
+    ontologyFiles.length > 0 &&
+    !manifestLoading &&
+    !manifestError &&
+    ontologyFiles.every((file) => file.known && file.ttlContent.trim()) &&
+    manifestFiles.every((file) => selectedFileIds.has(file.id));
 
   useEffect(() => {
     void reloadTags();
@@ -175,28 +197,49 @@ export default function OntologyViewerPage({
   );
 
   const clearImportedFile = () => {
-    setTtlFile(null);
-    setTtlContent("");
+    setOntologyFiles([]);
   };
 
-  const handleFileRead = (file: File) => {
-    setTtlFile(file);
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      setTtlContent((event.target?.result as string) || "");
-    };
-    reader.readAsText(file);
-  };
+  const handleFileRead = useCallback(
+    async (fileList: FileList | File[]) => {
+      const files = Array.from(fileList).filter((file) => file.name.endsWith(".ttl"));
+      const selections = await Promise.all(
+        files.map(
+          (file) =>
+            new Promise<OntologyImportFileSelection>((resolve) => {
+              const manifestFile = manifestByFilename.get(file.name);
+              const reader = new FileReader();
+              reader.onload = (event) => {
+                resolve({
+                  id: manifestFile?.id || `unknown:${file.name}`,
+                  filename: file.name,
+                  ttlContent: (event.target?.result as string) || "",
+                  known: Boolean(manifestFile),
+                  label: manifestFile?.label,
+                });
+              };
+              reader.readAsText(file);
+            })
+        )
+      );
+      setOntologyFiles((previous) => {
+        const byId = new Map(previous.map((file) => [file.id, file]));
+        selections.forEach((file) => byId.set(file.id, file));
+        return Array.from(byId.values());
+      });
+    },
+    [manifestByFilename]
+  );
 
   const handleOntologyVersionSubmit = async (
     versionType: "major" | "minor" | "patch",
     commitMessage: string
   ): Promise<boolean> => {
-    if (!ttlFile) {
+    if (!ontologyFiles.length) {
       throw new Error(t("ontologyViewer.errors.noFileSelected"));
     }
 
-    if (!ttlContent.trim()) {
+    if (!canPushOntologyFiles) {
       throw new Error(t("ontologyViewer.errors.ttlEmpty"));
     }
 
@@ -211,7 +254,12 @@ export default function OntologyViewerPage({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ttl_content: ttlContent,
+          ontology_files: ontologyFiles
+            .filter((file) => file.known)
+            .map((file) => ({
+              id: file.id,
+              ttl_content: file.ttlContent,
+            })),
           ontology_identity: ontologyVersionIdentity(activeBranch, nextVersion),
           changelog_entry: commitMessage,
           commit_prefix: `[${versionType.toUpperCase()}] `,
@@ -301,17 +349,19 @@ export default function OntologyViewerPage({
 
       <OntologyImportDialog
         isOpen={ontologyImportOpen}
-        ttlFile={ttlFile}
-        ttlContent={ttlContent}
-        canPushToGithub={Boolean(ttlFile && ttlContent.trim())}
+        manifestFiles={manifestFiles}
+        selectedFiles={ontologyFiles}
+        manifestLoading={manifestLoading}
+        manifestError={manifestError}
+        canPushToGithub={canPushOntologyFiles}
         onClose={() => {
           setOntologyImportOpen(false);
           clearImportedFile();
         }}
         onFileInputChange={(event) => {
-          const file = event.target.files?.[0];
-          if (file) {
-            handleFileRead(file);
+          const files = event.target.files;
+          if (files) {
+            void handleFileRead(files);
           }
         }}
         onDragOver={(event) => {
@@ -321,12 +371,14 @@ export default function OntologyViewerPage({
         onDrop={(event) => {
           event.preventDefault();
           event.stopPropagation();
-          const file = event.dataTransfer.files?.[0];
-          if (file && file.name.endsWith(".ttl")) {
-            handleFileRead(file);
+          const files = event.dataTransfer.files;
+          if (files?.length) {
+            void handleFileRead(files);
           }
         }}
-        onRemoveFile={clearImportedFile}
+        onRemoveFile={(id) =>
+          setOntologyFiles((previous) => previous.filter((file) => file.id !== id))
+        }
         onPushToGithub={() => setVersionBumpDialogOpen(true)}
         t={t}
       />

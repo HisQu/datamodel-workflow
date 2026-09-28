@@ -1,0 +1,411 @@
+# ==============================================================================
+#  Repertorium Germanicum - Events
+#  Namespace: https://hisqu.de/ontology#
+#
+#  Domain-specific event and state types for the RG, as subclasses of
+#  fco:Event / fco:State. Seeded from the event vocabulary of the historian's
+#  draft ontology (rg_ontology.ttl); populated pay-as-you-go as the mockup
+#  and extraction pipeline require typed events (a label alone is not a type).
+# ==============================================================================
+
+@prefix :        <https://hisqu.de/ontology#> .
+@prefix :      <https://hisqu.de/ontology#> .
+@prefix obo:     <http://purl.obolibrary.org/obo/> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix fco:     <https://hisqu.de/fco#> .
+@prefix : <https://hisqu.de/rgo#> .
+
+@base <https://hisqu.de/ontology> .
+
+
+# ------------------------------------------------------------------------------
+###  https://hisqu.de/ontology#IndulgenceEvent
+# ------------------------------------------------------------------------------
+:IndulgenceEvent
+  a owl:Class ;
+
+  rdfs:subClassOf fco:Event ;
+
+  rdfs:label
+  "Ablassgewährung"@de ,
+  "grant of indulgence"@en ;
+
+  obo:IAO_0000115
+  """Die Gewährung eines Ablasses durch die päpstliche Kurie an einen oder
+mehrere Petenten, wie sie in einem RG-Strukturelement dokumentiert ist. Umfasst
+Plenarablässe (auch in mortis articulo) ebenso wie partielle Ablässe."""@de ,
+  """The grant of an indulgence by the papal curia to one or more
+petitioners, as documented in an RG structural element. Covers plenary
+indulgences (including in mortis articulo) as well as partial indulgences."""@en ;
+
+  obo:IAO_0000112
+  """rgi:Event_Indulgence_1 — Plenarablass in mortis articulo für Albertus
+dux Saxonie und Anna ux. (Mockup-Fixture RG IX 00109/2)."""@de ,
+  """rgi:Event_Indulgence_1 — plenary indulgence in mortis articulo for
+Albertus dux Saxonie and Anna ux. (mockup fixture RG IX 00109/2)."""@en ;
+
+  skos:scopeNote
+  """Typisierung von Ereignissen erfolgt über Unterklassen von fco:Event
+(nicht über Labels oder Bezeichner-Konventionen). Weitere Ereignistypen aus
+rg_ontology.ttl (z. B. Expektanz, Dispens, Absolution) werden nach Bedarf
+ergänzt; dies adressiert zugleich die Claim-Typologie-Lücke (CQ-A4) auf
+Ereignisseite."""@de ,
+  """Events are typed via subclasses of fco:Event (not via labels or
+identifier conventions). Further event types from rg_ontology.ttl (e.g.
+expectancy, dispensation, absolution) will be added as needed; this also
+addresses the claim-typology gap (CQ-A4) on the event side."""@en ;
+
+  rdfs:isDefinedBy <https://hisqu.de/ontology> .
+
+
+# ------------------------------------------------------------------------------
+###  https://hisqu.de/ontology#ProvisionEvent
+# ------------------------------------------------------------------------------
+:ProvisionEvent
+  a owl:Class ;
+
+  rdfs:subClassOf fco:Event ;
+
+  rdfs:label
+  "Provision"@de ,
+  "papal provision"@en ;
+
+  obo:IAO_0000115
+  """Die päpstliche Verleihung (Provision) einer Pfründe oder eines Amtes
+an einen Petenten, wie sie in einem RG-Strukturelement dokumentiert ist
+(RG-Formeln: \"de prov.\", \"de prov. si neutri\", \"de nova prov.\").
+Provisionen können konkurrieren: mehrere Personen können für dieselbe Pfründe
+providiert werden."""@de ,
+  """The papal grant (provision) of a benefice or office to a petitioner,
+as documented in an RG structural element (RG formulas: \"de prov.\",
+\"de prov. si neutri\", \"de nova prov.\"). Provisions can compete: several
+persons may be provided to the same benefice."""@en ;
+
+  obo:IAO_0000112
+  """\"de prov. si neutri de prepos. eccl. b. Marie Traiect.\"
+(RG IV 06680); \"de prov. de can. et preb. Bremen.\" (ebd.)."""@de ,
+  """\"de prov. si neutri de prepos. eccl. b. Marie Traiect.\"
+(RG IV 06680); \"de prov. de can. et preb. Bremen.\" (ibid.)."""@en ;
+
+  skos:scopeNote
+  """Konkurrierende Provisionen für dieselbe Pfründe (gleiche
+fco:ActorRole, verschiedene Akteure, überlappender Zeitraum) sind
+inhaltliche Widersprüche im Sinne von CQ-B3: beide Faktoide bleiben
+validiert; eine Adjudikation findet nicht statt."""@de ,
+  """Competing provisions to the same benefice (same fco:ActorRole,
+different actors, overlapping period) are content-level contradictions in the
+sense of CQ-B3: both factoids remain validated; no adjudication takes
+place."""@en ;
+
+  rdfs:isDefinedBy <https://hisqu.de/ontology> .
+
+
+# ------------------------------------------------------------------------------
+###  https://hisqu.de/ontology#AnnatePaymentEvent
+# ------------------------------------------------------------------------------
+:AnnatePaymentEvent
+  a owl:Class ;
+
+  rdfs:subClassOf fco:Event ;
+
+  rdfs:label
+  "Annatenzahlung"@de ,
+  "annate payment"@en ;
+
+  obo:IAO_0000115
+  """Die Verpflichtung zur oder Leistung der Annatenzahlung für eine
+Pfründe an die apostolische Kammer (RG-Formeln: \"oblig. sup. annat.\",
+\"solv. ... pro compositione ann.\"). Annatenzahlungen sind starke Evidenz
+dafür, dass der Zahlende die Pfründe tatsächlich erlangt hat."""@de ,
+  """The obligation for or payment of annates for a benefice to the
+Apostolic Camera (RG formulas: \"oblig. sup. annat.\",
+\"solv. ... pro compositione ann.\"). Annate payments are strong evidence that
+the payer actually obtained the benefice."""@en ;
+
+  obo:IAO_0000112
+  """\"solv. 25 fl. pro compositione ann. p.m. Alberti Forstenberc
+15. iul. 1435\" (RG V 05037); \"oblig. sup. annat. p. Hartlevum Conenkamp ...
+23 iun. 1430 A 4 172v\" (RG IV 06680)."""@de ,
+  """\"solv. 25 fl. pro compositione ann. p.m. Alberti Forstenberc
+15. iul. 1435\" (RG V 05037); \"oblig. sup. annat. p. Hartlevum Conenkamp ...
+23 iun. 1430 A 4 172v\" (RG IV 06680)."""@en ;
+
+  skos:scopeNote
+  """Umfasst derzeit Verpflichtung (obligatio) und Zahlung (solutio);
+eine spätere Aufspaltung in zwei Unterklassen ist möglich. Die Schlussfolgerung
+aus einer Annatenzahlung auf den tatsächlichen Pfründenbesitz ist historische
+Realität und liegt außerhalb des Geltungsbereichs der Faktoid-Ontologie; sie
+wäre als fco:Interpretation zu modellieren."""@de ,
+  """Currently covers both obligation (obligatio) and payment (solutio);
+a later split into two subclasses is possible. Concluding actual possession of
+the benefice from an annate payment is historical reality and out of scope for
+the factoid ontology; it would be modelled as an fco:Interpretation."""@en ;
+
+  rdfs:isDefinedBy <https://hisqu.de/ontology> .
+
+
+# ==============================================================================
+#  States (subclasses of fco:State) and the marital-status vocabulary.
+#  Reference: the historian's draft ontology (rg_ontology.ttl —
+#  http://hisqu.de/rg_ontology/ontology/): :Ehe, :Familienstand,
+#  :hat_Familienstand, :hat_Ehepartner, :verheiratet, :ledig,
+#  :Familienstand_unbekannt. Ported factoid-ready: the direct
+#  Person→Familienstand triple becomes a claimable state; the direct
+#  spouse link becomes a materialized shortcut derived from claims (CQ-A2).
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+###  https://hisqu.de/ontology#MaritalStatus
+# ------------------------------------------------------------------------------
+:MaritalStatus
+  a owl:Class ;
+
+  rdfs:label
+  "Familienstand"@de ,
+  "marital status"@en ;
+
+  obo:IAO_0000115
+  """Angaben zum Ehestatus einer Person (nach rg_ontology :Familienstand).
+Als Wertevokabular von Individuen modelliert, damit Statusangaben als
+Zustandsinhalte behauptet und als Wikibase-Werte exportiert werden können."""@de ,
+  """Information on the marital status of a person (after rg_ontology
+:Familienstand). Modelled as a value vocabulary of individuals so that status
+information can be asserted as state content and exported as Wikibase
+values."""@en ;
+
+  skos:scopeNote
+  """Der Familienstand kann sich zwischen Auftritten im RG ändern (so
+bereits die editorialNote der Referenzontologie) — deshalb Zustand, nicht Typ:
+Familienstandsangaben werden als rgo:MaritalStatusState behauptet, nie als
+direkte Eigenschaft der Person. Das Individuum :Familienstand_unbekannt der
+Referenzontologie wird NICHT übernommen: unbekannter Familienstand ist
+Open-World-Abwesenheit einer Behauptung, kein Null-Objekt."""@de ,
+  """Marital status can change between attestations in the RG (so
+already the editorialNote of the reference ontology) — hence state, not type:
+marital-status information is asserted as rgo:MaritalStatusState, never as a
+direct property of the person. The reference ontology's individual
+:Familienstand_unbekannt is NOT ported: unknown marital status is open-world
+absence of a claim, not a null object."""@en ;
+
+  rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Familienstand> ;
+  rdfs:isDefinedBy <https://hisqu.de/ontology> .
+
+
+:married
+  a owl:NamedIndividual , :MaritalStatus ;
+  rdfs:label "verheiratet"@de , "married"@en ;
+  skos:altLabel "coniugatus"@la , "coniug."@la ;
+  obo:IAO_0000115
+  """Eine Person ist verheiratet. RG-Formeln: coniugatus, coniug."""@de ,
+  """A person is married. RG formulas: coniugatus, coniug."""@en ;
+  skos:editorialNote
+  "Ausgeschlossen für alle Kleriker mit höheren Weihen, Mönche und Nonnen (rg_ontology)."@de ;
+  obo:IAO_0000112
+  """RG IV 05832: Jacobus de Alphen cler. coniugatus Traiect. dioc. et uxor rem. plen. 3 nov. 1422 L 237 126v."""@la ;
+  rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/verheiratet> ;
+  rdfs:isDefinedBy <https://hisqu.de/ontology> .
+
+:unmarried
+  a owl:NamedIndividual , :MaritalStatus ;
+  rdfs:label "ledig"@de , "unmarried"@en ;
+  skos:altLabel "non coniugatus"@la , "n. coniugatus"@la , "n. coniug."@la ;
+  obo:IAO_0000115
+  """Eine Person ist nicht verheiratet. RG-Formeln: non coniugatus,
+n. coniug."""@de ,
+  """A person is not married. RG formulas: non coniugatus, n. coniug."""@en ;
+  skos:editorialNote
+  "Anzunehmen für alle Mönche, Nonnen und Personen mit höheren Weihen (Zölibatspflicht) (rg_ontology)."@de ;
+  obo:IAO_0000112
+  """RG I 02811: Nicolaus Blesi de Mers cler. Trever. dioc. S 57 74v cler. non coniugatus: tab. off. 1 dec. 1379 A 224 253."""@la ;
+  rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/ledig> ;
+  rdfs:isDefinedBy <https://hisqu.de/ontology> .
+
+[ a owl:AllDifferent ;
+  owl:distinctMembers ( :married :unmarried )
+] .
+
+
+# ------------------------------------------------------------------------------
+###  https://hisqu.de/ontology#MaritalStatusState
+# ------------------------------------------------------------------------------
+:MaritalStatusState
+  a owl:Class ;
+
+  rdfs:subClassOf fco:State ;
+
+  rdfs:label
+  "Familienstandszustand"@de ,
+  "marital status state"@en ;
+
+  obo:IAO_0000115
+  """Der Zustand, dass eine Person einen bestimmten Familienstand hat,
+wie er durch ein Faktoid behauptet wird. Die betroffene Person wird über
+fco:hasParticipation angebunden; der Statuswert über rgo:maritalStatus.
+Faktoid-gerechte Fassung der direkten Property :hat_Familienstand der
+Referenzontologie."""@de ,
+  """The state of a person having a particular marital status, as
+asserted by a factoid. The person concerned is attached via
+fco:hasParticipation; the status value via rgo:maritalStatus. Factoid-ready
+version of the reference ontology's direct property :hat_Familienstand."""@en ;
+
+  rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/hat_Familienstand> ;
+  rdfs:isDefinedBy <https://hisqu.de/ontology> .
+
+
+# ------------------------------------------------------------------------------
+###  https://hisqu.de/ontology#maritalStatus
+# ------------------------------------------------------------------------------
+:maritalStatus
+  a owl:ObjectProperty ;
+
+  rdfs:domain :MaritalStatusState ;
+  rdfs:range  :MaritalStatus ;
+
+  rdfs:label
+  "Familienstandswert"@de ,
+  "marital status value"@en ;
+
+  obo:IAO_0000115
+  """Verknüpft einen Familienstandszustand mit dem behaupteten
+Familienstandswert (verheiratet, ledig)."""@de ,
+  """Links a marital status state to the asserted marital status value
+(married, unmarried)."""@en ;
+
+  rdfs:isDefinedBy <https://hisqu.de/ontology> .
+
+
+# ------------------------------------------------------------------------------
+###  https://hisqu.de/ontology#Marriage
+# ------------------------------------------------------------------------------
+:Marriage
+  a owl:Class ;
+
+  rdfs:subClassOf :MaritalStatusState ;
+  rdfs:subClassOf [
+  a owl:Restriction ;
+  owl:onProperty :maritalStatus ;
+  owl:hasValue :married
+  ] ;
+
+  rdfs:label
+  "Ehe"@de ,
+  "marriage"@en ;
+
+  skos:altLabel "matrimonium"@la , "matrim."@la , "matrimonialiter"@la ;
+
+  obo:IAO_0000115
+  """Die Ehe ist eine kirchlich anerkannte und geregelte Verbindung
+zwischen einem Mann und einer Frau, die als dauerhaftes Personenverhältnis mit
+spezifischen Rechten und Pflichten verstanden wird (nach rg_ontology :Ehe).
+Als Zustand modelliert: die Ehegatten werden über fco:hasParticipation in den
+Rollen Ehemann/Ehefrau angebunden."""@de ,
+  """Marriage is an ecclesiastically recognised and regulated union
+between a man and a woman, understood as a lasting personal relationship with
+specific rights and duties (after rg_ontology :Ehe). Modelled as a state: the
+spouses are attached via fco:hasParticipation in the husband/wife roles."""@en ;
+
+  obo:IAO_0000112
+  """RG IX 00154: […] absol. a matrim. c. gentili et quasi pagano
+contracto […]; RG V 01094: […] de decl. nullitatis d. matrim. […]"""@la ;
+
+  skos:scopeNote
+  """Die direkte Ehegatten-Beziehung (:hat_Ehepartner der
+Referenzontologie) wird als materialisierte Abkürzung rgo:hasSpouse geführt,
+die stets aus validierten Ehe-Zuständen abgeleitet wird (CQ-A2)."""@de ,
+  """The direct spouse relation (:hat_Ehepartner of the reference
+ontology) is carried as the materialized shortcut rgo:hasSpouse, always
+derived from validated marriage states (CQ-A2)."""@en ;
+
+  rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Ehe> ;
+  rdfs:isDefinedBy <https://hisqu.de/ontology> .
+
+
+# ------------------------------------------------------------------------------
+###  https://hisqu.de/ontology#Benefice
+# ------------------------------------------------------------------------------
+:Benefice
+  a owl:Class ;
+
+  rdfs:subClassOf fco:ActorRole ;
+
+  rdfs:label
+  "Pfründe"@de ,
+  "benefice"@en ;
+
+  obo:IAO_0000115
+  """Ein kirchliches Amt mit zugehörigen Einkünften, das an eine
+Institution gebunden ist und zu einem gegebenen Zeitpunkt nur von einer Person
+gehalten werden kann (z. B. Kanonikat und Präbende, Propstei, Vikarie,
+Pfarrkirche). Pfründen sind benannte Entitäten: sie werden wie Personen und
+Kirchen über Erwähnungen, Entitätsattestationen (fco:EntityAttestation) und
+Entitätsevidenzmengen (fco:EntityEvidenceSet) sowie reifizierte
+Identifikationsaussagen (fco:EntityIdentificationAssertion) identifiziert —
+quellennahe Proxy-Pfründen pro Attestationskontext, kanonische Pfründen als
+Identifikationsziele."""@de ,
+  """An ecclesiastical office with attached revenues, tied to an
+institution, which only one person can hold at any given time (e.g. canonry
+and prebend, provostship, vicarage, parish church). Benefices are named
+entities: like persons and churches they are identified via mentions, entity
+attestations (fco:EntityAttestation), entity evidence sets
+(fco:EntityEvidenceSet), and reified identification assertions
+(fco:EntityIdentificationAssertion) — source-near proxy benefices per
+attestation context, canonical benefices as identification targets."""@en ;
+
+  obo:IAO_0000112
+  """\"can. et preb. eccl. s. Severi Erford.\"; \"prepos. eccl. b. Marie
+Traiect.\"; \"vicar. aepisc. nunc. in eccl. Magunt.\" (RG V 05037)."""@la ;
+
+  skos:scopeNote
+  """Die Ein-Inhaber-Exklusivität ist eine Aussage über die historische
+Realität und wird NICHT als OWL-Kardinalität axiomatisiert — konkurrierende
+Provisions- und Besitzbehauptungen müssen nebeneinander repräsentierbar
+bleiben (CQ-B3; Szenario S8). Operationalisierung als SHACL-Erkennungsregel:
+überlappende validierte Besitzzustände derselben kanonischen Pfründe werden
+als Widerspruchsdossier gemeldet, nicht verboten. Die Pfründenidentifikation
+ist zugleich Voraussetzung der Widerspruchserkennung: erst wenn zwei
+Attestationen auf dieselbe kanonische Pfründe identifiziert sind, wird die
+Konkurrenz abfragbar."""@de ,
+  """One-holder exclusivity is a statement about historical reality and
+is NOT axiomatized as an OWL cardinality — competing provision and possession
+claims must remain representable side by side (CQ-B3; scenario S8).
+Operationalized as a SHACL detection rule: overlapping validated holding
+states of the same canonical benefice are reported as a contradiction
+dossier, not forbidden. Benefice identification is also the precondition of
+contradiction detection: only once two attestations are identified with the
+same canonical benefice does the competition become queryable."""@en ;
+
+  rdfs:isDefinedBy <https://hisqu.de/ontology> .
+
+
+# ------------------------------------------------------------------------------
+###  https://hisqu.de/ontology#hasSpouse
+# ------------------------------------------------------------------------------
+:hasSpouse
+  a owl:ObjectProperty , owl:SymmetricProperty ;
+
+  rdfs:domain fco:Person ;
+  rdfs:range  fco:Person ;
+
+  rdfs:label
+  "hat Ehepartner"@de ,
+  "has spouse"@en ;
+
+  obo:IAO_0000115
+  """Materialisierte Abkürzung: verbindet zwei Personen, deren Ehe durch
+mindestens einen validierten rgo:Marriage-Zustand behauptet ist. Wird NIEMALS
+direkt behauptet, sondern stets aus der Claim-Schicht abgeleitet (CQ-A2:
+Abkürzungseigenschaften ohne Faktoid-Rückhalt liefern stillschweigend
+unvollständige Antworten). Symmetrisch (ersetzt das fehlerhafte
+:owl:inverseOf-Pseudo-Axiom der Referenzontologie)."""@de ,
+  """Materialized shortcut: connects two persons whose marriage is
+asserted by at least one validated rgo:Marriage state. NEVER asserted
+directly; always derived from the claim layer (CQ-A2: shortcut properties
+without factoid backing silently return incomplete answers). Symmetric
+(replacing the reference ontology's broken :owl:inverseOf pseudo-axiom)."""@en ;
+
+  rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/hat_Ehepartner> ;
+  rdfs:isDefinedBy <https://hisqu.de/ontology> .

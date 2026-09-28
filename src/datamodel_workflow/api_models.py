@@ -145,9 +145,14 @@ class AnnotationRejectRequest(BaseModel):
     branch: str = "main"
 
 
+class OntologyFileUpload(BaseModel):
+    id: str
+    ttl_content: str
+
+
 class OntologyUploadRequest(BaseModel):
     ontology_identity: OntologyVersionIdentity
-    ttl_content: str
+    ontology_files: list[OntologyFileUpload]
     version: str
     changelog_entry: str
     branch: str = "main"
@@ -168,7 +173,7 @@ class OntologyBranchCreateRequest(BaseModel):
     branch_slug: str
     branch_name: Optional[str] = None
     version: str = "0.1.0"
-    ttl_content: str
+    ontology_files: list[OntologyFileUpload]
     changelog_entry: str
 
     @model_validator(mode="before")
