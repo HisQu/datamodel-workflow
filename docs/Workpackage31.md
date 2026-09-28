@@ -1,6 +1,6 @@
 # Workpackage31: Consolidate competency questions throughout research
 
-Status: planned. The manual selected-intent checkpoint in the [benefice-petition example](workpackage29/BeneficePetitionPipelineExample.md) is usable now; a persistent, revision-bound consolidation decision and optional CQ-Manager capture are not implemented. This package continues [WP10's contract checks](Workpackage10.md), [WP29's single recipe and run path](Workpackage29.md), and [WP30's versioned CQ workspace](Workpackage30.md). It does not gate their immediate execution slices.
+Status: in progress. The first manual decision slice records exact CQ/plan sources and proposed results in the existing private thread history. A researcher can reword, keep, merge, split, defer or retire questions, inspect the decision after reloading, and explicitly bind its result to a new prepared attempt. Saving during a run leaves that run's inputs unchanged. Initial-intent authoring, cross-thread/catalogue sources, collaborative decisions and optional CQ-Manager capture remain open. This package continues [WP10's contract checks](Workpackage10.md), [WP29's single recipe and run path](Workpackage29.md), and [WP30's versioned CQ workspace](Workpackage30.md). See the [local walkthrough](workpackage31/LocalAcceptance.md); software evidence is separate from historian acceptance.
 Owner: DMW owns saved CQ decisions, revision and publication integration; historians own question meaning and expectations; Patrick owns integrated presentation. CQ-Manager remains separately owned. DMW's pinned module catalogue is the executable release source.
 
 ## Research behavior and timing
@@ -14,6 +14,23 @@ The selected saved intent or CQ artifact supplied to generation must say which r
 Changing a question's meaning or applicability removes its inherited query/answer authority: carry the old query and reviewed expectation only as historical evidence, and set the new result to **unassessed** until query, applicable fixture, expected answer and not-applicable judgment are reviewed against that revision. A wording-only correction may retain them only after an explicit same-meaning judgment. Missing expectations are neither empty expected results nor passing checks. Reuse WP10's CQ codec/comparator and WP12's publication gate; no consolidation decision alone publishes an ontology contract or approves extraction. An authored annotation-label list remains the sole extraction label policy: neither a merged CQ nor a proposed ontology class automatically enters that list.
 
 ## Implementation slices
+
+Delivered scope of slices 1–2: one source collection from an explicitly selected
+valid CQ/plan stage of an exact saved draft, or an earlier decision in that same
+thread. Unselected questions remain in order. Decisions use the existing append-only
+items, owner/project scope, optimistic revisions and operation replay; no CQ
+registry or scheduler was added. The selected collection becomes the recipe's
+typed `prepared.cqs` input only when explicitly chosen for a new attempt. The
+terminal model's plan must preserve its questions unchanged; the plan's own
+unresolved modelling issues and other exploratory stages remain independent.
+No saved recipe is silently rewritten. All resulting questions remain
+unassessed; an old draft remains the source for historical query evidence.
+
+The shared worker now retries an outcome reservation when an unrelated audit
+append advances the thread revision while the same claim remains live. It retains
+the same outcome identity and never repeats the provider request. Lost claims and
+non-concurrency failures retain their existing behavior. This is the common worker
+fix needed to record decisions during a run, rather than a CQ-specific execution path.
 
 1. **Manual revision-bound decision.** Add one concise decision action to WP30's draft/CQ view, first for existing owner-scoped thread artifacts. It reads selected exact source revisions, requires the decision, resulting question(s) and reason, and appends an immutable decision record linked to the new draft/CQ revision. The current [thread repository](../src/datamodel_workflow/threads/repository.py) already provides owner scope, ordered items and optimistic thread revisions; [modelling review](../src/datamodel_workflow/threads/modelling.py) already ties a receipt to an exact draft. Extend these owners rather than creating a second question store. Let a user inspect prior decisions from the question and the older attempt. Map records to WP30's eventual module catalogue editor through its Git compare-and-swap publication path, never a browser-maintained catalogue.
 2. **Correctness and concurrency.** Keep the transformation from selected revisions and decision to resulting proposals pure; validate source identities, allowed scope, duplicate/split links and expectation disposition before persistence. Require the observed thread or catalogue revision and authorization on every read/write; stale, concurrent or cross-owner/project selections fail without partial decisions. A retry with the same operation identity is idempotent. Preview and dispatch pin the selected resulting CQ bytes/hash alongside the existing source, recipe and draft identities. The single checker reports unassessed outcomes explicitly. Changes to a semantic CQ binding create a new recipe revision under WP29/30; a layout change does not.
@@ -31,7 +48,8 @@ The smallest delivery is slice 1 plus its revision/access tests and an HYP-001 w
 ## Code ownership and design requirements
 
 - [Proposed questions](../src/datamodel_workflow/generation/stages/modelling.py) and [saved outputs](../src/datamodel_workflow/generation/modelling_output.py) own draft content; [CQ catalogue codec](../src/datamodel_workflow/validation/catalogue.py) owns the released representation. Reuse their contracts rather than duplicating a question registry.
-- [Saved-draft lookup](../src/datamodel_workflow/threads/modelling_drafts.py), [thread repository](../src/datamodel_workflow/threads/repository.py) and [review service](../src/datamodel_workflow/threads/modelling.py) own scoped revision reads, append-only decisions and concurrency. [Publication preparation](../src/datamodel_workflow/publishing/preparation.py) owns promotion of the exact reviewed result. Frontend changes belong in [ModelDraftReview](../frontend/src/components/threads/ModelDraftReview.tsx), with no browser-owned approval state.
+- [Saved-draft lookup](../src/datamodel_workflow/threads/modelling_drafts.py), [thread repository](../src/datamodel_workflow/threads/repository.py) and [review service](../src/datamodel_workflow/threads/modelling.py) own scoped revision reads, append-only decisions and concurrency. [Publication preparation](../src/datamodel_workflow/publishing/preparation.py) owns promotion of the exact reviewed result. [ModelDraftReview](../frontend/src/components/threads/ModelDraftReview.tsx) displays the saved artifact, with no browser-owned approval state.
+- [CQ decisions](../src/datamodel_workflow/threads/cq_decisions.py) owns the pure question transformation and scoped decision command; [modelling inputs](../src/datamodel_workflow/generation/modelling.py) owns the exact selected proposal consumed by execution. [CQDecisionEditor](../frontend/src/components/threads/CQDecisionEditor.tsx) is a thread interaction; artifact display remains separate. The shared [worker queue](../src/datamodel_workflow/threads/queue.py) owns outcome concurrency for every workflow.
 - **DRY and modularity:** one pure decision transformation, one revision service, one checker; keep transport and external capture outside question semantics. Reuse established typed interfaces and optimistic concurrency, with explicit failure behavior and no generic flags framework.
 - **Functional, maintainable design:** use named, shallow steps with explicit inputs and results. Put configurable policy at the project/use-case owner. Remove superseded code and obsolete tests when callers move, retain the existing frontend patterns, and add abstractions only for demonstrated reuse.
 - **Verification:** cover the acceptance cases above through the actual revision API and disposable Mongo adapter, plus a focused frontend walkthrough. Passing technical tests does not supply historian approval or missing external provenance.

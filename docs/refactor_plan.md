@@ -95,6 +95,11 @@ runs, approve a release or add annotation labels. CQ-Manager can supply an expli
 captured review result through an optional adapter, with its provenance limits
 recorded. It is not a required service for running DMW pipelines.
 
+The 2026-09-28 implementation records these decisions over saved CQ/plan artifacts
+within one private thread and freezes explicitly selected results in new attempts.
+Earlier attempts stay unchanged. Initial-intent authoring, cross-thread/catalogue
+sources, shared decisions and external capture remain WP31 continuation work.
+
 **How to read this plan.** It fixes goals, ownership, the order of work, and what has to be
 decided. Prompt wording, ranking parameters, schemas and endpoint shapes are decided inside the
 work packages, with the material in view. The plan only names what those decisions must consider.

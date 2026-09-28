@@ -32,6 +32,10 @@ class ThreadConflict(RuntimeError):
         self.current = current
 
 
+class ThreadRevisionConflict(ThreadConflict):
+    """The expected revision lost an optimistic write race."""
+
+
 class ThreadRepository:
     def __init__(self, database: Any) -> None:
         self.threads: Any = database["threads"]
@@ -338,7 +342,7 @@ class ThreadRepository:
             await self.recover_item(thread_id, scope)
             thread = await self.get(thread_id, scope)
         if thread["revision"] != expected_revision:
-            raise ThreadConflict("stale thread revision", thread)
+            raise ThreadRevisionConflict("stale thread revision", thread)
         if await self.items.find_one({"thread_id": thread_id, "item_id": item_id}):
             raise ThreadConflict("item ID already exists in this thread", thread)
         sequence = thread["next_sequence"]
@@ -355,7 +359,9 @@ class ThreadRepository:
             query, update, return_document=ReturnDocument.AFTER
         )
         if result is None:
-            raise ThreadConflict("thread changed during item reservation", await self.get(thread_id, scope))
+            raise ThreadRevisionConflict(
+                "thread changed during item reservation", await self.get(thread_id, scope)
+            )
         await self.recover_item(thread_id, scope)
         return item
 

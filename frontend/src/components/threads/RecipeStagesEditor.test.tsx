@@ -1,6 +1,6 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
-import RecipeStagesEditor from "./RecipeStagesEditor";
+import RecipeStagesEditor, { validOrder } from "./RecipeStagesEditor";
 import { RecipeSet, RecipeStageType } from "../../threads/recipes";
 
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -82,4 +82,17 @@ test("an unbound second CQ step points to the plan input without changing its ex
   expect((screen.getAllByLabelText("threads.recipeInput").find(input =>
     (input as HTMLSelectElement).value === "cq_2") as HTMLSelectElement).value).toBe("cq_2");
   expect(screen.getByRole("option", { name: "cq_3" })).toBeTruthy();
+});
+
+test("catalogued external CQ source binds the plan and adds its prompt input", () => {
+  const catalog = types.map(type => type.type === "plan" ? { ...type, inputs: type.inputs.map(port =>
+    port.name === "cqs" ? { ...port, external_sources: [{ id: "prepared.cqs", label: "Selected CQ decision" }] } : port) } : type);
+  const onChange = jest.fn();
+  render(<RecipeStagesEditor recipe={recipe} types={catalog} busy={false} onChange={onChange} onAdd={jest.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "plan" }));
+  fireEvent.change(screen.getAllByLabelText("threads.recipeInput")[1], { target: { value: "prepared.cqs" } });
+  const revised = onChange.mock.calls[0][0] as RecipeSet;
+  expect(revised.stages[1].inputs?.cqs).toBe("prepared.cqs");
+  expect(revised.stages[1].messages.some(message => message.template.includes("{input.cqs}"))).toBe(true);
+  expect(validOrder(revised.stages, catalog)).toBe(true);
 });

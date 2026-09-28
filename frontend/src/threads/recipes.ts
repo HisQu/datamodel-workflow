@@ -12,7 +12,8 @@ export interface RecipeBasedOn { display_name: string; components: Array<{
   role: "annotation" | "modelling"; source: RecipeSource; prompt_sha256: string }> }
 export interface RecipeSet { schema_version: 1 | 2; id: string; stages: RecipeStage[]; based_on?: RecipeBasedOn }
 export interface RecipeStageType { type: RecipeStage["parser"]; output: string;
-  inputs: Array<{ name: string; accepts: string; required: boolean }>; tools: string[];
+  inputs: Array<{ name: string; accepts: string; required: boolean;
+    external_sources?: Array<{ id: string; label: string }> }>; tools: string[];
   starter_messages?: RecipeMessage[] }
 export interface RecipeSource { repository: string; commit_sha: string; path: string; scope: string; owner_id?: string | null }
 export interface RecipeStarter { id: string; display_name: string; description: string; last_changed_at: string | null;

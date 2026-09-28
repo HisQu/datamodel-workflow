@@ -6,6 +6,7 @@ import { ThreadCapabilities, WorkflowContextChoice, WorkflowPreview } from "../.
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS, FORM_SELECT_CLASS } from "../ui/formStyles";
 import GenerationModelPicker from "./GenerationModelPicker";
+import SelectedCQEvidence from "./SelectedCQEvidence";
 
 const exampleReasonKeys: Record<string, string> = {
   no_accepted_examples_requested: "workflowExampleNotRequested",
@@ -113,6 +114,7 @@ export default function WorkflowPreparation({ api, ownerId, useCase, selectId, b
         revision: String(prepared.preview.prompt.source.commit_sha ?? "").slice(0, 8) })}</p>
       <p>{t("threads.workflowSources")}: {prepared.preview.sources.map(source => source.document_id).join(", ")}</p>
       <p>{t("threads.workflowExamplesSelected")}: {prepared.preview.examples.map(source => source.document_id).join(", ") || "0"}</p>
+      {prepared.preview.selected_cqs && <SelectedCQEvidence selection={prepared.preview.selected_cqs} />}
       {exampleNote && <p className="threads-hint">{exampleNote}</p>}
       {prepared.preview.stages.map(stage => <details className="threads-model-detail" key={`${stage.stage_id}:${stage.source_id ?? ""}`}>
         <summary>{stage.stage_id}{stage.source_id ? ` · ${stage.source_id}` : ""} · {stage.status === "ready" ?

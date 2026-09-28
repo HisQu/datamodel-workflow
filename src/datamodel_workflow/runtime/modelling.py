@@ -17,6 +17,7 @@ from ..generation.modelling import (
     AnnotationSourceInput,
     ModellingInput,
     PreparedModellingRun,
+    SelectedCQs,
     prepare_modelling,
 )
 from ..generation.prompts import (
@@ -60,6 +61,7 @@ async def prepare_modelling_request(
     settings: ApplicationSettings,
     personal_prompt: PersonalPromptChoice | None = None,
     context_choice: WorkflowContextChoice | None = None,
+    selected_cqs: SelectedCQs | None = None,
 ) -> PreparedModellingRun:
     """Authorize sources and freeze exact Core, prompt, and knowledge inputs."""
     if scope.project_id != settings.project.project_id:
@@ -198,6 +200,7 @@ async def prepare_modelling_request(
         example_task=config.example_task,
         example_selection_reason=example_reason,
         context_choice=context_choice,
+        selected_cqs=selected_cqs,
         interpretation_allowed=(
             config.interpretation_allowed if context_choice is None
             or context_choice.interpretation_allowed is None

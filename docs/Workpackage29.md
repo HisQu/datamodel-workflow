@@ -3,9 +3,10 @@
 Status: `PromptSet` v2 typed annotation/CQ/plan/model ports, repeated stages, a persistent thread recipe editor, shared palette and connected overview, personal Git catalogue and resolved thread preview are implemented. Both installed starters saved and prepared in local browser trials without paid calls; full NER/OPA replacement and historical acceptance remain open.
 Continuation: [current ownership, evidence and next main-path priority](Workpackage26-29-Continuation.md); [local recipe review](workpackage29/LocalAcceptance.md) for the supported slice.
 The [fictional benefice-petition example](workpackage29/BeneficePetitionPipelineExample.md) shows manual CQ consolidation, the runnable plan/model subset and the still-planned research stages without treating new ontology concepts as automatic annotation labels.
-[WP31](Workpackage31.md) plans revision-bound CQ consolidation before, during or
-after these stages, with optional captured CQ-Manager evidence. A new decision
-selects a new attempt; prepared runs retain their original questions.
+[WP31](Workpackage31.md) now records revision-bound decisions over existing CQ/plan
+artifacts in a private thread. Explicit selection supplies the typed `prepared.cqs`
+input to a new attempt; earlier runs retain their original questions. Initial-intent
+authoring, broader source selection and optional CQ-Manager capture remain open.
 The planned [WP30 CQ workspace and flow view](Workpackage30.md) presents and
 edits this same recipe and versioned CQ contract after its executable bindings
 are validated; it adds no second runtime or prompt store. Thread-level prompt

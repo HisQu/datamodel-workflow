@@ -85,3 +85,19 @@ test("the persistent saved recipe passes its exact revision to a new model attem
     choice, undefined, preparedHash);
   expect((previewApi.post as jest.Mock).mock.calls.at(-1)[1].personal_prompt).toEqual(choice);
 });
+
+test("a saved decision affects a new attempt only after explicit selection", async () => {
+  const onRun = jest.fn(async () => {});
+  const decision: ThreadItem = { item_id: "decision-1", sequence: 3, type: "cq_decision",
+    created_at: "2026-09-28T10:00:00Z", body: { request: { reason: "Consolidated sources" },
+      result: { questions: [{ id: "q1", question: "Who petitioned?" }], unresolved: [] } } };
+  render(<ModelGenerationPanel api={previewApi} thread={thread} items={[items[0], items[1], decision]}
+    ready reasons={[]} busy={false} workflow={{ recipe: null, pending: false }} onRun={onRun} />);
+  expect(screen.getByText("threads.saveCorrectionFirst")).toBeTruthy();
+  expect((screen.getByRole("button", { name: "threads.reviseModel" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText("threads.cqRunSelection"), { target: { value: "decision-1" } });
+  expect(screen.queryByText("threads.saveCorrectionFirst")).toBeNull();
+  await previewThenRun("threads.reviseModel");
+  expect((previewApi.post as jest.Mock).mock.calls.at(-1)[1].cq_decision_item_id).toBe("decision-1");
+  expect(onRun.mock.calls[0].at(-1)).toBe("decision-1");
+});

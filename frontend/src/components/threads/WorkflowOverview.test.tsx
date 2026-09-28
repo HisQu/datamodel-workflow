@@ -1,7 +1,7 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import WorkflowOverview from "./WorkflowOverview";
-import { RecipeSet } from "../../threads/recipes";
+import { RecipeSet, RecipeStageType } from "../../threads/recipes";
 
 const mockFitView = jest.fn().mockResolvedValue(true);
 let mockNodeCount = 0;
@@ -66,4 +66,30 @@ test("overview selects a step and draws only its executable input bindings", () 
     .toBe("left/right,left/right,left/right;straight/arrowclosed");
   fireEvent.click(screen.getByRole("button", { name: "model" }));
   expect(onSelect).toHaveBeenCalledWith("model");
+});
+
+test("catalogued external input appears as one source node and refits when bound", () => {
+  const animationFrame = jest.spyOn(window, "requestAnimationFrame").mockImplementation(callback => {
+    callback(0); return 1;
+  });
+  const types: RecipeStageType[] = [{ type: "plan", output: "plan", tools: [], inputs: [
+    { name: "cqs", accepts: "cqs", required: false,
+      external_sources: [{ id: "prepared.cqs", label: "Selected CQ decision" }] },
+  ] }];
+  const plan = { id: "plan", parser: "plan" as const, validator: "plan" as const, inputs: {}, messages: [] };
+  const model = { id: "model", parser: "model" as const, validator: "model" as const,
+    inputs: { plan: "plan" }, messages: [] };
+  const recipe: RecipeSet = { schema_version: 2, id: "work", stages: [plan, model] };
+  const onSelect = jest.fn();
+  mockFitView.mockClear();
+  const view = render(<WorkflowOverview recipe={recipe} types={types} selectedId="plan" onSelect={onSelect} />);
+  view.rerender(<WorkflowOverview recipe={{ ...recipe, stages: [
+    { ...plan, inputs: { cqs: "prepared.cqs" } }, model,
+  ] }} types={types} selectedId="plan" onSelect={onSelect} />);
+  expect(mockNodeCount).toBe(3);
+  expect(screen.getByTestId("connections").textContent).toContain("prepared.cqs->plan:threads.recipePort.cqs");
+  expect(mockFitView).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("button", { name: "prepared.cqs" }));
+  expect(onSelect).not.toHaveBeenCalled();
+  animationFrame.mockRestore();
 });

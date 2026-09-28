@@ -8,11 +8,13 @@ import WorkflowOverview from "./WorkflowOverview";
 interface Props { recipe: RecipeSet; types: RecipeStageType[]; busy: boolean;
   onChange: (recipe: RecipeSet) => void; onAdd: (type: RecipeStage["parser"]) => void }
 
-export function validOrder(stages: RecipeStage[]): boolean {
+export function validOrder(stages: RecipeStage[], types: RecipeStageType[] = []): boolean {
   if (stages[stages.length - 1]?.parser !== "model") return false;
   const earlier = new Set<string>();
   for (const stage of stages) {
-    if (Object.values(stage.inputs ?? {}).some(id => !earlier.has(id))) return false;
+    const definition = types.find(item => item.type === stage.parser);
+    if (Object.entries(stage.inputs ?? {}).some(([port, id]) => !earlier.has(id) &&
+      !definition?.inputs.find(input => input.name === port)?.external_sources?.some(source => source.id === id))) return false;
     earlier.add(stage.id);
   }
   return true;
@@ -41,11 +43,11 @@ export default function RecipeStagesEditor({ recipe, types, busy, onChange, onAd
     const target = index + direction;
     const stages = [...recipe.stages];
     [stages[index], stages[target]] = [stages[target], stages[index]];
-    if (validOrder(stages)) onChange({ ...recipe, stages });
+    if (validOrder(stages, types)) onChange({ ...recipe, stages });
   };
   const remove = () => {
     const stages = recipe.stages.filter((_, position) => position !== index);
-    if (validOrder(stages)) { setSelectedId(stages[Math.min(index, stages.length - 1)].id); onChange({ ...recipe, stages }); }
+    if (validOrder(stages, types)) { setSelectedId(stages[Math.min(index, stages.length - 1)].id); onChange({ ...recipe, stages }); }
   };
   const bind = (port: string, producer: string) => {
     const marker = `{input.${port}}`;
@@ -63,11 +65,11 @@ export default function RecipeStagesEditor({ recipe, types, busy, onChange, onAd
     if (palette.startsWith("tool:")) changeStage({ ...stage, tools: [...(stage.tools ?? []), palette.slice(5)] });
     setPalette("");
   };
-  const canRemove = validOrder(recipe.stages.filter((_, position) => position !== index));
+  const canRemove = validOrder(recipe.stages.filter((_, position) => position !== index), types);
   const canUp = index > 0 && validOrder(recipe.stages.map((item, position) =>
-    position === index ? recipe.stages[index - 1] : position === index - 1 ? stage : item));
+    position === index ? recipe.stages[index - 1] : position === index - 1 ? stage : item), types);
   const canDown = index < recipe.stages.length - 1 && validOrder(recipe.stages.map((item, position) =>
-    position === index ? recipe.stages[index + 1] : position === index + 1 ? stage : item));
+    position === index ? recipe.stages[index + 1] : position === index + 1 ? stage : item), types);
   return <div className="threads-recipe-stages">
     <div className="threads-actions">
       <select className={FORM_SELECT_CLASS} aria-label={t("threads.recipeAddPalette")} value={palette}
@@ -82,7 +84,7 @@ export default function RecipeStagesEditor({ recipe, types, busy, onChange, onAd
       </select>
       <AppButton size="sm" disabled={busy || !palette} onClick={addFromPalette}>{t("threads.recipeAdd")}</AppButton>
     </div>
-    <WorkflowOverview recipe={recipe} selectedId={stage.id} onSelect={setSelectedId} />
+    <WorkflowOverview recipe={recipe} selectedId={stage.id} onSelect={setSelectedId} types={types} />
     <section aria-label={t("threads.recipeSelectedStep")}>
       <div className="threads-actions">
         <strong>{index + 1}. {t(`threads.recipeStageType.${stage.parser}`)}</strong>
@@ -99,15 +101,17 @@ export default function RecipeStagesEditor({ recipe, types, busy, onChange, onAd
         const producers = recipe.stages.slice(0, index).filter(item =>
           types.find(candidate => candidate.type === item.parser)?.output === port.accepts);
         const bound = stage.inputs?.[port.name] ?? "";
-        if (!port.required && !producers.length && !bound) return null;
+        if (!port.required && !producers.length && !port.external_sources?.length && !bound) return null;
         return <div key={port.name}>
           <label className={FORM_LABEL_CLASS} htmlFor={`threads-stage-${port.name}`}>
             {t("threads.recipeInput", { name: t(`threads.recipePort.${port.name}`) })}{port.required ? " *" : ""}</label>
           <select id={`threads-stage-${port.name}`} className={FORM_SELECT_CLASS}
             value={bound} disabled={busy} onChange={event => bind(port.name, event.target.value)}>
             <option value="">{t("threads.recipeNoProducer")}</option>
-            {bound && !producers.some(item => item.id === bound) && <option value={bound}>{bound}</option>}
+            {bound && !producers.some(item => item.id === bound) &&
+              !port.external_sources?.some(source => source.id === bound) && <option value={bound}>{bound}</option>}
             {producers.map(item => <option key={item.id} value={item.id}>{item.id}</option>)}
+            {port.external_sources?.map(source => <option key={source.id} value={source.id}>{source.label}</option>)}
           </select>
         </div>;
       })}

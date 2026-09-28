@@ -3,22 +3,34 @@
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from typing import Literal
 from uuid import uuid4
 
 from ..generation.modelling import (
     PreparedModellingRun,
     PriorModellingProposal,
+    SelectedCQs,
     prepare_modelling,
 )
 from ..generation.stages.modelling import ModelProposal, PlanProposal
 from .carry_forward import carry_forward
 from .context_items import context_items
+from .cq_decisions import load_cq_decision_item, selected_cqs_from_item
 from .extraction_handoff import render_exception_diagnostic
 from .models import ThreadScope, may_reselect_after_connection_failure
 from .prepared import make_attempt, prepared_documents, prepared_payload, prepared_run
 from .repository import MongoDocument, ThreadConflict
 from .service import ThreadService
+
+
+@dataclass(frozen=True)
+class ModellingTurn:
+    thread: MongoDocument
+    intent: str
+    correction: str | None
+    prior: PriorModellingProposal | None
+    selected_cqs: SelectedCQs | None = None
 
 
 async def modelling_context(
@@ -29,7 +41,8 @@ async def modelling_context(
     expected_revision: int,
     intent_item_id: str,
     prior_draft_item_id: str | None,
-) -> tuple[MongoDocument, str, str | None, PriorModellingProposal | None]:
+    cq_decision_item_id: str | None = None,
+) -> ModellingTurn:
     """Resolve only explicitly selected owner-scoped messages/artifacts, never all history."""
     repository = service.repository
     await repository.recover_item(thread_id, scope)
@@ -42,6 +55,10 @@ async def modelling_context(
         "failed",
     }:
         raise ThreadConflict("this thread cannot start a modelling turn", thread)
+    decision = await load_cq_decision_item(
+        service, thread_id, scope, cq_decision_item_id, branch=thread["branch"],
+    ) if cq_decision_item_id is not None else None
+    selected_cqs = selected_cqs_from_item(decision) if decision is not None else None
     message = await repository.items.find_one(
         {
             "thread_id": thread_id,
@@ -57,6 +74,10 @@ async def modelling_context(
     )
     context = carry_forward(thread, items, selected_message_id=intent_item_id)
     corrections = "\n\n".join(entry["text"] for entry in context["active_corrections"])
+    instruction_sequence = message["sequence"]
+    if decision is not None:
+        corrections = "\n\n".join(filter(None, (corrections, decision["body"]["request"]["reason"])))
+        instruction_sequence = max(instruction_sequence, decision["sequence"])
     exception = context.get("extraction_exception")
     if exception is not None:
         corrections = "\n\n".join(filter(None, (render_exception_diagnostic(exception), corrections)))
@@ -77,10 +98,10 @@ async def modelling_context(
                 if inherited["model"]
                 else None,
             )
-            return thread, context["original_intent"]["text"], correction, prior
+            return ModellingTurn(thread, context["original_intent"]["text"], correction, prior, selected_cqs)
         if context["lineage"]:
-            return thread, context["original_intent"]["text"], corrections or None, None
-        return thread, text, None, None
+            return ModellingTurn(thread, context["original_intent"]["text"], corrections or None, None, selected_cqs)
+        return ModellingTurn(thread, text, None, None, selected_cqs)
     previous = prepared_run(thread["work"]["prepared"])
     if not isinstance(previous, PreparedModellingRun):
         raise ThreadConflict("prior run is not a modelling proposal", thread)
@@ -95,16 +116,17 @@ async def modelling_context(
                 "type": "attempt",
             }
         )
-        if attempt is None or (message["sequence"] <= attempt["sequence"]
+        if attempt is None or (instruction_sequence <= attempt["sequence"]
                                and not may_reselect_after_connection_failure(thread)):
             raise ValueError(
                 "save a new instruction after the failed attempt, or retry it"
             )
-        return (
+        return ModellingTurn(
             thread,
             previous.inputs.intent,
             corrections or None,
             previous.inputs.prior_proposal,
+            selected_cqs,
         )
     if current["item_id"] != prior_draft_item_id:
         raise ThreadConflict(
@@ -119,7 +141,7 @@ async def modelling_context(
     )
     if item is None:
         raise ThreadConflict("prior draft audit is incomplete", thread)
-    if message["sequence"] <= item["sequence"]:
+    if instruction_sequence <= item["sequence"]:
         raise ValueError(
             "save a correction after the selected draft before revising it"
         )
@@ -135,7 +157,7 @@ async def modelling_context(
         if draft["model"]
         else None,
     )
-    return thread, previous.inputs.intent, corrections, prior
+    return ModellingTurn(thread, previous.inputs.intent, corrections, prior, selected_cqs)
 
 
 def bind_modelling_turn(

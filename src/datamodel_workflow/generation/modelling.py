@@ -15,7 +15,7 @@ from gta.completion import CompletionService, Credentials, Message, Usage
 from gta.completion.errors import RateLimitedError
 from pydantic import Field, model_validator
 
-from ..content_hash import utf8_sha256
+from ..content_hash import json_sha256, utf8_sha256
 from ..datamodel_snapshots.models import SnapshotManifest
 from ..knowledge.config import KnowledgeConfig
 from ..projects.context import DatamodelSnapshotRef, SourcePath
@@ -33,7 +33,7 @@ from .context import (
     ValidationReport,
     WorkflowContextChoice,
 )
-from .prompts import PromptSet, PromptSource, PromptStage
+from .prompts import PREPARED_CQS, PromptSet, PromptSource, PromptStage
 from .examples import Example
 from .execution import StageExecution, run_stage
 from .engine import format_annotation_example
@@ -80,6 +80,21 @@ class PriorModellingProposal(FrozenModel):
     model: ModelProposal | None = None
 
 
+class SelectedCQs(FrozenModel):
+    """One saved decision's exact, unassessed questions selected for a new attempt."""
+
+    thread_id: str = Field(min_length=1, max_length=120)
+    decision_item_id: str = Field(min_length=1, max_length=120)
+    result_sha256: TextSha256
+    proposal: CQProposal
+
+    @model_validator(mode="after")
+    def exact_result(self) -> Self:
+        if json_sha256(self.proposal.model_dump(mode="json")) != self.result_sha256:
+            raise ValueError("selected CQ result differs from its saved decision hash")
+        return self
+
+
 class ModellingInput(FrozenModel):
     project_id: str = Field(min_length=1)
     branch: str = Field(min_length=1)
@@ -95,6 +110,9 @@ class ModellingInput(FrozenModel):
     )
     correction: str | None = Field(default=None, max_length=16_000)
     prior_proposal: PriorModellingProposal | None = None
+    selected_cqs: SelectedCQs | None = Field(
+        default=None, exclude_if=lambda value: value is None,
+    )
     snapshot: DatamodelSnapshotRef
     selection: CompletionSelection
     configuration_sha256: TextSha256
@@ -259,7 +277,8 @@ def prepare_modelling(
 ) -> PreparedModellingRun:
     """Freeze exact source/prompt/base bytes before a caller persists and runs them."""
     prompt_set = prepare_prompt(prompt_yaml, source)
-    resolve_installed_pipeline(prompt_set, "datamodel")
+    stages = resolve_installed_pipeline(prompt_set, "datamodel")
+    _validate_selected_cqs(stages, inputs.selected_cqs)
     if any(stage.tools for stage in prompt_set.stages) and inputs.knowledge_config is None:
         raise ValueError("configured request tools require frozen knowledge configuration")
     if any(stage.parser == "annotation" for stage in prompt_set.stages) != bool(inputs.annotation_sources):
@@ -281,6 +300,22 @@ def prepare_modelling(
         prompt_source=source, prompt_yaml=prompt_yaml,
         prompt_sha256=utf8_sha256(prompt_yaml),
     )
+
+
+def _validate_selected_cqs(
+    stages: tuple[PromptStage, ...], selected: SelectedCQs | None,
+) -> None:
+    external_plans = tuple(
+        stage for stage in stages
+        if stage.parser == "plan" and stage.inputs.get("cqs") == PREPARED_CQS
+    )
+    if selected is None:
+        if external_plans:
+            raise ValueError("selected CQ decision is required by the saved recipe")
+        return
+    terminal_plan_id = stages[-1].inputs.get("plan")
+    if not any(stage.id == terminal_plan_id for stage in external_plans):
+        raise ValueError("terminal model's plan must consume the selected CQ decision")
 
 
 @dataclass(frozen=True)
@@ -378,6 +413,16 @@ def render_modelling_stage_messages(
     return tuple(Message(role=role, content=content) for role, content in rendered)
 
 
+def _initial_artifacts(
+    inputs: ModellingInput,
+) -> dict[str, CQProposal | PlanProposal | ModelProposal | list[dict[str, object]]]:
+    """Seed the selected saved questions for preview and execution alike."""
+    artifacts: dict[str, CQProposal | PlanProposal | ModelProposal | list[dict[str, object]]] = {}
+    if inputs.selected_cqs is not None:
+        artifacts[PREPARED_CQS] = inputs.selected_cqs.proposal
+    return artifacts
+
+
 def first_modelling_stage_messages(
     prepared: PreparedModellingRun,
 ) -> tuple[tuple[str | None, tuple[Message, ...]], ...]:
@@ -385,10 +430,12 @@ def first_modelling_stage_messages(
     prompt_set = prepare_prompt(prepared.prompt_yaml, prepared.prompt_source)
     first = resolve_installed_pipeline(prompt_set, "datamodel")[0]
     values = _values(prepared.inputs)
+    artifacts = _initial_artifacts(prepared.inputs)
     source_ids = (tuple(source.source_id for source in prepared.inputs.sources)
                   if first.parser == "annotation" else (None,))
     return tuple((source_id, render_modelling_stage_messages(
         prompt_set, first, prepared.inputs, values, source_id=source_id,
+        artifacts=artifacts,
     )) for source_id in source_ids)
 
 
@@ -400,15 +447,17 @@ def renderable_modelling_stage_messages(
     stages = resolve_installed_pipeline(prompt_set, "datamodel")
     selected = stages if prompt_set.schema_version == 2 else stages[:1]
     values = _values(prepared.inputs)
+    artifacts = _initial_artifacts(prepared.inputs)
     result: list[tuple[str, str | None, tuple[Message, ...]]] = []
     for stage in selected:
-        if stage.inputs:
+        if any(producer not in artifacts for producer in stage.inputs.values()):
             continue
         source_ids = (tuple(source.source_id for source in prepared.inputs.sources)
                       if stage.parser == "annotation" else (None,))
         for source_id in source_ids:
             result.append((stage.id, source_id, render_modelling_stage_messages(
                 prompt_set, stage, prepared.inputs, values, source_id=source_id,
+                artifacts=artifacts,
             )))
     return tuple(result)
 
@@ -436,6 +485,7 @@ async def run_modelling(
     ModellingInput.model_validate_json(inputs.model_dump_json())
     prompt_set = prepare_prompt(prepared.prompt_yaml, prepared.prompt_source)
     stages = resolve_installed_pipeline(prompt_set, "datamodel")
+    _validate_selected_cqs(stages, inputs.selected_cqs)
     if any(stage.parser == "annotation" for stage in prompt_set.stages) != bool(inputs.annotation_sources):
         raise ValueError("configured annotation differs from prepared source sections")
     if tool_context is not None and (
@@ -454,7 +504,7 @@ async def run_modelling(
     run_budget = RunBudget(inputs.max_total_provider_calls, inputs.max_total_estimated_tokens)
     results: list[ModellingStageResult] = []
     plan: PlanProposal | None = None
-    artifacts: dict[str, CQProposal | PlanProposal | ModelProposal | list[dict[str, object]]] = {}
+    artifacts = _initial_artifacts(inputs)
     for stage in stages:
         if stage.parser == "annotation":
             annotations: list[dict[str, object]] = []

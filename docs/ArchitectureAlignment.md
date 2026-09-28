@@ -111,9 +111,17 @@ wire-format and storage constraints remain the responsibility of their adapters.
 | Durable work and browser batches | [Shared worker scheduler](../src/datamodel_workflow/runtime/work_scheduler.py) bounds thread and installed-source scan claims in one lifecycle; thread/batch and import manifests keep their own durable state, while the browser submits and displays work |
 | Exact content and source identity | Content-hash/RDF primitives, snapshot manifests and corpus revision contracts |
 | Data and question checking | Validation checker; interpretation/release decisions remain with review/publication |
+| CQ decisions | [CQ decision command](../src/datamodel_workflow/threads/cq_decisions.py) transforms exact selected questions and appends evidence through the existing thread repository. Generation consumes an explicitly selected frozen result through its typed artifact input; neither path grants review or publication authority. |
 | Isolated offline computation | [run_bounded](../src/datamodel_workflow/bounded_execution.py) executes an ordinary function with the caller's timeout; eight parsing/checking/building callers reuse its process lifetime, network restriction and error transport |
 | Database effects | Explicit adapter inputs; publication journal and branch registry use the same injected database |
 | Tests | The current capability contract; retire obsolete endpoint/mechanism tests with their implementation |
+
+Worker outcome commits share one claim-aware retry for concurrent audit appends.
+The existing queue retries only after a revision advances with the same live
+attempt/token; it retains the outcome identity and never repeats provider work.
+This permits notes and CQ decisions during a run without adding workflow-specific
+locks or discarding a completed response. Cancellation and lost claims still
+prevent stale outcomes from taking effect.
 
 The browser's old E2E scheduler and its three start/progress/config endpoints are
 removed. The Batch action opens the existing annotation batch panel explicitly;

@@ -9,9 +9,13 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import Field, field_validator
 
 from ..generation.context import CompletionSelection, WorkflowContextChoice
-from ..generation.modelling import PreparedModellingRun
+from ..generation.modelling import PreparedModellingRun, SelectedCQs
 from ..generation.prompts import PersonalPromptChoice
 from ..text_references import ReferenceId
+from ..threads.cq_decisions import (
+    CQDecisionRequest, DecisionCQSource, DraftCQSource, save_cq_decision,
+)
+from ..generation.stages.modelling import MAX_PROPOSED_QUESTIONS, ProposedQuestion
 from ..threads.models import ThreadScope
 from ..threads.modelling import (
     bind_modelling_turn, continue_modelling, enqueue_modelling, modelling_context,
@@ -30,6 +34,7 @@ class PrepareModel(Protocol):
         selection: CompletionSelection, scope: ThreadScope,
         personal_prompt: PersonalPromptChoice | None,
         context_choice: WorkflowContextChoice | None = None,
+        selected_cqs: SelectedCQs | None = None,
     ) -> PreparedModellingRun: ...
 
 
@@ -38,6 +43,7 @@ class RunModel(RevisionRequest):
     document_ids: list[ReferenceId] = Field(min_length=1, max_length=20)
     intent_item_id: str = Field(min_length=1, max_length=120)
     prior_draft_item_id: str | None = Field(default=None, min_length=1, max_length=120)
+    cq_decision_item_id: str | None = Field(default=None, min_length=1, max_length=120)
     personal_prompt: PersonalPromptChoice | None = None
     context_choice: WorkflowContextChoice | None = None
     expected_prepared_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
@@ -56,6 +62,19 @@ class ReviewModel(RevisionRequest):
     decision: Literal["reviewed", "changes_requested"]
 
 
+class SaveCQDecision(RevisionRequest):
+    operation_id: str = Field(min_length=1, max_length=120, pattern=r"^[a-zA-Z0-9_-]+$")
+    source: DraftCQSource | DecisionCQSource = Field(discriminator="kind")
+    action: Literal["keep", "reword", "merge", "split", "defer", "retire"]
+    source_question_ids: list[str] = Field(
+        min_length=1, max_length=MAX_PROPOSED_QUESTIONS,
+    )
+    results: list[ProposedQuestion] = Field(
+        default_factory=list, max_length=MAX_PROPOSED_QUESTIONS,
+    )
+    reason: str = Field(min_length=1, max_length=4000)
+
+
 def create_modelling_router(
     *, scope: Callable[..., ThreadScope],
     service_factory: Callable[[], Awaitable[ThreadService]],
@@ -67,10 +86,12 @@ def create_modelling_router(
         thread_id: str, body: RunModel, owner: ThreadScope,
     ) -> tuple[ThreadService, PreparedModellingRun]:
         service = await service_factory()
-        thread, intent, correction, prior = await modelling_context(
+        turn = await modelling_context(
             service, thread_id, owner, expected_revision=body.expected_revision,
             intent_item_id=body.intent_item_id, prior_draft_item_id=body.prior_draft_item_id,
+            cq_decision_item_id=body.cq_decision_item_id,
         )
+        thread = turn.thread
         await check_branch(thread["branch"])
         if not set(body.document_ids) <= {doc["document_id"] for doc in thread["documents"]}:
             raise ValueError("select only documents linked to this thread")
@@ -79,11 +100,12 @@ def create_modelling_router(
         options = ({"context_choice": body.context_choice}
                    if body.context_choice is not None else {})
         base = await prepare(
-            document_ids=tuple(body.document_ids), intent=intent, branch=thread["branch"],
+            document_ids=tuple(body.document_ids), intent=turn.intent, branch=thread["branch"],
             selection=body.selection, scope=owner, personal_prompt=body.personal_prompt,
+            selected_cqs=turn.selected_cqs,
             **options,
         )
-        prepared = bind_modelling_turn(base, correction=correction, prior=prior)
+        prepared = bind_modelling_turn(base, correction=turn.correction, prior=turn.prior)
         if any(doc.model_dump(mode="json") not in thread["documents"]
                for doc in prepared_documents(prepared)):
             raise ThreadConflict("source changed since the thread linked it", thread)
@@ -136,5 +158,20 @@ def create_modelling_router(
             return public_thread(await review_modelling(
                 service, thread_id, owner, **body.model_dump(),
             ))
+
+    @router.post("/{thread_id}/cq-decisions")
+    async def cq_decision(
+        thread_id: str, body: SaveCQDecision, owner: ThreadScope = Depends(scope),
+    ) -> MongoDocument | None:
+        with thread_errors():
+            service = await authorized_service(thread_id, owner)
+            await save_cq_decision(
+                service, thread_id, owner,
+                expected_revision=body.expected_revision,
+                request=CQDecisionRequest.model_validate_json(
+                    body.model_dump_json(exclude={"expected_revision"})
+                ),
+            )
+            return public_thread(await service.repository.get(thread_id, owner))
 
     return router

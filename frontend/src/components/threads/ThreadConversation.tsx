@@ -6,6 +6,8 @@ import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS } from "../ui/formStyles";
 import ModelDraftReview from "./ModelDraftReview";
 import ExtractionDraftReview from "./ExtractionDraftReview";
+import CQDecisionHistory from "./CQDecisionHistory";
+import SelectedCQEvidence from "./SelectedCQEvidence";
 
 interface Props {
   thread: Thread;
@@ -73,6 +75,11 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
           <div className="threads-message-meta"><strong>{t("threads.you")}</strong><time dateTime={item.created_at}>{time}</time></div>
           <p>{item.body.text}</p>
         </li>;
+        if (item.type === "cq_decision") return <CQDecisionHistory key={item.item_id} item={item} />;
+        if (item.type === "attempt" && item.body.prepared?.inputs?.selected_cqs) return <li className="threads-activity" key={item.item_id}>
+          <details><summary>{t("threads.item.attempt")}<time dateTime={item.created_at}>{time}</time></summary>
+            <SelectedCQEvidence selection={item.body.prepared.inputs.selected_cqs} />
+          </details></li>;
         if (item.type === "draft") {
           const modelling = item.body.content?.kind === "datamodel" ? item.body.content : null;
           const extraction = item.body.content?.kind === "extraction" ? item.body.content : null;

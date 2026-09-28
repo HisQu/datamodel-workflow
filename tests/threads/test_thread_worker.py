@@ -16,7 +16,9 @@ from src.datamodel_workflow.threads.models import (
     ThreadScope,
 )
 from src.datamodel_workflow.threads.queue import ThreadQueue, WorkerPolicy, now_utc
-from src.datamodel_workflow.threads.repository import ThreadRepository
+from src.datamodel_workflow.threads.repository import (
+    ThreadConflict, ThreadRepository, ThreadRevisionConflict,
+)
 from src.datamodel_workflow.threads.worker import ThreadWorker, singleton_lock
 
 pytest_plugins = ("tests.support.mongo",)
@@ -140,6 +142,117 @@ async def test_cancel_rejects_late_completion_and_cannot_accept(disposable_mongo
 
 @pytest.mark.integration
 @pytest.mark.asyncio
+async def test_completion_survives_multiple_audit_appends(disposable_mongo, monkeypatch):
+    repository = await enqueue(disposable_mongo, "audit-race")
+    queue = ThreadQueue(repository)
+    claimed = await queue.claim()
+    original_record = repository._record
+    competing = [("user_message", {"text": "Additional context"}),
+                 ("cq_decision", {"decision": "keep"})]
+    draft_ids = []
+
+    async def interleave(*args, **kwargs):
+        if kwargs["kind"] == "draft":
+            draft_ids.append(kwargs["item_id"])
+            if competing:
+                kind, body = competing.pop(0)
+                current = await repository.get(claimed["_id"], SCOPE)
+                await original_record(
+                    claimed["_id"], SCOPE, item_id=f"concurrent-{kind}",
+                    kind=kind, body=body, expected_revision=current["revision"],
+                )
+        return await original_record(*args, **kwargs)
+
+    monkeypatch.setattr(repository, "_record", interleave)
+    assert await queue.finish(claimed, {"result": "generated once"}, valid=True)
+    assert len(draft_ids) == 3 and len(set(draft_ids)) == 1
+    thread = await repository.get(claimed["_id"], SCOPE)
+    assert thread["status"] == "needs_review"
+    items = await repository.items_for(claimed["_id"], SCOPE)
+    drafts = [item for item in items if item["type"] == "draft"]
+    assert len(drafts) == 1
+    assert drafts[0]["item_id"] == draft_ids[0]
+    assert drafts[0]["body"]["content"] == {"result": "generated once"}
+    assert [item["type"] for item in items[-3:]] == [
+        "user_message", "cq_decision", "draft",
+    ]
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_outcome_retry_rejects_lost_claim_and_propagates_collision(
+    disposable_mongo, monkeypatch,
+):
+    repository = await enqueue(disposable_mongo, "lost-claim")
+    queue = ThreadQueue(repository)
+    claimed = await queue.claim()
+    original_record = repository._record
+    cancelled = False
+
+    async def cancel_before_draft(*args, **kwargs):
+        nonlocal cancelled
+        if kwargs["kind"] == "draft" and not cancelled:
+            cancelled = True
+            current = await repository.get(claimed["_id"], SCOPE)
+            await original_record(
+                claimed["_id"], SCOPE, item_id="owner-cancel", kind="status",
+                body={"from": "running", "to": "cancelled", "reason": "owner_cancel"},
+                expected_revision=current["revision"], changes={"status": "cancelled"},
+            )
+        return await original_record(*args, **kwargs)
+
+    monkeypatch.setattr(repository, "_record", cancel_before_draft)
+    assert not await queue.finish(claimed, {"result": "late"}, valid=True)
+    assert await repository.items.count_documents({"thread_id": claimed["_id"],
+                                                   "type": "draft"}) == 0
+
+    replacement = await enqueue(disposable_mongo, "replaced-claim")
+    replacement_queue = ThreadQueue(replacement)
+    first = await replacement_queue.claim()
+    original_replacement_record = replacement._record
+    replaced = False
+
+    async def replace_before_status(*args, **kwargs):
+        nonlocal replaced
+        if kwargs["kind"] == "status" and kwargs["body"].get("reason") == "failed" and not replaced:
+            replaced = True
+            current = await replacement.get(first["_id"], SCOPE)
+            await original_replacement_record(
+                first["_id"], SCOPE, item_id="replacement-claim", kind="status",
+                body={"from": "running", "to": "running", "reason": "replace"},
+                expected_revision=current["revision"], changes={"work.token": "new-token"},
+            )
+        return await original_replacement_record(*args, **kwargs)
+
+    monkeypatch.setattr(replacement, "_record", replace_before_status)
+    assert not await replacement_queue.fail(first, "failed")
+    assert (await replacement.get(first["_id"], SCOPE))["work"]["token"] == "new-token"
+
+    async def collision(*args, **kwargs):
+        raise ThreadConflict("audit item identity collision")
+
+    monkeypatch.setattr(replacement, "_record", collision)
+    current = await replacement.get(first["_id"], SCOPE)
+    with pytest.raises(ThreadConflict, match="audit item identity collision"):
+        await replacement_queue.fail(current, "failed")
+
+    calls = 0
+
+    async def unmet_predicate(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        return await original_replacement_record(
+            *args, **{**kwargs, "required": {**kwargs["required"], "lane": "missing"}}
+        )
+
+    monkeypatch.setattr(replacement, "_record", unmet_predicate)
+    with pytest.raises(ThreadRevisionConflict, match="thread changed during item reservation"):
+        await replacement_queue.fail(current, "failed")
+    assert calls == 1
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
 async def test_rate_limit_defers_without_busy_loop_and_honours_deadline(
     disposable_mongo,
 ):
@@ -162,6 +275,38 @@ async def test_rate_limit_defers_without_busy_loop_and_honours_deadline(
     assert claimed is not None
     assert await queue.defer(claimed, policy=POLICY, retry_after=86400.0)
     assert (await repository.get("limited", SCOPE))["status"] == "failed"
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_rate_limit_outcome_survives_concurrent_cq_audit(disposable_mongo, monkeypatch):
+    repository = await enqueue(disposable_mongo, "limited-audit")
+    queue = ThreadQueue(repository)
+    claimed = await queue.claim()
+    original_record = repository._record
+    status_ids = []
+
+    async def interleave(*args, **kwargs):
+        if kwargs["kind"] == "status" and kwargs["body"].get("reason") == "rate_limited":
+            status_ids.append(kwargs["item_id"])
+            if len(status_ids) == 1:
+                current = await repository.get(claimed["_id"], SCOPE)
+                await original_record(
+                    claimed["_id"], SCOPE, item_id="concurrent-cq", kind="cq_decision",
+                    body={"decision": "keep"}, expected_revision=current["revision"],
+                )
+        return await original_record(*args, **kwargs)
+
+    monkeypatch.setattr(repository, "_record", interleave)
+    assert await queue.defer(claimed, policy=POLICY, retry_after=60.0)
+    assert len(status_ids) == 2 and len(set(status_ids)) == 1
+    thread = await repository.get(claimed["_id"], SCOPE)
+    assert thread["status"] == "queued"
+    assert thread["work"]["deferrals"] == 1
+    assert thread["work"]["token"] is None
+    items = await repository.items_for(claimed["_id"], SCOPE)
+    assert [item["type"] for item in items[-2:]] == ["cq_decision", "status"]
+    assert items[-1]["item_id"] == status_ids[0]
 
 
 @pytest.mark.integration

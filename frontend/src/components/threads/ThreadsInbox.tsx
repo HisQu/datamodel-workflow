@@ -230,7 +230,7 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
   };
   const generateModel = async (selection: ModelSelection, documentIds: string[],
     intentItemId: string, priorDraftItemId?: string, recipe?: PersonalRecipeChoice | null,
-    contextChoice?: WorkflowContextChoice, preparedSha?: string) => {
+    contextChoice?: WorkflowContextChoice, preparedSha?: string, cqDecisionItemId?: string) => {
     if (!selected) return;
     const success = await mutate(() => threadApi.generateModel(selected._id, {
       expected_revision: selected.revision, selection, document_ids: documentIds,
@@ -238,6 +238,7 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
       ...(recipe ? { personal_prompt: recipe } : {}),
       ...(contextChoice ? { context_choice: contextChoice } : {}),
       ...(preparedSha ? { expected_prepared_sha256: preparedSha } : {}),
+      ...(cqDecisionItemId ? { cq_decision_item_id: cqDecisionItemId } : {}),
     }));
     if (success) setGeneratingSaved(false);
   };
@@ -374,6 +375,7 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
                 draft_revision: selected.current_draft!.revision, decision,
               }));
             }}
+            onSaveCQ={request => mutate(() => threadApi.saveCQDecision(selected._id, request))}
             onReviewExtraction={async decision => {
               if (!selected.current_draft) return;
               await mutate(async () => (await threadApi.reviewExtraction(selected._id, {

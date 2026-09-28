@@ -146,16 +146,16 @@ async def test_exception_forks_pinned_source_and_survives_retry_after_edits(hand
     assert context["source_refs"] == source["documents"]
     assert await db.accepted_results.count_documents({}) == 0
 
-    _, intent, correction, prior = await modelling_context(
+    turn = await modelling_context(
         service, "model-target", SCOPE, expected_revision=target["revision"],
         intent_item_id="model-target:initial", prior_draft_item_id=None,
     )
-    assert intent == body["reason"]
-    assert prior is None
-    assert correction is not None
-    assert EVIDENCE["quote"] in correction
-    assert '"validation"' in correction
-    assert '"valid": true' in correction
+    assert turn.intent == body["reason"]
+    assert turn.prior is None
+    assert turn.correction is not None
+    assert EVIDENCE["quote"] in turn.correction
+    assert '"validation"' in turn.correction
+    assert '"valid": true' in turn.correction
 
     before = await client.get("/api/threads/model-target/continuation-preview")
     assert before.status_code == 200
@@ -185,17 +185,17 @@ async def test_exception_forks_pinned_source_and_survives_retry_after_edits(hand
     })).status_code == 409
 
     prepared = prepare_modelling(
-        modelling_inputs(project_id="test", branch="main", intent=intent,
+        modelling_inputs(project_id="test", branch="main", intent=turn.intent,
                          sources=(extraction_source(),)),
         prompt_yaml=bundled_modelling_prompt(), source=MODEL_SOURCE,
     )
     queued = await enqueue_modelling(
         service, "model-target", SCOPE,
-        prepared=bind_modelling_turn(prepared, correction=correction, prior=prior),
+        prepared=bind_modelling_turn(prepared, correction=turn.correction, prior=turn.prior),
         expected_revision=replay.json()["revision"],
         intent_item_id="model-target:initial",
     )
-    assert queued["work"]["prepared"]["inputs"]["correction"] == correction
+    assert queued["work"]["prepared"]["inputs"]["correction"] == turn.correction
     assert queued["status"] == "queued"
 
 

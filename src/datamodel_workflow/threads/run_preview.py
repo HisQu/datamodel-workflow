@@ -87,7 +87,7 @@ def prepared_preview(prepared: PreparedRun | PreparedModellingRun) -> dict[str, 
         }
     prompt_set = prepare_prompt(prepared.prompt_yaml, prepared.prompt_source)
     inputs = prepared.inputs
-    return {
+    view = {
         "task": "datamodel", "prepared_input_sha256": prepared_input_sha256(prepared),
         "prompt": {"source": prepared.prompt_source.model_dump(mode="json"),
                    "sha256": prepared.prompt_sha256, "set_id": prompt_set.id},
@@ -103,3 +103,13 @@ def prepared_preview(prepared: PreparedRun | PreparedModellingRun) -> dict[str, 
         },
         "stages": _stage_previews(prepared),
     }
+    if inputs.selected_cqs is not None:
+        view["selected_cqs"] = {
+            "thread_id": inputs.selected_cqs.thread_id,
+            "decision_item_id": inputs.selected_cqs.decision_item_id,
+            "result_sha256": inputs.selected_cqs.result_sha256,
+            "questions": [question.model_dump(mode="json")
+                          for question in inputs.selected_cqs.proposal.questions],
+            "unresolved": list(inputs.selected_cqs.proposal.unresolved),
+        }
+    return view

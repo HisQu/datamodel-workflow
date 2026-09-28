@@ -29,6 +29,7 @@ from ..context import AnnotationIssue, FrozenModel
 
 _MAX_JSON_BYTES = 256_000
 _MAX_RDF_TRIPLES = 100_000
+MAX_PROPOSED_QUESTIONS = 100
 Proposal = TypeVar("Proposal", bound=BaseModel)
 
 
@@ -52,7 +53,9 @@ def _validate_questions(
 class CQProposal(FrozenModel):
     """Independent proposed CQ artifact, with no executable or reviewed authority."""
 
-    questions: tuple[ProposedQuestion, ...] = Field(min_length=1, max_length=100)
+    questions: tuple[ProposedQuestion, ...] = Field(
+        min_length=1, max_length=MAX_PROPOSED_QUESTIONS,
+    )
     unresolved: tuple[str, ...] = Field(default=(), max_length=100)
 
     @model_validator(mode="after")
@@ -65,7 +68,9 @@ class PlanProposal(FrozenModel):
     """A model's proposed interpretation, before CQ catalogue promotion."""
 
     summary: str = Field(min_length=1, max_length=20_000)
-    questions: tuple[ProposedQuestion, ...] = Field(min_length=1, max_length=100)
+    questions: tuple[ProposedQuestion, ...] = Field(
+        min_length=1, max_length=MAX_PROPOSED_QUESTIONS,
+    )
     unresolved: tuple[str, ...] = Field(default=(), max_length=100)
 
     @model_validator(mode="after")

@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AnnotationDraft, AnnotationEntity, ContinuationPreview, hasCurrentExtractionReview, hasCurrentModelReview, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
+import { AnnotationDraft, AnnotationEntity, CQDecisionRequest, ContinuationPreview, hasCurrentExtractionReview, hasCurrentModelReview, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
 import AppButton from "../ui/AppButton";
 import ThreadConversation from "./ThreadConversation";
 import ThreadDraftEditor from "./ThreadDraftEditor";
 import ModelDraftReview from "./ModelDraftReview";
+import CQDecisionEditor from "./CQDecisionEditor";
 import ExtractionDraftReview from "./ExtractionDraftReview";
 import ExtractionPilotPanel from "./ExtractionPilotPanel";
 import { ApiClient } from "../../api/client";
@@ -41,6 +42,7 @@ interface Props {
     expected_head_sha: string; acknowledgement_sha256: string; operation_id: string; version: string }) =>
     Promise<{ commit_sha: string; tag: string }>;
   onReviewModel?: (decision: "reviewed" | "changes_requested") => Promise<void>;
+  onSaveCQ?: (request: CQDecisionRequest) => Promise<boolean>;
   onReviewExtraction?: (decision: "reviewed" | "changes_requested") => Promise<void>;
   onDiscussExtractionModel?: (evidenceIndex: number, reason: string, stillCurrent: () => boolean) => Promise<void>;
   onAddMessage: (text: string) => Promise<boolean>;
@@ -59,7 +61,7 @@ function cloneDraft(draft: AnnotationDraft): AnnotationDraft {
 export default function ThreadDetail({ api, thread, items, ownerId, loading, busy, error, conflict, onRetryLoad,
   onEdit, onAccept, onRetry, onStatus, onGenerateSaved, onContinueModel, onPreviewContinuation,
   onCompact, onContinueNew, publicationReady, publicationReason, onPublicationReadiness,
-  onPreparePublication, onPublishPublication, onReviewModel, onReviewExtraction, onDiscussExtractionModel,
+  onPreparePublication, onPublishPublication, onReviewModel, onSaveCQ, onReviewExtraction, onDiscussExtractionModel,
   onAddMessage, onOpenDocument, onOpenThread, onTryExtraction, onOpenExtractionBatch, generationPanel }: Props) {
   const { t } = useTranslation();
   const prepared = [...items].reverse().find(item => item.type === "attempt" && item.body.prepared)?.body.prepared;
@@ -155,6 +157,8 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
         t("threads.publicationUnavailable") : publicationReason || t("threads.publicationUnavailable")}</p>)}
     <ThreadConversation thread={thread} items={items} ownerId={ownerId} busy={busy} onAddMessage={onAddMessage}
       onOpenDocument={onOpenDocument}>
+    {thread.task === "datamodel" && onSaveCQ &&
+      <CQDecisionEditor thread={thread} items={items} busy={busy} onSave={onSaveCQ} />}
     {modelDraft && <><ModelDraftReview content={modelDraft} revision={thread.current_draft?.revision}
       sourceDocuments={sourceDocuments} onOpenDocument={onOpenDocument} />
       {!modelReviewRecorded && ["needs_review", "needs_input"].includes(thread.status) && <div className="threads-actions">

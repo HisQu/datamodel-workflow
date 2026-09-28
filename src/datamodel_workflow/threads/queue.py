@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta, timezone
 from typing import Any, Literal, cast
 from uuid import uuid4
@@ -9,7 +10,9 @@ from uuid import uuid4
 from pydantic import Field
 
 from .models import Attempt, Draft, FrozenModel, ThreadScope, transition_status
-from .repository import MongoDocument, ThreadConflict, ThreadRepository
+from .repository import (
+    MongoDocument, ThreadConflict, ThreadRepository, ThreadRevisionConflict,
+)
 
 
 class WorkerPolicy(FrozenModel):
@@ -138,26 +141,25 @@ class ThreadQueue:
         *,
         valid: bool,
     ) -> bool:
-        current = await self._current_claim(claimed)
-        if current is None:
-            return False
-        try:
+        token = claimed["work"]["token"]
+        draft = Draft(
+            attempt_id=claimed["current_attempt_id"],
+            revision=1,
+            content=content,
+        )
+
+        async def record(current: MongoDocument) -> None:
             await self.repository.add_draft(
                 current["_id"],
                 scope_of(current),
-                Draft(
-                    attempt_id=current["current_attempt_id"],
-                    revision=1,
-                    content=content,
-                ),
+                draft,
                 current["revision"],
-                item_id=f"{current['work']['token']}:draft",
-                completion_token=current["work"]["token"],
+                item_id=f"{token}:draft",
+                completion_token=token,
                 completion_status="needs_review" if valid else "needs_input",
             )
-            return True
-        except ThreadConflict:
-            return False
+
+        return await self._commit_claimed_outcome(claimed, record)
 
     async def fail(self, claimed: MongoDocument, reason: str) -> bool:
         return await self._outcome(claimed, "failed", reason, {})
@@ -200,9 +202,30 @@ class ThreadQueue:
             current["status"] != "running"
             or current.get("current_attempt_id") != claimed["current_attempt_id"]
             or current.get("work", {}).get("token") != claimed["work"]["token"]
+            or current.get("accept_operation_id") is not None
         ):
             return None
         return current
+
+    async def _commit_claimed_outcome(
+        self,
+        claimed: MongoDocument,
+        record: Callable[[MongoDocument], Awaitable[None]],
+    ) -> bool:
+        """Retry audit append races only while this worker still owns the claim."""
+        current = await self._current_claim(claimed)
+        while current is not None:
+            try:
+                await record(current)
+                return True
+            except ThreadRevisionConflict:
+                updated = await self._current_claim(claimed)
+                if updated is None:
+                    return False
+                if updated["revision"] <= current["revision"]:
+                    raise
+                current = updated
+        return False
 
     async def _outcome(
         self,
@@ -211,33 +234,34 @@ class ThreadQueue:
         reason: str,
         changes: MongoDocument,
     ) -> bool:
-        current = await self._current_claim(claimed)
-        if current is None:
-            return False
-        transition_status(current["status"], status)
-        try:
+        item_id = uuid4().hex
+        body = {"from": "running", "to": status, "reason": reason}
+        update = {
+            "status": status,
+            "work.token": None,
+            "work.last_error": reason,
+            **changes,
+        }
+
+        async def record(current: MongoDocument) -> None:
+            transition_status(current["status"], status)
             await self.repository._record(
                 current["_id"],
                 scope_of(current),
-                item_id=uuid4().hex,
+                item_id=item_id,
                 kind="status",
-                body={"from": "running", "to": status, "reason": reason},
+                body=body,
                 expected_revision=current["revision"],
-                changes={
-                    "status": status,
-                    "work.token": None,
-                    "work.last_error": reason,
-                    **changes,
-                },
+                changes=update,
                 required={
                     "status": "running",
                     "work.token": claimed["work"]["token"],
+                    "current_attempt_id": claimed["current_attempt_id"],
                     "accept_operation_id": None,
                 },
             )
-            return True
-        except ThreadConflict:
-            return False
+
+        return await self._commit_claimed_outcome(claimed, record)
 
     async def recover_interrupted(self) -> int:
         """Call only while holding the singleton worker lock; never repeat generation."""

@@ -14,7 +14,7 @@ from src.datamodel_workflow.generation.context import (
 )
 from src.datamodel_workflow.generation.modelling import (
     AnnotationSourceInput, ModellingInput,
-    PreparedModellingRun,
+    PreparedModellingRun, SelectedCQs,
     prepare_modelling,
 )
 from src.datamodel_workflow.generation.prompts import (
@@ -66,6 +66,7 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
         selection: CompletionSelection, scope: ThreadScope,
         personal_prompt: PersonalPromptChoice | None,
         context_choice: WorkflowContextChoice | None = None,
+        selected_cqs: SelectedCQs | None = None,
     ) -> PreparedModellingRun:
         preparations = state["preparations"]
         assert isinstance(preparations, list)
@@ -88,7 +89,7 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
         inputs: ModellingInput = modelling_inputs(
             intent=intent, branch=branch, selection=selection,
             sources=selected_sources, annotation_sources=annotation_sources,
-            context_choice=context_choice,
+            context_choice=context_choice, selected_cqs=selected_cqs,
         )
         source = SOURCE
         prompt_yaml = state.get("prompt_yaml") or bundled_modelling_prompt()

@@ -77,6 +77,34 @@ export interface DatamodelDraft {
   [key: string]: unknown;
 }
 
+export interface CQQuestion { id: string; question: string; rationale?: string; scope?: string }
+export interface CQProposal { questions: CQQuestion[]; unresolved: string[] }
+export interface SelectedCQBinding { thread_id: string; decision_item_id: string; result_sha256: string;
+  proposal: CQProposal }
+export interface SelectedCQPreview { thread_id: string; decision_item_id: string; result_sha256: string;
+  questions: CQQuestion[]; unresolved: string[] }
+export type CQDecisionAction = "keep" | "reword" | "merge" | "split" | "defer" | "retire";
+export type CQDecisionSource =
+  | { kind: "draft"; item_id: string; revision: number; stage_id: string }
+  | { kind: "decision"; item_id: string };
+export interface CQDecisionRequest {
+  operation_id: string;
+  expected_revision: number;
+  source: CQDecisionSource;
+  action: CQDecisionAction;
+  source_question_ids: string[];
+  results: CQQuestion[];
+  reason: string;
+}
+export interface CQDecisionBody {
+  request: Omit<CQDecisionRequest, "expected_revision">;
+  source: { collection: CQProposal; source_sha256: string; [key: string]: unknown };
+  result: CQProposal;
+  result_sha256: string;
+  links: Array<{ source_question_id: string; result_question_id: string }>;
+  actor_id: string;
+}
+
 export interface DraftReport {
   valid: boolean;
   issues: Array<{ code?: string; location?: string; message: string }>;
@@ -166,7 +194,8 @@ export interface ThreadItem {
     content?: ThreadDraftContent;
     prepared?: {
       document?: DocumentRef;
-      inputs?: { sources?: Array<{ source_id: string; document: DocumentRef }> };
+      inputs?: { sources?: Array<{ source_id: string; document: DocumentRef }>;
+        selected_cqs?: SelectedCQBinding | null };
       source?: { source_id: string; document: DocumentRef };
       header?: { text: string };
       subentries?: Array<{ text: string }>;
@@ -237,6 +266,7 @@ export interface WorkflowPreview {
   examples: DocumentRef[];
   example_selection_reason: string | null;
   context: { identity_sha256: string | null; knowledge_mode: "full" | "ranked"; interpretation_allowed: boolean | null };
+  selected_cqs?: SelectedCQPreview;
   stages: Array<{ stage_id: string; parser: string; depends_on: string[]; inputs?: Record<string, string>;
     tools?: string[]; status: "ready" | "awaiting_output";
     messages?: Array<{ role: string; content: string }>; estimated_prompt_tokens?: number;

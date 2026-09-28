@@ -120,6 +120,20 @@ def test_cq_binding_rejects_wrong_artifact_and_unrendered_input() -> None:
         parse_prompt_set(yaml.safe_dump(missing))
 
 
+def test_selected_saved_cqs_are_a_typed_external_plan_source() -> None:
+    recipe = cq_first_recipe()
+    recipe["stages"][1]["inputs"]["cqs"] = "prepared.cqs"
+    parsed = parse_prompt_set(yaml.safe_dump(recipe))
+    stages = resolve_installed_pipeline(parsed, "datamodel")
+    assert stages[1].depends_on == ()
+    assert stage_type_catalogue()[1]["inputs"][1]["external_sources"] == [
+        {"id": "prepared.cqs", "label": "Selected CQ decision"},
+    ]
+    recipe["stages"][2]["inputs"]["plan"] = "prepared.cqs"
+    with pytest.raises(ValueError, match="later or unknown"):
+        parse_prompt_set(yaml.safe_dump(recipe))
+
+
 def test_typed_replanning_uses_exact_producers_and_derived_dependencies() -> None:
     prompt = parse_prompt_set(yaml.safe_dump(_typed_replanning_recipe()))
     stages = resolve_installed_pipeline(prompt, "datamodel")

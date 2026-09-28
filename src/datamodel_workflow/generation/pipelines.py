@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from typing import Literal
 
-from .prompts import PromptSet, PromptStage, bundled_cq_prompt, parse_prompt_set, placeholders
+from .prompts import (
+    PREPARED_CQS, PromptSet, PromptStage, bundled_cq_prompt, parse_prompt_set, placeholders,
+)
 
 
 # These are the data contracts between installed stage implementations. Text,
@@ -49,7 +51,9 @@ def stage_type_catalogue() -> list[dict[str, object]]:
             **({"starter_messages": [message.model_dump(mode="json") for message in cq_messages]}
                if kind == "cq" else {}),
             "inputs": [
-                {"name": name, "accepts": accepted, "required": name in _REQUIRED_INPUTS[kind]}
+                {"name": name, "accepts": accepted, "required": name in _REQUIRED_INPUTS[kind],
+                 **({"external_sources": [{"id": PREPARED_CQS, "label": "Selected CQ decision"}]}
+                    if kind == "plan" and name == "cqs" else {})}
                 for name, accepted in _INPUT_KINDS[kind].items()
             ],
         }
@@ -88,7 +92,7 @@ def _resolve_composed(prompt_set: PromptSet, task: str) -> tuple[PromptStage, ..
         if missing:
             raise ValueError(f"stage {stage.id} lacks required input: {sorted(missing)[0]}")
         for port, producer in stage.inputs.items():
-            actual = prior.get(producer)
+            actual = "cqs" if kind == "plan" and port == "cqs" and producer == PREPARED_CQS else prior.get(producer)
             if actual is None:
                 raise ValueError(f"stage {stage.id} input {port} refers to a later or unknown stage")
             if actual != allowed[port]:
@@ -107,7 +111,9 @@ def _resolve_composed(prompt_set: PromptSet, task: str) -> tuple[PromptStage, ..
                 f"{kind} prompts must include intent, sources, model, guidelines, policy and output schema"
             )
         prior[stage.id] = output
-        resolved.append(stage.model_copy(update={"depends_on": tuple(dict.fromkeys(stage.inputs.values()))}))
+        resolved.append(stage.model_copy(update={"depends_on": tuple(dict.fromkeys(
+            producer for producer in stage.inputs.values() if producer != PREPARED_CQS
+        ))}))
     return tuple(resolved)
 
 

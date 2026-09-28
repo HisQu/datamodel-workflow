@@ -79,6 +79,31 @@ test("saved-thread recipe selection remains when the run panel closes", () => {
   expect(screen.getByTestId("pinned-recipe").textContent).toBe("saved");
 });
 
+test("a CQ decision being edited survives a running thread receiving a new draft", () => {
+  const model = { ...thread("model", "none"), task: "datamodel" as const, status: "running" as const,
+    current_draft: null };
+  const oldDraft: ThreadItem = { item_id: "draft-old", sequence: 2, type: "draft", created_at: "2026-09-28T09:00:00Z",
+    body: { revision: 1, content: { kind: "datamodel", schema_version: 1, stages: [
+      { stage_id: "cq-1", proposal_kind: "cq", report: { valid: true, issues: [] },
+        proposal: { questions: [{ id: "q1", question: "Who petitioned?", rationale: "Text names them.",
+          scope: "document" }], unresolved: [] } },
+    ] } } };
+  const props = { ...actions, thread: model, items: [oldDraft], onSaveCQ: jest.fn(async () => true) };
+  const view = render(<ThreadDetail {...props} />);
+  fireEvent.click(screen.getByText("threads.cqConsolidation"));
+  fireEvent.change(screen.getByLabelText("threads.cqSource"), { target: { value: "draft:draft-old:cq-1" } });
+  fireEvent.click(screen.getByLabelText(/q1 Who petitioned/));
+  fireEvent.change(screen.getByLabelText("threads.cqResult"), { target: { value: "Which person petitioned?" } });
+  fireEvent.change(screen.getByLabelText("threads.cqReason"), { target: { value: "Clarify person." } });
+  const nextDraft: ThreadItem = { ...oldDraft, item_id: "draft-new", sequence: 4,
+    body: { ...oldDraft.body, revision: 1 } };
+  view.rerender(<ThreadDetail {...props} thread={{ ...model, status: "needs_review", revision: 6,
+    current_draft: { item_id: "draft-new", revision: 1 } }} items={[oldDraft, nextDraft]} />);
+  expect((screen.getByLabelText("threads.cqSource") as HTMLSelectElement).value).toBe("draft:draft-old:cq-1");
+  expect(screen.getByDisplayValue("Which person petitioned?")).toBeTruthy();
+  expect(screen.getByDisplayValue("Clarify person.")).toBeTruthy();
+});
+
 test("a reloaded extraction draft shows evidence and gaps, records review only once, and never offers release", async () => {
   const onReviewExtraction = jest.fn(async () => {});
   const onOpenDocument = jest.fn();

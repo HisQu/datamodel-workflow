@@ -95,7 +95,9 @@ already has a CQ binding, it stays unchanged until you explicitly select another
 Inspect the prompt, validate and save the recipe, then use **Preview inputs** to
 see the resolved first-stage source and intent. Validation and preview cost no
 generation tokens. A later run records the CQ proposal independently; human
-consolidation, its reason and approval remain [WP31](../Workpackage31.md) work.
+consolidation and its reason can now be saved through [WP31's manual decision
+action](../workpackage31/LocalAcceptance.md). These proposed questions remain
+unassessed; a decision is not query/expectation or ontology release approval.
 
 In **Sources** or a thread's record selector, type the beginning of a managed
 record ID. Matching pages come from the server, not just rows already loaded in

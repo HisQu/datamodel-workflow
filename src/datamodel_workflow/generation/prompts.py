@@ -31,6 +31,7 @@ _SOURCES = frozenset(
 )
 _OWNER = re.compile(r"[A-Za-z0-9_-]{1,120}\Z")
 _SET_ID = re.compile(r"[a-z][a-z0-9_-]{0,79}\Z")
+PREPARED_CQS = "prepared.cqs"
 
 
 class PromptSource(BaseModel):
@@ -155,7 +156,10 @@ class PromptSet(BaseModel):
             if self.schema_version == 2 and stage.depends_on:
                 raise ValueError("version 2 derives dependencies from typed inputs")
             if self.schema_version == 2 and any(
-                producer not in previous for producer in stage.inputs.values()
+                producer not in previous and not (
+                    stage.parser == "plan" and port == "cqs" and producer == PREPARED_CQS
+                )
+                for port, producer in stage.inputs.items()
             ):
                 raise ValueError(f"stage {stage.id} has a later or unknown input producer")
             bound_markers: set[str] = set()

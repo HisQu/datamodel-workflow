@@ -1,6 +1,6 @@
 # WP26–29 continuation handoff
 
-Initial handoff at `1eabb7b` on `refactor/datamodel-workflow`, updated 2026-09-27 with independent CQ proposals, shared source lookup and frozen-recipe selection for review and publication. This is a continuation record, not acceptance of all four workpackages. Detailed contracts remain in [WP26](Workpackage26.md), [WP27](Workpackage27.md), [WP28](Workpackage28.md), [WP29](Workpackage29.md), and the [whole-import design](workpackage27/WholeImportActivation.md).
+Initial handoff at `1eabb7b` on `refactor/datamodel-workflow`, updated 2026-09-28 with saved CQ decisions and explicit next-attempt binding. This is a continuation record, not acceptance of all four workpackages. Detailed contracts remain in [WP26](Workpackage26.md), [WP27](Workpackage27.md), [WP28](Workpackage28.md), [WP29](Workpackage29.md), and the [whole-import design](workpackage27/WholeImportActivation.md).
 
 [WP30](Workpackage30.md) is planned as the CQ workspace and flow-view continuation
 over these owners. Its dedicated Pipelines tab will supersede the separate batch
@@ -9,17 +9,23 @@ has a connected overview and one shared palette alongside editable stage prompts
 reusable text-first prompt components, versioned CQ editing, full graph authoring
 and batch-interface replacement remain open.
 
-[WP31](Workpackage31.md) now specifies repeatable CQ consolidation with exact
-input/output revisions, attributable decisions and optional CQ-Manager capture.
-It reuses these artifact and review owners; no external service or shared-thread
-permission is silently introduced.
+[WP31](Workpackage31.md) now records manual CQ decisions over exact saved question
+or plan stages and earlier decisions in the same private thread. It preserves
+source/result wording, links, reason, actor and time through existing audit items.
+A new attempt uses a result only after explicit selection and a saved recipe
+binding to `prepared.cqs`; its terminal plan must preserve those questions.
+The common worker outcome fix preserves completed responses when a concurrent
+note or decision advances the revision. Initial-intent authoring, cross-thread
+sources and optional CQ-Manager capture remain open. Use the
+[local walkthrough](workpackage31/LocalAcceptance.md), not a new CQ store or runner.
 
 The 2026-09-27 execution slice adds an independent proposed-CQ artifact and typed
 plan input through the same executor. A plan consuming CQs must preserve their
 exact content, while the original plan-first recipes remain valid. Source lookup
 now shares scoped ID-prefix pagination between Sources and thread controls.
 Exact-ID entry remains available for uncaptured RG records. These are software
-capabilities, not manual consolidation, `@` insertion or complete NER/OPA retirement.
+capabilities. The newer manual decision slice above adds consolidation; `@`
+insertion and complete NER/OPA retirement remain open.
 
 ## Reuse the delivered boundaries
 
@@ -64,7 +70,7 @@ These use synthetic fixtures and do not satisfy the real-source publication gate
 The [WP21 implementation record](workpackage21/Implementation.md#verification-and-local-use)
 records the newer full local verification and the draft-only API/browser checks.
 
-Current combined verification on 2026-09-27 passed **1,021 offline backend tests, 196 disposable-Mongo tests and 252 frontend tests**, with two unconfigured Fuseki skips. Strict type checks, lint, test ownership checks and the production build passed. The local browser saved and prepared a CQ-first recipe, selected sources through the shared picker, and verified that the connected overview fits added stages without moving during prompt/name editing. These checks sent no generation requests. See the [WP29 evidence and walkthrough](workpackage29/LocalAcceptance.md#cq-first-and-source-lookup-verification-2026-09-27).
+Current combined verification on 2026-09-28 passed **1,026 offline backend tests, 206 disposable-Mongo tests and 262 frontend tests**, with two unconfigured Fuseki skips. Strict type checks, lint and the production build passed. The local browser saved and reloaded a CQ decision, preserved the old draft, saved an explicitly bound recipe and previewed the exact selected questions; its graph showed all three nodes and both connections. No generation requests were sent. See the [WP31 evidence and walkthrough](workpackage31/LocalAcceptance.md#evidence-and-remaining-acceptance) and the earlier [WP29 source-picker and workflow checks](workpackage29/LocalAcceptance.md#cq-first-and-source-lookup-verification-2026-09-27).
 
 The earlier live local import trial captured seven fictional records in three pages through HTTP and the background worker. All stayed invisible until explicit activation; replay preserved the receipt, source pins and corpus version. The [WP27 local guide](workpackage27/LocalAcceptance.md) separates this evidence from fresh human browser acceptance, a full original-Mongo scan and production credentials. Real-provider design work remains in the [WP11 execution note](workpackage11/RealCoreReview.md).
 

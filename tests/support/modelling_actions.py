@@ -16,6 +16,7 @@ from src.datamodel_workflow.generation.modelling_output import encode_modelling_
 from src.datamodel_workflow.threads.queue import WorkerPolicy
 from src.datamodel_workflow.threads.service import ThreadService
 from src.datamodel_workflow.threads.worker import ThreadWorker
+from tests.support.modelling import model_response, plan_response
 
 POLICY = WorkerPolicy(poll_seconds=0.01)
 
@@ -51,3 +52,30 @@ async def start_model_thread(client: AsyncClient, thread_id: str) -> dict[str, o
     })
     assert response.status_code == 201, response.text
     return response.json()
+
+
+async def saved_model_draft(
+    client: AsyncClient, service: ThreadService, state: dict[str, object], thread_id: str,
+) -> tuple[dict[str, object], dict[str, object]]:
+    """Run one real Mode A draft and return its exact plan-stage source reference."""
+    thread = await start_model_thread(client, thread_id)
+    fixtures = state["fixtures"]
+    assert isinstance(fixtures, list)
+    fixtures.append([
+        completion_response(plan_response()), completion_response(model_response()),
+    ])
+    queued = await client.post(f"/api/threads/{thread_id}/model", json={
+        "expected_revision": thread["revision"],
+        "selection": {"provider": "test", "model": "test"},
+        "document_ids": ["s1", "s2"], "intent_item_id": f"{thread_id}:initial",
+    })
+    assert queued.status_code == 202, queued.text
+    await run_model_worker(service, state)
+    current = (await client.get(f"/api/threads/{thread_id}")).json()
+    items = (await client.get(f"/api/threads/{thread_id}/items")).json()
+    draft = next(item for item in items if item["item_id"] == current["current_draft"]["item_id"])
+    plan = next(stage for stage in draft["body"]["content"]["stages"]
+                if stage["proposal_kind"] == "plan")
+    source = {"kind": "draft", "item_id": draft["item_id"],
+              "revision": draft["body"]["revision"], "stage_id": plan["stage_id"]}
+    return current, source

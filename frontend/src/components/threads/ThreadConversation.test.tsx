@@ -76,3 +76,18 @@ test("assistant summaries are replayed from persisted draft items after remount"
   render(<ThreadConversation {...props} />);
   expect(screen.getByText("The source makes two claims.")).toBeTruthy();
 });
+
+test("an older attempt exposes its frozen CQ decision and exact questions", () => {
+  const attempt: ThreadItem = { item_id: "attempt-1", sequence: 2, type: "attempt",
+    created_at: "2026-09-28T10:00:00Z", body: { prepared: { inputs: { selected_cqs: {
+      thread_id: "thread-a", decision_item_id: "decision-1", result_sha256: "a".repeat(64),
+      proposal: { questions: [{ id: "q1", question: "Who petitioned?", rationale: "Source wording",
+        scope: "document" }], unresolved: ["Identity remains open"] },
+    } } } } };
+  render(<ThreadConversation thread={thread} items={[...items, attempt]} ownerId="owner" busy={false}
+    onAddMessage={jest.fn(async () => true)} />);
+  fireEvent.click(screen.getByText("threads.item.attempt"));
+  expect(screen.getByText(/decision-1/)).toBeTruthy();
+  expect(screen.getByText(/Who petitioned/)).toBeTruthy();
+  expect(screen.getByText(/Identity remains open/)).toBeTruthy();
+});

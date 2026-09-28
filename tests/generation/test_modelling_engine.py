@@ -25,6 +25,7 @@ from src.datamodel_workflow.generation.examples import Example
 from src.datamodel_workflow.generation.modelling import (
     AnnotationSourceInput,
     PriorModellingProposal,
+    SelectedCQs,
     renderable_modelling_stage_messages,
     prepare_modelling,
     run_modelling,
@@ -35,8 +36,11 @@ from src.datamodel_workflow.generation.prompts import (
     bundled_modelling_prompt,
 )
 from src.datamodel_workflow.generation.stages.modelling import (
+    CQProposal,
     PlanProposal,
 )
+from src.datamodel_workflow.content_hash import json_sha256, utf8_sha256
+from src.datamodel_workflow.threads.run_preview import prepared_preview
 from tests.support.modelling import (
     EX,
     SOURCE,
@@ -69,10 +73,102 @@ def _response(value: str) -> CompletionResponse:
     )
 
 
+def _saved_decision(
+    *, item_id: str = "decision-1", unresolved: tuple[str, ...] = (),
+) -> SelectedCQs:
+    proposal = CQProposal(
+        questions=PlanProposal.model_validate_json(_plan()).questions,
+        unresolved=unresolved,
+    )
+    return SelectedCQs(
+        thread_id="thread-1", decision_item_id=item_id,
+        result_sha256=json_sha256(proposal.model_dump(mode="json")), proposal=proposal,
+    )
+
+
+def _decision_recipe(*, exploratory_cq: bool = False) -> str:
+    recipe = cq_first_recipe()
+    recipe["stages"][1]["inputs"]["cqs"] = "prepared.cqs"
+    if not exploratory_cq:
+        recipe["stages"].pop(0)
+    return yaml.safe_dump(recipe)
+
+
 def test_existing_plan_json_field_order_stays_frozen() -> None:
     plan = PlanProposal.model_validate_json(_plan())
     assert plan.model_dump_json().startswith('{"summary":')
     assert list(json.loads(plan.model_dump_json())) == ["summary", "questions", "unresolved"]
+
+
+def test_saved_decision_needs_explicit_terminal_plan_binding_and_frozen_result() -> None:
+    legacy = _inputs()
+    assert "selected_cqs" not in legacy.model_dump_json()
+    assert utf8_sha256(legacy.model_dump_json()) == (
+        "4266ae38b7c485e0f3ddcb4307171cdd755267cf104390a4565226da5c926d85"
+    )
+    assert prepare_modelling(
+        legacy, prompt_yaml=bundled_modelling_prompt(), source=SOURCE,
+    ).input_sha256 == utf8_sha256(legacy.model_dump_json())
+    with pytest.raises(ValueError, match="required by the saved recipe"):
+        prepare_modelling(legacy, prompt_yaml=_decision_recipe(), source=SOURCE)
+    with pytest.raises(ValueError, match="terminal model's plan"):
+        prepare_modelling(
+            _inputs(selected_cqs=_saved_decision()),
+            prompt_yaml=yaml.safe_dump(cq_first_recipe()), source=SOURCE,
+        )
+    decision = _saved_decision()
+    with pytest.raises(ValueError, match="saved decision hash"):
+        SelectedCQs(
+            thread_id=decision.thread_id, decision_item_id=decision.decision_item_id,
+            result_sha256="0" * 64, proposal=decision.proposal,
+        )
+
+
+@pytest.mark.asyncio
+async def test_selected_saved_decision_is_visible_and_plan_must_preserve_questions() -> None:
+    decision = _saved_decision(unresolved=("Possession remains uncertain.",))
+    prepared = prepare_modelling(
+        _inputs(selected_cqs=decision), prompt_yaml=_decision_recipe(), source=SOURCE,
+    )
+    preview = prepared_preview(prepared)
+    assert preview["selected_cqs"]["decision_item_id"] == "decision-1"
+    assert preview["selected_cqs"]["result_sha256"] == decision.result_sha256
+    assert preview["selected_cqs"]["unresolved"] == ["Possession remains uncertain."]
+    assert [stage["status"] for stage in preview["stages"]] == ["ready", "awaiting_output"]
+    assert "Who petitioned?" in str(preview["stages"][0]["messages"])
+    second = decision.model_copy(update={"decision_item_id": "decision-2"})
+    assert prepare_modelling(
+        _inputs(selected_cqs=second), prompt_yaml=_decision_recipe(), source=SOURCE,
+    ).input_sha256 != prepared.input_sha256
+    changed = json.loads(_plan())
+    changed["questions"][0]["question"] = "Which person asked for support?"
+    adapter = MockAdapter([_response(json.dumps(changed))])
+    result = await run_modelling(prepared, service=CompletionService(adapter))
+    assert result.status == "needs_review"
+    assert [stage.stage_id for stage in result.stages] == ["plan"]
+    assert {issue.code for issue in result.stages[0].report.issues} == {"cq_questions_changed"}
+    assert len(adapter.requests) == 1
+
+
+@pytest.mark.asyncio
+async def test_exploratory_cq_stage_does_not_replace_selected_saved_decision() -> None:
+    recipe = _decision_recipe(exploratory_cq=True)
+    prepared = prepare_modelling(
+        _inputs(selected_cqs=_saved_decision()), prompt_yaml=recipe, source=SOURCE,
+    )
+    preview = renderable_modelling_stage_messages(prepared)
+    assert [stage_id for stage_id, _, _ in preview] == ["questions", "plan"]
+    alternative = CQProposal.model_validate_json(json.dumps({
+        "questions": [{"id": "other", "question": "What else?", "rationale": "Exploration."}],
+    }))
+    adapter = MockAdapter([
+        _response(alternative.model_dump_json()), _response(_plan()), _response(_model()),
+    ])
+    result = await run_modelling(prepared, service=CompletionService(adapter))
+    assert result.status == "proposed"
+    assert [stage.stage_id for stage in result.stages] == ["questions", "plan", "turtle"]
+    assert "Who petitioned?" in str(adapter.requests[1].messages)
+    assert "What else?" not in str(adapter.requests[1].messages)
 
 
 @pytest.mark.asyncio
