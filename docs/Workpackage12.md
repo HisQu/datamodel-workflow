@@ -1,5 +1,7 @@
 # Workpackage12: Contract-aware merge and atomic module publishing
 
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
 Status: bounded implementation integrated on the refactor branch; release gates remain.
 See [implementation and remaining gates](workpackage12/Implementation.md).
 Owner: DMW backend and Patrick/ontology module owners.

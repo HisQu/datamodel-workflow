@@ -1,5 +1,7 @@
 # Workpackage3: GTA completion contract and deterministic provider
 
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
 Status: engineering implementation and coordinated local adoption delivered for review,
 2026-09-23; native live-provider acceptance and protected upstream merges remain open. See the
 [execution record](workpackage3/README.md) and [ownership contract](workpackage3/ProviderOwnership.md).

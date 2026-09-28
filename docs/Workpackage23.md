@@ -1,5 +1,7 @@
 # Workpackage23: Neutral storage and API names without workflow changes
 
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
 Status: implementation specification; not implemented. Reviewed 2026-09-22.
 Owner: DMW, MongoDBAPI and Embedding maintainers with frontend owner.
 Original plan mapping: **WP16; EMB-5**. Workpackage numbers intentionally differ from the draft's WP numbers.

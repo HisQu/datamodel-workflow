@@ -1,5 +1,7 @@
 # Workpackage9: Durable worker and the first inbox annotation capability
 
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
 Status: backend implemented and tested on 2026-09-23. See the
 [worker/API handoff](workpackage9/Implementation.md). Core activation and
 frontend integration remain separate rollout gates. The authorized

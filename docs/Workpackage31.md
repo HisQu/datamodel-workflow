@@ -1,5 +1,7 @@
 # Workpackage31: Consolidate competency questions throughout research
 
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
 Status: in progress. The first manual decision slice records exact CQ/plan sources and proposed results in the existing private thread history. A researcher can reword, keep, merge, split, defer or retire questions, inspect the decision after reloading, and explicitly bind its result to a new prepared attempt. Saving during a run leaves that run's inputs unchanged. Initial-intent authoring, cross-thread/catalogue sources, collaborative decisions and optional CQ-Manager capture remain open. This package continues [WP10's contract checks](Workpackage10.md), [WP29's single recipe and run path](Workpackage29.md), and [WP30's versioned CQ workspace](Workpackage30.md). See the [local walkthrough](workpackage31/LocalAcceptance.md); software evidence is separate from historian acceptance.
 Owner: DMW owns saved CQ decisions, revision and publication integration; historians own question meaning and expectations; Patrick owns integrated presentation. CQ-Manager remains separately owned. DMW's pinned module catalogue is the executable release source.
 

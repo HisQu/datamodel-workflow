@@ -1,5 +1,7 @@
 # Workpackage2: Minimal project context, identities and settings
 
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
 Status: implemented and verified locally, 2026-09-22. See the [execution record](workpackage2/README.md) for code, evidence and remaining boundaries.
 Owner: DMW backend; MongoDBAPI contract owner.
 Original plan mapping: **early parts of WP12 and WP16; D11**. Workpackage numbers intentionally differ from the draft's WP numbers.

@@ -1,5 +1,7 @@
 # Workpackage29: In-app research pipelines, prompt sections and scoped skills
 
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
 Status: `PromptSet` v2 typed annotation/CQ/plan/model ports, repeated stages, a persistent thread recipe editor, shared palette and connected overview, personal Git catalogue and resolved thread preview are implemented. Both installed starters saved and prepared in local browser trials without paid calls; full NER/OPA replacement and historical acceptance remain open.
 Continuation: [current ownership, evidence and next main-path priority](Workpackage26-29-Continuation.md); [local recipe review](workpackage29/LocalAcceptance.md) for the supported slice.
 The [fictional benefice-petition example](workpackage29/BeneficePetitionPipelineExample.md) shows manual CQ consolidation, the runnable plan/model subset and the still-planned research stages without treating new ontology concepts as automatic annotation labels.

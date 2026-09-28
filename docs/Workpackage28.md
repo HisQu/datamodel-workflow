@@ -1,5 +1,7 @@
 # Workpackage28: Reviewed cleaning and mapping into the datamodel
 
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
 Status: shared prospective dataset checking prerequisite implemented, 2026-09-24; mapping recipes and execution remain open. Reuse the [WP21 checking boundary](workpackage21/Implementation.md); it does not confer semantic acceptance.
 Continuation: [current ownership and next main-path priority](Workpackage26-29-Continuation.md). Raw-source import activation does not satisfy this package's semantic integration gate.
 Owner: DMW preparation/mapping boundary and shared generation/checking engine; users review source meaning.

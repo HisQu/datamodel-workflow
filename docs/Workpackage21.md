@@ -1,5 +1,7 @@
 # Workpackage21: Mode B batches, acceptance policy and measurable quality
 
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
 Status: prospective dataset checking, server-authorized one-record execution,
 inbox correction/review, registered draft-pilot membership, durable draft
 extraction batches and source-grounded modelling handoff implemented, 2026-09-25; reviewed real pilot, released batches

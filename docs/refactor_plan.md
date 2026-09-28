@@ -3,6 +3,14 @@
 Status: draft for discussion. Comment by ID (`G3`, `C4`, `D7`, `WP5`).
 Supersedes `docs/dmw_backend_api_cli_plan.md` once agreed.
 
+**Completion replanning (2026-09-28).** The
+[Refactor completion plan](RefactorCompletionPlan.md) is the single current order
+and remaining-work ledger. It groups existing contracts into seven usable
+deliveries, beginning with the complete software loop in the maintained frontend.
+The existing workpackages remain requirements and evidence; their dated “next”
+notes do not create parallel execution priorities. Full canvas authoring remains
+last. No additional workpackage or replacement engine is introduced.
+
 **Execution clarification (2026-09-22).** The agreed refactor develops in a separate
 worktree while preserving the original checkout. Backend work provides capabilities
 and explicit contracts; Patrick owns the continuing frontend direction, with the

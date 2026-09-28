@@ -1,5 +1,7 @@
 # Workpackage14: Follow-ups, procedural compaction and provider sessions
 
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
 Status: procedural context snapshots and continuation implemented; provider-session
 reuse and measured savings remain pending. Reviewed 2026-09-24. See the
 [delivered boundary and session evidence](#verified-gta-session-capability-2026-09-24).

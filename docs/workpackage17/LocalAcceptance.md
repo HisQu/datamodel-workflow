@@ -42,9 +42,21 @@ failure rather than falling back to an installation credential.
    on another key. A call already dispatched may finish.
 4. Sign out and use a different account. The first user's connections and pending
    selections must not appear. Return to the original account to see its metadata.
+5. In **Profile → Model connections**, check usage for a personal API connection.
+   The owner-only summary shows reserved, completed, pending and unknown calls,
+   estimated-token guard consumption and provider-reported token totals. Set an
+   optional `max_calls`, `max_estimated_tokens` and `max_output_tokens` policy;
+   the saved version prevents an older edit from overwriting a newer one. A call
+   beyond a configured allowance is denied before its provider attempt. After
+   revocation, the summary remains readable but policy editing is unavailable.
+   Quota and cost display as unknown when the provider has not supplied them.
 
 The backend tests use dummy keys and mock provider discovery; storage behavior
 runs against the same disposable local Mongo fixture as other integration tests.
-No usage balance, subscription login or monetary spending guarantee is provided
-by this slice. Those remaining contracts are tracked in [WP17](../Workpackage17.md)
-and [WP18](../Workpackage18.md).
+The per-connection guard reserves each actual adapter attempt, including retries
+and correction calls, in a Mongo transaction. A missing usage report remains
+charged as unknown. This is local metering and an optional call/token allowance,
+not a provider credit balance or a guaranteed monetary spending limit. Project
+routing/budgets, compact usage history and limit-bar presentation, provider
+quota/cost retrieval and production keyring restore rehearsal remain in
+[WP17](../Workpackage17.md); subscription login remains in [WP18](../Workpackage18.md).

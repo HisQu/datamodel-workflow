@@ -1,5 +1,7 @@
 # Workpackage27: External sources and bring-your-own corpus
 
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
 Status: atomic generation activation, bounded page journals and durable worker-driven installed-Mongo scans implemented and tested with disposable Mongo, 2026-09-25; real full-source acceptance and removal decisions remain open.
 Continuation: [current ownership, evidence and next main-path priority](Workpackage26-29-Continuation.md); [whole-import activation contract](workpackage27/WholeImportActivation.md).
 Owner: DMW corpus/connectors; source owners define access and refresh permissions.

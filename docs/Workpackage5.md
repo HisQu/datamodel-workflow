@@ -1,5 +1,7 @@
 # Workpackage5: Thread storage, draft identity and safe acceptance
 
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
 Status: thread repository and recoverable acceptance implemented on the refactor
 branch, 2026-09-23; tested against disposable local Mongo. Workflow/UI adoption
 remains WP8/9. See [storage and recovery](workpackage5/StorageAndRecovery.md).

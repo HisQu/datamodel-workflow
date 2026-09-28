@@ -1,0 +1,398 @@
+# Refactor completion plan
+
+Updated 2026-09-28 against code `83b9fc5` on `refactor/datamodel-workflow`.
+This is the **single current delivery order and remaining-work ledger**. The
+[overall plan](refactor_plan.md) defines product intent; existing Workpackage1–31
+and Workpackage9a retain their detailed contracts and acceptance criteria.
+This document groups their unfinished work into usable deliveries. It does not
+create another set of workpackages or claim that existing slices close a package.
+
+## Purpose and working rules
+
+DMW must let researchers develop a datamodel with their source material, revise
+their interpretation, and apply a reproducible extraction workflow. Johannes
+represents both operator and historian; Patrick owns the continuing interface
+direction. Keep the existing source/ontology work area and integrate the research
+conversation and pipeline controls around it.
+
+The implementation has reusable foundations, but progress has been scattered:
+several packages describe partial capabilities, multiple documents prescribe
+different next steps, and replacement/deletion has lagged feature additions.
+The remedy is to finish observable user journeys through the existing owners.
+Do not restart the architecture or keep every workpackage active at once.
+
+- **One primary delivery**, plus at most one independent delivery or prerequisite
+  lane. More Sol agents may split its owners, tests and review; they must not each
+  invent a new feature direction. [ParallelImplementation](ParallelImplementation.md)
+  defines handoffs and integration ownership.
+- Finish each change through backend, maintained UI/CLI consumer, persistence,
+  failure behaviour, tests and removal of the replaced path. No backend-only
+  completion claim for a user-facing requirement.
+- Record software verification separately from live-provider evidence, historian
+  acceptance and production readiness. Pending historical review does not block
+  fixture-based software development; a fixture cannot approve a real release.
+- Keep one coherent DMW refactor PR with logical commits and a short delivered/open
+  checklist. Dependency-repository changes stay in their existing coordinated PRs.
+- **No knowingly introduced debt:** no unused extension hooks, speculative stores,
+  duplicate authority, placeholder success or permanently unowned compatibility
+  code. This is a review rule, not a promise that tests prove perfect software.
+
+## Starting point: reuse, do not rebuild
+
+| Working capability | Evidence and current limit |
+| --- | --- |
+| Scoped source revisions, corrections, uploads and resumable Mongo capture | [WP26–29 handoff](Workpackage26-29-Continuation.md); complete source preparation, reconciliation and semantic mapping remain open. |
+| Core/import snapshots, examples, ontology context and shared checks | [Architecture contracts](ArchitectureAlignment.md#module-contracts-and-independent-use); ranked quality, example production and official release acceptance have remaining gates. |
+| Private conversations, frozen attempts, one worker, draft review and recovery | [Thread repository](../src/datamodel_workflow/threads/repository.py), [queue](../src/datamodel_workflow/threads/queue.py); maintain one durable run history. |
+| Saved annotation/CQ/plan/model recipes, palette, preview and graph overview | [WP29](Workpackage29.md); independent artifact outputs and durable in-pipeline review are not yet complete. |
+| Manual CQ decisions and explicit use in the next attempt | [WP31 browser evidence](workpackage31/LocalAcceptance.md); existing same-thread draft/decision sources only, with unassessed results. |
+| Draft extraction, correction, pilot membership and return to modelling | [WP20/21 evidence](workpackage20/Implementation.md); real release, provenance RDF and accepted export remain open. |
+| Personal encrypted API connections, usage guards and local Claude transport | [WP17](Workpackage17.md), [WP18](Workpackage18.md); do not rebuild existing counters/reservations. Other local adapters, guided setup and deployment acceptance remain open. |
+
+At this starting commit, 1,026 offline backend, 206 Mongo integration and 262
+frontend tests passed; two unconfigured Fuseki tests skipped. Browser trials
+prove several parts of the workflow. They do not yet prove one complete product
+journey, domain quality, all local providers or production rollout.
+
+## Delivery order and status
+
+All deliveries below remain **open**. “Active” identifies the next engineering
+focus, not acceptance. Update this table when evidence changes; dated package
+records are supporting evidence rather than additional scheduling authorities.
+
+| Delivery | User outcome | Current state | Prerequisite |
+| --- | --- | --- | --- |
+| D1 | Complete the existing research loop in the current frontend | **Active next**: join and verify working parts; fix demonstrated gaps | Existing foundation |
+| D2 | Compose and revise the full research workflow | Partial: four stage types and private CQ decisions work | D1; agree artifact/continuation contract first |
+| D3 | Prepare and integrate a corpus through that workflow | Partial: revisions/imports work; derivatives and mapping remain | D1 source contract; D2 for integrated mapping stages |
+| D4 | Release, batch-extract and export checked results | Partial drafts/publication; extraction release/export remain | D4a model publication can follow D1 immediately; D4b extraction release uses its model receipt and reviewed pilot; D4c export uses the extraction release. D2/D3 required only for newly composed/mapped paths. |
+| D5 | Connect personal models without developer assistance | Partial API/Claude paths | Existing GTA/DMW boundary; can run alongside D1–D4 |
+| D6 | Finish generic project support and retire replaced code | Partial adapter boundary; final migration/cutover open | Migrate continuously in D1–D5; finish after retained callers have replacements |
+| D7 | Use a visual, searchable pipeline research notebook | Compact thread overview only | Proven recipe/artifact/cohort APIs from D2/D4; full canvas remains the final interface slice. Unrelated provider/ResearchSpace acceptance does not block it. |
+
+D3 source/import work and D5 providers can proceed independently of D2 execution
+changes. D4 exporter development can use exact fixture releases before a real
+historian-approved release exists. A complete original-Mongo scan, ResearchSpace
+deployment or optional ODK pilot is not a prerequisite for D1. Do not serialize
+independent engineering behind external acceptance, or start all lanes together.
+D3 closes source preparation and draft mapping; production semantic integration
+is activated only at D4's approved-release/destination gate. D6 closes backend and
+CLI cutover; the remaining separate Batch presentation is deliberately replaced
+in D7. These handoffs prevent circular “finish everything first” dependencies.
+In particular, **model publication → draft mapping/pilot → extraction release →
+accepted export** are different authorities. D4a reuses the already implemented
+WP12 model publisher and can proceed after D1; it does not wait for D3. D3 may use
+an exact fixture release for software proof while real model review is pending.
+
+### Next implementation batches
+
+These are bounded changes within the deliveries, not new workpackages. Only the
+first row is active; review the evidence before promoting the next row.
+
+| Order | Named change and owner | Completion evidence |
+| --- | --- | --- |
+| 1 | D1 orchestrator: connect the existing fixture, current browser controls and exact record/thread references into the full draft journey | Repeatable start-to-finish walkthrough plus a short gap list assigned to existing owners; no new engine or artificial success path |
+| 2 | D1 affected module owners: fix only gaps found, consolidate duplicate transition logic, migrate any replaced caller | The same walkthrough passes; targeted failure/retry/isolation tests; removed paths/tests named in the commit |
+| 3 | D2 generation + thread owners: enable CQ-only terminal execution and initial-intent decisions, consuming the existing CQ artifact/parser and decision service | CQ-only prepare/run/save/review/continue in the current UI; old complete recipes remain valid; exact input history survives reload |
+| 4 | D2 generation + checker owners: separate TBox/ABox/SHACL outputs, then add typed verification and AI assessment | Each addition has a real recipe consumer, displayed output and relevant checker; no duplicate parsing/provider loops |
+| 5 | D2 thread owner: add durable human review continuation over those artifacts | Restart/resume/stale-review/cancel tests; completed provider stages are not replayed; private and shared decisions keep distinct authority |
+| 6 | D2 prompt/tool owners: reusable prompt components, compatible examples and scoped material references/search | Saved text composes the same prepared messages; revocation/access tests and exact citations; inspect preview in the current editor |
+
+D3 and D5 tasks may run beside these when they do not edit the same contract.
+Before starting a later delivery, split its steps to this same size, with a named
+input/output, real consumer and exit proof. Do not distribute a whole open WP to
+an agent with instructions to “complete everything”.
+
+## D1 — Close the current research loop
+
+**Outcome:** a researcher can use the current interface to inspect sources, save
+intent, generate/revise a question and model proposal, try draft extraction,
+inspect/correct the result and return evidence to modelling without losing history.
+This first delivery uses the supported recipes; it does not pretend that the
+terminal-model restriction already supports an independent CQ-only workflow.
+
+1. Turn the existing [modelling](../tests/threads/test_thread_modelling_routes.py),
+   [CQ selection](../tests/threads/test_cq_selection.py),
+   [draft extraction](../tests/threads/test_thread_extraction_routes.py) and
+   [handoff](../tests/extraction/test_modelling_handoff.py) proofs into one repeatable
+   local browser journey. Reuse support fixtures; deterministic replies belong in
+   test/developer setup, not a production branch that reports fictional success.
+2. From Sources/Regest and Threads, exercise intent → current recipe → proposal →
+   CQ decision → explicit next-attempt selection → revised draft → **Try extraction
+   with this draft** → draft review/pilot → **Discuss model**. Include reload and
+   reopen from the originating record. Preserve the existing many-to-many links.
+3. Fix only demonstrated missing transitions, incompatible inputs or misleading
+   controls at their owning boundary. Remove duplicate entry/lookup/render logic
+   when migrating the real consumer. List any retained legacy capability explicitly.
+4. Refresh the single [local acceptance entry point](RefactorLocalAcceptance.md)
+   with this path, exact test data, expected screens and whether an action costs
+   provider tokens. Leave paid execution deliberate.
+
+**Owners:** [runtime inputs](../src/datamodel_workflow/runtime/inputs.py) prepare
+sources; [generation](../src/datamodel_workflow/generation) executes;
+[thread modelling](../src/datamodel_workflow/threads/modelling.py),
+[extraction](../src/datamodel_workflow/extraction) and
+[ThreadDetail](../frontend/src/components/threads/ThreadDetail.tsx) join existing
+commands. Reuse the [draft-pilot contract](workpackage20/Implementation.md).
+
+**Exit proof:** one clean local account completes that journey without direct DB
+editing during the test; a second account cannot read its private work; stale
+revision, changed source, cancelled run and retry do not overwrite or duplicate
+evidence. Preview and run use identical frozen inputs. D1's software exit is the
+deterministic browser journey; record live-provider evidence separately, with a
+new paid trial deliberate rather than a prerequisite. Johannes can repeat the software
+walkthrough before approving any historical interpretation or real ontology change.
+
+## D2 — Finish the executable workflow contract
+
+**Outcome:** CQ generation/consolidation, annotation, planning, independent or
+combined TBox/ABox, SHACL, AI review, human review and output-specific verification
+can be composed through the same workflow, with editable versioned prompts.
+
+1. Extend [PromptSet](../src/datamodel_workflow/generation/prompts.py) and the
+   [stage catalogue/resolver](../src/datamodel_workflow/generation/pipelines.py)
+   around typed named inputs/outputs and explicit artifact consumers. Move the
+   current “datamodel must end in model” requirement to its actual consumer.
+   Add an independent output only with persistence, display, validation and a real
+   caller; do not introduce a parallel generic artifact registry or engine.
+2. Add durable review pause/resume at the thread repository/queue owner, retaining
+   generation's stage computation and validation's report ownership. Bind the
+   authorized decision to exact stage output. Unchanged frozen stages resume after
+   restart without another provider call; changed upstream content creates a new
+   attempt and invalidates/recomputes its dependent stages. Stale approval or
+   cancellation cannot silently approve changed content. AI assessment has no
+   human approval authority.
+3. Supply composable starter prompts, reusable text components, versioned compatible
+   examples and `@` material references using the existing prompt repository and
+   shared source picker. Scoped search/retrieval tools cite exact material; grant
+   checks belong to runtime/tool access, never prompt text or a browser flag.
+4. Complete CQ authoring from saved intent, decisions across explicitly authorized
+   thread/catalogue sources, and deliberately shared decision/discussion evidence.
+   Preserve private threads. Released catalogue changes use Git review; initial
+   questions and decisions do not create annotation labels or inherit query approval.
+5. Run both **NER & OPA** and **CQ & SHACL**, plus the CQ-first benefice example,
+   through the real worker with controlled responses. Prove their distinct
+   behaviours before declaring legacy capability parity. Add optional CQ-Manager
+   capture only through the access/provenance boundary in [WP31](Workpackage31.md).
+6. Extend the existing batch preparation/child dispatch to the agreed composed
+   recipe contract, rather than add another batch engine. Reuse atomic membership,
+   immutable child inputs and retry identities. Expose single/cohort selection and
+   saved recipe/run discovery in current controls now; D7 supplies the final canvas.
+
+**Owners:** generation owns artifact computation and binding; threads own pauses,
+decisions and persistence; validation owns check results; frontend controls edit
+the same recipe. [run_stage](../src/datamodel_workflow/generation/execution.py)
+and GTA retain the only provider loop and request budgets.
+
+**Exit proof:** a CQ-only run and two materially different complete starter workflows save useful
+outputs; each listed stage has a consumer and output-specific tests; reload/resume
+does not replay completed paid work; stale/inaccessible references fail before new
+calls; preview/history expose exact prompt, examples, tools, source and artifact
+revisions. The same selected recipe runs once or over a frozen cohort using the
+existing [batch service](../src/datamodel_workflow/threads/batches.py).
+
+## D3 — Complete source preparation and semantic integration
+
+**Outcome:** the existing Mongo corpus and an uploaded non-RG corpus can be
+corrected/prepared and produce checked mapping proposals for a chosen datamodel
+without RG assumptions in the algorithms. D3 does not activate accepted semantic
+integration or grant export authority.
+
+1. Complete named lemma/segmentation derivatives with recipe/version/parent
+   references beside the existing source revision owner. Original text, corrected
+   text and derived material remain distinguishable; earlier spans stay exact.
+2. Finish whole-source review, interrupted capture, removed/missing-row policy and
+   connector administration through the existing import generation journal. An
+   observed absence is not automatic deletion; upstream Mongo remains read-only.
+3. Implement deterministic cleaning/mapping as configured functions consumed by
+   D2 stages. Ambiguous interpretation becomes a reviewable proposal, not hidden
+   cleaning. Reuse the prospective dataset checker for additions/replacements/
+   removals and bind the proposed result to the exact destination revision. D4
+   owns the later approved-release/destination check at activation/export.
+4. Test source refresh and example eligibility together. Share source access with
+   generation and scoped tools; do not add another upload store or search index
+   just for threads. Coordinate neutral IDs with D6 before persisting new forms.
+
+**Owners:** [corpus service/repository](../src/datamodel_workflow/corpus),
+[imports](../src/datamodel_workflow/corpus/imports), project source adapters and
+the [WP28 mapping boundary](Workpackage28.md). Source activation does not approve
+semantic integration. Validation and publication retain that separate authority.
+
+**Exit proof:** RG and a non-RG fixture with colliding local IDs remain isolated;
+restart/replay yields the same import receipt; edits/derivatives preserve original
+evidence; a changed destination invalidates mapping approval; SHACL detects
+cross-record violations in the prospective dataset. Run the full chosen Mongo
+capture as separate acceptance evidence before production connector release.
+
+## D4 — Release, extract in batches and export
+
+**Outcome:** reviewed model/shape/CQ and prompt/provenance contracts can be released,
+applied to a cohort, and exported with an auditable link back to sources and review.
+
+1. **D4a — Model publication.** After D1, reuse WP12 to publish the exact reviewed
+   model/shape/CQ bundle. Its authenticated synthetic staging replay already passed.
+   Real publication needs the actual source interpretation, CQ expectations and
+   SHACL requirements reviewed by Johannes; engineering uses exact fixture releases
+   meanwhile. This supplies the model receipt for later mapping and extraction.
+2. Close WP12's remaining developer-PR checker wiring, independently versioned
+   owned-module consumption and legacy upload/merge bypass inventory before real
+   release. The atomic publisher, its UI and authenticated synthetic staging replay
+   already exist; extend their coverage rather than implement publication again.
+3. **D4b — Extraction release.** Complete provenance RDF mapping and the explicit immutable extraction release,
+   reusing [candidate preparation](../src/datamodel_workflow/extraction/candidate.py),
+   [publication](../src/datamodel_workflow/publishing) and existing pilot membership.
+   Draft trials remain usable before release; they cannot become accepted exports.
+   A real extraction release requires its matching reviewed pilot and approved
+   provenance/acceptance policy. Finish held-out model/context comparison and
+   review expected answers (including empty/not-applicable), authored labels and
+   source interpretation with Johannes. Keep the selected Core baseline; obtain
+   new semantic approval only for the actual proposed changes/release.
+4. Complete released batch policy, correction, acceptance and quality reporting
+   through the existing worker/cohort/attempt contracts. Verify the WP21 200-document
+   target and controlled rate limits without allocating all work in the browser.
+5. **D4c — Accepted delivery.** Implement accepted-only deterministic RDF export, graph identity, checkpoints
+   and idempotent retry. Bind destination revision and post-write CQ checks to the
+   exact release/batch. Fuseki SHACL is a supported store capability; QLever also
+   needs a tested path. Do not assume QLever provides Fuseki's SHACL/write semantics:
+   retain the shared pre-publication integration check and explicit store adapters.
+
+**Owners:** extraction owns draft computation, validation owns conformance,
+publication owns reviewed release authority, WP22's export boundary owns delivery
+and store verification. Provider calls, corpus reads and Git logic are reused.
+
+**Exit proof:** synthetic release-command, pilot and export tests succeed through
+real local HTTP, Mongo and disposable Fuseki, then the supported QLever path; repeated/interrupted
+delivery does not duplicate accepted output; changed destination/release/check
+identity is rejected. These prove software only. Real accepted export requires
+the historian-reviewed model, approved provenance/acceptance policy, matching
+reviewed pilot, immutable extraction release and current destination identity.
+Those release gates are never manufactured from passing synthetic tests.
+
+## D5 — Finish personal provider setup
+
+**Outcome:** a user can configure a personal API key or supported local provider,
+understand usage limits, and recover a disconnected/revoked connection.
+
+Reuse encrypted connections, transactional call/token guards, profile controls and
+the paired runner. Finish GTA-owned OpenAI/Gemini local adapters alongside the
+existing Claude path, guided install/sign-in/update, supported Windows/macOS
+acceptance and production key rotation/restore. API support for KISSKI, OpenAI,
+Gemini and Anthropic is distinct from local subscription authentication.
+Usage charts may display measured calls/tokens; unknown provider quota/cost remains
+unknown. Complete project routing policy without silent billing-party fallback.
+
+**Exit proof:** clean-machine install/pair/sign-in/run/update/revoke for every
+advertised provider/OS combination; exact selected model/owner/connection at
+dispatch; disconnect/unknown outcome cannot trigger automatic duplicate spending;
+budget reservation concurrency and secret isolation pass. Record provider-supported
+authentication and deployment terms before enabling that local route for release.
+The shared runner is not a shell executor controlled by arbitrary prompt content.
+Evaluate GTA provider-session reuse and measured token/cost savings here after
+correctness; the durable DMW history must remain sufficient without a session.
+
+**Owners:** GTA adapters; [connections](../src/datamodel_workflow/connections),
+[runners](../src/datamodel_workflow/runners), [DMW Connect](../connect/README.md),
+and existing profile components. This lane can progress while D1–D4 are reviewed.
+
+## D6 — Complete generalisation and legacy cutover
+
+**Outcome:** a new project uses explicit configuration, and the supported install
+no longer needs the superseded NER/OPA/haiu workflow stack.
+
+Migrate neutral document/segment/task and embedding identities at their owning
+interfaces; RG naming stays in its adapter. Use a real second project for
+configuration/publication/extraction proof and later ResearchSpace entity links.
+Do not wait until the end to remove replaced callers: follow the existing
+[caller inventory](workpackage15/Implementation.md#caller-inventory-and-removal-conditions)
+during every delivery. Keep the synchronous ontology diagnostics until an agreed
+replacement works; annotation-only batches are not that replacement.
+
+**Exit proof:** clean install and all retained frontend/CLI paths run without
+OPA/NER/haiu runtime imports; no caller needs retired progress/session routes;
+obsolete implementation tests and dependencies are removed with their code.
+New-format history, source revisions and unfinished work survive the documented
+drain/backup/migration/rollback rehearsal. No original data purge. Prove non-RG
+end-to-end behaviour using configuration, not another core conditional.
+
+ResearchSpace deployment acceptance requires its actual site/operator; develop
+the adapter and test its contract beforehand. Optional separately published Python
+packages are not required: independently callable module APIs are required.
+
+## D7 — Deliver the final Pipelines workspace
+
+**Outcome:** one dedicated Pipelines tab is the visual research notebook for saved
+recipes, past runs, inputs, outputs and linked discussion/review.
+
+After the required recipe/artifact/cohort contracts work, expose the existing recipe/catalogue
+with the selected React Flow component, shared palette and text-first prompt
+editor. Support single-record trial and cohort execution from the same recipe,
+search/reopen past runs and navigate to exact artifacts and threads. Graph layout
+is presentation state; only executable changes create a recipe revision. Versioned
+CQ edits remain with thread decisions or the reviewed Git catalogue.
+Current text-first recipe/run controls improve within D2. Full graph authoring is
+last; external ResearchSpace availability or an unrelated provider/OS approval
+cannot block a browser trial of the proven pipeline contracts.
+
+**Exit proof:** the same saved recipe prepared from the graph and existing editor
+has the same executable identity; moving nodes creates no semantic revision;
+keyboard/reference editing works; run results remain accessible after reload.
+Johannes co-designs the usable composition/audit flow with Patrick. Replace the
+separate Batch interface only when its retained capabilities are exposed here,
+then delete its obsolete presentation/tests. Do not add another scheduler or store.
+
+## Scope traceability: no remaining requirement gets lost
+
+| Existing contract | Delivery of remaining work |
+| --- | --- |
+| WP1–5: baseline, project/GTA/snapshot/thread foundations | D1 integrated proof; D4 domain/release and webhook acceptance; D5 provider/upstream support; D6 rollout |
+| WP6–7: examples and context quality | D2 configured vector production and shared modelling/example consumer using D3/D6 neutral identities; D4 reviewed held-out ranking/quality. Keep full-context baseline until measured cutoff is justified. |
+| WP8–10 and WP9a: prompts, worker, inbox and checker | D1 complete current loop; D2 composed stages/review; D4 release checks; D7 final presentation |
+| WP11–12: model design and checked publishing | D1 software loop, D2 composition, D4 real release/quality |
+| WP13–15: consumers, continuation, deletion | D1 continuity, D2 stage resume, D5 measured provider-session reuse, D6 backend/CLI cutover, D7 final Batch presentation replacement |
+| WP16–19: projects and personal providers | D3 source configuration, D5 provider/installer acceptance, D6 real second project |
+| WP20–22: provenance, extraction, export | D1 draft trial; D4 immutable release, graded batch, Fuseki/QLever export |
+| WP23–24: neutral storage and ResearchSpace | D3 neutral new input contracts; D6 remaining migration and deployment integration |
+| WP25: optional ODK/ROBOT | Separate bounded pilot; integrate only proven checking/build value through existing validation/release owners. Never a prerequisite for unrelated deliveries. |
+| WP26–28: source preparation, imports, mapping | D3, with final consumer retirement in D6 and destination export enforcement in D4 |
+| WP29–31: composed research, notebook, CQ decisions | D2 executable tools/prompts/artifacts/CQ collaboration; D7 final workspace; optional CQ-Manager capture stays behind its provenance/access checks |
+
+## Completion gate for every delivery
+
+Before accepting a change, its reviewer must answer:
+
+1. Which current user action needs this code? Which existing owner/API handles it?
+   Which path/test/dependency is replaced or deliberately retained, and why?
+2. Is the rule implemented at the highest meaningful shared owner? Pure domain
+   transformation, I/O, authorization, configuration and presentation stay separate.
+   Generalise only a demonstrated semantic operation with real consumers; avoid
+   flag-heavy helpers. Keep functions as named steps, shallow control flow and files
+   around 500 lines where the responsibility permits, not arbitrary fragmentation.
+3. Does runtime actually supply the promised configuration? Do source, prompt,
+   grant, model and artifact changes invalidate the appropriate prepared identity?
+4. Do focused behavioural tests cover the changed invariant and adverse case?
+   Does real HTTP/Mongo/browser integration prove the consumer? Full relevant
+   regression/type/build checks follow integration; do not add tests preserving
+   removed internal mechanics or run costly providers for routine regressions.
+5. Can Johannes reproduce the outcome through the maintained interface with a
+   short guide? Is remaining domain/external acceptance recorded separately?
+
+Record failures as concrete work in the owning delivery. Do not add a downstream
+fallback that hides an invalid upstream contract. No delivery is closed by test
+counts, line-count reduction or a screenshot alone.
+
+## Open decisions and when they matter
+
+| Decision/evidence | Needed for | Work that continues before it |
+| --- | --- | --- |
+| Historian-reviewed real CQ/shape/label expectations and quality examples | D4 real release and measured retrieval quality | D1–D3 software/fixture execution; no repeat baseline-selection question |
+| Dedicated read-only account for original Mongo | D3 production connector release | Existing account is authorized for read-only testing; no writes to the original source |
+| Provider supported authentication, deployment terms and signing/distribution setup | D5 advertised local-provider/OS release | Implement adapters, local protocol and clean-machine test harness; do not imply unsupported subscription access |
+| Real second corpus/project and ResearchSpace destination | D6 real deployment acceptance | Non-RG fixture, neutral contracts and adapter implementation |
+| Daniel's intended CQ-Manager revision and project-access/provenance fixes | Optional D2 external capture | Native CQ authoring/decisions and explicit sharing |
+| ODK pilot result and OWL-RS evaluation | Optional tooling/store additions | Required Fuseki and QLever work; no competing OWL-RS implementation |
+
+No deadline or effort budget is supplied; do not invent calendar commitments or
+percent-complete numbers. Estimate the next bounded delivery after its gap audit.
+The agreed assumptions remain: preserve the original checkout; build on the
+refactor branch/Core baseline; RG is the first corpus, not an architectural limit;
+full visual pipeline authoring comes last. No new user decision blocks starting D1.

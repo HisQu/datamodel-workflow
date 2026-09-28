@@ -1,5 +1,7 @@
 # Workpackage4: Immutable datamodel snapshots and shared cache
 
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
 Status: shared Git/Linked Data source, cache and resolver implemented; the six-module
 Core review candidate is active locally with read-only resolved dependencies, 2026-09-24.
 Official identity/semantic release review and staging webhook delivery remain

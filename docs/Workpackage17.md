@@ -1,6 +1,8 @@
 # Workpackage17: Personal API connections, policy and usage
 
-Status: personal API connection slice implemented; aggregate usage/budget policy remains open. Updated 2026-09-25.
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
+Status: personal API connections and transactional per-connection usage guards implemented; project-wide routing and budgets remain open. Updated 2026-09-28.
 Owner: DMW connection owner and GTA usage owner.
 Original plan mapping: **server-side portion of WP11; GTA-12**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -28,9 +30,13 @@ Sibling-repository links must be checked against the eventual dependency pin.
 - [runtime_bootstrap.py](../src/datamodel_workflow/runtime_bootstrap.py) — Global log redaction.
 - [model_catalog.py](../src/datamodel_workflow/model_catalog.py) — Model availability projection.
 - [connections](../src/datamodel_workflow/connections) — Owner metadata/storage and separate authenticated-encryption boundary.
-- [connection routes](../src/datamodel_workflow/routes/connections.py) — Create/list/test/revoke API; never returns stored keys.
+- [usage.py](../src/datamodel_workflow/connections/usage.py) — Per-connection policy, transactional reservations and reported-usage totals.
+- [connection routes](../src/datamodel_workflow/routes/connections.py) — Owner-scoped create/list/test/revoke, usage and policy API; never returns stored keys.
+- [runtime/generation.py](../src/datamodel_workflow/runtime/generation.py) — Wraps personal API completion attempts with the metered adapter.
+- [ConnectionUsagePanel.tsx](../frontend/src/components/auth/ConnectionUsagePanel.tsx) — Profile usage and policy controls.
 - [credentials.py](../src/datamodel_workflow/generation/credentials.py) — Shared installation key aliases and configured provider endpoints.
 - [connection tests](../tests/providers/test_connections.py) — Real disposable-Mongo isolation/pagination/revocation and pure encryption tests.
+- [usage tests](../tests/providers/test_connection_usage.py) and [metering tests](../tests/providers/test_connection_metering.py) — Transactional owner isolation, retry and unknown-usage behavior.
 - [Profile.tsx](../frontend/src/components/auth/Profile.tsx) — Existing profile UI.
 - [AuthContext.tsx](../frontend/src/auth/AuthContext.tsx) — Current frontend auth.
 - [test_auth_resilience.py](../tests/application/test_auth_resilience.py) — Auth regressions.
@@ -38,7 +44,7 @@ Sibling-repository links must be checked against the eventual dependency pin.
 - [test_log_redaction.py](../tests/application/test_log_redaction.py) — Secret redaction.
 - [chat_api.py](../../GTA/src/gta/ChatAPI/chat_api.py) — Credentials must be explicit per call.
 
-## Implementation steps
+## Implementation map and remaining steps
 
 Johannes confirmed that Codex integration will be implemented within our own
 provider-adapter work. Treat it as an explicit connection type only after its
@@ -46,12 +52,12 @@ execution contract is specified; do not adopt the experimental Codex dependency
 pins reviewed in [the baseline audit](workpackage2/BaselineReview-2026-09-23.md#lottas-contributions).
 Reuse the shared worker, ownership, timeout, cancellation and usage contracts.
 
-1. Add proposed connections/models.py, service.py and policy.py. Keep connection identity/configuration separate from encrypted secret material and from run records.
-2. Store personal keys encrypted with authenticated encryption and versioned key IDs; keep the encryption master key outside the database. Define rotation and restore behavior. APIs return connection metadata, never stored secrets.
+1. Connection metadata and storage are in [models.py](../src/datamodel_workflow/connections/models.py) and [service.py](../src/datamodel_workflow/connections/service.py); per-connection usage policy is in [usage.py](../src/datamodel_workflow/connections/usage.py). Keep connection identity/configuration separate from encrypted secret material and run records.
+2. Personal keys use authenticated encryption and versioned key IDs; the master key stays outside the database. The local rotation/restore procedure is documented, while a production rehearsal remains pending. APIs return metadata, never stored secrets.
 3. Resolve instance/personal/runner connection policy at dispatch. Fallback must be explicitly allowed, especially when it changes the billed party or data destination; never silently spend on another key.
-4. Bound thread/batch budgets with pending-call reservations and reconcile actual usage. Unknown provider cost is unknown, not zero; configure a hard token/time cap when money cannot be estimated reliably.
-5. Implement on-demand GTA limits/usage calls and local per-call totals with owner-only access, and admin aggregates for instance keys. No background limit polling or quota-history collection.
-6. Add create/test/revoke/usage UI to the existing profile. Revoke prevents new dispatch immediately; cancel in-flight work where supported and report that an already-sent provider call may still finish.
+4. Extend the implemented per-connection pending-call guard to project/thread/batch budgets where required. Unknown provider cost is unknown, not zero; a configured token allowance is not a monetary billing ceiling.
+5. Add provider limits/usage where supported and project/admin aggregates for instance keys. The current owner-scoped summary uses local provider responses, not a provider quota or cost endpoint. No background limit polling or quota-history collection.
+6. The profile has create/test/revoke and per-connection usage/policy UI. Revoke prevents new dispatch; an already-sent provider call may still finish. Broader cancellation and recovery behavior remain release work.
 
 ## Acceptance and verification
 
@@ -61,7 +67,7 @@ Reuse the shared worker, ownership, timeout, cancellation and usage contracts.
 - **W17-AC4:** Usage with unavailable quota reports unavailable; expired/unknown values never appear as zero remaining or unlimited.
 - **W17-AC5:** Encryption rotation and backup/restore preserve access under the documented key policy.
 
-Add proposed tests/providers/test_connections.py and test_connection_policy.py plus auth/redaction regressions. Use dummy secrets and mock GTA limits; a real API-key smoke test is credential-gated.
+The existing connection, usage and metering tests use dummy secrets, real disposable Mongo and mocked provider responses. A real API-key smoke test remains credential-gated.
 
 ## Scope, cleanup and rollout
 
@@ -98,10 +104,26 @@ revocation races, two keys for the same model and actual Mongo projection/cursor
 The bespoke in-memory collection fake was removed in favor of the existing
 disposable-Mongo test boundary.
 
-Usage aggregation, pending-call budget reservations, project routing/fallback
-policy and production key-management/restore rehearsal remain open. This slice
-does not implement subscription/CLI connections (WP18/19), infer remaining credit,
-or guarantee a provider billing ceiling.
+Each personal API adapter attempt, including GTA retries and correction calls,
+reserves one call and estimated input plus maximum output tokens before dispatch.
+The connection aggregate and attempt receipt change in one Mongo transaction;
+concurrent attempts, replayed receipts and policy version conflicts are guarded.
+An owner can set `max_calls`, `max_estimated_tokens` and per-request
+`max_output_tokens` on an active connection. With no policy, metering continues
+without imposing a new limit. Finalization replaces the token guard with actual
+input plus output tokens when both are reported; missing or failed usage remains
+charged as unknown. The profile shows calls, pending/unknown attempts and
+provider-reported input/output/cache totals; the summary remains readable after
+revocation. See [usage.py](../src/datamodel_workflow/connections/usage.py),
+[the route](../src/datamodel_workflow/routes/connections.py) and
+[the profile panel](../frontend/src/components/auth/ConnectionUsagePanel.tsx).
+
+Project-wide routing/fallback policy and budgets, provider quota/cost retrieval,
+instance-key admin aggregates, the compact usage-history/limit-bar UX and
+production key-management/restore rehearsal remain open. The current token
+allowance is based partly on an estimate and reported usage; it cannot guarantee
+a real provider billing limit or infer remaining credit. Subscription/CLI
+connections are tracked in WP18/19.
 
 ## Architecture alignment (2026-09-24)
 

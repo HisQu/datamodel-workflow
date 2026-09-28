@@ -1,5 +1,7 @@
 # Workpackage8: Versioned prompts and the functional annotation engine
 
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
 Status: backend implemented and under integration review (2026-09-23). The
 existing frontend annotation consumers have not all been switched.
 Owner: DMW generation owner.

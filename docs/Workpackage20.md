@@ -1,5 +1,7 @@
 # Workpackage20: Provenance and an explicit extraction release
 
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
 Status: immutable draft candidate, server-authorized preparation, durable execution
 and inbox correction/review implemented 2026-09-25. Draft pilots now pin selected
 source membership and show persisted results/reviews. Provenance RDF mapping, reviewed

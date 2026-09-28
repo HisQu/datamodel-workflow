@@ -1,5 +1,7 @@
 # Workpackage26: Versioned corpus editing and preparation
 
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
 Status: bounded source-correction slice implemented 2026-09-24; local browser/API checks passed, historian review and the remaining preparation work are pending.
 Continuation: [current ownership, evidence and next main-path priority](Workpackage26-29-Continuation.md).
 Owner: DMW corpus boundary; Patrick owns the integrated source editor; Johannes represents operator and historian review.

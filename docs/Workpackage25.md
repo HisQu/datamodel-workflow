@@ -1,5 +1,7 @@
 # Workpackage25: Optional ODK/ROBOT checking and build pilot
 
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
 Status: implementation specification; not started. Reviewed 2026-09-22.
 Owner: ontology tooling owner with DMW contracts owner. Johannes reviews both user
 perspectives; Patrick independently owns any interface integration.

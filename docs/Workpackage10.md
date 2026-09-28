@@ -1,5 +1,7 @@
 # Workpackage10: CQ and SHACL catalogues with precise validation semantics
 
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
 Status: shared checker, CLI, authenticated draft route and WP11/12 consumers implemented
 on the refactor branch; real release/domain acceptance and Mode B integration remain open.
 Owner: DMW contracts owner and ontology reviewers.

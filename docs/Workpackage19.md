@@ -1,14 +1,16 @@
 # Workpackage19: Signed installers and guided runner setup
 
-Status: profile pairing/status slice under test; signed installation and guided provider setup remain open. Updated 2026-09-25.
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
+Status: profile pairing/status and source-built Claude client exercised; signed installation and guided provider setup remain open. Updated 2026-09-28.
 Owner: Runner release owner and frontend owner.
 Original plan mapping: **distribution/UX portion of WP11**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
 Non-technical users can install, pair, sign in, test and recover their personal runner on supported Windows/macOS systems.
 
-The guided setup follows [ProviderOwnership](workpackage3/ProviderOwnership.md) and the WP18 technical and release gates. Show provider-specific login only for a verified, enabled local provider path; a subscription login is not an API key. The official SDK plus stock Claude Code path is technically under test, while product deployment terms still need review. Do not present current pairing as a working Claude completion or as one-click setup.
+The guided setup follows [ProviderOwnership](workpackage3/ProviderOwnership.md) and the WP18 technical and release gates. Show provider-specific login only for a verified, enabled local provider path; a subscription login is not an API key. The official SDK plus stock Claude Code path has completed bounded local requests, while product deployment terms still need review. Present the observed technical path accurately without calling it one-click setup or release acceptance.
 
-The existing profile can create a one-time pairing code, refresh owner-scoped device and provider status, and revoke a paired device. The shared model picker shows only online, server-ready local runner/model entries. A locally paired client is online/ready, and the shared catalogue returned five SDK-advertised Claude entries with `local` connection mode. No complete DMW modelling pipeline has yet called Claude. **Install** and **Sign in** remain guidance: there is no signed installer, provider authentication action or one-click setup. A source checkout can be run using [DMW Connect's build commands](../connect/README.md). This bounded UI does not meet W19-AC1 or W19-AC3.
+The existing profile can create a one-time pairing code, refresh owner-scoped device and provider status, and revoke a paired device. The shared model picker shows only online, server-ready local runner/model entries. A locally paired client is online/ready, and the shared catalogue returned five SDK-advertised Claude entries with `local` connection mode. A neutral website-to-Claude request succeeded with reported usage. One fictional saved-draft extraction reached Claude, but its fenced JSON failed live decoding; an offline replay passed after the decoder fix. No complete DMW modelling workflow or successful reviewed live pilot is established. **Install** and **Sign in** remain guidance: there is no signed installer, provider authentication action or one-click setup. A source checkout can be run using [DMW Connect's build commands](../connect/README.md). This bounded UI does not meet W19-AC1 or W19-AC3. See [local acceptance](RefactorLocalAcceptance.md#local-runner-and-personal-connection-check).
 
 The target is a short guided flow, not a promise that every OS and provider can
 be installed silently. The profile presents four distinct actions: **Install

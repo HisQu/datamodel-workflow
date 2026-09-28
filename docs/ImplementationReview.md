@@ -1,5 +1,10 @@
 # Implementation review and work-package map
 
+**Current execution:** use the [completion plan](RefactorCompletionPlan.md) for
+delivery order, open work and acceptance gates. This document preserves the
+original findings and package dependency map; its dated progress entries are
+historical evidence, not a competing current status ledger.
+
 Reviewed: 2026-09-22. The findings below record the original source review. Workpackage1 baseline tooling and bounded cleanup are now implemented in the separate refactor worktree; see its [execution record](workpackage1/README.md) for current evidence and pending domain approval.
 
 Start with [Workpackage1](Workpackage1.md). The original [Draft v5 plan](refactor_plan.md) is preserved with a dated execution clarification. **Workpackage1–Workpackage24 are execution packages, not a renumbering of the draft's WP0–WP17.** Each package records its original-plan mapping, dependencies, code entry points, steps, observable acceptance criteria and design requirements.

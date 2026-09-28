@@ -1,5 +1,7 @@
 # Workpackage11: Modelling stages, scoped request tools and quality evaluation
 
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
 Status: implemented modelling conversation slice, 2026-09-24; **full acceptance pending**.
 Preparation, shared worker execution, durable replies, model review and basic
 corrections are connected and regression-tested. The pinned Core now supports

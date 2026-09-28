@@ -1,5 +1,7 @@
 # Workpackage13: Inbox capability contracts and coordinated frontend integration
 
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
 Status: bounded thread inbox integration implemented on the refactor branch,
 2026-09-25: modelling conversation/review, durable annotation batches,
 continuation controls and WP12 contract review/publication UI. Remaining legacy

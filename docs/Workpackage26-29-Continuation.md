@@ -1,4 +1,9 @@
-# WP26–29 continuation handoff
+# WP26–29 implementation evidence and continuation contracts
+
+**Current execution:** the [completion plan](RefactorCompletionPlan.md) owns the
+delivery order and remaining-work ledger. The dated entries here preserve reusable
+contracts and evidence; they do not create separate active lanes. D1 closes the
+existing software loop; D2/D3 own the remaining pipeline and corpus work.
 
 Initial handoff at `1eabb7b` on `refactor/datamodel-workflow`, updated 2026-09-28 with saved CQ decisions and explicit next-attempt binding. This is a continuation record, not acceptance of all four workpackages. Detailed contracts remain in [WP26](Workpackage26.md), [WP27](Workpackage27.md), [WP28](Workpackage28.md), [WP29](Workpackage29.md), and the [whole-import design](workpackage27/WholeImportActivation.md).
 
@@ -60,7 +65,7 @@ to personal Git at `c04eca775bcb5ae8a640f9a1ebbc8f3d760bd3a5` with the
 installed `term_search` and `term_details` tools; this is a recipe artifact,
 not a consolidated CQ decision or historical result.
 
-## Evidence and next priority
+## Recorded evidence and acceptance boundaries
 
 Independent progress while the saved Core proposal is corrected and reviewed:
 [WP16](workpackage16/Implementation.md) proves non-RG modelling/review and explicit
@@ -74,7 +79,13 @@ Current combined verification on 2026-09-28 passed **1,026 offline backend tests
 
 The earlier live local import trial captured seven fictional records in three pages through HTTP and the background worker. All stayed invisible until explicit activation; replay preserved the receipt, source pins and corpus version. The [WP27 local guide](workpackage27/LocalAcceptance.md) separates this evidence from fresh human browser acceptance, a full original-Mongo scan and production credentials. Real-provider design work remains in the [WP11 execution note](workpackage11/RealCoreReview.md).
 
-The immediate path is a **software end-to-end trial using a saved Mode A draft** through candidate preview, one extraction attempt and a registered draft pilot, before extending the real ontology. Then finish **WP11/12 real source-to-model design acceptance**, including corrected source spans, declared proposal terms, historian-reviewed interpretation and publication of the model/shape/CQ bundle. The six-module Core baseline and local `coreApplied` correction are selected; the newer [resolver replay](workpackage4/README.md#linked-data-correction-and-core-review-candidate) clears inherited DOAP vocabulary failures. The trial does not bypass the later release gate. WP28 semantic mapping follows the pinned source and reviewed datamodel release contract. Do not mark WP26–29 complete from bounded slices.
+The selected six-module Core baseline and local `coreApplied` correction remain
+the starting point; the [resolver replay](workpackage4/README.md#linked-data-correction-and-core-review-candidate)
+clears inherited DOAP vocabulary failures. A software trial does not bypass real
+source interpretation and release review. The completion plan separates D1's
+repeatable draft journey from D4's historian-approved model/extraction release.
+WP28 production semantic integration follows that release and destination contract.
+Do not mark WP26–29 complete from bounded slices.
 
 
 The [WP20/21 implementation record](workpackage20/Implementation.md) covers the
@@ -105,7 +116,7 @@ This can be exercised on fictional evidence before a real model release.
 The local browser created a discussion
 from the labelled fictional extraction trial, reloaded it and returned to the exact
 source draft; only the handoff command was sent, with no generation call.
-Next immediate work is [WP29's NER/OPA replacement](Workpackage29.md): extend
+Remaining [WP29 NER/OPA replacement](Workpackage29.md) scope: extend
 the delivered annotation/CQ/plan/model composition with separate research artifacts,
 durable human review and output-specific checks through the same worker. Prove
 scoped material requests and reviewed runs before retiring old entry points.
@@ -114,7 +125,7 @@ remains planned. Exact-ID fallback resolves uncaptured RG records, including
 `1/82` as `10100082`, through the existing source loader. The thread graph
 overview and palette are delivered; full graph authoring remains last.
 
-Current implementation lanes (2026-09-25): WP27 has migrated repository reads and
+Recorded implementation state (2026-09-25): WP27 has migrated repository reads and
 activation to atomic whole-import generations, with current/pinned/history/manual-edit
 regressions. Bounded generation review pagination, a replayable page journal and
 worker-driven installed-Mongo scans are implemented and tested with disposable

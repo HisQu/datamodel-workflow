@@ -1,5 +1,7 @@
 # Workpackage7: Knowledge index and measured context ranking
 
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
 Status: source-aware backend and full-context annotation integration completed
 2026-09-23; ranked production cutoff and domain evaluation remain open.
 Owner: DMW retrieval owner with ontology reviewers.

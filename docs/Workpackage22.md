@@ -1,5 +1,7 @@
 # Workpackage22: Idempotent RDF export and store-side CQ verification
 
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
 Status: local Fuseki protocol/SHACL configuration verified; accepted-release exporter not implemented. Updated 2026-09-25.
 Owner: DMW export owner and selected triple-store operator.
 Original plan mapping: **WP15; store verification from WP14**. Workpackage numbers intentionally differ from the draft's WP numbers.

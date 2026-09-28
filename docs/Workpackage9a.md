@@ -1,5 +1,7 @@
 # Workpackage9a: Inbox interface and linked-record discussions
 
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
 Status: authorized intermediate prototype on `refactor/datamodel-workflow`,
 2026-09-23. This package follows WP9 and prepares WP11 without renumbering the
 existing workpackages. Automated and local browser checks passed; historian

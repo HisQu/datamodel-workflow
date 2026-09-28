@@ -1,5 +1,11 @@
 # Local review: source-led modelling, continuation and checked publication
 
+For the delivery order and definition of complete, use the
+[completion plan](RefactorCompletionPlan.md). The checks below are existing
+partial-flow evidence. D1 will consolidate them into one repeatable software
+journey; they do not yet establish full end-to-end acceptance. The newer
+[CQ decision walkthrough](workpackage31/LocalAcceptance.md) is available now.
+
 Updated 2026-09-25 for the existing refactor PR. Use
 `C:/Users/Johannes/Documents/MEPHISTO/datamodel-workflow-refactor`, branch
 `refactor/datamodel-workflow`. The original checkout remains separate.
@@ -8,7 +14,9 @@ UI: [localhost:3012](http://127.0.0.1:3012/app?view=threads).
 API: [localhost:8012/docs](http://127.0.0.1:8012/docs).
 Mongo: `127.0.0.1:27027/dmw_refactor_wp2`. Corpus and thread writes use this isolated
 local database. Ontology publication and personal-prompt saving have separate,
-explicit Git destinations; both remain unset locally.
+explicit Git destinations. Personal recipe saves and a synthetic staging
+publication have been exercised; check the selected repository/branch before a
+write. A saved personal recipe is not an ontology release.
 
 ## Five useful office checks for Johannes
 

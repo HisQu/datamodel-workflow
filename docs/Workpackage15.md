@@ -1,5 +1,7 @@
 # Workpackage15: Safe cut-over and verified deletion
 
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
 Status: browser batch caller migration implemented 2026-09-25; its obsolete scheduler, three endpoints and tests are removed. The synchronous ontology batch CLI and individual legacy generation screens remain. Full engine deletion/cutover is pending their migration. See [implementation and caller inventory](workpackage15/Implementation.md).
 Owner: DMW maintainers for backend cleanup/deployment; Patrick independently owns frontend migration; Johannes and the historians approve the delivered result.
 Original plan mapping: **WP10; section 11 cleanup**. Workpackage numbers intentionally differ from the draft's WP numbers.

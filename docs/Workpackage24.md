@@ -1,5 +1,7 @@
 # Workpackage24: Real project setup and ResearchSpace integration
 
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
 Status: implementation specification; not implemented. Reviewed 2026-09-22.
 Owner: DMW project owner, frontend owner and ResearchSpace operator.
 Original plan mapping: **WP17**. Workpackage numbers intentionally differ from the draft's WP numbers.

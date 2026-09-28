@@ -1,5 +1,7 @@
 # Workpackage1: Baseline, compatibility inventory and evaluation fixtures
 
+Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
+
 Status: baseline tooling and bounded cleanup implemented; domain baseline approval pending. Updated 2026-09-22. See the [execution record](workpackage1/README.md).
 Owner: DMW backend. Johannes and historians jointly define good results; Patrick independently owns the frontend.
 Original plan mapping: **WP0**. Workpackage numbers intentionally differ from the draft's WP numbers.
