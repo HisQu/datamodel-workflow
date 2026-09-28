@@ -64,6 +64,21 @@ def cq_first_recipe() -> dict:
     return prompt
 
 
+def cq_only_recipe() -> str:
+    """Installed independent CQ prompt for shared worker/publication tests."""
+    return bundled_cq_prompt()
+
+
+def cq_response() -> str:
+    return json.dumps({
+        "questions": [{
+            "id": "q1", "question": "Who petitioned?",
+            "rationale": "The saved intent asks for petitioners.",
+        }],
+        "unresolved": ["The source does not establish the outcome."],
+    })
+
+
 def rdf_input(path: str, value: str) -> RdfInput:
     return RdfInput(path, value.encode(), utf8_sha256(value))
 

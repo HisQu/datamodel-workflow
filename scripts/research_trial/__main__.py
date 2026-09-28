@@ -19,6 +19,7 @@ import requests
 
 from .. import local_wp2
 from .git import BRANCH, REPOSITORY as GIT_NAME, seed_repository
+from .provider import SCENARIOS, load_cursor
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNTIME = ROOT / ".local" / "research-trial"
@@ -196,6 +197,7 @@ def _save_state(value: dict) -> None:
 def start() -> None:
     require((RUNTIME / "project.yaml").is_file(), "Run setup first.")
     require(not _state(), "Trial state already exists; run status or stop.")
+    load_cursor(RUNTIME / "provider-cursor.txt")
     require(not any(local_wp2._port_is_open(port) for port in PORTS),
             "A trial port is occupied; no process was stopped.")
     client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=3000)
@@ -259,13 +261,16 @@ def status() -> None:
         print(f"{name}: {'running' if running else 'stopped'}")
     print(f"Browser: {UI}/app?view=threads")
     print(f"Local data: {RUNTIME}")
+    scenario, step = load_cursor(RUNTIME / "provider-cursor.txt")
+    print(f"Scripted replies: {scenario} {step}/{len(SCENARIOS[scenario])}")
 
 
-def reset_replies() -> None:
+def reset_replies(scenario: str = "research-loop") -> None:
     require(not _state(), "Stop trial services before resetting scripted replies.")
+    require(scenario in SCENARIOS, f"Unknown scripted scenario: {scenario}")
     cursor = RUNTIME / "provider-cursor.txt"
-    cursor.write_text("0", encoding="utf-8")
-    print("Scripted replies reset. Start a fresh thread and save a new recipe ID.")
+    cursor.write_text(json.dumps({"scenario": scenario, "step": 0}), encoding="utf-8")
+    print(f"{scenario} scripted replies reset. Start a fresh thread and save a new recipe ID.")
 
 
 def register_accounts() -> None:
@@ -311,11 +316,19 @@ def main() -> None:
     parser.add_argument("command", choices=(
         "setup", "start", "accounts", "status", "stop", "reset-replies",
     ))
-    command = parser.parse_args().command
+    parser.add_argument("--scenario", choices=tuple(SCENARIOS),
+                        help="Reply sequence selected by reset-replies (default: research-loop).")
+    args = parser.parse_args()
+    command = args.command
+    if command != "reset-replies" and args.scenario is not None:
+        parser.error("--scenario applies only to reset-replies")
     RUNTIME.mkdir(parents=True, exist_ok=True)
     with local_wp2.command_lock(RUNTIME):
-        {"setup": setup, "start": start, "accounts": register_accounts,
-         "status": status, "stop": stop, "reset-replies": reset_replies}[command]()
+        if command == "reset-replies":
+            reset_replies(args.scenario or "research-loop")
+        else:
+            {"setup": setup, "start": start, "accounts": register_accounts,
+             "status": status, "stop": stop}[command]()
 
 
 if __name__ == "__main__":

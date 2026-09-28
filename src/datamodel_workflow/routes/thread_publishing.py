@@ -131,11 +131,12 @@ def create_publishing_router(
                     output = ModellingOutput.model_validate_json(json.dumps(item["body"]["content"]))
                     selected = (
                         selected_proposals(work, output)
-                        if isinstance(work, PreparedModellingRun) else None
+                        if isinstance(work, PreparedModellingRun) and output.kind == "datamodel" else None
                     )
                     plan, model = (selected.plan, selected.model) if selected else (None, None)
                     if plan is None or model is None:
-                        blockers.append("draft has no parsed plan and model")
+                        blockers.append("question-only draft cannot be published as an ontology"
+                                        if output.kind == "cqs" else "draft has no parsed plan and model")
                     else:
                         queries = {query.question_id: query.query for query in model.queries}
                         for question in plan.questions:

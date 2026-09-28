@@ -7,7 +7,7 @@ from typing import Any, Literal, cast
 
 from pydantic import Field, model_validator
 
-from ..content_hash import json_sha256
+from ..content_hash import json_sha256, utf8_sha256
 from ..generation.context import FrozenModel
 from ..generation.modelling import SelectedCQs
 from ..generation.pipelines import resolve_installed_pipeline
@@ -33,12 +33,17 @@ class DecisionCQSource(FrozenModel):
     item_id: str = Field(min_length=1, max_length=120)
 
 
+class IntentCQSource(FrozenModel):
+    kind: Literal["intent"]
+    item_id: str = Field(min_length=1, max_length=120)
+
+
 class CQDecisionRequest(FrozenModel):
     operation_id: str = Field(min_length=1, max_length=120, pattern=r"^[a-zA-Z0-9_-]+$")
-    source: DraftCQSource | DecisionCQSource = Field(discriminator="kind")
-    action: Literal["keep", "reword", "merge", "split", "defer", "retire"]
+    source: DraftCQSource | DecisionCQSource | IntentCQSource = Field(discriminator="kind")
+    action: Literal["author", "keep", "reword", "merge", "split", "defer", "retire"]
     source_question_ids: tuple[str, ...] = Field(
-        min_length=1, max_length=MAX_PROPOSED_QUESTIONS,
+        max_length=MAX_PROPOSED_QUESTIONS,
     )
     results: tuple[ProposedQuestion, ...] = Field(
         default=(), max_length=MAX_PROPOSED_QUESTIONS,
@@ -49,6 +54,13 @@ class CQDecisionRequest(FrozenModel):
     def bounded_decision(self) -> CQDecisionRequest:
         if len(set(self.source_question_ids)) != len(self.source_question_ids):
             raise ValueError("select each source question once")
+        if isinstance(self.source, IntentCQSource) != (self.action == "author"):
+            raise ValueError("author requires saved initial intent; other actions require CQ sources")
+        if self.action == "author":
+            if self.source_question_ids or not self.results:
+                raise ValueError("author requires resulting questions and no source question IDs")
+        elif not self.source_question_ids:
+            raise ValueError("select at least one source question")
         if not self.reason.strip():
             raise ValueError("decision reason must contain text")
         return self
@@ -59,6 +71,13 @@ def transform_questions(
 ) -> tuple[dict[str, Any], list[dict[str, str]]]:
     """Apply one explicit operation and retain every unselected question in order."""
     questions = tuple(ProposedQuestion.model_validate(value) for value in source["questions"])
+    if request.action == "author":
+        if questions:
+            raise ValueError("author requires an initial intent source")
+        collection = {"questions": [question.model_dump(mode="json") for question in request.results],
+                      "unresolved": []}
+        CQProposal.model_validate_json(json.dumps(collection))
+        return collection, []
     selected = set(request.source_question_ids)
     source_by_id = {question.id: question for question in questions}
     if len(source_by_id) != len(questions) or not selected <= source_by_id.keys():
@@ -140,13 +159,26 @@ async def _draft_source(
 
 async def _resolved_source(
     service: ThreadService, thread_id: str, scope: ThreadScope,
-    branch: str, source: DraftCQSource | DecisionCQSource,
+    branch: str, source: DraftCQSource | DecisionCQSource | IntentCQSource,
 ) -> dict[str, Any]:
     repository = service.repository
+    source_sha256: str | None = None
     if isinstance(source, DraftCQSource):
         collection, identity = await _draft_source(
             service, thread_id, scope, branch, source,
         )
+    elif isinstance(source, IntentCQSource):
+        if source.item_id != f"{thread_id}:initial":
+            raise ValueError("select the saved initial intent")
+        item = await repository.items.find_one({
+            "thread_id": thread_id, "item_id": source.item_id, "type": "user_message",
+        })
+        if item is None:
+            raise LookupError("saved initial intent not found in this thread")
+        text = item["body"]["text"]
+        collection = {"questions": [], "unresolved": []}
+        identity = {"intent_text": text, "intent_sequence": item["sequence"]}
+        source_sha256 = utf8_sha256(text)
     else:
         item = await repository.items.find_one({
             "thread_id": thread_id, "item_id": source.item_id, "type": "cq_decision",
@@ -159,7 +191,7 @@ async def _resolved_source(
         identity = {"source_decision_sha256": item["body"]["result_sha256"]}
     return {
         **source.model_dump(mode="json"), "collection": collection,
-        "source_sha256": json_sha256(collection),
+        "source_sha256": source_sha256 or json_sha256(collection),
         **identity,
     }
 

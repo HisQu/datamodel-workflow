@@ -157,7 +157,7 @@ class PromptSet(BaseModel):
                 raise ValueError("version 2 derives dependencies from typed inputs")
             if self.schema_version == 2 and any(
                 producer not in previous and not (
-                    stage.parser == "plan" and port == "cqs" and producer == PREPARED_CQS
+                    stage.parser in {"cq", "plan"} and port == "cqs" and producer == PREPARED_CQS
                 )
                 for port, producer in stage.inputs.items()
             ):

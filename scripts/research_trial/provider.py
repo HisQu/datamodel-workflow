@@ -18,7 +18,7 @@ from threading import Lock
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "scripts" / "testdata" / "research_trial"
 MODEL = "meta-llama-3.1-8b-instruct"
-STEPS = (
+RESEARCH_LOOP_STEPS = (
     ("plan", "Research intent:", "plan_initial.json"),
     ("model", "Proposed interpretation and questions:", "model_initial.json"),
     ("plan", "Research intent:", "plan_revised.json"),
@@ -26,13 +26,58 @@ STEPS = (
     ("extract", "Extract only source-supported instance assertions", "extraction.json"),
     ("extract", "Keep Alice's petition separate in the extraction.", "extraction_corrected.json"),
 )
+CQ_ONLY_STEPS = (
+    ("cq", "Translate the research intent into proposed plain-language competency questions.", "cq_initial.json"),
+    ("cq", "Translate the research intent into proposed plain-language competency questions.", "cq_revised.json"),
+)
+SCENARIOS = {"research-loop": RESEARCH_LOOP_STEPS, "cq-only": CQ_ONLY_STEPS}
+AUTHOR_QUESTION = "Which petitioner is named in each selected record?"
 CQ_REVISION = "Who petitioned in each record?"
 EXTRACTION_CORRECTION = "Keep Alice's petition separate in the extraction."
+
+
+def load_cursor(path: Path) -> tuple[str, int]:
+    if not path.exists():
+        return "research-loop", 0
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+        scenario, step = value["scenario"], value["step"]
+        if (scenario not in SCENARIOS or type(step) is not int
+                or not 0 <= step <= len(SCENARIOS[scenario])):
+            raise ValueError("Invalid fixture scenario or step")
+        return scenario, step
+    except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError) as error:
+        raise ValueError("Invalid fixture cursor; stop services and run reset-replies --scenario NAME") from error
+
+
+def validate_research_prompt(content: str, index: int, kind: str) -> None:
+    if kind == "plan" and "Proposed interpretation and questions:" in content:
+        raise ValueError("Expected a plan prompt")
+    if index < 2 and CQ_REVISION in content:
+        raise ValueError("Revised CQ appeared in the initial attempt")
+    if index in (2, 3) and CQ_REVISION not in content:
+        raise ValueError("Revised attempt omitted the selected CQ")
+    if index == 4 and EXTRACTION_CORRECTION in content:
+        raise ValueError("Extraction correction appeared before review")
+    if index == 5 and EXTRACTION_CORRECTION not in content:
+        raise ValueError("Extraction rerun omitted the saved correction")
+
+
+def validate_cq_prompt(content: str, index: int) -> None:
+    if ("Selected CQ decision:" not in content
+            or '"question":"' + AUTHOR_QUESTION + '"' not in content):
+        raise ValueError("CQ prompt omitted the exact authored decision input")
+    if index == 0 and CQ_REVISION in content:
+        raise ValueError("Revision appeared before CQ review")
+    if index == 1 and (CQ_REVISION not in content or
+            "Current correction (takes precedence for this new attempt):" not in content):
+        raise ValueError("CQ revision omitted the saved correction")
 
 
 def _alice_source_id(prompt: str, kind: str) -> str:
     marker = (
         "Exact source and offsets:" if kind == "extract"
+        else "Sources:" if kind == "cq"
         else "Exact selected source revisions and segment offsets:"
     )
     before, separator, after = prompt.partition(marker)
@@ -64,15 +109,14 @@ class FixtureServer(ThreadingHTTPServer):
         super().__init__(address, FixtureHandler)
         self.key = key
         self.state_file = state_file
-        self.step = int(state_file.read_text(encoding="utf-8")) if state_file.exists() else 0
-        if not 0 <= self.step <= len(STEPS):
-            raise ValueError("Invalid fixture cursor")
+        self.scenario, self.step = load_cursor(state_file)
+        self.steps = SCENARIOS[self.scenario]
         self.step_lock = Lock()
 
     def advance(self) -> None:
         next_step = self.step + 1
         temporary = self.state_file.with_suffix(".tmp")
-        temporary.write_text(str(next_step), encoding="utf-8")
+        temporary.write_text(json.dumps({"scenario": self.scenario, "step": next_step}), encoding="utf-8")
         temporary.replace(self.state_file)
         self.step = next_step
 
@@ -98,7 +142,8 @@ class FixtureHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if self.path == "/health":
-            self._json(200, {"status": "ready", "remaining_steps": len(STEPS) - self.server.step})
+            self._json(200, {"status": "ready", "scenario": self.server.scenario,
+                             "remaining_steps": len(self.server.steps) - self.server.step})
         elif self.path == "/v1/models" and self._authorized():
             self._json(200, {"object": "list", "data": [{"id": MODEL, "object": "model"}]})
         else:
@@ -119,26 +164,20 @@ class FixtureHandler(BaseHTTPRequestHandler):
             content = "\n".join(str(item["content"]) for item in messages)
             with self.server.step_lock:
                 index = self.server.step
-                if index >= len(STEPS):
+                if index >= len(self.server.steps):
                     raise ValueError("Fixture replies exhausted")
-                kind, marker, filename = STEPS[index]
+                kind, marker, filename = self.server.steps[index]
                 if marker not in content or "Alice petitioned" not in content:
                     raise ValueError(f"Unexpected prompt for fixture step {index + 1}")
-                if kind == "plan" and "Proposed interpretation and questions:" in content:
-                    raise ValueError("Expected a plan prompt")
-                if index < 2 and CQ_REVISION in content:
-                    raise ValueError("Revised CQ appeared in the initial attempt")
-                if index in (2, 3) and CQ_REVISION not in content:
-                    raise ValueError("Revised attempt omitted the selected CQ")
-                if index == 4 and EXTRACTION_CORRECTION in content:
-                    raise ValueError("Extraction correction appeared before review")
-                if index == 5 and EXTRACTION_CORRECTION not in content:
-                    raise ValueError("Extraction rerun omitted the saved correction")
+                if self.server.scenario == "cq-only":
+                    validate_cq_prompt(content, index)
+                else:
+                    validate_research_prompt(content, index, kind)
                 if kind == "extract" and "Bob petitioned" in content:
                     raise ValueError("Extraction must use the selected Alice record only")
                 source_id = _alice_source_id(content, kind)
                 reply = (FIXTURES / filename).read_text(encoding="utf-8")
-                if kind != "plan":
+                if kind not in {"plan", "cq"}:
                     fixture = json.loads(reply)
                     for evidence in fixture["evidence"]:
                         if evidence["source_id"] != "{alice_source_id}":
@@ -149,7 +188,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
         except (KeyError, TypeError, ValueError, OSError, json.JSONDecodeError) as error:
             self._json(409, {"error": {"message": str(error)}})
             return
-        print(f"Fixture reply {index + 1}/{len(STEPS)}: {kind}", flush=True)
+        print(f"Fixture {self.server.scenario} reply {index + 1}/{len(self.server.steps)}: {kind}", flush=True)
         self._json(200, {
             "id": f"research-trial-{index + 1}", "object": "chat.completion",
             "model": MODEL,

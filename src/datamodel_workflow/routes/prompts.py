@@ -166,7 +166,7 @@ def create_prompt_router(
                     "last_changed_at": component_dates[key],
                 })
             dates = [value["last_changed_at"] for value in components]
-            verified = all(date is not None for date in dates)
+            verified = bool(dates) and all(date is not None for date in dates)
             items.append({
                 "id": starter.id, "display_name": starter.display_name,
                 "description": starter.description,

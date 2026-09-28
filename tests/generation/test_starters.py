@@ -23,7 +23,7 @@ def test_starters_reuse_pinned_sections_tools_and_typed_handoff() -> None:
     modelling_text = yaml.safe_dump(modelling, allow_unicode=True)
     annotation_source = _source("a", "ner.yaml")
     modelling_source = _source("b", "opa.yaml")
-    ner_opa, modern = build_starters(
+    ner_opa, modern, cqs = build_starters(
         modelling_source, modelling_text, (annotation_source, annotation_text),
     )
 
@@ -46,12 +46,16 @@ def test_starters_reuse_pinned_sections_tools_and_typed_handoff() -> None:
     ]
     assert modern.prompt_set.based_on is not None
     assert modern.prompt_set.based_on.display_name == "CQ & SHACL"
+    assert cqs.id == "cq_only_v1"
+    assert [stage.parser for stage in cqs.prompt_set.stages] == ["cq"]
+    assert cqs.components == ()
+    assert resolve_installed_pipeline(cqs.prompt_set, "datamodel") == cqs.prompt_set.stages
     assert ner_opa.prompt_set.model_dump(mode="json")["based_on"]["components"][0]["source"]["commit_sha"] == "a" * 40
 
 
 def test_missing_annotation_still_supplies_modern_starter() -> None:
     starters = build_starters(_source("b", "opa.yaml"), bundled_modelling_prompt())
-    assert [starter.id for starter in starters] == ["rg_cq_shacl_v1"]
+    assert [starter.id for starter in starters] == ["rg_cq_shacl_v1", "cq_only_v1"]
 
 
 def test_older_prompt_serialization_omits_descriptive_based_on() -> None:

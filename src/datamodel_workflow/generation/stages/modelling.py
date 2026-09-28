@@ -39,6 +39,12 @@ class ProposedQuestion(FrozenModel):
     rationale: str = Field(min_length=1, max_length=4_000)
     scope: Literal["document", "segment", "corpus"] = "document"
 
+    @model_validator(mode="after")
+    def meaningful_text(self) -> Self:
+        if not self.question.strip() or not self.rationale.strip():
+            raise ValueError("proposed question and rationale need nonempty text")
+        return self
+
 
 def _validate_questions(
     questions: tuple[ProposedQuestion, ...], unresolved: tuple[str, ...],

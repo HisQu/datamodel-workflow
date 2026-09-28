@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { hasCurrentModelReview, Thread, ThreadItem } from "../../threads/types";
+import { hasCurrentDraftReview, Thread, ThreadItem } from "../../threads/types";
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS } from "../ui/formStyles";
 import SourcePicker from "../source/SourcePicker";
@@ -23,7 +23,7 @@ export default function LinkedRecordsPanel({ thread, items = [], busy, onOpenDoc
   const referenceFor = (id: string) => thread?.documents.find(document => document.document_id === id);
   const target = input.trim();
   const canEdit = thread?.status === "needs_input" || thread?.status === "needs_review" || thread?.status === "failed";
-  const canRefresh = !thread?.current_draft || (thread.status === "needs_input" && hasCurrentModelReview(thread, items));
+  const canRefresh = !thread?.current_draft || (thread.status === "needs_input" && hasCurrentDraftReview(thread, items, "model_review"));
   const add = async () => {
     if (!target || ids.includes(target) || ids.length >= 20) return;
     if (await onUpdateDocuments([...ids, target])) setInput("");

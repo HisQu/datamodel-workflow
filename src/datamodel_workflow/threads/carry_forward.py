@@ -9,17 +9,17 @@ from __future__ import annotations
 import json
 from typing import Any, cast
 
-from ..generation.pipelines import terminal_model_stage_ids
+from ..generation.pipelines import terminal_cq_stage_id, terminal_model_stage_ids
 from .models import Attempt
 
 Item = dict[str, Any]
 
 
 def _proposal(
-    content: dict[str, Any], kind: str, stage_id: str | None = None,
+    content: dict[str, Any], kind: str, stage_id: str,
 ) -> dict[str, Any] | None:
     for stage in reversed(content.get("stages", ())):
-        if (stage_id is None or stage.get("stage_id") == stage_id) and stage.get("proposal_kind") == kind and isinstance(
+        if stage.get("stage_id") == stage_id and stage.get("proposal_kind") == kind and isinstance(
             stage.get("proposal"), dict
         ):
             return cast(dict[str, Any], stage["proposal"])
@@ -116,18 +116,34 @@ def carry_forward(
         assert current is not None
     content = draft["body"]["content"] if draft else None
     selection: tuple[str, str] | None = None
-    if content and draft:
-        selected_attempt = by_id.get(draft["body"].get("attempt_id") or thread.get("current_attempt_id"))
-        prepared = selected_attempt["body"].get("prepared") if selected_attempt else None
+    selected_cq_id: str | None = None
+    if content and draft and content.get("kind") in {"datamodel", "cqs"}:
+        selected_attempt = by_id.get(draft["body"].get("attempt_id"))
+        prepared = (selected_attempt["body"].get("prepared")
+                    if selected_attempt and selected_attempt.get("type") == "attempt" else None)
         if isinstance(prepared, dict) and prepared.get("kind") == "datamodel":
             prompt_yaml = prepared.get("prompt_yaml")
             if not isinstance(prompt_yaml, str):
                 raise ValueError("modelling draft lacks its frozen recipe")
-            selection = terminal_model_stage_ids(prompt_yaml)
-    plan = _proposal(content, "plan", selection[0] if selection else None) if content else None
-    model = _proposal(content, "model", selection[1] if selection else None) if content else None
+            if content.get("kind") == "cqs":
+                selected_cq_id = content.get("selected_cq_stage_id")
+                if selected_cq_id != terminal_cq_stage_id(prompt_yaml):
+                    raise ValueError("CQ draft differs from its frozen terminal stage")
+            else:
+                selection = terminal_model_stage_ids(prompt_yaml)
+        else:
+            raise ValueError("modelling draft lacks its frozen recipe")
+    plan = _proposal(content, "plan", selection[0]) if content and selection else None
+    model = _proposal(content, "model", selection[1]) if content and selection else None
+    cq_stage = next((stage for stage in content.get("stages", ())
+                     if stage.get("stage_id") == selected_cq_id), None) if content and selected_cq_id else None
+    cqs = (_proposal(content, "cq", selected_cq_id)
+           if isinstance(content, dict) and selected_cq_id is not None
+           and cq_stage and cq_stage.get("report", {}).get("valid") is True else None)
     if selection and content and content.get("status") == "proposed" and (plan is None or model is None):
         raise ValueError("modelling draft lacks its bound terminal model and plan")
+    if selected_cq_id and content and content.get("status") == "proposed" and cqs is None:
+        raise ValueError("CQ draft lacks its bound terminal question collection")
     attempt = by_id.get(thread.get("current_attempt_id"))
     if thread.get("current_attempt_id") and (
         attempt is None or attempt["type"] != "attempt"
@@ -138,12 +154,14 @@ def carry_forward(
         if content
         else (inherited.get("cq_changes", ()) if inherited else ())
     )
+    current_revision = current["revision"] if current is not None else None
     reviewed = [
         item
         for item in ordered
-        if item["type"] == "model_review"
+        if item["type"] in {"model_review", "cq_review"}
         and draft
         and item["body"].get("draft_item_id") == draft["item_id"]
+        and item["body"].get("draft_revision") == current_revision
     ]
     source_refs = (
         attempt["body"].get("documents", ())
@@ -162,9 +180,10 @@ def carry_forward(
         if len(parts) == 3 and parts[2].isdigit():
             prior_draft = {"thread_id": parts[0], "item_id": parts[1],
                            "revision": int(parts[2]), "plan": frozen_prior.get("plan"),
-                           "model": frozen_prior.get("model"), "review": None}
-    question_plan = plan or (prior_draft or {}).get("plan")
-    question_model = model or (prior_draft or {}).get("model")
+                           "model": frozen_prior.get("model"), "cqs": frozen_prior.get("cqs"),
+                           "review": None}
+    question_plan = cqs or plan or (prior_draft or {}).get("cqs") or (prior_draft or {}).get("plan")
+    question_model = None if cqs else model or (prior_draft or {}).get("model")
     questions = question_plan.get("questions", ()) if question_plan else ()
     query_ids = ({query["question_id"] for query in question_model.get("queries", ())}
                  if question_model else set())
@@ -175,6 +194,7 @@ def carry_forward(
             "revision": current["revision"] if current is not None else None,
             "plan": plan,
             "model": model,
+            "cqs": cqs,
             "review": reviewed[-1]["body"]["decision"]
             if reviewed
             else prior.get("review")

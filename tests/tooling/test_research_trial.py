@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+from contextlib import contextmanager
 from http.client import HTTPConnection
+from pathlib import Path
 from threading import Thread
 
 import pytest
@@ -13,6 +15,44 @@ from scripts.research_trial import provider as research_trial_provider
 from src.datamodel_workflow.content_hash import utf8_sha256
 from src.datamodel_workflow.runtime.inputs import source_document
 from src.datamodel_workflow.text_references import document_reference
+
+
+def fixture_sources() -> list[dict]:
+    sources = []
+    for document_id, text in (("99993101", "Alice petitioned."),
+                              ("99993102", "Bob petitioned.")):
+        document = document_reference(
+            project_id="rg", corpus_id="rg", document_id=document_id,
+            revision=utf8_sha256(text), text=text,
+        )
+        sources.append(source_document(document, (text,)).model_dump(mode="json"))
+    return sources
+
+
+@contextmanager
+def running_provider(cursor: Path):
+    key = "fixture-key-with-enough-characters"
+    server = research_trial_provider.FixtureServer(("127.0.0.1", 0), key, cursor)
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+
+    def call(content: str):
+        connection = HTTPConnection("127.0.0.1", server.server_port, timeout=2)
+        connection.request("POST", "/v1/chat/completions", body=json.dumps({
+            "model": research_trial_provider.MODEL,
+            "messages": [{"role": "user", "content": content}],
+        }), headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+        response = connection.getresponse()
+        result = response.status, json.loads(response.read())
+        connection.close()
+        return result
+
+    try:
+        yield server, call
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
 
 
 def test_trial_environments_are_isolated_and_frontend_has_no_secret(monkeypatch, tmp_path):
@@ -34,52 +74,26 @@ def test_trial_environments_are_isolated_and_frontend_has_no_secret(monkeypatch,
 
 @pytest.mark.integration
 def test_provider_rejects_unexpected_prompt_and_persists_cursor(tmp_path):
-    key = "fixture-key-with-enough-characters"
     cursor = tmp_path / "cursor.txt"
-    server = research_trial_provider.FixtureServer(("127.0.0.1", 0), key, cursor)
-    thread = Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    def call(content: str):
-        connection = HTTPConnection("127.0.0.1", server.server_port, timeout=2)
-        body = json.dumps({
-            "model": research_trial_provider.MODEL,
-            "messages": [{"role": "user", "content": content}],
-        })
-        connection.request("POST", "/v1/chat/completions", body=body, headers={
-            "Authorization": "Bearer " + key, "Content-Type": "application/json",
-        })
-        response = connection.getresponse()
-        result = response.status, json.loads(response.read())
-        connection.close()
-        return result
-
-    sources = []
-    for document_id, text in (("99993101", "Alice petitioned."),
-                              ("99993102", "Bob petitioned.")):
-        document = document_reference(
-            project_id="rg", corpus_id="rg", document_id=document_id,
-            revision=utf8_sha256(text), text=text,
-        )
-        sources.append(source_document(document, (text,)).model_dump(mode="json"))
+    sources = fixture_sources()
     block = "Exact selected source revisions and segment offsets:\n" + json.dumps(sources)
-    try:
+    with running_provider(cursor) as (server, call):
         assert call("unrelated prompt")[0] == 409
         assert server.step == 0 and not cursor.exists()
         initial = call("Research intent: Alice petitioned.\n" + block)
         assert initial[0] == 200
         assert json.loads(initial[1]["choices"][0]["message"]["content"])["questions"]
-        assert cursor.read_text(encoding="utf-8") == "1"
+        assert json.loads(cursor.read_text(encoding="utf-8")) == {
+            "scenario": "research-loop", "step": 1,
+        }
         assert call("Research intent: Alice petitioned.\n" + block)[0] == 409
         model = call("Proposed interpretation and questions:\n" + block)
         assert model[0] == 200
         reply = json.loads(model[1]["choices"][0]["message"]["content"])
         assert reply["evidence"][0]["source_id"] == sources[0]["source_id"]
         assert server.step == 2
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=2)
-    resumed = research_trial_provider.FixtureServer(("127.0.0.1", 0), key, cursor)
+    resumed = research_trial_provider.FixtureServer(("127.0.0.1", 0),
+                                                     "fixture-key-with-enough-characters", cursor)
     try:
         assert resumed.step == 2
     finally:
@@ -90,14 +104,40 @@ def test_replies_reset_only_when_stopped(monkeypatch, tmp_path):
     monkeypatch.setattr(research_trial, "RUNTIME", tmp_path)
     monkeypatch.setattr(research_trial, "_state", lambda: {"worker": {"pid": 1}})
     cursor = tmp_path / "provider-cursor.txt"
-    cursor.write_text("6", encoding="utf-8")
+    cursor.write_text(json.dumps({"scenario": "research-loop", "step": 6}), encoding="utf-8")
     try:
         research_trial.reset_replies()
     except RuntimeError:
         pass
     else:
         raise AssertionError("live trial reset unexpectedly succeeded")
-    assert cursor.read_text(encoding="utf-8") == "6"
+    assert research_trial_provider.load_cursor(cursor) == ("research-loop", 6)
     monkeypatch.setattr(research_trial, "_state", lambda: {})
-    research_trial.reset_replies()
-    assert cursor.read_text(encoding="utf-8") == "0"
+    research_trial.reset_replies("cq-only")
+    assert research_trial_provider.load_cursor(cursor) == ("cq-only", 0)
+    with pytest.raises(ValueError, match="reset-replies"):
+        cursor.write_text("6", encoding="utf-8")
+        research_trial_provider.load_cursor(cursor)
+
+
+@pytest.mark.integration
+def test_cq_only_replies_require_selected_question_and_revision(tmp_path):
+    cursor = tmp_path / "cursor.txt"
+    cursor.write_text(json.dumps({"scenario": "cq-only", "step": 0}), encoding="utf-8")
+    prompt = ("Translate the research intent into proposed plain-language competency questions.\n"
+              "Selected CQ decision: " + json.dumps({"question": research_trial_provider.AUTHOR_QUESTION},
+                                                    separators=(",", ":")) + "\n"
+              "Sources: " + json.dumps(fixture_sources()))
+    with running_provider(cursor) as (server, call):
+        assert call(prompt.replace(research_trial_provider.AUTHOR_QUESTION, "unselected"))[0] == 409
+        assert server.step == 0
+        first = call(prompt)
+        assert first[0] == 200
+        assert json.loads(first[1]["choices"][0]["message"]["content"])["questions"][0]["question"] == "Who petitioned?"
+        assert call(prompt)[0] == 409
+        second = call(prompt + "\nCurrent correction (takes precedence for this new attempt):\n"
+                      + research_trial_provider.CQ_REVISION)
+        assert second[0] == 200
+        assert json.loads(second[1]["choices"][0]["message"]["content"])["questions"][0]["question"] == research_trial_provider.CQ_REVISION
+        assert research_trial_provider.load_cursor(cursor) == ("cq-only", 2)
+        assert call(prompt)[0] == 409

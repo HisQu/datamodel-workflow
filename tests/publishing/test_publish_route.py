@@ -1,4 +1,4 @@
-"""HTTP publication over a real frozen modelling candidate and WP10 checker."""
+"""HTTP publication requires a reviewed model and rechecks its exact content."""
 
 from __future__ import annotations
 
@@ -17,7 +17,8 @@ from src.datamodel_workflow.validation.identity import digest
 from src.datamodel_workflow.routes.thread_publishing import create_publishing_router
 from src.datamodel_workflow.threads.models import ThreadScope
 from tests.support.modelling import (
-    SOURCE, model_response as _model, plan_response as _plan, release_inputs,
+    SOURCE, cq_only_recipe, cq_response,
+    model_response as _model, plan_response as _plan, release_inputs,
 )
 from tests.support.publication import FakeGit, FakeOperations
 
@@ -63,20 +64,8 @@ class Repository:
         return self.thread
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize("linked", [False, True])
-async def test_http_prepare_and_publish_rechecks_real_candidate(linked: bool) -> None:
-    inputs = release_inputs(linked=linked)
-    prepared = prepare_modelling(inputs, prompt_yaml=bundled_modelling_prompt(), source=SOURCE)
-    responses = [CompletionResponse(message=Message(role="assistant", content=value))
-                 for value in (_plan(), _model())]
-    async with CompletionService(MockAdapter(responses)) as completion:
-        result = await run_modelling(prepared, service=completion)
-    assert result.status == "proposed" and all(stage.report.valid for stage in result.stages)
-    output = encode_modelling_result(prepared, result)
-    repository = Repository(prepared.model_dump(mode="json"), output.model_dump(mode="json"))
+def publication_app(repository: Repository, git: FakeGit) -> FastAPI:
     service = SimpleNamespace(repository=repository)
-    git = FakeGit()
     operations = FakeOperations()
 
     async def factory():
@@ -93,6 +82,23 @@ async def test_http_prepare_and_publish_rechecks_real_candidate(linked: bool) ->
         scope=scope, service_factory=factory, check_branch=check_branch,
         repository="HisQu/test", git=git, operations_factory=lambda _: operations),
         prefix="/api/threads")
+    return app
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("linked", [False, True])
+async def test_http_prepare_and_publish_rechecks_real_candidate(linked: bool) -> None:
+    inputs = release_inputs(linked=linked)
+    prepared = prepare_modelling(inputs, prompt_yaml=bundled_modelling_prompt(), source=SOURCE)
+    responses = [CompletionResponse(message=Message(role="assistant", content=value))
+                 for value in (_plan(), _model())]
+    async with CompletionService(MockAdapter(responses)) as completion:
+        result = await run_modelling(prepared, service=completion)
+    assert result.status == "proposed" and all(stage.report.valid for stage in result.stages)
+    output = encode_modelling_result(prepared, result)
+    repository = Repository(prepared.model_dump(mode="json"), output.model_dump(mode="json"))
+    git = FakeGit()
+    app = publication_app(repository, git)
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         ready = await client.get("/api/threads/thread/publication/readiness")
         assert ready.status_code == 200, ready.text
@@ -132,3 +138,31 @@ async def test_http_prepare_and_publish_rechecks_real_candidate(linked: bool) ->
             assert receipt["linked_dependency_hashes"][linked_url] == digest(
                 inputs.base.modules[-1].content)
             assert linked_url not in receipt["file_hashes"]
+
+
+@pytest.mark.asyncio
+async def test_reviewed_questions_cannot_authorize_ontology_publication() -> None:
+    prepared = prepare_modelling(release_inputs(),
+                                 prompt_yaml=cq_only_recipe(), source=SOURCE)
+    reply = CompletionResponse(message=Message(role="assistant", content=cq_response()))
+    async with CompletionService(MockAdapter([reply])) as completion:
+        result = await run_modelling(prepared, service=completion)
+    output = encode_modelling_result(prepared, result)
+    assert output.kind == "cqs" and output.report.valid
+    repository = Repository(prepared.model_dump(mode="json"), output.model_dump(mode="json"))
+    repository.items.rows["review"]["type"] = "cq_review"
+    git = FakeGit()
+    app = publication_app(repository, git)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        ready = await client.get("/api/threads/thread/publication/readiness")
+        assert ready.status_code == 200, ready.text
+        assert ready.json()["questions"] == []
+        assert ready.json()["blockers"] == ["question-only draft cannot be published as an ontology"]
+        denied = await client.post("/api/threads/thread/publication/prepare", json={
+            "expected_revision": 3, "draft_item_id": "draft", "draft_revision": 1,
+            "expected_head_sha": "a" * 40, "shapes_review_revision": "shape:1",
+            "reviewed_cqs": [],
+        })
+        assert denied.status_code == 409, denied.text
+    assert git.commits == git.advances == 0
+    assert not repository.threads.database["publication_preparations"].rows

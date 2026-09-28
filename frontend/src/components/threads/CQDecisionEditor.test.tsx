@@ -77,6 +77,49 @@ test("merge sends only selected inputs and a complete proposed result", async ()
       scope: "document" }] });
 });
 
+test("authors multiple unassessed questions from the exact saved initial request", async () => {
+  const save = jest.fn(async (_request: CQDecisionRequest) => true);
+  const initial: ThreadItem = { item_id: "thread-1:initial", sequence: 1, type: "user_message",
+    created_at: "2026-09-28T09:00:00Z", body: { text: "Trace who sought the abbey land." } };
+  const later: ThreadItem = { item_id: "later", sequence: 3, type: "user_message",
+    created_at: "2026-09-28T12:00:00Z", body: { text: "Correction with a different source." } };
+  render(<CQDecisionEditor thread={thread} items={[later, initial]} busy={false} onSave={save} />);
+  fireEvent.click(screen.getByText("threads.cqConsolidation"));
+  fireEvent.change(screen.getByLabelText("threads.cqSource"), { target: { value: "intent:thread-1:initial" } });
+  expect(screen.getByText(/Trace who sought the abbey land/)).toBeTruthy();
+  expect(screen.queryByText(/Correction with a different source/)).toBeNull();
+  expect(screen.queryByLabelText("threads.cqAction")).toBeNull();
+  fireEvent.change(screen.getByLabelText("threads.cqResult"), { target: { value: "Who requested the land?" } });
+  fireEvent.change(screen.getByLabelText("threads.cqRationale"), { target: { value: "The request is central." } });
+  fireEvent.click(screen.getByRole("button", { name: "threads.cqAddResult" }));
+  fireEvent.change(screen.getAllByLabelText("threads.cqResult")[1], { target: { value: "Who held it before?" } });
+  const rationales = screen.getAllByLabelText("threads.cqRationale");
+  fireEvent.change(rationales[1], { target: { value: "The prior holder matters." } });
+  fireEvent.change(screen.getByLabelText("threads.cqReason"), { target: { value: "Start with two separate questions." } });
+  fireEvent.click(screen.getByRole("button", { name: "threads.cqSaveDecision" }));
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  expect(save.mock.calls[0][0]).toMatchObject({ source: { kind: "intent", item_id: "thread-1:initial" },
+    action: "author", source_question_ids: [], reason: "Start with two separate questions.",
+    results: [{ question: "Who requested the land?", scope: "document" },
+      { question: "Who held it before?", scope: "document" }] });
+});
+
+test("saved intent history shows its exact source text and result separately", () => {
+  const item: ThreadItem = { item_id: "decision-author", sequence: 2, type: "cq_decision",
+    created_at: "2026-09-28T11:00:00Z", body: {
+      request: { operation_id: "decision-author", source: { kind: "intent", item_id: "thread-1:initial" },
+        action: "author", source_question_ids: [], results: [question], reason: "Record the initial interpretation." },
+      source: { kind: "intent", item_id: "thread-1:initial", intent_text: "Who sought the land?",
+        source_sha256: "source-hash", collection: { questions: [], unresolved: [] } },
+      result: { questions: [question], unresolved: [] }, result_sha256: "result-hash", links: [], actor_id: "historian",
+    } };
+  render(<ol><CQDecisionHistory item={item} /></ol>);
+  fireEvent.click(screen.getByText("threads.cqDecisionHistory"));
+  expect(screen.getByText(/Who sought the land/)).toBeTruthy();
+  expect(screen.getByText(/Who petitioned/)).toBeTruthy();
+  expect(screen.queryByText("threads.cqSelectedQuestions")).toBeNull();
+});
+
 test("history shows exact selected input, resulting question and attribution", () => {
   const item: ThreadItem = { item_id: "decision-1", sequence: 3, type: "cq_decision",
     created_at: "2026-09-28T11:00:00Z", body: {

@@ -38,11 +38,12 @@ export interface AnnotationDraft {
 }
 
 export interface DatamodelDraft {
-  kind: "datamodel";
+  kind: "datamodel" | "cqs";
   schema_version: number;
   status?: string;
   selected_plan_stage_id?: string | null;
   selected_model_stage_id?: string | null;
+  selected_cq_stage_id?: string | null;
   report?: DraftReport;
   stages?: Array<{
     stage_id: string;
@@ -83,8 +84,9 @@ export interface SelectedCQBinding { thread_id: string; decision_item_id: string
   proposal: CQProposal }
 export interface SelectedCQPreview { thread_id: string; decision_item_id: string; result_sha256: string;
   questions: CQQuestion[]; unresolved: string[] }
-export type CQDecisionAction = "keep" | "reword" | "merge" | "split" | "defer" | "retire";
+export type CQDecisionAction = "author" | "keep" | "reword" | "merge" | "split" | "defer" | "retire";
 export type CQDecisionSource =
+  | { kind: "intent"; item_id: string }
   | { kind: "draft"; item_id: string; revision: number; stage_id: string }
   | { kind: "decision"; item_id: string };
 export interface CQDecisionRequest {
@@ -205,15 +207,11 @@ export interface ThreadItem {
   };
 }
 
-export function hasCurrentModelReview(thread: Thread, items: readonly ThreadItem[]): boolean {
-  return Boolean(thread.task === "datamodel" && thread.current_draft && items.some(item =>
-    item.type === "model_review" && item.body.draft_item_id === thread.current_draft?.item_id &&
-    item.body.draft_revision === thread.current_draft?.revision));
-}
-
-export function hasCurrentExtractionReview(thread: Thread, items: readonly ThreadItem[]): boolean {
-  return Boolean(thread.task === "extraction" && thread.current_draft && items.some(item =>
-    item.type === "extraction_review" && item.body.draft_item_id === thread.current_draft?.item_id &&
+export function hasCurrentDraftReview(thread: Thread, items: readonly ThreadItem[],
+  reviewKind: "model_review" | "cq_review" | "extraction_review"): boolean {
+  const task = reviewKind === "extraction_review" ? "extraction" : "datamodel";
+  return Boolean(thread.task === task && thread.current_draft && items.some(item =>
+    item.type === reviewKind && item.body.draft_item_id === thread.current_draft?.item_id &&
     item.body.draft_revision === thread.current_draft?.revision));
 }
 

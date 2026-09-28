@@ -40,10 +40,10 @@ async def context_items(
     while True:
         page = await repository.items.find({
             "thread_id": thread_id, "sequence": {"$gt": after},
-            "type": {"$in": ["user_message", "attempt", "model_review"]},
+            "type": {"$in": ["user_message", "attempt", "model_review", "cq_review"]},
         }, {"item_id": 1, "sequence": 1, "type": 1, "body.text": 1,
             "body.intent_item_ids": 1, "body.draft_item_id": 1,
-            "body.decision": 1}).sort("sequence", 1).limit(1000).to_list(1000)
+            "body.draft_revision": 1, "body.decision": 1}).sort("sequence", 1).limit(1000).to_list(1000)
         items.extend(page)
         if len(items) > 100000:
             raise ThreadConflict("effective audit window exceeds 100000 small items", thread)
@@ -72,7 +72,8 @@ async def context_items(
     ):
         if item_id:
             projection = ({"item_id": 1, "sequence": 1, "type": 1,
-                           **{f"body.{name}": 1 for name in Attempt.model_fields}}
+                           **{f"body.{name}": 1 for name in Attempt.model_fields},
+                           "body.prepared.kind": 1, "body.prepared.prompt_yaml": 1}
                           if kind == "attempt" else None)
             item = await repository.items.find_one({
                 "thread_id": thread_id, "item_id": item_id, "type": kind,
@@ -80,4 +81,19 @@ async def context_items(
             if item is None:
                 raise ThreadConflict("current audit item is missing", thread)
             items.append(item)
+    current_draft = next((item for item in reversed(items)
+                          if item["type"] == "draft" and item["item_id"] ==
+                          (thread.get("current_draft") or {}).get("item_id")), None)
+    if current_draft is not None:
+        draft_attempt_id = current_draft["body"]["attempt_id"]
+        if not any(item["type"] == "attempt" and item["item_id"] == draft_attempt_id
+                   and isinstance(item.get("body", {}).get("prepared"), dict)
+                   for item in items):
+            attempt = await repository.items.find_one({
+                "thread_id": thread_id, "item_id": draft_attempt_id, "type": "attempt",
+            }, {"item_id": 1, "sequence": 1, "type": 1,
+                "body.prepared.kind": 1, "body.prepared.prompt_yaml": 1})
+            if attempt is None:
+                raise ThreadConflict("draft's frozen attempt audit is missing", thread)
+            items.append(attempt)
     return items

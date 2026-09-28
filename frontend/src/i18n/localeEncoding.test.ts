@@ -27,4 +27,11 @@ describe("i18n locale encoding", () => {
     const bad = allStrings.filter((s) => MOJIBAKE_MARKERS.test(s));
     expect(bad).toEqual([]);
   });
+
+  test("CQ review has a distinct history label in both languages", () => {
+    expect(en.threads.item.cq_review).toBe("Question review");
+    expect(de.threads.item.cq_review).toBe("Fragenprüfung");
+    expect(en.threads.item.cq_review).not.toBe(en.threads.item.model_review);
+    expect(de.threads.item.cq_review).not.toBe(de.threads.item.model_review);
+  });
 });

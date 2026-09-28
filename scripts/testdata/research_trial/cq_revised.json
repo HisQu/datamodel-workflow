@@ -1,0 +1,6 @@
+{
+  "questions": [
+    {"id": "q1", "question": "Who petitioned in each record?", "rationale": "Treat the two selected fictional records separately when identifying their named petitioner.", "scope": "document"}
+  ],
+  "unresolved": ["The records do not say whether Alice and Bob are the same person as anyone named elsewhere."]
+}

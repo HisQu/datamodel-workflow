@@ -104,6 +104,39 @@ test("a CQ decision being edited survives a running thread receiving a new draft
   expect(screen.getByDisplayValue("Clarify person.")).toBeTruthy();
 });
 
+test("a saved CQ-only draft shows its selected questions and distinct review without model actions", () => {
+  const onReviewModel = jest.fn(async () => {});
+  const model = { ...thread("model", "cq-new"), task: "datamodel" as const, status: "needs_review" as const };
+  const old: ThreadItem = { item_id: "cq-old", sequence: 2, type: "draft", created_at: "2026-09-28T09:00:00Z",
+    body: { revision: 1, content: { kind: "cqs", schema_version: 1, selected_cq_stage_id: "cq-final",
+      report: { valid: true, issues: [] }, stages: [{ stage_id: "cq-final", proposal_kind: "cq",
+        report: { valid: true, issues: [] }, proposal: { questions: [{ id: "old", question: "Old question?" }], unresolved: [] } }] } } };
+  const current: ThreadItem = { item_id: "cq-new", sequence: 3, type: "draft", created_at: "2026-09-28T10:00:00Z",
+    body: { revision: 1, content: { kind: "cqs", schema_version: 1, selected_cq_stage_id: "cq-final",
+      report: { valid: true, issues: [] }, stages: [
+        { stage_id: "cq-early", proposal_kind: "cq", report: { valid: true, issues: [] },
+          proposal: { questions: [{ id: "wrong", question: "Unselected question?" }], unresolved: [] } },
+        { stage_id: "cq-final", proposal_kind: "cq", report: { valid: true, issues: [] },
+          proposal: { questions: [{ id: "new", question: "Selected question?" }], unresolved: ["Uncertain source"] } },
+      ] } } };
+  const props = { ...actions, thread: model, items: [old, current], onReviewModel };
+  const view = render(<ThreadDetail {...props} />);
+  expect(screen.getByText("Selected question?")).toBeTruthy();
+  expect(screen.queryByText("Unselected question?")).toBeNull();
+  expect(screen.queryByText("threads.proposedTbox")).toBeNull();
+  expect(screen.queryByRole("button", { name: "threads.tryExtractionDraft" })).toBeNull();
+  expect(screen.getByText("threads.cqReviewNotice")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "threads.markQuestionsReviewed" }));
+  expect(onReviewModel).toHaveBeenCalledWith("reviewed");
+  fireEvent.click(screen.getAllByText(/threads.draftActivity/)[0]);
+  expect(screen.getByText("Old question?")).toBeTruthy();
+  view.rerender(<ThreadDetail {...props} items={[old, current, { item_id: "cq-review", sequence: 4,
+    type: "cq_review", created_at: "2026-09-28T11:00:00Z",
+    body: { draft_item_id: "cq-new", draft_revision: 1, decision: "reviewed" } }]} />);
+  expect(screen.queryByRole("button", { name: "threads.markQuestionsReviewed" })).toBeNull();
+  expect(screen.getByText("threads.item.cq_review")).toBeTruthy();
+});
+
 test("a reloaded extraction draft shows evidence and gaps, records review only once, and never offers release", async () => {
   const onReviewExtraction = jest.fn(async () => {});
   const onOpenDocument = jest.fn();

@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AnnotationDraft, AnnotationEntity, CQDecisionRequest, ContinuationPreview, hasCurrentExtractionReview, hasCurrentModelReview, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
+import { AnnotationDraft, AnnotationEntity, CQDecisionRequest, ContinuationPreview, hasCurrentDraftReview, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
 import AppButton from "../ui/AppButton";
 import ThreadConversation from "./ThreadConversation";
 import ThreadDraftEditor from "./ThreadDraftEditor";
 import ModelDraftReview from "./ModelDraftReview";
+import CQDraftReview from "./CQDraftReview";
 import CQDecisionEditor from "./CQDecisionEditor";
 import ExtractionDraftReview from "./ExtractionDraftReview";
 import ExtractionPilotPanel from "./ExtractionPilotPanel";
@@ -69,13 +70,15 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
   const content = draftItem?.body.content;
   const savedDraft = thread.task === "annotation" && content?.kind === undefined ? content?.draft : undefined;
   const modelDraft = thread.task === "datamodel" && content?.kind === "datamodel" ? content : null;
+  const cqDraft = thread.task === "datamodel" && content?.kind === "cqs" ? content : null;
   const extractionDraft = thread.task === "extraction" && content?.kind === "extraction" ? content : null;
   const exceptionContext = items.find(item => item.type === "carry_forward" &&
     Boolean((item.body.context as { extraction_exception?: unknown } | undefined)?.extraction_exception))?.body.context as
     { extraction_exception?: { source_thread_id?: string; draft_item_id?: string; draft_revision?: number } } | undefined;
   const exceptionSource = exceptionContext?.extraction_exception;
-  const modelReviewRecorded = hasCurrentModelReview(thread, items);
-  const extractionReviewRecorded = hasCurrentExtractionReview(thread, items);
+  const modelReviewRecorded = hasCurrentDraftReview(thread, items, "model_review");
+  const cqReviewRecorded = hasCurrentDraftReview(thread, items, "cq_review");
+  const extractionReviewRecorded = hasCurrentDraftReview(thread, items, "extraction_review");
   const modelStage = [...(modelDraft?.stages ?? [])].reverse().find(stage => stage.proposal_kind === "model");
   const shapeReviewText = (modelStage?.candidate?.shape_modules ?? []).map(file =>
     `${file.path}\n${file.content}`).join("\n\n") || modelStage?.proposal?.shapes || "";
@@ -126,7 +129,7 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
       {thread.task === "datamodel" && ["accepted", "discarded", "cancelled"].includes(thread.status) &&
         <AppButton onClick={onContinueModel} disabled={busy || !onContinueModel}>{t("threads.continueModel")}</AppButton>}
       {thread.task === "datamodel" && ["needs_input", "needs_review", "failed"].includes(thread.status) &&
-        <AppButton variant="primary" onClick={onGenerateSaved} disabled={busy}>{modelDraft ? t("threads.reviseModel") : t("threads.modelGeneration")}</AppButton>}
+        <AppButton variant="primary" onClick={onGenerateSaved} disabled={busy}>{t("threads.runWorkflow")}</AppButton>}
       {modelDraft && onTryExtraction && <AppButton onClick={() => onTryExtraction(
         modelSourceIds, modelIntent,
       )} disabled={busy || !modelDraft.report?.valid || !extractionDefaultsReady}>
@@ -149,7 +152,7 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
     {thread.task !== "extraction" && onPreviewContinuation && onCompact && onContinueNew && !["queued", "running"].includes(thread.status) &&
       <ThreadContinuationPanel thread={thread} busy={busy} onPreview={onPreviewContinuation}
         onCompact={onCompact} onContinueNew={onContinueNew} />}
-    {thread.task === "datamodel" && thread.status === "accepted" && (publicationReady ?
+    {thread.task === "datamodel" && !cqDraft && thread.status === "accepted" && (publicationReady ?
       onPublicationReadiness && onPreparePublication && onPublishPublication &&
         <ThreadPublicationPanel key={`${thread._id}:${thread.revision}:${thread.current_draft?.item_id}`}
           thread={thread} shapeReviewText={shapeReviewText} onReadiness={onPublicationReadiness}
@@ -166,6 +169,15 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
         {thread.status === "needs_review" && <AppButton variant="primary" onClick={() => onReviewModel?.("reviewed")} disabled={busy || !onReviewModel || !modelDraft.report?.valid}>{t("threads.markReviewed")}</AppButton>}
         <AppButton onClick={() => onReviewModel?.("changes_requested")} disabled={busy || !onReviewModel}>{t("threads.requestChanges")}</AppButton>
         <span className="threads-hint">{t("threads.reviewDoesNotPublish")}</span>
+      </div>}
+    </>}
+    {cqDraft && <><CQDraftReview content={cqDraft} revision={thread.current_draft?.revision} />
+      {!cqReviewRecorded && ["needs_review", "needs_input"].includes(thread.status) && <div className="threads-actions">
+        {thread.status === "needs_review" && <AppButton variant="primary" onClick={() => onReviewModel?.("reviewed")}
+          disabled={busy || !onReviewModel || !cqDraft.report?.valid}>{t("threads.markQuestionsReviewed")}</AppButton>}
+        <AppButton onClick={() => onReviewModel?.("changes_requested")} disabled={busy || !onReviewModel}>
+          {t("threads.requestChanges")}</AppButton>
+        <span className="threads-hint">{t("threads.cqReviewNotice")}</span>
       </div>}
     </>}
     {extractionDraft && <ExtractionDraftReview key={`${ownerId}:${thread._id}:${thread.current_draft?.item_id}:${thread.current_draft?.revision}`}

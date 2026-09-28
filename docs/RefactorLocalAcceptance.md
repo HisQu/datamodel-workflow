@@ -2,8 +2,9 @@
 
 For the delivery order and definition of complete, use the
 [completion plan](RefactorCompletionPlan.md). D1's complete deterministic software
-journey has passed through the current interface. The trial below is the main
-repeatable check; it does not establish historical quality or release approval. The
+journey and the first D2 question-only journey have passed through the current
+interface. The trials below establish software behaviour, not historical quality
+or release approval. The
 [CQ decision walkthrough](workpackage31/LocalAcceptance.md) is available now.
 
 Updated 2026-09-28 for the existing refactor PR. Use
@@ -49,7 +50,7 @@ checks the requested stage, selected material and revision before replying.
    **Datamodel discussion**. Add Bob using the record picker. Save this request:
    "Compare the fictional petitions by Alice and Bob. Model each petitioner and
    the record that names them."
-2. Choose **Generate datamodel proposal**. Select the **Research trial fixture**
+2. Choose **Run workflow**. Select the **Research trial fixture**
    connection and `meta-llama-3.1-8b-instruct`. Keep example selection automatic.
    **Preview inputs**, inspect the two source references, then start generation.
    The saved draft should reach **Needs review**.
@@ -60,7 +61,7 @@ checks the requested stage, selected material and revision before replying.
    **Use workflow**. Select the reviewed question input (`prepared.cqs`) for its
    planning step. Give the recipe a fresh personal ID, validate, then
    **Save and use revision**. This save goes to the trial's local Git repository.
-5. Choose **Revise proposal**, explicitly select the saved CQ decision, and use
+5. Choose **Run workflow**, explicitly select the saved CQ decision, and use
    the fixture connection again. Preview must show that exact decision and the
    new question. Run the revision; the first draft must remain in history.
 6. Choose **Try extraction with this draft**, remove Bob from this new selection,
@@ -90,7 +91,7 @@ walkthrough, stop the trial, reset only its replies, and start it again:
 
 ```powershell
 .venv\Scripts\python.exe -m scripts.research_trial stop
-.venv\Scripts\python.exe -m scripts.research_trial reset-replies
+.venv\Scripts\python.exe -m scripts.research_trial reset-replies --scenario research-loop
 .venv\Scripts\python.exe -m scripts.research_trial start
 ```
 
@@ -139,6 +140,80 @@ reuses the existing thread fixture. Existing [preview](../tests/threads/test_thr
 and [handoff](../tests/extraction/test_modelling_handoff.py) tests retain the focused
 stale-input, cancellation, retry and access checks rather than duplicating them
 in the browser script.
+
+## Question-only workflow
+
+This D2 trial generates and revises questions without requiring an ontology draft.
+It uses the same trial app, two fictional sources, worker and local prompt Git
+repository described above. To select its two scripted replies, first stop the
+trial (leave the main local Mongo service running):
+
+```powershell
+.venv\Scripts\python.exe -m scripts.research_trial stop
+.venv\Scripts\python.exe -m scripts.research_trial reset-replies --scenario cq-only
+.venv\Scripts\python.exe -m scripts.research_trial start
+```
+
+1. Start a fresh **Datamodel discussion** from Alice (`99993101`), add Bob
+   (`99993102`), and save: "Compare the fictional petitions by Alice and Bob.
+   Develop questions about the named petitioner in each selected record."
+2. **Consolidate questions → Initial saved request** lets you author a question
+   before generating a draft. Use "Which petitioner is named in each selected
+   record?", rationale "Each selected record names a petitioner.", and reason
+   "Start question development from the saved research intent." **Save decision**.
+   Its source is the exact saved request, not an editable copy of the latest note.
+3. Under **Workflow and prompts**, choose **Propose questions → Use workflow**.
+   Set **Proposed questions** to **Selected CQ decision** (`prepared.cqs`). Append
+   `Selected CQ decision: {input.cqs}` to its prompt. Give it a fresh personal
+   recipe ID, validate and **Save and use revision**.
+4. **Run workflow**, explicitly select that authored decision, then select the
+   fixture connection/model from the earlier walkthrough. **Preview inputs**
+   must show the selected sources and decision. **Run workflow** produces
+   "Who petitioned?" as a question-only draft.
+5. **Request changes** and save "Who petitioned in each record?". If you reload,
+   reselect your saved personal recipe before continuing: the current recipe
+   chooser resets to the installed recipe on reload. **Run revised workflow**,
+   choose the same authored decision, preview and run. The revised question
+   must reflect the correction while the first draft remains in history.
+6. **Mark questions reviewed**. Reload and inspect both drafts, the decision and
+   **Question review** events. There must be no extraction/publication action
+   for this question-only result. Another account cannot open the conversation.
+
+The fixture provides two replies; restarting preserves its consumed cursor.
+To repeat generation, stop/reset/start and use a fresh thread and recipe ID.
+History remains readable after the replies are exhausted. No paid provider calls
+or remote Git writes are needed. Real model quality and expected CQ answers still
+require separate review.
+
+The browser trial passed on 2026-09-28 in
+[this CQ thread](http://127.0.0.1:3013/app?view=threads&thread=thread_af59c6df8a04438f947165eb33d89572).
+The authored decision `cq_4de2d16befa54a1c8c7ead36bbf95472` records the initial
+request's SHA-256, and both runs use personal recipe commit
+`7573325a45073ea1a3b287361bde9b1371209837`. Both preview hashes matched their frozen
+attempts; the first draft was unchanged, revision/review survived reload and
+second-account denial passed. The prior research-loop histories remained readable.
+There were no browser errors. Exact identities and read-only history screenshots
+are in ignored `.local/research-trial/browser-cq-only-receipt.json` and
+`cq-history-*.png`. A question review is not a model release or assessment of query
+answers. The shared runner, parser, CQ decision service and review controls own
+this path; no second execution engine or CQ store was added.
+
+Regression checks for this slice: **1,043 offline backend, 212 Mongo integration
+and 268 frontend tests passed**; two unconfigured Fuseki tests skipped. The final
+34-case continuation/CQ suite also passed after boundary review. Strict typing of
+all 14 changed runtime modules, TypeScript 5.9 checking, Ruff and the production
+frontend build passed. The existing frontend maintainability check still reports
+nine large legacy components and five repeated UI patterns outside this slice;
+it found no new CQ-specific size problem. These warnings remain part of legacy
+cutover, not evidence that the entire refactor is complete.
+
+Review consolidated prior-proposal construction, shared CQ rendering and draft
+review lookup. The two initial offline failures were incomplete synthetic
+continuation fixtures: they lacked the saved recipe and step IDs of actual
+attempts. Fixtures now represent that contract, and missing frozen recipe history
+explicitly fails instead of silently dropping questions. Six adverse cases cover
+that boundary. The main API/worker/frontend at port 3012 have been refreshed while
+preserving local Mongo and existing work.
 
 ## Earlier checks with Core and local providers
 
@@ -336,9 +411,10 @@ and 375 px without overflow or JavaScript errors. Historian review remains open.
   supports reviewed bounded activation; durable whole-source refresh remains open.
   WP29 now edits and validates supported recipes in-app; broader pipeline
   composition, new stage types and corpus tool grants remain open. The read-only
-  CQ display and profile/status/navigation refinements are delivered. Versioned CQ
-  editing and a flow view remain planned in [WP30](Workpackage30.md), over the
-  existing recipe and checker rather than a second executor.
+  CQ display and profile/status/navigation refinements are delivered. Versioned
+  CQ decisions and independent question proposals are available through
+  [WP31](Workpackage31.md); the full flow editor remains in [WP30](Workpackage30.md)
+  over the existing recipe and checker.
 - WP16 unifies current source reads for preparation, linked records and accepted
   examples, with a configured versioned non-RG store. The upload/connector sample UI
   is available; a real second-domain run remains pending. Selected sources do not
@@ -402,12 +478,13 @@ completion support do not establish subscription authentication; WP17-19 own tha
 The [current execution record](workpackage15/ExecutionReview.md) records combined tests,
 browser checks, source counts and their limits. That earlier browser exercise uses synthetic
 records and made no provider call; the separate neutral GTA Haiku check above did.
-Publisher tests use fake Git boundaries plus real
-disposable Mongo; actual staging GitHub publication/recovery is still pending.
+Publisher tests use fake Git boundaries plus real disposable Mongo. A separate
+synthetic staging publication and recovery trial passed; real Core release
+acceptance remains pending. See the [completion plan](RefactorCompletionPlan.md#d4--release-extract-in-batches-and-export).
 
 Before a real release: review the exploratory Core identities/pins, CQ expected answers
-and mandatory data requirements with the ontology owner, rehearse publication in a
-disposable staging repository, verify viewer/generation consumption and preserve
+and mandatory data requirements with the ontology owner, verify the actual
+release's viewer/generation consumption and preserve
 unfinished work during cutover. WP20/21 extraction release is a separate gate.
 Optional ODK remains optional; the same shared checker owns validation.
 

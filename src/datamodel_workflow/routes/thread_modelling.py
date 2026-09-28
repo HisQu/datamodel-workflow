@@ -13,7 +13,7 @@ from ..generation.modelling import PreparedModellingRun, SelectedCQs
 from ..generation.prompts import PersonalPromptChoice
 from ..text_references import ReferenceId
 from ..threads.cq_decisions import (
-    CQDecisionRequest, DecisionCQSource, DraftCQSource, save_cq_decision,
+    CQDecisionRequest, DecisionCQSource, DraftCQSource, IntentCQSource, save_cq_decision,
 )
 from ..generation.stages.modelling import MAX_PROPOSED_QUESTIONS, ProposedQuestion
 from ..threads.models import ThreadScope
@@ -64,10 +64,10 @@ class ReviewModel(RevisionRequest):
 
 class SaveCQDecision(RevisionRequest):
     operation_id: str = Field(min_length=1, max_length=120, pattern=r"^[a-zA-Z0-9_-]+$")
-    source: DraftCQSource | DecisionCQSource = Field(discriminator="kind")
-    action: Literal["keep", "reword", "merge", "split", "defer", "retire"]
+    source: DraftCQSource | DecisionCQSource | IntentCQSource = Field(discriminator="kind")
+    action: Literal["author", "keep", "reword", "merge", "split", "defer", "retire"]
     source_question_ids: list[str] = Field(
-        min_length=1, max_length=MAX_PROPOSED_QUESTIONS,
+        default_factory=list, max_length=MAX_PROPOSED_QUESTIONS,
     )
     results: list[ProposedQuestion] = Field(
         default_factory=list, max_length=MAX_PROPOSED_QUESTIONS,

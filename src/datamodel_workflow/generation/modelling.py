@@ -76,6 +76,7 @@ class PriorModellingProposal(FrozenModel):
     """Explicit reviewed draft reference and selected proposed interpretation."""
 
     artifact_ref: str = Field(min_length=1, max_length=500)
+    cqs: CQProposal | None = Field(default=None, exclude_if=lambda value: value is None)
     plan: PlanProposal | None = None
     model: ModelProposal | None = None
 
@@ -305,17 +306,23 @@ def prepare_modelling(
 def _validate_selected_cqs(
     stages: tuple[PromptStage, ...], selected: SelectedCQs | None,
 ) -> None:
-    external_plans = tuple(
-        stage for stage in stages
-        if stage.parser == "plan" and stage.inputs.get("cqs") == PREPARED_CQS
-    )
+    external_consumers = tuple(stage for stage in stages
+                               if stage.inputs.get("cqs") == PREPARED_CQS)
     if selected is None:
-        if external_plans:
+        if external_consumers:
             raise ValueError("selected CQ decision is required by the saved recipe")
         return
-    terminal_plan_id = stages[-1].inputs.get("plan")
-    if not any(stage.id == terminal_plan_id for stage in external_plans):
-        raise ValueError("terminal model's plan must consume the selected CQ decision")
+    if stages[-1].parser == "cq":
+        by_id = {stage.id: stage for stage in stages}
+        producer = stages[-1].inputs.get("cqs")
+        while producer in by_id and by_id[producer].parser == "cq":
+            producer = by_id[producer].inputs.get("cqs")
+        if producer != PREPARED_CQS:
+            raise ValueError("terminal CQ must consume the selected CQ decision")
+    else:
+        terminal_plan_id = stages[-1].inputs.get("plan")
+        if not any(stage.id == terminal_plan_id for stage in external_consumers):
+            raise ValueError("terminal model's plan must consume the selected CQ decision")
 
 
 @dataclass(frozen=True)

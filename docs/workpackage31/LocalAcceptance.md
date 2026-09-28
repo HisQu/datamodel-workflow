@@ -1,11 +1,16 @@
 # Save and use a CQ decision
 
-Use the local app at `http://127.0.0.1:3012/app`. Start in one of your own modelling
-threads with a saved, valid question or plan stage. The overall model may still
-need work. This slice works on existing questions; authoring the first questions
-directly from saved intent remains planned.
+For a repeatable question-only generation/revision trial with no API charges, use
+the [main local walkthrough](../RefactorLocalAcceptance.md#question-only-workflow).
 
-1. Open **Consolidate questions**, choose the exact draft stage or earlier decision,
+Use the local app at `http://127.0.0.1:3012/app`. Start in one of your own modelling
+threads. Choose its saved initial request to author the first questions, or a saved,
+valid question or plan stage to consolidate existing ones. The overall model may
+still need work. Manual authoring does not require a provider call or selected
+records; question generation uses the selected source material.
+
+1. Open **Consolidate questions**, choose **Initial saved request** to author questions,
+   or choose the exact draft stage or earlier decision,
    then select the questions. Reword one question, merge several, split one into
    several, or record keep/defer/retire. Supply the resulting wording where needed
    and a short reason. Saving records your decision without starting generation.
@@ -14,16 +19,19 @@ directly from saved intent remains planned.
    identity, time and reason. Unselected questions remain; deferred/retired wording
    stays in the source evidence even when no active questions remain. The old
    modelling draft and any previous review remain unchanged.
-3. To use the result, edit the workflow's planning step so its **Proposed questions**
+3. To use the result, edit the workflow's CQ or planning step so its **Proposed questions**
    input comes from **Selected CQ decision**, retaining `{input.cqs}` in its prompt.
    Validate and save the recipe through the existing workflow controls. The plan
-   used by the final model must have that binding. Other exploratory steps can stay.
+   used by the final model must have that binding. For a question-only workflow,
+   choose **Propose questions** from the starters and bind its CQ input instead.
+   Other exploratory steps can stay.
 4. Open the modelling run controls and explicitly choose the saved decision.
    Preview the inputs: check the question wording and inspect the decision identity
    and result hash. The decision is never selected automatically. An incompatible
    recipe or an empty active question set is rejected before a model call.
 5. Run only when ready to use the selected provider. The attempt freezes those
    questions and its other inputs. A changed plan question must fail validation;
+   an explicit CQ generation step may propose revisions, which remain unassessed.
    saving a later decision cannot change that attempt. An older attempt exposes
    its original selected decision in the history.
 
@@ -67,6 +75,6 @@ configured; this slice does not claim a new RDF-store integration test.
 All results in this slice are proposed and unassessed. Query expectations still
 require their existing explicit review and publication path. No ontology term or
 annotation label is added by a CQ decision. The full [WP31](../Workpackage31.md)
-still includes initial-intent authoring, cross-thread/released catalogue sources,
+still includes cross-thread/released catalogue sources,
 the historian's HYP-001 exercise, deliberate shared decisions and optional
 CQ-Manager capture with its provenance and access checks.

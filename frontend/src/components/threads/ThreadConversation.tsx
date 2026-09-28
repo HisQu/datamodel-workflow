@@ -5,6 +5,7 @@ import { getThreadWorkspace, threadWorkspaceGeneration, updateThreadWorkspace } 
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS } from "../ui/formStyles";
 import ModelDraftReview from "./ModelDraftReview";
+import CQDraftReview from "./CQDraftReview";
 import ExtractionDraftReview from "./ExtractionDraftReview";
 import CQDecisionHistory from "./CQDecisionHistory";
 import SelectedCQEvidence from "./SelectedCQEvidence";
@@ -82,18 +83,20 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
           </details></li>;
         if (item.type === "draft") {
           const modelling = item.body.content?.kind === "datamodel" ? item.body.content : null;
+          const cqs = item.body.content?.kind === "cqs" ? item.body.content : null;
           const extraction = item.body.content?.kind === "extraction" ? item.body.content : null;
-          const sourceDocuments = modelling || extraction ? sourceDocumentsForDraft(item, attemptsById) : {};
+          const sourceDocuments = modelling || cqs || extraction ? sourceDocumentsForDraft(item, attemptsById) : {};
           const report = item.body.content?.report;
           const revision = typeof item.body.revision === "number" ? item.body.revision : null;
           const heading = <>{t("threads.draftActivity", { revision: revision ?? "?" })} ·
-            {report ? (modelling ?
+            {report ? (cqs ?
+              (report.valid ? t("threads.cqChecksPassed") : t("threads.cqChecksNeedWork")) : modelling ?
               (report.valid ? t("threads.modelChecksPassed") : t("threads.modelChecksNeedWork")) : extraction ?
               (report.valid ? t("threads.extractionChecksPassed") : t("threads.extractionChecksNeedWork")) :
               (report.valid ? t("threads.validDraft") : t("threads.invalidDraft"))) : t("threads.draftSaved")}
             <time dateTime={item.created_at}>{time}</time></>;
           return <li className="threads-artifact" key={item.item_id}>
-            {modelling?.assistant_messages?.filter(message => message.text.trim()).map((message, index) =>
+            {(modelling ?? cqs)?.assistant_messages?.filter(message => message.text.trim()).map((message, index) =>
               <div className="threads-message threads-assistant-message" key={`${message.stage_id}-${index}`}>
                 <div className="threads-message-meta"><strong>{t("threads.assistant")}</strong>
                   <span>{message.stage_id}{message.source_id ? ` · ${message.source_id}` : ""}</span>
@@ -106,6 +109,9 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
               {item.item_id === thread.current_draft?.item_id ? <p>{extraction.proposal?.summary || t("threads.extractionNoProposal")}</p> :
                 <ExtractionDraftReview content={extraction} revision={revision ?? undefined} reviewed busy={busy}
                   sourceDocuments={sourceDocuments} onOpenDocument={onOpenDocument} />}
+            </details> : cqs ? <details><summary>{heading}</summary>
+              {item.item_id === thread.current_draft?.item_id ? <p>{t("threads.cqDraftSaved")}</p> :
+                <CQDraftReview content={cqs} revision={revision ?? undefined} />}
             </details> : modelling ? <details><summary>{heading}</summary>
               {item.item_id === thread.current_draft?.item_id ?
                 <p>{modelling.stages?.find(stage => stage.proposal_kind === "model")?.proposal?.summary || t("threads.draftSaved")}</p> :
@@ -118,7 +124,8 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
         }
         const heading = <>{t(`threads.item.${item.type}`, { defaultValue: item.type })}<time dateTime={item.created_at}>{time}</time></>;
         const detail = item.type === "status" ? String(item.body.to ?? "") :
-          item.type === "model_review" || item.type === "extraction_review" ? t(`threads.reviewDecision.${String(item.body.decision ?? "")}`) :
+          item.type === "model_review" || item.type === "cq_review" || item.type === "extraction_review" ?
+            t(`threads.reviewDecision.${String(item.body.decision ?? "")}`) :
           item.type === "carry_forward" ? t("threads.carriedFromThread", { id: String(item.body.source_thread_id ?? "") }) :
           item.type === "attempt" && item.body.prepared?.document ?
             `${item.body.prepared.document.document_id} · ${item.body.prepared.document.revision}` : "";

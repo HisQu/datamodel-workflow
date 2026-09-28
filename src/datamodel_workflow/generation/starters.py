@@ -9,7 +9,7 @@ from ..content_hash import utf8_sha256
 from .pipelines import input_port_for_output, resolve_installed_pipeline, stage_output_kind
 from .prompts import (
     PromptBasedOn, PromptBasedOnComponent, PromptMessage, PromptSet, PromptSource,
-    PromptStage, parse_prompt_set,
+    PromptStage, bundled_cq_prompt, parse_prompt_set,
 )
 
 _LEGACY_OUTPUT = re.compile(r"\{stage\.([a-z][a-z0-9_-]*)\.output\}")
@@ -76,6 +76,13 @@ def build_starters(
     """Reuse installed prompt text and tools; only the typed handoff is added."""
     modelling = parse_prompt_set(modelling_content)
     resolve_installed_pipeline(modelling, "datamodel")
+    cq_prompt = parse_prompt_set(bundled_cq_prompt())
+    resolve_installed_pipeline(cq_prompt, "datamodel")
+    cqs = Starter(
+        id="cq_only_v1", display_name="Propose questions",
+        description="Propose independent competency questions from saved intent and source material for review and revision.",
+        prompt_set=cq_prompt.model_copy(update={"id": "cq_only_v1"}), components=(),
+    )
     modelling_component = PromptBasedOnComponent(
         role="modelling", source=modelling_source,
         prompt_sha256=utf8_sha256(modelling_content),
@@ -86,7 +93,7 @@ def build_starters(
         stages=_typed_stages(modelling), components=(modelling_component,),
     )
     if annotation is None:
-        return (modern,)
+        return (modern, cqs)
     annotation_source, annotation_content = annotation
     ner = parse_prompt_set(annotation_content)
     resolve_installed_pipeline(ner, "annotation")
@@ -126,4 +133,4 @@ def build_starters(
         stages=(annotation_stage, *modelling_stages),
         components=(ner_component, modelling_component),
     )
-    return (composed, modern)
+    return (composed, modern, cqs)

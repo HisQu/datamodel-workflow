@@ -42,7 +42,7 @@ test("revision previews the saved correction and selected linked source records"
     busy={false} onRun={onRun} />);
   expect(screen.getByText(/Correct the source reading/)).toBeTruthy();
   fireEvent.click(screen.getByLabelText("RG-2"));
-  await previewThenRun("threads.reviseModel");
+  await previewThenRun("threads.runRevisedWorkflow");
   expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "test", connection_id: "installation" },
     ["RG-1"], "correction", "draft-1", null, undefined, preparedHash);
 });
@@ -51,7 +51,7 @@ test("both linked records are selected for the first proposal", async () => {
   const onRun = jest.fn(async () => {});
   render(<ModelGenerationPanel api={previewApi} thread={{ ...thread, status: "needs_input", current_draft: null }}
     items={items.slice(0, 1)} ready reasons={[]} busy={false} workflow={{ recipe: null, pending: false }} onRun={onRun} />);
-  await previewThenRun("threads.generateModel");
+  await previewThenRun("threads.runWorkflow");
   expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "test", connection_id: "installation" },
     ["RG-1", "RG-2"], "request", undefined, null, undefined, preparedHash);
 });
@@ -61,7 +61,7 @@ test("a previous draft requires a newly saved correction before another provider
   render(<ModelGenerationPanel api={{} as ApiClient} thread={thread} items={items.slice(0, 2)} ready reasons={[]}
     busy={false} workflow={{ recipe: null, pending: false }} onRun={onRun} />);
   expect(screen.getByText("threads.saveCorrectionFirst")).toBeTruthy();
-  expect((screen.getByRole("button", { name: "threads.reviseModel" }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button", { name: "threads.runRevisedWorkflow" }) as HTMLButtonElement).disabled).toBe(true);
 });
 
 test("a failed attempt without a current draft does not reuse an older draft as its prior", async () => {
@@ -70,7 +70,7 @@ test("a failed attempt without a current draft does not reuse an older draft as 
     { item_id: "new-message", sequence: 5, type: "user_message", created_at: "", body: { text: "Try the revised reading" } }];
   render(<ModelGenerationPanel api={previewApi} thread={{ ...thread, current_draft: null, status: "failed" }}
     items={failedItems} ready reasons={[]} busy={false} workflow={{ recipe: null, pending: false }} onRun={onRun} />);
-  await previewThenRun("threads.generateModel");
+  await previewThenRun("threads.runWorkflow");
   expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "test", connection_id: "installation" },
     ["RG-1", "RG-2"], "new-message", undefined, null, undefined, preparedHash);
 });
@@ -80,7 +80,7 @@ test("the persistent saved recipe passes its exact revision to a new model attem
   const choice = { owner_id: "owner", set_id: "my_recipe", commit_sha: "c".repeat(40) };
   render(<ModelGenerationPanel api={previewApi} ownerId="owner" thread={{ ...thread, status: "needs_input", current_draft: null }}
     items={items.slice(0, 1)} ready reasons={[]} busy={false} workflow={{ recipe: choice, pending: false }} onRun={onRun} />);
-  await previewThenRun("threads.generateModel");
+  await previewThenRun("threads.runWorkflow");
   expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "test", connection_id: "installation" }, ["RG-1", "RG-2"], "request", undefined,
     choice, undefined, preparedHash);
   expect((previewApi.post as jest.Mock).mock.calls.at(-1)[1].personal_prompt).toEqual(choice);
@@ -94,10 +94,10 @@ test("a saved decision affects a new attempt only after explicit selection", asy
   render(<ModelGenerationPanel api={previewApi} thread={thread} items={[items[0], items[1], decision]}
     ready reasons={[]} busy={false} workflow={{ recipe: null, pending: false }} onRun={onRun} />);
   expect(screen.getByText("threads.saveCorrectionFirst")).toBeTruthy();
-  expect((screen.getByRole("button", { name: "threads.reviseModel" }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button", { name: "threads.runRevisedWorkflow" }) as HTMLButtonElement).disabled).toBe(true);
   fireEvent.change(screen.getByLabelText("threads.cqRunSelection"), { target: { value: "decision-1" } });
   expect(screen.queryByText("threads.saveCorrectionFirst")).toBeNull();
-  await previewThenRun("threads.reviseModel");
+  await previewThenRun("threads.runRevisedWorkflow");
   expect((previewApi.post as jest.Mock).mock.calls.at(-1)[1].cq_decision_item_id).toBe("decision-1");
   expect(onRun.mock.calls[0].at(-1)).toBe("decision-1");
 });

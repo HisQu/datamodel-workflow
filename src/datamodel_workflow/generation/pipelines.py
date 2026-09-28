@@ -16,7 +16,7 @@ _OUTPUT_KIND = {
 }
 _INPUT_KINDS = {
     "annotation": {},
-    "cq": {"prior_model": "model"},
+    "cq": {"cqs": "cqs", "prior_model": "model"},
     "plan": {"annotations": "annotations", "cqs": "cqs", "prior_model": "model"},
     "model": {"plan": "plan", "prior_model": "model"},
 }
@@ -53,7 +53,7 @@ def stage_type_catalogue() -> list[dict[str, object]]:
             "inputs": [
                 {"name": name, "accepts": accepted, "required": name in _REQUIRED_INPUTS[kind],
                  **({"external_sources": [{"id": PREPARED_CQS, "label": "Selected CQ decision"}]}
-                    if kind == "plan" and name == "cqs" else {})}
+                    if kind in {"cq", "plan"} and name == "cqs" else {})}
                 for name, accepted in _INPUT_KINDS[kind].items()
             ],
         }
@@ -66,10 +66,20 @@ def terminal_model_stage_ids(prompt_yaml: str) -> tuple[str, str]:
     prompt_set = parse_prompt_set(prompt_yaml)
     stages = resolve_installed_pipeline(prompt_set, "datamodel")
     model = stages[-1]
+    if model.parser != "model":
+        raise ValueError("frozen recipe does not end with a model proposal")
     if prompt_set.schema_version == 2:
         return model.inputs["plan"], model.id
     plan = next(stage for stage in stages if stage.parser == "plan")
     return plan.id, model.id
+
+
+def terminal_cq_stage_id(prompt_yaml: str) -> str:
+    """Select the exact CQ output of a frozen independent question recipe."""
+    stages = resolve_installed_pipeline(parse_prompt_set(prompt_yaml), "datamodel")
+    if stages[-1].parser != "cq":
+        raise ValueError("frozen recipe does not end with a CQ proposal")
+    return stages[-1].id
 
 
 def _resolve_composed(prompt_set: PromptSet, task: str) -> tuple[PromptStage, ...]:
@@ -77,8 +87,8 @@ def _resolve_composed(prompt_set: PromptSet, task: str) -> tuple[PromptStage, ..
         raise ValueError("typed composition currently produces a reviewed datamodel proposal")
     from .request_tools import tool_definitions
 
-    if prompt_set.stages[-1].parser != "model":
-        raise ValueError("datamodel composition must end with a model proposal")
+    if prompt_set.stages[-1].parser not in {"model", "cq"}:
+        raise ValueError("datamodel composition must end with a model or CQ proposal")
     prior: dict[str, str] = {}
     resolved: list[PromptStage] = []
     for stage in prompt_set.stages:
@@ -92,7 +102,7 @@ def _resolve_composed(prompt_set: PromptSet, task: str) -> tuple[PromptStage, ..
         if missing:
             raise ValueError(f"stage {stage.id} lacks required input: {sorted(missing)[0]}")
         for port, producer in stage.inputs.items():
-            actual = "cqs" if kind == "plan" and port == "cqs" and producer == PREPARED_CQS else prior.get(producer)
+            actual = "cqs" if kind in {"cq", "plan"} and port == "cqs" and producer == PREPARED_CQS else prior.get(producer)
             if actual is None:
                 raise ValueError(f"stage {stage.id} input {port} refers to a later or unknown stage")
             if actual != allowed[port]:

@@ -8,7 +8,7 @@ import json
 import pytest
 import yaml
 
-from src.datamodel_workflow.content_hash import json_sha256
+from src.datamodel_workflow.content_hash import json_sha256, utf8_sha256
 from src.datamodel_workflow.threads.cq_decisions import (
     CQDecisionRequest, load_cq_decision_item, selected_cqs_from_item,
     transform_questions,
@@ -125,6 +125,49 @@ async def test_decision_replay_scope_source_chain_and_stale_rejection(model_http
     assert chained.status_code == 200, chained.text
     chain_item = await database.thread_items.find_one({"thread_id": "cq-owner", "item_id": "cq-keep"})
     assert chain_item["body"]["source"]["source_decision_sha256"] == item["body"]["result_sha256"]
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_initial_intent_authoring_binds_saved_text_and_replays(model_http) -> None:
+    client, _service, database, _state = model_http
+    thread_id = "cq-intent"
+    thread = await start_model_thread(client, thread_id)
+    body = {
+        "operation_id": "first-cqs", "expected_revision": thread["revision"],
+        "source": {"kind": "intent", "item_id": f"{thread_id}:initial"},
+        "action": "author", "source_question_ids": [],
+        "results": [question("petitioners", "Who petitioned?")],
+        "reason": "Record the research question before requesting a draft.",
+    }
+    saved = await client.post(f"/api/threads/{thread_id}/cq-decisions", json=body)
+    assert saved.status_code == 200, saved.text
+    item = await database.thread_items.find_one({"thread_id": thread_id, "item_id": "first-cqs"})
+    source = item["body"]["source"]
+    assert source["intent_text"] == "Model petitioners in both documents."
+    assert source["source_sha256"] == utf8_sha256(source["intent_text"])
+    initial = await database.thread_items.find_one({
+        "thread_id": thread_id, "item_id": f"{thread_id}:initial",
+    })
+    assert source["intent_sequence"] == initial["sequence"]
+    assert source["collection"] == {"questions": [], "unresolved": []}
+    assert item["body"]["result"]["questions"] == body["results"]
+    assert item["body"]["links"] == []
+    assert selected_cqs_from_item(item).proposal.questions[0].question == "Who petitioned?"
+    replay = await client.post(f"/api/threads/{thread_id}/cq-decisions", json=body)
+    assert replay.status_code == 200
+    assert replay.json()["revision"] == saved.json()["revision"]
+    assert await database.thread_items.count_documents({"thread_id": thread_id,
+                                                         "type": "cq_decision"}) == 1
+    invalid = await client.post(f"/api/threads/{thread_id}/cq-decisions", json={
+        **body, "operation_id": "other-cqs", "expected_revision": saved.json()["revision"],
+        "source": {"kind": "intent", "item_id": "other-message"},
+    })
+    assert invalid.status_code == 422
+    foreign = await client.post(f"/api/threads/{thread_id}/cq-decisions", json={
+        **body, "operation_id": "foreign-cqs", "expected_revision": saved.json()["revision"],
+    }, headers={"x-test-owner": "bob"})
+    assert foreign.status_code == 404
 
 
 @pytest.mark.integration

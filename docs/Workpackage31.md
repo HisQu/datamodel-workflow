@@ -2,7 +2,7 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: in progress. The first manual decision slice records exact CQ/plan sources and proposed results in the existing private thread history. A researcher can reword, keep, merge, split, defer or retire questions, inspect the decision after reloading, and explicitly bind its result to a new prepared attempt. Saving during a run leaves that run's inputs unchanged. Initial-intent authoring, cross-thread/catalogue sources, collaborative decisions and optional CQ-Manager capture remain open. This package continues [WP10's contract checks](Workpackage10.md), [WP29's single recipe and run path](Workpackage29.md), and [WP30's versioned CQ workspace](Workpackage30.md). See the [local walkthrough](workpackage31/LocalAcceptance.md); software evidence is separate from historian acceptance.
+Status: in progress. Manual decisions record exact saved intent, CQ/plan sources and proposed results in the existing private thread history. A researcher can author the first questions, reword, keep, merge, split, defer or retire questions, inspect the decision after reloading, and explicitly bind its result to a new prepared attempt. A question-only recipe uses the same runner and saves its own reviewable result. Saving during a run leaves that run's inputs unchanged. Cross-thread/catalogue sources, collaborative decisions and optional CQ-Manager capture remain open. This package continues [WP10's contract checks](Workpackage10.md), [WP29's single recipe and run path](Workpackage29.md), and [WP30's versioned CQ workspace](Workpackage30.md). See the [local walkthrough](workpackage31/LocalAcceptance.md); software evidence is separate from historian acceptance.
 Owner: DMW owns saved CQ decisions, revision and publication integration; historians own question meaning and expectations; Patrick owns integrated presentation. CQ-Manager remains separately owned. DMW's pinned module catalogue is the executable release source.
 
 ## Research behavior and timing
@@ -17,8 +17,8 @@ Changing a question's meaning or applicability removes its inherited query/answe
 
 ## Implementation slices
 
-Delivered scope of slices 1–2: one source collection from an explicitly selected
-valid CQ/plan stage of an exact saved draft, or an earlier decision in that same
+Delivered scope of slices 1–2: author from the exact saved initial intent, or select
+a valid CQ/plan stage of an exact saved draft or an earlier decision in that same
 thread. Unselected questions remain in order. Decisions use the existing append-only
 items, owner/project scope, optimistic revisions and operation replay; no CQ
 registry or scheduler was added. The selected collection becomes the recipe's
@@ -27,6 +27,11 @@ terminal model's plan must preserve its questions unchanged; the plan's own
 unresolved modelling issues and other exploratory stages remain independent.
 No saved recipe is silently rewritten. All resulting questions remain
 unassessed; an old draft remains the source for historical query evidence.
+Question-only results have an exact terminal CQ stage and a separate `cq_review`
+receipt. That review cannot authorize ontology publication or extraction. A later
+attempt can revise the saved questions without inventing a plan or model; the
+original output remains unchanged. Generated questions still require selected
+source material; manual authoring from intent can precede record selection.
 
 The shared worker now retries an outcome reservation when an unrelated audit
 append advances the thread revision while the same claim remains live. It retains

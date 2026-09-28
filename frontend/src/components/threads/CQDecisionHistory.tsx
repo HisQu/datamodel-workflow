@@ -10,7 +10,8 @@ export default function CQDecisionHistory({ item }: Props) {
   const request = decision.request;
   if (!request || !decision.source?.collection || !decision.result) return null;
   const source = request.source;
-  const sourceLabel = source.kind === "draft" ?
+  const sourceLabel = source.kind === "intent" ?
+    `${t("threads.cqIntentSource")} ${source.item_id}` : source.kind === "draft" ?
     `${t("threads.cqDraftSource")} ${source.item_id} · ${t("threads.revision", { revision: source.revision })} · ${source.stage_id}` :
     `${t("threads.cqDecisionSource")} ${source.item_id}`;
   const selected = decision.source.collection.questions.filter(question =>
@@ -24,10 +25,11 @@ export default function CQDecisionHistory({ item }: Props) {
       <div className="threads-cq-history">
         <p><strong>{decision.actor_id}</strong> · {sourceLabel}</p>
         <p>{t("threads.cqReason")}: {request.reason}</p>
-        <p><strong>{t("threads.cqSelectedQuestions")}</strong></p>
+        {source.kind === "intent" && <p><strong>{t("threads.cqIntentSource")}</strong> {String(decision.source.intent_text ?? "")}</p>}
+        {source.kind !== "intent" && <><p><strong>{t("threads.cqSelectedQuestions")}</strong></p>
         <ul>{selected.map(question => <li key={question.id}><strong>{question.id}</strong> {question.question}
           {question.scope && <span> · {question.scope}</span>}
-          {question.rationale && <small className="threads-hint"> · {question.rationale}</small>}</li>)}</ul>
+          {question.rationale && <small className="threads-hint"> · {question.rationale}</small>}</li>)}</ul></>}
         <p><strong>{t("threads.cqResultingCollection")}</strong> · {t("threads.cqUnassessed")}</p>
         {decision.result.questions.length ? <ul>{decision.result.questions.map(question =>
           <li key={question.id}><strong>{question.id}</strong> {question.question}

@@ -5,10 +5,10 @@ Delivery order and completion tracking: [Refactor completion plan](RefactorCompl
 Status: `PromptSet` v2 typed annotation/CQ/plan/model ports, repeated stages, a persistent thread recipe editor, shared palette and connected overview, personal Git catalogue and resolved thread preview are implemented. Both installed starters saved and prepared in local browser trials without paid calls; full NER/OPA replacement and historical acceptance remain open.
 Continuation: [current ownership, evidence and next main-path priority](Workpackage26-29-Continuation.md); [local recipe review](workpackage29/LocalAcceptance.md) for the supported slice.
 The [fictional benefice-petition example](workpackage29/BeneficePetitionPipelineExample.md) shows manual CQ consolidation, the runnable plan/model subset and the still-planned research stages without treating new ontology concepts as automatic annotation labels.
-[WP31](Workpackage31.md) now records revision-bound decisions over existing CQ/plan
-artifacts in a private thread. Explicit selection supplies the typed `prepared.cqs`
-input to a new attempt; earlier runs retain their original questions. Initial-intent
-authoring, broader source selection and optional CQ-Manager capture remain open.
+[WP31](Workpackage31.md) records revision-bound decisions from saved initial intent
+or existing CQ/plan artifacts in a private thread. Explicit selection supplies the
+typed `prepared.cqs` input to a new attempt; earlier runs retain their original
+questions. Broader source selection and optional CQ-Manager capture remain open.
 The planned [WP30 CQ workspace and flow view](Workpackage30.md) presents and
 edits this same recipe and versioned CQ contract after its executable bindings
 are validated; it adds no second runtime or prompt store. Thread-level prompt
@@ -24,7 +24,7 @@ Dependencies: WP8/9/11 engine and prompt contracts, WP16 generic project/corpus 
 
 Researchers assemble and revise workflows inside DMW instead of asking developers to encode a new pipeline for each corpus or research question. NER and OPA become starter recipes assembled from reusable source, annotation, planning, model, context and validation stages with typed input/output bindings. RG is one configured use case. The current v2 subset proves reusable annotation/CQ/plan/model ports and repeated stages through the existing `run_stage`, preparation and worker path. It does not yet cover the complete research-stage catalogue below.
 
-The target installed catalogue includes CQ generation and revision; annotation; planning/reasoning ahead; TBox and ABox proposals either together or independently; SHACL proposals; human review; AI review; and output-specific deterministic verification. A stage may emit several named, typed artifacts so a CQ plan, model patch, example ABox and check report can be bound separately. Verification consumes the original artifact and produces a separate report; it never overwrites evidence. Human review is a durable worker pause with an explicit authorized decision, while AI review supplies an assessment and cannot grant acceptance or publication authority. The present thread action requires a terminal model proposal, but that is a current consumer restriction, not the general pipeline contract. Add each stage only with its real artifact schema, existing validator/review owner and tested consumer; keep named prompt sections, guidelines, examples, ontology and material references versioned and pinned.
+The target installed catalogue includes CQ generation and revision; annotation; planning/reasoning ahead; TBox and ABox proposals either together or independently; SHACL proposals; human review; AI review; and output-specific deterministic verification. A stage may emit several named, typed artifacts so a CQ plan, model patch, example ABox and check report can be bound separately. Verification consumes the original artifact and produces a separate report; it never overwrites evidence. Human review is a durable worker pause with an explicit authorized decision, while AI review supplies an assessment and cannot grant acceptance or publication authority. The thread action supports a terminal model or independent CQ proposal; extraction and ontology publication require a model. Add each stage only with its real artifact schema, existing validator/review owner and tested consumer; keep named prompt sections, guidelines, examples, ontology and material references versioned and pinned.
 
 ## Legacy workflow replacement in threads
 
@@ -34,9 +34,12 @@ that plan must preserve the supplied questions exactly. The questions, unresolve
 points and provider transcript are saved as their own stage artifact. The palette
 uses a server-owned starter and connects the first inserted CQ step to the plan,
 without replacing an existing CQ binding. Direct plan → model recipes still work.
-This is question proposal, not the human consolidation decision in WP31, query
-approval or a standalone CQ-only run. The current thread consumer still requires
-a terminal model. Independent TBox/ABox, SHACL and durable review stages remain open.
+The **Propose questions** starter also saves a question-only result through that
+same worker. Its review receipt records the questions; it cannot authorize model
+publication or extraction. A CQ step may revise selected questions while a plan
+consumer preserves its supplied questions. Manual consolidation and query approval
+retain their separate owners. Independent TBox/ABox, SHACL and durable in-pipeline
+review stages remain open.
 
 Managed-source suggestions and the Sources workspace use the same scoped,
 paginated record-ID prefix search. Thread controls retain exact-ID lookup for

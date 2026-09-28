@@ -1,6 +1,6 @@
 # Refactor completion plan
 
-Updated 2026-09-28 after D1 software acceptance on `refactor/datamodel-workflow`.
+Updated 2026-09-28 after D1 and the first D2 browser trials on `refactor/datamodel-workflow`.
 This is the **single current delivery order and remaining-work ledger**. The
 [overall plan](refactor_plan.md) defines product intent; existing Workpackage1–31
 and Workpackage9a retain their detailed contracts and acceptance criteria.
@@ -45,7 +45,7 @@ Do not restart the architecture or keep every workpackage active at once.
 | Core/import snapshots, examples, ontology context and shared checks | [Architecture contracts](ArchitectureAlignment.md#module-contracts-and-independent-use); ranked quality, example production and official release acceptance have remaining gates. |
 | Private conversations, frozen attempts, one worker, draft review and recovery | [Thread repository](../src/datamodel_workflow/threads/repository.py), [queue](../src/datamodel_workflow/threads/queue.py); maintain one durable run history. |
 | Saved annotation/CQ/plan/model recipes, palette, preview and graph overview | [WP29](Workpackage29.md); independent artifact outputs and durable in-pipeline review are not yet complete. |
-| Manual CQ decisions and explicit use in the next attempt | [WP31 browser evidence](workpackage31/LocalAcceptance.md); existing same-thread draft/decision sources only, with unassessed results. |
+| Manual CQ decisions and explicit use in the next attempt | [CQ walkthrough](RefactorLocalAcceptance.md#question-only-workflow): saved initial intent, same-thread drafts and decisions; question-only generation/review uses the same runner. Questions remain unassessed. |
 | Draft extraction, correction, pilot membership and return to modelling | [WP20/21 evidence](workpackage20/Implementation.md); real release, provenance RDF and accepted export remain open. |
 | Personal encrypted API connections, usage guards and local Claude transport | [WP17](Workpackage17.md), [WP18](Workpackage18.md); do not rebuild existing counters/reservations. Other local adapters, guided setup and deployment acceptance remain open. |
 
@@ -63,7 +63,7 @@ package records are supporting evidence rather than additional scheduling author
 | Delivery | User outcome | Current state | Prerequisite |
 | --- | --- | --- | --- |
 | D1 | Complete the existing research loop in the current frontend | **Software verified**: complete deterministic browser journey, reviewed corrections and private-user isolation; historian/live-release acceptance remains separate | Existing foundation |
-| D2 | Compose and revise the full research workflow | **Active next**: start with independent CQ-only execution and decisions from saved intent | D1 complete; agree artifact/continuation contract first |
+| D2 | Compose and revise the full research workflow | **Active**: CQ-only execution and decisions from saved intent delivered; independent ontology/shape outputs are next | D1 complete; extend the same artifact/continuation contract |
 | D3 | Prepare and integrate a corpus through that workflow | Partial: revisions/imports work; derivatives and mapping remain | D1 source contract; D2 for integrated mapping stages |
 | D4 | Release, batch-extract and export checked results | Partial drafts/publication; extraction release/export remain | D4a model publication can follow D1 immediately; D4b extraction release uses its model receipt and reviewed pilot; D4c export uses the extraction release. D2/D3 required only for newly composed/mapped paths. |
 | D5 | Connect personal models without developer assistance | Partial API/Claude paths | Existing GTA/DMW boundary; can run alongside D1–D4 |
@@ -86,15 +86,15 @@ an exact fixture release for software proof while real model review is pending.
 
 ### Next implementation batches
 
-These are bounded changes within the deliveries, not new workpackages. Rows 1–2
-are software verified; row 3 is the next implementation batch. Review its evidence
-before promoting the next row.
+These are bounded changes within the deliveries, not new workpackages. Rows 1–3
+are software verified. Row 4 is the next implementation batch; D2 as a whole
+remains open.
 
 | Order | Named change and owner | Completion evidence |
 | --- | --- | --- |
 | 1 | D1 orchestrator: connect the existing fixture, current browser controls and exact record/thread references into the full draft journey | **Passed:** [repeatable local walkthrough](RefactorLocalAcceptance.md#repeatable-research-loop-without-api-charges), current app/worker/checker, scripted provider and real local Git prompt adapter |
 | 2 | D1 affected module owners: fix only gaps found, consolidate duplicate transition logic, migrate any replaced caller | **Passed:** saved-attempt handoff defaults replace mutable-message/link fallbacks; automatic example selection replaces the unconditional maximum; full journey and focused failure/isolation checks pass |
-| 3 | D2 generation + thread owners: enable CQ-only terminal execution and initial-intent decisions, consuming the existing CQ artifact/parser and decision service | CQ-only prepare/run/save/review/continue in the current UI; old complete recipes remain valid; exact input history survives reload |
+| 3 | D2 generation + thread owners: enable CQ-only terminal execution and initial-intent decisions, consuming the existing CQ artifact/parser and decision service | **Passed:** author from saved intent, select a versioned recipe, generate/review/revise questions, preserve drafts and verify private access. Browser, regression and boundary checks passed; [evidence](RefactorLocalAcceptance.md#question-only-workflow) |
 | 4 | D2 generation + checker owners: separate TBox/ABox/SHACL outputs, then add typed verification and AI assessment | Each addition has a real recipe consumer, displayed output and relevant checker; no duplicate parsing/provider loops |
 | 5 | D2 thread owner: add durable human review continuation over those artifacts | Restart/resume/stale-review/cancel tests; completed provider stages are not replayed; private and shared decisions keep distinct authority |
 | 6 | D2 prompt/tool owners: reusable prompt components, compatible examples and scoped material references/search | Saved text composes the same prepared messages; revocation/access tests and exact citations; inspect preview in the current editor |
@@ -123,8 +123,8 @@ I/O under [one trial package](../scripts/research_trial).
 **Outcome:** a researcher can use the current interface to inspect sources, save
 intent, generate/revise a question and model proposal, try draft extraction,
 inspect/correct the result and return evidence to modelling without losing history.
-This first delivery uses the supported recipes; it does not pretend that the
-terminal-model restriction already supports an independent CQ-only workflow.
+This first delivery used complete model recipes. Independent question-only
+execution was subsequently added by the first D2 batch below.
 
 1. Turn the existing [modelling](../tests/threads/test_thread_modelling_routes.py),
    [CQ selection](../tests/threads/test_cq_selection.py),
@@ -163,6 +163,18 @@ walkthrough before approving any historical interpretation or real ontology chan
 **Outcome:** CQ generation/consolidation, annotation, planning, independent or
 combined TBox/ABox, SHACL, AI review, human review and output-specific verification
 can be composed through the same workflow, with editable versioned prompts.
+
+**First batch software verified:** the bundled **Propose questions** starter runs and
+revises a CQ-only proposal through the existing worker. Researchers may first
+author a CQ decision from the exact saved initial request, then explicitly bind
+it to that run. A question review is recorded separately from model review and
+grants no extraction or publication authority. The [browser trial](RefactorLocalAcceptance.md#question-only-workflow)
+proved two attempts, preserved drafts, exact preview identities and private access.
+Generated proposals require selected source material; manual authoring can precede
+source selection. Broader shared/catalogue sources and optional CQ-Manager capture
+remain open. Current recipe controls require reselecting a personal recipe after
+page reload; persist that choice at the recipe owner in the prompt-control batch,
+without inferring it from mutable messages or rewriting saved attempts.
 
 1. Extend [PromptSet](../src/datamodel_workflow/generation/prompts.py) and the
    [stage catalogue/resolver](../src/datamodel_workflow/generation/pipelines.py)
@@ -410,4 +422,5 @@ No deadline or effort budget is supplied; do not invent calendar commitments or
 percent-complete numbers. Estimate the next bounded delivery after its gap audit.
 The agreed assumptions remain: preserve the original checkout; build on the
 refactor branch/Core baseline; RG is the first corpus, not an architectural limit;
-full visual pipeline authoring comes last. No new user decision blocks starting D1.
+full visual pipeline authoring comes last. No new user decision blocks the next
+D2 software batch.

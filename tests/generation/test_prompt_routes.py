@@ -64,9 +64,12 @@ async def test_starter_catalogue_pins_components_and_uses_file_change_dates(monk
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         response = await client.get("/api/prompt-sets/starters?task=datamodel")
     assert response.status_code == 200, response.text
-    combined, modern = response.json()["items"]
+    combined, modern, cqs = response.json()["items"]
     assert combined["display_name"] == "NER & OPA"
     assert modern["display_name"] == "CQ & SHACL"
+    assert cqs["id"] == "cq_only_v1"
+    assert cqs["components"] == []
+    assert cqs["modified_status"] == "unknown" and cqs["last_changed_at"] is None
     assert combined["last_changed_at"] == modern["last_changed_at"] == dates["prompts/modelling.yaml"]
     assert [component["last_changed_at"] for component in combined["components"]] == list(dates.values())
     assert [stage["parser"] for stage in combined["prompt_set"]["stages"]] == [
@@ -117,7 +120,9 @@ async def test_missing_annotation_starter_preserves_modern_choice(monkeypatch):
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         response = await client.get("/api/prompt-sets/starters")
     assert response.status_code == 200
-    assert [item["id"] for item in response.json()["items"]] == ["rg_cq_shacl_v1"]
+    assert [item["id"] for item in response.json()["items"]] == [
+        "rg_cq_shacl_v1", "cq_only_v1",
+    ]
     assert response.json()["omitted"] == [
         {"id": "rg_ner_opa_v1", "reason": "annotation_source_unavailable"},
     ]

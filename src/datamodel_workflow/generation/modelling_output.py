@@ -12,7 +12,8 @@ from pydantic import Field
 from ..validation.models import RdfInput
 from .context import AnnotationDraft, FrozenModel, ValidationReport
 from .modelling import ModellingResult, ModellingStageResult, PreparedModellingRun
-from .pipelines import terminal_model_stage_ids
+from .pipelines import terminal_cq_stage_id, terminal_model_stage_ids
+from .prompts import parse_prompt_set
 from .stages.modelling import CQProposal, ModelProposal, PlanProposal, ProposedQuestion
 
 _MAX_OUTPUT_BYTES = 8_000_000
@@ -79,11 +80,12 @@ class CQChange(FrozenModel):
 
 
 class ModellingOutput(FrozenModel):
-    kind: Literal["datamodel"] = "datamodel"
+    kind: Literal["datamodel", "cqs"] = "datamodel"
     schema_version: Literal[1] = 1
     status: Literal["proposed", "needs_review"]
     input_sha256: str
     prompt_sha256: str
+    selected_cq_stage_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
     selected_plan_stage_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
     selected_model_stage_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
     report: ValidationReport
@@ -103,6 +105,8 @@ def selected_proposals(
     prepared: PreparedModellingRun, output: ModellingOutput,
 ) -> SelectedProposals:
     """Select proposals through the terminal model's frozen recipe bindings."""
+    if output.kind != "datamodel":
+        raise ValueError("CQ-only output has no model proposal authority")
     plan_id, model_id = terminal_model_stage_ids(prepared.prompt_yaml)
     if ((output.selected_plan_stage_id is not None and output.selected_plan_stage_id != plan_id)
             or (output.selected_model_stage_id is not None and output.selected_model_stage_id != model_id)):
@@ -114,6 +118,29 @@ def selected_proposals(
     model = (model_stage.proposal if model_stage and model_stage.report.valid
              and isinstance(model_stage.proposal, ModelProposal) else None)
     return SelectedProposals(plan, model, model_stage)
+
+
+def selected_cq_proposal(
+    prepared: PreparedModellingRun, output: ModellingOutput,
+) -> CQProposal | None:
+    """Read a valid independent CQ result bound to its frozen recipe."""
+    if output.kind != "cqs":
+        raise ValueError("saved output is not an independent CQ proposal")
+    stage_id = terminal_cq_stage_id(prepared.prompt_yaml)
+    if (output.selected_cq_stage_id != stage_id or output.selected_plan_stage_id is not None
+            or output.selected_model_stage_id is not None):
+        raise ValueError("saved CQ selection differs from frozen recipe")
+    if (output.input_sha256 != prepared.input_sha256
+            or output.prompt_sha256 != prepared.prompt_sha256):
+        raise ValueError("saved CQ output differs from frozen inputs")
+    stage = next((item for item in output.stages if item.stage_id == stage_id), None)
+    if (stage is None or not output.stages or output.stages[-1].stage_id != stage_id
+            or not stage.report.valid or output.status != "proposed"
+            or not output.report.valid or any(not item.report.valid for item in output.stages)):
+        return None
+    if not isinstance(stage.proposal, CQProposal):
+        return None
+    return stage.proposal
 
 
 def _rdf_file(value: RdfInput) -> DurableRdfFile:
@@ -176,9 +203,18 @@ def _stage(stage: ModellingStageResult) -> DurableStage:
 def _assistant(stage: ModellingStageResult, prepared: PreparedModellingRun) -> AssistantSummary | None:
     if not stage.turns:
         return None
-    if isinstance(stage.proposal, (PlanProposal, ModelProposal)):
-        text = stage.proposal.summary
+    if isinstance(stage.proposal, CQProposal):
+        text = "Proposed questions:\n" + "\n".join(
+            f"- {question.question}" for question in stage.proposal.questions
+        )
+        if stage.proposal.unresolved:
+            text += "\nUnresolved:\n" + "\n".join(
+                f"- {item}" for item in stage.proposal.unresolved
+            )
         origin: Literal["proposal_summary", "raw_response"] = "proposal_summary"
+    elif isinstance(stage.proposal, (PlanProposal, ModelProposal)):
+        text = stage.proposal.summary
+        origin = "proposal_summary"
     else:
         text = stage.turns[-1].raw_response
         origin = "raw_response"
@@ -193,16 +229,24 @@ def _assistant(stage: ModellingStageResult, prepared: PreparedModellingRun) -> A
 
 def _cq_changes(prepared: PreparedModellingRun, result: ModellingResult) -> tuple[CQChange, ...]:
     prior = prepared.inputs.prior_proposal
-    if prior is None or prior.plan is None:
+    prior_questions = prior.cqs if prior and prior.cqs is not None else prior.plan if prior else None
+    if prior_questions is None:
         return ()
-    plan_id, _ = terminal_model_stage_ids(prepared.prompt_yaml)
+    prompt_set = parse_prompt_set(prepared.prompt_yaml)
+    proposal_type: type[CQProposal] | type[PlanProposal]
+    if prompt_set.schema_version == 2 and prompt_set.stages[-1].parser == "cq":
+        selected_stage_id = terminal_cq_stage_id(prepared.prompt_yaml)
+        proposal_type = CQProposal
+    else:
+        selected_stage_id, _ = terminal_model_stage_ids(prepared.prompt_yaml)
+        proposal_type = PlanProposal
     current = next((stage.proposal for stage in result.stages
-                    if stage.stage_id == plan_id and isinstance(stage.proposal, PlanProposal)), None)
+                    if stage.stage_id == selected_stage_id and isinstance(stage.proposal, proposal_type)), None)
     if current is None:
         if result.status == "proposed":
-            raise ValueError("terminal model's selected plan is absent from the result")
+            raise ValueError("selected question proposal is absent from the result")
         return ()
-    before = {question.id: question for question in prior.plan.questions}
+    before = {question.id: question for question in prior_questions.questions}
     after = {question.id: question for question in current.questions}
     changes: list[CQChange] = []
     for question_id in sorted(before.keys() | after.keys()):
@@ -224,10 +268,15 @@ def encode_modelling_result(prepared: PreparedModellingRun, result: ModellingRes
     assistants = tuple(item for stage in result.stages
                        if (item := _assistant(stage, prepared)) is not None)
     report = result.stages[-1].report if result.stages else ValidationReport(valid=False)
-    plan_id, model_id = terminal_model_stage_ids(prepared.prompt_yaml)
+    prompt_set = parse_prompt_set(prepared.prompt_yaml)
+    cq_only = prompt_set.schema_version == 2 and prompt_set.stages[-1].parser == "cq"
+    cq_id = terminal_cq_stage_id(prepared.prompt_yaml) if cq_only else None
+    plan_id, model_id = (None, None) if cq_only else terminal_model_stage_ids(prepared.prompt_yaml)
     output = ModellingOutput(
+        kind="cqs" if cq_only else "datamodel",
         status=result.status, input_sha256=prepared.input_sha256,
         prompt_sha256=prepared.prompt_sha256,
+        selected_cq_stage_id=cq_id,
         selected_plan_stage_id=plan_id, selected_model_stage_id=model_id,
         report=report, stages=stages,
         assistant_messages=assistants, cq_changes=_cq_changes(prepared, result),

@@ -33,6 +33,7 @@ export default function ModelGenerationPanel({ api, ownerId = null, thread, item
   const ordered = useMemo(() => [...items].sort((a, b) => a.sequence - b.sequence), [items]);
   const latestMessage = [...ordered].reverse().find(item => item.type === "user_message");
   const currentDraft = ordered.find(item => item.type === "draft" && item.item_id === thread.current_draft?.item_id);
+  const runLabel = currentDraft ? t("threads.runRevisedWorkflow") : t("threads.runWorkflow");
   const latestAttempt = [...ordered].reverse().find(item => item.type === "attempt");
   const decisions = [...ordered].reverse().filter(item => item.type === "cq_decision" &&
     Array.isArray((item.body as unknown as CQDecisionBody).result?.questions));
@@ -44,9 +45,9 @@ export default function ModelGenerationPanel({ api, ownerId = null, thread, item
   const priorDraftId = currentDraft?.item_id;
   const toggle = (id: string) => setSelectedIds(ids => ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id]);
 
-  return <section className="threads-generation" aria-label={t("threads.modelGeneration")}>
-    <h3>{priorDraftId ? t("threads.reviseModel") : t("threads.modelGeneration")}</h3>
-    <p className="threads-hint">{t("threads.modelRunNotice")}</p>
+  return <section className="threads-generation" aria-label={t("threads.runWorkflow")}>
+    <h3>{runLabel}</h3>
+    <p className="threads-hint">{t("threads.workflowRunNotice")}</p>
     {latestMessage && <p className="threads-effective-intent"><strong>{t(priorDraftId || latestAttempt ?
       "threads.effectiveCorrection" : "threads.effectiveMessage")}</strong> {latestMessage.body.text}</p>}
     {needsCorrection && <p className="threads-notice">{t("threads.saveCorrectionFirst")}</p>}
@@ -73,7 +74,7 @@ export default function ModelGenerationPanel({ api, ownerId = null, thread, item
       {reasons.length > 0 && <ul>{reasons.map(reason => <li key={reason}>
         {t(`threads.modelReason.${reason}`, { defaultValue: reason })}</li>)}</ul>}</div> : <>
       <WorkflowPreparation api={api} useCase="ontology" ownerId={ownerId} selectId="threads-model-design" busy={busy}
-        buttonLabel={priorDraftId ? t("threads.reviseModel") : t("threads.generateModel")}
+        buttonLabel={runLabel}
         disabled={workflow.pending || needsCorrection || !latestMessage || !selectedIds.length}
         contextOptions={contextOptions}
         requestKey={JSON.stringify([thread._id, thread.revision, priorDraftId, latestMessage?.item_id, selectedIds, cqDecisionId,

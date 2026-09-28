@@ -2,6 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { DatamodelDraft } from "../../threads/types";
 import { CodeDetails, ReportDetails, SourceEvidenceList } from "./DraftReviewDetails";
+import CQProposalDetails from "./CQProposalDetails";
 
 interface Props {
   content: DatamodelDraft;
@@ -35,17 +36,7 @@ export default function ModelDraftReview({ content, revision, sourceDocuments = 
       {revision !== undefined && <span>{t("threads.revision", { revision })}</span>}</div>
     <p className="threads-hint">{t("threads.modelProposalNotice")}</p>
     {cqStage && <p className="threads-hint">{t("threads.cqProposalPendingPlan")}</p>}
-    <h4>{t("threads.proposedQuestions")}</h4>
-    {questions.length ? <ol>{questions.map(question => <li key={question.id}>
-      <strong>{question.question}</strong>{question.rationale && <p className="threads-hint">{question.rationale}</p>}
-    </li>)}</ol> : <p className="threads-hint">{t("threads.noProposedQuestions")}</p>}
-    {Boolean(questionProposal?.unresolved?.length) && <><h4>{t("threads.unresolved")}</h4>
-      <ul>{questionProposal!.unresolved!.map((issue, index) => <li key={index}>{issue}</li>)}</ul></>}
-    {Boolean(content.cq_changes?.length) && <><h4>{t("threads.questionChanges")}</h4>
-      <ul>{content.cq_changes!.map((change, index) => <li key={`${change.question_id}-${index}`}>
-        <strong>{t(`threads.cqChange.${change.kind}`)}</strong> {change.current?.question || change.previous?.question || change.question_id}
-        {change.rationale && <span className="threads-hint"> — {change.rationale}</span>}
-      </li>)}</ul></>}
+    <CQProposalDetails questions={questions} unresolved={questionProposal?.unresolved} changes={content.cq_changes} />
     {candidate && <><h4>{t("threads.modelChanges")}</h4>
       <ul>
         <li>{t("threads.ontologyChanges", { added: countTriples(candidate.tbox_patch?.additions_nt),
