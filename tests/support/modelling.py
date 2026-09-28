@@ -302,7 +302,16 @@ def typed_modelling_recipe(*, terminal_plan: str = "replan") -> str:
     final["id"] = "model_b"
     final["inputs"] = {"plan": terminal_plan, "prior_model": "model_a"}
     final["messages"][-1]["template"] += "\nPrevious model:\n{input.prior_model}\n"
-    recipe["stages"] = [first, model, replan, final]
+    if terminal_plan == "plan":
+        # Keep the later plan in the terminal's ancestry while the terminal
+        # deliberately selects the first plan for its own question contract.
+        intermediate = json.loads(json.dumps(final))
+        intermediate["id"] = "model_from_replan"
+        intermediate["inputs"] = {"plan": "replan", "prior_model": "model_a"}
+        final["inputs"]["prior_model"] = intermediate["id"]
+        recipe["stages"] = [first, model, replan, intermediate, final]
+    else:
+        recipe["stages"] = [first, model, replan, final]
     return yaml.safe_dump(recipe, sort_keys=False, allow_unicode=True)
 
 

@@ -53,18 +53,22 @@ async def test_nonlast_plan_named_by_terminal_model_controls_saved_draft_and_ext
     terminal_model["queries"][0]["query"] = (
         "ASK { ?p a <https://example.org/own#Petition> }"
     )
+    intermediate_model = json.loads(model_response())
+    intermediate_model["queries"][0]["question_id"] = "q2"
     adapter = MockAdapter([
         _answer(plan_response()), _answer(model_response()),
-        _answer(json.dumps(later_plan)), _answer(json.dumps(terminal_model)),
+        _answer(json.dumps(later_plan)), _answer(json.dumps(intermediate_model)),
+        _answer(json.dumps(terminal_model)),
     ])
     async with CompletionService(adapter) as completion:
         result = await run_modelling(prepared, service=completion)
     assert result.status == "proposed"
     assert [stage.stage_id for stage in result.stages] == [
-        "plan", "model_a", "replan", "model_b",
+        "plan", "model_a", "replan", "model_from_replan", "model_b",
     ]
-    assert "Who petitioned?" in str(adapter.requests[3].messages)
-    assert "When did the petition happen?" not in str(adapter.requests[3].messages)
+    assert "When did the petition happen?" in str(adapter.requests[3].messages)
+    assert "Who petitioned?" in str(adapter.requests[4].messages)
+    assert "When did the petition happen?" not in str(adapter.requests[4].messages)
 
     output = encode_modelling_result(prepared, result)
     assert (output.selected_plan_stage_id, output.selected_model_stage_id) == ("plan", "model_b")
