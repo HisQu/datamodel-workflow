@@ -44,8 +44,8 @@ must not add a second decision.
 
 ## Evidence and remaining acceptance
 
-The regression suites cover [decision semantics and HTTP persistence](../../tests/threads/test_cq_decisions.py),
-[selection, frozen history and compaction](../../tests/threads/test_cq_selection.py),
+The regression suites cover [decision semantics and HTTP persistence](../../tests/threads/cq/test_decisions.py),
+[selection, frozen history and compaction](../../tests/threads/cq/test_selection.py),
 [typed generation and old input hashes](../../tests/generation/test_modelling_engine.py),
 and [worker completion during concurrent notes](../../tests/threads/test_thread_worker.py).
 Frontend checks cover the editor and the existing preview/run controls. These
@@ -71,6 +71,23 @@ Combined verification passed **1,026 offline backend tests, 206 Mongo integratio
 tests and 262 frontend tests**, plus strict type checks, lint and the production
 build. Two integration tests skipped because their Fuseki endpoints were not
 configured; this slice does not claim a new RDF-store integration test.
+
+## Same-thread multi-source merge
+
+The maintained browser selected `q1` from two exact stages of one saved CQ
+draft, merged them with a reason, retained the unselected base question and
+reopened both `source_selection_index` links after reload. Decision
+`cq_1a0be21c621e4c069c5057b215b02f84` has result hash
+`524e9b52eb479868fff6df2b07ac64cd1786e612c01a9ac8c8e565bc8b68e374`.
+The later plan/model attempt explicitly froze that result; the earlier CQ
+attempt and draft hashes did not change. The new draft was reviewed, and a
+second account could not read the private thread. The completed local receipt
+`.local/research-trial/browser-cq-merge-receipt.json` records 4/4 scripted
+replies and no browser errors or paid calls. Focused checks passed 51 affected
+nonintegration and 45 affected integration tests. The full frontend run passed 339 tests
+across 66 files and a production build before the final display-only history
+refinement; afterward, 11 focused UI/locale checks and TypeScript passed. These are
+software checks, not historian agreement or publication approval.
 
 All results in this slice are proposed and unassessed. Query expectations still
 require their existing explicit review and publication path. No ontology term or

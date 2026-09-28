@@ -1,0 +1,261 @@
+"""Pure CQ request and transformation rules for ordered source collections."""
+
+from __future__ import annotations
+
+import pytest
+from pydantic import ValidationError
+
+from src.datamodel_workflow.threads.cq.contracts import (
+    CQDecisionRequest,
+    decision_sources,
+)
+from src.datamodel_workflow.threads.cq.transform import transform_questions
+from tests.support.modelling import cq_question
+
+
+def selection(item_id: str, *question_ids: str) -> dict[str, object]:
+    return {
+        "source": {"kind": "decision", "item_id": item_id},
+        "source_question_ids": list(question_ids),
+    }
+
+
+def request(
+    action: str,
+    selections: list[dict[str, object]],
+    results: list[dict[str, str]],
+) -> CQDecisionRequest:
+    return CQDecisionRequest.model_validate(
+        {
+            "operation_id": "decision-op",
+            "source_selections": selections,
+            "action": action,
+            "results": results,
+            "reason": "Compare the source meanings.",
+        }
+    )
+
+
+def collection(*ids: str, unresolved: list[str] | None = None) -> dict[str, object]:
+    return {
+        "questions": [cq_question(identifier, f"{identifier}?") for identifier in ids],
+        "unresolved": unresolved or [],
+    }
+
+
+def test_single_source_transform_preserves_untouched_order_and_qualified_links() -> (
+    None
+):
+    source = collection("a", "b", "c", "d", unresolved=["An open question"])
+    result, links = transform_questions(
+        [source],
+        request(
+            "merge",
+            [selection("prior", "b", "c")],
+            [cq_question("bc", "B and C?")],
+        ),
+    )
+    assert [item["id"] for item in result["questions"]] == ["a", "bc", "d"]
+    assert result["unresolved"] == ["An open question"]
+    assert links == [
+        {
+            "source_selection_index": 0,
+            "source_question_id": "b",
+            "result_question_id": "bc",
+        },
+        {
+            "source_selection_index": 0,
+            "source_question_id": "c",
+            "result_question_id": "bc",
+        },
+    ]
+    split, links = transform_questions(
+        [source],
+        request(
+            "split",
+            [selection("prior", "b")],
+            [cq_question("b1", "B1?"), cq_question("b2", "B2?")],
+        ),
+    )
+    assert [item["id"] for item in split["questions"]] == ["a", "b1", "b2", "c", "d"]
+    assert [link["source_selection_index"] for link in links] == [0, 0]
+    deferred, links = transform_questions(
+        [source],
+        request(
+            "defer",
+            [selection("prior", "a", "b", "c", "d")],
+            [],
+        ),
+    )
+    assert deferred == {"questions": [], "unresolved": ["An open question"]}
+    assert links == []
+
+
+def test_multi_source_merge_uses_base_order_and_distinguishes_equal_question_ids() -> (
+    None
+):
+    base = collection("a", "b", "c", unresolved=["Base concern"])
+    other = collection("b", "d", unresolved=["Do not import"])
+    result, links = transform_questions(
+        [base, other],
+        request(
+            "merge",
+            [selection("base", "b"), selection("other", "b")],
+            [cq_question("joined", "Joint question?")],
+        ),
+    )
+    assert [item["id"] for item in result["questions"]] == ["a", "joined", "c"]
+    assert result["unresolved"] == ["Base concern"]
+    assert links == [
+        {
+            "source_selection_index": 0,
+            "source_question_id": "b",
+            "result_question_id": "joined",
+        },
+        {
+            "source_selection_index": 1,
+            "source_question_id": "b",
+            "result_question_id": "joined",
+        },
+    ]
+
+
+@pytest.mark.parametrize("result_id", ["a", "b", "d"])
+def test_merge_result_id_is_fresh_against_all_input_questions(result_id: str) -> None:
+    with pytest.raises(ValueError, match="fresh distinct"):
+        transform_questions(
+            [collection("a", "b"), collection("c", "d")],
+            request(
+                "merge",
+                [selection("base", "b"), selection("other", "c")],
+                [cq_question(result_id, "Collision?")],
+            ),
+        )
+
+
+def test_transform_rejects_invalid_action_results_and_source_selection() -> None:
+    source = collection("a", "b", "c")
+    with pytest.raises(ValueError, match="exact question"):
+        transform_questions(
+            [source],
+            request(
+                "keep",
+                [selection("prior", "b")],
+                [cq_question("b", "Changed?")],
+            ),
+        )
+    with pytest.raises(ValueError, match="distinct"):
+        transform_questions(
+            [source],
+            request(
+                "split",
+                [selection("prior", "b")],
+                [cq_question("part", "B1?"), cq_question("part", "B2?")],
+            ),
+        )
+    with pytest.raises(ValueError, match="exact source"):
+        transform_questions(
+            [source],
+            request(
+                "retire",
+                [selection("prior", "missing")],
+                [],
+            ),
+        )
+
+
+def test_author_requires_single_intent_with_no_selected_question() -> None:
+    body = {
+        "operation_id": "initial",
+        "source_selections": [
+            {
+                "source": {"kind": "intent", "item_id": "initial"},
+                "source_question_ids": [],
+            },
+        ],
+        "action": "author",
+        "results": [cq_question("first", "Who petitioned?")],
+        "reason": "Record the research question.",
+    }
+    authored = CQDecisionRequest.model_validate(body)
+    result, links = transform_questions([collection()], authored)
+    assert [item["id"] for item in result["questions"]] == ["first"]
+    assert links == []
+    with pytest.raises(ValidationError, match="author requires"):
+        CQDecisionRequest.model_validate(
+            {
+                **body,
+                "source_selections": [
+                    {
+                        "source": {"kind": "intent", "item_id": "initial"},
+                        "source_question_ids": ["existing"],
+                    },
+                ],
+            }
+        )
+
+
+def test_legacy_request_normalizes_to_one_canonical_selection() -> None:
+    body = {
+        "operation_id": "old",
+        "source": {"kind": "decision", "item_id": "prior"},
+        "source_question_ids": ["q1"],
+        "action": "keep",
+        "results": [cq_question("q1", "Original?")],
+        "reason": "Keep it.",
+    }
+    parsed = CQDecisionRequest.model_validate(body)
+    assert parsed.source_selections[0].source_question_ids == ("q1",)
+    assert len(parsed.source_selections) == 1
+    assert "source" not in parsed.model_dump(mode="json")
+    with pytest.raises(ValidationError, match="either source_selections"):
+        CQDecisionRequest.model_validate(
+            {**body, "source_selections": [selection("prior", "q1")]}
+        )
+
+
+def test_request_rejects_duplicate_sources_and_only_merge_can_combine() -> None:
+    result = [cq_question("joined", "Joint?")]
+    with pytest.raises(ValidationError, match="select each CQ source once"):
+        request("merge", [selection("same", "a"), selection("same", "b")], result)
+    with pytest.raises(ValidationError, match="only merge"):
+        request("defer", [selection("one", "a"), selection("two", "b")], [])
+    with pytest.raises(ValidationError, match="select questions"):
+        request("merge", [selection("one", "a"), selection("two")], result)
+
+
+def test_request_bounds_aggregate_selections_ids_and_results() -> None:
+    with pytest.raises(ValidationError, match="too many selected"):
+        request(
+            "merge",
+            [
+                selection("one", *(f"a{i}" for i in range(60))),
+                selection("two", *(f"b{i}" for i in range(41))),
+            ],
+            [cq_question("joined", "Joint?")],
+        )
+    with pytest.raises(ValidationError):
+        request(
+            "merge",
+            [selection(f"source{i}", "q") for i in range(101)],
+            [cq_question("joined", "Joint?")],
+        )
+    with pytest.raises(ValidationError):
+        request(
+            "merge",
+            [selection("one", "a", "b")],
+            [cq_question(f"q{i}", "Question?") for i in range(101)],
+        )
+
+
+def test_saved_source_snapshots_accept_exactly_one_shape() -> None:
+    old = {"source": {"collection": collection("a")}}
+    new = {
+        "sources": [{"collection": collection("a")}, {"collection": collection("b")}]
+    }
+    assert len(decision_sources(old)) == 1
+    assert len(decision_sources(new)) == 2
+    with pytest.raises(ValueError, match="one source snapshot shape"):
+        decision_sources({**old, **new})
+    with pytest.raises(ValueError, match="one source snapshot shape"):
+        decision_sources({})

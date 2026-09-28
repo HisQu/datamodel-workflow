@@ -92,7 +92,7 @@ test("a CQ decision being edited survives a running thread receiving a new draft
   const props = { ...actions, thread: model, items: [oldDraft], onSaveCQ: jest.fn(async () => true) };
   const view = render(<ThreadDetail {...props} />);
   fireEvent.click(screen.getByText("threads.cqConsolidation"));
-  fireEvent.change(screen.getByLabelText("threads.cqSource"), { target: { value: "draft:draft-old:cq-1" } });
+  fireEvent.change(screen.getByLabelText("threads.cqBaseSource"), { target: { value: "draft:draft-old:1:cq-1" } });
   fireEvent.click(screen.getByLabelText(/q1 Who petitioned/));
   fireEvent.change(screen.getByLabelText("threads.cqResult"), { target: { value: "Which person petitioned?" } });
   fireEvent.change(screen.getByLabelText("threads.cqReason"), { target: { value: "Clarify person." } });
@@ -100,7 +100,7 @@ test("a CQ decision being edited survives a running thread receiving a new draft
     body: { ...oldDraft.body, revision: 1 } };
   view.rerender(<ThreadDetail {...props} thread={{ ...model, status: "needs_review", revision: 6,
     current_draft: { item_id: "draft-new", revision: 1 } }} items={[oldDraft, nextDraft]} />);
-  expect((screen.getByLabelText("threads.cqSource") as HTMLSelectElement).value).toBe("draft:draft-old:cq-1");
+  expect((screen.getByLabelText("threads.cqBaseSource") as HTMLSelectElement).value).toBe("draft:draft-old:1:cq-1");
   expect(screen.getByDisplayValue("Which person petitioned?")).toBeTruthy();
   expect(screen.getByDisplayValue("Clarify person.")).toBeTruthy();
 });

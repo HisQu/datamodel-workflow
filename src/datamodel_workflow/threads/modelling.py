@@ -17,7 +17,7 @@ from ..generation.modelling_output import (
 from ..text_references import DocumentRef
 from .carry_forward import carry_forward
 from .context_items import context_items
-from .cq_decisions import load_cq_decision_item, selected_cqs_from_item
+from .cq import load_cq_decision_item, selected_cqs_from_item
 from .extraction_handoff import render_exception_diagnostic
 from .models import ModellingDraftRef, ThreadScope, may_reselect_after_connection_failure
 from .modelling_drafts import draft_evidence_documents, load_saved_modelling_draft

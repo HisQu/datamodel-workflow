@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import CQDecisionEditor from "./CQDecisionEditor";
 import CQDecisionHistory from "./CQDecisionHistory";
 import { CQDecisionRequest, Thread, ThreadItem } from "../../threads/types";
@@ -21,15 +21,15 @@ test("saves an explicit exact-source keep decision", async () => {
   const save = jest.fn(async (_request: CQDecisionRequest) => true);
   render(<CQDecisionEditor thread={thread} items={[draft]} busy={false} onSave={save} />);
   fireEvent.click(screen.getByText("threads.cqConsolidation"));
-  fireEvent.change(screen.getByLabelText("threads.cqSource"), { target: { value: "draft:draft-1:cq-1" } });
+  fireEvent.change(screen.getByLabelText("threads.cqBaseSource"), { target: { value: "draft:draft-1:1:cq-1" } });
   fireEvent.click(screen.getByLabelText(/q1 Who petitioned/));
   fireEvent.change(screen.getByLabelText("threads.cqAction"), { target: { value: "keep" } });
   fireEvent.change(screen.getByLabelText("threads.cqReason"), { target: { value: "Keep the source wording." } });
   fireEvent.click(screen.getByRole("button", { name: "threads.cqSaveDecision" }));
   await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
   expect(save.mock.calls[0][0]).toMatchObject({ expected_revision: 4,
-    source: { kind: "draft", item_id: "draft-1", revision: 1, stage_id: "cq-1" }, action: "keep",
-    source_question_ids: ["q1"], results: [question], reason: "Keep the source wording." });
+    source_selections: [{ source: { kind: "draft", item_id: "draft-1", revision: 1, stage_id: "cq-1" },
+      source_question_ids: ["q1"] }], action: "keep", results: [question], reason: "Keep the source wording." });
 });
 
 test("keep preserves source bytes and revision-only retry reuses the operation ID", async () => {
@@ -40,7 +40,7 @@ test("keep preserves source bytes and revision-only retry reuses the operation I
   const save = jest.fn(async (_request: CQDecisionRequest) => false);
   const view = render(<CQDecisionEditor thread={thread} items={[source]} busy={false} onSave={save} />);
   fireEvent.click(screen.getByText("threads.cqConsolidation"));
-  fireEvent.change(screen.getByLabelText("threads.cqSource"), { target: { value: "draft:draft-1:cq-1" } });
+  fireEvent.change(screen.getByLabelText("threads.cqBaseSource"), { target: { value: "draft:draft-1:1:cq-1" } });
   fireEvent.click(screen.getByLabelText(/q1 Who petitioned/));
   fireEvent.change(screen.getByLabelText("threads.cqAction"), { target: { value: "keep" } });
   fireEvent.change(screen.getByLabelText("threads.cqReason"), { target: { value: "Exact wording." } });
@@ -55,15 +55,19 @@ test("keep preserves source bytes and revision-only retry reuses the operation I
 });
 
 test("merge sends only selected inputs and a complete proposed result", async () => {
+  Object.defineProperty(global, "crypto", { configurable: true,
+    value: { randomUUID: () => "collision" } });
   const source = { ...draft, body: { ...draft.body, content: { kind: "datamodel" as const, schema_version: 1,
     stages: [{ stage_id: "cq-1", proposal_kind: "cq", report: { valid: true, issues: [] },
       proposal: { questions: [question,
         { id: "q2", question: "Who held the land?", rationale: "Land record", scope: "document" },
-        { id: "q3", question: "When?", rationale: "Date source", scope: "document" }], unresolved: [] } }] } } };
+        { id: "q3", question: "When?", rationale: "Date source", scope: "document" },
+        { id: "cq_collision", question: "Unselected collision", rationale: "Identity", scope: "document" }],
+        unresolved: [] } }] } } };
   const save = jest.fn(async (_request: CQDecisionRequest) => true);
   render(<CQDecisionEditor thread={thread} items={[source]} busy={false} onSave={save} />);
   fireEvent.click(screen.getByText("threads.cqConsolidation"));
-  fireEvent.change(screen.getByLabelText("threads.cqSource"), { target: { value: "draft:draft-1:cq-1" } });
+  fireEvent.change(screen.getByLabelText("threads.cqBaseSource"), { target: { value: "draft:draft-1:1:cq-1" } });
   fireEvent.click(screen.getByLabelText(/q1 Who petitioned/));
   fireEvent.click(screen.getByLabelText(/q2 Who held the land/));
   fireEvent.change(screen.getByLabelText("threads.cqAction"), { target: { value: "merge" } });
@@ -72,9 +76,11 @@ test("merge sends only selected inputs and a complete proposed result", async ()
   fireEvent.change(screen.getByLabelText("threads.cqReason"), { target: { value: "Combine related questions." } });
   fireEvent.click(screen.getByRole("button", { name: "threads.cqSaveDecision" }));
   await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-  expect(save.mock.calls[0][0]).toMatchObject({ action: "merge", source_question_ids: ["q1", "q2"],
+  expect(save.mock.calls[0][0]).toMatchObject({ action: "merge",
+    source_selections: [{ source_question_ids: ["q1", "q2"] }],
     results: [{ question: "Who petitioned for the land?", rationale: "The records describe one petition.",
       scope: "document" }] });
+  expect(save.mock.calls[0][0].results[0].id).toBe("cq_collision_2");
 });
 
 test("authors multiple unassessed questions from the exact saved initial request", async () => {
@@ -85,7 +91,7 @@ test("authors multiple unassessed questions from the exact saved initial request
     created_at: "2026-09-28T12:00:00Z", body: { text: "Correction with a different source." } };
   render(<CQDecisionEditor thread={thread} items={[later, initial]} busy={false} onSave={save} />);
   fireEvent.click(screen.getByText("threads.cqConsolidation"));
-  fireEvent.change(screen.getByLabelText("threads.cqSource"), { target: { value: "intent:thread-1:initial" } });
+  fireEvent.change(screen.getByLabelText("threads.cqBaseSource"), { target: { value: "intent:thread-1:initial" } });
   expect(screen.getByText(/Trace who sought the abbey land/)).toBeTruthy();
   expect(screen.queryByText(/Correction with a different source/)).toBeNull();
   expect(screen.queryByLabelText("threads.cqAction")).toBeNull();
@@ -98,8 +104,9 @@ test("authors multiple unassessed questions from the exact saved initial request
   fireEvent.change(screen.getByLabelText("threads.cqReason"), { target: { value: "Start with two separate questions." } });
   fireEvent.click(screen.getByRole("button", { name: "threads.cqSaveDecision" }));
   await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-  expect(save.mock.calls[0][0]).toMatchObject({ source: { kind: "intent", item_id: "thread-1:initial" },
-    action: "author", source_question_ids: [], reason: "Start with two separate questions.",
+  expect(save.mock.calls[0][0]).toMatchObject({ source_selections: [{
+    source: { kind: "intent", item_id: "thread-1:initial" }, source_question_ids: [] }],
+    action: "author", reason: "Start with two separate questions.",
     results: [{ question: "Who requested the land?", scope: "document" },
       { question: "Who held it before?", scope: "document" }] });
 });
@@ -138,4 +145,106 @@ test("history shows exact selected input, resulting question and attribution", (
   expect(screen.getByText(/historian/)).toBeTruthy();
   expect(screen.getByText(/Clarify the role/)).toBeTruthy();
   expect(screen.getByText(/q1 → q1/)).toBeTruthy();
+});
+
+test("merge selects colliding IDs from a base CQ and a valid plan in an independent artifact draft", async () => {
+  const baseQuestion = { ...question, question: "Who petitioned?" };
+  const compareQuestion = { ...question, question: "Who answered the petition?" };
+  const base: ThreadItem = { ...draft, item_id: "base-draft", body: { revision: 1,
+    content: { kind: "cqs", schema_version: 1, stages: [{ stage_id: "base-cq", proposal_kind: "cq",
+      report: { valid: true, issues: [] }, proposal: { questions: [
+        baseQuestion, { ...question, id: "q_retained", question: "What was retained?" }], unresolved: [] } }] } } };
+  const comparison: ThreadItem = { ...draft, item_id: "artifact-draft", sequence: 3,
+    body: { revision: 2, content: { kind: "shacl", schema_version: 1, stages: [
+      { stage_id: "invalid-plan", proposal_kind: "plan", report: { valid: false, issues: [] },
+        proposal: { questions: [compareQuestion], unresolved: [] } },
+      { stage_id: "compare-plan", proposal_kind: "plan", report: { valid: true, issues: [] },
+        proposal: { questions: [compareQuestion,
+          { ...question, id: "q_not_imported", question: "What was excluded?" }], unresolved: [] } },
+    ] } } };
+  const save = jest.fn(async (_request: CQDecisionRequest) => false);
+  const view = render(<CQDecisionEditor thread={thread} items={[base, comparison]} busy={false} onSave={save} />);
+  fireEvent.click(screen.getByText("threads.cqConsolidation"));
+  const baseSelect = screen.getByLabelText("threads.cqBaseSource");
+  expect((baseSelect as HTMLSelectElement).textContent).toContain("compare-plan");
+  expect((baseSelect as HTMLSelectElement).textContent).not.toContain("invalid-plan");
+  fireEvent.change(baseSelect, { target: { value: "draft:base-draft:1:base-cq" } });
+  fireEvent.change(screen.getByLabelText("threads.cqAction"), { target: { value: "merge" } });
+  fireEvent.change(screen.getByLabelText("threads.cqCompareWith"), {
+    target: { value: "draft:artifact-draft:2:compare-plan" },
+  });
+  const groups = document.querySelectorAll("fieldset.threads-source-selection");
+  expect(groups).toHaveLength(2);
+  fireEvent.click(within(groups[0] as HTMLElement).getByLabelText(/q1 Who petitioned/));
+  expect((screen.getByRole("button", { name: "threads.cqSaveDecision" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(within(groups[1] as HTMLElement).getByLabelText(/q1 Who answered/));
+  fireEvent.change(screen.getByLabelText("threads.cqResult"), {
+    target: { value: "Who petitioned and who answered?" },
+  });
+  fireEvent.change(screen.getByLabelText("threads.cqRationale"), {
+    target: { value: "These are sides of one exchange." },
+  });
+  fireEvent.change(screen.getByLabelText("threads.cqReason"), {
+    target: { value: "Consolidate the exchange." },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "threads.cqSaveDecision" }));
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  const first = save.mock.calls[0][0];
+  expect(first.source_selections).toEqual([
+    { source: { kind: "draft", item_id: "base-draft", revision: 1, stage_id: "base-cq" },
+      source_question_ids: ["q1"] },
+    { source: { kind: "draft", item_id: "artifact-draft", revision: 2, stage_id: "compare-plan" },
+      source_question_ids: ["q1"] },
+  ]);
+  expect(["q1", "q_retained", "q_not_imported"]).not.toContain(first.results[0].id);
+  view.rerender(<CQDecisionEditor thread={{ ...thread, revision: 5 }} items={[base, comparison]}
+    busy={false} onSave={save} />);
+  fireEvent.click(screen.getByRole("button", { name: "threads.cqSaveDecision" }));
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+  expect(save.mock.calls[1][0].operation_id).toBe(first.operation_id);
+  expect(save.mock.calls[1][0].expected_revision).toBe(5);
+});
+
+test("new saved merge reopens grouped frozen sources, retained base question, and qualified lineage", () => {
+  const baseQuestion = { ...question, question: "Who petitioned?" };
+  const comparison = { ...question, question: "Who answered?" };
+  const merged = { ...question, id: "cq_merged", question: "Who petitioned and answered?" };
+  const item: ThreadItem = { item_id: "decision-merged", sequence: 4, type: "cq_decision",
+    created_at: "2026-09-28T11:00:00Z", body: {
+      request: { operation_id: "merge-1", source_selections: [
+        { source: { kind: "draft", item_id: "base-draft", revision: 1, stage_id: "base-cq" },
+          source_question_ids: ["q1"] },
+        { source: { kind: "draft", item_id: "artifact-draft", revision: 2, stage_id: "compare-plan" },
+          source_question_ids: ["q1"] },
+      ], action: "merge", results: [merged], reason: "The accounts describe one exchange." },
+      sources: [
+        { kind: "draft", item_id: "base-draft", revision: 1, stage_id: "base-cq",
+          source_sha256: "base-sha", collection: { questions: [baseQuestion,
+            { ...question, id: "q_retained", question: "What remained?" }], unresolved: [] } },
+        { kind: "draft", item_id: "artifact-draft", revision: 2, stage_id: "compare-plan",
+          source_sha256: "compare-sha", collection: { questions: [comparison,
+            { ...question, id: "q_not_imported", question: "What was excluded?" }], unresolved: [] } },
+      ],
+      result: { questions: [merged, { ...question, id: "q_retained", question: "What remained?" }],
+        unresolved: [] },
+      result_sha256: "result-sha", actor_id: "historian", links: [
+        { source_selection_index: 0, source_question_id: "q1", result_question_id: "cq_merged" },
+        { source_selection_index: 1, source_question_id: "q1", result_question_id: "cq_merged" },
+      ],
+    } };
+  render(<ol><CQDecisionHistory item={item} /></ol>);
+  fireEvent.click(screen.getByText("threads.cqDecisionHistory"));
+  expect(screen.getAllByText(/Who petitioned/)).toHaveLength(2);
+  expect(screen.getByText(/Who answered/)).toBeTruthy();
+  expect(screen.getByText(/What remained/)).toBeTruthy();
+  expect(screen.queryByText(/What was excluded/)).toBeNull();
+  expect(screen.getByText(/threads.cqBaseCollection q1 → cq_merged/)).toBeTruthy();
+  expect(screen.getByText(/threads.cqCompareCollection q1 → cq_merged/)).toBeTruthy();
+  expect(screen.getByText(/The accounts describe one exchange/)).toBeTruthy();
+  const provenance = screen.getByText("threads.cqProvenance").closest("details")!;
+  expect(provenance.open).toBe(false);
+  expect(provenance.contains(screen.getByText(/historian/))).toBe(true);
+  expect(provenance.contains(screen.getByText(/threads.cqBaseCollection q1/))).toBe(true);
+  expect(screen.getByText("Who petitioned?").closest("li")?.textContent).not.toContain("q1");
+  expect(screen.getByText("Who petitioned and answered?").closest("li")?.textContent).not.toContain("cq_merged");
 });

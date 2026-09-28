@@ -12,10 +12,7 @@ from ..generation.context import CompletionSelection, WorkflowContextChoice
 from ..generation.modelling import PreparedModellingRun, SelectedCQs
 from ..generation.prompts import PersonalPromptChoice
 from ..text_references import ReferenceId
-from ..threads.cq_decisions import (
-    CQDecisionRequest, DecisionCQSource, DraftCQSource, IntentCQSource, save_cq_decision,
-)
-from ..generation.stages.modelling import MAX_PROPOSED_QUESTIONS, ProposedQuestion
+from ..threads.cq import CQDecisionRequest, save_cq_decision
 from ..threads.models import ThreadScope
 from ..threads.modelling import (
     bind_modelling_turn, continue_modelling, enqueue_modelling, modelling_context,
@@ -73,17 +70,8 @@ class ReviewStage(RevisionRequest):
     reason: str | None = Field(default=None, max_length=16000)
 
 
-class SaveCQDecision(RevisionRequest):
-    operation_id: str = Field(min_length=1, max_length=120, pattern=r"^[a-zA-Z0-9_-]+$")
-    source: DraftCQSource | DecisionCQSource | IntentCQSource = Field(discriminator="kind")
-    action: Literal["author", "keep", "reword", "merge", "split", "defer", "retire"]
-    source_question_ids: list[str] = Field(
-        default_factory=list, max_length=MAX_PROPOSED_QUESTIONS,
-    )
-    results: list[ProposedQuestion] = Field(
-        default_factory=list, max_length=MAX_PROPOSED_QUESTIONS,
-    )
-    reason: str = Field(min_length=1, max_length=4000)
+class SaveCQDecision(CQDecisionRequest, RevisionRequest):
+    """Use the domain request contract with the shared HTTP revision precondition."""
 
 
 def create_modelling_router(

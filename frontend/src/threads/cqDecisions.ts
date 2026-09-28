@@ -1,0 +1,69 @@
+import { CQDecisionAction, CQDecisionBody, CQDecisionLink, CQDecisionSource, CQProposal,
+  CQResolvedSource, CQSourceSelection, ThreadItem } from "./types";
+
+export interface CQSourceChoice {
+  key: string;
+  createdAt: string;
+  source: CQDecisionSource;
+  proposal: CQProposal;
+  intentText?: string;
+}
+
+export interface ReadCQDecision {
+  body: CQDecisionBody;
+  selections: CQSourceSelection[];
+  sources: CQResolvedSource[];
+  links: Array<Required<CQDecisionLink>>;
+  action: CQDecisionAction;
+  reason: string;
+}
+
+export function cqSourceKey(source: CQDecisionSource): string {
+  return source.kind === "draft" ?
+    `draft:${source.item_id}:${source.revision}:${source.stage_id}` :
+    `${source.kind}:${source.item_id}`;
+}
+
+/** Historical singular decisions are projected as one-source decisions without rewriting them. */
+export function readCQDecision(value: unknown): ReadCQDecision | null {
+  const body = value as CQDecisionBody | null;
+  if (!body?.request || !Array.isArray(body.result?.questions) || !Array.isArray(body.result?.unresolved))
+    return null;
+  const request = body.request;
+  const selections = "source_selections" in request ? request.source_selections :
+    [{ source: request.source, source_question_ids: request.source_question_ids }];
+  const sources = body.sources ?? (body.source ? [body.source] : []);
+  if (!Array.isArray(selections) || !Array.isArray(sources) || selections.length !== sources.length ||
+      !selections.length || !Array.isArray(body.links)) return null;
+  return { body, selections, sources, action: request.action, reason: request.reason,
+    links: body.links.map(link => ({ ...link, source_selection_index: link.source_selection_index ?? 0 })) };
+}
+
+export function cqSourceChoices(items: readonly ThreadItem[], threadId: string): CQSourceChoice[] {
+  return [...items].sort((a, b) => b.sequence - a.sequence).flatMap<CQSourceChoice>(item => {
+    if (item.type === "user_message" && item.item_id === `${threadId}:initial` && item.body.text?.trim()) {
+      const source: CQDecisionSource = { kind: "intent", item_id: item.item_id };
+      return [{ key: cqSourceKey(source), createdAt: item.created_at, source,
+        proposal: { questions: [], unresolved: [] }, intentText: item.body.text }];
+    }
+    const decision = item.type === "cq_decision" ? readCQDecision(item.body) : null;
+    if (decision?.body.result.questions.length) {
+      const source: CQDecisionSource = { kind: "decision", item_id: item.item_id };
+      return [{ key: cqSourceKey(source), createdAt: item.created_at, source,
+        proposal: decision.body.result }];
+    }
+    const content = item.body.content;
+    if (item.type !== "draft" || !content || !("stages" in content)) return [];
+    const revision = Number(item.body.revision);
+    if (!Number.isInteger(revision)) return [];
+    return (content.stages ?? []).filter(stage =>
+      (stage.proposal_kind === "cq" || stage.proposal_kind === "plan") &&
+      stage.report?.valid === true && Boolean(stage.proposal?.questions?.length))
+      .map(stage => {
+        const source: CQDecisionSource = { kind: "draft", item_id: item.item_id,
+          revision, stage_id: stage.stage_id };
+        return { key: cqSourceKey(source), createdAt: item.created_at, source,
+          proposal: { questions: stage.proposal!.questions!, unresolved: stage.proposal?.unresolved ?? [] } };
+      });
+  });
+}

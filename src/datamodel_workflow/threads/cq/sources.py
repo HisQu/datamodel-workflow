@@ -1,0 +1,245 @@
+"""Exact, owner-scoped CQ source snapshots and saved decision lineage."""
+
+from __future__ import annotations
+
+import json
+from typing import Any, cast
+
+from ...content_hash import json_sha256, utf8_sha256
+from ...generation.pipelines import resolve_installed_pipeline
+from ...generation.prompts import parse_prompt_set
+from ...generation.stages.modelling import CQProposal, PlanProposal
+from ...text_references import DocumentRef
+from ..modelling_drafts import draft_evidence_documents, load_saved_modelling_draft
+from ..models import ModellingDraftRef, ThreadScope
+from ..prepared import CheckFrozenSources
+from ..repository import MongoDocument, ThreadConflict
+from ..service import ThreadService
+from .contracts import (
+    CQDecisionRequest, CQSource, CQSourceSelection, DecisionCQSource, DraftCQSource, IntentCQSource,
+    decision_sources,
+)
+
+def _selector_fields(snapshot: dict[str, Any], *fields: str) -> dict[str, Any]:
+    try:
+        return {field: snapshot[field] for field in fields}
+    except KeyError as error:
+        raise ValueError("saved CQ decision source identity is incomplete") from error
+
+
+class _SourceResolver:
+    def __init__(
+        self, service: ThreadService, thread_id: str, scope: ThreadScope, branch: str,
+        check_frozen_sources: CheckFrozenSources | None,
+    ) -> None:
+        self.service = service
+        self.thread_id = thread_id
+        self.scope = scope
+        self.branch = branch
+        self.check_frozen_sources = check_frozen_sources
+        self.items: dict[str, MongoDocument] = {}
+        self.leaves: dict[
+            DraftCQSource | IntentCQSource,
+            tuple[dict[str, Any], tuple[DocumentRef, ...]],
+        ] = {}
+        self.verified: set[str] = set()
+        self.references: dict[DocumentRef, None] = {}
+
+    async def authorized_thread(self) -> None:
+        thread = await self.service.repository.get(self.thread_id, self.scope)
+        if thread["task"] != "datamodel" or thread["branch"] != self.branch:
+            raise ThreadConflict("selected CQ source differs from task or branch", thread)
+
+    async def decision(self, item_id: str) -> MongoDocument:
+        if item_id not in self.items:
+            item = await self.service.repository.items.find_one({
+                "thread_id": self.thread_id, "item_id": item_id, "type": "cq_decision",
+            })
+            if item is None:
+                raise LookupError("selected CQ decision not found in this thread")
+            if item.get("thread_id") != self.thread_id or item.get("type") != "cq_decision":
+                raise ValueError("saved CQ decision is outside the selected thread")
+            self.items[item_id] = cast(MongoDocument, item)
+        return self.items[item_id]
+
+    def add_references(self, references: tuple[DocumentRef, ...]) -> None:
+        self.references.update(dict.fromkeys(references))
+
+    async def draft(
+        self, source: DraftCQSource,
+    ) -> tuple[dict[str, Any], tuple[DocumentRef, ...]]:
+        if source in self.leaves:
+            return self.leaves[source]
+        prepared, output = await load_saved_modelling_draft(
+            self.service, self.scope, ModellingDraftRef(
+                model_thread_id=self.thread_id, draft_item_id=source.item_id,
+                draft_revision=source.revision,
+            ), self.branch, check_frozen_sources=self.check_frozen_sources,
+        )
+        stage = next((item for item in output.stages if item.stage_id == source.stage_id), None)
+        frozen_stage = next((item for item in resolve_installed_pipeline(
+            parse_prompt_set(prepared.prompt_yaml), "datamodel",
+        ) if item.id == source.stage_id), None)
+        if (stage is None or frozen_stage is None or frozen_stage.parser not in {"cq", "plan"}
+                or stage.proposal_kind != frozen_stage.parser or not stage.report.valid
+                or not isinstance(stage.proposal, (CQProposal, PlanProposal))):
+            raise ValueError("select a valid CQ or plan stage from this saved draft")
+        proposal = stage.proposal
+        collection = {
+            "questions": [question.model_dump(mode="json") for question in proposal.questions],
+            "unresolved": list(proposal.unresolved),
+        }
+        item = await self.service.repository.items.find_one({
+            "thread_id": self.thread_id, "item_id": source.item_id,
+            "type": "draft", "body.revision": source.revision,
+        })
+        if item is None:
+            raise LookupError("selected modelling draft not found")
+        snapshot = {
+            **source.model_dump(mode="json"), "collection": collection,
+            "source_sha256": json_sha256(collection),
+            "attempt_item_id": item["body"]["attempt_id"],
+            "input_sha256": output.input_sha256,
+            "prompt_sha256": output.prompt_sha256,
+            "proposal_kind": stage.proposal_kind,
+        }
+        result = (snapshot, draft_evidence_documents(prepared, output))
+        self.leaves[source] = result
+        return result
+
+    async def intent(
+        self, source: IntentCQSource,
+    ) -> tuple[dict[str, Any], tuple[DocumentRef, ...]]:
+        if source in self.leaves:
+            return self.leaves[source]
+        if source.item_id != f"{self.thread_id}:initial":
+            raise ValueError("select the saved initial intent")
+        item = await self.service.repository.items.find_one({
+            "thread_id": self.thread_id, "item_id": source.item_id,
+            "type": "user_message",
+        })
+        if item is None:
+            raise LookupError("saved initial intent not found in this thread")
+        text = item["body"]["text"]
+        snapshot = {
+            **source.model_dump(mode="json"),
+            "collection": {"questions": [], "unresolved": []},
+            "source_sha256": utf8_sha256(text),
+            "intent_text": text, "intent_sequence": item["sequence"],
+        }
+        result: tuple[dict[str, Any], tuple[DocumentRef, ...]] = (snapshot, ())
+        self.leaves[source] = result
+        return result
+
+    async def selected(
+        self, source: CQSource,
+    ) -> dict[str, Any]:
+        if isinstance(source, DraftCQSource):
+            snapshot, references = await self.draft(source)
+            self.add_references(references)
+            return snapshot
+        if isinstance(source, IntentCQSource):
+            snapshot, _ = await self.intent(source)
+            return snapshot
+        item = await self.decision(source.item_id)
+        await self.lineage(item)
+        collection = item["body"]["result"]
+        return {
+            **source.model_dump(mode="json"), "collection": collection,
+            "source_sha256": json_sha256(collection),
+            "source_decision_sha256": item["body"]["result_sha256"],
+        }
+
+    async def _check_snapshot(
+        self, snapshot: dict[str, Any], child: MongoDocument,
+    ) -> MongoDocument | None:
+        kind = snapshot.get("kind")
+        if kind == "decision":
+            decision_source = DecisionCQSource.model_validate(_selector_fields(
+                snapshot, "kind", "item_id",
+            ))
+            parent = await self.decision(decision_source.item_id)
+            if (not isinstance(parent.get("sequence"), int)
+                    or not isinstance(child.get("sequence"), int)
+                    or parent["sequence"] >= child["sequence"]):
+                raise ValueError("saved CQ decision source must predate its decision")
+            collection = parent["body"]["result"]
+            expected = {
+                **decision_source.model_dump(mode="json"), "collection": collection,
+                "source_sha256": json_sha256(collection),
+                "source_decision_sha256": parent["body"]["result_sha256"],
+            }
+        elif kind == "draft":
+            draft_source = DraftCQSource.model_validate(_selector_fields(
+                snapshot, "kind", "item_id", "revision", "stage_id",
+            ))
+            expected, references = await self.draft(draft_source)
+            self.add_references(references)
+            parent = None
+        elif kind == "intent":
+            intent_source = IntentCQSource.model_validate(_selector_fields(
+                snapshot, "kind", "item_id",
+            ))
+            expected, _ = await self.intent(intent_source)
+            parent = None
+        else:
+            raise ValueError("saved CQ decision source has an unknown kind")
+        if snapshot != expected:
+            raise ValueError("saved CQ decision source differs from its lineage")
+        return parent
+
+    def _node_sources(self, item: MongoDocument) -> tuple[dict[str, Any], ...]:
+        """Validate one saved node once; each incoming edge is still checked separately."""
+        item_id = item["item_id"]
+        if item_id not in self.verified:
+            body = item["body"]
+            if json_sha256(body["result"]) != body["result_sha256"]:
+                raise ValueError("saved CQ decision result differs from its hash")
+            sources = decision_sources(body)
+            request = CQDecisionRequest.model_validate_json(json.dumps(body["request"]))
+            if (len(sources) != len(request.source_selections) or any(
+                any(snapshot.get(key) != value for key, value in
+                    selection.source.model_dump(mode="json").items())
+                for snapshot, selection in zip(sources, request.source_selections)
+            )):
+                raise ValueError("saved CQ decision sources differ from its recorded request")
+            self.verified.add(item_id)
+            return sources
+        return ()
+
+    async def lineage(self, item: MongoDocument) -> None:
+        """Walk earlier saved edges depth-first, caching shared ancestors."""
+        stack = [(source, item) for source in reversed(self._node_sources(item))]
+        while stack:
+            snapshot, child = stack.pop()
+            parent = await self._check_snapshot(snapshot, child)
+            if parent is not None:
+                stack.extend((source, parent)
+                             for source in reversed(self._node_sources(parent)))
+
+
+async def resolve_cq_sources(
+    service: ThreadService, thread_id: str, scope: ThreadScope, branch: str,
+    selections: tuple[CQSourceSelection, ...],
+    check_frozen_sources: CheckFrozenSources | None,
+) -> tuple[dict[str, Any], ...]:
+    """Resolve ordered new-decision sources and recheck their shared ancestry."""
+    resolver = _SourceResolver(service, thread_id, scope, branch, check_frozen_sources)
+    await resolver.authorized_thread()
+    snapshots: list[dict[str, Any]] = []
+    for selection in selections:
+        snapshots.append(await resolver.selected(selection.source))
+    return tuple(snapshots)
+
+
+async def require_cq_decision_lineage(
+    service: ThreadService, thread_id: str, scope: ThreadScope, branch: str,
+    item: MongoDocument, check_frozen_sources: CheckFrozenSources | None,
+) -> tuple[DocumentRef, ...]:
+    """Recheck each exact source reachable from a saved decision before reuse."""
+    resolver = _SourceResolver(service, thread_id, scope, branch, check_frozen_sources)
+    await resolver.authorized_thread()
+    if item.get("thread_id") != thread_id or item.get("type") != "cq_decision":
+        raise ValueError("saved CQ decision is outside the selected thread")
+    await resolver.lineage(item)
+    return tuple(resolver.references)

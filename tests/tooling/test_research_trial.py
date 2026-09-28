@@ -12,6 +12,7 @@ import pytest
 import yaml
 
 from scripts.research_trial import __main__ as research_trial
+from scripts.research_trial import cq_merge_fixture
 from scripts.research_trial import provider as research_trial_provider
 from src.datamodel_workflow.content_hash import utf8_sha256
 from src.datamodel_workflow.generation.examples import document_vector_id, load_document_index
@@ -316,6 +317,62 @@ def test_cohort_cq_replies_are_exactly_one_distinct_source_per_child(tmp_path):
         assert alice_reply != bob_reply
         assert research_trial_provider.load_cursor(cursor) == ("cohort-cq-gates", 2)
         assert call(prompt([sources[1]]))[0] == 409
+
+
+@pytest.mark.integration
+def test_multi_source_cq_fixture_requires_colliding_lineage_and_selected_plan(tmp_path):
+    cursor = tmp_path / "cursor.txt"
+    cursor.write_text(json.dumps({"scenario": "cq-merge", "step": 0}), encoding="utf-8")
+    sources = fixture_sources()
+    source_json = json.dumps(sources)
+    base = ("D2 multi-CQ base stage: Translate the research intent into proposed "
+            "plain-language competency questions.\nSources: " + source_json)
+    with running_provider(cursor) as (server, call):
+        assert call(base.replace("Bob petitioned.", "Unpinned Bob text."))[0] == 409
+        assert server.step == 0
+        status, body = call(base)
+        assert status == 200, body
+        first = json.loads(body["choices"][0]["message"]["content"])
+        assert [question["id"] for question in first["questions"]] == [
+            "q1", cq_merge_fixture.RETAINED_ID,
+        ]
+        second_prompt = ("D2 multi-CQ second stage: Sources: " + source_json
+                         + "\nPrior CQ: " + json.dumps(first))
+        assert call(second_prompt.replace(cq_merge_fixture.BASE_QUESTION, "Lost base question"))[0] == 409
+        assert server.step == 1
+        status, body = call(second_prompt)
+        assert status == 200, body
+        second = json.loads(body["choices"][0]["message"]["content"])
+        assert second["questions"][0]["id"] == first["questions"][0]["id"] == "q1"
+        assert second["questions"][0]["question"] != first["questions"][0]["question"]
+        selected = {"questions": [
+            {"id": "cq_browser_fresh",
+             "question": cq_merge_fixture.MERGED_QUESTION,
+             "rationale": "Both separate petitions name a petitioner.", "scope": "document"},
+            first["questions"][1],
+        ], "unresolved": []}
+        plan_prompt = ("D2 multi-CQ selected plan: Translate the user's research intent.\n"
+                       "Selected CQ decision: " + json.dumps(selected)
+                       + "\nSources: " + source_json)
+        without_retained = json.dumps({**selected, "questions": selected["questions"][:1]})
+        assert call(plan_prompt.replace(json.dumps(selected), without_retained))[0] == 409
+        assert server.step == 2
+        status, body = call(plan_prompt)
+        assert status == 200, body
+        plan = json.loads(body["choices"][0]["message"]["content"])
+        assert plan["questions"] == selected["questions"]
+        model_prompt = ("D2 multi-CQ selected model: Proposed interpretation and questions:\n"
+                        + json.dumps(plan)
+                        + "\nExact selected source revisions and segment offsets:\n" + source_json)
+        status, body = call(model_prompt)
+        assert status == 200, body
+        model = json.loads(body["choices"][0]["message"]["content"])
+        assert {query["question_id"] for query in model["queries"]} == {
+            "cq_browser_fresh", cq_merge_fixture.RETAINED_ID,
+        }
+        assert model["evidence"][0]["source_id"] == sources[0]["source_id"]
+        assert research_trial_provider.load_cursor(cursor) == ("cq-merge", 4)
+        assert call(model_prompt)[0] == 409
 
 
 @pytest.mark.integration

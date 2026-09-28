@@ -141,21 +141,29 @@ export type CQDecisionSource =
   | { kind: "intent"; item_id: string }
   | { kind: "draft"; item_id: string; revision: number; stage_id: string }
   | { kind: "decision"; item_id: string };
+export interface CQSourceSelection { source: CQDecisionSource; source_question_ids: string[] }
 export interface CQDecisionRequest {
   operation_id: string;
   expected_revision: number;
-  source: CQDecisionSource;
+  source_selections: CQSourceSelection[];
   action: CQDecisionAction;
-  source_question_ids: string[];
   results: CQQuestion[];
   reason: string;
 }
+export type SavedCQDecisionRequest = Omit<CQDecisionRequest, "expected_revision"> |
+  { operation_id: string; source: CQDecisionSource; source_question_ids: string[];
+    action: CQDecisionAction; results: CQQuestion[]; reason: string };
+export type CQResolvedSource = CQDecisionSource & { collection: CQProposal; source_sha256: string;
+  [key: string]: unknown };
+export interface CQDecisionLink { source_selection_index?: number; source_question_id: string;
+  result_question_id: string }
 export interface CQDecisionBody {
-  request: Omit<CQDecisionRequest, "expected_revision">;
-  source: { collection: CQProposal; source_sha256: string; [key: string]: unknown };
+  request: SavedCQDecisionRequest;
+  sources?: CQResolvedSource[];
+  source?: CQResolvedSource;
   result: CQProposal;
   result_sha256: string;
-  links: Array<{ source_question_id: string; result_question_id: string }>;
+  links: CQDecisionLink[];
   actor_id: string;
 }
 

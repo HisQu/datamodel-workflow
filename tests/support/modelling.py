@@ -445,3 +445,8 @@ def typed_modelling_recipe(*, terminal_plan: str = "replan") -> str:
     return yaml.safe_dump(recipe, sort_keys=False, allow_unicode=True)
 
 
+
+
+def cq_question(identifier: str, text: str) -> dict[str, str]:
+    """A complete researcher-authored question for decision and lineage tests."""
+    return {"id": identifier, "question": text, "rationale": "Research reason", "scope": "document"}

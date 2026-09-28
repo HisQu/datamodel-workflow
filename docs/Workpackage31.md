@@ -2,7 +2,7 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: in progress. Manual decisions record exact saved intent, CQ/plan sources and proposed results in the existing private thread history. A researcher can author the first questions, reword, keep, merge, split, defer or retire questions, inspect the decision after reloading, and explicitly bind its result to a new prepared attempt. A question-only recipe uses the same runner and saves its own reviewable result. Saving during a run leaves that run's inputs unchanged. Cross-thread/catalogue sources, collaborative decisions and optional CQ-Manager capture remain open. This package continues [WP10's contract checks](Workpackage10.md), [WP29's single recipe and run path](Workpackage29.md), and [WP30's versioned CQ workspace](Workpackage30.md). See the [local walkthrough](workpackage31/LocalAcceptance.md); software evidence is separate from historian acceptance.
+Status: in progress. Manual decisions record exact saved intent, CQ/plan sources and proposed results in the existing private thread history. A researcher can author the first questions, reword, keep, merge, split, defer or retire questions, inspect the decision after reloading, and explicitly bind its result to a new prepared attempt. Same-thread merge can now select questions from multiple exact proposals with source-qualified lineage. A question-only recipe uses the same runner and saves its own reviewable result. Saving during a run leaves that run's inputs unchanged. Cross-thread/catalogue sources, collaborative decisions and optional CQ-Manager capture remain open. This package continues [WP10's contract checks](Workpackage10.md), [WP29's single recipe and run path](Workpackage29.md), and [WP30's versioned CQ workspace](Workpackage30.md). See the [local walkthrough](workpackage31/LocalAcceptance.md); software evidence is separate from historian acceptance.
 Owner: DMW owns saved CQ decisions, revision and publication integration; historians own question meaning and expectations; Patrick owns integrated presentation. CQ-Manager remains separately owned. DMW's pinned module catalogue is the executable release source.
 
 ## Research behavior and timing
@@ -37,6 +37,18 @@ attempt can revise the saved questions without inventing a plan or model; the
 original output remains unchanged. Generated questions still require selected
 source material; manual authoring from intent can precede record selection.
 
+The same-thread multi-source merge slice has focused and maintained-browser
+software evidence. Its bounded ordered `source_selections` resolve exact
+CQ/plan drafts or saved decisions through the existing private thread owner.
+The first selection supplies the base collection; its unselected questions stay
+in order, while later selections contribute only chosen questions and
+`source_selection_index` lineage. Older single-source decisions remain readable.
+The browser retained the earlier CQ attempt, saved and reopened source-qualified
+links, then explicitly used the merged result in a new reviewed model draft;
+4/4 scripted replies and second-owner denial passed. This does not extend
+access to another owner's thread or a shared catalogue. [Local proof](workpackage31/LocalAcceptance.md#same-thread-multi-source-merge)
+does not establish historian approval.
+
 The shared worker now retries an outcome reservation when an unrelated audit
 append advances the thread revision while the same claim remains live. It retains
 the same outcome identity and never repeats the provider request. Lost claims and
@@ -60,7 +72,7 @@ The smallest delivery is slice 1 plus its revision/access tests and an HYP-001 w
 
 - [Proposed questions](../src/datamodel_workflow/generation/stages/modelling.py) and [saved outputs](../src/datamodel_workflow/generation/modelling_output.py) own draft content; [CQ catalogue codec](../src/datamodel_workflow/validation/catalogue.py) owns the released representation. Reuse their contracts rather than duplicating a question registry.
 - [Saved-draft lookup](../src/datamodel_workflow/threads/modelling_drafts.py), [thread repository](../src/datamodel_workflow/threads/repository.py) and [review service](../src/datamodel_workflow/threads/modelling.py) own scoped revision reads, append-only decisions and concurrency. [Publication preparation](../src/datamodel_workflow/publishing/preparation.py) owns promotion of the exact reviewed result. [ModelDraftReview](../frontend/src/components/threads/ModelDraftReview.tsx) displays the saved artifact, with no browser-owned approval state.
-- [CQ decisions](../src/datamodel_workflow/threads/cq_decisions.py) owns the pure question transformation and scoped decision command; [modelling inputs](../src/datamodel_workflow/generation/modelling.py) owns the exact selected proposal consumed by execution. [CQDecisionEditor](../frontend/src/components/threads/CQDecisionEditor.tsx) is a thread interaction; artifact display remains separate. The shared [worker queue](../src/datamodel_workflow/threads/queue.py) owns outcome concurrency for every workflow.
+- [CQ decisions](../src/datamodel_workflow/threads/cq/__init__.py) own the bounded request contract, [pure transformation](../src/datamodel_workflow/threads/cq/transform.py), exact [source resolution](../src/datamodel_workflow/threads/cq/sources.py) and scoped [decision command](../src/datamodel_workflow/threads/cq/decisions.py) through the existing thread repository. [Modelling inputs](../src/datamodel_workflow/generation/modelling.py) consume the exact selected proposal. [CQDecisionEditor](../frontend/src/components/threads/CQDecisionEditor.tsx) is a thread interaction; artifact display remains separate. The shared [worker queue](../src/datamodel_workflow/threads/queue.py) owns outcome concurrency for every workflow.
 - **DRY and modularity:** one pure decision transformation, one revision service, one checker; keep transport and external capture outside question semantics. Reuse established typed interfaces and optimistic concurrency, with explicit failure behavior and no generic flags framework.
 - **Functional, maintainable design:** use named, shallow steps with explicit inputs and results. Put configurable policy at the project/use-case owner. Remove superseded code and obsolete tests when callers move, retain the existing frontend patterns, and add abstractions only for demonstrated reuse.
 - **Verification:** cover the acceptance cases above through the actual revision API and disposable Mongo adapter, plus a focused frontend walkthrough. Passing technical tests does not supply historian approval or missing external provenance.

@@ -155,7 +155,7 @@ Git/setup checks. Two unconfigured Fuseki tests skipped. TypeScript 5.9 checking
 strict typing of the changed runtime module, Ruff and the production frontend
 build passed. The connected [HTTP regression](../tests/extraction/test_research_loop_http.py)
 reuses the existing thread fixture. Existing [preview](../tests/threads/test_thread_run_previews.py),
-[worker](../tests/threads/test_thread_worker.py), [CQ decision](../tests/threads/test_cq_decisions.py)
+[worker](../tests/threads/test_thread_worker.py), [CQ decision](../tests/threads/cq/test_decisions.py)
 and [handoff](../tests/extraction/test_modelling_handoff.py) tests retain the focused
 stale-input, cancellation, retry and access checks rather than duplicating them
 in the browser script.
@@ -233,6 +233,26 @@ attempts. Fixtures now represent that contract, and missing frozen recipe histor
 explicitly fails instead of silently dropping questions. Six adverse cases cover
 that boundary. The main API/worker/frontend at port 3012 have been refreshed while
 preserving local Mongo and existing work.
+
+## Same-thread multi-source CQ merge
+
+The maintained browser selected `q1` from each of two exact CQ stages in one
+private thread, merged them into a fresh question, and retained the unselected
+question from the first (base) stage. The saved links distinguish the two
+identical IDs with `source_selection_index` 0 and 1. Decision
+`cq_1a0be21c621e4c069c5057b215b02f84` has result hash
+`524e9b52eb479868fff6df2b07ac64cd1786e612c01a9ac8c8e565bc8b68e374`.
+Reload showed the reason and both source-qualified links; a new plan/model
+attempt explicitly selected that result, while the earlier CQ attempt and
+draft retained their exact hashes. The resulting draft was reviewed, and a
+second owner could not read the private thread or items. The completed
+`.local/research-trial/browser-cq-merge-receipt.json` records 4/4 scripted
+replies and no browser errors or paid calls. Current focused verification
+passed 51 affected nonintegration and 45 affected integration tests. The full frontend
+run passed 339 tests across 66 files and a production build before a final
+display-only history refinement; afterward, 11 focused UI/locale checks and
+TypeScript passed. This is software evidence, not historical CQ agreement or
+approval of expected answers, ontology publication or extraction release.
 
 ## Independent model parts and composed workflow
 
@@ -989,7 +1009,8 @@ GitHub automatically. The GitHub App setup was verified by the earlier
 [four-job CI run](https://github.com/HisQu/datamodel-workflow/actions/runs/36013429362)
 at `48103e2`; [run 36468178245](https://github.com/HisQu/datamodel-workflow/actions/runs/36468178245)
 also passed all jobs at `c7836ec`. The later pushed `098e2f8` run did not pass
-its Windows test job; that failure is still being assessed. The current
-scoped-search working tree has not yet had its own pushed-head CI. See the
+its Windows test job; the `702522f` run then passed all four jobs. The current
+multi-source CQ working tree still needs
+its own pushed-head CI. See the
 [cleanup audit](CleanupAudit-2026-09-24.md)
 for the earlier setup evidence.
