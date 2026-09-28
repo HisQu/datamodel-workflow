@@ -91,7 +91,7 @@ def _verify_run_identity(
         raise ValueError("run ontology commit differs from reviewed fixture")
 
 
-def _cq_findings(expected: dict[str, Any], contract: dict[str, Any] | None) -> list[dict[str, str]]:
+def _cq_findings(expected: dict[str, Any], contract: dict[str, Any] | None) -> list[dict[str, Any]]:
     observed = {item["cq_id"]: item for item in contract.get("cqs", [])} if contract else {}
     findings = []
     for cq in expected["expected_cqs"]:
@@ -101,6 +101,8 @@ def _cq_findings(expected: dict[str, Any], contract: dict[str, Any] | None) -> l
             "cq_id": cq["cq_id"], "expected_outcome": cq["outcome"],
             "checker_execution": result["execution"]["status"] if result and status != "not_applicable" else status,
             "checker_comparison": result["comparison"]["status"] if result and status != "not_applicable" else status,
+            "observed_ask": result.get("observed_ask") if result else None,
+            "observed_rows": result.get("observed_rows") if result else None,
             "answer_assessment": "requires_reviewer_comparison",
         })
     return findings
@@ -174,9 +176,15 @@ def _paired_findings(baseline: dict[str, Any], candidate: dict[str, Any]) -> lis
     for label, run in (("baseline", baseline), ("candidate", candidate)):
         if not run["technical_valid"]:
             findings.append(f"{label} technical checks failed or unassessed")
-        if any(cq["checker_comparison"] not in {"passed", "not_applicable"}
+        if any(cq["checker_execution"] not in {"passed", "not_applicable"}
                for cq in run["expected_cqs"]):
-            findings.append(f"{label} reviewed CQ outcomes are not checked as passing")
+            findings.append(f"{label} reviewed CQ queries did not execute successfully")
+        # A skipped comparison means that the checker has no executable oracle for
+        # this candidate ABox. The exact-output grades below still require both
+        # reviewers to assess the manifest's natural-language expected answers.
+        if any(cq["checker_comparison"] not in {"passed", "skipped", "not_applicable"}
+               for cq in run["expected_cqs"]):
+            findings.append(f"{label} automatic CQ comparison failed or is unavailable")
     for role in REVIEW_ROLES:
         before, after = baseline["grades"].get(role), candidate["grades"].get(role)
         if before is None or after is None:

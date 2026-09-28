@@ -2,15 +2,18 @@
 
 from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
-from typing import Annotated, Any
+from typing import Annotated, Any, Self
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pymongo.errors import PyMongoError
 
 from ..auth import get_current_user
 from ..corpus.config import CorpusPolicy
+from ..corpus.derivatives import (
+    LINES_RECIPE, DerivativeSummary, ReviewedDerivative, SegmentationRecipe,
+)
 from ..corpus.imports.config import CorpusImportConfig
 from ..corpus.models import SourceConflict, SourceRevision, valid_id
 from ..corpus.revision_encoding import history_cursor
@@ -43,6 +46,48 @@ class SourceView(BaseModel):
     original: DocumentRef
     can_edit: bool
     activated: bool
+    derivative_recipes: tuple[SegmentationRecipe, ...] = (LINES_RECIPE,)
+
+
+class DerivativeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    document_id: str = Field(min_length=1, max_length=200)
+    expected_revision: str = Field(min_length=1, max_length=200)
+    name: str = Field(min_length=1, max_length=200)
+    recipe_kind: str = Field(min_length=1, max_length=200)
+    recipe_version: str = Field(min_length=1, max_length=200)
+
+    @model_validator(mode="after")
+    def supported_recipe(self) -> Self:
+        if (self.recipe_kind, self.recipe_version) != (LINES_RECIPE.kind,
+                                                        LINES_RECIPE.version):
+            raise ValueError("unsupported derivative recipe")
+        return self
+
+    @field_validator("name")
+    @classmethod
+    def valid_name(cls, value: str) -> str:
+        return valid_id(value, "derivative name")
+
+
+class DerivativeSave(DerivativeRequest):
+    reason: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("reason")
+    @classmethod
+    def valid_reason(cls, value: str) -> str:
+        return valid_id(value, "review reason", maximum=2000)
+
+
+class DerivativeView(BaseModel):
+    derivative: ReviewedDerivative
+    current_source: bool
+
+
+class DerivativeSummaryView(BaseModel):
+    derivative: DerivativeSummary
+    current_source: bool
 
 
 @contextmanager
@@ -147,6 +192,75 @@ def create_corpus_router(
                 operation_id=body.operation_id, author_id=str(user["_id"]), reason=body.reason,
             )
             return await view(service, document_id, saved.document.revision, user)
+
+    @router.post("/derivatives/preview")
+    async def preview_derivative(body: DerivativeRequest, user: Editor) -> dict[str, Any]:
+        _ = user
+        with source_errors():
+            service = await service_factory()
+            document_id = service.lookup_document_id(body.document_id)
+            proposal, current = await service.preview_derivative(
+                document_id, body.expected_revision, body.name,
+            )
+            return {"proposal": jsonable_encoder(proposal),
+                    "current": current.document.model_dump()}
+
+    @router.post("/derivatives", status_code=201)
+    async def save_derivative(body: DerivativeSave, user: Editor) -> DerivativeView:
+        with source_errors():
+            service = await service_factory()
+            document_id = service.lookup_document_id(body.document_id)
+            saved = await service.save_derivative(
+                document_id, body.expected_revision, body.name,
+                author_id=str(user["_id"]), reason=body.reason,
+            )
+            current = await service.current(document_id)
+            return DerivativeView(derivative=saved,
+                                  current_source=current.document == saved.source)
+
+    @router.get("/derivatives")
+    async def list_derivatives(
+        document_id: DocumentId, user: Reader,
+        limit: int = Query(default=50, ge=1, le=100),
+        before: str | None = Query(default=None, max_length=2048),
+    ) -> dict[str, Any]:
+        _ = user
+        with source_errors():
+            service = await service_factory()
+            document_id = service.lookup_document_id(document_id)
+            try:
+                current = (await service.current(document_id)).document
+            except LookupError:
+                current = None
+            items, next_before = await service.repository.derivatives.list(
+                service.scope, document_id, limit=limit, before=before,
+            )
+            if current is None and not items and before is None:
+                raise LookupError("source document not found")
+            return {"items": [DerivativeSummaryView(
+                derivative=item, current_source=current == item.source,
+            ).model_dump() for item in items], "next_before": next_before}
+
+    @router.get("/derivative")
+    async def read_derivative(name: Annotated[str, Query(min_length=1, max_length=200)],
+                              revision: Annotated[str, Query(min_length=1, max_length=200)],
+                              document_id: DocumentId,
+                              user: Reader) -> DerivativeView:
+        _ = user
+        with source_errors():
+            service = await service_factory()
+            document_id = service.lookup_document_id(document_id)
+            item = await service.repository.derivatives.read(
+                service.scope, document_id, name, revision,
+            )
+            if item is None:
+                raise LookupError("derivative not found")
+            try:
+                current = (await service.current(document_id)).document
+            except LookupError:
+                current = None
+            return DerivativeView(derivative=item,
+                                  current_source=current == item.source)
 
     from .corpus_imports import create_import_router
     router.include_router(create_import_router(

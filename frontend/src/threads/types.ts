@@ -39,9 +39,11 @@ export interface AnnotationDraft {
 }
 
 export type ArtifactKind = "tbox" | "abox" | "shacl";
+export type ReportKind = "verification" | "assessment";
+export type ReviewArtifactKind = ArtifactKind | ReportKind;
 
 export interface DatamodelDraft {
-  kind: "datamodel" | "cqs" | ArtifactKind;
+  kind: "datamodel" | "cqs" | ReviewArtifactKind;
   schema_version: number;
   status?: string;
   selected_plan_stage_id?: string | null;
@@ -65,6 +67,7 @@ export interface DatamodelDraft {
       shape_removals_nt?: string;
       queries?: Array<{ question_id: string; query: string }>;
       evidence?: SourceEvidence[];
+      [key: string]: unknown;
     };
     candidate?: {
       modules?: Array<{ path: string; content: string }>;
@@ -116,6 +119,47 @@ export interface CQDecisionBody {
 export interface DraftReport {
   valid: boolean;
   issues: Array<{ code?: string; location?: string; message: string }>;
+}
+
+export interface ArtifactRef { producer_id: string; kind: string; sha256: string }
+export type VerificationStatus = "passed" | "failed" | "unassessed";
+export type CheckSectionStatus = "passed" | "failed" | "skipped" | "unavailable";
+export interface CheckSection { status: CheckSectionStatus; detail: string; issues?: string[] }
+export interface VerificationReport {
+  report_sha256?: string;
+  syntax?: CheckSection;
+  vocabulary?: CheckSection;
+  shape_syntax?: CheckSection;
+  shacl?: CheckSection;
+  catalogue?: CheckSection;
+  robot?: CheckSection;
+  cqs?: Array<{ cq_id: string; execution: CheckSection; comparison: CheckSection }>;
+  regressions?: Array<{ fixture_id: string; shacl: CheckSection;
+    cqs: Array<{ cq_id: string; execution: CheckSection; comparison: CheckSection }> }>;
+  [key: string]: unknown;
+}
+export interface VerificationArtifact {
+  scope: string;
+  status: VerificationStatus;
+  current_cq_comparison_status: "unassessed";
+  tbox: ArtifactRef;
+  abox: ArtifactRef;
+  shacl: ArtifactRef;
+  candidate_tree_sha256: string;
+  contract_report: VerificationReport;
+}
+export interface AssessmentCitation { input: "artifact" | "verification"; pointer: string; quote: string }
+export interface AssessmentFinding {
+  severity: "info" | "concern" | "critical";
+  observation: string;
+  rationale: string;
+  recommendation?: string | null;
+  citations: AssessmentCitation[];
+}
+export interface AssessedArtifact {
+  target: ArtifactRef;
+  verification?: ArtifactRef | null;
+  assessment: { summary: string; findings: AssessmentFinding[] };
 }
 
 export interface SourceEvidence {
@@ -195,12 +239,25 @@ export function isArtifactKind(kind: unknown): kind is ArtifactKind {
   return kind === "tbox" || kind === "abox" || kind === "shacl";
 }
 
+export function isReviewArtifactKind(kind: unknown): kind is ReviewArtifactKind {
+  return isArtifactKind(kind) || kind === "verification" || kind === "assessment";
+}
+
 export function isArtifactDraft(content: ThreadDraftContent | undefined): content is DatamodelDraft & { kind: ArtifactKind } {
   return isArtifactKind(content?.kind);
 }
 
 export function selectedArtifactStage(content: DatamodelDraft) {
   return isArtifactKind(content.kind) ? content.stages?.find(item =>
+    item.stage_id === content.selected_artifact_stage_id && item.proposal_kind === content.kind) : undefined;
+}
+
+export function isReportDraft(content: ThreadDraftContent | undefined): content is DatamodelDraft & { kind: ReportKind } {
+  return content?.kind === "verification" || content?.kind === "assessment";
+}
+
+export function selectedReportStage(content: DatamodelDraft) {
+  return isReportDraft(content) ? content.stages?.find(item =>
     item.stage_id === content.selected_artifact_stage_id && item.proposal_kind === content.kind) : undefined;
 }
 
@@ -230,7 +287,7 @@ export type DraftReviewKind = "model_review" | "cq_review" | "artifact_review" |
 export type DraftReviewDecision = "reviewed" | "changes_requested";
 
 export function currentDraftReview(thread: Thread, items: readonly ThreadItem[],
-  reviewKind: DraftReviewKind, artifactKind?: ArtifactKind, artifactStageId?: string | null): ThreadItem | undefined {
+  reviewKind: DraftReviewKind, artifactKind?: ReviewArtifactKind, artifactStageId?: string | null): ThreadItem | undefined {
   const task = reviewKind === "extraction_review" ? "extraction" : "datamodel";
   if (thread.task !== task || !thread.current_draft ||
       (reviewKind === "artifact_review" && (!artifactKind || !artifactStageId))) return undefined;
@@ -242,7 +299,7 @@ export function currentDraftReview(thread: Thread, items: readonly ThreadItem[],
 }
 
 export function hasCurrentDraftReview(thread: Thread, items: readonly ThreadItem[],
-  reviewKind: DraftReviewKind, artifactKind?: ArtifactKind, artifactStageId?: string | null): boolean {
+  reviewKind: DraftReviewKind, artifactKind?: ReviewArtifactKind, artifactStageId?: string | null): boolean {
   return Boolean(currentDraftReview(thread, items, reviewKind, artifactKind, artifactStageId));
 }
 

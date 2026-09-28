@@ -101,15 +101,15 @@ class PromptStage(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     id: str = Field(pattern=r"^[a-z][a-z0-9_-]*$")
-    parser: Literal["annotation", "cq", "plan", "model", "tbox", "abox", "shacl", "extract"]
-    validator: Literal["annotation", "cq", "plan", "model", "tbox", "abox", "shacl", "extract"]
+    parser: Literal["annotation", "cq", "plan", "model", "tbox", "abox", "shacl", "verify_abox", "ai_review", "extract"]
+    validator: Literal["annotation", "cq", "plan", "model", "tbox", "abox", "shacl", "verify_abox", "ai_review", "extract"]
     depends_on: tuple[str, ...] = ()
     inputs: dict[str, str] = Field(default_factory=dict, exclude_if=lambda value: not value)
     tools: tuple[Literal[
         "term_lookup", "accepted_examples", "term_details", "term_neighbors",
         "term_search", "term_contracts", "similar_examples", "source_reference",
     ], ...] = ()
-    messages: tuple[PromptMessage, ...] = Field(min_length=1)
+    messages: tuple[PromptMessage, ...] = ()
 
 
 class PromptBasedOnComponent(BaseModel):
@@ -141,6 +141,11 @@ class PromptSet(BaseModel):
     def known_sources_and_dependencies(self) -> Self:
         previous: set[str] = set()
         for stage in self.stages:
+            if stage.parser == "verify_abox":
+                if self.schema_version != 2 or stage.messages or stage.tools:
+                    raise ValueError("deterministic ABox verification has no messages or tools")
+            elif not stage.messages:
+                raise ValueError(f"stage {stage.id} needs prompt messages")
             if stage.parser != stage.validator:
                 raise ValueError("stage parser and validator must have the same contract")
             if len(set(stage.tools)) != len(stage.tools):
@@ -157,7 +162,8 @@ class PromptSet(BaseModel):
                 raise ValueError("version 2 derives dependencies from typed inputs")
             if self.schema_version == 2 and any(
                 producer not in previous and not (
-                    stage.parser in {"cq", "plan"} and port == "cqs" and producer == PREPARED_CQS
+                    stage.parser in {"cq", "plan", "ai_review"}
+                    and port == "cqs" and producer == PREPARED_CQS
                 )
                 for port, producer in stage.inputs.items()
             ):
@@ -189,7 +195,8 @@ class PromptSet(BaseModel):
                         source != "examples" or not 1 <= count <= 20
                     ):
                         raise ValueError("only examples may take a count from 1 to 20")
-            if self.schema_version == 2 and bound_markers != set(stage.inputs):
+            if (self.schema_version == 2 and stage.parser != "verify_abox"
+                    and bound_markers != set(stage.inputs)):
                 raise ValueError(f"stage {stage.id} has an unused typed input")
             previous.add(stage.id)
         return self

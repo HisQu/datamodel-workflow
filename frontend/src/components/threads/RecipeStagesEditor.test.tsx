@@ -151,3 +151,31 @@ test("inserting another ontology stage preserves the model's chosen producer unt
   expect(rebound.stages[3].inputs?.tbox).toBe("tbox_2");
   expect(rebound.stages[3].messages[0].template).toContain("{input.tbox}");
 });
+
+test("catalogued deterministic verification binds three parts without prompt or tools", () => {
+  const refs = (["tbox", "abox", "shacl"] as const).map(type => ({ id: type, parser: type,
+    validator: type, inputs: {}, tools: [], messages: [{ role: "user" as const, template: type }] }));
+  const deterministicType: RecipeStageType = { type: "verify_abox", output: "verification",
+    execution_mode: "deterministic", starter_messages: [], tools: [], inputs: [
+      { name: "tbox", accepts: "tbox", required: true },
+      { name: "abox", accepts: "abox", required: true },
+      { name: "shacl", accepts: "shacl", required: true },
+    ] };
+  const catalog: RecipeStageType[] = [...types,
+    ...refs.map(ref => ({ type: ref.parser, output: ref.parser, inputs: [], tools: [] })), deterministicType];
+  const prior: RecipeSet = { schema_version: 2, id: "verify", stages: [
+    ...refs,
+    { id: "model", parser: "model", validator: "model", inputs: {}, messages: [] },
+  ] };
+  const verify = { id: "verify_abox", parser: "verify_abox" as const, validator: "verify_abox" as const,
+    inputs: {}, tools: [], messages: [] };
+  const result = insertRecipeStage(prior, verify, deterministicType, catalog);
+  expect(result.stages.at(-1)).toMatchObject({ parser: "verify_abox",
+    inputs: { tbox: "tbox", abox: "abox", shacl: "shacl" }, messages: [], tools: [] });
+  expect(validOrder(result.stages, catalog)).toBe(true);
+  render(<RecipeStagesEditor recipe={result} types={catalog} busy={false} onChange={jest.fn()} onAdd={jest.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "verify_abox_2" }));
+  expect(screen.getByText("threads.recipeDeterministicStep")).toBeTruthy();
+  expect(screen.queryByLabelText("threads.recipePromptSection")).toBeNull();
+  expect(screen.getAllByLabelText(/threads.recipeInput/)).toHaveLength(3);
+});

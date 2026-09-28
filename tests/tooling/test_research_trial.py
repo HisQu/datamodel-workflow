@@ -192,3 +192,87 @@ def test_artifact_parts_sequence_projects_existing_model_fixture_once(tmp_path):
                     assert proposal == projected[kind]
             assert research_trial_provider.load_cursor(cursor) == ("artifact-parts", index + 1)
         assert call(prompt(7, "model", "D2 composed model trial:"))[0] == 409
+
+
+@pytest.mark.integration
+def test_verification_assessment_sequence_cites_bound_failure(tmp_path):
+    cursor = tmp_path / "cursor.txt"
+    cursor.write_text(json.dumps({"scenario": "verification-assessment", "step": 0}),
+                      encoding="utf-8")
+    sources = fixture_sources()
+    blocks = {
+        "plan": "Exact selected source revisions and segment offsets:\n" + json.dumps(sources),
+        "part": "Sources: " + json.dumps(sources),
+    }
+    contracts = {
+        "plan": ("Research intent:", "PlanProposal"),
+        "tbox": ("Propose only TBox declarations", "TBoxProposal"),
+        "abox": ("Propose only source-grounded ABox assertions", "ABoxProposal"),
+        "shacl": ("Propose only owned SHACL shapes", "SHACLProposal"),
+        "ai_review": ("Assess the exact bound proposal", "AssessmentProposal"),
+    }
+    upstream = {1: ("plan",), 2: ("plan", "tbox"),
+                3: ("plan", "tbox", "abox")}
+    violation = "Less than 2 values"
+    verification = {
+        "status": "failed",
+        "tbox": {"producer_id": "tbox"},
+        "abox": {"producer_id": "abox"},
+        "shacl": {"producer_id": "shacl"},
+        "contract_report": {"shacl": {
+            "status": "failed",
+            "detail": f"MinCountConstraintComponent: {violation}",
+        }},
+    }
+    proposals = {}
+
+    def prompt(index: int, kind: str, tag: str, *, report: dict = verification,
+               wrong_abox: bool = False) -> str:
+        local = index if index < 4 else index - 4
+        bound = (("abox", "verification") if kind == "ai_review"
+                 else upstream.get(local, ()))
+        abox = json.loads(json.dumps(proposals.get("abox", {})))
+        if abox.get("evidence"):
+            abox["evidence"][0]["rationale"] = None
+            abox["evidence"][0]["object"].update({"datatype": None, "language": None})
+        if wrong_abox:
+            abox["abox"] = abox["abox"].replace("own:alice", "own:bob")
+        values = {"abox": abox, "verification": report}
+        return "\n".join((
+            *contracts[kind], tag,
+            blocks["plan" if kind == "plan" else "part"],
+            *(f"Bound {port} proposal:\n{json.dumps(values.get(port, {}))}"
+              for port in bound),
+        ))
+
+    with running_provider(cursor) as (server, call):
+        assert call(prompt(0, "ai_review", "D2 assessment trial:"))[0] == 409
+        for index, (kind, tag, _) in enumerate(research_trial_provider.VALIDATION_STEPS):
+            if kind == "ai_review":
+                wrong = {**verification, "status": "passed"}
+                assert call(prompt(index, kind, tag, report=wrong))[0] == 409
+                malformed = {**verification, "contract_report": []}
+                assert call(prompt(index, kind, tag, report=malformed))[0] == 409
+                assert call(prompt(index, kind, tag, wrong_abox=True))[0] == 409
+                assert server.step == index
+            response = call(prompt(index, kind, tag))
+            assert response[0] == 200
+            proposal = json.loads(response[1]["choices"][0]["message"]["content"])
+            if kind == "abox":
+                proposals["abox"] = proposal
+                assert proposal["evidence"][0]["source_id"] == sources[0]["source_id"]
+            if kind == "shacl":
+                assert "sh:minCount 2" in proposal["shapes"]
+                assert "sh:minCount 1" not in proposal["shapes"]
+            if kind == "ai_review":
+                assert set(proposal) == {"summary", "findings"}
+                citations = proposal["findings"][0]["citations"]
+                assert citations[0] == {"input": "verification",
+                                        "pointer": "/contract_report/shacl/detail",
+                                        "quote": violation}
+                assert citations[1]["input"] == "artifact"
+                assert proposal["findings"][0]["severity"] == "critical"
+            assert research_trial_provider.load_cursor(cursor) == (
+                "verification-assessment", index + 1,
+            )
+        assert call(prompt(8, "ai_review", "D2 assessment trial:"))[0] == 409

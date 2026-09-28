@@ -1,12 +1,14 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { isArtifactDraft, isArtifactKind, selectedArtifactStage, sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
+import { AssessedArtifact, isArtifactDraft, isReportDraft, isReviewArtifactKind, selectedArtifactStage, selectedReportStage,
+  sourceDocumentsForDraft, Thread, ThreadItem, VerificationArtifact } from "../../threads/types";
 import { getThreadWorkspace, threadWorkspaceGeneration, updateThreadWorkspace } from "../../threads/workspaceMemory";
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS } from "../ui/formStyles";
 import ModelDraftReview from "./ModelDraftReview";
 import CQDraftReview from "./CQDraftReview";
 import ArtifactDraftReview from "./ArtifactDraftReview";
+import ReportDraftReview from "./ReportDraftReview";
 import ExtractionDraftReview from "./ExtractionDraftReview";
 import CQDecisionHistory from "./CQDecisionHistory";
 import SelectedCQEvidence from "./SelectedCQEvidence";
@@ -86,7 +88,11 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
           const modelling = item.body.content?.kind === "datamodel" ? item.body.content : null;
           const cqs = item.body.content?.kind === "cqs" ? item.body.content : null;
           const artifact = isArtifactDraft(item.body.content) ? item.body.content : null;
+          const assessed = isReportDraft(item.body.content) ? item.body.content : null;
           const extraction = item.body.content?.kind === "extraction" ? item.body.content : null;
+          const reportProposal = assessed ? selectedReportStage(assessed)?.proposal : undefined;
+          const verification = assessed?.kind === "verification" ? reportProposal as unknown as VerificationArtifact | undefined : undefined;
+          const assessment = assessed?.kind === "assessment" ? reportProposal as unknown as AssessedArtifact | undefined : undefined;
           const sourceDocuments = modelling || cqs || artifact || extraction ? sourceDocumentsForDraft(item, attemptsById) : {};
           const report = item.body.content?.report;
           const revision = typeof item.body.revision === "number" ? item.body.revision : null;
@@ -94,12 +100,13 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
             {report ? (cqs ?
               (report.valid ? t("threads.cqChecksPassed") : t("threads.cqChecksNeedWork")) : modelling ?
               (report.valid ? t("threads.modelChecksPassed") : t("threads.modelChecksNeedWork")) : artifact ?
-              (report.valid ? t("threads.artifactChecksPassed") : t("threads.artifactChecksNeedWork")) : extraction ?
+              (report.valid ? t("threads.artifactChecksPassed") : t("threads.artifactChecksNeedWork")) : assessed ?
+              (report.valid ? t(`threads.reportComputed.${assessed.kind}`) : t(`threads.reportNeedsWork.${assessed.kind}`)) : extraction ?
               (report.valid ? t("threads.extractionChecksPassed") : t("threads.extractionChecksNeedWork")) :
               (report.valid ? t("threads.validDraft") : t("threads.invalidDraft"))) : t("threads.draftSaved")}
             <time dateTime={item.created_at}>{time}</time></>;
           return <li className="threads-artifact" key={item.item_id}>
-            {(modelling ?? cqs ?? artifact)?.assistant_messages?.filter(message => message.text.trim()).map((message, index) =>
+            {(modelling ?? cqs ?? artifact ?? assessed)?.assistant_messages?.filter(message => message.text.trim()).map((message, index) =>
               <div className="threads-message threads-assistant-message" key={`${message.stage_id}-${index}`}>
                 <div className="threads-message-meta"><strong>{t("threads.assistant")}</strong>
                   <span>{message.stage_id}{message.source_id ? ` · ${message.source_id}` : ""}</span>
@@ -115,6 +122,12 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
             </details> : cqs ? <details><summary>{heading}</summary>
               {item.item_id === thread.current_draft?.item_id ? <p>{t("threads.cqDraftSaved")}</p> :
                 <CQDraftReview content={cqs} revision={revision ?? undefined} />}
+            </details> : assessed ? <details><summary>{heading}</summary>
+              {item.item_id === thread.current_draft?.item_id ? <p>{verification ?
+                t("threads.verificationOutcome", { status: t(`threads.verificationStatus.${verification.status}`),
+                  scope: t(`threads.verificationScope.${verification.scope}`, { defaultValue: verification.scope }) }) :
+                assessment?.assessment?.summary || t("threads.draftSaved")}</p> :
+                <ReportDraftReview content={assessed} revision={revision ?? undefined} />}
             </details> : artifact ? <details><summary>{heading}</summary>
               {item.item_id === thread.current_draft?.item_id ?
                 <p>{selectedArtifactStage(artifact)?.proposal?.summary || t("threads.draftSaved")}</p> :
@@ -132,7 +145,7 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
         }
         const heading = <>{t(`threads.item.${item.type}`, { defaultValue: item.type })}<time dateTime={item.created_at}>{time}</time></>;
         const detail = item.type === "status" ? String(item.body.to ?? "") :
-          item.type === "artifact_review" ? `${isArtifactKind(item.body.artifact_kind) ?
+          item.type === "artifact_review" ? `${isReviewArtifactKind(item.body.artifact_kind) ?
             `${t(`threads.artifactKind.${item.body.artifact_kind}`)} · ` : ""}${t(`threads.reviewDecision.${String(item.body.decision ?? "")}`)}` :
           item.type === "model_review" || item.type === "cq_review" || item.type === "extraction_review" ?
             t(`threads.reviewDecision.${String(item.body.decision ?? "")}`) :

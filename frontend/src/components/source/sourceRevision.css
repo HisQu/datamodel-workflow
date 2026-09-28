@@ -19,3 +19,13 @@
 .source-revisions-comparison { margin-top: 1rem; border-top: 1px solid var(--app-border); padding-top: .7rem; }
 .source-revisions-comparison summary { cursor: pointer; color: var(--app-accent); }
 .source-revisions-notice { margin: .5rem .25rem 0; font-size: .85rem; color: var(--app-text-muted); }
+.source-derivatives { margin-top: .8rem; border: 1px solid var(--app-border); border-radius: var(--app-radius-md); background: var(--app-surface); }
+.source-derivatives > summary { cursor: pointer; padding: .8rem 1rem; font-weight: 600; }
+.source-derivatives-body { padding: 0 1rem 1rem; }
+.source-derivatives-history { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0; }
+.source-derivatives-create, .source-derivatives-inspected { border-top: 1px solid var(--app-border); margin-top: .8rem; padding-top: .8rem; }
+.source-derivatives-create input, .source-derivatives-create select { display: block; margin: .3rem 0 .7rem; width: 100%; }
+.source-derivatives-segments { max-height: 23rem; overflow-y: auto; }
+.source-derivatives-segment { border-top: 1px solid var(--app-border); padding: .55rem 0; }
+.source-derivatives-segment .source-revisions-meta { margin-left: .5rem; }
+.source-derivatives-segment pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: .35rem 0; }

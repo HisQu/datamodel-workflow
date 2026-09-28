@@ -1,7 +1,7 @@
 import React from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import ThreadDetail from "./ThreadDetail";
-import { sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
+import { DatamodelDraft, sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
 import { clearThreadWorkspaceMemory } from "../../threads/workspaceMemory";
 
 jest.mock("react-i18next", () => ({
@@ -434,4 +434,82 @@ test("an invalid artifact offers changes but cannot be marked reviewed", () => {
   expect(screen.queryByRole("button", { name: "threads.markReviewed" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "threads.requestChanges" }));
   expect(onReviewModel).toHaveBeenCalledWith("changes_requested");
+});
+
+test("a computed failing verification shows scope, skipped checks and exact report-only review", () => {
+  const modelThread: Thread = { ...thread("A", "verify-draft"), task: "datamodel", status: "needs_review" };
+  const ref = (producer_id: string, kind: string) => ({ producer_id, kind, sha256: "a".repeat(64) });
+  const section = (status: "passed" | "failed" | "skipped" | "unavailable", detail: string) => ({ status, detail });
+  const verification = { scope: "abox_against_selected_tbox_shacl", status: "failed",
+    current_cq_comparison_status: "unassessed", tbox: ref("ontology", "tbox"), abox: ref("data", "abox"),
+    shacl: ref("shapes", "shacl"), candidate_tree_sha256: "b".repeat(64), contract_report: {
+      syntax: section("passed", "RDF parsed"), vocabulary: section("skipped", "No owned term inventory"),
+      shape_syntax: section("passed", "SHACL parsed"), shacl: section("failed", "Missing required date"),
+      catalogue: section("skipped", "Current expectations not reviewed"),
+      robot: section("unavailable", "Reasoner offline"),
+      cqs: [{ cq_id: "q1", execution: section("passed", "Query ran"),
+        comparison: section("skipped", "No current expectation") }],
+      regressions: [{ fixture_id: "reviewed-example", shacl: section("passed", "Known sample conforms"),
+        cqs: [{ cq_id: "q1", execution: section("passed", "Regression query ran"),
+          comparison: section("failed", "Expected answer changed") }] }],
+    } };
+  const history: ThreadItem[] = [{ item_id: "verify-draft", sequence: 1, type: "draft", created_at: "",
+    body: { revision: 1, content: { kind: "verification", schema_version: 1,
+      selected_artifact_stage_id: "verify-final", report: { valid: true, issues: [] }, stages: [
+        { stage_id: "verify-old", proposal_kind: "verification", report: { valid: true, issues: [] },
+          proposal: { status: "passed", scope: "wrong" } },
+        { stage_id: "verify-final", proposal_kind: "verification", report: { valid: true, issues: [] },
+          proposal: verification as unknown as NonNullable<NonNullable<DatamodelDraft["stages"]>[number]["proposal"]> },
+      ] } } }];
+  const onReviewModel = jest.fn(async () => {});
+  const view = render(<ThreadDetail {...actions} thread={modelThread} items={history} onReviewModel={onReviewModel}
+    onTryExtraction={jest.fn()} publicationReady />);
+  const card = within(screen.getByRole("region", { name: "threads.reportDraftReview.verification" }));
+  expect(card.getByText("threads.reportComputed.verification")).toBeTruthy();
+  expect(card.getByText(/Missing required date/)).toBeTruthy();
+  expect(card.getByText(/No owned term inventory/)).toBeTruthy();
+  expect(card.getByText("reviewed-example")).toBeTruthy();
+  expect(card.getByText(/Expected answer changed/)).toBeTruthy();
+  expect(card.getByText("threads.verificationCQComparison")).toBeTruthy();
+  expect(card.getByText("ontology")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "threads.tryExtractionDraft" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "threads.markReviewed" }));
+  expect(onReviewModel).toHaveBeenCalledWith("reviewed");
+  view.rerender(<ThreadDetail {...actions} thread={{ ...modelThread, status: "accepted" }} items={[...history,
+    { item_id: "verify-review", sequence: 2, type: "artifact_review", created_at: "", body: {
+      draft_item_id: "verify-draft", draft_revision: 1, artifact_kind: "verification",
+      artifact_stage_id: "verify-final", decision: "reviewed",
+    } }]} onReviewModel={onReviewModel} publicationReady />);
+  expect(within(screen.getByRole("region", { name: "threads.reportDraftReview.verification" }))
+    .getByText("threads.reviewDecision.reviewed")).toBeTruthy();
+  expect(screen.queryByText("threads.publicationUnavailable")).toBeNull();
+});
+
+test("AI assessment renders bound artifact/report references and findings without model authority", () => {
+  const modelThread: Thread = { ...thread("A", "assessment-draft"), task: "datamodel", status: "needs_review" };
+  const history: ThreadItem[] = [{ item_id: "assessment-draft", sequence: 1, type: "draft", created_at: "",
+    body: { revision: 1, content: { kind: "assessment", schema_version: 1,
+      selected_artifact_stage_id: "review-final", report: { valid: true, issues: [] }, stages: [
+        { stage_id: "review-final", proposal_kind: "assessment", report: { valid: true, issues: [] }, proposal: {
+          target: { producer_id: "data", kind: "abox", sha256: "a".repeat(64) },
+          verification: { producer_id: "verify", kind: "verification", sha256: "b".repeat(64) },
+          assessment: { summary: "Two issues need review", findings: [{ severity: "concern",
+            observation: "Date missing", rationale: "The verified data lacks a date.",
+            recommendation: "Check the source passage.", citations: [
+              { input: "artifact", pointer: "/abox", quote: "example triples" },
+              { input: "verification", pointer: "/contract_report/shacl/detail", quote: "Missing date" },
+            ] }] },
+        } },
+      ] } } }];
+  render(<ThreadDetail {...actions} thread={modelThread} items={history} onReviewModel={jest.fn(async () => {})}
+    onTryExtraction={jest.fn()} publicationReady />);
+  const card = within(screen.getByRole("region", { name: "threads.reportDraftReview.assessment" }));
+  expect(card.getByText(/Date missing/)).toBeTruthy();
+  expect(card.getByText("/abox")).toBeTruthy();
+  expect(card.getByText("example triples")).toBeTruthy();
+  expect(card.getByText("/contract_report/shacl/detail")).toBeTruthy();
+  expect(card.getByText("Missing date")).toBeTruthy();
+  expect(card.getByText("threads.assessmentReferences")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "threads.tryExtractionDraft" })).toBeNull();
+  expect(screen.queryByText("threads.publicationUnavailable")).toBeNull();
 });

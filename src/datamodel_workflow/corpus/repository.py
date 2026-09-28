@@ -11,6 +11,7 @@ from pymongo.read_concern import ReadConcern
 
 from ..projects.corpus_sources import SourceRecord
 from ..text_references import DocumentRef, document_reference
+from .derivative_store import DerivativeStore
 from .generation_members import GenerationMembers, document_id_filter
 from .revision_encoding import (
     _as_revision, _as_summary, _digest, _head_key, _listing_cursor,
@@ -55,6 +56,7 @@ class CorpusRepository:
         self.revisions: Any = database["corpus_revisions"]
         self.heads: Any = database["corpus_heads"]
         self.generations = GenerationMembers(database)
+        self.derivatives = DerivativeStore(database, self)
         self.visibility = CorpusVisibility(database)
         self.max_sections = max_sections
         self.max_characters = max_characters
@@ -94,6 +96,7 @@ class CorpusRepository:
 
     async def ensure_indexes(self) -> None:
         await self.generations.ensure_indexes()
+        await self.derivatives.ensure_indexes()
         await self.revisions.create_index([
             ("project_id", 1), ("corpus_id", 1), ("document_id", 1),
             ("activated", 1), ("sequence", -1), ("_id", -1),

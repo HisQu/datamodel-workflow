@@ -16,6 +16,7 @@ const view = (revision: string, sections: string[], options: { current?: string;
   revision: { document: ref(revision), sections, parent: revision === "r1" ? null : ref("r1"),
     author_id: "editor", reason: "OCR correction", created_at: "2026-09-24T00:00:00Z", origin: "manual" },
   current: ref(options.current ?? revision), original: ref("r1"), can_edit: options.canEdit ?? true, activated: true,
+  derivative_recipes: [],
 });
 
 beforeEach(() => {
@@ -34,13 +35,15 @@ beforeEach(() => {
 });
 
 test("standalone Sources can show source text initially while the Regest default stays collapsed", async () => {
-  const standalone = render(<SourceRevisionPanel documentId="a/b" initiallyOpen />);
+  const standalone = render(<SourceRevisionPanel documentId="a/b" initiallyOpen showDerivatives />);
   await screen.findByLabelText("sourceRevisions.section 1");
   expect(standalone.container.querySelector(".source-revisions > details")).toHaveAttribute("open");
+  expect(screen.getByText("sourceDerivatives.title")).toBeInTheDocument();
   standalone.unmount();
   const regest = render(<SourceRevisionPanel documentId="a/b" />);
   await screen.findByText(/sourceRevisions.title/);
   expect(regest.container.querySelector(".source-revisions > details")).not.toHaveAttribute("open");
+  expect(screen.queryByText("sourceDerivatives.title")).not.toBeInTheDocument();
 });
 
 async function startEdit() {
@@ -275,8 +278,9 @@ test("initial read failure exposes an error and retry", async () => {
     if (url.includes("/api/corpus/history?")) return { items: [], next_before: null };
     throw new Error(url);
   });
-  render(<SourceRevisionPanel documentId="a/b" />);
+  render(<SourceRevisionPanel documentId="a/b" showDerivatives />);
   expect(await screen.findByText("sourceRevisions.unavailable")).toBeInTheDocument();
+  expect(screen.getByText("sourceDerivatives.title")).toBeInTheDocument();
   fireEvent.click(screen.getByText(/sourceRevisions.title/));
   expect(await screen.findByRole("alert")).toHaveTextContent("offline");
   fireEvent.click(screen.getByText("sourceRevisions.retry"));

@@ -14,6 +14,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Lock
 
+from src.datamodel_workflow.generation.stages.artifacts import ABoxProposal
+
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "scripts" / "testdata" / "research_trial"
@@ -41,10 +43,25 @@ ARTIFACT_STEPS = (
     ("shacl", "D2 composed model trial:", MODEL_FIXTURE),
     ("model", "D2 composed model trial:", MODEL_FIXTURE),
 )
+VERIFICATION_STEPS = (
+    ("plan", "D2 verification trial:", "plan_initial.json"),
+    ("tbox", "D2 verification trial:", MODEL_FIXTURE),
+    ("abox", "D2 verification trial:", MODEL_FIXTURE),
+    ("shacl", "D2 verification trial:", MODEL_FIXTURE),
+)
+ASSESSMENT_STEPS = (
+    ("plan", "D2 assessment trial:", "plan_initial.json"),
+    ("tbox", "D2 assessment trial:", MODEL_FIXTURE),
+    ("abox", "D2 assessment trial:", MODEL_FIXTURE),
+    ("shacl", "D2 assessment trial:", MODEL_FIXTURE),
+    ("ai_review", "D2 assessment trial:", ""),
+)
+VALIDATION_STEPS = VERIFICATION_STEPS + ASSESSMENT_STEPS
 SCENARIOS = {
     "research-loop": RESEARCH_LOOP_STEPS,
     "cq-only": CQ_ONLY_STEPS,
     "artifact-parts": ARTIFACT_STEPS,
+    "verification-assessment": VALIDATION_STEPS,
 }
 AUTHOR_QUESTION = "Which petitioner is named in each selected record?"
 CQ_REVISION = "Who petitioned in each record?"
@@ -89,7 +106,7 @@ def validate_cq_prompt(content: str, index: int) -> None:
         raise ValueError("CQ revision omitted the saved correction")
 
 
-def validate_artifact_prompt(content: str, index: int, kind: str) -> None:
+def validate_part_prompt(content: str, kind: str, upstream: tuple[str, ...]) -> None:
     expected = {
         "plan": ("Research intent:", "PlanProposal"),
         "tbox": ("Propose only TBox declarations", "TBoxProposal"),
@@ -98,21 +115,41 @@ def validate_artifact_prompt(content: str, index: int, kind: str) -> None:
         "model": ("Complete the bound ontology proposal", "ModelCompletionProposal"),
     }
     if any(marker not in content for marker in expected[kind]):
-        raise ValueError(f"Artifact step {index + 1} omitted its {kind} contract")
-    if index >= 4:
-        upstream = {
-            4: ("plan",), 5: ("plan", "tbox"),
-            6: ("plan", "tbox", "abox"),
-            7: ("plan", "tbox", "abox", "shacl"),
-        }[index]
-        if any(f"Bound {port} proposal:" not in content for port in upstream):
-            raise ValueError(f"Artifact step {index + 1} omitted its bound upstream output")
+        raise ValueError(f"Artifact prompt omitted its {kind} contract")
+    if any(f"Bound {port} proposal:" not in content for port in upstream):
+        raise ValueError("Artifact prompt omitted its bound upstream output")
+
+
+def validate_artifact_prompt(content: str, index: int, kind: str) -> None:
+    upstream = {
+        4: ("plan",), 5: ("plan", "tbox"),
+        6: ("plan", "tbox", "abox"),
+        7: ("plan", "tbox", "abox", "shacl"),
+    }.get(index, ())
+    validate_part_prompt(content, kind, upstream)
+
+
+def validate_validation_prompt(content: str, index: int, kind: str) -> None:
+    if kind == "ai_review":
+        required = ("Assess the exact bound proposal", "AssessmentProposal",
+                    "Bound abox proposal:", "Bound verification proposal:")
+        if any(marker not in content for marker in required):
+            raise ValueError("Assessment prompt omitted its exact bound contract")
+        return
+    local_index = index if index < len(VERIFICATION_STEPS) else index - len(VERIFICATION_STEPS)
+    upstream = {
+        1: ("plan",), 2: ("plan", "tbox"),
+        3: ("plan", "tbox", "abox"),
+    }.get(local_index, ())
+    validate_part_prompt(content, kind, upstream)
 
 
 def _alice_source_id(prompt: str, kind: str, scenario: str) -> str:
     marker = (
         "Exact source and offsets:" if kind == "extract"
-        else "Sources:" if (kind == "cq" or scenario == "artifact-parts" and kind != "plan")
+        else "Sources:" if (kind == "cq" or scenario in {
+            "artifact-parts", "verification-assessment",
+        } and kind != "plan")
         else "Exact selected source revisions and segment offsets:"
     )
     before, separator, after = prompt.partition(marker)
@@ -139,9 +176,61 @@ def _alice_source_id(prompt: str, kind: str, scenario: str) -> str:
                 if item["document"]["document_id"] == "99993101")
 
 
-def fixture_reply(scenario: str, kind: str, filename: str, source_id: str) -> str:
+def _bound_proposal(prompt: str, port: str) -> dict:
+    _, separator, after = prompt.partition(f"Bound {port} proposal:")
+    if not separator:
+        raise ValueError(f"Assessment omitted bound {port} proposal")
+    value, _ = json.JSONDecoder().raw_decode(after.lstrip())
+    if not isinstance(value, dict):
+        raise ValueError(f"Bound {port} proposal has wrong shape")
+    return value
+
+
+def assessment_reply(prompt: str, source_id: str) -> str:
+    artifact = _bound_proposal(prompt, "abox")
+    expected = ABoxProposal.model_validate_json(fixture_reply(
+        "verification-assessment", "abox", MODEL_FIXTURE, source_id,
+    )).model_dump(mode="json")
+    if artifact != expected:
+        raise ValueError("Assessment did not bind the exact fixture ABox")
+    verification = _bound_proposal(prompt, "verification")
+    report = verification.get("contract_report", {})
+    if not isinstance(report, dict):
+        raise ValueError("Assessment verification report has wrong shape")
+    shacl = report.get("shacl", {})
+    refs = tuple(verification.get(port) for port in ("tbox", "abox", "shacl"))
+    if not isinstance(shacl, dict) or any(not isinstance(ref, dict) for ref in refs):
+        raise ValueError("Assessment verification references have wrong shape")
+    detail = shacl.get("detail", "")
+    violation = "Less than 2 values"
+    if (verification.get("status") != "failed" or shacl.get("status") != "failed"
+            or "MinCountConstraintComponent" not in detail or violation not in detail
+            or tuple(ref.get("producer_id") for ref in refs) != (
+                "tbox", "abox", "shacl")):
+        raise ValueError("Assessment omitted the exact failing SHACL verification")
+    return json.dumps({
+        "summary": "The proposed ABox fails the bound SHACL minimum-count check; a historian must review it.",
+        "findings": [{
+            "severity": "critical",
+            "observation": "The proposed petition has one petitioner, while the selected shape requires two.",
+            "rationale": "The deterministic verifier reports a minimum-count violation for the proposed petition.",
+            "recommendation": "Review the shape requirement and source evidence; do not invent a second petitioner.",
+            "citations": [
+                {"input": "verification", "pointer": "/contract_report/shacl/detail",
+                 "quote": violation},
+                {"input": "artifact", "pointer": "/abox",
+                 "quote": "own:petitioner own:alice"},
+            ],
+        }],
+    }, ensure_ascii=False)
+
+
+def fixture_reply(scenario: str, kind: str, filename: str, source_id: str,
+                  prompt: str = "") -> str:
+    if kind == "ai_review" and scenario == "verification-assessment":
+        return assessment_reply(prompt, source_id)
     reply = (FIXTURES / filename).read_text(encoding="utf-8")
-    if scenario == "artifact-parts" and kind != "plan":
+    if scenario in {"artifact-parts", "verification-assessment"} and kind != "plan":
         fixture = json.loads(reply)
         fields = {
             "tbox": ("summary", "tbox", "tbox_removals_nt"),
@@ -152,6 +241,11 @@ def fixture_reply(scenario: str, kind: str, filename: str, source_id: str) -> st
         proposal = {field: (fixture.get(field, "") if field in {
             "tbox_removals_nt", "shape_removals_nt",
         } else fixture[field]) for field in fields}
+        if scenario == "verification-assessment" and kind == "shacl":
+            original = "sh:minCount 1"
+            if proposal["shapes"].count(original) != 1:
+                raise ValueError("Fixture shape cardinality changed")
+            proposal["shapes"] = proposal["shapes"].replace(original, "sh:minCount 2")
         if kind == "abox":
             for evidence in proposal["evidence"]:
                 if evidence["source_id"] != "{alice_source_id}":
@@ -235,6 +329,8 @@ class FixtureHandler(BaseHTTPRequestHandler):
                     raise ValueError(f"Unexpected prompt for fixture step {index + 1}")
                 if self.server.scenario == "artifact-parts":
                     validate_artifact_prompt(content, index, kind)
+                elif self.server.scenario == "verification-assessment":
+                    validate_validation_prompt(content, index, kind)
                 elif self.server.scenario == "cq-only":
                     validate_cq_prompt(content, index)
                 else:
@@ -242,7 +338,8 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 if kind == "extract" and "Bob petitioned" in content:
                     raise ValueError("Extraction must use the selected Alice record only")
                 source_id = _alice_source_id(content, kind, self.server.scenario)
-                reply = fixture_reply(self.server.scenario, kind, filename, source_id)
+                reply = fixture_reply(self.server.scenario, kind, filename, source_id,
+                                      content)
                 self.server.advance()
         except (KeyError, TypeError, ValueError, OSError, json.JSONDecodeError) as error:
             self._json(409, {"error": {"message": str(error)}})

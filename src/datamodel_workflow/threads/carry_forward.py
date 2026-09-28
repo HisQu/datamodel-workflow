@@ -118,8 +118,10 @@ def carry_forward(
     selection: tuple[str, str] | None = None
     selected_cq_id: str | None = None
     selected_artifact_id: str | None = None
-    artifact_kind: Literal["tbox", "abox", "shacl"] | None = None
-    if content and draft and content.get("kind") in {"datamodel", "cqs", "tbox", "abox", "shacl"}:
+    artifact_kind: Literal["tbox", "abox", "shacl", "verification", "assessment"] | None = None
+    if content and draft and content.get("kind") in {
+        "datamodel", "cqs", "tbox", "abox", "shacl", "verification", "assessment",
+    }:
         selected_attempt = by_id.get(draft["body"].get("attempt_id"))
         prepared = (selected_attempt["body"].get("prepared")
                     if selected_attempt and selected_attempt.get("type") == "attempt" else None)
@@ -131,10 +133,14 @@ def carry_forward(
                 selected_cq_id = content.get("selected_cq_stage_id")
                 if selected_cq_id != terminal_artifact_stage_id(prompt_yaml, "cq"):
                     raise ValueError("CQ draft differs from its frozen terminal stage")
-            elif content.get("kind") in {"tbox", "abox", "shacl"}:
+            elif content.get("kind") in {"tbox", "abox", "shacl", "verification", "assessment"}:
                 artifact_kind = content["kind"]
                 selected_artifact_id = content.get("selected_artifact_stage_id")
-                if selected_artifact_id != terminal_artifact_stage_id(prompt_yaml, artifact_kind):
+                terminal_kind: Literal["tbox", "abox", "shacl", "verify_abox", "ai_review"] = (
+                    "verify_abox" if artifact_kind == "verification" else
+                    "ai_review" if artifact_kind == "assessment" else artifact_kind
+                )
+                if selected_artifact_id != terminal_artifact_stage_id(prompt_yaml, terminal_kind):
                     raise ValueError("artifact draft differs from its frozen terminal stage")
             else:
                 selection = terminal_model_stage_ids(prompt_yaml)

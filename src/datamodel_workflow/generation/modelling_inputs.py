@@ -19,9 +19,11 @@ from .context import CompletionSelection, FrozenModel, SourceSection, WorkflowCo
 from .examples import Example
 from .prompts import PromptSource
 from .stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
+from .stages.assessments import AssessedArtifact
 from .stages.modelling import AssertionRef, CQProposal, ModelProposal, PlanProposal, SourceDocument
+from .verification import VerificationArtifact
 
-ArtifactProposal = TBoxProposal | ABoxProposal | SHACLProposal
+ArtifactProposal = TBoxProposal | ABoxProposal | SHACLProposal | VerificationArtifact | AssessedArtifact
 StageProposal = CQProposal | PlanProposal | ModelProposal | ArtifactProposal
 
 
@@ -50,14 +52,17 @@ class PriorModellingProposal(FrozenModel):
     cqs: CQProposal | None = Field(default=None, exclude_if=lambda value: value is None)
     plan: PlanProposal | None = None
     model: ModelProposal | None = None
-    artifact_kind: Literal["tbox", "abox", "shacl"] | None = Field(
+    artifact_kind: Literal["tbox", "abox", "shacl", "verification", "assessment"] | None = Field(
         default=None, exclude_if=lambda value: value is None,
     )
     artifact: ArtifactProposal | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
     def exact_artifact_type(self) -> Self:
-        kinds = {"tbox": TBoxProposal, "abox": ABoxProposal, "shacl": SHACLProposal}
+        kinds = {
+            "tbox": TBoxProposal, "abox": ABoxProposal, "shacl": SHACLProposal,
+            "verification": VerificationArtifact, "assessment": AssessedArtifact,
+        }
         if (self.artifact_kind is None) != (self.artifact is None):
             raise ValueError("prior artifact kind and proposal must be supplied together")
         if self.artifact_kind is not None and not isinstance(self.artifact, kinds[self.artifact_kind]):

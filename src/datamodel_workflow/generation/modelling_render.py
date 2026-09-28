@@ -12,6 +12,7 @@ from .modelling_inputs import ModellingInput, PreparedModellingRun, StageProposa
 from .pipelines import resolve_installed_pipeline
 from .prompts import PREPARED_CQS, PromptSet, PromptStage, prepare_prompt, render_messages
 from .stages.artifacts import ABoxProposal, ModelCompletionProposal, SHACLProposal, TBoxProposal
+from .stages.assessments import AssessmentProposal
 from .stages.modelling import CQProposal, ModelProposal, PlanProposal
 
 
@@ -56,6 +57,8 @@ def render_modelling_stage_messages(
     artifacts: dict[str, StageProposal | list[dict[str, object]]] | None = None,
 ) -> tuple[Message, ...]:
     """Render one executable stage from its exact frozen inputs and prior outputs."""
+    if stage.parser == "verify_abox":
+        return ()
     selected = dict(values)
     if prompt_set.schema_version == 2:
         for port, producer_id in stage.inputs.items():
@@ -87,6 +90,7 @@ def render_modelling_stage_messages(
         schemas: dict[str, type[BaseModel]] = {
             "cq": CQProposal, "plan": PlanProposal, "tbox": TBoxProposal,
             "abox": ABoxProposal, "shacl": SHACLProposal,
+            "ai_review": AssessmentProposal,
         }
         schema_type = schemas.get(stage.parser)
         if schema_type is None:

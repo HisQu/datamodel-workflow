@@ -1,0 +1,117 @@
+"""Cited AI findings over exact workflow artifacts, without review authority."""
+
+from __future__ import annotations
+
+import re
+from typing import Any, Literal, Self
+
+from pydantic import BaseModel, Field, model_validator
+
+from ...content_hash import json_sha256
+from ...text_references import TextSha256
+from ..context import AnnotationIssue, FrozenModel
+from ..prompts import PREPARED_CQS
+from .modelling import parse_proposal
+
+ArtifactKind = Literal[
+    "annotations", "cqs", "plan", "tbox", "abox", "shacl", "model", "verification",
+]
+
+
+class ArtifactRef(FrozenModel):
+    producer_id: str = Field(min_length=1)
+    kind: ArtifactKind
+    sha256: TextSha256
+
+    @model_validator(mode="after")
+    def known_producer(self) -> Self:
+        if (self.producer_id != PREPARED_CQS
+                and re.fullmatch(r"[a-z][a-z0-9_-]*", self.producer_id) is None):
+            raise ValueError("artifact producer must be a stage ID or prepared.cqs")
+        if self.producer_id == PREPARED_CQS and self.kind != "cqs":
+            raise ValueError("prepared.cqs can only produce selected CQ decisions")
+        return self
+
+
+def artifact_ref(producer_id: str, kind: ArtifactKind, payload: BaseModel | object) -> ArtifactRef:
+    """Use the same canonical JSON identity for saved and assessed stage outputs."""
+    value = payload.model_dump(mode="json") if isinstance(payload, BaseModel) else payload
+    return ArtifactRef(producer_id=producer_id, kind=kind, sha256=json_sha256(value))
+
+
+class AssessmentCitation(FrozenModel):
+    input: Literal["artifact", "verification"]
+    pointer: str = Field(min_length=1, max_length=500, pattern=r"^/")
+    quote: str = Field(min_length=1, max_length=20_000)
+
+
+class AssessmentFinding(FrozenModel):
+    severity: Literal["info", "concern", "critical"]
+    observation: str = Field(min_length=1, max_length=4_000)
+    rationale: str = Field(min_length=1, max_length=8_000)
+    recommendation: str | None = Field(default=None, max_length=4_000)
+    citations: tuple[AssessmentCitation, ...] = Field(min_length=1, max_length=20)
+
+
+class AssessmentProposal(FrozenModel):
+    summary: str = Field(min_length=1, max_length=20_000)
+    findings: tuple[AssessmentFinding, ...] = Field(default=(), max_length=100)
+
+
+class AssessedArtifact(FrozenModel):
+    target: ArtifactRef
+    verification: ArtifactRef | None = None
+    assessment: AssessmentProposal
+
+    @model_validator(mode="after")
+    def verified_reference(self) -> Self:
+        if self.target.kind == "verification":
+            raise ValueError("AI assessment target must be a proposed artifact")
+        if self.verification is not None and self.verification.kind != "verification":
+            raise ValueError("assessment verification reference needs a checker report")
+        return self
+
+
+def parse_assessment(
+    raw: str,
+) -> tuple[AssessmentProposal | None, tuple[AnnotationIssue, ...]]:
+    return parse_proposal(raw, "ai_review", AssessmentProposal)
+
+
+def _pointed_string(payload: object, pointer: str) -> str | None:
+    current: Any = payload
+    for token in pointer.split("/")[1:]:
+        if re.search(r"~(?![01])", token):
+            return None
+        key = token.replace("~1", "/").replace("~0", "~")
+        if isinstance(current, dict):
+            if key not in current:
+                return None
+            current = current[key]
+        elif isinstance(current, list):
+            if not re.fullmatch(r"0|[1-9][0-9]*", key) or int(key) >= len(current):
+                return None
+            current = current[int(key)]
+        else:
+            return None
+    return current if isinstance(current, str) else None
+
+
+def validate_assessment_citations(
+    proposal: AssessmentProposal, *, artifact_payload: dict[str, object] | list[object],
+    verification_payload: dict[str, object] | None = None,
+) -> tuple[AnnotationIssue, ...]:
+    """Reject invented quotes and references outside the bound producer outputs."""
+    issues: list[AnnotationIssue] = []
+    for finding_index, finding in enumerate(proposal.findings):
+        for citation_index, citation in enumerate(finding.citations):
+            payload = (artifact_payload if citation.input == "artifact"
+                       else verification_payload)
+            value = _pointed_string(payload, citation.pointer) if payload is not None else None
+            if value is None or citation.quote not in value:
+                issues.append(AnnotationIssue(
+                    code="invalid_assessment_citation",
+                    location=f"findings.{finding_index}.citations.{citation_index}",
+                    message="citation does not quote its exact bound artifact or report field",
+                ))
+    return tuple(issues)

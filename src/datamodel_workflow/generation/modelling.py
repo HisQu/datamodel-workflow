@@ -6,7 +6,6 @@ permissions, snapshot loading, thread persistence and human acceptance remain ou
 
 from __future__ import annotations
 
-import asyncio
 import json
 from dataclasses import dataclass, replace
 from typing import Literal
@@ -22,26 +21,20 @@ from .context import (
     GenerationTurn,
     ValidationReport,
 )
-from .prompts import PREPARED_CQS, PromptSource, PromptStage
-from .execution import StageExecution, run_stage
+from .prompts import PREPARED_CQS, PromptSet, PromptSource, PromptStage
+from .execution import RunBudget, StageExecution, ToolRuntime, run_stage
 from .engine import format_annotation_example
-from .modelling_checks import CandidateCheck, check_candidate
+from .modelling_checks import CandidateCheck
+from .modelling_evaluation import (
+    StageArtifacts, assessment_inputs, evaluate_annotation, evaluate_provider,
+    run_verification,
+)
 from .pipelines import resolve_installed_pipeline
 from .prompts import placeholders, prepare_prompt
 from .request_tools import RequestToolContext
-from .stages.annotate import parse_annotation, validate_annotation
 from .stages.modelling import (
-    CQProposal,
     PlanProposal,
-    parse_model,
-    parse_cqs,
-    parse_plan,
 )
-from .stages.artifacts import (
-    ABoxProposal, SHACLProposal, TBoxProposal,
-    compose_model_proposal, parse_abox, parse_model_completion, parse_shacl, parse_tbox,
-)
-from .artifact_checks import check_artifact
 from .modelling_inputs import (
     AnnotationSourceInput as AnnotationSourceInput,
     ModellingInput as ModellingInput,
@@ -161,26 +154,25 @@ def _feedback(issues: tuple[AnnotationIssue, ...]) -> str:
     return "Correct the issues and return the complete JSON proposal, without approving it.\n" + details
 
 
-async def run_modelling(
-    prepared: PreparedModellingRun,
-    *,
-    service: CompletionService,
-    credentials: Credentials | None = None,
-    tool_context: RequestToolContext | None = None,
-) -> ModellingResult:
-    """Start each stage with explicit artifacts, not the previous provider context."""
-    from .execution import RunBudget, ToolRuntime
+def _stage_call(inputs: ModellingInput, messages: tuple[Message, ...]) -> _StageCall:
+    return _StageCall(
+        inputs.selection, messages, inputs.feedback_limit,
+        inputs.max_output_tokens, inputs.request_token_budget, inputs.temperature,
+    )
 
+
+def _check_execution_scope(
+    prepared: PreparedModellingRun, tool_context: RequestToolContext | None,
+) -> tuple[PromptSet, tuple[PromptStage, ...]]:
     inputs = prepared.inputs
     if (utf8_sha256(inputs.model_dump_json()) != prepared.input_sha256
             or utf8_sha256(prepared.prompt_yaml) != prepared.prompt_sha256):
         raise ValueError("prepared modelling inputs changed after preparation")
-    # Recheck persisted boundaries before spending tokens.
     ModellingInput.model_validate_json(inputs.model_dump_json())
     prompt_set = prepare_prompt(prepared.prompt_yaml, prepared.prompt_source)
     stages = resolve_installed_pipeline(prompt_set, "datamodel")
     _validate_selected_cqs(stages, inputs.selected_cqs)
-    if any(stage.parser == "annotation" for stage in prompt_set.stages) != bool(inputs.annotation_sources):
+    if any(stage.parser == "annotation" for stage in stages) != bool(inputs.annotation_sources):
         raise ValueError("configured annotation differs from prepared source sections")
     if tool_context is not None and (
         tool_context.project_id != inputs.project_id
@@ -192,176 +184,136 @@ async def run_modelling(
         or tool_context.example_task != inputs.example_task
     ):
         raise ValueError("request tools differ from the prepared modelling scope")
-    if any(stage.tools for stage in prompt_set.stages) and tool_context is None:
+    if any(stage.tools for stage in stages) and tool_context is None:
         raise ValueError("configured request tools require their pinned scoped context")
-    values = _values(inputs)
-    run_budget = RunBudget(inputs.max_total_provider_calls, inputs.max_total_estimated_tokens)
+    return prompt_set, stages
+
+
+async def _run_annotations(
+    stage: PromptStage, prompt_set: PromptSet, inputs: ModellingInput,
+    values: dict[str, str], artifacts: StageArtifacts,
+    service: CompletionService, credentials: Credentials | None, run_budget: RunBudget,
+) -> tuple[tuple[ModellingStageResult, ...], list[dict[str, object]] | None]:
     results: list[ModellingStageResult] = []
-    plan: PlanProposal | None = None
-    artifacts = _initial_artifacts(inputs)
-    for stage in stages:
-        if stage.parser == "annotation":
-            annotations: list[dict[str, object]] = []
-            for source in inputs.sources:
-                sections = next(item for item in inputs.annotation_sources
-                                if item.source_id == source.source_id)
-                call = _StageCall(
-                    inputs.selection,
-                    render_modelling_stage_messages(
-                        prompt_set, stage, inputs, values, source_id=source.source_id,
-                        artifacts=artifacts,
-                    ),
-                    inputs.feedback_limit, inputs.max_output_tokens,
-                    inputs.request_token_budget, inputs.temperature,
-                )
+    annotations: list[dict[str, object]] = []
+    for source in inputs.sources:
+        sections = next(item for item in inputs.annotation_sources
+                        if item.source_id == source.source_id)
+        call = _stage_call(inputs, render_modelling_stage_messages(
+            prompt_set, stage, inputs, values, source_id=source.source_id,
+            artifacts=artifacts,
+        ))
 
-                async def evaluate_annotation(
-                    raw: str, _sections: AnnotationSourceInput = sections,
-                ) -> tuple[AnnotationDraft, ValidationReport]:
-                    draft, issues = parse_annotation(raw, subentry_count=len(_sections.subentries))
-                    return validate_annotation(
-                        draft, header_text=_sections.header.text,
-                        subentry_texts=tuple(item.text for item in _sections.subentries),
-                        allowed_labels=_sections.allowed_labels, parse_issues=issues,
-                    )
+        async def evaluate(raw: str, _sections: AnnotationSourceInput = sections) -> tuple[AnnotationDraft, ValidationReport]:
+            return await evaluate_annotation(raw, _sections)
 
-                try:
-                    annotation_execution = await run_stage(
-                        call, evaluate=evaluate_annotation, feedback=_feedback,
-                        service=service, credentials=credentials, run_budget=run_budget,
-                    )
-                except RateLimitedError:
-                    results.append(_rate_limited_stage(stage.id, call.messages, source_id=source.source_id))
-                    return ModellingResult("needs_review", tuple(results))
-                results.append(ModellingStageResult(
-                    stage.id, annotation_execution.output, annotation_execution.report,
-                    annotation_execution.turns, annotation_execution.transcript,
-                    annotation_execution.usage_by_call, source_id=source.source_id,
-                ))
-                if not annotation_execution.report.valid or annotation_execution.output is None:
-                    return ModellingResult("needs_review", tuple(results))
-                annotations.append({
-                    "source_id": source.source_id,
-                    "document": source.document.model_dump(mode="json"),
-                    "annotation": annotation_execution.output.model_dump(mode="json"),
-                })
-            values[f"stage.{stage.id}.output"] = json.dumps(annotations, ensure_ascii=False)
-            artifacts[stage.id] = annotations
-            continue
-        call = _StageCall(
-            inputs.selection, render_modelling_stage_messages(
-                prompt_set, stage, inputs, values, artifacts=artifacts,
-            ),
-            inputs.feedback_limit, inputs.max_output_tokens, inputs.request_token_budget, inputs.temperature,
-        )
-        candidate: CandidateCheck | None = None
-
-        selected_cqs = artifacts.get(stage.inputs["cqs"]) if stage.parser == "plan" and "cqs" in stage.inputs else None
-        selected_plan = (
-            artifacts.get(stage.inputs["plan"])
-            if prompt_set.schema_version == 2 and stage.parser == "model"
-            else plan
-        )
-        component_inputs = {
-            port: artifacts[stage.inputs[port]]
-            for port in ("tbox", "abox", "shacl") if port in stage.inputs
-        }
-
-        async def evaluate(
-            raw: str, _stage_parser: str = stage.parser,
-            _plan: PlanProposal | None = selected_plan if isinstance(selected_plan, PlanProposal) else None,
-            _cqs: CQProposal | None = selected_cqs if isinstance(selected_cqs, CQProposal) else None,
-        ) -> tuple[StageProposal | None, ValidationReport]:
-            nonlocal candidate
-            candidate = None
-            if _stage_parser == "cq":
-                cq_proposal, issues = parse_cqs(raw)
-                return cq_proposal, ValidationReport(valid=not issues, issues=issues)
-            if _stage_parser == "plan":
-                plan_proposal, issues = parse_plan(raw)
-                if plan_proposal is not None and _cqs is not None and plan_proposal.questions != _cqs.questions:
-                    issues = (*issues, AnnotationIssue(
-                        code="cq_questions_changed", location="questions",
-                        message="plan must preserve the bound CQ questions exactly; revise them in a CQ stage",
-                    ))
-                return plan_proposal, ValidationReport(valid=not issues, issues=issues)
-            parsers = {"tbox": parse_tbox, "abox": parse_abox, "shacl": parse_shacl}
-            if _stage_parser in parsers:
-                proposal, issues = parsers[_stage_parser](raw)
-                if proposal is None or issues:
-                    return proposal, ValidationReport(valid=False, issues=issues)
-                report = await asyncio.to_thread(
-                    check_artifact, proposal, base=inputs.base, sources=inputs.sources,
-                    target_module_path=inputs.target_module_path,
-                    owned_namespaces=inputs.owned_namespaces,
-                    shape_modules=inputs.shape_modules,
-                    target_shapes_path=inputs.target_shapes_path,
-                    interpretation_allowed=inputs.interpretation_allowed,
-                    required_assertions=inputs.required_assertions,
-                    schema_term_mode=(
-                        inputs.context_choice.schema_term_mode or "extend_owned"
-                        if inputs.context_choice is not None else "extend_owned"
-                    ),
-                )
-                return proposal, report
-            if component_inputs:
-                completion, issues = parse_model_completion(raw)
-                if completion is None or issues:
-                    return None, ValidationReport(valid=False, issues=issues)
-                tbox, abox, shacl = (component_inputs[port] for port in ("tbox", "abox", "shacl"))
-                if not (isinstance(tbox, TBoxProposal) and isinstance(abox, ABoxProposal)
-                        and isinstance(shacl, SHACLProposal)):
-                    raise RuntimeError("model component bindings have unexpected proposal types")
-                model = compose_model_proposal(completion, tbox=tbox, abox=abox, shacl=shacl)
-            else:
-                parsed_model, issues = parse_model(raw)
-                if parsed_model is None or issues:
-                    return parsed_model, ValidationReport(valid=False, issues=issues)
-                model = parsed_model
-            if model is None or issues:
-                return model, ValidationReport(valid=False, issues=issues)
-            if _plan is None:
-                raise RuntimeError("model stage cannot run without a parsed plan")
-            candidate = await asyncio.to_thread(
-                check_candidate, _plan, model, base=inputs.base, sources=inputs.sources,
-                target_module_path=inputs.target_module_path, target_module_id=inputs.target_module_id,
-                owned_namespaces=inputs.owned_namespaces, shape_modules=inputs.shape_modules,
-                target_shapes_path=inputs.target_shapes_path,
-                target_cqs_path=inputs.target_cqs_path,
-                interpretation_allowed=inputs.interpretation_allowed,
-                required_assertions=inputs.required_assertions,
-                schema_term_mode=(
-                    inputs.context_choice.schema_term_mode or "extend_owned"
-                    if inputs.context_choice is not None else "extend_owned"
-                ),
-            )
-            return model, candidate.report
-
-        tools = (
-            ToolRuntime(
-                replace(tool_context, enabled_tools=tuple(stage.tools)),
-                max_rounds=inputs.max_tool_rounds, max_calls=inputs.max_tool_calls,
-                max_provider_calls=inputs.max_provider_calls_per_stage,
-                tool_mode=inputs.tool_mode,
-            )
-            if tool_context is not None and stage.tools else None
-        )
         try:
-            execution: StageExecution[StageProposal] = await run_stage(
-                call, evaluate=evaluate, feedback=_feedback,
-                service=service, credentials=credentials, tools=tools, run_budget=run_budget,
+            execution: StageExecution[AnnotationDraft] = await run_stage(
+                call, evaluate=evaluate, feedback=_feedback, service=service,
+                credentials=credentials, run_budget=run_budget,
             )
         except RateLimitedError:
-            results.append(_rate_limited_stage(stage.id, call.messages))
-            return ModellingResult("needs_review", tuple(results))
+            results.append(_rate_limited_stage(stage.id, call.messages, source_id=source.source_id))
+            return tuple(results), None
         results.append(ModellingStageResult(
             stage.id, execution.output, execution.report, execution.turns,
-            execution.transcript, execution.usage_by_call, candidate,
+            execution.transcript, execution.usage_by_call, source_id=source.source_id,
         ))
         if not execution.report.valid or execution.output is None:
+            return tuple(results), None
+        annotations.append({
+            "source_id": source.source_id,
+            "document": source.document.model_dump(mode="json"),
+            "annotation": execution.output.model_dump(mode="json"),
+        })
+    return tuple(results), annotations
+
+
+async def _run_provider_stage(
+    stage: PromptStage, prompt_set: PromptSet, inputs: ModellingInput,
+    values: dict[str, str], artifacts: StageArtifacts,
+    legacy_plan: PlanProposal | None, service: CompletionService,
+    credentials: Credentials | None, tool_context: RequestToolContext | None,
+    run_budget: RunBudget,
+) -> ModellingStageResult:
+    if stage.parser == "ai_review":
+        assessment_inputs(stage, artifacts)
+    call = _stage_call(inputs, render_modelling_stage_messages(
+        prompt_set, stage, inputs, values, artifacts=artifacts,
+    ))
+    candidate: CandidateCheck | None = None
+
+    async def evaluate(raw: str) -> tuple[StageProposal | None, ValidationReport]:
+        nonlocal candidate
+        proposal, report, candidate = await evaluate_provider(
+            raw, stage, inputs, artifacts, legacy_plan,
+        )
+        return proposal, report
+
+    tools = (
+        ToolRuntime(
+            replace(tool_context, enabled_tools=tuple(stage.tools)),
+            max_rounds=inputs.max_tool_rounds, max_calls=inputs.max_tool_calls,
+            max_provider_calls=inputs.max_provider_calls_per_stage,
+            tool_mode=inputs.tool_mode,
+        ) if tool_context is not None and stage.tools else None
+    )
+    try:
+        execution: StageExecution[StageProposal] = await run_stage(
+            call, evaluate=evaluate, feedback=_feedback, service=service,
+            credentials=credentials, tools=tools, run_budget=run_budget,
+        )
+    except RateLimitedError:
+        return _rate_limited_stage(stage.id, call.messages)
+    return ModellingStageResult(
+        stage.id, execution.output, execution.report, execution.turns,
+        execution.transcript, execution.usage_by_call, candidate,
+    )
+
+
+async def run_modelling(
+    prepared: PreparedModellingRun, *, service: CompletionService,
+    credentials: Credentials | None = None,
+    tool_context: RequestToolContext | None = None,
+) -> ModellingResult:
+    """Compute ordered typed stages with one provider loop and one run budget."""
+    prompt_set, stages = _check_execution_scope(prepared, tool_context)
+    inputs = prepared.inputs
+    values = _values(inputs)
+    run_budget = RunBudget(inputs.max_total_provider_calls, inputs.max_total_estimated_tokens)
+    artifacts = _initial_artifacts(inputs)
+    results: list[ModellingStageResult] = []
+    legacy_plan: PlanProposal | None = None
+
+    for stage in stages:
+        output: StageProposal | AnnotationDraft | list[dict[str, object]] | None
+        if stage.parser == "annotation":
+            stage_results, output = await _run_annotations(
+                stage, prompt_set, inputs, values, artifacts,
+                service, credentials, run_budget,
+            )
+            results.extend(stage_results)
+        elif stage.parser == "verify_abox":
+            proposal, report = await run_verification(stage, inputs, artifacts)
+            results.append(ModellingStageResult(stage.id, proposal, report, (), (), ()))
+            output = proposal
+        else:
+            result = await _run_provider_stage(
+                stage, prompt_set, inputs, values, artifacts, legacy_plan,
+                service, credentials, tool_context, run_budget,
+            )
+            results.append(result)
+            output = result.proposal
+
+        if output is None or not results[-1].report.valid:
             return ModellingResult("needs_review", tuple(results))
-        if isinstance(execution.output, PlanProposal):
-            plan = execution.output
-        artifacts[stage.id] = execution.output
-        values[f"stage.{stage.id}.output"] = execution.output.model_dump_json()
+        if isinstance(output, AnnotationDraft):
+            raise RuntimeError("annotation stage must save its complete source aggregate")
+        artifacts[stage.id] = output
+        values[f"stage.{stage.id}.output"] = (
+            json.dumps(output, ensure_ascii=False) if isinstance(output, list)
+            else output.model_dump_json()
+        )
+        if isinstance(output, PlanProposal):
+            legacy_plan = output
     return ModellingResult("proposed", tuple(results))

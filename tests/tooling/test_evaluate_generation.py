@@ -115,13 +115,45 @@ async def test_compares_exact_pinned_run_and_explicit_review(tmp_path: Path) -> 
     }], "study": study}
     result = evaluation.compare(manifest, tmp_path, comparison, tmp_path)
     assert result["cases"][0]["baseline"]["checker_report_sha256"]
-    assert result["cases"][0]["candidate"]["expected_cqs"][0]["checker_comparison"] == "passed"
+    observed_cq = result["cases"][0]["candidate"]["expected_cqs"][0]
+    assert observed_cq["checker_execution"] == "passed"
+    assert observed_cq["checker_comparison"] == "skipped"  # No oracle for this new ABox.
+    assert observed_cq["observed_ask"] is True
     assert result["ready"] is True, result
 
     comparison["cases"][0]["candidate"] = {**candidate_run, "grades": {}}
     missing_review = evaluation.compare(manifest, tmp_path, comparison, tmp_path)
     assert missing_review["ready"] is False
     assert any("paired review missing" in item for item in missing_review["cases"][0]["findings"])
+
+    unreviewed_grades = {role: dict(grade) for role, grade in grades.items()}
+    unreviewed_grades[baseline.REVIEW_ROLES[0]]["cq_answers_reviewed"] = False
+    comparison["cases"][0]["candidate"] = {**candidate_run, "grades": unreviewed_grades}
+    unreviewed = evaluation.compare(manifest, tmp_path, comparison, tmp_path)
+    assert unreviewed["ready"] is False
+    assert any("reviewed expectations unassessed" in item
+               for item in unreviewed["cases"][0]["findings"])
+
+    for check, status in (("execution", "failed"), ("execution", "skipped"),
+                          ("comparison", "failed"), ("comparison", "unavailable")):
+        failed_output = output.model_dump(mode="json")
+        model_stage = next(stage for stage in failed_output["stages"]
+                           if stage["stage_id"] == output.selected_model_stage_id)
+        model_stage["candidate"]["contract_report"]["cqs"][0][check]["status"] = status
+        failed_path = tmp_path / f"{status}-{check}-output.json"
+        failed_path.write_text(json.dumps(failed_output), encoding="utf-8")
+        failed_grades = {role: {**grade, "output_sha256": baseline.digest(failed_path.read_bytes())}
+                         for role, grade in grades.items()}
+        comparison["cases"][0]["candidate"] = {
+            "prepared": candidate_prepared_path.name, "output": failed_path.name,
+            "grades": failed_grades,
+        }
+        failed_check = evaluation.compare(manifest, tmp_path, comparison, tmp_path)
+        assert failed_check["ready"] is False
+        expected_finding = ("reviewed CQ queries did not execute successfully"
+                            if check == "execution" else
+                            "automatic CQ comparison failed or is unavailable")
+        assert any(expected_finding in item for item in failed_check["cases"][0]["findings"])
 
     failed_path = tmp_path / "failed-output.json"
     failed_path.write_text(output.model_copy(update={"status": "needs_review"}).model_dump_json(),

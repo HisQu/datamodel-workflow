@@ -63,7 +63,8 @@ export default function CorpusWorkspace({ selectedDocumentId, onSelectDocument, 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="app-title text-lg font-semibold break-all">{selectedDocumentId}</h2>
             </div>
-            <SourceRevisionPanel key={`${selectedDocumentId}:${revisionKey}`} documentId={selectedDocumentId} initiallyOpen />
+            <SourceRevisionPanel key={`${selectedDocumentId}:${revisionKey}`} documentId={selectedDocumentId}
+              initiallyOpen showDerivatives />
           </section>
           <section className="app-card p-4"><RecordThreadsPanel documentId={selectedDocumentId}
             onOpenThread={threadId => onOpenThread(selectedDocumentId, threadId)}

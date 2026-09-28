@@ -99,7 +99,7 @@ def _composed_stages(
     plan, legacy_model = _typed_stages(modelling)
     if plan.parser != "plan" or legacy_model.parser != "model":
         raise ValueError("installed modelling prompt must provide plan and model")
-    tbox, abox, shacl, completion = artifacts
+    tbox, abox, shacl, completion = artifacts[:4]
     return (
         plan,
         _bind(tbox, plan=plan.id),
@@ -108,6 +108,17 @@ def _composed_stages(
         _bind(completion.model_copy(update={"tools": legacy_model.tools}),
               plan=plan.id, tbox=tbox.id, abox=abox.id, shacl=shacl.id),
     )
+
+
+def _verification_stages(
+    composed: tuple[PromptStage, ...], artifacts: tuple[PromptStage, ...],
+) -> tuple[PromptStage, ...]:
+    """Reuse the same frozen source proposals before an offline verification."""
+    plan, tbox, abox, shacl = composed[:4]
+    verifier = artifacts[4].model_copy(update={
+        "inputs": {"tbox": tbox.id, "abox": abox.id, "shacl": shacl.id},
+    })
+    return plan, tbox, abox, shacl, verifier
 
 
 def build_starters(
@@ -136,8 +147,22 @@ def build_starters(
         description="Develop proposed questions, ontology changes, SHACL requirements and queries for human review.",
         stages=composed_stages, components=(modelling_component,),
     )
+    verification_stages = _verification_stages(composed_stages, artifact_components)
+    verification = _starter(
+        starter_id="rg_cq_shacl_verification_v1", display_name="Verify proposed data",
+        description="Check the proposed TBox, ABox and SHACL against the pinned snapshot for review.",
+        stages=verification_stages, components=(modelling_component,),
+    )
+    assessment = _starter(
+        starter_id="rg_cq_shacl_assessment_v1", display_name="Assess proposed data",
+        description="Check proposed data and collect cited AI findings for human review.",
+        stages=(*verification_stages, _bind(
+            artifact_components[5], abox=verification_stages[2].id,
+            verification=verification_stages[4].id,
+        )), components=(modelling_component,),
+    )
     if annotation is None:
-        return (modern, cqs, *artifact_starters)
+        return (modern, cqs, *artifact_starters, verification, assessment)
     annotation_source, annotation_content = annotation
     ner = parse_prompt_set(annotation_content)
     resolve_installed_pipeline(ner, "annotation")
@@ -177,4 +202,4 @@ def build_starters(
         stages=(annotation_stage, *modelling_stages),
         components=(ner_component, modelling_component),
     )
-    return (composed, modern, cqs, *artifact_starters)
+    return (composed, modern, cqs, *artifact_starters, verification, assessment)

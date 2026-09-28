@@ -9,7 +9,7 @@ interface Props { recipe: RecipeSet; types: RecipeStageType[]; busy: boolean;
   onChange: (recipe: RecipeSet) => void; onAdd: (type: RecipeStage["parser"]) => void }
 
 export function validOrder(stages: RecipeStage[], types: RecipeStageType[] = []): boolean {
-  if (!(["model", "cq", "tbox", "abox", "shacl"] as Array<RecipeStage["parser"]>).includes(
+  if (!(["model", "cq", "tbox", "abox", "shacl", "verify_abox", "ai_review"] as Array<RecipeStage["parser"]>).includes(
     stages[stages.length - 1]?.parser)) return false;
   const earlier = new Set<string>();
   for (const stage of stages) {
@@ -55,7 +55,8 @@ export default function RecipeStagesEditor({ recipe, types, busy, onChange, onAd
     const inputs = { ...(stage.inputs ?? {}) };
     if (producer) inputs[port] = producer;
     else delete inputs[port];
-    const messages = producer ? stage.messages.some(message => message.template.includes(marker)) ? stage.messages :
+    const messages = definition?.execution_mode === "deterministic" ? stage.messages :
+      producer ? stage.messages.some(message => message.template.includes(marker)) ? stage.messages :
       [...stage.messages, { role: "user" as const, template: marker }] :
       stage.messages.map(message => ({ ...message, template: message.template.replaceAll(marker, "") }))
         .filter(message => message.template.trim());
@@ -98,6 +99,7 @@ export default function RecipeStagesEditor({ recipe, types, busy, onChange, onAd
       <label className={FORM_LABEL_CLASS} htmlFor="threads-selected-stage-id">{t("threads.recipeStageId")}</label>
       <input id="threads-selected-stage-id" className={FORM_CONTROL_CLASS} value={stage.id} disabled={busy}
         onChange={event => renameStage(event.target.value)} />
+      {definition?.execution_mode === "deterministic" && <p className="threads-hint">{t("threads.recipeDeterministicStep")}</p>}
       {definition?.inputs.map(port => {
         const producers = recipe.stages.slice(0, index).filter(item =>
           types.find(candidate => candidate.type === item.parser)?.output === port.accepts);
@@ -116,11 +118,12 @@ export default function RecipeStagesEditor({ recipe, types, busy, onChange, onAd
           </select>
         </div>;
       })}
-      {(stage.tools ?? []).length > 0 && <div className="threads-actions">{stage.tools?.map(tool =>
+      {definition?.execution_mode !== "deterministic" && (stage.tools ?? []).length > 0 &&
+        <div className="threads-actions">{stage.tools?.map(tool =>
         <AppButton key={tool} size="xs" disabled={busy} onClick={() => changeStage({ ...stage,
           tools: (stage.tools ?? []).filter(item => item !== tool) })}>
           {t(`threads.recipeTool.${tool}`, { defaultValue: tool })} ×</AppButton>)}</div>}
-      {stage.messages.map((message, messageIndex) => <div key={messageIndex} className="threads-recipe-message">
+      {definition?.execution_mode !== "deterministic" && stage.messages.map((message, messageIndex) => <div key={messageIndex} className="threads-recipe-message">
         <label className={FORM_LABEL_CLASS} htmlFor={`threads-recipe-${messageIndex}`}>
           {t("threads.recipePromptSection", { role: message.role })}</label>
         <textarea id={`threads-recipe-${messageIndex}`} className={FORM_CONTROL_CLASS} rows={5}

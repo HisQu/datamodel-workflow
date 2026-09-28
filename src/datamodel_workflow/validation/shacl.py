@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 
-from rdflib import Graph
+from rdflib import Graph, Literal
 from rdflib.namespace import SH
+from rdflib.term import Node
 
 from ..bounded_execution import run_bounded
 from .graph_policy import named_subclass_links
 from .models import SectionResult, ValidationPolicy
 
 
-def _validate_shacl_graphs(data: str, subclasses: str, shapes: str) -> tuple[bool, str]:
+def _validate_shacl_graphs(data: str, subclasses: str, shapes: str) -> tuple[bool, str, bool]:
     from pyshacl import validate
     from pyshacl.errors import ValidationFailure
 
@@ -36,28 +37,30 @@ def _validate_shacl_graphs(data: str, subclasses: str, shapes: str) -> tuple[boo
     )
     if isinstance(result, ValidationFailure):
         raise ValueError(f"ValidationFailure: {str(result)[:10_000]}")
-    return bool(conforms), str(report)[:10_000]
+    return bool(conforms), str(report)[:10_000], _has_applicable_constraints(
+        data_graph, shape_graph,
+    )
 
 
-def check_shacl(
+def check_shacl_evaluation(
     abox: Graph,
     tbox: Graph,
     shapes: Graph | None,
     policy: ValidationPolicy,
-) -> tuple[SectionResult, SectionResult]:
+) -> tuple[SectionResult, SectionResult, bool]:
     if shapes is None:
         missing = SectionResult(
             "failed" if policy.require_shapes or policy.require_reviewed else "skipped",
             "no SHACL graph supplied",
         )
-        return missing, missing
+        return missing, missing, False
 
     # pySHACL inoculates its data graph from ont_graph even with inference="none".
     # Project only explicit named-class links so targetClass and sh:class retain
     # subclass matching without importing ontology-side instance assertions.
     subclasses = named_subclass_links(tbox)
     try:
-        outcome, detail = run_bounded(
+        outcome, detail, applicable = run_bounded(
             _validate_shacl_graphs,
             (abox.serialize(format="nt"), subclasses.serialize(format="nt"),
              shapes.serialize(format="nt")),
@@ -66,13 +69,57 @@ def check_shacl(
         )
     except (TimeoutError, OSError) as exc:
         failed = SectionResult("failed", str(exc))
-        return failed, SectionResult("skipped", "SHACL syntax check did not complete")
+        return failed, SectionResult("skipped", "SHACL syntax check did not complete"), False
     except ValueError as exc:
         failed = SectionResult("failed", str(exc))
-        return failed, SectionResult("skipped", "SHACL validation did not complete")
+        return failed, SectionResult("skipped", "SHACL validation did not complete"), False
     return SectionResult(
         "passed", "SHACL graph parsed and meta-validated"
     ), SectionResult(
-        "passed" if outcome else "failed",
-        detail,
+        "passed" if outcome else "failed", detail,
+    ), applicable
+
+
+def check_shacl(
+    abox: Graph, tbox: Graph, shapes: Graph | None, policy: ValidationPolicy,
+) -> tuple[SectionResult, SectionResult]:
+    syntax, conformance, _ = check_shacl_evaluation(abox, tbox, shapes, policy)
+    return syntax, conformance
+
+
+def _has_applicable_constraints(data_graph: Graph, shape_graph: Graph) -> bool:
+    """Use pySHACL's own target and constraint definitions for a non-vacuous pass."""
+    from pyshacl.constraints import ALL_CONSTRAINT_PARAMETERS
+    from pyshacl.shapes_graph import ShapesGraph
+
+    known = frozenset(ALL_CONSTRAINT_PARAMETERS)
+    nested = {SH.property, SH.node, SH["not"], SH.qualifiedValueShape}
+    listed = {SH["and"], SH["or"], SH.xone}
+    auxiliary = {SH.ignoredProperties, SH.qualifiedValueShapesDisjoint}
+
+    def constrained(node: Node, seen: frozenset[Node]) -> bool:
+        if node in seen:
+            return False
+        deactivated = shape_graph.value(node, SH.deactivated)
+        if isinstance(deactivated, Literal) and bool(deactivated.value):
+            return False
+        visited = seen | {node}
+        for predicate, obj in shape_graph.predicate_objects(node):
+            if predicate not in known or predicate in auxiliary:
+                continue
+            if predicate in nested:
+                if constrained(obj, visited):
+                    return True
+            elif predicate in listed:
+                if any(constrained(item, visited) for item in shape_graph.items(obj)):
+                    return True
+            else:
+                return True
+        return False
+
+    return any(
+        not shape.deactivated
+        and bool(shape.focus_nodes(data_graph))
+        and constrained(shape.node, frozenset())
+        for shape in ShapesGraph(shape_graph).shapes
     )

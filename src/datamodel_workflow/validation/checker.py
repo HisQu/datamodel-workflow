@@ -20,7 +20,7 @@ from .rdf import (
     load_graphs,
     vocabulary_result,
 )
-from .shacl import check_shacl
+from .shacl import check_shacl, check_shacl_evaluation
 
 
 def _reference_module_ids(manifest: SnapshotManifest, value: ValidationInput) -> set[str]:
@@ -138,7 +138,7 @@ def _catalogue(
     )
 
 
-def run_check(value: ValidationInput) -> ValidationReport:
+def _run_check(value: ValidationInput) -> tuple[ValidationReport, bool]:
     """Verify exact bytes; then run bounded asserted-data SHACL and CQ checks.
 
     No graph imports, app startup, database, provider, network, or auto-approval.
@@ -167,7 +167,7 @@ def run_check(value: ValidationInput) -> ValidationReport:
             report_sha256, hashes,
             skipped, skipped, shape_union, skipped, skipped,
             (), robot, tool_versions=versions,
-        )
+        ), False
     try:
         tbox, abox, shapes = load_graphs(value)
     except ValueError as exc:
@@ -184,9 +184,9 @@ def run_check(value: ValidationInput) -> ValidationReport:
             (),
             robot,
             tool_versions=versions,
-        )
+        ), False
 
-    shape_syntax, shacl = check_shacl(abox, tbox, shapes, policy)
+    shape_syntax, shacl, applicable = check_shacl_evaluation(abox, tbox, shapes, policy)
     suggestions, unsupported = derive_shape_suggestions(tbox)
     # CQs may use the explicit named-class hierarchy, but ontology examples
     # must never supply instance assertions or candidate evidence.
@@ -267,4 +267,14 @@ def run_check(value: ValidationInput) -> ValidationReport:
         tool_versions=versions,
         shape_suggestions=suggestions,
         unsupported_derivations=unsupported,
-    )
+    ), applicable
+
+
+def run_check(value: ValidationInput) -> ValidationReport:
+    """Return the stable shared contract report without draft-only metadata."""
+    return _run_check(value)[0]
+
+
+def run_check_with_applicability(value: ValidationInput) -> tuple[ValidationReport, bool]:
+    """Return the same report and current-ABox applicability from one checker run."""
+    return _run_check(value)

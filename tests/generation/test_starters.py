@@ -23,7 +23,7 @@ def test_starters_reuse_pinned_sections_tools_and_typed_handoff() -> None:
     modelling_text = yaml.safe_dump(modelling, allow_unicode=True)
     annotation_source = _source("a", "ner.yaml")
     modelling_source = _source("b", "opa.yaml")
-    ner_opa, modern, cqs, tbox, abox, shacl = build_starters(
+    ner_opa, modern, cqs, tbox, abox, shacl, verification, assessment = build_starters(
         modelling_source, modelling_text, (annotation_source, annotation_text),
     )
 
@@ -58,6 +58,17 @@ def test_starters_reuse_pinned_sections_tools_and_typed_handoff() -> None:
     ]
     assert [[stage.parser for stage in starter.prompt_set.stages]
             for starter in (tbox, abox, shacl)] == [["tbox"], ["abox"], ["shacl"]]
+    assert [stage.parser for stage in verification.prompt_set.stages] == [
+        "plan", "tbox", "abox", "shacl", "verify_abox",
+    ]
+    assert verification.prompt_set.stages[-1].messages == ()
+    assert verification.prompt_set.stages[-1].tools == ()
+    assert [stage.parser for stage in assessment.prompt_set.stages] == [
+        "plan", "tbox", "abox", "shacl", "verify_abox", "ai_review",
+    ]
+    assert assessment.prompt_set.stages[-1].inputs == {
+        "abox": "abox", "verification": "verify_abox",
+    }
     assert ner_opa.prompt_set.model_dump(mode="json")["based_on"]["components"][0]["source"]["commit_sha"] == "a" * 40
 
 
@@ -65,6 +76,7 @@ def test_missing_annotation_still_supplies_modern_starter() -> None:
     starters = build_starters(_source("b", "opa.yaml"), bundled_modelling_prompt())
     assert [starter.id for starter in starters] == [
         "rg_cq_shacl_v1", "cq_only_v1", "tbox_only_v1", "abox_only_v1", "shacl_only_v1",
+        "rg_cq_shacl_verification_v1", "rg_cq_shacl_assessment_v1",
     ]
 
 

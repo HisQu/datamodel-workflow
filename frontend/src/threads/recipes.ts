@@ -5,14 +5,15 @@ export type RecipeTask = "annotation" | "datamodel";
 export interface PersonalRecipeChoice { owner_id: string; set_id: string; commit_sha: string }
 export interface RecipeMessage { role: "system" | "developer" | "user"; template: string }
 export interface RecipeStage {
-  id: string; parser: "annotation" | "cq" | "plan" | "model" | "tbox" | "abox" | "shacl";
-  validator: "annotation" | "cq" | "plan" | "model" | "tbox" | "abox" | "shacl";
+  id: string; parser: "annotation" | "cq" | "plan" | "model" | "tbox" | "abox" | "shacl" | "verify_abox" | "ai_review";
+  validator: "annotation" | "cq" | "plan" | "model" | "tbox" | "abox" | "shacl" | "verify_abox" | "ai_review";
   depends_on?: string[]; inputs?: Record<string, string>; tools?: string[]; messages: RecipeMessage[];
 }
 export interface RecipeBasedOn { display_name: string; components: Array<{
   role: "annotation" | "modelling"; source: RecipeSource; prompt_sha256: string }> }
 export interface RecipeSet { schema_version: 1 | 2; id: string; stages: RecipeStage[]; based_on?: RecipeBasedOn }
 export interface RecipeStageType { type: RecipeStage["parser"]; output: string;
+  execution_mode?: "provider" | "deterministic";
   inputs: Array<{ name: string; accepts: string; required: boolean;
     external_sources?: Array<{ id: string; label: string }> }>; tools: string[];
   starter_messages?: RecipeMessage[] }
@@ -71,7 +72,7 @@ export function insertRecipeStage(recipe: RecipeSet, source: RecipeStage, defini
   let number = 2;
   while (existing.has(`${definition.type}_${number}`)) number += 1;
   const firstPlan = recipe.stages.findIndex(stage => stage.parser === "plan");
-  const insertion = definition.type === "model" ? recipe.stages.length :
+  const insertion = (["model", "verify_abox", "ai_review"] as RecipeStage["parser"][]).includes(definition.type) ? recipe.stages.length :
     (definition.type === "annotation" || definition.type === "cq") && firstPlan >= 0 ? firstPlan : recipe.stages.length - 1;
   const prior = recipe.stages.slice(0, insertion);
   const inputs: Record<string, string> = {};
@@ -85,7 +86,7 @@ export function insertRecipeStage(recipe: RecipeSet, source: RecipeStage, defini
   const stage: RecipeStage = { ...source, id: `${definition.type}_${number}`, parser: definition.type,
     validator: definition.type, depends_on: undefined, inputs, tools: [...(source.tools ?? [])],
     messages: source.messages.map(message => ({ ...message })) };
-  for (const port of definition.inputs) if (inputs[port.name] && !stage.messages.some(message =>
+  for (const port of definition.inputs) if (definition.execution_mode !== "deterministic" && inputs[port.name] && !stage.messages.some(message =>
     message.template.includes(`{input.${port.name}}`)))
     stage.messages.push({ role: "user", template: `{input.${port.name}}` });
   const following = recipe.stages.slice(insertion).map((next, index) => {

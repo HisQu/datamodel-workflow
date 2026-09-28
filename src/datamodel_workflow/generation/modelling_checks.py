@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from collections.abc import Mapping
 from typing import Literal
 
 from ..bounded_execution import run_bounded
 from ..content_hash import utf8_sha256
-from ..validation import CompetencyQuestion, RdfInput, ValidationInput, run_check
+from ..validation import CompetencyQuestion, ContentInput, RdfInput, ValidationInput, run_check
 from ..validation.catalogue import candidate_cq_catalogue
 from ..validation.identity import candidate_tree_identity
 from ..validation.models import ValidationReport as ContractReport
@@ -34,6 +35,41 @@ class CandidateCheck:
     warnings: tuple[str, ...]
 
 
+def current_cqs_for_proposed_abox(
+    base: ValidationInput,
+) -> tuple[CompetencyQuestion, ...]:
+    """Base-example answers are not an oracle for newly proposed ABox bytes."""
+    return tuple(replace(
+        cq, expected=None, not_applicable_reason=None,
+        applicability_review_revision=None,
+    ) for cq in base.cqs)
+
+
+def candidate_validation_input(
+    base: ValidationInput, *, modules: tuple[RdfInput, ...],
+    abox: RdfInput, shape_modules: tuple[RdfInput, ...], shapes: RdfInput | None,
+    cqs: tuple[CompetencyQuestion, ...],
+    cq_catalogues: Mapping[str, ContentInput], owned_paths: tuple[str, ...],
+    shapes_origin: str,
+) -> ValidationInput:
+    """Bind exact candidate source bytes to the shared checker's manifest proof."""
+    candidate = replace(
+        base, modules=modules, abox=abox, shapes=shapes, cqs=cqs,
+        cq_catalogues=cq_catalogues, shapes_origin=shapes_origin,
+        shapes_review_revision=None,
+    )
+    if base.manifest_json is None:
+        return candidate
+    source_hashes = {item.path: item.sha256 for item in (*modules, *shape_modules)}
+    source_hashes.update({item.path: item.sha256 for item in cq_catalogues.values()})
+    return replace(
+        candidate, candidate_tree_sha256=candidate_tree_identity(source_hashes),
+        candidate_source_hashes=source_hashes,
+        candidate_owned_paths=owned_paths,
+        candidate_shape_modules=shape_modules,
+    )
+
+
 def check_candidate(
     plan: PlanProposal,
     model: ModelProposal,
@@ -50,7 +86,7 @@ def check_candidate(
     required_assertions: tuple[AssertionRef, ...] | None = None,
     schema_term_mode: Literal["extend_owned", "existing_only"] = "extend_owned",
 ) -> CandidateCheck:
-    """New CQs have no oracle. Reviewed base CQs and regression examples stay intact.
+    """Current ABox CQs lack an oracle; reviewed regression expectations stay intact.
 
     The preparation boundary verifies the base manifest. Patched bytes are a draft,
     identified by that base closure plus the checker's exact candidate hashes; they
@@ -95,32 +131,17 @@ def check_candidate(
     ) for question in plan.questions)
     catalogue = candidate_cq_catalogue(base, target_module_id, target_cqs_path, proposals)
     catalogues = {**base.cq_catalogues, target_module_id: catalogue}
-    candidate_base = base
-    if base.manifest_json is not None:
-        source_hashes = {
-            item.path: item.sha256
-            for item in (*artifacts.modules, *artifacts.shape_modules)
-        }
-        source_hashes.update({item.path: item.sha256 for item in catalogues.values()})
-        owned_paths = [target_module_path, catalogue.path]
-        if target_shapes_path is not None and any(
-            item.path == target_shapes_path for item in artifacts.shape_modules
-        ):
-            owned_paths.append(target_shapes_path)
-        candidate_base = replace(
-            base, candidate_tree_sha256=candidate_tree_identity(source_hashes),
-            candidate_source_hashes=source_hashes,
-            candidate_owned_paths=tuple(owned_paths),
-            candidate_shape_modules=artifacts.shape_modules,
-            cq_catalogues=catalogues,
-        )
-    contracts = run_check(replace(
-        candidate_base, modules=artifacts.modules,
+    owned_paths = [target_module_path, catalogue.path]
+    if target_shapes_path is not None and any(
+        item.path == target_shapes_path for item in artifacts.shape_modules
+    ):
+        owned_paths.append(target_shapes_path)
+    contracts = run_check(candidate_validation_input(
+        base, modules=artifacts.modules,
         abox=RdfInput("@proposal/abox.ttl", model.abox.encode("utf-8"), utf8_sha256(model.abox)),
-        shapes=artifacts.shapes,
-        cqs=(*base.cqs, *proposals),
-        cq_catalogues=catalogues,
-        shapes_origin=f"proposal:{revision}", shapes_review_revision=None,
+        shape_modules=artifacts.shape_modules, shapes=artifacts.shapes,
+        cqs=(*current_cqs_for_proposed_abox(base), *proposals), cq_catalogues=catalogues,
+        owned_paths=tuple(owned_paths), shapes_origin=f"proposal:{revision}",
     ))
     issues.extend(contract_issues(contracts))
     return CandidateCheck(

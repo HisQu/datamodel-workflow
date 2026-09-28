@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AnnotationDraft, AnnotationEntity, CQDecisionRequest, ContinuationPreview, currentDraftReview, draftReviewDecision, hasCurrentDraftReview, isArtifactDraft, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, selectedArtifactStage, sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
+import { AnnotationDraft, AnnotationEntity, CQDecisionRequest, ContinuationPreview, currentDraftReview, draftReviewDecision, hasCurrentDraftReview, isArtifactDraft, isReportDraft, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, selectedArtifactStage, selectedReportStage, sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
 import AppButton from "../ui/AppButton";
 import ThreadConversation from "./ThreadConversation";
 import ThreadDraftEditor from "./ThreadDraftEditor";
 import ModelDraftReview from "./ModelDraftReview";
 import CQDraftReview from "./CQDraftReview";
 import ArtifactDraftReview from "./ArtifactDraftReview";
+import ReportDraftReview from "./ReportDraftReview";
 import CQDecisionEditor from "./CQDecisionEditor";
 import ExtractionDraftReview from "./ExtractionDraftReview";
 import ExtractionPilotPanel from "./ExtractionPilotPanel";
@@ -73,6 +74,8 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
   const modelDraft = thread.task === "datamodel" && content?.kind === "datamodel" ? content : null;
   const cqDraft = thread.task === "datamodel" && content?.kind === "cqs" ? content : null;
   const artifactDraft = thread.task === "datamodel" && isArtifactDraft(content) ? content : null;
+  const reportDraft = thread.task === "datamodel" && isReportDraft(content) ? content : null;
+  const independentDraft = artifactDraft ?? reportDraft;
   const extractionDraft = thread.task === "extraction" && content?.kind === "extraction" ? content : null;
   const exceptionContext = items.find(item => item.type === "carry_forward" &&
     Boolean((item.body.context as { extraction_exception?: unknown } | undefined)?.extraction_exception))?.body.context as
@@ -80,9 +83,10 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
   const exceptionSource = exceptionContext?.extraction_exception;
   const modelReview = currentDraftReview(thread, items, "model_review");
   const cqReview = currentDraftReview(thread, items, "cq_review");
-  const artifactReview = artifactDraft ? currentDraftReview(thread, items, "artifact_review",
-    artifactDraft.kind, artifactDraft.selected_artifact_stage_id) : undefined;
-  const artifactStage = artifactDraft ? selectedArtifactStage(artifactDraft) : undefined;
+  const artifactReview = independentDraft ? currentDraftReview(thread, items, "artifact_review",
+    independentDraft.kind, independentDraft.selected_artifact_stage_id) : undefined;
+  const independentStage = artifactDraft ? selectedArtifactStage(artifactDraft) :
+    reportDraft ? selectedReportStage(reportDraft) : undefined;
   const extractionReviewRecorded = hasCurrentDraftReview(thread, items, "extraction_review");
   const modelStage = [...(modelDraft?.stages ?? [])].reverse().find(stage => stage.proposal_kind === "model");
   const shapeReviewText = (modelStage?.candidate?.shape_modules ?? []).map(file =>
@@ -188,16 +192,18 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
         <span className="threads-hint">{t("threads.cqReviewNotice")}</span>
       </div>}
     </>}
-    {artifactDraft && <><ArtifactDraftReview content={artifactDraft} revision={thread.current_draft?.revision}
-      reviewDecision={draftReviewDecision(artifactReview)}
-      sourceDocuments={sourceDocuments} onOpenDocument={onOpenDocument} />
+    {independentDraft && <>{artifactDraft ? <ArtifactDraftReview content={artifactDraft}
+      revision={thread.current_draft?.revision} reviewDecision={draftReviewDecision(artifactReview)}
+      sourceDocuments={sourceDocuments} onOpenDocument={onOpenDocument} /> :
+      <ReportDraftReview content={independentDraft} revision={thread.current_draft?.revision}
+        reviewDecision={draftReviewDecision(artifactReview)} />}
       {!artifactReview && ["needs_review", "needs_input"].includes(thread.status) && <div className="threads-actions">
         {thread.status === "needs_review" && <AppButton variant="primary" onClick={() => onReviewModel?.("reviewed")}
-          disabled={busy || !onReviewModel || !artifactDraft.report?.valid || !artifactStage?.report?.valid ||
-            !artifactStage.proposal}>{t("threads.markReviewed")}</AppButton>}
+          disabled={busy || !onReviewModel || !independentDraft.report?.valid || !independentStage?.report?.valid ||
+            !independentStage.proposal}>{t("threads.markReviewed")}</AppButton>}
         <AppButton onClick={() => onReviewModel?.("changes_requested")} disabled={busy || !onReviewModel}>
           {t("threads.requestChanges")}</AppButton>
-        <span className="threads-hint">{t("threads.artifactReviewNotice")}</span>
+        <span className="threads-hint">{t(reportDraft ? "threads.reportReviewNotice" : "threads.artifactReviewNotice")}</span>
       </div>}
     </>}
     {extractionDraft && <ExtractionDraftReview key={`${ownerId}:${thread._id}:${thread.current_draft?.item_id}:${thread.current_draft?.revision}`}

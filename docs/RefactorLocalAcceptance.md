@@ -2,9 +2,10 @@
 
 For the delivery order and definition of complete, use the
 [completion plan](RefactorCompletionPlan.md). D1's complete deterministic software
-journey and the D2 question-only and model-parts journeys have passed through the current
-interface. The trials below establish software behaviour, not historical quality
-or release approval. The
+journey and the D2 question-only, model-parts, verification and assessment
+journeys, plus D3 reviewed line preparation, have passed through the current
+interface. The trials below establish software behaviour, not historical
+quality or release approval. The
 [CQ decision walkthrough](workpackage31/LocalAcceptance.md) is available now.
 
 Updated 2026-09-28 for the existing refactor PR. Use
@@ -276,6 +277,93 @@ The ignored `browser-artifact-parts.cjs` drives a fresh UI walkthrough, and
 `verify-artifact-parts.py` checks its saved receipt through read-only API calls.
 Archive the previous receipt before a fresh automated replay. Resetting replies
 preserves all earlier trial threads, accounts and local Git revisions.
+
+## Offline verification, cited assessment, and reviewed source segments
+
+The isolated trial has a `verification-assessment` cursor with nine loopback
+replies: four for **Verify proposed data** and five for **Assess proposed data**.
+Each workflow proposes plan, TBox, ABox and SHACL from Alice (`99993101`) and
+Bob (`99993102`). The offline ABox verifier consumes no provider reply. The
+assessment workflow then makes one provider call over its exact bound ABox and
+verification report. To repeat with fresh threads, leave Mongo and main app
+3012 running and switch only the trial services:
+
+```powershell
+.venv\Scripts\python.exe -m scripts.research_trial stop
+.venv\Scripts\python.exe -m scripts.research_trial reset-replies --scenario verification-assessment
+.venv\Scripts\python.exe -m scripts.research_trial start
+```
+
+From Alice in **Sources**, start two **Datamodel discussion** threads and add
+Bob to each. Use `D2 verification trial:` then `D2 assessment trial:` as their
+respective intent prefixes, followed by the fictional petition comparison.
+In **Workflow and prompts**, choose the matching starter, **Use workflow**,
+assign a fresh personal recipe ID, **Validate recipe**, and **Save and use
+revision**. Reload within that browser session to check the selection. Choose
+**Run workflow**, the **Research trial fixture** connection and
+`meta-llama-3.1-8b-instruct`. **Preview inputs** must show both selected records,
+the pinned recipe and five or six stages; run only after its exact hash is
+shown. A later new browser session may require selecting the saved recipe
+again; the frozen attempt still records its exact commit and input hash.
+
+The scripted SHACL proposal raises its minimum count to two while the proposed
+ABox contains one petitioner. The saved verifier reports **does not conform**
+with a `MinCountConstraintComponent` finding, exact TBox/ABox/SHACL producer
+references, and unassessed current question expectations. The assessment has
+a critical finding that cites `/contract_report/shacl/detail` with the exact
+quote `Less than 2 values` and `/abox` with its source assertion. **Mark
+reviewed** acknowledges each report; it neither approves the underlying
+model nor enables extraction or publication. These checks establish exact
+inputs and structural behavior, not historical or ontology quality.
+
+| Report | Reviewed thread | Saved recipe | Frozen recipe commit | Preview = attempt SHA-256 |
+| --- | --- | --- | --- | --- |
+| Verification | [thread_2bd4dacb696f4f83a1adbda059e0f09e](http://127.0.0.1:3013/app?view=threads&thread=thread_2bd4dacb696f4f83a1adbda059e0f09e) | `research_trial_verification_1790610851704` | `540de32b4f0595ae8451fb23eb7df0b1317d814e` | `62fa25537eb79833995b91c6323399a9bf79d83ce442307f9cd67ca7725aedc8` |
+| Assessment | [thread_f67312883c0244f585a30fd83e440716](http://127.0.0.1:3013/app?view=threads&thread=thread_f67312883c0244f585a30fd83e440716) | `research_trial_assessment_1790610872368` | `59edb307aa3152edfe44967e0aa1dde2f5700ff3` | `e6bd953c1628e651a653a505e855d7d31c40d7ccfb804ba3f082a2ab9c756743` |
+
+After the reports, stay in **Sources** on Alice. Open **Prepared segments**,
+enter a new **Name**, choose **Lines**, **Preview segments**, inspect exact
+text and character spans, enter **Reason for review**, and **Save reviewed
+segments**. Reload and inspect the saved row. In **Source revisions**, append
+a second line through the textarea, enter **Reason for correction**, **Preview
+changes**, then **Save revision**. The earlier reviewed segments must show
+**Earlier source revision** and remain readable with their original parent
+and span hashes; a new save against that old revision is rejected with 409.
+Then use **Source revisions** once more to restore the exact
+`Alice petitioned.` text as a new audited revision so later scripted trials
+can reuse the fixture. The reviewed derivative remains stale because its
+parent revision is still distinct. The original source reference stays
+unchanged. This workflow uses a reviewed, deterministic line split, not a
+lemmatization claim.
+
+The maintained-UI run passed on 2026-09-28 with **9/9 scripted replies and
+zero paid calls**. Both report attempts matched their preview hashes and
+exact saved producer references. The reviewed Lines derivative
+`trial_lines_1790610891529` has revision
+`e438965cb2609e85b7d7ec0c824249615b3b13755d1ccd014d8dd4f55d20f8ff`,
+parent source revision
+`75ac59cae267842001ed7666558106d87da95d8bcd7673c84f721d8b049b29ce`,
+and one `0–17` segment containing `Alice petitioned.`. The UI correction
+created revision `edit-05d96cee469e58821e040cd060101f4828313b39c3451d132222cb70bdd07c11`
+and the restoration created
+`edit-627108d11eb9f6d9885417f058e15b5f57ca43572064a19d0df46681d13a5c9e`,
+returning the current text and text hash to the fixture while keeping the
+historical derivative stale. Both report threads remain linked from Alice
+and Bob; the other trial account cannot read their private thread history.
+The corpus itself is shared among authenticated trial editors, while an
+anonymous derivative read is denied. All eight earlier trial threads remained
+readable after the restart, and main app 3012 stayed available.
+
+The exact receipt is ignored
+`.local/research-trial/browser-verification-assessment-receipt.json`. Its
+`browser-verification-assessment.cjs` driver can replay a fresh cursor and
+`verify-validation-trial.py` recomputes both frozen preview hashes and bound
+producer identities through read-only API calls. The
+`capture-validation-reports.cjs` helper captures the reviewed cards without
+provider calls. Inspect `validation-01-verification-report.png`,
+`validation-02-assessment-report.png`, `validation-03-segments-saved.png`, and
+`validation-04-segments-stale.png` in that ignored folder for visual evidence;
+`validation-05-fixture-restored-stale.png` shows the final replayable source state.
 
 ## Earlier checks with Core and local providers
 

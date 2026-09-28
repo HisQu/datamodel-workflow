@@ -101,7 +101,8 @@ def test_existing_plan_json_field_order_stays_frozen() -> None:
 
 
 def test_saved_decision_needs_explicit_terminal_plan_binding_and_frozen_result() -> None:
-    legacy = _inputs()
+    base = _base()
+    legacy = _inputs(base=replace(base, policy=replace(base.policy, max_seconds=5)))
     assert "selected_cqs" not in legacy.model_dump_json()
     assert utf8_sha256(legacy.model_dump_json()) == (
         "4266ae38b7c485e0f3ddcb4307171cdd755267cf104390a4565226da5c926d85"
@@ -272,7 +273,7 @@ async def test_two_sources_plan_and_candidate_use_shared_checker_without_promoti
     checked = result.stages[-1].candidate
     assert checked is not None and checked.contracts is not None
     assert checked.contracts.regressions[0].cqs[0].comparison.status == "passed"
-    assert checked.contracts.cqs[0].comparison.status == "passed"
+    assert checked.contracts.cqs[0].comparison.status == "skipped"
     assert checked.contracts.cqs[1].comparison.status == "skipped"
     assert checked.contracts.cqs[1].cq_id.startswith("proposal:")
     assert checked.artifacts is not None and checked.artifacts.modules[0].sha256 != _base().modules[0].sha256

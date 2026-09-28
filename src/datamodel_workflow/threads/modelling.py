@@ -231,7 +231,7 @@ async def review_modelling(
     content = item["body"]["content"]
     prepared = prepared_run(thread["work"]["prepared"])
     kind = content.get("kind")
-    if kind not in {"datamodel", "cqs", "tbox", "abox", "shacl"}:
+    if kind not in {"datamodel", "cqs", "tbox", "abox", "shacl", "verification", "assessment"}:
         raise ThreadConflict("saved draft is not a modelling proposal", thread)
     review_kind = ("model_review" if kind == "datamodel" else
                    "cq_review" if kind == "cqs" else "artifact_review")

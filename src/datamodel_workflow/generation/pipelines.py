@@ -15,6 +15,7 @@ from .prompts import (
 _OUTPUT_KIND = {
     "annotation": "annotations", "plan": "plan", "model": "model", "cq": "cqs",
     "tbox": "tbox", "abox": "abox", "shacl": "shacl",
+    "verify_abox": "verification", "ai_review": "assessment",
 }
 _INPUT_KINDS = {
     "annotation": {},
@@ -24,10 +25,19 @@ _INPUT_KINDS = {
     "abox": {"plan": "plan", "tbox": "tbox", "prior_model": "model"},
     "shacl": {"plan": "plan", "tbox": "tbox", "abox": "abox", "prior_model": "model"},
     "model": {"plan": "plan", "tbox": "tbox", "abox": "abox", "shacl": "shacl",
-              "prior_model": "model"},
+              "prior_model": "model", "verification": "verification",
+              "assessment": "assessment"},
+    "verify_abox": {"tbox": "tbox", "abox": "abox", "shacl": "shacl"},
+    "ai_review": {"annotations": "annotations", "cqs": "cqs", "plan": "plan",
+                  "tbox": "tbox", "abox": "abox", "shacl": "shacl",
+                  "model": "model", "verification": "verification"},
 }
 _REQUIRED_INPUTS = {"annotation": (), "cq": (), "plan": (), "tbox": (),
-                    "abox": (), "shacl": (), "model": ("plan",)}
+                    "abox": (), "shacl": (), "model": ("plan",),
+                    "verify_abox": ("tbox", "abox", "shacl"), "ai_review": ()}
+_ASSESSMENT_TARGET_PORTS = frozenset({
+    "annotations", "cqs", "plan", "tbox", "abox", "shacl", "model",
+})
 
 
 def stage_output_kind(stage: PromptStage) -> str:
@@ -61,14 +71,15 @@ def stage_type_catalogue() -> list[dict[str, object]]:
         {
             "type": kind,
             "output": output,
-            "tools": list(available_tool_names()) if kind != "annotation" else [],
+            "execution_mode": "deterministic" if kind == "verify_abox" else "provider",
+            "tools": list(available_tool_names()) if kind not in {"annotation", "verify_abox"} else [],
             **({"starter_messages": [message.model_dump(mode="json")
                                     for message in starter_messages[kind]]}
                if kind in starter_messages else {}),
             "inputs": [
                 {"name": name, "accepts": accepted, "required": name in _REQUIRED_INPUTS[kind],
                  **({"external_sources": [{"id": PREPARED_CQS, "label": "Selected CQ decision"}]}
-                    if kind in {"cq", "plan"} and name == "cqs" else {})}
+                    if kind in {"cq", "plan", "ai_review"} and name == "cqs" else {})}
                 for name, accepted in _INPUT_KINDS[kind].items()
             ],
         }
@@ -95,7 +106,7 @@ def terminal_cq_stage_id(prompt_yaml: str) -> str:
 
 
 def terminal_artifact_stage_id(
-    prompt_yaml: str, kind: Literal["cq", "tbox", "abox", "shacl"],
+    prompt_yaml: str, kind: Literal["cq", "tbox", "abox", "shacl", "verify_abox", "ai_review"],
 ) -> str:
     """Select one independent artifact through the frozen terminal binding."""
     stages = resolve_installed_pipeline(parse_prompt_set(prompt_yaml), "datamodel")
@@ -109,7 +120,7 @@ def _resolve_composed(prompt_set: PromptSet, task: str) -> tuple[PromptStage, ..
         raise ValueError("typed composition currently produces a reviewed datamodel proposal")
     from .request_tools import tool_definitions
 
-    if prompt_set.stages[-1].parser not in {"model", "cq", "tbox", "abox", "shacl"}:
+    if prompt_set.stages[-1].parser not in {"model", "cq", "tbox", "abox", "shacl", "verify_abox", "ai_review"}:
         raise ValueError("datamodel composition must end with an installed proposal")
     prior: dict[str, str] = {}
     resolved: list[PromptStage] = []
@@ -127,17 +138,25 @@ def _resolve_composed(prompt_set: PromptSet, task: str) -> tuple[PromptStage, ..
             parts = {"tbox", "abox", "shacl"} & set(stage.inputs)
             if parts and parts != {"tbox", "abox", "shacl"}:
                 raise ValueError(f"stage {stage.id} must bind tbox, abox and shacl together")
+        if kind == "ai_review" and len(_ASSESSMENT_TARGET_PORTS & set(stage.inputs)) != 1:
+            raise ValueError(f"stage {stage.id} must bind exactly one assessment target")
         for port, producer in stage.inputs.items():
-            actual = "cqs" if kind in {"cq", "plan"} and port == "cqs" and producer == PREPARED_CQS else prior.get(producer)
+            actual = ("cqs" if kind in {"cq", "plan", "ai_review"}
+                      and port == "cqs" and producer == PREPARED_CQS else prior.get(producer))
             if actual is None:
                 raise ValueError(f"stage {stage.id} input {port} refers to a later or unknown stage")
             if actual != allowed[port]:
                 raise ValueError(
                     f"stage {stage.id} input {port} needs {allowed[port]}, got {actual}"
                 )
+        if kind == "ai_review" and "verification" in stage.inputs:
+            _require_matching_verification(stage, resolved)
         tool_definitions(tuple(stage.tools))
         markers = _markers(stage)
-        if kind == "annotation":
+        if kind == "verify_abox":
+            if stage.tools or stage.messages:
+                raise ValueError("deterministic ABox verification has no messages or tools")
+        elif kind == "annotation":
             if stage.tools:
                 raise ValueError("annotation stage cannot use request tools")
             _require_annotation_sources(stage)
@@ -152,6 +171,25 @@ def _resolve_composed(prompt_set: PromptSet, task: str) -> tuple[PromptStage, ..
         ))}))
     _require_terminal_ancestry(resolved)
     return tuple(resolved)
+
+
+def _require_matching_verification(
+    stage: PromptStage, prior_stages: list[PromptStage],
+) -> None:
+    """An assessment report must check the very artifact selected for assessment."""
+    by_id = {item.id: item for item in prior_stages}
+    verifier = by_id[stage.inputs["verification"]]
+    target_port = next(iter(_ASSESSMENT_TARGET_PORTS & set(stage.inputs)))
+    if target_port == "model":
+        target = by_id[stage.inputs["model"]]
+        if any(target.inputs.get(port) != verifier.inputs[port]
+               for port in ("tbox", "abox", "shacl")):
+            raise ValueError(f"stage {stage.id} verification differs from its bound model parts")
+        return
+    if target_port not in {"tbox", "abox", "shacl"}:
+        raise ValueError(f"stage {stage.id} verification cannot check {target_port}")
+    if stage.inputs[target_port] != verifier.inputs[target_port]:
+        raise ValueError(f"stage {stage.id} verification differs from its bound {target_port}")
 
 
 def _require_terminal_ancestry(stages: list[PromptStage]) -> None:

@@ -264,8 +264,8 @@ export default function RecipeControl({ api, task, ownerId, threadId, projectId 
         starters.flatMap(starter => starter.prompt_set.stages).find(stage => stage.parser === type);
       const source = cached ?? (type === "annotation" ?
         (await apiMethods.default("annotation")).prompt_set.stages[0] :
-        definition.starter_messages?.length ? { id: type, parser: type, validator: type,
-          inputs: {}, tools: [], messages: definition.starter_messages } : undefined);
+        (definition.execution_mode === "deterministic" || definition.starter_messages?.length) ? { id: type, parser: type, validator: type,
+          inputs: {}, tools: [], messages: definition.starter_messages ?? [] } : undefined);
       if (serial !== generation.current) return;
       if (!source) throw new Error("recipeCompositionUnsupported");
       update(insertRecipeStage(draft, source, definition, stageTypes));

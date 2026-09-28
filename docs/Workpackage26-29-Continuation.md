@@ -18,10 +18,12 @@ and batch-interface replacement remain open.
 or plan stages and earlier decisions in the same private thread. It preserves
 source/result wording, links, reason, actor and time through existing audit items.
 A new attempt uses a result only after explicit selection and a saved recipe
-binding to `prepared.cqs`; its terminal plan must preserve those questions.
+binding to `prepared.cqs`; a consuming plan preserves those questions, while a
+CQ stage explicitly proposes their revision.
 The common worker outcome fix preserves completed responses when a concurrent
-note or decision advances the revision. Initial-intent authoring, cross-thread
-sources and optional CQ-Manager capture remain open. Use the
+note or decision advances the revision. Saved initial-intent authoring and CQ-only
+generation are browser verified; cross-thread sources and optional CQ-Manager
+capture remain open. Use the
 [local walkthrough](workpackage31/LocalAcceptance.md), not a new CQ store or runner.
 
 The 2026-09-27 execution slice adds an independent proposed-CQ artifact and typed
@@ -34,6 +36,15 @@ insertion and complete NER/OPA retirement remain open.
 
 ## Reuse the delivered boundaries
 
+The current 2026-09-28 slice adds independent ontology artifacts, offline ABox
+verification and cited AI assessment through the same stage runner and checker.
+Named source segmentation uses exact parent revisions and the existing corpus
+visibility fence; paged summaries and immutable detail are separate reads.
+Verification/assessment and segmentation passed the maintained browser trial;
+reports and segments stayed distinct from model/publication authority. Human stage
+pause/resume, import absence decisions and semantic mapping remain open; the
+completion plan remains the only scheduling authority.
+
 Before continuing, use the [current ownership contracts](ArchitectureAlignment.md#module-contracts-and-independent-use)
 and [categorized tests](../tests/README.md). Shared RDF primitives now live outside
 the checker; CQ catalogues have one codec; publication has its own package.
@@ -44,10 +55,10 @@ mapping or pipeline composition.
 
 | Package | Existing owner and usable contract | Open boundary |
 | --- | --- | --- |
-| WP26 | [`CorpusRepository`](../src/datamodel_workflow/corpus/repository.py) owns immutable scoped text revisions, exact hashes, first-read RG capture, current heads, conflicts, idempotent manual saves, history and exact pinned reads. The [corpus routes](../src/datamodel_workflow/routes/corpus.py) and [source panel](../frontend/src/components/source/SourceRevisionPanel.tsx) expose correction, comparison and explicit next-attempt refresh. The shared [visibility fence](../src/datamodel_workflow/corpus/visibility.py) commits bootstrap/save publication with the scoped version. | Named/versioned lemma and segmentation derivatives, complete onboarding and legacy generation cutover. Earlier attempts and accepted evidence stay pinned; a changed source requires explicit refresh and revalidation. |
+| WP26 | [`CorpusRepository`](../src/datamodel_workflow/corpus/repository.py) owns immutable scoped text revisions, exact hashes, first-read RG capture, current heads, conflicts, idempotent manual saves, history and exact pinned reads. The [corpus routes](../src/datamodel_workflow/routes/corpus.py) and [source panel](../frontend/src/components/source/SourceRevisionPanel.tsx) expose correction, comparison and explicit next-attempt refresh. The shared [visibility fence](../src/datamodel_workflow/corpus/visibility.py) commits bootstrap/save publication with the scoped version. Named exact-line derivatives have reviewed recipe/version and parent references, paged history and immutable detail in Sources. | Linguistic lemma semantics, complete onboarding and legacy generation cutover remain open. Earlier attempts and accepted evidence stay pinned; a changed source makes old derivatives stale and requires explicit refresh/revalidation. RG lemma IDs and abbreviation fields are not an NLP lemmatization result. |
 | WP27 | [`ImportService`](../src/datamodel_workflow/corpus/imports/service.py) stages bounded owner-scoped pages, seals ordered terminal generations and activates them by one source-pointer/receipt/version transaction. [`GenerationMembers`](../src/datamodel_workflow/corpus/generation_members.py) stores revision references only; the repository resolves current, pinned and historical evidence with legacy heads. The [parser](../src/datamodel_workflow/corpus/imports/inputs.py), [installed Mongo reader](../src/datamodel_workflow/corpus/imports/mongo_source.py) and [Sources workspace](../frontend/src/components/source/CorpusWorkspace.tsx) cover CSV/JSON/text and configured Mongo pages. [`ScanService`](../src/datamodel_workflow/corpus/imports/scan.py) and the shared [worker scheduler](../src/datamodel_workflow/runtime/work_scheduler.py) now journal and resume bounded installed-source pages without a second job engine. Raw pages or running scans cannot activate; sealing still requires explicit review and activation. Owner-scoped cursor pages expose generation review rows beyond the first 100, with stale-review fencing and historical receipt statuses. | The installed upload/page limits remain 4 MiB/500 records. The scan observes successive pages, not an upstream transactional snapshot; stop prevents new claims but preserves in-flight staged evidence for replay. Explicit decisions for unresolved absent rows, connector administration policy, a dedicated read-only production credential, a full-source run and human review remain open. See the [whole-import contract](workpackage27/WholeImportActivation.md). |
 | WP28 | [WP28's mapping design](Workpackage28.md) assigns source-to-datamodel interpretation, deterministic cleaning/mapping, reviewed assertions and the CQ/SHACL integration gate to one mapping boundary. The shared [WP21 prospective dataset checker](workpackage21/Implementation.md) now previews additions/replacements/removals through the existing checker, binding exact supplied members and provenance. | Mapping recipes/execution and authoritative destination checks remain open. The draft endpoint has no persistence, acceptance or export authority. Raw import activation is source evidence, not semantic integration or SHACL approval. |
-| WP29 | [`PromptSet` v2](../src/datamodel_workflow/generation/prompts.py) and the [installed stage catalogue](../src/datamodel_workflow/generation/pipelines.py) support typed, repeated annotation/CQ/plan/model stages. [RecipeControl](../frontend/src/components/threads/RecipeControl.tsx) edits bindings and tools, browses owner-scoped Git recipes, and presents a shared palette and connected overview. Both **NER & OPA** and **CQ & SHACL** were browser-validated, saved and prepared without paid calls. The local Core snapshot pins the [five-label proof of concept](workpackage29/CoreAnnotationLabelsCandidate.md) and generated guideline at DMW commit `dd2de105dfba6c5eeeb2e31e53a01848a961655a`; NER preview showed exact Core IRIs and German labels. | CQ revision, separate TBox/ABox, SHACL, review and output-specific check stages; scoped dynamic material requests; reusable prompt components and `@document` lookup; full NER/OPA replacement; and historian-approved Core labels/guidelines remain open. The current terminal-model rule is a thread consumer constraint, not the complete pipeline contract. |
+| WP29 | [`PromptSet` v2](../src/datamodel_workflow/generation/prompts.py) and the [installed stage catalogue](../src/datamodel_workflow/generation/pipelines.py) support typed annotation/CQ/plan/model, independent TBox/ABox/SHACL and separate verification/assessment reports. [RecipeControl](../frontend/src/components/threads/RecipeControl.tsx) edits bindings and tools, browses owner-scoped Git recipes, and presents a shared palette and connected overview. CQ-only, independent ontology artifacts, composed model and reviewed reports were browser verified without paid calls. The local Core snapshot pins the [five-label proof of concept](workpackage29/CoreAnnotationLabelsCandidate.md) and generated guideline at DMW commit `dd2de105dfba6c5eeeb2e31e53a01848a961655a`; NER preview showed exact Core IRIs and German labels. | Durable human pause/resume, scoped dynamic material requests, reusable prompt components and `@document` insertion, full NER/OPA replacement and historian-approved Core labels/guidelines remain open. Independent reports do not approve models or release extraction. |
 | WP30 (planned) | [CQ codec](../src/datamodel_workflow/validation/catalogue.py), saved [modelling proposals](../src/datamodel_workflow/generation/stages/modelling.py), [PromptSet](../src/datamodel_workflow/generation/prompts.py), prepared attempts and batches already own the underlying identities and execution. The thread has a shared palette and connected overview; the legacy regest CQ display loads automatically. | Edit draft and released CQs through their versioned owners, add the dedicated Pipelines tab and eventually graph authoring for the same validated recipe. Keep layout separate from executable revision and use the same one-record/accepted-batch paths. See [WP30](Workpackage30.md). |
 
 Do not create another source-text store, prompt store, stage-order definition, scheduler, import-as-thread job, permission authority or CQ/SHACL checker. WP26 owns source revisions; WP27 owns retrieval/manifests and generation activation; WP28 owns interpretation and semantic integration; WP29 selects authorized capabilities through the existing generation boundary. Preserve exact source/prompt/ontology pins and protected audit history across new attempts, imports and recipe edits. MongoDB 5+ replica-set transactions are required for current corpus publication and version-bound reads, including whole-generation switching.
@@ -75,7 +86,16 @@ These use synthetic fixtures and do not satisfy the real-source publication gate
 The [WP21 implementation record](workpackage21/Implementation.md#verification-and-local-use)
 records the newer full local verification and the draft-only API/browser checks.
 
-Current combined verification on 2026-09-28 passed **1,026 offline backend tests, 206 disposable-Mongo tests and 262 frontend tests**, with two unconfigured Fuseki skips. Strict type checks, lint and the production build passed. The local browser saved and reloaded a CQ decision, preserved the old draft, saved an explicitly bound recipe and previewed the exact selected questions; its graph showed all three nodes and both connections. No generation requests were sent. See the [WP31 evidence and walkthrough](workpackage31/LocalAcceptance.md#evidence-and-remaining-acceptance) and the earlier [WP29 source-picker and workflow checks](workpackage29/LocalAcceptance.md#cq-first-and-source-lookup-verification-2026-09-27).
+An earlier combined verification on 2026-09-28 passed **1,026 offline backend tests, 206 disposable-Mongo tests and 262 frontend tests**, with two unconfigured Fuseki skips. Strict type checks, lint and the production build passed. The local browser saved and reloaded a CQ decision, preserved the old draft, saved an explicitly bound recipe and previewed the exact selected questions; its graph showed all three nodes and both connections. No generation requests were sent. See the [WP31 evidence and walkthrough](workpackage31/LocalAcceptance.md#evidence-and-remaining-acceptance) and the earlier [WP29 source-picker and workflow checks](workpackage29/LocalAcceptance.md#cq-first-and-source-lookup-verification-2026-09-27).
+
+The latest full offline run had **1,084 passed and 2 failed**; both failures were
+corrected and passed focused reruns, but no single clean 1,086-test invocation is
+claimed. Integration had **234 passed**, including Fuseki. Frontend had **292
+passed**, followed by **24 final source-focused tests**; TypeScript, lint and the
+production build passed. The [maintained browser trial](RefactorLocalAcceptance.md#offline-verification-cited-assessment-and-reviewed-source-segments)
+used 9/9 scripted replies and no paid calls. It reviewed independent verification
+and cited assessment reports, then saved/reloaded named line segments and proved
+their stale history after correction. Historian quality and release remain separate.
 
 The earlier live local import trial captured seven fictional records in three pages through HTTP and the background worker. All stayed invisible until explicit activation; replay preserved the receipt, source pins and corpus version. The [WP27 local guide](workpackage27/LocalAcceptance.md) separates this evidence from fresh human browser acceptance, a full original-Mongo scan and production credentials. Real-provider design work remains in the [WP11 execution note](workpackage11/RealCoreReview.md).
 
@@ -116,9 +136,9 @@ This can be exercised on fictional evidence before a real model release.
 The local browser created a discussion
 from the labelled fictional extraction trial, reloaded it and returned to the exact
 source draft; only the handoff command was sent, with no generation call.
-Remaining [WP29 NER/OPA replacement](Workpackage29.md) scope: extend
-the delivered annotation/CQ/plan/model composition with separate research artifacts,
-durable human review and output-specific checks through the same worker. Prove
+Remaining [WP29 NER/OPA replacement](Workpackage29.md) scope: continue
+the delivered annotation/CQ/plan/model, independent artifact and report composition
+with durable human pause/resume through the same worker. Prove
 scoped material requests and reviewed runs before retiring old entry points.
 The shared managed-record picker is implemented; textual `@document` insertion
 remains planned. Exact-ID fallback resolves uncaptured RG records, including
@@ -139,14 +159,14 @@ Reuse that cohort and input-hash contract; it does not approve an extraction rel
 WP17 now supports owner-scoped personal API connections through the existing
 worker and profile, with discovery for the selected connection only. Usage and
 routing policy remain open.
-WP29 now saves and browses personal recipes on the configured Git branch and
-composes repeated typed annotation/CQ/plan/model stages. The local four-stage RG
-preview and stale-hash rejection are technical evidence, not a provider-run or
-historian approval; the selected Core guidelines are technically usable but await
-historian review. Broader stage types,
-skills and deterministic mapping remain open. These lanes
-continue independently while the real Core proposal awaits content correction and
-review; their in-progress code is not acceptance evidence.
+WP29 saves and browses personal recipes on the configured Git branch and
+composes typed annotation/CQ/plan/model, independent ontology parts and report
+stages. The earlier four-stage RG preview and stale-hash rejection were technical
+preparation; the later independent-artifact and reviewed-report browser trials
+prove bounded execution without historian approval. The selected Core guidelines
+are technically usable but await historian review. Further stage types, skills,
+durable human continuation and deterministic mapping remain open while the real
+Core proposal awaits content correction and review.
 
 WP18/19 now have owner-scoped pairing, profile status/revoke, server-fenced
 dispatch, an outbound thin client and an official SDK adapter for stock local

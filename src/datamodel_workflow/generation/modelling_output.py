@@ -16,6 +16,8 @@ from .pipelines import terminal_artifact_stage_id, terminal_cq_stage_id, termina
 from .prompts import parse_prompt_set
 from .stages.modelling import CQProposal, ModelProposal, PlanProposal, ProposedQuestion
 from .stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
+from .stages.assessments import AssessedArtifact
+from .verification import VerificationArtifact
 
 _MAX_OUTPUT_BYTES = 8_000_000
 _MAX_CHAT_TEXT = 20_000
@@ -52,8 +54,8 @@ class DurableRound(FrozenModel):
 class DurableStage(FrozenModel):
     stage_id: str
     source_id: str | None
-    proposal_kind: Literal["annotation", "cq", "plan", "model", "tbox", "abox", "shacl"] | None
-    proposal: AnnotationDraft | CQProposal | PlanProposal | ModelProposal | TBoxProposal | ABoxProposal | SHACLProposal | None
+    proposal_kind: Literal["annotation", "cq", "plan", "model", "tbox", "abox", "shacl", "verification", "assessment"] | None
+    proposal: AnnotationDraft | CQProposal | PlanProposal | ModelProposal | TBoxProposal | ABoxProposal | SHACLProposal | VerificationArtifact | AssessedArtifact | None
     report: ValidationReport
     transcript: tuple[Message, ...]
     usage_by_call: tuple[Usage, ...]
@@ -81,7 +83,7 @@ class CQChange(FrozenModel):
 
 
 class ModellingOutput(FrozenModel):
-    kind: Literal["datamodel", "cqs", "tbox", "abox", "shacl"] = "datamodel"
+    kind: Literal["datamodel", "cqs", "tbox", "abox", "shacl", "verification", "assessment"] = "datamodel"
     schema_version: Literal[1] = 1
     status: Literal["proposed", "needs_review"]
     input_sha256: str
@@ -130,15 +132,11 @@ def selected_cq_proposal(
         raise ValueError("saved output is not an independent CQ proposal")
     stage_id = terminal_cq_stage_id(prepared.prompt_yaml)
     if (output.selected_cq_stage_id != stage_id or output.selected_plan_stage_id is not None
-            or output.selected_model_stage_id is not None):
+            or output.selected_model_stage_id is not None
+            or output.selected_artifact_stage_id is not None):
         raise ValueError("saved CQ selection differs from frozen recipe")
-    if (output.input_sha256 != prepared.input_sha256
-            or output.prompt_sha256 != prepared.prompt_sha256):
-        raise ValueError("saved CQ output differs from frozen inputs")
-    stage = next((item for item in output.stages if item.stage_id == stage_id), None)
-    if (stage is None or not output.stages or output.stages[-1].stage_id != stage_id
-            or not stage.report.valid or output.status != "proposed"
-            or not output.report.valid or any(not item.report.valid for item in output.stages)):
+    stage = _valid_terminal_stage(prepared, output, stage_id)
+    if stage is None:
         return None
     if not isinstance(stage.proposal, CQProposal):
         return None
@@ -147,27 +145,50 @@ def selected_cq_proposal(
 
 def selected_artifact_proposal(
     prepared: PreparedModellingRun, output: ModellingOutput,
-) -> TBoxProposal | ABoxProposal | SHACLProposal | None:
+) -> TBoxProposal | ABoxProposal | SHACLProposal | VerificationArtifact | AssessedArtifact | None:
     """Read a valid independent artifact bound to exact frozen inputs and recipe."""
-    if output.kind not in {"tbox", "abox", "shacl"}:
+    if output.kind not in {"tbox", "abox", "shacl", "verification", "assessment"}:
         raise ValueError("saved output is not an independent artifact proposal")
-    stage_id = terminal_artifact_stage_id(prepared.prompt_yaml, output.kind)
+    parser_kind: Literal["tbox", "abox", "shacl", "verify_abox", "ai_review"]
+    if output.kind == "verification":
+        parser_kind = "verify_abox"
+    elif output.kind == "assessment":
+        parser_kind = "ai_review"
+    elif output.kind == "tbox":
+        parser_kind = "tbox"
+    elif output.kind == "abox":
+        parser_kind = "abox"
+    else:
+        parser_kind = "shacl"
+    stage_id = terminal_artifact_stage_id(prepared.prompt_yaml, parser_kind)
     if (output.selected_artifact_stage_id != stage_id
             or any(value is not None for value in (
                 output.selected_cq_stage_id, output.selected_plan_stage_id,
                 output.selected_model_stage_id,
             ))):
         raise ValueError("saved artifact selection differs from frozen recipe")
+    stage = _valid_terminal_stage(prepared, output, stage_id)
+    if stage is None:
+        return None
+    expected = {
+        "tbox": TBoxProposal, "abox": ABoxProposal, "shacl": SHACLProposal,
+        "verification": VerificationArtifact, "assessment": AssessedArtifact,
+    }[output.kind]
+    return stage.proposal if isinstance(stage.proposal, expected) else None
+
+
+def _valid_terminal_stage(
+    prepared: PreparedModellingRun, output: ModellingOutput, stage_id: str,
+) -> DurableStage | None:
+    """Require one exact frozen, valid independent terminal before selection."""
     if (output.input_sha256 != prepared.input_sha256
             or output.prompt_sha256 != prepared.prompt_sha256):
-        raise ValueError("saved artifact output differs from frozen inputs")
-    stage = next((item for item in output.stages if item.stage_id == stage_id), None)
-    if (stage is None or not output.stages or output.stages[-1].stage_id != stage_id
-            or not stage.report.valid or output.status != "proposed"
-            or not output.report.valid or any(not item.report.valid for item in output.stages)):
+        raise ValueError("saved output differs from frozen inputs")
+    if (output.status != "proposed" or not output.report.valid or not output.stages
+            or output.stages[-1].stage_id != stage_id
+            or any(not stage.report.valid for stage in output.stages)):
         return None
-    expected = {"tbox": TBoxProposal, "abox": ABoxProposal, "shacl": SHACLProposal}[output.kind]
-    return stage.proposal if isinstance(stage.proposal, expected) else None
+    return output.stages[-1]
 
 
 def _rdf_file(value: RdfInput) -> DurableRdfFile:
@@ -202,7 +223,7 @@ def _candidate(stage: ModellingStageResult) -> DurableCandidate | None:
 
 def _stage(stage: ModellingStageResult) -> DurableStage:
     proposal = stage.proposal
-    kind: Literal["annotation", "cq", "plan", "model", "tbox", "abox", "shacl"] | None = None
+    kind: Literal["annotation", "cq", "plan", "model", "tbox", "abox", "shacl", "verification", "assessment"] | None = None
     if isinstance(proposal, AnnotationDraft):
         kind = "annotation"
     elif isinstance(proposal, CQProposal):
@@ -217,6 +238,10 @@ def _stage(stage: ModellingStageResult) -> DurableStage:
         kind = "abox"
     elif isinstance(proposal, SHACLProposal):
         kind = "shacl"
+    elif isinstance(proposal, VerificationArtifact):
+        kind = "verification"
+    elif isinstance(proposal, AssessedArtifact):
+        kind = "assessment"
     rounds = tuple(DurableRound(
         response_index=next(
             (index for index, message in enumerate(stage.transcript)
@@ -247,6 +272,9 @@ def _assistant(stage: ModellingStageResult, prepared: PreparedModellingRun) -> A
         origin: Literal["proposal_summary", "raw_response"] = "proposal_summary"
     elif isinstance(stage.proposal, (PlanProposal, ModelProposal, TBoxProposal, ABoxProposal, SHACLProposal)):
         text = stage.proposal.summary
+        origin = "proposal_summary"
+    elif isinstance(stage.proposal, AssessedArtifact):
+        text = stage.proposal.assessment.summary
         origin = "proposal_summary"
     else:
         text = stage.turns[-1].raw_response
@@ -330,18 +358,28 @@ def encode_modelling_result(prepared: PreparedModellingRun, result: ModellingRes
     prompt_set = parse_prompt_set(prepared.prompt_yaml)
     terminal_kind = prompt_set.stages[-1].parser
     cq_only = prompt_set.schema_version == 2 and terminal_kind == "cq"
-    artifact_kind: Literal["tbox", "abox", "shacl"] | None = None
+    artifact_kind: Literal["tbox", "abox", "shacl", "verification", "assessment"] | None = None
+    artifact_parser: Literal["tbox", "abox", "shacl", "verify_abox", "ai_review"] | None = None
     if prompt_set.schema_version == 2:
         if terminal_kind == "tbox":
             artifact_kind = "tbox"
+            artifact_parser = "tbox"
         elif terminal_kind == "abox":
             artifact_kind = "abox"
+            artifact_parser = "abox"
         elif terminal_kind == "shacl":
             artifact_kind = "shacl"
+            artifact_parser = "shacl"
+        elif terminal_kind == "verify_abox":
+            artifact_kind = "verification"
+            artifact_parser = "verify_abox"
+        elif terminal_kind == "ai_review":
+            artifact_kind = "assessment"
+            artifact_parser = "ai_review"
     artifact_only = artifact_kind is not None
     cq_id = terminal_cq_stage_id(prepared.prompt_yaml) if cq_only else None
-    artifact_id = (terminal_artifact_stage_id(prepared.prompt_yaml, artifact_kind)
-                   if artifact_kind is not None else None)
+    artifact_id = (terminal_artifact_stage_id(prepared.prompt_yaml, artifact_parser)
+                   if artifact_parser is not None else None)
     plan_id, model_id = ((None, None) if cq_only or artifact_only
                          else terminal_model_stage_ids(prepared.prompt_yaml))
     output = ModellingOutput(

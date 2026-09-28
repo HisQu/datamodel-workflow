@@ -133,7 +133,9 @@ def modelling_base() -> ValidationInput:
     return ValidationInput(
         closure_sha256=manifest.closure_sha256,
         modules=(tbox, imported), abox=rdf_input("base-example.ttl", ABOX), cqs=(cq,),
-        policy=ValidationPolicy(), manifest_json=manifest.model_dump_json().encode(),
+        # Cross-platform behavioral fixtures should not assert pySHACL process speed.
+        policy=ValidationPolicy(max_seconds=20),
+        manifest_json=manifest.model_dump_json().encode(),
         accepted_examples=(fixture,),
     )
 
@@ -278,6 +280,43 @@ def artifact_recipe(kind: str) -> str:
     recipe["id"] = f"{kind}_only_test"
     recipe["stages"] = [stage for stage in recipe["stages"] if stage["id"] == kind]
     return yaml.safe_dump(recipe, sort_keys=False, allow_unicode=True)
+
+
+def verification_recipe() -> str:
+    """Installed composed checker recipe with four paid proposal stages."""
+    from src.datamodel_workflow.generation.prompts import bundled_modelling_prompt
+    from src.datamodel_workflow.generation.starters import build_starters
+
+    starter = next(item for item in build_starters(SOURCE, bundled_modelling_prompt())
+                   if item.id == "rg_cq_shacl_verification_v1")
+    return yaml.safe_dump(starter.prompt_set.model_dump(mode="json"), sort_keys=False,
+                          allow_unicode=True)
+
+
+def assessment_recipe() -> str:
+    """Installed cited assessment recipe over the exact offline checker result."""
+    from src.datamodel_workflow.generation.prompts import bundled_modelling_prompt
+    from src.datamodel_workflow.generation.starters import build_starters
+
+    starter = next(item for item in build_starters(SOURCE, bundled_modelling_prompt())
+                   if item.id == "rg_cq_shacl_assessment_v1")
+    return yaml.safe_dump(starter.prompt_set.model_dump(mode="json"), sort_keys=False,
+                          allow_unicode=True)
+
+
+def assessment_response(
+    *, input_name: str = "artifact", pointer: str = "/summary",
+    quote: str = "Add a petitioner relation", severity: str = "concern",
+) -> str:
+    return json.dumps({
+        "summary": "The draft needs human review.",
+        "findings": [{
+            "severity": severity,
+            "observation": "The proposal leaves a question for the historian.",
+            "rationale": "The cited draft text requires interpretation.",
+            "citations": [{"input": input_name, "pointer": pointer, "quote": quote}],
+        }],
+    })
 
 
 def typed_modelling_recipe(*, terminal_plan: str = "replan") -> str:

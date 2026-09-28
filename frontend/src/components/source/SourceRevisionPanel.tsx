@@ -1,21 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/AuthContext";
-import { DocumentRef, SourceConflictDetail, SourcePreview, SourceRevisionSummary, SourceView, sourceRevisionApi } from "../../api/sourceRevisions";
+import { SourceConflictDetail, SourcePreview, SourceRevisionSummary, SourceView, sourceRevisionApi } from "../../api/sourceRevisions";
+import { sameDocumentRef } from "../../types/documentRef";
 import { ApiError } from "../../utils/apiError";
 import AppButton from "../ui/AppButton";
 import StatusMessage from "../ui/StatusMessage";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../ui/formStyles";
 import { AmbiguousLineEndingsError, applyTextareaEdit, textareaProjection } from "./textareaEdit";
+import SourceDerivativePanel from "./SourceDerivativePanel";
 import "./sourceRevision.css";
 
 type PendingSave = { identity: string; operationId: string };
-
-function sameRef(left: DocumentRef, right: DocumentRef): boolean {
-  return left.project_id === right.project_id && left.corpus_id === right.corpus_id &&
-    left.document_id === right.document_id && left.revision === right.revision &&
-    left.text_sha256 === right.text_sha256;
-}
 
 function conflictDetail(error: unknown): SourceConflictDetail | null {
   if (!(error instanceof ApiError) || error.status !== 409) return null;
@@ -39,9 +35,11 @@ interface Props {
   documentId: string;
   onRevisionState?: (changed: boolean) => void;
   initiallyOpen?: boolean;
+  showDerivatives?: boolean;
 }
 
-export default function SourceRevisionPanel({ documentId, onRevisionState, initiallyOpen = false }: Props) {
+export default function SourceRevisionPanel({ documentId, onRevisionState, initiallyOpen = false,
+  showDerivatives = false }: Props) {
   const { t, i18n } = useTranslation();
   const locale = i18n?.language?.startsWith("de") ? "de-DE" : "en-US";
   const { fetchJSON } = useAuth();
@@ -88,7 +86,7 @@ export default function SourceRevisionPanel({ documentId, onRevisionState, initi
       const view = await api.current();
       if (serial !== loadSerial.current || scope.current.generation !== generation || scope.current.documentId !== documentId) return null;
       setCurrentView(view);
-      onRevisionStateRef.current?.(!sameRef(view.current, view.original));
+      onRevisionStateRef.current?.(!sameDocumentRef(view.current, view.original));
       if (resetEditor) {
         ++selectionSerial.current;
         setShownView(view);
@@ -122,7 +120,7 @@ export default function SourceRevisionPanel({ documentId, onRevisionState, initi
     return () => { ++loads.current; ++selections.current; ++histories.current; ++operations.current; ++scoped.current.generation; };
   }, [loadCurrent]);
 
-  const selectedIsCurrent = Boolean(currentView && shownView && sameRef(shownView.revision.document, currentView.current));
+  const selectedIsCurrent = Boolean(currentView && shownView && sameDocumentRef(shownView.revision.document, currentView.current));
   const editable = Boolean(selectedIsCurrent && shownView?.can_edit && shownView?.activated);
   const originalSections = shownView?.revision.sections ?? [];
   const actualSections = sections;
@@ -130,7 +128,7 @@ export default function SourceRevisionPanel({ documentId, onRevisionState, initi
   identityRef.current = identity;
   const changed = actualSections.some((section, index) => section !== originalSections[index]);
   const exactPreview = preview?.identity === identity && currentView &&
-    preview.result.current && sameRef(preview.result.current, currentView.current) ? preview.result : null;
+    preview.result.current && sameDocumentRef(preview.result.current, currentView.current) ? preview.result : null;
 
   const invalidate = () => { ++operationSerial.current; setPreview(null); setConflict(null); setLatestView(null); setNotice(""); setError(""); pendingSave.current = null; };
   const showRevision = async (id: string) => {
@@ -185,7 +183,7 @@ export default function SourceRevisionPanel({ documentId, onRevisionState, initi
     void loadHistory(true);
   };
   useEffect(() => {
-    if (!open || !currentView || sameRef(currentView.current, currentView.original)) return;
+    if (!open || !currentView || sameDocumentRef(currentView.current, currentView.original)) return;
     const original = currentView.original.revision;
     const generation = scope.current.generation;
     let active = true;
@@ -217,7 +215,7 @@ export default function SourceRevisionPanel({ documentId, onRevisionState, initi
       const result = await api.preview({ expected_revision: shownView.revision.document.revision,
         sections: actualSections, reason: reason.trim() });
       if (!active(generation) || operation !== operationSerial.current) return;
-      if (capturedIdentity === identityRef.current && currentView && result.current && sameRef(result.current, currentView.current))
+      if (capturedIdentity === identityRef.current && currentView && result.current && sameDocumentRef(result.current, currentView.current))
         setPreview({ identity: capturedIdentity, result });
       else setError(t("sourceRevisions.changedDuringPreview"));
     } catch (cause) {
@@ -242,7 +240,7 @@ export default function SourceRevisionPanel({ documentId, onRevisionState, initi
       if (!active(generation) || serial !== operationSerial.current) return;
       const latest = await loadCurrent(false);
       if (!active(generation) || serial !== operationSerial.current || !latest) return;
-      if (!sameRef(saved.revision.document, saved.current) || !sameRef(saved.revision.document, latest.current)) {
+      if (!sameDocumentRef(saved.revision.document, saved.current) || !sameDocumentRef(saved.revision.document, latest.current)) {
         setConflict({ message: t("sourceRevisions.newerRevision"), current: latest.current, candidate: saved.revision.document });
         setLatestView(latest);
         setPreview(null);
@@ -252,7 +250,7 @@ export default function SourceRevisionPanel({ documentId, onRevisionState, initi
       setSections(saved.revision.sections);
       setReason(""); setPreview(null); setConflict(null);
       pendingSave.current = null;
-      onRevisionStateRef.current?.(!sameRef(saved.current, saved.original));
+      onRevisionStateRef.current?.(!sameDocumentRef(saved.current, saved.original));
       setNotice(t("sourceRevisions.saved"));
       void loadHistory(true);
     } catch (cause) {
@@ -264,9 +262,9 @@ export default function SourceRevisionPanel({ documentId, onRevisionState, initi
     } finally { if (active(generation) && serial === operationSerial.current) setBusy(false); }
   };
 
-  const currentChanged = Boolean(currentView && !sameRef(currentView.current, currentView.original));
+  const currentChanged = Boolean(currentView && !sameDocumentRef(currentView.current, currentView.original));
   const shownStatus = currentView && shownView ? selectedIsCurrent ? t("sourceRevisions.currentShort") :
-    sameRef(shownView.revision.document, currentView.original) ? t("sourceRevisions.originalShort") :
+    sameDocumentRef(shownView.revision.document, currentView.original) ? t("sourceRevisions.originalShort") :
       t("sourceRevisions.historicalShort") : "";
   return <section className="source-revisions">
     <details open={open} onToggle={event => event.currentTarget.open ? openPanel() : setOpen(false)}>
@@ -284,7 +282,7 @@ export default function SourceRevisionPanel({ documentId, onRevisionState, initi
           <select id="source-revision-select" className={FORM_CONTROL_CLASS} value={shownView.revision.document.revision}
             disabled={busy || changed} onChange={event => void showRevision(event.target.value)}>
             <option value={currentView.current.revision}>{t("sourceRevisions.current")}</option>
-            {!sameRef(currentView.original, currentView.current) && <option value={currentView.original.revision}>{t("sourceRevisions.original")}</option>}
+            {!sameDocumentRef(currentView.original, currentView.current) && <option value={currentView.original.revision}>{t("sourceRevisions.original")}</option>}
             {history.filter(item => item.document.revision !== currentView.current.revision && item.document.revision !== currentView.original.revision)
               .map(item => <option key={item.document.revision} value={item.document.revision}
                 title={item.document.revision}>{displayDate(item.created_at, locale)} · {item.reason.slice(0, 80)} · {briefRevision(item.document.revision)}</option>)}
@@ -326,7 +324,7 @@ export default function SourceRevisionPanel({ documentId, onRevisionState, initi
               }
             }} />
         </div>)}
-        {comparisonView && !sameRef(comparisonView.revision.document, shownView.revision.document) && <details className="source-revisions-comparison">
+        {comparisonView && !sameDocumentRef(comparisonView.revision.document, shownView.revision.document) && <details className="source-revisions-comparison">
           <summary>{t("sourceRevisions.compareOriginal")}</summary>
           {comparisonView.revision.sections.map((text, index) => <div key={index} className="source-revisions-section">
             <h4>{t("sourceRevisions.section", { number: index + 1 })}</h4><pre>{text}</pre>
@@ -350,5 +348,7 @@ export default function SourceRevisionPanel({ documentId, onRevisionState, initi
       </div>}
     </details>
     {currentChanged && <p className="source-revisions-notice">{t("sourceRevisions.correctionNotice")}</p>}
+    {showDerivatives && <SourceDerivativePanel key={documentId} documentId={documentId} currentView={currentView}
+      onRefreshSource={() => { void loadCurrent(false); }} />}
   </section>;
 }

@@ -7,7 +7,10 @@ import json
 import pytest
 
 from src.datamodel_workflow.content_hash import json_sha256
-from tests.support.modelling import artifact_recipe, artifact_response
+from tests.support.modelling import (
+    artifact_recipe, artifact_response, assessment_recipe, assessment_response,
+    plan_response, verification_recipe,
+)
 from tests.support.modelling_actions import (
     completion_response, run_model_worker, start_model_thread,
 )
@@ -15,6 +18,17 @@ from tests.support.modelling_actions import (
 pytest_plugins = ("tests.support.mongo", "tests.support.modelling_routes")
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 KINDS = ("tbox", "abox", "shacl")
+CHECK_KINDS = ("verification", "assessment")
+
+
+def check_responses(kind: str) -> list:
+    responses = [
+        completion_response(plan_response()),
+        *(completion_response(artifact_response(part)) for part in KINDS),
+    ]
+    if kind == "assessment":
+        responses.append(completion_response(assessment_response()))
+    return responses
 
 
 def run_body(thread_id: str, revision: int, *, message_id: str | None = None,
@@ -122,6 +136,137 @@ async def test_invalid_artifact_can_request_changes_without_proposal_authority(
     })
     assert relinked.status_code == 200, relinked.text
     assert [item["document_id"] for item in relinked.json()["documents"]] == ["s1"]
+
+
+@pytest.mark.parametrize("kind", CHECK_KINDS)
+async def test_checked_or_assessed_artifact_review_binds_exact_output_without_model_authority(
+    model_http, kind: str,
+) -> None:
+    client, service, database, state = model_http
+    thread_id = f"{kind}-thread"
+    thread = await start_model_thread(client, thread_id)
+    state["prompt_yaml"] = verification_recipe() if kind == "verification" else assessment_recipe()
+    state["fixtures"].append(check_responses(kind))
+    queued = await client.post(f"/api/threads/{thread_id}/model", json=run_body(
+        thread_id, thread["revision"],
+    ))
+    assert queued.status_code == 202, queued.text
+    await run_model_worker(service, state)
+    current = (await client.get(f"/api/threads/{thread_id}")).json()
+    assert current["status"] == "needs_review"
+    draft_id = current["current_draft"]["item_id"]
+    draft = await database.thread_items.find_one({"thread_id": thread_id, "item_id": draft_id})
+    content = draft["body"]["content"]
+    stage_id = "verify_abox" if kind == "verification" else "ai_review"
+    assert content["kind"] == kind
+    assert content["selected_artifact_stage_id"] == stage_id
+    assert content["stages"][-1]["proposal_kind"] == kind
+    proposal = content["stages"][-1]["proposal"]
+    abox = next(stage["proposal"] for stage in content["stages"]
+                if stage["proposal_kind"] == "abox")
+    if kind == "verification":
+        assert proposal["contract_report"]
+        assert proposal["abox"]["sha256"] == json_sha256(abox)
+    else:
+        assert proposal["assessment"]
+        assert proposal["target"]["sha256"] == json_sha256(abox)
+    assert content.get("selected_model_stage_id") is None
+    review_body = {"expected_revision": current["revision"], "draft_item_id": draft_id,
+                   "draft_revision": 1, "decision": "reviewed"}
+    other_owner = await client.post(f"/api/threads/{thread_id}/review", json=review_body,
+                                    headers={"x-test-owner": "bob"})
+    assert other_owner.status_code == 404
+    reviewed = await client.post(f"/api/threads/{thread_id}/review", json=review_body)
+    assert reviewed.status_code == 200, reviewed.text
+    receipt = await database.thread_items.find_one({
+        "thread_id": thread_id, "type": "artifact_review", "body.draft_item_id": draft_id,
+    })
+    assert receipt["body"]["artifact_kind"] == kind
+    assert receipt["body"]["artifact_stage_id"] == stage_id
+    assert receipt["body"]["input_sha256"] == content["input_sha256"]
+    assert receipt["body"]["prompt_sha256"] == content["prompt_sha256"]
+    assert receipt["body"]["output_sha256"] == json_sha256(content)
+    assert receipt["body"]["proposal_sha256"] == json_sha256(content["stages"][-1]["proposal"])
+    assert await database.thread_items.count_documents({
+        "thread_id": thread_id, "type": "model_review",
+    }) == 0
+    stale = await client.post(f"/api/threads/{thread_id}/review", json=review_body)
+    assert stale.status_code == 409
+    extract = await client.get("/api/threads/extraction-candidate", params={
+        "model_thread_id": thread_id, "draft_item_id": draft_id, "draft_revision": 1,
+    })
+    assert extract.status_code == 422
+    assert "model proposal" in extract.text.lower()
+
+
+@pytest.mark.parametrize("kind", CHECK_KINDS)
+async def test_incomplete_checked_or_assessed_run_can_request_changes(model_http, kind: str) -> None:
+    client, service, database, state = model_http
+    thread_id = f"{kind}-incomplete"
+    thread = await start_model_thread(client, thread_id)
+    state["prompt_yaml"] = verification_recipe() if kind == "verification" else assessment_recipe()
+    responses = check_responses(kind)
+    responses[-1] = completion_response("{}")
+    state["fixtures"].append(responses)
+    queued = await client.post(f"/api/threads/{thread_id}/model", json=run_body(
+        thread_id, thread["revision"],
+    ))
+    assert queued.status_code == 202, queued.text
+    await run_model_worker(service, state)
+    current = (await client.get(f"/api/threads/{thread_id}")).json()
+    assert current["status"] == "needs_input"
+    draft_id = current["current_draft"]["item_id"]
+    reviewed = await client.post(f"/api/threads/{thread_id}/review", json={
+        "expected_revision": current["revision"], "draft_item_id": draft_id,
+        "draft_revision": 1, "decision": "reviewed",
+    })
+    assert reviewed.status_code == 409
+    change = await client.post(f"/api/threads/{thread_id}/review", json={
+        "expected_revision": current["revision"], "draft_item_id": draft_id,
+        "draft_revision": 1, "decision": "changes_requested",
+    })
+    assert change.status_code == 200, change.text
+    receipt = await database.thread_items.find_one({
+        "thread_id": thread_id, "type": "artifact_review", "body.draft_item_id": draft_id,
+    })
+    assert receipt["body"]["artifact_kind"] == kind
+    assert receipt["body"]["output_sha256"]
+    assert "proposal_sha256" not in receipt["body"]
+
+
+@pytest.mark.parametrize("kind", CHECK_KINDS)
+async def test_checked_or_assessed_correction_carries_exact_prior_artifact(
+    model_http, kind: str,
+) -> None:
+    client, service, database, state = model_http
+    thread_id = f"{kind}-correction"
+    thread = await start_model_thread(client, thread_id)
+    state["prompt_yaml"] = verification_recipe() if kind == "verification" else assessment_recipe()
+    state["fixtures"].append(check_responses(kind))
+    queued = await client.post(f"/api/threads/{thread_id}/model", json=run_body(
+        thread_id, thread["revision"],
+    ))
+    assert queued.status_code == 202, queued.text
+    await run_model_worker(service, state)
+    current = (await client.get(f"/api/threads/{thread_id}")).json()
+    draft_id = current["current_draft"]["item_id"]
+    draft = await database.thread_items.find_one({"thread_id": thread_id, "item_id": draft_id})
+    note = await client.post(f"/api/threads/{thread_id}/messages", json={
+        "expected_revision": current["revision"], "message_id": "refine-findings",
+        "text": "Check the source evidence before revising these findings.",
+    })
+    assert note.status_code == 200, note.text
+    revised = await client.post(f"/api/threads/{thread_id}/model", json=run_body(
+        thread_id, note.json()["revision"], message_id="refine-findings",
+        prior_draft_item_id=draft_id,
+    ))
+    assert revised.status_code == 202, revised.text
+    frozen = (await database.threads.find_one({"_id": thread_id}))["work"]["prepared"]
+    prior = frozen["inputs"]["prior_proposal"]
+    assert prior["artifact_ref"] == f"{thread_id}/{draft_id}/1"
+    assert prior["artifact_kind"] == kind
+    assert prior["artifact"] == draft["body"]["content"]["stages"][-1]["proposal"]
+    assert prior.get("model") is None
 
 
 @pytest.mark.parametrize("kind", ("tbox", "abox"))

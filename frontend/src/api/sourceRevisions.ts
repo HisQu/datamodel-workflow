@@ -1,5 +1,6 @@
 import { createApiClient, FetchJSON } from "./client";
 import { DocumentRef } from "../types/documentRef";
+import type { SourceDerivativeRecipe } from "./corpusDerivatives";
 export type { DocumentRef } from "../types/documentRef";
 
 export interface SourceRevisionSummary {
@@ -21,6 +22,7 @@ export interface SourceView {
   original: DocumentRef;
   can_edit: boolean;
   activated: boolean;
+  derivative_recipes: SourceDerivativeRecipe[];
 }
 
 export interface SourcePreview {

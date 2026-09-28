@@ -1,0 +1,203 @@
+"""Evaluate typed modelling outputs with the installed checkers and exact bindings."""
+
+from __future__ import annotations
+
+import asyncio
+from typing import Literal, cast
+
+from .artifact_checks import check_artifact
+from .context import AnnotationDraft, AnnotationIssue, ValidationReport
+from .modelling_checks import CandidateCheck, check_candidate
+from .modelling_inputs import AnnotationSourceInput, ModellingInput, StageProposal
+from .prompts import PromptStage
+from .stages.annotate import parse_annotation, validate_annotation
+from .stages.artifacts import (
+    ABoxProposal, SHACLProposal, TBoxProposal, compose_model_proposal,
+    parse_abox, parse_model_completion, parse_shacl, parse_tbox,
+)
+from .stages.assessments import (
+    ArtifactKind, ArtifactRef, AssessedArtifact, artifact_ref, parse_assessment,
+    validate_assessment_citations,
+)
+from .stages.modelling import (
+    CQProposal, ModelProposal, PlanProposal, parse_cqs, parse_model, parse_plan,
+)
+from .verification import VerificationArtifact, verify_abox
+
+StageArtifacts = dict[str, StageProposal | list[dict[str, object]]]
+
+
+def schema_term_mode(inputs: ModellingInput) -> Literal["extend_owned", "existing_only"]:
+    if inputs.context_choice is None:
+        return "extend_owned"
+    return inputs.context_choice.schema_term_mode or "extend_owned"
+
+
+async def evaluate_annotation(
+    raw: str, sections: AnnotationSourceInput,
+) -> tuple[AnnotationDraft, ValidationReport]:
+    draft, issues = parse_annotation(raw, subentry_count=len(sections.subentries))
+    return validate_annotation(
+        draft, header_text=sections.header.text,
+        subentry_texts=tuple(item.text for item in sections.subentries),
+        allowed_labels=sections.allowed_labels, parse_issues=issues,
+    )
+
+
+async def run_verification(
+    stage: PromptStage, inputs: ModellingInput, artifacts: StageArtifacts,
+) -> tuple[VerificationArtifact | None, ValidationReport]:
+    """A computed conformance failure is a valid report; execution errors are not."""
+    tbox, abox, shacl = (artifacts[stage.inputs[port]] for port in ("tbox", "abox", "shacl"))
+    if not (isinstance(tbox, TBoxProposal) and isinstance(abox, ABoxProposal)
+            and isinstance(shacl, SHACLProposal)):
+        raise RuntimeError("verification bindings have unexpected proposal types")
+    try:
+        proposal = await asyncio.to_thread(
+            verify_abox, tbox, abox, shacl,
+            tbox_stage_id=stage.inputs["tbox"], abox_stage_id=stage.inputs["abox"],
+            shacl_stage_id=stage.inputs["shacl"], base=inputs.base,
+            target_module_path=inputs.target_module_path,
+            owned_namespaces=inputs.owned_namespaces,
+            shape_modules=inputs.shape_modules,
+            target_shapes_path=inputs.target_shapes_path,
+            schema_term_mode=schema_term_mode(inputs),
+        )
+    except (ValueError, TimeoutError) as error:
+        return None, ValidationReport(valid=False, issues=(AnnotationIssue(
+            code="verification_timeout" if isinstance(error, TimeoutError) else "verification_failed",
+            location=stage.id, message=str(error),
+        ),))
+    return proposal, ValidationReport(valid=True)
+
+
+def assessment_inputs(
+    stage: PromptStage, artifacts: StageArtifacts,
+) -> tuple[ArtifactRef, dict[str, object] | list[object], ArtifactRef | None, dict[str, object] | None]:
+    """Bind an AI finding to one exact target and, when present, its own report."""
+    target_ports: tuple[ArtifactKind, ...] = (
+        "annotations", "cqs", "plan", "tbox", "abox", "shacl", "model",
+    )
+    targets = tuple(port for port in target_ports if port in stage.inputs)
+    if len(targets) != 1:
+        raise RuntimeError("AI assessment needs one bound typed target")
+    target_kind = targets[0]
+    target_id = stage.inputs[target_kind]
+    target = artifacts[target_id]
+    target_payload = (cast(list[object], target) if isinstance(target, list)
+                      else target.model_dump(mode="json"))
+    target_ref = artifact_ref(target_id, target_kind, target)
+    verification_id = stage.inputs.get("verification")
+    verification = artifacts[verification_id] if verification_id is not None else None
+    if verification is not None and not isinstance(verification, VerificationArtifact):
+        raise RuntimeError("AI assessment verification binding has unexpected type")
+    if (isinstance(verification, VerificationArtifact)
+            and target_kind in {"tbox", "abox", "shacl"}
+            and getattr(verification, target_kind) != target_ref):
+        raise ValueError("AI assessment target differs from its bound verification input")
+    verification_payload = (verification.model_dump(mode="json")
+                            if isinstance(verification, VerificationArtifact) else None)
+    verification_ref = (artifact_ref(verification_id, "verification", verification)
+                        if verification_id is not None and verification is not None else None)
+    return target_ref, target_payload, verification_ref, verification_payload
+
+
+def _evaluate_assessment(
+    raw: str, stage: PromptStage, artifacts: StageArtifacts,
+) -> tuple[AssessedArtifact | None, ValidationReport]:
+    proposal, issues = parse_assessment(raw)
+    if proposal is None or issues:
+        return None, ValidationReport(valid=False, issues=issues)
+    target_ref, target_payload, verification_ref, verification_payload = assessment_inputs(
+        stage, artifacts,
+    )
+    issues = validate_assessment_citations(
+        proposal, artifact_payload=target_payload, verification_payload=verification_payload,
+    )
+    if issues:
+        return None, ValidationReport(valid=False, issues=issues)
+    return AssessedArtifact(
+        target=target_ref, verification=verification_ref, assessment=proposal,
+    ), ValidationReport(valid=True)
+
+
+async def _evaluate_partial(
+    raw: str, stage: PromptStage, inputs: ModellingInput,
+) -> tuple[TBoxProposal | ABoxProposal | SHACLProposal | None, ValidationReport]:
+    parsers = {"tbox": parse_tbox, "abox": parse_abox, "shacl": parse_shacl}
+    proposal, issues = parsers[stage.parser](raw)
+    if proposal is None or issues:
+        return proposal, ValidationReport(valid=False, issues=issues)
+    report = await asyncio.to_thread(
+        check_artifact, proposal, base=inputs.base, sources=inputs.sources,
+        target_module_path=inputs.target_module_path,
+        owned_namespaces=inputs.owned_namespaces,
+        shape_modules=inputs.shape_modules,
+        target_shapes_path=inputs.target_shapes_path,
+        interpretation_allowed=inputs.interpretation_allowed,
+        required_assertions=inputs.required_assertions,
+        schema_term_mode=schema_term_mode(inputs),
+    )
+    return proposal, report
+
+
+async def _evaluate_model(
+    raw: str, stage: PromptStage, inputs: ModellingInput,
+    artifacts: StageArtifacts, legacy_plan: PlanProposal | None,
+) -> tuple[ModelProposal | None, ValidationReport, CandidateCheck | None]:
+    if {"tbox", "abox", "shacl"} <= stage.inputs.keys():
+        completion, issues = parse_model_completion(raw)
+        if completion is None or issues:
+            return None, ValidationReport(valid=False, issues=issues), None
+        tbox, abox, shacl = (artifacts[stage.inputs[port]] for port in ("tbox", "abox", "shacl"))
+        if not (isinstance(tbox, TBoxProposal) and isinstance(abox, ABoxProposal)
+                and isinstance(shacl, SHACLProposal)):
+            raise RuntimeError("model component bindings have unexpected proposal types")
+        model = compose_model_proposal(completion, tbox=tbox, abox=abox, shacl=shacl)
+    else:
+        parsed_model, issues = parse_model(raw)
+        if parsed_model is None or issues:
+            return parsed_model, ValidationReport(valid=False, issues=issues), None
+        model = parsed_model
+    bound_plan = artifacts.get(stage.inputs["plan"]) if "plan" in stage.inputs else legacy_plan
+    if not isinstance(bound_plan, PlanProposal):
+        raise RuntimeError("model stage cannot run without a parsed plan")
+    candidate = await asyncio.to_thread(
+        check_candidate, bound_plan, model, base=inputs.base, sources=inputs.sources,
+        target_module_path=inputs.target_module_path, target_module_id=inputs.target_module_id,
+        owned_namespaces=inputs.owned_namespaces, shape_modules=inputs.shape_modules,
+        target_shapes_path=inputs.target_shapes_path,
+        target_cqs_path=inputs.target_cqs_path,
+        interpretation_allowed=inputs.interpretation_allowed,
+        required_assertions=inputs.required_assertions,
+        schema_term_mode=schema_term_mode(inputs),
+    )
+    return model, candidate.report, candidate
+
+
+async def evaluate_provider(
+    raw: str, stage: PromptStage, inputs: ModellingInput,
+    artifacts: StageArtifacts, legacy_plan: PlanProposal | None,
+) -> tuple[StageProposal | None, ValidationReport, CandidateCheck | None]:
+    """Parse one provider response and check only the contract for that stage."""
+    if stage.parser == "cq":
+        cq_proposal, issues = parse_cqs(raw)
+        return cq_proposal, ValidationReport(valid=not issues, issues=issues), None
+    if stage.parser == "plan":
+        plan_proposal, issues = parse_plan(raw)
+        selected = artifacts.get(stage.inputs["cqs"]) if "cqs" in stage.inputs else None
+        if plan_proposal is not None and isinstance(selected, CQProposal) and plan_proposal.questions != selected.questions:
+            issues = (*issues, AnnotationIssue(
+                code="cq_questions_changed", location="questions",
+                message="plan must preserve the bound CQ questions exactly; revise them in a CQ stage",
+            ))
+        return plan_proposal, ValidationReport(valid=not issues, issues=issues), None
+    if stage.parser in {"tbox", "abox", "shacl"}:
+        partial, report = await _evaluate_partial(raw, stage, inputs)
+        return partial, report, None
+    if stage.parser == "ai_review":
+        assessment, report = _evaluate_assessment(raw, stage, artifacts)
+        return assessment, report, None
+    if stage.parser == "model":
+        return await _evaluate_model(raw, stage, inputs, artifacts, legacy_plan)
+    raise TypeError(f"unsupported provider stage: {stage.parser}")

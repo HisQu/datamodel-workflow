@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from difflib import unified_diff
 
 from ..projects.corpus_sources import CorpusSource, RgCorpusSource, SourceRecord, load_current_documents
+from .derivatives import ReviewedDerivative, SegmentationProposal, segment_lines
 from .models import CorpusScope, SourceConflict, SourceRevision
 from .repository import CorpusRepository
 
@@ -104,4 +105,32 @@ class CorpusService:
             self.scope, document_id, sections=sections,
             expected_revision=expected_revision, operation_id=operation_id,
             author_id=author_id, reason=reason,
+        )
+
+    async def preview_derivative(
+        self, document_id: str, expected_revision: str, name: str,
+    ) -> tuple[SegmentationProposal, SourceRevision]:
+        current = await self.current(document_id)
+        if current.document.revision != expected_revision:
+            raise SourceConflict("source changed since derivative preview", current.document)
+        return segment_lines(current, name,
+                             max_segments=self.repository.max_sections), current
+
+    async def save_derivative(
+        self, document_id: str, expected_revision: str, name: str, *,
+        author_id: str, reason: str,
+    ) -> ReviewedDerivative:
+        # A lost response can be replayed after the source moves. Resolve the
+        # exact pinned parent first; the store returns an existing review before
+        # its transaction checks whether a new review still has current input.
+        await self.current(document_id)
+        source = await self.repository.read_revision(self.scope, document_id,
+                                                     expected_revision)
+        if source is None or not await self.repository.is_activated(
+                self.scope, document_id, expected_revision):
+            raise LookupError("derivative parent source revision not found")
+        proposal = segment_lines(source, name,
+                                 max_segments=self.repository.max_sections)
+        return await self.repository.derivatives.save(
+            self.scope, proposal, reviewed_by=author_id, review_reason=reason,
         )
