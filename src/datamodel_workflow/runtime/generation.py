@@ -60,7 +60,7 @@ from ..routes.thread_contracts import StartAnnotation
 from .snapshots import get_snapshot_source
 from ..threads.acceptance import AcceptanceService
 from ..threads.models import ThreadScope
-from ..threads.prepared import prepared_run
+from ..threads.prepared import prepared_evidence_documents, prepared_run
 from ..threads.repository import MongoDocument, ThreadRepository
 from ..threads.service import ThreadService
 from ..threads.worker import ExecutionContext, PausedRun
@@ -127,6 +127,7 @@ def thread_capabilities(settings: ApplicationSettings) -> dict[str, object]:
     saved_reasons = saved_extraction_reasons(settings)
     return {
         "can_save_intent": True,
+        "max_batch_documents": settings.workflow.max_batch_documents,
         "annotation_ready": ready,
         "datamodel_generation_ready": modelling_ready,
         "datamodel_reasons": modelling_reasons,
@@ -331,14 +332,7 @@ class WorkflowExecutor:
         )
         before_sensitive_use: Callable[[], Awaitable[None]] | None = None
         if needs_provider and self.corpus_access is not None:
-            if isinstance(prepared, PreparedModellingRun):
-                references = tuple(item.document for item in (
-                    *prepared.inputs.sources, *prepared.inputs.reference_materials,
-                )) + tuple(item.document for item in prepared.inputs.examples)
-            elif isinstance(prepared, PreparedExtractionRun):
-                references = (prepared.source.document,)
-            else:
-                references = (prepared.document, *prepared.example_documents)
+            references = prepared_evidence_documents(prepared)
             await self.corpus_access.require_frozen_sources(context.owner_id, references)
 
             async def require_current_access() -> None:

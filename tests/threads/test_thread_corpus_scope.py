@@ -13,6 +13,7 @@ from src.datamodel_workflow.corpus.config import CorpusPolicy
 from src.datamodel_workflow.routes.thread_batches import create_batch_router
 from src.datamodel_workflow.routes.threads import create_thread_router
 from src.datamodel_workflow.threads.models import ThreadScope
+from src.datamodel_workflow.threads.config import WorkflowConfig
 
 
 @pytest.mark.asyncio
@@ -44,6 +45,8 @@ async def test_revoked_reader_cannot_replay_thread_or_batch_before_service_io():
     app.include_router(create_batch_router(
         project_id="rg", service_factory=service_factory, prepare=prepare,
         check_branch=check_branch, corpus_policy=policy,
+        max_batch_documents=WorkflowConfig().max_batch_documents,
+        check_frozen_sources=prepare,
     ))
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         requests = (

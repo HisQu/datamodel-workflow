@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 from typing import Any
 
+from pydantic import ValidationError
 from pymongo.errors import DuplicateKeyError
 
 from .models import PinnedSource, SnapshotManifest, git_blob_sha
@@ -191,7 +192,10 @@ class MongoSnapshotCache:
         document = self.manifests.find_one({"_id": closure_sha256})
         if document is None:
             return None
-        manifest = SnapshotManifest.model_validate_json(document["manifest"])
+        try:
+            manifest = SnapshotManifest.model_validate_json(document["manifest"])
+        except (KeyError, TypeError, ValidationError) as error:
+            raise SnapshotIntegrityError("Stored manifest is malformed") from error
         if manifest.closure_sha256 != closure_sha256:
             raise SnapshotIntegrityError("Stored manifest hash mismatch")
         return manifest

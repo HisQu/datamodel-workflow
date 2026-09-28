@@ -133,7 +133,7 @@ identities and semantics before authoritative release. Coordinate the recorded
 snapshot identity with Patrick's independently owned
 frontend integration; the current candidate pin does not establish that integration's delivery.
 
-Freeze the production inventory only after the [Core release inputs](workpackage4/CoreReleaseInputs.md) are reviewed. The six-module preview remains distinct from the complete, now-configured imported closure.
+Freeze the production inventory only after the [Core release inputs](workpackage4/CoreReleaseInputs.md) are reviewed. The read-only viewer now presents the same resolved closure as modelling; this is technical inspection, not release approval.
 
 ## Architecture alignment (2026-09-24)
 

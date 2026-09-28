@@ -33,6 +33,10 @@ CQ_ONLY_STEPS = (
     ("cq", "Translate the research intent into proposed plain-language competency questions.", "cq_initial.json"),
     ("cq", "Translate the research intent into proposed plain-language competency questions.", "cq_revised.json"),
 )
+COHORT_CQ_STEPS = (
+    ("cq", "D2 cohort CQ trial:", ""),
+    ("cq", "D2 cohort CQ trial:", ""),
+)
 MODEL_FIXTURE = "model_initial.json"
 ARTIFACT_STEPS = (
     ("tbox", "D2 standalone TBox trial:", MODEL_FIXTURE),
@@ -77,6 +81,7 @@ TEMPLATE_MATERIAL_STEPS = (
 SCENARIOS = {
     "research-loop": RESEARCH_LOOP_STEPS,
     "cq-only": CQ_ONLY_STEPS,
+    "cohort-cq-gates": COHORT_CQ_STEPS,
     "artifact-parts": ARTIFACT_STEPS,
     "verification-assessment": VALIDATION_STEPS,
     "human-gate": HUMAN_GATE_STEPS,
@@ -123,6 +128,32 @@ def validate_cq_prompt(content: str, index: int) -> None:
     if index == 1 and (CQ_REVISION not in content or
             "Current correction (takes precedence for this new attempt):" not in content):
         raise ValueError("CQ revision omitted the saved correction")
+
+
+def validate_cohort_cq_prompt(content: str, index: int) -> None:
+    """A child sees one exact primary; the provider never invents cohort success."""
+    if "Translate the research intent into proposed plain-language competency questions." not in content:
+        raise ValueError("Cohort prompt omitted the question contract")
+    _, separator, after = content.partition("Sources:")
+    if not separator:
+        raise ValueError("Cohort prompt omitted its exact primary source")
+    sources, _ = json.JSONDecoder().raw_decode(after.lstrip())
+    expected_id, expected_name = (("99993101", "Alice"), ("99993102", "Bob"))[index]
+    if not isinstance(sources, list) or len(sources) != 1:
+        raise ValueError("Cohort child must have exactly one primary source")
+    source = sources[0]
+    if not isinstance(source, dict) or not isinstance(source.get("document"), dict):
+        raise ValueError("Cohort source has wrong shape")
+    document = source["document"]
+    source_text = source.get("text")
+    if (document.get("document_id") != expected_id
+            or document.get("project_id") != "rg"
+            or document.get("corpus_id") != "rg"
+            or not isinstance(source_text, str)
+            or not source_text.startswith(f"{expected_name} petitioned.")
+            or document.get("text_sha256") != utf8_sha256(source_text)
+            or not re.fullmatch(r"source-[0-9a-f]{32}", str(source.get("source_id", "")))):
+        raise ValueError("Cohort child source identity or text changed")
 
 
 def validate_part_prompt(content: str, kind: str, upstream: tuple[str, ...]) -> None:
@@ -302,6 +333,16 @@ def assessment_reply(prompt: str, source_id: str) -> str:
 
 def fixture_reply(scenario: str, kind: str, filename: str, source_id: str,
                   prompt: str = "") -> str:
+    if scenario == "cohort-cq-gates":
+        _, _, after = prompt.partition("Sources:")
+        sources, _ = json.JSONDecoder().raw_decode(after.lstrip())
+        name = "Alice" if sources[0]["document"]["document_id"] == "99993101" else "Bob"
+        return json.dumps({
+            "questions": [{"id": "q1", "question": f"Who petitioned in {name}'s record?",
+                           "rationale": f"The selected fictional record names {name} as its petitioner.",
+                           "scope": "document"}],
+            "unresolved": [f"The {name} record does not establish an identity beyond its own text."],
+        }, ensure_ascii=False)
     if scenario == "template-material-example" and kind == "annotation":
         return 'Header:\nEntities: [Person: "Ada"]\nSubentries:\n'
     if kind == "ai_review" and scenario == "verification-assessment":
@@ -403,7 +444,9 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 if index >= len(self.server.steps):
                     raise ValueError("Fixture replies exhausted")
                 kind, marker, filename = self.server.steps[index]
-                if marker not in content or (kind != "annotation" and "Alice petitioned" not in content):
+                if marker not in content or (kind != "annotation" and
+                        self.server.scenario != "cohort-cq-gates" and
+                        "Alice petitioned" not in content):
                     raise ValueError(f"Unexpected prompt for fixture step {index + 1}")
                 if self.server.scenario == "artifact-parts":
                     validate_artifact_prompt(content, index, kind)
@@ -415,11 +458,14 @@ class FixtureHandler(BaseHTTPRequestHandler):
                     validate_template_material_prompt(messages, content, index, kind)
                 elif self.server.scenario == "cq-only":
                     validate_cq_prompt(content, index)
+                elif self.server.scenario == "cohort-cq-gates":
+                    validate_cohort_cq_prompt(content, index)
                 else:
                     validate_research_prompt(content, index, kind)
                 if kind == "extract" and "Bob petitioned" in content:
                     raise ValueError("Extraction must use the selected Alice record only")
-                source_id = ("" if kind == "annotation" else
+                source_id = ("" if kind == "annotation" or
+                             self.server.scenario == "cohort-cq-gates" else
                              _alice_source_id(content, kind, self.server.scenario))
                 reply = fixture_reply(self.server.scenario, kind, filename, source_id,
                                       content)

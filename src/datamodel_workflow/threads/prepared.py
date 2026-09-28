@@ -39,6 +39,17 @@ def prepared_documents(prepared: PreparedWork) -> tuple[DocumentRef, ...]:
     return (prepared.document,)
 
 
+def prepared_evidence_documents(prepared: PreparedWork) -> tuple[DocumentRef, ...]:
+    """Frozen source and example revisions disclosed by this executable work."""
+    if isinstance(prepared, PreparedModellingRun):
+        return (*prepared_documents(prepared),
+                *(source.document for source in prepared.inputs.reference_materials),
+                *(example.document for example in prepared.inputs.examples))
+    if isinstance(prepared, PreparedExtractionRun):
+        return prepared_documents(prepared)
+    return (*prepared_documents(prepared), *prepared.example_documents)
+
+
 def prepared_payload(prepared: PreparedWork) -> dict[str, Any]:
     if isinstance(prepared, PreparedExtractionRun):
         verify_candidate(prepared.candidate)

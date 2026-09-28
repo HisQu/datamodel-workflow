@@ -45,6 +45,7 @@ class WorkflowConfig(BaseModel):
     prompt_source: SourceRequest | None = None
     prompt_write_branch: str | None = Field(default=None, min_length=1)
     worker: WorkerPolicy = Field(default_factory=WorkerPolicy)
+    max_batch_documents: int = Field(default=20, ge=1, le=200)
     max_source_characters: int = Field(default=100000, ge=1, le=1000000)
     max_output_tokens: int = Field(default=4096, ge=1, le=32000)
     feedback_limit: int = Field(default=1, ge=0, le=3)

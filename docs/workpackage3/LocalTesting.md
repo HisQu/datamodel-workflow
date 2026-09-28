@@ -73,7 +73,7 @@ record `99990001` for the steps below.
 | 4 | Edit one annotation in review and accept. Reopen that annotation. | The edit persists on `99990001` in local Mongo. The historical annotation on `10100002` is unchanged. |
 | 5 | Open ontology generation for `99990001`, select **Test mode (dummy ontology)**, and generate. | The existing dummy ontology review/viewer opens. Inspect Structured and Raw; do not click a GitHub publish action. |
 | 6 | In Batch, run only `99990001` with both models set to Test mode and an unused version from the available choices. | Both stages complete and their local results reopen; an unavailable real provider does not prevent test mode. |
-| 7 | Open [Core explicitly](http://127.0.0.1:3012/app?view=ontology&ontology_source=core), then switch to historical `main` version `v1.17.1`. | Core remains a six-module read-only preview; the legacy viewer still shows its historical ontology. Neither view claims the new WP4 import closure or cache is connected. |
+| 7 | Open [Core explicitly](http://127.0.0.1:3012/app?view=ontology&ontology_source=core), then switch to historical `main` version `v1.17.1`. | Core displays the read-only resolved snapshot closure and each module's source commit; the legacy viewer still shows its historical ontology. Neither view grants release approval. |
 
 The automatic checks establish local routing, persistence, and regression behavior.
 Your review of the controls and generated content determines whether the UI is

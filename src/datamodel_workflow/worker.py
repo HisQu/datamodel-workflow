@@ -44,7 +44,7 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
     with singleton_lock(lock_file):
         try:
             service = await thread_service(settings)
-            batches = BatchService(service)
+            batches = BatchService(service, max_batch_documents=settings.workflow.max_batch_documents)
             await batches.ensure_indexes()
             usage = ConnectionUsageService(service.repository.threads.database)
             await usage.ensure_indexes()

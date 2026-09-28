@@ -119,3 +119,22 @@ test("relations keep the unresolved-review warning visible when the entity is se
   expect(entityButton).not.toBeNull();
   expect(entityButton.querySelector('[aria-label="Review decision pending"]')).not.toBeNull();
 });
+
+test("source warnings start collapsed and expand within the shared viewer", () => {
+  act(() => root.render(
+    <OntologyViewer
+      model={{ ...model, source: { ...model.source, warnings: ["Imported graph omitted."] } }}
+      displayMode="structured" entityType="classes" selectedEntityIri={null}
+      storageScope="test-warnings" onDisplayModeChange={() => {}} onEntityTypeChange={() => {}}
+      onSelectEntity={() => {}} t={translate}
+    />
+  ));
+
+  const details = container.querySelector("details")!;
+  expect(details).not.toBeNull();
+  expect(details.open).toBe(false);
+  expect(details.querySelector("summary")?.textContent).toContain("ontologyViewer.warnings (1)");
+  expect(details.textContent).toContain("Imported graph omitted.");
+  act(() => details.querySelector("summary")!.click());
+  expect(details.open).toBe(true);
+});

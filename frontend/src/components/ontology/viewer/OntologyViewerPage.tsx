@@ -18,7 +18,8 @@ export default function OntologyViewerPage(props: OntologyViewerPageProps) {
   const requestedHistorical = requestedSource === "historical" || (
     requestedSource !== "core" && Boolean(props.versionFromUrl)
   );
-  const { state, reload } = useCoreOntologyPreview(!requestedHistorical);
+  const moduleId = query.get("ontology_core_module") || "combined";
+  const { state, reload } = useCoreOntologyPreview(!requestedHistorical, moduleId);
   const historical = requestedHistorical || (requestedSource !== "core" && state.status === "disabled");
   const showSelector = state.status !== "disabled" || requestedSource === "core";
 
@@ -47,7 +48,14 @@ export default function OntologyViewerPage(props: OntologyViewerPageProps) {
           {state.status === "error" ? (
             <StatusMessage tone="error" title={t("ontologyViewer.core.loadError")}>
               <p>{state.error || t("ontologyViewer.core.loadError")}</p>
-              <AppButton className="mt-3" onClick={reload}>{t("ontologyViewer.core.retry")}</AppButton>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <AppButton onClick={reload}>{t("ontologyViewer.core.retry")}</AppButton>
+                {moduleId !== "combined" ? (
+                  <AppButton onClick={() => props.onViewerParamsChange({
+                    ontology_source: "core", ontology_core_module: null, ontology_entity_iri: null,
+                  })}>{t("ontologyViewer.core.combined")}</AppButton>
+                ) : null}
+              </div>
             </StatusMessage>
           ) : null}
           {state.status === "disabled" ? (
@@ -56,7 +64,7 @@ export default function OntologyViewerPage(props: OntologyViewerPageProps) {
             </StatusMessage>
           ) : null}
           {state.status === "ready" ? (
-            <CoreOntologyPreview {...props} data={state.data} moduleId={query.get("ontology_core_module") || "combined"} />
+            <CoreOntologyPreview {...props} data={state.data} moduleId={moduleId} onReload={reload} />
           ) : null}
         </>
       )}

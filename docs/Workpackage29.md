@@ -2,7 +2,7 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: `PromptSet` v2 typed annotation/CQ/plan/model, independent TBox/ABox/SHACL, deterministic verification, cited AI assessment and durable human stage review run through the existing worker. The thread recipe editor, shared palette, connected overview, personal Git catalogue and resolved preview consume the same contracts. CQ-only, independent artifact, composed-model, reviewed-report, paused-stage and prompt/material/example browser runs verify exact saved recipes, scoped review and private history without paid calls. Named prompt blocks, ordered role messages, exact published material references and compatible accepted annotation examples are delivered for the current thread path. Dynamic scoped search and complete NER/OPA replacement remain open; WP29 is not complete.
+Status: `PromptSet` v2 typed annotation/CQ/plan/model, independent TBox/ABox/SHACL, deterministic verification, cited AI assessment and durable human stage review run through the existing worker. The thread recipe editor, shared palette, connected overview, personal Git catalogue and resolved preview consume the same contracts. CQ-only, independent artifact, composed-model, reviewed-report, paused-stage, prompt/material/example and same-recipe CQ cohort browser runs verify exact saved recipes, scoped review and private history without paid calls. Named prompt blocks, ordered role messages, exact published material references and compatible accepted annotation examples are delivered for the current thread path. Dynamic scoped search and complete NER/OPA replacement remain open; WP29 is not complete.
 Continuation: [current ownership, evidence and next main-path priority](Workpackage26-29-Continuation.md); [local recipe review](workpackage29/LocalAcceptance.md) for the supported slice.
 The [fictional benefice-petition example](workpackage29/BeneficePetitionPipelineExample.md) shows manual CQ consolidation, the runnable plan/model subset and the still-planned research stages without treating new ontology concepts as automatic annotation labels.
 [WP31](Workpackage31.md) records revision-bound decisions from saved initial intent
@@ -16,7 +16,7 @@ and context choices, rendered preview and saved-recipe browsing are WP29 work
 now, not features deferred to the WP30 canvas.
 Its dedicated Pipelines tab will replace the separate batch interface and provide
 input/output and result-audit navigation. The thread already has a compact
-relationship overview; reusable text-first components and full canvas authoring come later. Continue
+relationship overview and reusable text blocks; full canvas authoring comes later. Continue
 the immediate execution and integration work first.
 Owner: DMW workflow configuration and tool authorization; GTA owns provider execution; Patrick owns the integrated UI.
 Plan mapping: [configurable research pipelines](refactor_plan.md#37-configurable-research-pipelines-and-scoped-skills), sections 3.2, 6.1-6.3 and 7.5.
@@ -48,6 +48,17 @@ same attempt from that prefix after restart. A gate decision is distinct from
 the final model review and gives a partial stage no extraction or publication
 authority. A [scripted browser trial](RefactorLocalAcceptance.md#paused-workflow-review-and-installed-source-absence-decisions) covered continuation and changes requested
 without paid calls.
+
+The [same-recipe cohort trial](RefactorLocalAcceptance.md#same-recipe-datamodel-cohort)
+used the existing batch service to freeze one CQ-only attempt per fictional
+Alice/Bob source from one selected recipe. A recipe change rejected the earlier
+aggregate hash without creating children; a new preview committed two ordinary
+owner-scoped child threads atomically. Each paused at its own `review_after`
+gate, survived reload, continued without replaying its sibling and saved a
+reviewed CQ draft. The second account could not read either private child;
+2/2 scripted replies were consumed without paid calls. This proves the current
+cohort software path, not historical CQ approval, extraction release or the
+final Pipelines workspace.
 
 Managed-source suggestions, the Sources workspace and the recipe message editor
 use the same scoped, paginated record-ID prefix search and keyboard selection.
@@ -108,7 +119,7 @@ The current [role-message editor](../frontend/src/components/threads/RecipeMessa
 
 The canonical `{examples:n}` marker can appear in a stage message or named block. The existing accepted-example selector uses exact corpus/snapshot eligibility, source text and accepted slot provenance; annotation output must pass the current allowed-label and layout validator before selection. Preparation freezes ordered selected examples, accepted revision identities, requested count, warnings and rendered messages. Only annotation accepted output has a current producer. A model or CQ example needs its own typed accepted output and real producer before it can use this path; the prompt editor does not manufacture compatibility or approval.
 
-Further stage kinds, arbitrary graph wiring, dynamic scoped search and scoped skill/corpus grants remain pending. The typed annotation/CQ/plan/model subset, independent ontology artifacts, verification/assessment reports, saved-recipe browsing, resolved preview and durable stage review are delivered for the current thread path. The [report browser trial](RefactorLocalAcceptance.md#offline-verification-cited-assessment-and-reviewed-source-segments) used 9/9 scripted replies; the [human-gate trial](RefactorLocalAcceptance.md#paused-workflow-review-and-installed-source-absence-decisions) and later [prompt/material/example trial](RefactorLocalAcceptance.md#ordered-prompts-historical-material-and-accepted-examples) each used 6/6, all without paid calls. Next add bounded search/retrieval with frozen query/result provenance and current authorization at each call. Prove reviewed NER/OPA runs and another corpus on the same executor/worker before retiring old consumers. A second pipeline store or executor would outrun the executable registry.
+Further stage kinds, arbitrary graph wiring, dynamic scoped search and scoped skill/corpus grants remain pending. The typed annotation/CQ/plan/model subset, independent ontology artifacts, verification/assessment reports, saved-recipe browsing, resolved preview, durable stage review and current CQ cohort path are delivered through the existing thread and batch contracts. The [report browser trial](RefactorLocalAcceptance.md#offline-verification-cited-assessment-and-reviewed-source-segments) used 9/9 scripted replies; the [human-gate trial](RefactorLocalAcceptance.md#paused-workflow-review-and-installed-source-absence-decisions) and later [prompt/material/example trial](RefactorLocalAcceptance.md#ordered-prompts-historical-material-and-accepted-examples) each used 6/6, and the [cohort trial](RefactorLocalAcceptance.md#same-recipe-datamodel-cohort) used 2/2, all without paid calls. Next add bounded search/retrieval with frozen query/result provenance and current authorization at each call. Prove reviewed NER/OPA runs and another corpus on the same executor/worker before retiring old consumers. A second pipeline store or executor would outrun the executable registry.
 
 ## Implementation steps
 

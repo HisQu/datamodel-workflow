@@ -6,9 +6,9 @@ It has its own Mongo database, accounts, caches and settings. The original
 `datamodel-workflow` checkout is separate.
 
 WP2 supplies project/settings/reference foundations and one scoped ontology-read
-endpoint. The 2026-09-23 follow-up adds a real corpus sample and read-only six-module
-Core preview. External import closure, generation redesign and the inbox workflow
-remain later work. See [WP2](../Workpackage2.md), the [implementation record](README.md)
+endpoint. The 2026-09-23 follow-up added a real corpus sample; the Core viewer now
+uses the configured resolved snapshot closure, including pinned imports. See
+[WP2](../Workpackage2.md), the [implementation record](README.md)
 and [baseline review](BaselineReview-2026-09-23.md).
 
 ## Start it whenever you need it
@@ -45,8 +45,8 @@ Email delivery is disabled; email verification is not required for these reads.
 | Step | Action | Expected result |
 |---|---|---|
 | 1 | Log in with `wp2-reader` and the password from `login.json`. | The app opens without a login error. |
-| 2 | Open [Core explicitly](http://127.0.0.1:3012/app?view=ontology&ontology_source=core). | The read-only Core preview appears at revision `ebb982a48ba0`; the module selector offers a combined overview and six modules. |
-| 3 | Inspect **Structured**, then **Raw** in the combined overview. | Classes/properties and derived combined Turtle appear. The preview explains that external imports are not loaded. |
+| 2 | Open [Core explicitly](http://127.0.0.1:3012/app?view=ontology&ontology_source=core). | The read-only snapshot viewer shows the closure identity and the pinned Git modules, including imports. Each module shows its own source commit. |
+| 3 | Inspect **Structured**, then **Raw** in the combined overview. | Classes/properties and derived combined Turtle appear. Any unresolved external references are reported; inspection does not approve the model. |
 | 4 | Choose `src/ontology/fco.ttl`, then `rgo_core.ttl`, then return to the overview. | The source label follows the module. An individual module's Raw view contains its original source, not the combined serialization. |
 | 5 | Switch the source selector to historical versions; keep branch **main** and select **v1.17.1**. | The existing legacy ontology viewer still works. Its Raw view displays the processed legacy ontology. |
 | 6 | Open **Regest** and click **Zufällig / Random**. | A real regest loads instead of the empty-database failure. |
@@ -136,10 +136,10 @@ not a synchronizer or a transactionally consistent backup; newly added source
 records can change a later selection. On interruption, rerun to resume incomplete
 inserts before evaluating linked records.
 
-The Core manifest is configured separately in [core_preview.yaml](../../config/core_preview.yaml).
-New local profiles include it; this existing profile was updated without replacing
-the remaining settings. Core preview is a browsing capability, not a change to
-historical result versions or permission to generate/publish.
+The viewer uses the same resolved snapshot catalog as modelling. New local profiles
+load the selected [Core catalog](../workpackage4/core-catalog.json); the existing
+profile retains that catalog and its other settings. Snapshot inspection does not
+approve the ontology or change historical result versions.
 
 ## Recreate dependencies if needed
 

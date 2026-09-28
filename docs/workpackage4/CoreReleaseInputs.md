@@ -47,7 +47,7 @@ issues; successful snapshot resolution alone does not establish a valid model.
 | FCO identity | `fco_extraction` and `rgo_core` import `https://hisqu.de/fco#`, while FCO declares `https://hisqu.de/fco`. | The resolver's explicit `fco#` to `fco` alias is recorded in the closure; source bytes are unchanged. |
 | External imports | Exact Git source pins and hashes are recorded for PROV-O, Web Annotation, Viewsari, DoCO, FaBiO, DEO, PO and FRBR. The HiCO 2.0 Turtle conversion and provenance artifact are pinned to DMW commit `35454141b422431d34b2064ed60455729eba7243`. | The [catalog candidate](core-catalog.json) resolved through the existing Git reader locally. Keep the selected HiCO and Viewsari variants provisional for release review. |
 | Runtime wiring | The isolated local configuration now has the pinned `snapshot_catalog`, all six knowledge owners, `rgo_core` as provisional writable target and a commit-pinned modelling prompt. | Keep these pins and the closure hash attached to attempts; replace them deliberately when Core advances. This is technical local activation, not semantic release approval. |
-| Frontend consumption | Patrick's six-module interface remains separately owned; the current preview is independent of generation. | Expose the resolved manifest and closure identity through the existing backend contract so the viewer and generation can use the same recorded baseline. Preserve the distinction between a preview and a resolved closure. |
+| Frontend consumption | At initial activation Patrick's six-module preview read source files separately. | The viewer now reads the same resolved manifest and closure identity as generation, showing each module's source commit. This is inspection, not release approval. |
 
 On 2026-09-24, after the DMW HiCO asset commit
 `35454141b422431d34b2064ed60455729eba7243`, the isolated local
@@ -95,8 +95,8 @@ under this baseline and remains necessary as Core changes. Existing old records
 stay in the preserved original setup; no destructive cleanup is implied.
 
 No upstream ontology was rewritten to bypass these decisions. The local
-`snapshot_catalog` is active with a verified closure; the six-file viewer preview
-is still a distinct read path. The [activation record](CoreActivationDraft.md)
+`snapshot_catalog` is active with a verified closure; the viewer now presents that
+same closure through the snapshot resolver. The [activation record](CoreActivationDraft.md)
 lists every external pin, import mapping and HiCO transformation. WP27 import
 and WP29 pipeline/editor engineering can continue while semantic release
 evidence is prepared.

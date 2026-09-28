@@ -1,270 +1,252 @@
+"""The viewer consumes one pinned snapshot and serves only its selected graph."""
+
 from __future__ import annotations
 
-import asyncio
-import json
-from pathlib import Path
+from dataclasses import dataclass
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
-from rdflib import BNode, Graph, OWL, RDF, URIRef
-from requests import RequestException
+from rdflib import Graph
+from rdflib.compare import isomorphic
 
-from src.datamodel_workflow.application_settings import (
-    ApplicationSettings, load_application_settings,
-)
+from src.datamodel_workflow.application_settings import ApplicationSettings
 from src.datamodel_workflow.auth import get_current_user
-from src.datamodel_workflow.content_hash import utf8_sha256
-from src.datamodel_workflow.projects.config import CorePreviewConfig, ProjectConfig
-from src.datamodel_workflow.projects.context import ActorRef, DatamodelSelector, RunContext
+from src.datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
+from src.datamodel_workflow.datamodel_snapshots.models import PinnedSource
+from src.datamodel_workflow.datamodel_snapshots.source import ResolvedRef
 from src.datamodel_workflow.routes.core_preview import create_core_preview_router
-from src.datamodel_workflow.services.core_preview import read_core_preview
-from src.datamodel_workflow.services.ontology_files import (
-    ProjectAccessError, configuration_sha256,
-)
+from src.datamodel_workflow.threads.config import WorkflowConfig
+from tests.support.snapshots import cache
+
+REPO = "HisQu/Models"
+OTHER = "Other/Imports"
+A, B, C, E = (character * 40 for character in "abce")
+IRIS = {key: f"https://example.org/{key}" for key in ("a", "b", "external")}
+PATHS = {key: f"ontology/{key}.ttl" for key in IRIS}
 
 
-CONFIG_PATH = Path(__file__).resolve().parents[2] / "config" / "core_preview.yaml"
-EXPECTED_MODULES = {
-    "fco", "fco_extraction", "rgo_core", "rgo_bibliography", "rgo_events", "rgo_geo",
-}
-PREFIXES = "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
+def turtle(module_id: str, term: str) -> bytes:
+    return (f"@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
+            f"<{IRIS[module_id]}> a owl:Ontology .\n"
+            f"<{IRIS[module_id]}#{term}> a owl:Class .\n").encode()
 
 
-@pytest.fixture
-def settings():
-    return load_application_settings(environ={}, config_files=[CONFIG_PATH])
+@dataclass
+class Source:
+    """Offline verified source with the real immutable snapshot cache."""
+
+    files: dict[tuple[str, str, str], bytes]
+    stale: bool = False
+
+    def __post_init__(self) -> None:
+        self.cache = cache()
+        self.reads: list[tuple[str, str, str]] = []
+        self.refs: list[tuple[str, str, str]] = []
+
+    def resolve_ref(self, repository: str, ref_type: str, ref_name: str,
+                    *, allow_stale: bool = False) -> ResolvedRef:
+        self.refs.append((repository, ref_type, ref_name))
+        assert ref_type == "commit"
+        return ResolvedRef(repository, "commit", ref_name, ref_name,
+                           "stale" if self.stale else "verified")
+
+    def read_pinned_file(self, repository: str, commit_sha: str,
+                         path: str) -> PinnedSource:
+        key = (repository, commit_sha, path)
+        self.reads.append(key)
+        pinned = PinnedSource(repository=repository, commit_sha=commit_sha,
+                              path=path, content=self.files[key])
+        self.cache.put_source(pinned)
+        return pinned
 
 
-def _client(settings, fetch_file, *, authenticated=True):
+def source() -> Source:
+    return Source({
+        (REPO, A, PATHS["a"]): turtle("a", "A"),
+        (REPO, B, PATHS["b"]): turtle("b", "B"),
+        (REPO, C, PATHS["a"]): turtle("a", "Revised"),
+        (OTHER, E, PATHS["external"]): turtle("external", "Imported"),
+    })
+
+
+def catalog(a_commit: str = A) -> SnapshotCatalog:
+    return SnapshotCatalog.model_validate({
+        "root_module_ids": ["a", "b", "external"],
+        "modules": [{
+            "module_id": module_id, "ontology_iri": IRIS[module_id],
+            "tbox": {"repository": OTHER if module_id == "external" else REPO,
+                     "ref_type": "commit", "ref_name": commit,
+                     "path": PATHS[module_id]},
+        } for module_id, commit in (("a", a_commit), ("b", B), ("external", E))],
+    })
+
+
+def settings(selected: SnapshotCatalog | None = None) -> ApplicationSettings:
+    return ApplicationSettings(
+        snapshot_catalog=selected,
+        workflow=WorkflowConfig(knowledge={"modules": [{
+            "module_id": module_id, "ontology_iri": IRIS[module_id],
+            "repository": REPO, "path": PATHS[module_id],
+            "owned_namespaces": [IRIS[module_id] + "#"],
+        } for module_id in ("a", "b")]}),
+    )
+
+
+def client(config: ApplicationSettings, reader: Source,
+           *, authenticated: bool = True) -> TestClient:
     app = FastAPI()
-    app.include_router(create_core_preview_router(settings=settings, fetch_file=fetch_file))
+    app.include_router(create_core_preview_router(
+        settings=config, source_factory=lambda: reader,  # type: ignore[arg-type]
+    ))
     if authenticated:
         app.dependency_overrides[get_current_user] = lambda: {
-            "_id": "ordinary-reader", "permission_level": 0,
+            "_id": "reader", "permission_level": 0,
         }
     return TestClient(app)
 
 
-def _context(settings):
-    return RunContext(
-        project_id=settings.project.project_id,
-        actor=ActorRef(user_id="ordinary-reader", permission_level=0),
-        operation="ontology:read",
-        configuration_sha256=configuration_sha256(settings),
-        datamodel=DatamodelSelector(
-            ref_type="commit", ref_name=settings.project.core_preview.commit_sha,
-        ),
-    )
-
-
-def _no_fetch(*args, **kwargs):
-    pytest.fail("Rejected or disabled preview must not access repository sources")
-
-
-def _simple_fetch(repository, path, *, ref_type, ref_name):
-    return PREFIXES + f"<urn:{Path(path).stem}> a owl:Class .\n", "file-history", "blob"
-
-
-def test_optional_preview_has_no_repository_access():
-    client = _client(ApplicationSettings(), _no_fetch)
-    response = client.get("/api/datamodel/core-preview")
-    assert response.status_code == 200
-    assert response.json() == {"success": True, "enabled": False}
-
-
-@pytest.mark.parametrize("authenticated,project_id,status", [
-    (False, None, 401), (True, "other", 403), (True, " ", 422),
-])
-def test_preview_auth_and_scope_precede_io(settings, authenticated, project_id, status):
-    client = _client(settings, _no_fetch, authenticated=authenticated)
-    params = {"project_id": project_id} if project_id is not None else {}
-    assert client.get("/api/datamodel/core-preview", params=params).status_code == status
-
-
-def test_non_rg_configuration_is_not_an_access_grant(settings):
-    other = ApplicationSettings(project=ProjectConfig(
-        project_id="other", core_preview=settings.project.core_preview,
-    ))
-    assert _client(other, _no_fetch).get("/api/datamodel/core-preview").status_code == 403
-
-
-def test_core_configuration_is_explicit_complete_and_immutable(settings):
-    config = settings.project.core_preview
-    assert config is not None
-    assert {module.id for module in config.modules} == EXPECTED_MODULES
-    assert len(config.modules) == 6
-    assert all(module.path == f"src/ontology/{module.id}.ttl" for module in config.modules)
-    with pytest.raises(ValidationError, match="frozen"):
-        config.commit_sha = "a" * 40
-    with pytest.raises(ValidationError, match="frozen"):
-        config.modules[0].path = "changed.ttl"
-
-
-@pytest.mark.parametrize("field,value", [
-    ("repository", "../Other"), ("repository", ".."),
-    ("commit_sha", "core"), ("commit_sha", "a" * 39),
-    ("modules", []),
-    ("modules", [{"id": "one", "path": "../escape.ttl"}]),
-    ("modules", [{"id": "one", "path": "https://example.com/file.ttl"}]),
-    ("modules", [{"id": "one", "path": "a.ttl"}, {"id": "one", "path": "b.ttl"}]),
-    ("modules", [{"id": "one", "path": "a.ttl"}, {"id": "two", "path": "a.ttl"}]),
-])
-def test_invalid_source_configuration_is_rejected(settings, field, value):
-    data = settings.project.core_preview.model_dump()
-    data[field] = value
-    with pytest.raises(ValidationError):
-        CorePreviewConfig.model_validate(data)
-
-
-def test_pinned_six_module_preview_has_exact_hashes_and_shared_models(settings):
-    calls = []
-
-    def fetch(repository, path, *, ref_type, ref_name):
-        # Sync repository work must not occupy the HTTP event loop.
-        with pytest.raises(RuntimeError, match="no running event loop"):
-            asyncio.get_running_loop()
-        calls.append((repository, path, ref_type, ref_name))
-        return _simple_fetch(repository, path, ref_type=ref_type, ref_name=ref_name)
-
-    response = _client(settings, fetch).get("/api/datamodel/core-preview")
-    assert response.status_code == 200
-    payload = response.json()
-    config = settings.project.core_preview
-    assert calls == [
-        (config.repository, module.path, "commit", config.commit_sha)
-        for module in config.modules
-    ]
-    assert payload["enabled"] is True
-    assert payload["repository"] == f"HisQu/{config.repository}"
-    assert payload["commit_sha"] == config.commit_sha
-    assert {module["id"] for module in payload["modules"]} == EXPECTED_MODULES
-    for module in payload["modules"]:
-        exact_hash = utf8_sha256(module["raw_ttl"])
-        assert module["ttl_sha256"] == exact_hash
-        assert module["model"]["source"]["ttlSha256"] == exact_hash
-        assert module["model"]["source"]["version"] == config.commit_sha
-        assert module["model"]["source"]["classification"] == "explicit_normalized"
-    metadata = {
-        "repository": payload["repository"],
-        "commit_sha": config.commit_sha,
-        "modules": sorted(
-            [{key: module[key] for key in ("id", "path", "ttl_sha256")}
-             for module in payload["modules"]],
-            key=lambda module: module["id"],
-        ),
+def test_unconfigured_and_auth_scope_precede_source_reads() -> None:
+    reader = source()
+    disabled = client(settings(), reader)
+    assert disabled.get("/api/datamodel/core-preview").json() == {
+        "success": True, "enabled": False,
     }
-    assert payload["manifest_sha256"] == utf8_sha256(json.dumps(
-        metadata, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
-    ))
-    assert payload["model"]["source"]["ttlSha256"] == utf8_sha256(payload["raw_ttl"])
-    assert "closure_sha256" not in payload
-    assert any("External imports are not resolved" in value for value in payload["warnings"])
-    assert any("no SHACL" in value for value in payload["warnings"])
-    assert _client(settings, _no_fetch).post("/api/datamodel/core-preview").status_code == 405
+    configured = client(settings(catalog()), reader)
+    assert configured.get("/api/datamodel/core-preview?project_id=other").status_code == 403
+    assert client(settings(catalog()), reader, authenticated=False).get(
+        "/api/datamodel/core-preview").status_code == 401
+    assert reader.reads == []
 
 
-def test_module_parsing_keeps_prefixes_and_blank_nodes_separate(settings):
-    paths = [module.path for module in settings.project.core_preview.modules]
-
-    def fetch(repository, path, **kwargs):
-        index = paths.index(path)
-        content = (
-            PREFIXES + f"@prefix : <urn:module-{index}:> .\n"
-            ":Class a owl:Class; <urn:restriction> _:same .\n"
-            "_:same <urn:value> :Class .\n"
-            ":ontology a owl:Ontology; owl:imports <https://unresolved.invalid/ontology> .\n"
-        )
-        return content, None, "blob"
-
-    payload = read_core_preview(settings=settings, context=_context(settings), fetch_file=fetch)
-    graph = Graph().parse(data=payload["raw_ttl"], format="turtle")
-    nodes = []
-    for index in range(6):
-        subject = URIRef(f"urn:module-{index}:Class")
-        assert (subject, RDF.type, OWL.Class) in graph
-        restriction = graph.value(subject, URIRef("urn:restriction"))
-        assert isinstance(restriction, BNode)
-        assert (restriction, URIRef("urn:value"), subject) in graph
-        nodes.append(restriction)
-    assert len(set(nodes)) == 6
-    assert len(set(graph.objects(None, OWL.imports))) == 1
-    # Content-hash identity remains stable despite blank-node serialization IDs.
-    second = read_core_preview(settings=settings, context=_context(settings), fetch_file=fetch)
-    assert second["manifest_sha256"] == payload["manifest_sha256"]
+def test_removed_preview_configuration_is_rejected() -> None:
+    with pytest.raises(ValidationError, match="core_preview"):
+        ApplicationSettings(project={"core_preview": {"commit_sha": A}})
 
 
-def test_core_definitions_are_readable_and_duplicate_annotations_are_collapsed(settings):
-    def fetch(repository, path, **kwargs):
-        content = PREFIXES + '''
-            @prefix obo: <http://purl.obolibrary.org/obo/> .
-            @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
-            <urn:Factoid> a owl:Class ;
-                obo:IAO_0000115 "A claim supported by a source."@en,
-                    "Eine quellenbasierte Aussage."@de ;
-                skos:definition "A claim supported by a source."@en .
-        '''
-        return content, None, "blob"
-
-    payload = read_core_preview(settings=settings, context=_context(settings), fetch_file=fetch)
-    for model in [payload["model"], *[module["model"] for module in payload["modules"]]]:
-        factoid = next(entity for entity in model["entitiesByType"]["classes"] if entity["iri"] == "urn:Factoid")
-        assert len(factoid["definition"]) == 2
-        assert {value["language"] for value in factoid["definition"]} == {"de", "en"}
-        assert {value["value"] for value in factoid["definition"]} == {
-            "A claim supported by a source.", "Eine quellenbasierte Aussage.",
-        }
+def test_unconfigured_ownership_is_unclassified_and_read_only() -> None:
+    reader = source()
+    config = ApplicationSettings(snapshot_catalog=catalog())
+    response = client(config, reader).get("/api/datamodel/core-preview")
+    assert response.status_code == 200, response.text
+    assert {module["source_role"] for module in response.json()["modules"]} == {
+        "unclassified",
+    }
+    assert all(module["read_only"] for module in response.json()["modules"])
 
 
-@pytest.mark.parametrize("failure", ["missing", "invalid", "empty"])
-def test_one_failed_module_rejects_entire_preview_without_leaking_details(settings, failure):
-    failed = settings.project.core_preview.modules[2]
-
-    def fetch(repository, path, **kwargs):
-        if path != failed.path:
-            return _simple_fetch(repository, path, **kwargs)
-        if failure == "missing":
-            raise RequestException("private upstream diagnostics")
-        return "not turtle" if failure == "invalid" else "", None, "blob"
-
-    response = _client(settings, fetch).get("/api/datamodel/core-preview")
-    assert response.status_code == 502
-    assert failed.id in response.json()["detail"]
-    assert failed.path in response.json()["detail"]
-    assert "private upstream diagnostics" not in response.text
-    assert "modules" not in response.json()
+def test_known_owner_source_mismatch_is_rejected() -> None:
+    config = settings(catalog())
+    changed = config.model_dump(mode="json")
+    changed["workflow"]["knowledge"]["modules"][0]["path"] = "ontology/other.ttl"
+    response = client(ApplicationSettings.model_validate(changed), source()).get(
+        "/api/datamodel/core-preview"
+    )
+    assert response.status_code == 409
 
 
-@pytest.mark.parametrize("change", [
-    {"project_id": "other"}, {"operation": "ontology:publish"},
-    {"configuration_sha256": "0" * 64},
-    {"datamodel": DatamodelSelector(ref_type="branch", ref_name="core")},
-    {"datamodel": DatamodelSelector(ref_type="commit", ref_name="a" * 40)},
-])
-def test_service_rejects_wrong_scope_or_stale_context_before_io(settings, change):
-    context = _context(settings).model_copy(update=change)
-    with pytest.raises(ProjectAccessError):
-        read_core_preview(settings=settings, context=context, fetch_file=_no_fetch)
+def test_selected_module_uses_independent_commits_and_no_eager_graphs() -> None:
+    reader = source()
+    web = client(settings(catalog()), reader)
+    combined = web.get("/api/datamodel/core-preview")
+    assert combined.status_code == 200, combined.text
+    payload = combined.json()
+    assert payload["freshness"] == "verified"
+    assert payload["selected"]["module_id"] == "combined"
+    assert payload["selected"]["model"]["source"]["version"] == payload["closure_sha256"]
+    assert "warnings" not in payload
+    modules = {item["id"]: item for item in payload["modules"]}
+    assert {key: item["commit_sha"] for key, item in modules.items()} == {
+        "a": A, "b": B, "external": E,
+    }
+    assert {key: item["source_role"] for key, item in modules.items()} == {
+        "a": "owned", "b": "owned", "external": "imported",
+    }
+    assert all(item["read_only"] and item["ontology_iri"] == IRIS[key]
+               and "model" not in item and "raw_ttl" not in item
+               for key, item in modules.items())
+    assert any("does not approve" in warning for warning in
+               payload["selected"]["model"]["source"]["warnings"])
+    combined_graph = Graph().parse(data=payload["selected"]["raw_ttl"], format="turtle")
+    expected_graph = Graph()
+    for content in reader.files.values():
+        if b"Revised" not in content:
+            expected_graph += Graph().parse(data=content, format="turtle")
+    assert isomorphic(combined_graph, expected_graph)
+
+    reads_before = list(reader.reads)
+    selected = web.get("/api/datamodel/core-preview", params={
+        "module_id": "b", "closure_sha256": payload["closure_sha256"],
+    })
+    assert selected.status_code == 200, selected.text
+    detail = selected.json()
+    assert detail["freshness"] == "historical"
+    assert detail["closure_sha256"] == payload["closure_sha256"]
+    assert detail["selected"]["raw_ttl"].encode() == reader.files[(REPO, B, PATHS["b"])]
+    assert detail["selected"]["model"]["source"]["version"] == B
+    assert reader.reads == reads_before
+    assert detail["selected"]["model"]["source"]["ttlSha256"] == modules["b"]["ttl_sha256"]
+    pinned_combined = web.get("/api/datamodel/core-preview", params={
+        "closure_sha256": payload["closure_sha256"],
+    })
+    assert pinned_combined.status_code == 200, pinned_combined.text
+    assert reader.reads == reads_before
 
 
-def test_injected_configurations_do_not_leak_across_apps(settings, monkeypatch):
-    monkeypatch.setenv("DMW_PROJECT__CORE_PREVIEW__REPOSITORY", "MustNotLeak")
-    calls = []
+def test_stale_ref_remains_explicit_in_shared_viewer_warning() -> None:
+    reader = source()
+    reader.stale = True
+    payload = client(settings(catalog()), reader).get("/api/datamodel/core-preview").json()
+    assert payload["freshness"] == "stale"
+    assert any("stale immutable read" in warning for warning in
+               payload["selected"]["model"]["source"]["warnings"])
 
-    def fetch(repository, path, **kwargs):
-        calls.append((repository, kwargs["ref_name"]))
-        return _simple_fetch(repository, path, **kwargs)
 
-    clients = []
-    for repository, commit in (("First", "a" * 40), ("Second", "b" * 40)):
-        config = settings.project.core_preview.model_copy(update={
-            "repository": repository, "commit_sha": commit,
-        })
-        clients.append(_client(ApplicationSettings(project=ProjectConfig(core_preview=config)), fetch))
-    first = clients[0].get("/api/datamodel/core-preview").json()
-    second = clients[1].get("/api/datamodel/core-preview").json()
-    repeated = clients[0].get("/api/datamodel/core-preview").json()
-    assert calls == [("First", "a" * 40)] * 6 + [("Second", "b" * 40)] * 6 + [("First", "a" * 40)] * 6
-    assert first["manifest_sha256"] != second["manifest_sha256"]
-    assert first["manifest_sha256"] == repeated["manifest_sha256"]
+def test_pinned_module_survives_new_own_version_and_cache_tamper_blocks() -> None:
+    reader = source()
+    web = client(settings(catalog()), reader)
+    old = web.get("/api/datamodel/core-preview").json()
+    newer = client(settings(catalog(C)), reader).get("/api/datamodel/core-preview").json()
+    assert newer["closure_sha256"] != old["closure_sha256"]
+    before = {item["id"]: item for item in old["modules"]}
+    after = {item["id"]: item for item in newer["modules"]}
+    assert after["a"]["commit_sha"] == C
+    assert after["b"] == before["b"]
+    assert after["external"] == before["external"]
+    assert web.get("/api/datamodel/core-preview", params={
+        "module_id": "b", "closure_sha256": old["closure_sha256"],
+    }).status_code == 200
+    reader.cache.blobs.data[f"{REPO}@{B}:{PATHS['b']}"]["content"] = b"changed"
+    assert web.get("/api/datamodel/core-preview", params={
+        "module_id": "b", "closure_sha256": old["closure_sha256"],
+    }).status_code == 502
+
+
+def test_malformed_cached_manifest_returns_gateway_error() -> None:
+    reader = source()
+    web = client(settings(catalog()), reader)
+    closure = web.get("/api/datamodel/core-preview").json()["closure_sha256"]
+    reader.cache.manifests.data[closure]["manifest"] = "{}"
+    assert web.get("/api/datamodel/core-preview", params={
+        "module_id": "a", "closure_sha256": closure,
+    }).status_code == 502
+
+
+def test_pinned_closure_scope_unknown_module_and_bad_hash_fail_closed() -> None:
+    reader = source()
+    original = client(settings(catalog()), reader)
+    closure = original.get("/api/datamodel/core-preview").json()["closure_sha256"]
+    assert original.get("/api/datamodel/core-preview", params={
+        "module_id": "missing", "closure_sha256": closure,
+    }).status_code == 404
+    assert original.get("/api/datamodel/core-preview", params={
+        "closure_sha256": "bad",
+    }).status_code == 422
+    other_catalog = catalog().model_dump(mode="json")
+    other_catalog["modules"][0]["tbox"]["path"] = "different.ttl"
+    other = client(settings(SnapshotCatalog.model_validate(other_catalog)), reader)
+    assert other.get("/api/datamodel/core-preview", params={
+        "module_id": "a", "closure_sha256": closure,
+    }).status_code == 404
+    assert reader.reads.count((REPO, B, PATHS["b"])) == 1

@@ -308,6 +308,9 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
           {filterDocumentId && <AppButton size="sm" onClick={() => setQuery({ thread_document: null })}>{t("threads.showAll")}</AppButton>}
         </div>
         <ThreadBatchPanel key={`${userId ?? ""}:${activeBranch}`} api={api} ownerId={userId} branch={activeBranch} ready={Boolean(capabilities?.annotation_ready)}
+          datamodelReady={Boolean(capabilities?.datamodel_generation_ready)}
+          datamodelReasons={capabilities?.datamodel_reasons ?? []}
+          maxBatchDocuments={capabilities?.max_batch_documents} contextOptions={capabilities?.context_options}
           savedExtractionReady={Boolean(capabilities?.saved_extraction_ready)}
           extractionSource={batchSource?.ownerId === userId ? batchSource : null}
           onOpenThread={select} expanded={params.get("batch") === "1"}

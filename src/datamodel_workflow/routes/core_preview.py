@@ -1,64 +1,60 @@
-"""Authenticated, read-only Core presentation using the configured source manifest."""
+"""Authenticated, read-only viewer of the configured snapshot closure."""
 
 from __future__ import annotations
 
 import asyncio
-from typing import Any
+from collections.abc import Callable
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import ValidationError
+import requests
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pymongo.errors import PyMongoError
 
 from ..application_settings import ApplicationSettings
 from ..auth import get_current_user
-from ..github_io import _get_file_from_ref
-from ..projects.context import ActorRef, DatamodelSelector, RunContext
-from ..services.core_preview import CorePreviewError, read_core_preview
-from ..services.ontology_files import (
-    ProjectAccessError,
-    SourceFileReader,
-    configuration_sha256,
+from ..datamodel_snapshots.builder import SnapshotBuildError
+from ..datamodel_snapshots.content_cache import SnapshotIntegrityError
+from ..datamodel_snapshots.resolver import SnapshotResolver
+from ..datamodel_snapshots.source import SnapshotSource, SnapshotSourceError
+from ..services.core_preview import (
+    CorePreviewError, CorePreviewNotFound, read_core_preview,
 )
 
 
 def create_core_preview_router(
-    *, settings: ApplicationSettings, fetch_file: SourceFileReader = _get_file_from_ref
+    *, settings: ApplicationSettings, source_factory: Callable[[], SnapshotSource],
 ) -> APIRouter:
     router = APIRouter()
-    config_hash = configuration_sha256(settings)
 
     @router.get("/api/datamodel/core-preview")
     async def get_core_preview(
         project_id: str | None = None,
+        module_id: str = Query(default="combined", min_length=1),
+        closure_sha256: Annotated[str | None, Query(pattern=r"^[0-9a-f]{64}$")] = None,
         current_user: dict[str, Any] = Depends(get_current_user),
     ) -> dict[str, Any]:
         if not current_user.get("_id"):
             raise HTTPException(status_code=401, detail="Authentication required.")
-        preview = settings.project.core_preview
+        if project_id is not None and project_id != settings.project.project_id:
+            raise HTTPException(status_code=403, detail="Project access denied.")
+        catalog = settings.snapshot_catalog
+        if catalog is None:
+            return {"success": True, "enabled": False}
         try:
-            context = RunContext(
-                project_id=project_id if project_id is not None else settings.project.project_id,
-                actor=ActorRef(
-                    user_id=str(current_user["_id"]),
-                    permission_level=current_user.get("permission_level", 0),
-                ),
-                operation="ontology:read",
-                configuration_sha256=config_hash,
-                datamodel=DatamodelSelector(
-                    ref_type="commit" if preview else "branch",
-                    ref_name=preview.commit_sha if preview else settings.project.datamodel_source.default_ref,
-                ),
-            )
             return await asyncio.to_thread(
-                read_core_preview, settings=settings, context=context, fetch_file=fetch_file,
+                read_core_preview, catalog=catalog,
+                knowledge=settings.workflow.knowledge,
+                resolver=SnapshotResolver(source_factory()),
+                module_id=module_id, closure_sha256=closure_sha256,
             )
-        except ProjectAccessError as error:
-            raise HTTPException(status_code=403, detail=str(error)) from error
-        except ValidationError as error:
-            raise HTTPException(
-                status_code=422,
-                detail=error.errors(include_url=False, include_context=False),
-            ) from error
-        except CorePreviewError as error:
+        except CorePreviewNotFound as error:
+            raise HTTPException(status_code=404, detail=str(error)) from error
+        except (CorePreviewError, SnapshotBuildError) as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
+        except (SnapshotIntegrityError, SnapshotSourceError,
+                requests.RequestException) as error:
             raise HTTPException(status_code=502, detail=str(error)) from error
+        except (PyMongoError, RuntimeError) as error:
+            raise HTTPException(status_code=503, detail="Snapshot source unavailable.") from error
 
     return router

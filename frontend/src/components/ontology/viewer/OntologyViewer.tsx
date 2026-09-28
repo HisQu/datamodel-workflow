@@ -1,7 +1,6 @@
 import React, { useMemo } from "react";
 import { ExclamationCircleIcon } from "@heroicons/react/20/solid";
 import AppButton from "../../ui/AppButton";
-import StatusMessage from "../../ui/StatusMessage";
 import { classNames } from "../../ui/classNames";
 import ResizableSplitPane from "../../ui/ResizableSplitPane";
 import OntologyEntityDetails from "./OntologyEntityDetails";
@@ -202,13 +201,16 @@ export default function OntologyViewer({
       </div>
 
       {model.source.warnings.length > 0 ? (
-        <StatusMessage tone="warning" title={t("ontologyViewer.warnings")}>
-          <ul className="list-disc pl-5">
+        <details className="app-status app-status-warning rounded p-3 text-sm">
+          <summary className="cursor-pointer font-medium">
+            {t("ontologyViewer.warnings")} ({model.source.warnings.length})
+          </summary>
+          <ul className="mt-2 list-disc pl-5">
             {model.source.warnings.map((warning) => (
               <li key={warning}>{warning}</li>
             ))}
           </ul>
-        </StatusMessage>
+        </details>
       ) : null}
 
       {displayMode === "raw" ? (

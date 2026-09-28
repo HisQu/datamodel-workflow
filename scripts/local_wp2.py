@@ -182,7 +182,7 @@ def prepare_runtime() -> str:
         )
     profile = RUNTIME / "project.yaml"
     if not profile.exists():
-        # Reuse typed defaults plus the single committed Core module manifest.
+        # Reuse the verified snapshot catalog; the viewer has no source inventory.
         sys.path.insert(0, str(ROOT))
         from src.datamodel_workflow.application_settings import (
             load_application_settings,
@@ -191,7 +191,10 @@ def prepare_runtime() -> str:
         profile.write_text(
             yaml.safe_dump(
                 load_application_settings(
-                    config_files=[ROOT / "config" / "core_preview.yaml"]
+                    overrides={"snapshot_catalog": json.loads((
+                        ROOT / "docs" / "workpackage4" / "core-catalog.json"
+                    ).read_text(encoding="utf-8"))},
+                    config_files=[],
                 ).model_dump(mode="json")
             ),
             encoding="utf-8",

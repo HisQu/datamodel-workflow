@@ -286,6 +286,36 @@ def test_cq_only_replies_require_selected_question_and_revision(tmp_path):
 
 
 @pytest.mark.integration
+def test_cohort_cq_replies_are_exactly_one_distinct_source_per_child(tmp_path):
+    cursor = tmp_path / "cursor.txt"
+    cursor.write_text(json.dumps({"scenario": "cohort-cq-gates", "step": 0}), encoding="utf-8")
+    sources = fixture_sources()
+
+    def prompt(selected: list[dict]) -> str:
+        return ("D2 cohort CQ trial: Compare fictional petitioners.\n"
+                "Translate the research intent into proposed plain-language competency questions.\n"
+                "Sources: " + json.dumps(selected))
+
+    with running_provider(cursor) as (server, call):
+        assert call(prompt(sources))[0] == 409
+        assert call(prompt([sources[1]]))[0] == 409
+        assert server.step == 0
+        alice = call(prompt([sources[0]]))
+        assert alice[0] == 200
+        alice_reply = json.loads(alice[1]["choices"][0]["message"]["content"])
+        assert alice_reply["questions"][0]["question"] == "Who petitioned in Alice's record?"
+        assert server.step == 1
+        assert call(prompt([sources[0]]))[0] == 409
+        bob = call(prompt([sources[1]]))
+        assert bob[0] == 200
+        bob_reply = json.loads(bob[1]["choices"][0]["message"]["content"])
+        assert bob_reply["questions"][0]["question"] == "Who petitioned in Bob's record?"
+        assert alice_reply != bob_reply
+        assert research_trial_provider.load_cursor(cursor) == ("cohort-cq-gates", 2)
+        assert call(prompt([sources[1]]))[0] == 409
+
+
+@pytest.mark.integration
 def test_artifact_parts_sequence_projects_existing_model_fixture_once(tmp_path):
     cursor = tmp_path / "cursor.txt"
     cursor.write_text(json.dumps({"scenario": "artifact-parts", "step": 0}), encoding="utf-8")

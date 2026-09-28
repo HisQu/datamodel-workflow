@@ -2,7 +2,7 @@ import { ApiClient } from "../api/client";
 import { ApiError } from "../utils/apiError";
 import { PersonalRecipeChoice } from "./recipes";
 import { ModelSelection } from "../types/modelCatalog";
-import { AcceptanceReceipt, AnnotationDraft, CQDecisionRequest, ContinuationPreview, ExtractionCandidate, ExtractionPilot, ExtractionPilotPage, ModelDraftRef, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, StageReviewDetail, StageReviewRequest, Thread, ThreadBatch, ThreadCapabilities, ThreadEvents, ThreadTask, WorkflowContextChoice, WorkflowPreview } from "./types";
+import { AcceptanceReceipt, AnnotationDraft, CQDecisionRequest, ContinuationPreview, DatamodelBatchPreview, ExtractionCandidate, ExtractionPilot, ExtractionPilotPage, ModelDraftRef, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, StageReviewDetail, StageReviewRequest, Thread, ThreadBatch, ThreadCapabilities, ThreadEvents, ThreadTask, WorkflowContextChoice, WorkflowPreview } from "./types";
 
 export interface AnnotationRunRequest { expected_revision: number; target_document_id: string; selection: ModelSelection;
   personal_prompt?: PersonalRecipeChoice; context_choice?: WorkflowContextChoice; expected_prepared_sha256?: string }
@@ -27,8 +27,14 @@ export function createThreadApi(api: ApiClient) {
     capabilities: () => api.get<ThreadCapabilities>(`${base}/capabilities`),
     batches: (branch: string) => api.get<ThreadBatch[]>(`/api/thread-batches?branch=${encodeURIComponent(branch)}`),
     batch: (batchId: string) => api.get<ThreadBatch>(`/api/thread-batches/${segment(batchId)}`),
-    startBatch: (body: { batch_id: string; branch: string; task: "annotation" | "extraction"; document_ids: string[];
-      intent: string; selection: ModelSelection; model_draft?: ModelDraftRef; candidate_sha256?: string }) =>
+    previewBatch: (body: { branch: string; task: "datamodel"; document_ids: string[];
+      intent: string; selection: ModelSelection; personal_prompt?: PersonalRecipeChoice;
+      context_choice?: WorkflowContextChoice }) =>
+      api.post<DatamodelBatchPreview>("/api/thread-batches/preview", body),
+    startBatch: (body: { batch_id: string; branch: string; task: "annotation" | "extraction" | "datamodel";
+      document_ids: string[]; intent: string; selection: ModelSelection; model_draft?: ModelDraftRef;
+      candidate_sha256?: string; personal_prompt?: PersonalRecipeChoice; context_choice?: WorkflowContextChoice;
+      expected_prepared_sha256?: string }) =>
       api.post<ThreadBatch>("/api/thread-batches", body),
     saveIntent: (body: { thread_id: string; document_ids: string[]; branch: string; intent: string; task: ThreadTask;
       model_draft?: ModelDraftRef }) =>

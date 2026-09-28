@@ -11,7 +11,6 @@ import sys
 import requests
 import yaml
 from rdflib import Graph
-from rdflib.compare import isomorphic
 
 try:
     from .local_wp2 import API, RUNTIME, UI
@@ -116,34 +115,34 @@ def read_source(
 
 def verify_core_preview(session: requests.Session) -> dict:
     profile = yaml.safe_load((RUNTIME / "project.yaml").read_text(encoding="utf-8"))
-    expected = profile["project"].get("core_preview")
-    if not expected:
+    if not profile.get("snapshot_catalog"):
         return {"enabled": False}
     payload = request(session, "GET", "/api/datamodel/core-preview")
-    require(payload.get("enabled") is True, "Configured Core preview is unavailable.")
-    require(
-        payload["commit_sha"] == expected["commit_sha"],
-        "Core revision differs from configuration.",
-    )
-    expected_paths = {module["id"]: module["path"] for module in expected["modules"]}
-    require(
-        len(payload["modules"]) == len(expected_paths)
-        and {module["id"]: module["path"] for module in payload["modules"]}
-        == expected_paths,
-        "Core preview is missing a configured module or includes an unexpected one.",
-    )
-    graph = Graph()
-    for module in payload["modules"]:
-        require(
-            hashlib.sha256(module["raw_ttl"].encode("utf-8")).hexdigest()
-            == module["ttl_sha256"],
-            f"Core source hash mismatch: {module['id']}.",
-        )
-        graph += Graph().parse(data=module["raw_ttl"], format="turtle")
-    require(
-        isomorphic(graph, Graph().parse(data=payload["raw_ttl"], format="turtle")),
-        "Combined Core presentation changes the source graph.",
-    )
+    require(payload.get("enabled") is True, "Configured snapshot viewer is unavailable.")
+    snapshot = request(session, "GET", "/api/datamodel/snapshots/current")
+    require(payload["closure_sha256"] == snapshot["closure_sha256"],
+            "Viewer and current snapshot have different closure identities.")
+    expected = {item["module_id"]: item["tbox"]
+                for item in snapshot["manifest"]["modules"]}
+    modules = {item["id"]: item for item in payload["modules"]}
+    require(set(modules) == set(expected), "Viewer module inventory differs from snapshot.")
+    for module_id, source in expected.items():
+        shown = modules[module_id]
+        require((shown["repository"], shown["path"], shown["commit_sha"],
+                 shown["ttl_sha256"]) ==
+                (source["repository"], source["path"], source["commit_sha"],
+                 source["sha256"]), f"Viewer source pin differs: {module_id}.")
+        require(shown["read_only"] is True, f"Viewer module is editable: {module_id}.")
+    selected_id = "rgo_core" if "rgo_core" in modules else next(iter(modules))
+    selected = request(session, "GET", "/api/datamodel/core-preview", params={
+        "module_id": selected_id, "closure_sha256": payload["closure_sha256"],
+    })
+    require(selected["closure_sha256"] == payload["closure_sha256"],
+            "Module switch changed the selected closure.")
+    raw = selected["selected"]["raw_ttl"]
+    require(hashlib.sha256(raw.encode("utf-8")).hexdigest() ==
+            modules[selected_id]["ttl_sha256"], "Viewer module bytes differ from snapshot.")
+    graph = Graph().parse(data=payload["selected"]["raw_ttl"], format="turtle")
     request(
         session,
         "GET",
@@ -155,14 +154,14 @@ def verify_core_preview(session: requests.Session) -> dict:
         anonymous.trust_env = False
         request(anonymous, "GET", "/api/datamodel/core-preview", expected=401)
     print(
-        f"PASS: {len(payload['modules'])} pinned Core modules, exact hashes and faithful combined graph"
+        f"PASS: {len(payload['modules'])} pinned snapshot modules and exact selected bytes"
     )
     return {
         "enabled": True,
-        "commit_sha": payload["commit_sha"],
+        "closure_sha256": payload["closure_sha256"],
         "module_count": len(payload["modules"]),
         "explicit_triples": len(graph),
-        "manifest_sha256": payload["manifest_sha256"],
+        "freshness": payload["freshness"],
     }
 
 

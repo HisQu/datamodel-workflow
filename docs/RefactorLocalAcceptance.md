@@ -9,11 +9,13 @@ interface. The trials below establish software behaviour, not historical
 quality or release approval. The
 [CQ decision walkthrough](workpackage31/LocalAcceptance.md) is available now.
 
-Current slice verification passed 1,141 full offline backend tests, followed by
-35 focused backend tests after the final boundary and CLI edits; 246 full
-disposable-Mongo/Fuseki integration tests with no skips; and 324 frontend tests
-across 65 files. TypeScript 5.9, affected-owner Python typing, changed-file
-lint and the production frontend build passed. Nine local HTTP checker cases
+The current cohort/viewer slice's latest full offline backend run passed
+1,134 tests, with 253 integration tests deselected. Later cache-owner fixes
+passed 85 focused cache/viewer/settings/tooling tests, strict typing and changed-file lint.
+Its latest full frontend run passed 332 tests across
+65 files, TypeScript 5.9 and the production frontend build; a later viewer
+type addition did not change behavior. The full disposable-Mongo/Fuseki
+integration run passed 253 tests with no skips. Nine local HTTP checker cases
 passed without publication. These results establish software behavior only.
 
 Updated 2026-09-28 for the existing refactor PR. Use
@@ -577,6 +579,48 @@ node .local/research-trial/browser-template-privacy.cjs
 Remove-Item Env:RESEARCH_TRIAL_RECEIPT
 ```
 
+## Same-recipe datamodel cohort
+
+The existing batch route now previews one frozen datamodel run per selected
+source under the same saved recipe and context choice. The ordered cohort hash
+binds those child input hashes. A changed recipe invalidated the first hash
+before any children were created; a fresh preview created two ordinary,
+owner-scoped child threads atomically. Annotation and draft-extraction batches
+retain their existing paths.
+
+The isolated fictional Alice/Bob browser run used a CQ-only recipe with a
+review gate after questions. The original aggregate hash
+`5e9cb63339ecd6d17768facfea771c7f232bbf80b651252204d5b1e700f1a54d`
+was rejected with 409 after the recipe changed, creating no children. The
+fresh hash `3aecd46c924500d4fa4bd82e8ff1880f82debc038125aa739045805a5645bdfe`
+created batch `batch_35b9c51433704e4eb183642c83a7065d` and one child per
+record. Both paused at separate CQ gates, survived reload, continued
+independently without replaying the sibling and saved distinct reviewed CQ
+drafts. A second account could not read the private children. The trial used
+2/2 scripted replies and no paid model calls. The completed local receipt is
+`.local/research-trial/browser-cohort-cq-gates-receipt.json`; a read-only
+`verify-cohort-cq-gates.py` check recomputed the two frozen child envelopes and
+confirmed the prior pinned preview. Screenshots include
+`cohort-01-two-paused.png` in the same ignored folder. The earlier 6/6
+prompt/material/example receipt remained intact. These are software checks,
+not historical CQ approval or extraction release.
+
+## Pinned Core module viewer
+
+The read-only [Core preview](http://127.0.0.1:3012/app?view=ontology&ontology_source=core)
+now uses the snapshot closure already selected for generation and reads exact
+module bytes from it. The [local viewer receipt](../.local/wp2/core-viewer-smoke-receipt.json)
+records closure `e2779fd365dc41dafbf4058ea639f42df45f20c5be780c75d60054da7bb8b5d7`.
+In the maintained browser, combined view switched to `rgo_core` at module
+commit `0147610afa1aa88aba2f2d1293f38295a796650a`; Raw and Structured views
+worked, warnings began collapsed and expanded on request, and reload returned
+to unpinned combined view. The selected module stayed on the same closure;
+the receipt has no browser errors. This is a viewer proof, not approval of a
+Core change or model publication. Local profiles using the retired
+`project.core_preview` key must use the existing `snapshot_catalog` instead;
+the trial and main profiles now load that catalogue without a separate viewer
+source setting.
+
 ## Earlier checks with Core and local providers
 
 The first **real-source** conversation is now available in the
@@ -683,7 +727,7 @@ configured quality commands**. The scan date-label follow-up passed 20 focused
 frontend tests and TypeScript. The subsequent session-lease correction passed all
 eight runner tests and the 19 client tests on Python 3.12 and 3.13.
 GTA `ee3b3d3` in [PR #25](https://github.com/HisQu/GTA/pull/25)
-passed all four CI jobs. Current DMW CI results are attached to
+passed all four CI jobs. Pushed DMW CI results are attached to
 [the refactor PR](https://github.com/HisQu/datamodel-workflow/pull/183/checks). Real paired
 WebSocket/catalogue and neutral website-to-Claude checks do not replace a full
 modelling thread, WP18/19 OS and installer acceptance, or historical review.
@@ -759,8 +803,10 @@ and 375 px without overflow or JavaScript errors. Historian review remains open.
   when a project publication repository is configured. This local instance has not
   activated real Core publication.
 - WP13 adds durable, bounded annotation and draft-extraction batches on the same
-  queue with atomic child creation and exact frozen inputs. The older scheduling
-  retry path has been retired; interrupted jobs retain their existing attempt audit.
+  queue with atomic child creation and exact frozen inputs. The same batch owner
+  now runs a CQ-only datamodel recipe over a frozen cohort, with separate child
+  review. The older scheduling retry path has been retired; interrupted jobs
+  retain their existing attempt audit.
 - WP14 adds context snapshots and new-thread continuation. Provider-native session
   reuse remains pending GTA adapter support; no token-saving claim is made.
 - WP15 removes the duplicate HTTP cache and blocks legacy release bypasses when the
@@ -777,8 +823,8 @@ and 375 px without overflow or JavaScript errors. Historian review remains open.
   validates composed recipes in-app, including named text blocks, exact material
   references and accepted annotation examples. Dynamic scoped search, additional
   accepted-example producers, full NER/OPA replacement and corpus tool grants
-  remain open. The read-only
-  CQ display and profile/status/navigation refinements are delivered. Versioned
+  remain open. The read-only CQ display and profile/status/navigation
+  refinements are delivered. Versioned
   CQ decisions and independent question proposals are available through
   [WP31](Workpackage31.md); the full flow editor remains in [WP30](Workpackage30.md)
   over the existing recipe and checker.
@@ -794,7 +840,8 @@ and preparation against record `10100081` passed without a provider call. Initia
 CQs still come from intent. Annotation on this baseline awaits its guidelines; real
 publication remains disabled. Old-version compatibility is not a refactor acceptance goal.
 The read-only [Core preview](http://127.0.0.1:3012/app?view=ontology&ontology_source=core)
-remains available. A blocked real run does not silently substitute a mock.
+now loads the same pinned closure and exact selected module bytes as generation.
+A blocked real run does not silently substitute a mock.
 
 ## Office feedback to resolve
 
@@ -849,9 +896,9 @@ Publisher tests use fake Git boundaries plus real disposable Mongo. A separate
 synthetic staging publication and recovery trial passed; real Core release
 acceptance remains pending. See the [completion plan](RefactorCompletionPlan.md#d4--release-extract-in-batches-and-export).
 
-Before a real release: review the exploratory Core identities/pins, CQ expected answers
-and mandatory data requirements with the ontology owner, verify the actual
-release's viewer/generation consumption and preserve
+Before a real release: review the proposed ontology meaning, current-sample CQ
+expected answers and mandatory data requirements with the ontology owner,
+verify the actual release's viewer/generation consumption and preserve
 unfinished work during cutover. WP20/21 extraction release is a separate gate.
 Optional ODK remains optional; the same shared checker owns validation.
 
@@ -863,5 +910,7 @@ The shared install action requests Contents read access only for repositories in
 No separate `DEPENDENCY_READ_TOKEN` is needed. Local credentials are not copied to
 GitHub automatically. The GitHub App setup was verified by the earlier
 [four-job CI run](https://github.com/HisQu/datamodel-workflow/actions/runs/36013429362)
-at `48103e2`; the new branch state still needs its post-push CI run. See the
-[cleanup audit](CleanupAudit-2026-09-24.md) for that earlier evidence.
+at `48103e2`; [run 36468178245](https://github.com/HisQu/datamodel-workflow/actions/runs/36468178245)
+also passed all jobs at `c7836ec`. The current cohort/viewer working tree still
+needs its own pushed-head CI. See the [cleanup audit](CleanupAudit-2026-09-24.md)
+for the earlier setup evidence.

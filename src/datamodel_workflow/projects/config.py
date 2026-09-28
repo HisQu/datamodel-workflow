@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 from pydantic import (
     AfterValidator, BaseModel, ConfigDict, Field, StringConstraints,
-    field_validator, model_validator,
+    field_validator,
 )
 
 from ..ontology_defaults import (
@@ -35,32 +35,6 @@ RepositoryName = Annotated[
     AfterValidator(_repository_name),
 ]
 
-
-class CorePreviewModule(BaseModel):
-    """One explicitly selected source file, without ownership or release claims."""
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-    id: StableId
-    path: SourcePath
-
-
-class CorePreviewConfig(BaseModel):
-    """Optional read-only module preview at one immutable repository revision."""
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-    repository: RepositoryName
-    commit_sha: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{40}$")]
-    modules: Annotated[tuple[CorePreviewModule, ...], Field(min_length=1)]
-
-    @model_validator(mode="after")
-    def unique_modules(self) -> CorePreviewConfig:
-        if len({module.id for module in self.modules}) != len(self.modules):
-            raise ValueError("core preview module IDs must be unique")
-        if len({module.path for module in self.modules}) != len(self.modules):
-            raise ValueError("core preview module paths must be unique")
-        return self
 
 # Installed code, not import paths supplied by configuration. Future adapters must
 # be installed and explicitly added here before a project can select them.
@@ -124,7 +98,6 @@ class ProjectConfig(BaseModel):
     datamodel_source: DatamodelSourceConfig = Field(
         default_factory=DatamodelSourceConfig
     )
-    core_preview: CorePreviewConfig | None = None
 
     @field_validator("corpus_adapter")
     @classmethod

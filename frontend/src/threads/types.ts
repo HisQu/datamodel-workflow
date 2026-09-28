@@ -369,6 +369,7 @@ export interface ThreadCapabilities {
   reasons: string[];
   datamodel_generation_ready?: boolean;
   datamodel_reasons?: string[];
+  max_batch_documents: number;
   extraction_ready?: boolean;
   extraction_reasons?: string[];
   saved_extraction_ready?: boolean;
@@ -424,7 +425,7 @@ export interface AcceptanceReceipt {
 export interface ThreadBatch {
   batch_id: string;
   branch: string;
-  task: "annotation" | "extraction";
+  task: "annotation" | "extraction" | "datamodel";
   authority?: "draft";
   release_authorized?: false;
   model_draft?: ModelDraftRef;
@@ -434,7 +435,14 @@ export interface ThreadBatch {
   finished: number;
   items: Array<{ document_id: string; thread_id: string;
     status: ThreadStatus;
-    draft_item_id: string | null; last_error: string | null }>;
+    draft_item_id: string | null; last_error: string | null;
+    pending_stage_review?: StageReviewGate | null }>;
+}
+
+export interface DatamodelBatchPreview {
+  task: "datamodel";
+  prepared_input_sha256: string;
+  items: Array<{ document_id: string; preview: WorkflowPreview }>;
 }
 
 export interface ContinuationPreview {

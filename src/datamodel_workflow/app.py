@@ -2,6 +2,7 @@
 import asyncio
 import concurrent.futures
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from typing import Optional
 import os
 import sys
@@ -61,6 +62,9 @@ from .routes.prompts import create_prompt_router
 from .routes.validation import create_validation_router
 from .runtime.generation import check_branch, prepare_request, thread_capabilities, thread_service
 from .runtime.inputs import CurrentCorpusAccess, load_thread_references
+from .text_references import DocumentRef
+from .threads.models import ThreadScope
+from .threads.service import ThreadService
 
 current_corpus_access = CurrentCorpusAccess(application_settings.project,
                                             application_environment)
@@ -195,6 +199,16 @@ app.include_router(create_thread_router(
     capabilities=lambda: thread_capabilities(application_settings),
     publication_repository=application_settings.workflow.publication_repository,
 ))
+
+
+async def _check_batch_sources(
+    service: ThreadService, scope: ThreadScope, references: tuple[DocumentRef, ...],
+) -> None:
+    await replace(
+        current_corpus_access, database=service.repository.threads.database,
+    ).require_frozen_sources(scope.owner_id, references)
+
+
 app.include_router(create_batch_router(
     project_id=application_settings.project.project_id,
     corpus_policy=current_corpus_access.allows_read,
@@ -203,6 +217,9 @@ app.include_router(create_batch_router(
         body, scope, application_settings, context_choice=body.context_choice,
     ),
     check_branch=check_branch,
+    prepare_model=partial(prepare_modelling_request, settings=application_settings),
+    max_batch_documents=application_settings.workflow.max_batch_documents,
+    check_frozen_sources=_check_batch_sources,
     saved_candidate=partial(prepare_saved_modelling_candidate, application_settings),
     prepare_extraction=partial(prepare_extraction_request, application_settings),
 ))
@@ -215,9 +232,6 @@ app.include_router(create_snapshot_router(
 
 def _configured_snapshot_repositories() -> frozenset[str]:
     repositories = {f"HisQu/{application_settings.project.datamodel_source.repository}"}
-    preview = application_settings.project.core_preview
-    if preview is not None:
-        repositories.add(f"HisQu/{preview.repository}")
     catalog = application_settings.snapshot_catalog
     if catalog is not None:
         for module in catalog.modules:
@@ -357,7 +371,9 @@ app.include_router(
     tags=["ontology"],
 )
 app.include_router(
-    create_core_preview_router(settings=application_settings),
+    create_core_preview_router(
+        settings=application_settings, source_factory=get_snapshot_source,
+    ),
     tags=["ontology"],
 )
 app.include_router(

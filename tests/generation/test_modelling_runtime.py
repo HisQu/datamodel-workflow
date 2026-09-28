@@ -258,6 +258,7 @@ def test_modelling_capability_is_independent_of_annotation_prompt(
     assert capabilities["datamodel_reasons"] == []
     assert capabilities["saved_extraction_ready"] is False
     assert capabilities["saved_extraction_reasons"] == ["extraction_unconfigured"]
+    assert capabilities["max_batch_documents"] == settings.workflow.max_batch_documents
     assert capabilities["context_options"]["max_example_count"] == settings.workflow.max_examples
     assert capabilities["context_options"]["default_example_count"] is None
 

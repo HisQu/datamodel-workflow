@@ -35,8 +35,19 @@ def test_manifest_is_published_after_sources_and_verified_on_read():
     store.put_manifest(manifest)
     assert store.get_manifest(manifest.closure_sha256) == manifest
     next(iter(store.manifests.data.values()))["manifest"] = "{}"
-    with pytest.raises(Exception):
+    with pytest.raises(SnapshotIntegrityError, match="malformed"):
         store.get_manifest(manifest.closure_sha256)
+
+
+@pytest.mark.parametrize("payload", [None, 123, "{", "{}"])
+def test_malformed_persisted_manifest_has_one_integrity_error(payload: object) -> None:
+    store = cache()
+    record = {"_id": "a" * 64}
+    if payload is not None:
+        record["manifest"] = payload
+    store.manifests.insert_one(record)
+    with pytest.raises(SnapshotIntegrityError, match="Stored manifest is malformed"):
+        store.get_manifest("a" * 64)
 
 
 def test_repository_invalidation_advances_generation_and_preserves_tag_origin():

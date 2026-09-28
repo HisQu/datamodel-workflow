@@ -68,8 +68,8 @@ test checks cross-instance cache behavior and conflicts. Signed webhook tests
 cover signature failure, repository scope and duplicate delivery.
 
 The existing local Core/corpus and synthetic generation/edit/accept/batch HTTP
-checks pass on the updated application. They establish compatibility; the six-file
-Core view remains a preview until its imported closure is approved. Full test
+checks pass on the updated application. They establish compatibility; the Core
+viewer now reads the resolved closure but does not approve it. Full test
 commands and final results are in the [shared guide](../RefactorLocalAcceptance.md).
 
 Before production activation:
