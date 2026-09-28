@@ -58,6 +58,7 @@ from ..generation_placeholders import clear_generation_placeholder_fields
 from ..generation_dependencies import build_ontology_dependency
 from ..ontology_file_manifest import (
     OntologyManifestError,
+    generation_context_entry,
     manifest_by_id,
     ontology_cache_paths,
     ontology_file_manifest,
@@ -482,6 +483,34 @@ def _build_ontology_files_response(
     }
 
 
+def _get_manifest_processed_contents_from_ref(
+    *,
+    ref_type: Literal["branch", "tag", "commit"],
+    ref_name: str,
+) -> dict[str, str]:
+    contents: dict[str, str] = {}
+    for entry in ontology_file_manifest():
+        content, _, _ = _get_file_from_ref(
+            ONTOLOGY_REPO_NAME,
+            entry.processed_path,
+            ref_type=ref_type,
+            ref_name=ref_name,
+        )
+        contents[entry.id] = content
+    return contents
+
+
+def _get_manifest_processed_contents_for_version(
+    ontology_version: str,
+    *,
+    branch_slug: str,
+) -> dict[str, str]:
+    return _get_manifest_processed_contents_from_ref(
+        ref_type="tag",
+        ref_name=build_scoped_tag_name(branch_slug, ontology_version),
+    )
+
+
 async def _build_ontology_viewer_response(
     *,
     tag: str,
@@ -490,30 +519,71 @@ async def _build_ontology_viewer_response(
     branch_context = await branch_storage.resolve_branch_context(branch)
     scoped_tag = build_scoped_tag_name(branch_context.branch_slug, tag)
 
-    payload = _build_ontology_files_response(
-        ref_type="tag",
-        ref_name=scoped_tag,
-        base_ref_name=branch_context.branch_slug,
-    )
-    processed_file = (payload.get("files") or {}).get("ttl_processed") or {}
-    processed_ttl_content = str(processed_file.get("content") or "")
-    if not processed_ttl_content.strip():
-        raise HTTPException(
-            status_code=404,
-            detail="Processed ontology TTL is not available for this version.",
-        )
+    files: list[dict[str, Any]] = []
+    ontology_ref = None
+    context_entry = generation_context_entry()
+    for entry in ontology_file_manifest():
+        try:
+            raw_ttl, _, _ = _get_file_from_ref(
+                ONTOLOGY_REPO_NAME,
+                entry.raw_path,
+                ref_type="tag",
+                ref_name=scoped_tag,
+            )
+            processed_ttl, commit_sha, blob_sha = _get_file_from_ref(
+                ONTOLOGY_REPO_NAME,
+                entry.processed_path,
+                ref_type="tag",
+                ref_name=scoped_tag,
+            )
+        except requests.RequestException as exc:
+            logger.warning("Warning: Could not fetch ontology viewer file %s: %s", entry.id, exc)
+            raise HTTPException(
+                status_code=404,
+                detail=f"Ontology file {entry.filename} is not available for this version.",
+            ) from exc
 
-    model = ontology_viewer.build_ontology_viewer_model(
-        ttl_content=processed_ttl_content,
-        branch=branch_context.branch_slug,
-        version=scoped_tag,
-    )
+        if not processed_ttl.strip():
+            raise HTTPException(
+                status_code=404,
+                detail=f"Processed ontology TTL is not available for {entry.filename}.",
+            )
+
+        model = ontology_viewer.build_ontology_viewer_model(
+            ttl_content=processed_ttl,
+            branch=branch_context.branch_slug,
+            version=f"{scoped_tag}:{entry.id}",
+        )
+        files.append(
+            {
+                "id": entry.id,
+                "label": entry.label,
+                "filename": entry.filename,
+                "raw_path": entry.raw_path,
+                "processed_path": entry.processed_path,
+                "raw_ttl": raw_ttl,
+                "processed_ttl_sha256": ttl_sha256(processed_ttl),
+                "blob_sha": blob_sha,
+                "commit_sha": commit_sha,
+                "model": model,
+            }
+        )
+        if entry.id == context_entry.id:
+            ontology_ref = build_ontology_ref(
+                ref_type="tag",
+                ref_name=scoped_tag,
+                base_ref_name=branch_context.branch_slug,
+                commit_sha=commit_sha,
+                ttl_content=processed_ttl,
+                file_path=entry.processed_path,
+                repo_name=ONTOLOGY_REPO_NAME,
+            ).model_dump()
+
     return {
         "success": True,
         "version": scoped_tag,
-        "model": model,
-        "raw_ttl": processed_ttl_content,
-        "ontology_ref": payload.get("ontology_ref"),
+        "files": files,
+        "ontology_ref": ontology_ref,
     }
 
 
@@ -1108,6 +1178,7 @@ def create_ontology_router(
             ttl_content = _get_processed_ontology_content(
                 version_identity.version,
                 branch_slug=branch_context.branch_slug,
+                processed_path=generation_context_entry().processed_path,
             )
         except Exception as e:
             logger.warning(
@@ -1286,7 +1357,7 @@ def create_ontology_router(
             logger.info(
                 "Fetching ontology context from %s/%s...",
                 ONTOLOGY_REPO_NAME,
-                ONTOLOGY_TTL_PROCESSED,
+                generation_context_entry().processed_path,
             )
             try:
                 resolved_ontology_identity = (
@@ -2033,8 +2104,13 @@ def create_ontology_router(
             target_context = await asyncio.to_thread(
                 get_target_ontology_context,
                 request.target_ontology_version,
-                content_loader=lambda version: _get_processed_ontology_content(
-                    version, branch_slug=branch_context.branch_slug
+                content_loader=lambda version: _get_manifest_processed_contents_for_version(
+                    version,
+                    branch_slug=branch_context.branch_slug,
+                ),
+                cache_key=(
+                    f"{branch_context.branch_slug}:"
+                    f"{request.target_ontology_version.strip().lstrip('v')}"
                 ),
             )
             data = await asyncio.to_thread(
@@ -2213,8 +2289,13 @@ def create_ontology_router(
             target_context = await asyncio.to_thread(
                 get_target_ontology_context,
                 request.target_ontology_version,
-                content_loader=lambda version: _get_processed_ontology_content(
-                    version, branch_slug=branch_context.branch_slug
+                content_loader=lambda version: _get_manifest_processed_contents_for_version(
+                    version,
+                    branch_slug=branch_context.branch_slug,
+                ),
+                cache_key=(
+                    f"{branch_context.branch_slug}:"
+                    f"{request.target_ontology_version.strip().lstrip('v')}"
                 ),
             )
             debug_path, normalized_decisions = await asyncio.to_thread(
@@ -2281,8 +2362,13 @@ def create_ontology_router(
             target_context = await asyncio.to_thread(
                 get_target_ontology_context,
                 request.target_ontology_version,
-                content_loader=lambda version: _get_processed_ontology_content(
-                    version, branch_slug=branch_context.branch_slug
+                content_loader=lambda version: _get_manifest_processed_contents_for_version(
+                    version,
+                    branch_slug=branch_context.branch_slug,
+                ),
+                cache_key=(
+                    f"{branch_context.branch_slug}:"
+                    f"{request.target_ontology_version.strip().lstrip('v')}"
                 ),
             )
 

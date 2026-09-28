@@ -25,6 +25,7 @@ import OntologyViewer from "./OntologyViewer";
 import {
   OntologyDisplayMode,
   OntologyEntityType,
+  OntologyViewerFile,
   OntologyViewerPane,
   OntologyViewerResponse,
   isOntologyDisplayMode,
@@ -93,6 +94,7 @@ export default function OntologyViewerPage({
   const [ontologyImportOpen, setOntologyImportOpen] = useState(false);
   const [versionBumpDialogOpen, setVersionBumpDialogOpen] = useState(false);
   const [ontologyFiles, setOntologyFiles] = useState<OntologyImportFileSelection[]>([]);
+  const [selectedViewerFileId, setSelectedViewerFileId] = useState("");
   const manifestByFilename = useMemo(
     () => new Map(manifestFiles.map((file) => [file.filename, file])),
     [manifestFiles]
@@ -128,7 +130,7 @@ export default function OntologyViewerPage({
     const requestSeq = ++requestSeqRef.current;
     const cacheKey = `${activeBranch}:${selectedVersion}`;
     const cachedResponse = VIEWER_RESPONSE_CACHE.get(cacheKey);
-    if (cachedResponse?.model) {
+    if (cachedResponse?.files?.length) {
       setViewerResponse(cachedResponse);
       setViewerError(null);
       setViewerLoading(false);
@@ -148,7 +150,7 @@ export default function OntologyViewerPage({
         if (requestSeq !== requestSeqRef.current) {
           return;
         }
-        if (!response.success || !response.model) {
+        if (!response.success || !response.files?.length) {
           throw new Error(response.error || response.message || FETCH_VIEWER_FALLBACK_ERROR);
         }
         VIEWER_RESPONSE_CACHE.set(cacheKey, response);
@@ -168,6 +170,29 @@ export default function OntologyViewerPage({
 
     void loadViewer();
   }, [activeBranch, api, selectedVersion]);
+
+  useEffect(() => {
+    if (!viewerResponse?.files?.length) {
+      setSelectedViewerFileId("");
+      return;
+    }
+    if (
+      !selectedViewerFileId ||
+      !viewerResponse.files.some((file) => file.id === selectedViewerFileId)
+    ) {
+      setSelectedViewerFileId(viewerResponse.files[0].id);
+    }
+  }, [selectedViewerFileId, viewerResponse]);
+
+  const selectedViewerFile: OntologyViewerFile | null = useMemo(() => {
+    if (!viewerResponse?.files?.length) {
+      return null;
+    }
+    return (
+      viewerResponse.files.find((file) => file.id === selectedViewerFileId) ||
+      viewerResponse.files[0]
+    );
+  }, [selectedViewerFileId, viewerResponse]);
 
   const updateDisplayMode = useCallback(
     (mode: OntologyDisplayMode) => {
@@ -331,20 +356,42 @@ export default function OntologyViewerPage({
         </StatusMessage>
       ) : null}
 
-      {!viewerLoading && viewerResponse?.model ? (
-        <OntologyViewer
-          model={viewerResponse.model}
-          rawTtl={viewerResponse.raw_ttl || ""}
-          rawEditable={false}
-          displayMode={displayMode}
-          entityType={entityType}
-          selectedEntityIri={selectedEntityIriFromUrl}
-          storageScope={`ontologyViewer:${activeBranch}:${normalizeTagVersion(selectedVersion)}`}
-          onDisplayModeChange={updateDisplayMode}
-          onEntityTypeChange={updateEntityType}
-          onSelectEntity={updateSelectedEntity}
-          t={t}
-        />
+      {!viewerLoading && selectedViewerFile ? (
+        <div className="space-y-3">
+          <div className="max-w-md px-4 sm:px-0">
+            <label htmlFor="ontology-viewer-file" className="app-label app-label-spaced">
+              {t("ontologyViewer.file")}
+            </label>
+            <select
+              id="ontology-viewer-file"
+              className="app-select"
+              value={selectedViewerFile.id}
+              onChange={(event) => {
+                setSelectedViewerFileId(event.target.value);
+                onViewerParamsChange({ ontology_entity_iri: null });
+              }}
+            >
+              {viewerResponse?.files?.map((file) => (
+                <option key={file.id} value={file.id}>
+                  {file.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <OntologyViewer
+            model={selectedViewerFile.model}
+            rawTtl={selectedViewerFile.raw_ttl || ""}
+            rawEditable={false}
+            displayMode={displayMode}
+            entityType={entityType}
+            selectedEntityIri={selectedEntityIriFromUrl}
+            storageScope={`ontologyViewer:${activeBranch}:${normalizeTagVersion(selectedVersion)}:${selectedViewerFile.id}`}
+            onDisplayModeChange={updateDisplayMode}
+            onEntityTypeChange={updateEntityType}
+            onSelectEntity={updateSelectedEntity}
+            t={t}
+          />
+        </div>
       ) : null}
 
       <OntologyImportDialog

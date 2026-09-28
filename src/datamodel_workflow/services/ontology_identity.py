@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from .. import branch_storage
 from ..github_io import (
-    ONTOLOGY_TTL_PROCESSED,
     _get_processed_ontology_content,
     build_scoped_tag_name,
 )
+from ..ontology_file_manifest import generation_context_entry
 from ..ontology_refs import (
     OntologyIdentity,
     OntologyVersionIdentity,
@@ -18,12 +18,13 @@ def build_tag_ontology_ref(
     ontology_version: str,
     ttl_content: str,
 ):
+    context_entry = generation_context_entry()
     return build_ontology_ref(
         ref_type="tag",
         ref_name=build_scoped_tag_name(branch_context.branch_slug, ontology_version),
         ttl_content=ttl_content,
         base_ref_name=branch_context.github_branch,
-        file_path=ONTOLOGY_TTL_PROCESSED,
+        file_path=context_entry.processed_path,
     )
 
 
@@ -58,6 +59,7 @@ async def resolve_tag_ontology_identity(
     ttl_content = _get_processed_ontology_content(
         ontology_identity.version,
         branch_slug=branch_context.branch_slug,
+        processed_path=generation_context_entry().processed_path,
     )
     if not ttl_content.strip():
         raise ValueError(

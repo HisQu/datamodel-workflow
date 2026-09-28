@@ -159,7 +159,7 @@ def test_prompt_preview_passes_scoped_ontology_ref(monkeypatch):
     monkeypatch.setattr(
         ontology_identity,
         "_get_processed_ontology_content",
-        lambda version, *, branch_slug: "RAG_TTL",
+        lambda version, *, branch_slug, processed_path=None: "RAG_TTL",
     )
     monkeypatch.setattr(
         nlp_ont_pipeline,
@@ -193,7 +193,7 @@ def test_prompt_preview_passes_scoped_ontology_ref(monkeypatch):
         "ref_name": "feature_foo_v1.2.3",
         "base_ref_name": "feature/foo",
         "commit_sha": None,
-        "file_path": ONTOLOGY_TTL_PROCESSED,
+        "file_path": "files/processed/rgo_core.ttl",
         "ttl_sha256": ttl_sha256("RAG_TTL"),
         "ontology_family_id": "HisQu/Ontology-Development",
     }
@@ -239,7 +239,7 @@ def test_workspace_diagnostics_returns_branch_scoped_haiu_paths(monkeypatch):
     monkeypatch.setattr(
         ontology_identity,
         "_get_processed_ontology_content",
-        lambda version, *, branch_slug: "RAG_TTL",
+        lambda version, *, branch_slug, processed_path=None: "RAG_TTL",
     )
     monkeypatch.setattr(
         opa_ontology_context,
@@ -348,7 +348,7 @@ def test_prompt_preview_keeps_sequential_branch_identities_separate(monkeypatch)
     monkeypatch.setattr(
         ontology_identity,
         "_get_processed_ontology_content",
-        lambda version, *, branch_slug: f"TTL::{branch_slug}::{version}",
+        lambda version, *, branch_slug, processed_path=None: f"TTL::{branch_slug}::{version}",
     )
     monkeypatch.setattr(
         nlp_ont_pipeline,
@@ -417,7 +417,7 @@ def test_prompt_preview_handles_concurrent_branch_requests(monkeypatch):
     monkeypatch.setattr(
         ontology_identity,
         "_get_processed_ontology_content",
-        lambda version, *, branch_slug: f"TTL::{branch_slug}::{version}",
+        lambda version, *, branch_slug, processed_path=None: f"TTL::{branch_slug}::{version}",
     )
     monkeypatch.setattr(
         nlp_ont_pipeline,

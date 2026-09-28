@@ -769,6 +769,7 @@
     "title": "Ontology viewer",
     "source": "Branch {{branch}} • {{version}}",
     "version": "Ontology version",
+    "file": "Ontology file",
     "chooseVersion": "Choose a version...",
     "loadingVersions": "Loading versions...",
     "errorLoading": "Error loading: {{error}}",

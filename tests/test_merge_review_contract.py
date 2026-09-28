@@ -7,8 +7,8 @@ import pytest
 from rdflib import Graph
 
 from ontology_merging.decision_io import load_decisions
-from ontology_merging.model import EntityType
-from ontology_merging.ontology_io import extract_entities
+from ontology_merging.model import EntityType, OntologyDocument
+from ontology_merging.ontology_io import extract_document_entities
 
 from src.datamodel_workflow.ontology_merge_review import (
     MergeReviewError,
@@ -24,7 +24,7 @@ from src.datamodel_workflow.ontology_merge_review import (
 
 
 PREFIXES = """
-@prefix : <http://example.org/> .
+@prefix : <https://hisqu.de/rgo#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
@@ -33,11 +33,13 @@ PREFIXES = """
 
 
 def _target_context(ttl: str, version: str = "1.0.0") -> TargetOntologyContext:
-    graph = Graph().parse(data=PREFIXES + ttl, format="turtle")
+    document = OntologyDocument.from_turtle_contents({"rgo_core": PREFIXES + ttl})
     return TargetOntologyContext(
         version=version,
-        graph=graph,
-        entities=extract_entities(graph),
+        document=document,
+        graph=document.combined_graph,
+        entities=extract_document_entities(document),
+        default_document_id="rgo_core",
     )
 
 
@@ -75,10 +77,10 @@ def test_build_merge_review_returns_add_merge_and_review_suggestions():
     operations = {
         row["source"]["iri"]: row["suggestion"]["operation"] for row in review["rows"]
     }
-    assert operations["http://example.org/Existing"] == "merge"
-    assert operations["http://example.org/MergeSource"] == "merge"
-    assert operations["http://example.org/ReviewSource"] == "review"
-    assert operations["http://example.org/NewSource"] == "add"
+    assert operations["https://hisqu.de/rgo#Existing"] == "reject"
+    assert operations["https://hisqu.de/rgo#MergeSource"] == "merge"
+    assert operations["https://hisqu.de/rgo#ReviewSource"] == "review"
+    assert operations["https://hisqu.de/rgo#NewSource"] == "add"
 
 
 def test_unlabeled_entities_and_object_only_references_are_not_rows():
@@ -95,11 +97,11 @@ def test_unlabeled_entities_and_object_only_references_are_not_rows():
         row["source"]["iri"]: row["suggestion"]["operation"] for row in review["rows"]
     }
     assert operations == {
-        "http://example.org/Labeled": "add",
+        "https://hisqu.de/rgo#Labeled": "add",
     }
-    assert "http://example.org/ReferenceOnly" not in operations
-    assert "http://example.org/ExistingUnlabeled" not in operations
-    assert "http://example.org/NewUnlabeled" not in operations
+    assert "https://hisqu.de/rgo#ReferenceOnly" not in operations
+    assert "https://hisqu.de/rgo#ExistingUnlabeled" not in operations
+    assert "https://hisqu.de/rgo#NewUnlabeled" not in operations
     assert review["broad_snippet_entity_count"] == 4
 
 
@@ -116,7 +118,7 @@ def test_labeled_subject_uses_entity_type_inferred_by_merging_package():
 
     rows_by_iri = {row["source"]["iri"]: row for row in review["rows"]}
     assert (
-        rows_by_iri["http://example.org/InferredParent"]["source"]["entity_type"]
+        rows_by_iri["https://hisqu.de/rgo#InferredParent"]["source"]["entity_type"]
         == "class"
     )
 
@@ -198,7 +200,7 @@ def test_candidate_field_comparison_uses_separate_graphs_for_identical_iris():
     )
 
     candidate = review["rows"][0]["candidates"][0]
-    assert candidate["entity"]["iri"] == "http://example.org/Hospital"
+    assert candidate["entity"]["iri"] == "https://hisqu.de/rgo#Hospital"
     assert candidate["same_fields"] == [
         "http://www.w3.org/2000/01/rdf-schema#label",
         "http://www.w3.org/2004/02/skos/core#altLabel",
@@ -227,7 +229,7 @@ def test_matching_filters_incompatible_entity_types():
     candidate_iris = {
         candidate["entity"]["iri"] for candidate in review["rows"][0]["candidates"]
     }
-    assert candidate_iris == {"http://example.org/ClassTarget"}
+    assert candidate_iris == {"https://hisqu.de/rgo#ClassTarget"}
 
 
 def test_malformed_turtle_is_rejected():
@@ -236,7 +238,7 @@ def test_malformed_turtle_is_rejected():
             regest_id="x",
             version="1",
             target_ontology_version="1.0.0",
-            generated_data={"tbox": "@prefix : <http://example.org/> . :Bad a"},
+            generated_data={"tbox": "@prefix : <https://hisqu.de/rgo#> . :Bad a"},
             target_context=_target_context(":Target a owl:Class ."),
         )
 
@@ -245,14 +247,14 @@ def test_generated_tbox_validation_accepts_valid_turtle_and_rejects_invalid():
     validate_generated_tbox(PREFIXES + ':Source a owl:Class ; rdfs:label "Source"@en .')
 
     with pytest.raises(MergeReviewError, match="Invalid Turtle in generated TBox"):
-        validate_generated_tbox("@prefix : <http://example.org/> . :Source a")
+        validate_generated_tbox("@prefix : <https://hisqu.de/rgo#> . :Source a")
 
 
 def test_generated_abox_validation_accepts_valid_turtle_and_rejects_invalid():
     validate_generated_abox(PREFIXES + ":instance a :Source .")
 
     with pytest.raises(MergeReviewError, match="Invalid Turtle in generated ABox"):
-        validate_generated_abox("@prefix : <http://example.org/> . :instance a :Source")
+        validate_generated_abox("@prefix : <https://hisqu.de/rgo#> . :instance a :Source")
 
 
 def test_target_context_is_cached_and_loader_errors_propagate():
@@ -296,11 +298,11 @@ def test_debug_decisions_are_complete_validated_and_package_loadable(tmp_path):
         """
     )
     decisions = [
-        {"operation": "add", "source_iri": "http://example.org/AddClass"},
+        {"operation": "add", "source_iri": "https://hisqu.de/rgo#AddClass"},
         {
             "operation": "merge",
-            "source_iri": "http://example.org/MergeClass",
-            "target_iri": "http://example.org/TargetClass",
+            "source_iri": "https://hisqu.de/rgo#MergeClass",
+            "target_iri": "https://hisqu.de/rgo#TargetClass",
             "fields": {
                 "http://www.w3.org/2004/02/skos/core#definition": "replace",
                 "http://www.w3.org/2000/01/rdf-schema#subClassOf": "reject",
@@ -308,7 +310,7 @@ def test_debug_decisions_are_complete_validated_and_package_loadable(tmp_path):
         },
         {
             "operation": "reject",
-            "source_iri": "http://example.org/RejectProperty",
+            "source_iri": "https://hisqu.de/rgo#RejectProperty",
         },
     ]
 
@@ -329,7 +331,7 @@ def test_debug_decisions_are_complete_validated_and_package_loadable(tmp_path):
         decision.operation
         for decision in loaded
         if getattr(decision.operation, "source_iri", "")
-        == "http://example.org/MergeClass"
+        == "https://hisqu.de/rgo#MergeClass"
     )
     assert [field.predicate_iri for field in merge_operation.field_actions] == [
         "http://www.w3.org/2000/01/rdf-schema#label",
@@ -350,8 +352,8 @@ def test_merge_validation_rejects_non_source_predicates(tmp_path):
             decisions=[
                 {
                     "operation": "merge",
-                    "source_iri": "http://example.org/Source",
-                    "target_iri": "http://example.org/Target",
+                    "source_iri": "https://hisqu.de/rgo#Source",
+                    "target_iri": "https://hisqu.de/rgo#Target",
                     "fields": {
                         "http://www.w3.org/2004/02/skos/core#definition": "replace",
                     },
@@ -379,8 +381,8 @@ def test_merge_validation_requires_reject_for_identical_fields(tmp_path):
             decisions=[
                 {
                     "operation": "merge",
-                    "source_iri": "http://example.org/Source",
-                    "target_iri": "http://example.org/Target",
+                    "source_iri": "https://hisqu.de/rgo#Source",
+                    "target_iri": "https://hisqu.de/rgo#Target",
                     "fields": {
                         "http://www.w3.org/2000/01/rdf-schema#label": "replace",
                     },
@@ -412,11 +414,11 @@ def test_merge_apply_returns_conflicts_without_writing_artifacts(tmp_path):
         decisions=[
             {
                 "operation": "reject",
-                "source_iri": "http://example.org/RejectedParent",
+                "source_iri": "https://hisqu.de/rgo#RejectedParent",
             },
             {
                 "operation": "add",
-                "source_iri": "http://example.org/Child",
+                "source_iri": "https://hisqu.de/rgo#Child",
             },
         ],
         generated_tbox=snippet,
@@ -431,12 +433,12 @@ def test_merge_apply_returns_conflicts_without_writing_artifacts(tmp_path):
     assert result.response["status"] == "conflicts"
     assert result.response["can_apply"] is False
     assert result.response["conflicts"][0]["unresolved_iri"] == (
-        "http://example.org/RejectedParent"
+        "https://hisqu.de/rgo#RejectedParent"
     )
     assert result.response["conflicts"][0]["affected_triples"][0] == {
-        "subject": "http://example.org/Child",
+        "subject": "https://hisqu.de/rgo#Child",
         "predicate": "http://www.w3.org/2000/01/rdf-schema#subClassOf",
-        "object": "http://example.org/RejectedParent",
+        "object": "https://hisqu.de/rgo#RejectedParent",
     }
     assert list(tmp_path.iterdir()) == []
 
@@ -455,8 +457,8 @@ def test_merge_apply_writes_decisions_and_merged_target(tmp_path):
         regest_id="x",
         version="1",
         decisions=[
-            {"operation": "add", "source_iri": "http://example.org/Parent"},
-            {"operation": "add", "source_iri": "http://example.org/Child"},
+            {"operation": "add", "source_iri": "https://hisqu.de/rgo#Parent"},
+            {"operation": "add", "source_iri": "https://hisqu.de/rgo#Child"},
         ],
         generated_tbox=snippet,
         generated_abox=PREFIXES + ":instance a :Child .",
@@ -513,10 +515,10 @@ def test_merge_apply_transforms_abox_from_patch_plan(tmp_path):
         decisions=[
             {
                 "operation": "merge",
-                "source_iri": "http://example.org/Source",
-                "target_iri": "http://example.org/Target",
+                "source_iri": "https://hisqu.de/rgo#Source",
+                "target_iri": "https://hisqu.de/rgo#Target",
             },
-            {"operation": "reject", "source_iri": "http://example.org/Rejected"},
+            {"operation": "reject", "source_iri": "https://hisqu.de/rgo#Rejected"},
         ],
         generated_tbox=snippet,
         generated_abox=abox,
@@ -528,7 +530,7 @@ def test_merge_apply_transforms_abox_from_patch_plan(tmp_path):
 
     assert result.response["status"] == "applied"
     assert result.response["abox_dropped_triples"] == 3
-    assert result.response["abox_dropped_subjects"] == ["http://example.org/dropped"]
+    assert result.response["abox_dropped_subjects"] == ["https://hisqu.de/rgo#dropped"]
 
     transformed_abox = Graph().parse(data=result.edited_abox_turtle, format="turtle")
     assert set(transformed_abox) == set(
@@ -550,8 +552,8 @@ def test_merge_apply_transforms_abox_from_patch_plan(tmp_path):
     [
         (
             [
-                {"operation": "add", "source_iri": "http://example.org/Source"},
-                {"operation": "reject", "source_iri": "http://example.org/Source"},
+                {"operation": "add", "source_iri": "https://hisqu.de/rgo#Source"},
+                {"operation": "reject", "source_iri": "https://hisqu.de/rgo#Source"},
             ],
             "Duplicate primary decision",
         ),
@@ -560,8 +562,8 @@ def test_merge_apply_transforms_abox_from_patch_plan(tmp_path):
             [
                 {
                     "operation": "merge",
-                    "source_iri": "http://example.org/Source",
-                    "target_iri": "http://example.org/PropertyTarget",
+                    "source_iri": "https://hisqu.de/rgo#Source",
+                    "target_iri": "https://hisqu.de/rgo#PropertyTarget",
                     "fields": {
                         "http://www.w3.org/2000/01/rdf-schema#label": "add",
                     },
