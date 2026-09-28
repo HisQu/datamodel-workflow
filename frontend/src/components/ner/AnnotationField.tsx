@@ -4,7 +4,7 @@ import { IAnnotationGuidelineDelta, IHeader, ISubentry } from "../../types/reges
 import { WorkflowDialogState } from "../../types/workflowTypes";
 import { useAuth } from "../../auth/AuthContext";
 import { useTranslation } from "react-i18next";
-import NERGenerationDialog from "./NerDialog";
+import NerDialog from "./NerDialog";
 import { apiUrl } from "../../config/api";
 import { createApiClient } from "../../api/client";
 import { useGithubTags } from "../../hooks/useGithubTags";
@@ -29,6 +29,7 @@ interface AnnotationFieldProps {
   annotation_guideline_delta?: IAnnotationGuidelineDelta;
   generationPlaceholder?: boolean;
   regestId?: string;
+  onCreateAnnotationThread: () => void;
   onDataUpdate?: (context?: {
     source: "annotation-accept";
     regestId: string;
@@ -143,6 +144,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   annotation_guideline_delta,
   generationPlaceholder = false,
   regestId,
+  onCreateAnnotationThread,
   onDataUpdate,
   dialogState = "none",
   nerReviewVersionFromUrl = "",
@@ -157,7 +159,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
   const [expandedSubentryKeys, setExpandedSubentryKeys] = useState<Set<string>>(
     new Set(Object.keys(subentries))
   );
-  const [nerDialogOpenFallback, setNerDialogOpenFallback] = useState(false);
+  const [copyDialogOpen, setCopyDialogOpen] = useState(false);
   const [guidelineDialogOpen, setGuidelineDialogOpen] = useState(false);
   const [guidelineDropdownOpen, setGuidelineDropdownOpen] = useState(false);
   const [guidelineContent, setGuidelineContent] = useState<string>("");
@@ -173,10 +175,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
     reload: reloadTags,
   } = useGithubTags({ api, kind: "annotation", branch: activeBranch });
 
-  const isDialogStateControlled = typeof onDialogStateChange === "function";
-  const nerDialogOpen = isDialogStateControlled
-    ? dialogState === "ner-generate" || dialogState === "ner-review"
-    : nerDialogOpenFallback;
+  const nerDialogOpen = copyDialogOpen || dialogState === "ner-review";
 
   const subentriesList = useMemo(() => Object.entries(subentries), [subentries]);
   const subentryTextsByKey = useMemo(
@@ -301,19 +300,16 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
           {regestId ? (
             <AppButton
               type="button"
-              onClick={() => {
-                if (isDialogStateControlled) {
-                  onDialogStateChange?.("ner-generate");
-                } else {
-                  setNerDialogOpenFallback(true);
-                }
-              }}
+              onClick={onCreateAnnotationThread}
               variant="primary"
               size="sm"
             >
               {t("annotationField.generate")}
             </AppButton>
           ) : null}
+
+          {regestId && <AppButton type="button" variant="secondary" size="sm"
+            onClick={() => setCopyDialogOpen(true)}>{t("annotationField.copyPriorVersion")}</AppButton>}
 
           <div className="app-dropdown-anchor" ref={guidelineDropdownRef}>
             <AppButton
@@ -361,6 +357,7 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
           </div>
         </ActionBar>
       </div>
+      {regestId && <p className="app-help-text px-4 sm:px-0">{t("annotationField.threadResultsHint")}</p>}
 
       <div className="app-divider-top mt-6">
         {generationPlaceholder ? (
@@ -451,21 +448,19 @@ const AnnotationField: React.FC<AnnotationFieldProps> = ({
         </ModalShell>
       ) : null}
 
-      <NERGenerationDialog
+      <NerDialog
         isOpen={nerDialogOpen}
         onClose={() => {
-          if (isDialogStateControlled) {
-            onDialogStateChange?.("none");
-          } else {
-            setNerDialogOpenFallback(false);
-          }
+          setCopyDialogOpen(false);
+          onDialogStateChange?.("none");
         }}
         regestId={regestId || ""}
+        onStartAnnotationThread={onCreateAnnotationThread}
         currentGuidelineVersion={annotation_guideline_delta?.version}
         headerText={header.text}
         subentryTexts={subentryTextsByKey}
         onDataUpdate={onDataUpdate}
-        workflowState={dialogState === "ner-review" ? "ner-review" : "ner-generate"}
+        reviewFromUrl={dialogState === "ner-review"}
         reviewVersionFromUrl={nerReviewVersionFromUrl}
         onWorkflowStateChange={(state, payload) => {
           onDialogStateChange?.(state, { nerVersion: payload?.reviewVersion });

@@ -368,7 +368,7 @@ def _schedule_progress_update(
 
 
 app.include_router(
-    create_ner_router(settings=application_settings),
+    create_ner_router(),
     tags=["ner"],
 )
 app.include_router(

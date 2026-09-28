@@ -772,6 +772,31 @@ and the session preserved. This is bounded software evidence, not model
 publication, historian acceptance, cross-thread CQ sharing or legacy NER/OPA
 replacement.
 
+## Individual record annotation Generate in threads
+
+In the maintained browser, the fictional Alice record's **Generate in thread**
+action opened the existing annotation composer with that exact record selected.
+The owner saved a pinned recipe, ran one scripted reply, reviewed and accepted
+the draft, then reloaded and found the accepted result from the record's
+threads. The historical **Copy prior version** action remained visible; new
+accepted thread output was not shown as a legacy annotation version. The
+completed `.local/research-trial/browser-ner-record-receipt.json` records one
+provider call, `accepted=true`, `recordRediscovered=true`,
+`historicalCopyVisible=true` and no browser errors. A fixture-only assertion
+stopped the harness after the valid draft; its correction resumed that same
+draft without replay or provider reset. This was not a second generation run.
+
+To repeat, open an authorized record, choose **Generate in thread**, save and
+preview its annotation recipe, run a matching scripted reply, review/accept the
+draft, then reload and reopen the record's thread list. Also open the historical
+copy/review dialog to confirm the old version workflow remains available.
+Focused verification passed 77 backend offline and 39 Mongo tests, plus 19/19
+tooling checks. The frontend passed 361 tests across 70 suites, TypeScript and
+the production build; changed Python files passed Ruff. Historical Copy/Retry
+tests cover the retained dialog separately. This verifies the individual
+browser caller cutover, not historical annotation quality, synchronous E2E/OPA
+replacement or production rollout.
+
 ## Pinned Core module viewer
 
 The read-only [Core preview](http://127.0.0.1:3012/app?view=ontology&ontology_source=core)

@@ -9,7 +9,7 @@ modules rather than maintaining separate implementations of their rules.
 | Start or inspect local development | `dev_server.py`, `local_wp2.py` |
 | Run the isolated unpaid research trial | `python -m scripts.research_trial` (`setup`, `start`, `accounts`, `status`, `stop`, `reset-replies`) |
 | Seed an isolated local corpus | `seed_wp2_local.py` |
-| Verify the running local application | `verify_wp2_local.py`, `verify_wp3_local.py`, `verify_workflow_local.py`, `verify_corpus_local.py` |
+| Verify retained local diagnostics | `verify_wp2_local.py`, `verify_wp3_local.py`, `verify_workflow_local.py`, `verify_corpus_local.py` |
 | Explicit live provider smoke checks | `verify_wp3_providers.py` |
 | Check model inputs or replay supplied extraction output | `check_datamodel.py`, `preview_extraction.py` |
 | Evaluate context and reference examples | `benchmark_context.py`, `inspect_core_context.py`, `evaluation_baseline.py`, `evaluate_generation.py` |
@@ -31,3 +31,8 @@ is the single setup and acceptance guide. The `research_trial` package groups
 its launcher, local Git adapter and scripted provider; application rules stay
 in their existing modules. Trial state and credentials remain in ignored
 `.local/research-trial`, with a separate local database.
+
+`verify_wp3_local.py` retains fixed-local setup, catalogue/Core/frontend probes
+and the synchronous legacy E2E diagnostic. It does not check the current
+annotation-thread generation, review or acceptance flow; use the research
+trial for that acceptance.

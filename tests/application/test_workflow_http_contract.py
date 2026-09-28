@@ -32,25 +32,19 @@ def client():
         yield http
 
 
-@pytest.fixture(params=[("ner", ner), ("ontology", ontology)])
-def progress_route(request):
-    return request.param
-
-
 def test_progress_scopes_lookup_and_preserves_terminal_outcome(
-    client, progress_route, monkeypatch
+    client, monkeypatch
 ):
-    prefix, module = progress_route
     terminal = {"success": True, "message": "Ready for review"}
     lookup = AsyncMock(
         return_value={"step": "complete", "percent": 1.0, "result": terminal}
     )
-    monkeypatch.setattr(module, "get_progress", lookup)
+    monkeypatch.setattr(ontology, "get_progress", lookup)
     monkeypatch.setattr(
-        module, "warn_if_terminal_event_missing_for_completed_progress", AsyncMock()
+        ontology, "warn_if_terminal_event_missing_for_completed_progress", AsyncMock()
     )
 
-    response = client.get(f"/api/{prefix}/progress/session-a")
+    response = client.get("/api/ontology/progress/session-a")
 
     assert response.status_code == 200
     payload = response.json()
@@ -63,13 +57,12 @@ def test_progress_scopes_lookup_and_preserves_terminal_outcome(
 
 
 def test_missing_progress_does_not_expose_another_users_result(
-    client, progress_route, monkeypatch
+    client, monkeypatch
 ):
-    prefix, module = progress_route
     lookup = AsyncMock(return_value=None)
-    monkeypatch.setattr(module, "get_progress", lookup)
+    monkeypatch.setattr(ontology, "get_progress", lookup)
 
-    response = client.get(f"/api/{prefix}/progress/private-session")
+    response = client.get("/api/ontology/progress/private-session")
 
     assert response.status_code == 200  # Existing transport convention only.
     assert response.json()["success"] is False
@@ -80,14 +73,13 @@ def test_missing_progress_does_not_expose_another_users_result(
 
 
 def test_progress_requires_authentication_before_storage(
-    client, progress_route, monkeypatch
+    client, monkeypatch
 ):
-    prefix, module = progress_route
     lookup = AsyncMock()
-    monkeypatch.setattr(module, "get_progress", lookup)
+    monkeypatch.setattr(ontology, "get_progress", lookup)
     client.app.dependency_overrides.clear()
 
-    response = client.get(f"/api/{prefix}/progress/session-a")
+    response = client.get("/api/ontology/progress/session-a")
 
     assert response.status_code == 401
     lookup.assert_not_awaited()
@@ -126,9 +118,6 @@ def test_conflicting_generation_identity_fails_before_branch_lookup(client, monk
 
 
 @pytest.mark.parametrize("path,payload", [
-    ("/api/ner/generate", {
-        "model": "shared-id", "guideline_version": "1.0.0", "regest_ids": ["10100003"],
-    }),
     ("/api/ontology/generate", {
         "model_name": "shared-id", "regest_id": "10100003", "version": "1.0.0",
         "ontology_version": "1.0.0", "user_input": "Extract",

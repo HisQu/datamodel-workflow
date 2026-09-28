@@ -3,9 +3,19 @@
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.testclient import TestClient
+from pydantic import BaseModel, model_validator
 
-from src.datamodel_workflow.api_models import NERRequest
-def test_missing_provider_returns_422_before_generation_starts(monkeypatch) -> None:
+
+class ValidationContextProbe(BaseModel):
+    value: str
+
+    @model_validator(mode="after")
+    def include_exception_in_context(self):
+        """Exercise Pydantic's exception-valued error context, not a domain rule."""
+        raise ValueError("Invalid probe value")
+
+
+def test_validation_context_is_serialized_before_handler_runs(monkeypatch) -> None:
     monkeypatch.setattr("src.datamodel_workflow.env.bootstrap_haiu_runtime", lambda: None)
     monkeypatch.setattr(
         "src.datamodel_workflow.upstream_compat.install_all_upstream_compat_patches",
@@ -17,21 +27,20 @@ def test_missing_provider_returns_422_before_generation_starts(monkeypatch) -> N
     handler = workflow_app.exception_handlers[RequestValidationError]
     test_app = FastAPI()
     test_app.add_exception_handler(RequestValidationError, handler)
-    placeholders: list[str] = []
+    handled: list[str] = []
 
-    @test_app.post("/api/ner/generate")
-    async def generate(request: NERRequest) -> dict[str, bool]:
-        placeholders.append(request.model)
+    @test_app.post("/test/validation-context")
+    async def receive(request: ValidationContextProbe) -> dict[str, bool]:
+        handled.append(request.value)
         return {"success": True}
 
     with TestClient(test_app) as client:
         response = client.post(
-            "/api/ner/generate",
-            json={"model": "same-id", "guideline_version": "1.0.0", "regest_ids": ["1"]},
+            "/test/validation-context", json={"value": "probe"},
         )
 
     assert response.status_code == 422
     assert response.json()["detail"][0]["type"] == "value_error"
-    assert "Select a provider" in str(response.json()["detail"])
+    assert "Invalid probe value" in str(response.json()["detail"])
     assert response.json()["message"]
-    assert placeholders == []
+    assert handled == []

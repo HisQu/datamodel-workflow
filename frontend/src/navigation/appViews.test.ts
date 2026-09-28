@@ -1,4 +1,4 @@
-import { APP_VIEWS, appViewUpdates, annotationBatchViewUpdates, linkedDocumentViewUpdates, parseAppView, sourceThreadViewUpdates, threadViewUpdates } from "./appViews";
+import { APP_VIEWS, appViewUpdates, annotationBatchViewUpdates, legacyNerGenerateViewUpdates, linkedDocumentViewUpdates, parseAppView, sourceThreadViewUpdates, threadViewUpdates } from "./appViews";
 
 test("recognizes every view and falls back to the Regest viewer for unknown links", () => {
   expect(APP_VIEWS.map(option => option.view)).toEqual(["regest", "split", "ontology", "threads", "sources"]);
@@ -29,6 +29,15 @@ test("record entry scopes the inbox and explicit thread selection is addressable
     view: "threads", thread_document: null, thread: "thread-2", new_thread: null,
   });
   expect(appViewUpdates("threads")).not.toHaveProperty("thread_document");
+});
+
+test("an old NER Generate bookmark opens the same record annotation composer", () => {
+  expect(legacyNerGenerateViewUpdates("ner-generate", "RG-1")).toMatchObject({
+    view: "threads", thread_document: "RG-1", thread: null, new_thread: "1",
+    dialog: null, ner_version: null,
+  });
+  expect(legacyNerGenerateViewUpdates("ner-review", "RG-1")).toBeNull();
+  expect(legacyNerGenerateViewUpdates("ner-generate", null)).toBeNull();
 });
 
 test("annotation batch entry opens only the batch controls in the threads view", () => {

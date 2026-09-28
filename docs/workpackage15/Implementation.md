@@ -3,6 +3,21 @@
 Updated 2026-09-25. Browser batch migration and boundary cleanup are implemented;
 full legacy deletion and production cutover are not complete.
 
+2026-09-29 individual-annotation caller update: the record's Generate action
+opens the existing annotation thread composer. The direct
+[NerDialog](../../frontend/src/components/ner/NerDialog.tsx) generation form,
+session progress/poller and generation retry state are removed. The `/api/ner/generate`
+and `/api/ner/progress/{session_id}` routes, their request/timeout configuration,
+the unused form and generation locale strings are removed with that caller.
+Historical copy/review remains: Retry from a direct historical Review enters
+the thread path, while Retry after copying returns to copy choices. Stale Copy
+responses cannot reopen a closed dialog. New drafts and
+accepted annotations are reached through the [record thread panel](../../frontend/src/components/threads/RecordThreadsPanel.tsx),
+not presented as legacy annotation versions. The [bounded browser trial](../RefactorLocalAcceptance.md#individual-record-annotation-generate-in-threads)
+accepted and rediscovered a new draft after reload with one scripted reply;
+focused backend/Mongo/frontend checks passed. Synchronous E2E/OPA diagnostics
+and their backend worker paths remain separate, so this is not full cutover.
+
 ## Changes made
 
 - The browser Batch action now opens the shared
@@ -48,9 +63,10 @@ full legacy deletion and production cutover are not complete.
 
 | Symbol/path | Current callers | Required replacement before deletion |
 |---|---|---|
-| `background_workers` generation and shutdown | `app.py`, routes `ner`, `ontology`, `e2e` | All retained generation/batch callers select thread jobs; old UI/CLI consumers are migrated or explicitly retired. |
+| `background_workers` generation and shutdown | `app.py`, routes `ontology`, `e2e`; the direct `ner` route caller is retired | Retained synchronous E2E/OPA consumers need replacement or explicit retirement before removing worker imports. |
+| Individual record annotation Generate in `NerDialog` | Retired direct form/progress caller; `RecordWorkspace` → `ThreadComposer` is the verified entry | The browser generated, reviewed and accepted in a thread, then rediscovered it after reload. Preserve historical copy/review: direct Review Retry enters a thread; copy-origin Retry returns to copy choices. Synchronous E2E remains separate. |
 | `upstream_compat.install_all_upstream_compat_patches` / `thread_logging_resilience` | App and old background worker / OPA logging | Remove together when OPA callers leave; deleting only the repair would degrade the active old route. |
-| `progress_sessions` and `workflow_events` | App indexes, old generation routes and frontend workflow runner | Retire the old polling/SSE consumer once the thread event path serves its retained actions. |
+| `progress_sessions` and `workflow_events` | App indexes, remaining old ontology/E2E routes and frontend workflow runner; direct NER progress route retired | Retire remaining polling/SSE consumers once the thread event path serves their retained actions. |
 | `services/ontology_preview`, `ontology_support` | `api.py`, old ontology routes/CLI | Provide configured pipeline preview/diagnostics through the shared preparation service; do not freeze haiu workspace semantics. |
 | `run_e2e_batch.py`, `e2e_batch_runner` | Two sample shell scripts and old E2E command | A thread API batch CLI must cover the agreed diagnostic/extraction capability first; annotation-only batches are not full Mode B. |
 | OPA/NER/haiu and transitive model stacks | The active legacy paths above | Remove runtime imports and dependency tree together after actual caller cutover. Current new engine itself does not call these pipelines. |
@@ -66,8 +82,9 @@ legacy publication bypass rejection and batch reconciliation before worker claim
 WP12-14 add their own exact-candidate, interrupted batch and continuation tests.
 The final combined test totals are recorded in the parent execution summary.
 
-A clean install without OPA/NER/haiu is **not yet possible**, because the remaining
-individual generation screens and synchronous E2E CLI still require them. Core is
+A clean install without OPA/NER/haiu is **not yet possible**, because the synchronous
+E2E/OPA paths and other retained legacy consumers still require them. The
+individual annotation browser caller is retired with bounded software proof. Core is
 available for exploratory modelling; historical acceptance and staging publication
 remain open. Do not label WP15 complete from mock flows or delete distinct working
 capabilities to meet a line-count target.

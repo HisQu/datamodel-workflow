@@ -23,7 +23,7 @@ def client() -> TestClient:
         )
     )
     app = FastAPI()
-    app.include_router(ner.create_ner_router(settings=settings))
+    app.include_router(ner.create_ner_router())
     app.include_router(e2e.create_e2e_router(settings=settings))
     app.include_router(
         ontology.create_ontology_router(
@@ -35,10 +35,6 @@ def client() -> TestClient:
 
 
 CASES = (
-    (
-        "/api/ner/generate",
-        {"regest_ids": ["10100003"], "guideline_version": "1.0.0", "model": "test"},
-    ),
     (
         "/api/ontology/generate",
         {
@@ -60,14 +56,17 @@ CASES = (
 )
 
 
+def test_individual_ner_generation_and_progress_are_retired(client):
+    assert client.post("/api/ner/generate", json={}).status_code == 404
+    assert client.get("/api/ner/progress/session-a").status_code == 404
+
+
 @pytest.mark.parametrize("path,base", CASES)
 def test_real_provider_rejected_before_branch_io(client, monkeypatch, path, base):
     branch = AsyncMock()
     monkeypatch.setattr(ontology.branch_storage, "resolve_branch_context", branch)
     request = dict(base)
-    if path == "/api/ner/generate":
-        request.update(provider="google", model="gemini-2.5-pro")
-    elif path == "/api/ontology/generate":
+    if path == "/api/ontology/generate":
         request.update(provider="google", model_name="gemini-2.5-pro")
     else:
         request["ontology"] = {
@@ -95,12 +94,12 @@ def test_all_test_stages_pass_guard(client, monkeypatch, path, payload):
 def test_real_annotation_stage_rejected_even_with_mock_ontology(client, monkeypatch):
     branch = AsyncMock()
     monkeypatch.setattr(ontology.branch_storage, "resolve_branch_context", branch)
-    request = dict(CASES[2][1])
+    request = dict(CASES[1][1])
     request["annotation"] = {
         "model": "gemini-2.5-pro", "provider": "google", "guideline_version": "1.0.0",
     }
 
-    response = client.post(CASES[2][0], json=request)
+    response = client.post(CASES[1][0], json=request)
 
     assert response.status_code == 409
     branch.assert_not_awaited()
@@ -109,13 +108,13 @@ def test_real_annotation_stage_rejected_even_with_mock_ontology(client, monkeypa
 def test_skipped_annotation_stage_does_not_require_mock_provider(client, monkeypatch):
     branch = AsyncMock(side_effect=HTTPException(418, "mock path reached"))
     monkeypatch.setattr(ontology.branch_storage, "resolve_branch_context", branch)
-    request = dict(CASES[2][1])
+    request = dict(CASES[1][1])
     request["annotation"] = {
         "model": "gemini-2.5-pro", "provider": "google", "guideline_version": "1.0.0",
     }
     request["ontology"] = {**request["ontology"], "include_annotations": False}
 
-    response = client.post(CASES[2][0], json=request)
+    response = client.post(CASES[1][0], json=request)
 
     assert response.status_code == 418
     branch.assert_awaited_once()

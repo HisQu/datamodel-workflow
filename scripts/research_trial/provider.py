@@ -98,6 +98,7 @@ SCENARIOS = {
     "cohort-cq-gates": COHORT_CQ_STEPS,
     "scoped-search": SCOPED_SEARCH_STEPS,
     "starter-proofs": STARTER_STEPS,
+    "ner-record": STARTER_STEPS[:1],
     "artifact-parts": ARTIFACT_STEPS,
     "verification-assessment": VALIDATION_STEPS,
     "human-gate": HUMAN_GATE_STEPS,
@@ -408,7 +409,7 @@ def scripted_reply(scenario: str, index: int, step: tuple[str, str, str],
         return catalogue_reply(request, index, FIXTURES)
     if scenario == "model-example":
         return model_example_reply(request, index, FIXTURES)
-    if scenario == "starter-proofs":
+    if scenario in {"starter-proofs", "ner-record"}:
         return starter_reply(request, index, FIXTURES)
     kind, marker, filename = step
     messages = request["messages"]

@@ -9,6 +9,11 @@ consumer migration, real configuration and integrated staging acceptance are ope
 the browser Batch entry now uses the shared thread panel;
 see the [implementation record](workpackage13/Implementation.md). Patrick retains
 ownership of the final interface direction.
+Individual record Generate now opens the existing annotation thread composer;
+the [bounded browser trial](RefactorLocalAcceptance.md#individual-record-annotation-generate-in-threads)
+accepted one draft and rediscovered it from the record after reload. The direct
+NER generation/progress UI and endpoint pair are retired; historical annotation
+copy/review remains available. This does not close integrated staging acceptance.
 The final [WP30 Pipelines tab](Workpackage30.md) will supersede the browser Batch
 entry and panel, reusing this scheduling and per-attempt review infrastructure.
 Its flow viewer/editor is deferred until the immediate workpackages are complete.
@@ -46,7 +51,8 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - [Drawer.tsx](../frontend/src/components/Drawer.tsx) — Existing left panel.
 - [RegestList.tsx](../frontend/src/components/drawer/RegestList.tsx) — Document view owned with search work.
 - [OntologyReviewDialog.tsx](../frontend/src/components/ontology/OntologyReviewDialog.tsx) — Modelling review UX.
-- [AnnotationReviewDialog.tsx](../frontend/src/components/ner/AnnotationReviewDialog.tsx) — Annotation review UX.
+- [AnnotationReviewDialog.tsx](../frontend/src/components/ner/AnnotationReviewDialog.tsx) — Historical annotation review UX; new annotation drafts and accepted results live in record threads.
+- [RecordWorkspace.tsx](../frontend/src/components/RecordWorkspace.tsx) and [ThreadComposer.tsx](../frontend/src/components/threads/ThreadComposer.tsx) — Verified individual record-to-annotation-thread entry.
 - [ThreadBatchPanel.tsx](../frontend/src/components/threads/ThreadBatchPanel.tsx) — Browser annotation batches in the shared inbox.
 - [thread_batches.py](../src/datamodel_workflow/routes/thread_batches.py) — Durable batch start, status and retry routes.
 - [CQ.tsx](../frontend/src/components/CQ.tsx) — Read-only saved record questions; modelling intent belongs to the thread composer.

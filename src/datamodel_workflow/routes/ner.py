@@ -1,58 +1,30 @@
-import asyncio
 import logging
-import os
-import uuid
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from gta.model_definitions import get_kisski_timeout_seconds
 
 from MongoDBAPI.ontologies import get_collection
 from MongoDBAPI import RG_raw as rg_raw
 from MongoDBAPI.annotated import AnnotatedRegestCreate
 
 from .. import branch_storage
-from ..annotation_entities import (
-    normalize_subentry_entities as _normalize_subentry_entities,
-    transform_pipeline_result_to_entities as _transform_pipeline_result_to_entities,
-)
+from ..annotation_entities import normalize_subentry_entities as _normalize_subentry_entities
 from ..annotation_spans import infer_regest_annotation_spans
 from ..api_models import (
     AnnotationAcceptRequest,
     AnnotationCopyDraftRequest,
     AnnotationRejectRequest,
     AnnotationReviewRequest,
-    NERRequest,
 )
-from ..application_settings import ApplicationSettings
 from ..auth import get_authorized_user, get_authorized_root_user
-from ..background_workers import submit_ner_generation
-from ..github_io import (
-    ANNOTATION_GUIDELINES_PATH,
-    ONTOLOGY_REPO_NAME,
-    _get_file_from_tag,
-    build_scoped_tag_name,
-)
-from ..model_catalog import ANNOTATION_TEST_MODEL_NAME
 from ..generation_placeholders import (
     clear_generation_placeholder_fields,
     generation_placeholder_fields,
     is_generation_placeholder_entry,
 )
-from ..generation_dependencies import build_annotation_dependency
-from ..i18n import request_locale as _request_locale
 from ..i18n import tr as _tr
-from ..progress_sessions import get_progress
-from ._shared import (
-    create_progress_session_with_start_event,
-    finalize_progress_and_emit_event,
-    warn_if_terminal_event_missing_for_completed_progress,
-)
-from .legacy_generation import require_legacy_generation
 
 DB_NAME = branch_storage.DB_NAME
-DEFAULT_NER_WORKER_TIMEOUT_MARGIN_SECONDS = 30
-DEFAULT_NER_LLM_ATTEMPTS = 2
 
 logger = logging.getLogger(__name__)
 
@@ -117,39 +89,6 @@ def _build_copied_annotation_review_data(
     }
 
 
-def _get_ner_worker_timeout_seconds() -> int:
-    raw_value = os.getenv("NER_WORKER_TIMEOUT_SECONDS", "").strip()
-    try:
-        gta_timeout = int(float(get_kisski_timeout_seconds()))
-    except Exception:
-        logger.exception("Failed to resolve GTA KISSKI timeout; falling back to 360s.")
-        gta_timeout = 360
-
-    default_timeout = (
-        gta_timeout * DEFAULT_NER_LLM_ATTEMPTS
-        + DEFAULT_NER_WORKER_TIMEOUT_MARGIN_SECONDS
-    )
-
-    if not raw_value:
-        return default_timeout
-
-    try:
-        timeout = int(raw_value)
-    except ValueError:
-        logger.warning(
-            "Ignoring invalid NER_WORKER_TIMEOUT_SECONDS='%s'; using %ss.",
-            raw_value,
-            default_timeout,
-        )
-        return default_timeout
-    if timeout <= 0:
-        logger.warning(
-            "Ignoring non-positive NER_WORKER_TIMEOUT_SECONDS='%s'; using %ss.",
-            raw_value,
-            default_timeout,
-        )
-        return default_timeout
-    return timeout
 
 
 # Deletion Helper
@@ -222,379 +161,9 @@ async def _reject_annotation_impl(
     }
 
 
-def create_ner_router(*, settings: ApplicationSettings | None = None) -> APIRouter:
+def create_ner_router() -> APIRouter:
 
     router = APIRouter()
-    source_settings = settings if settings is not None else ApplicationSettings()
-
-    # NER
-    # ---------------------------------------------------------------
-    @router.post("/api/ner/generate")
-    async def run_ner_annotation(
-        request: NERRequest,
-        http_request: Request,
-        current_user=Depends(get_authorized_user),
-    ):
-        """Run NER pipeline to generate annotations for specified regests."""
-        require_legacy_generation(source_settings, request.provider)
-        regest_id = request.regest_ids[0] if request.regest_ids else None
-        owner_user_id = str(current_user["_id"])
-        branch_context = await branch_storage.resolve_branch_context(request.branch)
-
-        try:
-            if not regest_id:
-                raise HTTPException(
-                    status_code=400,
-                    detail=_tr(http_request, "ner.no_regest_ids_provided"),
-                )
-
-            synthetic_raw_texts = None
-            if request.provider == "test":
-                raw_regest = await rg_raw.get_regest_raw_by_regest_id(regest_id)
-                if not raw_regest:
-                    raise HTTPException(
-                        status_code=404,
-                        detail=_tr(http_request, "regest.not_found", regest_id=regest_id),
-                    )
-                synthetic_raw_texts = {regest_id: {
-                    "header": raw_regest.header,
-                    "subentries": list(raw_regest.subentries),
-                }}
-
-            existing = await branch_storage.get_annotated_regest_by_id_and_version(
-                branch_context, regest_id, request.guideline_version
-            )
-            if existing:
-                raise HTTPException(
-                    status_code=409,
-                    detail=_tr(
-                        http_request,
-                        "ner.annotation_already_exists",
-                        regest_id=regest_id,
-                        version=request.guideline_version,
-                    ),
-                )
-
-            placeholder_id = None
-            dependency = build_annotation_dependency()
-            try:
-                placeholder_data = AnnotatedRegestCreate(
-                    regest_id=regest_id,
-                    version=request.guideline_version,
-                    header_entities=[],
-                    subentry_entities=[],
-                    dependency=dependency or None,
-                    **generation_placeholder_fields(),
-                )
-                placeholder_id = await branch_storage.add_annotated_regest(
-                    branch_context, placeholder_data
-                )
-                if not placeholder_id:
-                    raise Exception("Failed to create placeholder annotation entry")
-            except Exception:
-                if placeholder_id:
-                    try:
-                        await branch_storage.delete_annotated_regest(
-                            branch_context, regest_id, request.guideline_version
-                        )
-                    except Exception:
-                        logger.warning(
-                            "Failed to rollback annotation placeholder for regest '%s' v%s after placeholder creation error.",
-                            regest_id,
-                            request.guideline_version,
-                        )
-                raise HTTPException(
-                    status_code=500,
-                    detail=_tr(
-                        http_request, "ner.failed_create_placeholder_annotations"
-                    ),
-                )
-
-            # Fetch guideline content unless the synthetic model is selected.
-            guideline_content = ""
-            if request.model == ANNOTATION_TEST_MODEL_NAME:
-                guideline_content = "Synthetic annotation test model selected."
-            else:
-                try:
-                    guideline_content, _ = _get_file_from_tag(
-                        ONTOLOGY_REPO_NAME,
-                        ANNOTATION_GUIDELINES_PATH,
-                        build_scoped_tag_name(
-                            branch_context.branch_slug, request.guideline_version
-                        ),
-                    )
-                except Exception:
-                    try:
-                        await branch_storage.delete_annotated_regest(
-                            branch_context, regest_id, request.guideline_version
-                        )
-                    except Exception:
-                        logger.warning(
-                            "Failed to rollback annotation placeholder for regest '%s' v%s after guideline fetch error.",
-                            regest_id,
-                            request.guideline_version,
-                        )
-                    raise HTTPException(
-                        status_code=400,
-                        detail=_tr(http_request, "ner.failed_fetch_guidelines"),
-                    )
-
-                if not guideline_content.strip():
-                    try:
-                        await branch_storage.delete_annotated_regest(
-                            branch_context, regest_id, request.guideline_version
-                        )
-                    except Exception:
-                        logger.warning(
-                            "Failed to rollback annotation placeholder for regest '%s' v%s after empty guideline content.",
-                            regest_id,
-                            request.guideline_version,
-                        )
-                    raise HTTPException(
-                        status_code=400,
-                        detail=_tr(http_request, "common.guidelines_content_empty"),
-                    )
-
-            session_id = str(uuid.uuid4())
-            await create_progress_session_with_start_event(
-                session_id=session_id,
-                kind="ner",
-                owner_user_id=owner_user_id,
-                step=_tr(http_request, "ner.progress.starting"),
-                message=_tr(http_request, "ner.generation_started"),
-                logger=logger,
-            )
-
-            # actual pipeline run in background
-            async def run_pipeline_background():
-                try:
-                    worker_timeout_seconds = _get_ner_worker_timeout_seconds()
-                    result_payload = await asyncio.wait_for(
-                        submit_ner_generation(
-                            {
-                                "session_id": session_id,
-                                "owner_user_id": owner_user_id,
-                                "locale": _request_locale(http_request),
-                                "model": request.model,
-                                "provider": request.provider,
-                                "guideline_version": request.guideline_version,
-                                "guideline_content": guideline_content,
-                                "regest_ids": request.regest_ids,
-                                "synthetic_raw_texts": synthetic_raw_texts,
-                                "min_version": request.min_version,
-                                "top_n": request.top_n,
-                                "example_limit": request.example_limit,
-                            }
-                        ),
-                        timeout=worker_timeout_seconds,
-                    )
-                    succeeded = bool(result_payload.get("success"))
-                    processed_data = result_payload.get("processed_data") or {}
-
-                    if succeeded and processed_data:
-                        try:
-                            generated_entry = processed_data.get(regest_id)
-                            if not generated_entry:
-                                raise Exception(
-                                    _tr(
-                                        http_request, "ner.no_generated_data_for_regest"
-                                    )
-                                )
-                            logger.info(
-                                f"Generated entry for {regest_id}: {generated_entry}"
-                            )
-
-                            header_entities, subentry_entities = (
-                                _transform_pipeline_result_to_entities(generated_entry)
-                            )
-                            logger.info(
-                                f"Transformed header_entities: {header_entities}"
-                            )
-                            logger.info(
-                                f"Transformed subentry_entities: {subentry_entities}"
-                            )
-
-                            updates = {
-                                "header_entities": header_entities,
-                                "subentry_entities": subentry_entities,
-                                "dependency": dependency,
-                            }
-
-                            success = await branch_storage.update_annotated_regest(
-                                branch_context,
-                                regest_id,
-                                request.guideline_version,
-                                updates,
-                            )
-
-                            if not success:
-                                raise Exception(
-                                    _tr(
-                                        http_request,
-                                        "ner.failed_update_annotation_entry",
-                                    )
-                                )
-
-                            # Store final result in progress
-                            await finalize_progress_and_emit_event(
-                                session_id=session_id,
-                                owner_user_id=owner_user_id,
-                                kind="ner",
-                                step=_tr(http_request, "common.progress_complete"),
-                                result_payload={
-                                    "success": True,
-                                    "message": _tr(
-                                        http_request, "ner.generation_completed"
-                                    ),
-                                    "processed_count": len(processed_data),
-                                    "errors": [],
-                                },
-                                logger=logger,
-                            )
-
-                        # Handle errors during saving generated data
-                        except Exception as save_error:
-                            error_message = str(save_error) or _tr(
-                                http_request, "common.internal_server_error"
-                            )
-                            logger.exception(
-                                "Failed to persist generated annotation for regest '%s' v%s: %s",
-                                regest_id,
-                                request.guideline_version,
-                                error_message,
-                            )
-                            try:
-                                await branch_storage.delete_annotated_regest(
-                                    branch_context, regest_id, request.guideline_version
-                                )
-                            except Exception:
-                                logger.warning(
-                                    "Failed to rollback annotation placeholder for regest '%s' v%s after save error.",
-                                    regest_id,
-                                    request.guideline_version,
-                                )
-                            await finalize_progress_and_emit_event(
-                                session_id=session_id,
-                                owner_user_id=owner_user_id,
-                                kind="ner",
-                                step=_tr(http_request, "common.progress_error"),
-                                result_payload={
-                                    "success": False,
-                                    "message": error_message,
-                                    "processed_count": 0,
-                                    "errors": [error_message],
-                                },
-                                logger=logger,
-                            )
-
-                    # Handle pipeline failure
-                    else:
-                        error_message = str(result_payload.get("message", "")) or _tr(
-                            http_request, "ner.generation_failed"
-                        )
-                        if succeeded and not processed_data:
-                            error_message = _tr(
-                                http_request, "ner.generation_completed_without_output"
-                            )
-                        errors = result_payload.get("errors") or [error_message]
-                        logger.error(
-                            "NER pipeline failed for regest '%s' v%s: %s",
-                            regest_id,
-                            request.guideline_version,
-                            "; ".join(str(error) for error in errors),
-                        )
-                        await finalize_progress_and_emit_event(
-                            session_id=session_id,
-                            owner_user_id=owner_user_id,
-                            kind="ner",
-                            step=_tr(http_request, "common.progress_error"),
-                            result_payload={
-                                "success": False,
-                                "message": error_message,
-                                "processed_count": 0,
-                                "errors": errors,
-                                "review_available": True,
-                                "review_version": request.guideline_version,
-                            },
-                            logger=logger,
-                        )
-
-                except asyncio.TimeoutError:
-                    timeout_seconds = _get_ner_worker_timeout_seconds()
-                    error_message = (
-                        "NER generation timed out after "
-                        f"{timeout_seconds}s while waiting for model "
-                        f"'{request.model}'."
-                    )
-                    logger.error(
-                        "NER generation timed out for regest '%s' v%s with model '%s' after %ss.",
-                        regest_id,
-                        request.guideline_version,
-                        request.model,
-                        timeout_seconds,
-                    )
-                    await finalize_progress_and_emit_event(
-                        session_id=session_id,
-                        owner_user_id=owner_user_id,
-                        kind="ner",
-                        step=_tr(http_request, "common.progress_error"),
-                        result_payload={
-                            "success": False,
-                            "message": error_message,
-                            "processed_count": 0,
-                            "errors": [error_message],
-                            "error_code": "workflow_timeout",
-                            "model": request.model,
-                            "timeout_seconds": timeout_seconds,
-                            "review_available": True,
-                            "review_version": request.guideline_version,
-                        },
-                        logger=logger,
-                    )
-
-                # Handle unexpected exceptions
-                except Exception as e:
-                    logger.exception("Background NER pipeline error: %s", e)
-                    await finalize_progress_and_emit_event(
-                        session_id=session_id,
-                        owner_user_id=owner_user_id,
-                        kind="ner",
-                        step=_tr(http_request, "common.progress_error"),
-                        result_payload={
-                            "success": False,
-                            "message": str(e)
-                            or _tr(http_request, "common.internal_server_error"),
-                            "processed_count": 0,
-                            "errors": [
-                                str(e)
-                                or _tr(http_request, "common.internal_server_error")
-                            ],
-                            "review_available": True,
-                            "review_version": request.guideline_version,
-                        },
-                        logger=logger,
-                    )
-
-            # Schedule background task
-            asyncio.create_task(run_pipeline_background())
-
-            # Return immediately with session ID
-            return {
-                "success": True,
-                "message": _tr(http_request, "ner.pipeline_started"),
-                "session_id": session_id,
-                "processed_count": 0,
-                "errors": [],
-            }
-
-        except HTTPException:
-            raise
-        except Exception as e:
-            logger.error(f"Error starting NER pipeline: {e}")
-            raise HTTPException(
-                status_code=500,
-                detail=_tr(http_request, "common.internal_server_error"),
-            )
 
     @router.get("/api/ner/copy-sources/{regest_id}")
     async def list_ner_copy_sources(
@@ -807,41 +376,6 @@ def create_ner_router(*, settings: ApplicationSettings | None = None) -> APIRout
                 status_code=500,
                 detail=_tr(http_request, "common.internal_server_error"),
             )
-
-    @router.get("/api/ner/progress/{session_id}")
-    async def get_ner_progress(
-        session_id: str,
-        http_request: Request,
-        current_user=Depends(get_authorized_user),
-    ):
-        """Get current progress for a NER generation session."""
-        owner_user_id = str(current_user["_id"])
-        progress = await get_progress(
-            session_id=session_id, owner_user_id=owner_user_id
-        )
-        if not progress:
-            return {
-                "success": False,
-                "message": _tr(http_request, "ner.session_not_found_or_completed"),
-            }
-
-        response = {
-            "success": True,
-            "step": progress["step"],
-            "percent": progress["percent"],
-        }
-
-        # Include result if pipeline completed
-        if progress.get("result") is not None:
-            await warn_if_terminal_event_missing_for_completed_progress(
-                session_id=session_id,
-                owner_user_id=owner_user_id,
-                kind=str(progress.get("kind") or "ner"),
-                logger=logger,
-            )
-            response["result"] = progress["result"]
-
-        return response
 
     @router.post("/api/ner/review")
     async def review_ner_annotation(

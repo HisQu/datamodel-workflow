@@ -40,6 +40,10 @@ export function threadViewUpdates(
   };
 }
 
+export function legacyNerGenerateViewUpdates(dialog: string | null, documentId: string | null) {
+  return dialog === "ner-generate" && documentId ? threadViewUpdates(documentId, null, true) : null;
+}
+
 export function sourceThreadViewUpdates(documentId: string, threadId: string | null = null, create = false): Record<string, string | null> {
   return { ...threadViewUpdates(documentId, threadId, create), source_document: documentId };
 }

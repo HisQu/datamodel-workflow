@@ -1160,7 +1160,9 @@
   },
   "annotationField": {
     "title": "Annotations",
-    "generate": "Generate",
+    "generate": "Generate in thread",
+    "copyPriorVersion": "Copy prior version",
+    "threadResultsHint": "New reviewed annotations appear in this record’s threads. Version labels here refer to historical annotations.",
     "guidelines": "Guidelines",
     "guidelineVersion": "Annotation guidelines {{version}}",
     "latestChanges": "Latest changes:",
@@ -1254,21 +1256,12 @@
     }
   },
   "ner": {
-    "title": "NER Annotation Generation",
+    "title": "Copy prior annotation version",
     "regestId": "Regest ID",
-    "model": "Model",
-    "loadingModels": "Loading models...",
     "guidelineVersion": "Guideline version (not yet annotated)",
     "chooseVersion": "Choose a version...",
     "loadingVersions": "Loading versions...",
     "noAvailableGuidelineVersions": "No unannotated guideline versions are available for this regest.",
-    "minVersionOptional": "Min version (optional)",
-    "minVersionExample": "e.g., 0.10.0",
-    "topNExamples": "Top N examples",
-    "exampleLimit": "Example limit",
-    "creationMode": "Creation method",
-    "modeGenerate": "Generate new",
-    "modeCopy": "Start from existing",
     "sourceVersion": "Source annotation version",
     "chooseSourceVersion": "Choose a source version...",
     "loadingCopySources": "Loading existing annotations...",
@@ -1276,33 +1269,20 @@
     "sourceVersionOption": "{{version}} ({{count}} entities)",
     "useAsDraft": "Use as draft",
     "copying": "Creating draft...",
-    "generate": "Generate annotations",
-    "generating": "Generating...",
     "result": {
       "success": "Success!",
       "error": "Error!"
     },
     "progress": {
-      "starting": "Starting...",
-      "processing": "Processing...",
-      "completedOpenReview": "Annotation completed. Opening review.",
-      "waitLive": "Waiting for live completion..."
+      "starting": "Starting..."
     },
     "success": {
-      "generationDone": "Annotation generation completed successfully!",
       "copyDraftReady": "Annotation draft created. Opening review."
     },
     "errors": {
-      "noModels": "No matching models available.",
-      "modelsLoadFailed": "Could not load models.",
-      "modelRequired": "Please select a model first.",
-      "sourceVersionRequired": "Please select a source annotation version first.",
       "annotationVersionsLoadFailed": "Could not load existing annotation versions.",
       "copySourcesLoadFailed": "Could not load existing annotation versions.",
-      "copyDraftFailed": "Could not create annotation draft.",
-      "pipelineFailed": "Pipeline completed with errors.",
-      "startFailed": "Failed to start annotation generation.",
-      "generationFailed": "An error occurred while generating annotations."
+      "copyDraftFailed": "Could not create annotation draft."
     }
   },
   "ontologyGen": {

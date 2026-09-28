@@ -1,13 +1,13 @@
 import pytest
 from pydantic import ValidationError
 
-from src.datamodel_workflow.api_models import NERRequest, OntologyPromptPreviewRequest
+from src.datamodel_workflow.api_models import E2EAnnotationConfig, OntologyPromptPreviewRequest
 from src.datamodel_workflow.model_selection import ModelSelection
 
 
-def test_provider_is_required_for_arbitrary_model_before_generation():
+def test_provider_is_required_for_arbitrary_e2e_annotation_model():
     with pytest.raises(ValidationError, match="Select a provider"):
-        NERRequest(model="same-id", guideline_version="1.0.0", regest_ids=["1"])
+        E2EAnnotationConfig(model="same-id", guideline_version="1.0.0")
 
 
 @pytest.mark.parametrize("provider", ["google", "openai", "kisski"])
@@ -20,8 +20,8 @@ def test_provider_pair_survives_request_serialization(provider):
     assert (restored.provider, restored.model_name) == (provider, "same-id")
 
 
-def test_existing_test_mode_requires_no_provider_credentials():
-    request = NERRequest(model="test", guideline_version="1.0.0", regest_ids=["1"])
+def test_e2e_annotation_test_mode_requires_no_provider_credentials():
+    request = E2EAnnotationConfig(model="test", guideline_version="1.0.0")
     assert request.provider == "test"
 
 
@@ -35,19 +35,17 @@ def test_unsupported_or_conflicting_modes_fail_explicitly(provider, model):
 
 
 @pytest.mark.parametrize("model", ["text-embedding-3-large", "sora-2", "o4-mini-deep-research"])
-def test_stale_specialist_selection_is_rejected_before_generation(model):
+def test_stale_specialist_selection_is_rejected_before_e2e_annotation(model):
     with pytest.raises(ValidationError, match="Select a text-generation model"):
-        NERRequest(
-            model=model, provider="openai", guideline_version="1.0.0", regest_ids=["1"],
-        )
+        E2EAnnotationConfig(model=model, provider="openai", guideline_version="1.0.0")
 
 
 @pytest.mark.parametrize("provider,model", [
     ("openai", "o4-mini"), ("openai", "future-model"),
     ("google", "models/gemini-future"), ("kisski", "qwen3-omni-30b-a3b-instruct"),
 ])
-def test_text_candidates_preserve_provider_and_raw_id(provider, model):
-    selected = NERRequest(
-        provider=provider, model=model, guideline_version="1.0.0", regest_ids=["1"],
+def test_e2e_annotation_text_candidates_preserve_provider_and_raw_id(provider, model):
+    selected = E2EAnnotationConfig(
+        provider=provider, model=model, guideline_version="1.0.0",
     )
     assert (selected.provider, selected.model) == (provider, model)

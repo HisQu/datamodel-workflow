@@ -1155,7 +1155,9 @@
   },
   "annotationField": {
     "title": "Annotationen",
-    "generate": "Erzeugen",
+    "generate": "Im Thread erzeugen",
+    "copyPriorVersion": "Frühere Version kopieren",
+    "threadResultsHint": "Neue geprüfte Annotationen erscheinen in den Threads dieses Regests. Die Versionsangaben hier beziehen sich auf historische Annotationen.",
     "guidelines": "Richtlinien",
     "guidelineVersion": "Annotationsrichtlinien {{version}}",
     "latestChanges": "Letzte Änderungen:",
@@ -1249,21 +1251,12 @@
     }
   },
   "ner": {
-    "title": "NER Annotationsgenerierung",
+    "title": "Frühere Annotationsversion kopieren",
     "regestId": "Regest ID",
-    "model": "Modell",
-    "loadingModels": "Lade Modelle...",
     "guidelineVersion": "Guideline Version (noch nicht annotiert)",
     "chooseVersion": "Wähle eine Version...",
     "loadingVersions": "Lade Versionen...",
     "noAvailableGuidelineVersions": "Fuer dieses Regest sind keine nicht annotierten Guideline-Versionen verfuegbar.",
-    "minVersionOptional": "Min Version (optional)",
-    "minVersionExample": "z.B. 0.10.0",
-    "topNExamples": "Top N Beispiele",
-    "exampleLimit": "Beispiel-Limit",
-    "creationMode": "Erstellungsmethode",
-    "modeGenerate": "Neu erzeugen",
-    "modeCopy": "Aus bestehender starten",
     "sourceVersion": "Quellversion der Annotation",
     "chooseSourceVersion": "Quellversion wählen...",
     "loadingCopySources": "Bestehende Annotationen werden geladen...",
@@ -1271,33 +1264,20 @@
     "sourceVersionOption": "{{version}} ({{count}} Entitäten)",
     "useAsDraft": "Als Entwurf nutzen",
     "copying": "Entwurf wird erstellt...",
-    "generate": "Erzeuge Annotationen",
-    "generating": "Erzeuge...",
     "result": {
       "success": "Erfolg!",
       "error": "Fehler!"
     },
     "progress": {
-      "starting": "Startet...",
-      "processing": "Verarbeitung...",
-      "completedOpenReview": "Annotation wurde fertiggestellt. Öffne Überprüfung.",
-      "waitLive": "Warte auf Live-Abschluss..."
+      "starting": "Startet..."
     },
     "success": {
-      "generationDone": "Annotationserstellung erfolgreich abgeschlossen!",
       "copyDraftReady": "Annotationsentwurf erstellt. Oeffne Ueberpruefung."
     },
     "errors": {
-      "noModels": "Keine passenden Modelle verfügbar.",
-      "modelsLoadFailed": "Modelle konnten nicht geladen werden.",
-      "modelRequired": "Bitte wählen Sie zuerst ein Modell aus.",
-      "sourceVersionRequired": "Bitte waehlen Sie zuerst eine Quellversion der Annotation.",
       "annotationVersionsLoadFailed": "Bestehende Annotationsversionen konnten nicht geladen werden.",
       "copySourcesLoadFailed": "Bestehende Annotationsversionen konnten nicht geladen werden.",
-      "copyDraftFailed": "Annotationsentwurf konnte nicht erstellt werden.",
-      "pipelineFailed": "Pipeline wurde mit Fehlern abgeschlossen.",
-      "startFailed": "Start der Annotationserstellung fehlgeschlagen.",
-      "generationFailed": "Fehler bei der Annotationserstellung."
+      "copyDraftFailed": "Annotationsentwurf konnte nicht erstellt werden."
     }
   },
   "ontologyGen": {

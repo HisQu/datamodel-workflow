@@ -26,7 +26,7 @@ interface MainContentProps {
     payload?: { nerVersion?: string; ontologyVersion?: string }
   ) => void;
   useShortRegestIds?: boolean;
-  onOpenThreads?: (documentId: string) => void;
+  onOpenThreads: (documentId: string, create?: boolean) => void;
 }
 
 const MainContent: React.FC<MainContentProps> = ({
@@ -100,6 +100,7 @@ const MainContent: React.FC<MainContentProps> = ({
           }
           generationPlaceholder={Boolean(regesta.generation_placeholder)}
           regestId={originalRegestId}
+          onCreateAnnotationThread={() => onOpenThreads(originalRegestId, true)}
           onDataUpdate={onDataUpdate}
           dialogState={dialogState}
           nerReviewVersionFromUrl={nerReviewVersionFromUrl}

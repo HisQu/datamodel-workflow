@@ -1,7 +1,8 @@
-"""Prepare a local reviewer and verify the isolated localhost workflow.
+"""Prepare a local reviewer and smoke-check the retained localhost diagnostics.
 
-Setup writes only to its fixed local Mongo database. Verification uses test mode
-only on a dedicated copied regest; it never invokes a real provider or GitHub write.
+Setup writes only to its fixed local Mongo database. Verification checks the
+catalogue, Core, frontend and synchronous legacy E2E path on a copied regest.
+Current annotation-thread acceptance uses scripts.research_trial instead.
 """
 
 from __future__ import annotations
@@ -10,7 +11,6 @@ import argparse
 import json
 import secrets
 import sys
-import time
 
 from pymongo import MongoClient
 import requests
@@ -22,19 +22,11 @@ except ImportError:
     from local_wp2 import API, UI, LOCAL_MONGO_DB, LOCAL_MONGO_URI, ROOT
     from verify_wp2_local import request, require, verify_core_preview
 
-sys.path.insert(0, str(ROOT / "src"))
-from datamodel_workflow.generation_placeholders import (  # noqa: E402
-    GENERATION_PLACEHOLDER_TYPE, GENERATION_PLACEHOLDER_VALUE,
-)
-
-
 RUNTIME = ROOT / ".local" / "wp3"
 LOGIN = RUNTIME / "login.json"
 SOURCE_REGEST_ID = "10100002"
 TEST_REGEST_ID = "99990001"
-TEST_VERSION = "9.9.9001"
 E2E_TEST_VERSION = "9.9.9002"
-REJECTED_VERSION = "9.9.9099"
 
 
 def local_database():
@@ -102,7 +94,7 @@ def setup(session: requests.Session) -> None:
             copied["id"] = TEST_REGEST_ID
             copied["wp3_local_provenance"] = {
                 "source_regest_id": SOURCE_REGEST_ID,
-                "purpose": "WP3 local test mode acceptance",
+                "purpose": "WP3 local diagnostics on a copied record",
             }
             raw.insert_one(copied)
         else:
@@ -144,112 +136,6 @@ def verify_catalogue(session: requests.Session) -> None:
         require(any(entry["provider"] == "test" and entry["provider_model_id"] == "test"
                     for entry in entries), f"The {use_case} test mode is unavailable.")
         require(catalog.get("default_provider"), f"The {use_case} default provider is absent.")
-
-
-def verify_missing_provider(session: requests.Session) -> None:
-    response = request(session, "POST", "/api/ner/generate", expected=422, json={
-        "model": "ambiguous-local-id", "guideline_version": REJECTED_VERSION,
-        "regest_ids": [TEST_REGEST_ID], "branch": "main",
-    })
-    require(bool(response.get("detail")), "Missing-provider rejection had no detail.")
-    client, database = local_database()
-    try:
-        require(
-            database["annotations__main"].find_one({
-                "regest_id": TEST_REGEST_ID, "version": REJECTED_VERSION,
-            }) is None,
-            "Rejected generation created an annotation placeholder.",
-        )
-    finally:
-        client.close()
-
-
-def stale_test_draft_filter(raw: dict | None, annotation: dict | None) -> dict | None:
-    """Only our copied regest's exact empty synthetic draft may be regenerated."""
-    if not raw or not annotation:
-        return None
-    if (raw.get("id") != TEST_REGEST_ID
-            or raw.get("wp3_local_provenance", {}).get("source_regest_id") != SOURCE_REGEST_ID
-            or annotation.get("regest_id") != TEST_REGEST_ID
-            or annotation.get("version") != TEST_VERSION
-            or annotation.get("type") != GENERATION_PLACEHOLDER_TYPE
-            or annotation.get("value") != GENERATION_PLACEHOLDER_VALUE
-            or annotation.get("header_entities") != []
-            or annotation.get("subentry_entities") != []):
-        return None
-    return {
-        "_id": annotation["_id"], "regest_id": TEST_REGEST_ID,
-        "version": TEST_VERSION, "type": GENERATION_PLACEHOLDER_TYPE,
-        "value": GENERATION_PLACEHOLDER_VALUE,
-        "header_entities": [], "subentry_entities": [],
-    }
-
-
-def verify_test_generation(session: requests.Session) -> None:
-    client, database = local_database()
-    try:
-        raw = database["RG_raw"].find_one({"id": TEST_REGEST_ID})
-        require(bool(raw) and raw.get("wp3_local_provenance", {}).get("source_regest_id")
-                == SOURCE_REGEST_ID, "Dedicated WP3 raw regest lost its source provenance.")
-        prior = database["annotations__main"].find_one({
-            "regest_id": TEST_REGEST_ID, "version": TEST_VERSION,
-        })
-        if prior and prior.get("type") == GENERATION_PLACEHOLDER_TYPE:
-            stale_filter = stale_test_draft_filter(raw, prior)
-            if stale_filter:
-                linked = database["ontologies__main"].find_one({
-                    "annotations": {"$elemMatch": {
-                        "annotations_collection_id": str(prior["_id"]),
-                    }},
-                })
-                require(linked is None, "Stale WP3 draft has a linked ontology; refusing reset.")
-                deleted = database["annotations__main"].delete_one(stale_filter)
-                require(deleted.deleted_count == 1, "Stale WP3 draft changed during reset.")
-                prior = None
-    finally:
-        client.close()
-    if prior is None:
-        started = request(session, "POST", "/api/ner/generate", json={
-            "model": "test", "provider": "test", "guideline_version": TEST_VERSION,
-            "regest_ids": [TEST_REGEST_ID], "branch": "main",
-        })
-        session_id = started.get("session_id")
-        require(bool(session_id), "Test mode returned no progress session.")
-        deadline = time.monotonic() + 60
-        while time.monotonic() < deadline:
-            progress = request(session, "GET", f"/api/ner/progress/{session_id}")
-            if progress.get("result") is not None:
-                require(progress["result"].get("success") is True,
-                        "Test mode generation failed; inspect backend logs.")
-                break
-            time.sleep(1)
-        else:
-            raise RuntimeError("Test mode generation did not finish within 60 seconds.")
-    review = request(session, "POST", "/api/ner/review", json={
-        "regest_id": TEST_REGEST_ID, "version": TEST_VERSION, "branch": "main",
-    })
-    draft = review.get("data", {})
-    require(review.get("success") and draft.get("has_entities"),
-            "Synthetic draft has no reviewable source-matched entities.")
-    if draft.get("generation_placeholder"):
-        header_entities = [dict(entity) for entity in draft.get("header_entities", [])]
-        subentry_entities = [dict(entity) for entity in draft.get("subentry_entities", [])]
-        edited = header_entities if header_entities else subentry_entities
-        edited[0]["type"] = "Ort"
-        accepted = request(session, "POST", "/api/ner/accept", json={
-            "regest_id": TEST_REGEST_ID, "version": TEST_VERSION, "branch": "main",
-            "header_entities": header_entities, "subentry_entities": subentry_entities,
-        })
-        require(accepted.get("success") is True, "Synthetic annotation accept failed.")
-        review = request(session, "POST", "/api/ner/review", json={
-            "regest_id": TEST_REGEST_ID, "version": TEST_VERSION, "branch": "main",
-        })
-        draft = review.get("data", {})
-    entities = draft.get("header_entities", []) + draft.get("subentry_entities", [])
-    require(review.get("success") and draft.get("has_entities")
-            and not draft.get("generation_placeholder")
-            and any(entity.get("type") == "Ort" for entity in entities),
-            "Accepted synthetic annotation edit did not persist.")
 
 
 def verify_e2e_test_mode(session: requests.Session) -> None:
@@ -315,10 +201,8 @@ def verify(session: requests.Session) -> None:
     request(session, "GET", "/api/regest/10100002", params={
         "branch": "main", "regest_type": "raw",
     })
-    verify_missing_provider(session)
-    verify_test_generation(session)
     verify_e2e_test_mode(session)
-    print("WP3 local API, Core regression and test mode review checks passed.")
+    print("WP3 local catalogue, Core, frontend and legacy E2E diagnostics passed.")
 
 
 def main() -> int:

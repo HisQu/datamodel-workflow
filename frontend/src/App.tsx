@@ -5,7 +5,7 @@ import MainContent from "./components/MainContent";
 import RecordWorkspace from "./components/RecordWorkspace";
 import CorpusWorkspace from "./components/source/CorpusWorkspace";
 import ThreadsInbox from "./components/threads/ThreadsInbox";
-import { AppView, parseAppView, appViewUpdates, annotationBatchViewUpdates, linkedDocumentViewUpdates, sourceThreadViewUpdates, threadViewUpdates } from "./navigation/appViews";
+import { AppView, parseAppView, appViewUpdates, annotationBatchViewUpdates, legacyNerGenerateViewUpdates, linkedDocumentViewUpdates, sourceThreadViewUpdates, threadViewUpdates } from "./navigation/appViews";
 import NavigationDrawer from "./components/Drawer";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import LoginForm from "./components/auth/LoginForm";
@@ -85,7 +85,6 @@ const isSortBy = (value: string | null): value is SortBy =>
 
 const parseDialogState = (value: string | null): WorkflowDialogState => {
   if (
-    value === "ner-generate" ||
     value === "ner-review" ||
     value === "ontology-generate" ||
     value === "ontology-review"
@@ -111,7 +110,7 @@ interface AppSplitViewProps {
   selectedEntityIriFromUrl: string | null;
   onViewerParamsChange: (updates: Record<string, string | null | undefined>) => void;
   splitStorageKey: string;
-  onOpenThreads: (documentId: string) => void;
+  onOpenThreads: (documentId: string, create?: boolean) => void;
   useShortRegestIds?: boolean;
 }
 
@@ -964,6 +963,11 @@ const AppInner: React.FC = () => {
     updateUrlParams(threadViewUpdates(documentId, threadId, create));
   const handleOpenSourceThread = (documentId: string, threadId: string | null, create = false) =>
     updateUrlParams(sourceThreadViewUpdates(documentId, threadId, create));
+  useEffect(() => {
+    const redirect = legacyNerGenerateViewUpdates(searchParams.get("dialog"),
+      searchParams.get("rid") || selectedRegesta?.id.split("_")[0] || null);
+    if (redirect) updateUrlParams(redirect);
+  }, [searchParams, selectedRegesta, updateUrlParams]);
 
   if (!isAuthenticated) {
     return <LoginForm />;
@@ -1033,7 +1037,7 @@ const AppInner: React.FC = () => {
           selectedEntityIriFromUrl={ontologyViewerEntityIriFromUrl}
           onViewerParamsChange={updateUrlParams}
           splitStorageKey={`appSplit:${activeBranch}`}
-          onOpenThreads={documentId => handleOpenThread(documentId, null)}
+          onOpenThreads={(documentId, create) => handleOpenThread(documentId, null, create)}
         />
       ) : appView === "ontology" ? (
         <OntologyViewerPage

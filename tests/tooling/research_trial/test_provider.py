@@ -394,6 +394,24 @@ def test_scoped_search_replies_require_exact_tool_receipt_and_bound_assessment(t
         assert call(assessment_prompt)[0] == 409
 
 
+@pytest.mark.integration
+def test_record_annotation_reuses_one_exact_scripted_starter_reply(tmp_path):
+    cursor = tmp_path / "cursor.txt"
+    cursor.write_text(json.dumps({"scenario": "ner-record", "step": 0}), encoding="utf-8")
+    with running_provider(cursor) as (server, call):
+        marker = "D2 starter NER OPA trial:"
+        assert call(marker + " Bob petitioned. Person")[0] == 409
+        assert server.step == 0
+        response = call(marker + " Alice petitioned. Person")
+        assert response[0] == 200
+        assert response[1]["choices"][0]["message"]["content"] == (
+            'Header:\nEntities: [Person: "Alice"]\nSubentries:\n'
+        )
+        assert server.step == 1
+        assert call(marker + " Alice petitioned. Person")[0] == 409
+    assert research_trial_provider.load_cursor(cursor) == ("ner-record", 1)
+
+
 def test_saved_starter_replies_keep_distinct_full_model_and_composed_orders(tmp_path):
     cursor = tmp_path / "cursor.txt"
     cursor.write_text(json.dumps({"scenario": "starter-proofs", "step": 0}),

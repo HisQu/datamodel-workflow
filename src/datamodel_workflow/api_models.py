@@ -108,16 +108,6 @@ class OntologyContextIdentityRequest(BaseModel):
         )
 
 
-class NERRequest(AnnotationModelRequest):
-    model: str
-    guideline_version: str
-    regest_ids: list[str]
-    branch: str = "main"
-    min_version: Optional[str] = None
-    top_n: int = 5
-    example_limit: int = 10
-
-
 class AnnotationReviewRequest(BaseModel):
     regest_id: str
     version: str
